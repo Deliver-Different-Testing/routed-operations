@@ -35,6 +35,15 @@ Other things that changed at the same moment:
 - The run's indicator in the Vel column went from a green dot to a red triangle.
 - The Run List still showed `14 / 14` for `AW99`, so the count and the job list disagree.
 
+## Vincent's own follow-up (ticket comment, 24 Nov)
+
+- When he unassigned the run, it went back to normal.
+- Assigning the run to other drivers looked normal.
+- Assigning it back to himself (courier 227) brought the extra jobs back.
+- He had completed those jobs himself in earlier testing sessions.
+
+So the extra rows follow the courier, not the run: they look like courier 227's own old completed jobs being shown under whichever run he is assigned to. That makes item 2 under "Things to look at first" the place to start.
+
 ## What I checked
 
 - No commit on routed-operations `develop` or dbmigrationsv2 `master` since 24 Nov mentions #1101.
