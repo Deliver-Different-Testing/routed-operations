@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server';
@@ -31,6 +31,30 @@ describe('Routed Operations home page', () => {
     expect(screen.queryByText('You')).not.toBeInTheDocument();
     expect(screen.queryByText(/test@example\.com/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Tenant:/)).not.toBeInTheDocument();
+  });
+
+  describe('greeting and date by the tenant clock', () => {
+    // 03:00 UTC on Wed 2 Dec 2026 is 4pm Wednesday in NZ but 7pm Tuesday
+    // for Medical, whose zone Hub passes on as the Windows name.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-02T03:00:00Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('uses a Windows zone name as the tenant clock, not the browser clock', () => {
+      asUser({ timeZone: 'Pacific Standard Time', isUsTenant: true });
+      renderWithProviders(<Dashboard />);
+      expect(screen.getByRole('heading', { level: 1, name: 'Good evening, Test' })).toBeInTheDocument();
+      expect(screen.getByText('Tuesday, December 1')).toBeInTheDocument();
+    });
+
+    it('writes the date day first for a tenant outside the US', () => {
+      asUser({ timeZone: 'New Zealand Standard Time', isUsTenant: false });
+      renderWithProviders(<Dashboard />);
+      expect(screen.getByRole('heading', { level: 1, name: 'Good afternoon, Test' })).toBeInTheDocument();
+      expect(screen.getByText('Wednesday, 2 December')).toBeInTheDocument();
+    });
   });
 
   it('groups the pages under Run the day, Plan and Tools', () => {
@@ -144,7 +168,7 @@ describe('Routed Operations home page', () => {
     http.get('/api/runviewer/runs', () => HttpResponse.json({ response: runs })),
     http.get('/api/runviewer/runs/overview', () => HttpResponse.json({ response: regions })),
   );
-  const aRun = (over: Record<string, unknown>) => ({ id: 1, jobs: 5, status: 'R', isMissing: false, courierId: 7, agentName: null, ...over });
+  const aRun = (over: Record<string, unknown>) => ({ id: 1, jobs: 5, incompleteJobs: 5, status: 'R', isMissing: false, courierId: 7, agentName: null, isNpAgent: false, ...over });
 
   it("shows today's numbers from the same data Route Viewer uses", async () => {
     todayIs(
@@ -155,8 +179,21 @@ describe('Routed Operations home page', () => {
     expect(await screen.findByRole('link', { name: '2 Runs today' })).toHaveAttribute('href', '/route-viewer');
     expect(screen.getByRole('link', { name: '63 Jobs today' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '20 Picked up' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '1 Runs with no driver or partner' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1 Runs with unassigned jobs' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '1 On the exceptions list' })).toBeInTheDocument();
+  });
+
+  it('does not count a run given to a partner from Route Viewer as unassigned', async () => {
+    todayIs([aRun({ id: 1, courierId: null, agentName: null, isNpAgent: true })], []);
+    renderWithProviders(<Dashboard />);
+    expect(await screen.findByRole('link', { name: '0 Runs with unassigned jobs' })).toBeInTheDocument();
+  });
+
+  it('shows a partner the exceptions count for their own jobs', async () => {
+    asUser({ isNetworkPartner: true });
+    todayIs([aRun({ id: 1, courierId: null, isNpAgent: true }), aRun({ id: 2, isMissing: true, isNpAgent: true })], []);
+    renderWithProviders(<Dashboard />);
+    expect(await screen.findByRole('link', { name: '1 On the exceptions list' })).toBeInTheDocument();
   });
 
   it('shows a dash, not a wrong number, when the numbers cannot be loaded', async () => {

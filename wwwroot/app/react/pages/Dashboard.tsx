@@ -6,6 +6,7 @@ import type { TodaySummary } from '../lib/todaySummary';
 import { makeFeatureAllowed, type RoFeatureKey } from '../lib/accessSwitches';
 import { isPartnerDeniedPath } from '../lib/partnerAccess';
 import { postcodePluralLabel } from '../lib/tenantLabels';
+import { tenantHour, tenantLongDate } from '../lib/tenantDate';
 import { RoIcon, type RoIconName } from '../components/common/RoIcon';
 
 // The Routed Operations home page: one card per page, grouped by what the
@@ -82,30 +83,13 @@ function buildGroups(isUs: boolean): HomeGroup[] {
   ];
 }
 
-/** "morning" before noon, "afternoon" until 5pm, then "evening", by the tenant's clock. */
-function partOfDay(now: Date, timeZone: string | null): 'morning' | 'afternoon' | 'evening' {
-  let hour = now.getHours();
-  if (timeZone) {
-    try {
-      const text = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now);
-      const parsed = Number.parseInt(text, 10);
-      if (!Number.isNaN(parsed)) hour = parsed;
-    } catch {
-      // Unknown zone name: keep the browser's hour.
-    }
-  }
+/** "morning" before noon, "afternoon" until 5pm, then "evening", by the
+ *  tenant's clock. The zone can arrive as a Windows name, which tenantHour
+ *  converts the same way every other Routed Operations page does. */
+function partOfDay(hour: number): 'morning' | 'afternoon' | 'evening' {
   if (hour < 12) return 'morning';
   if (hour < 17) return 'afternoon';
   return 'evening';
-}
-
-function todayLabel(now: Date, timeZone: string | null): string {
-  const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
-  try {
-    return new Intl.DateTimeFormat('en-GB', timeZone ? { ...options, timeZone } : options).format(now);
-  } catch {
-    return new Intl.DateTimeFormat('en-GB', options).format(now);
-  }
 }
 
 function LeadCard({ card }: { card: HomeCard }) {
@@ -167,7 +151,7 @@ const COUNTS: readonly Count[] = [
   { label: 'Runs today', icon: 'route', pick: (s) => s.runs, tone: 'plain' },
   { label: 'Jobs today', icon: 'box', pick: (s) => s.jobs, tone: 'plain' },
   { label: 'Picked up', icon: 'scan', pick: (s) => s.pickedUp, tone: 'good' },
-  { label: 'Runs with no driver or partner', icon: 'truck', pick: (s) => s.unassignedRuns, tone: 'warn' },
+  { label: 'Runs with unassigned jobs', icon: 'truck', pick: (s) => s.unassignedRuns, tone: 'warn' },
   { label: 'On the exceptions list', icon: 'alert', pick: (s) => s.exceptions, tone: 'bad' },
 ];
 
@@ -217,14 +201,15 @@ export default function Dashboard() {
     .filter((group) => group.cards.length > 0);
 
   const now = new Date();
+  const tenantClock = { isUsTenant: user.isUsTenant, timeZone: user.timeZone };
   const firstName = (user.fullName ?? '').trim().split(/\s+/)[0];
-  const greeting = `Good ${partOfDay(now, user.timeZone)}${firstName ? `, ${firstName}` : ''}`;
+  const greeting = `Good ${partOfDay(tenantHour(now, tenantClock))}${firstName ? `, ${firstName}` : ''}`;
 
   return (
     <div className="h-full overflow-auto p-6">
       <div className="mx-auto max-w-6xl">
         <h1 className="text-3xl font-bold text-text-primary">{greeting}</h1>
-        <p className="mb-6 mt-1 text-base font-light text-text-primary">{todayLabel(now, user.timeZone)}</p>
+        <p className="mb-6 mt-1 text-base font-light text-text-primary">{tenantLongDate(now, tenantClock)}</p>
 
         {today.status !== 'off' && <TodayStrip summary={today.summary} />}
 

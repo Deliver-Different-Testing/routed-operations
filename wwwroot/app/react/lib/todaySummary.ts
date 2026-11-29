@@ -10,6 +10,11 @@ export interface SummaryRun {
   isMissing: boolean;
   courierId: number | null;
   agentName: string | null;
+  /** The row's work is with a network partner (Route Viewer's NP badge). A
+   *  partner assigned from Route Viewer sets this without an agentName. */
+  isNpAgent: boolean;
+  /** Jobs on the row not yet done (Route Viewer's "to do" figure). */
+  incompleteJobs: number;
 }
 
 /** The region-overview fields the counts read. */
@@ -26,7 +31,8 @@ export interface TodaySummary {
   jobs: number;
   pickedUp: number;
   toDo: number;
-  /** Runs with work on them that has neither a driver nor a partner. */
+  /** Runs with jobs still to do that have neither a driver nor a partner.
+   *  A run counts once, even when a driver has the rest of its jobs. */
   unassignedRuns: number;
   /** Rows Route Viewer puts on its Exceptions list. */
   exceptions: number;
@@ -37,9 +43,17 @@ function isException(run: SummaryRun): boolean {
   return run.isMissing || run.status === 'V';
 }
 
+/** A row whose open jobs nobody has: no driver, no partner by flag or name. */
+function isUnassignedWork(run: SummaryRun): boolean {
+  return run.incompleteJobs > 0
+    && run.courierId == null
+    && !run.isNpAgent
+    && !(run.agentName ?? '').trim();
+}
+
 export function summariseToday(runs: readonly SummaryRun[], regions: readonly SummaryRegion[]): TodaySummary {
   const working = runs.filter((run) => !isException(run));
-  const waiting = working.filter((run) => run.jobs > 0 && run.courierId == null && !(run.agentName ?? '').trim());
+  const waiting = working.filter(isUnassignedWork);
   const sum = (pick: (region: SummaryRegion) => number) => regions.reduce((total, region) => total + (pick(region) || 0), 0);
   return {
     runs: new Set(working.map((run) => run.id)).size,
