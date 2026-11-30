@@ -33,6 +33,9 @@ function installFakeGoogle() {
       Point: class {
         constructor(public x: number, public y: number) {}
       },
+      Size: class {
+        constructor(public width: number, public height: number) {}
+      },
       MapTypeId: { ROADMAP: 'ROADMAP' },
       Map: class {
         constructor(_el: any, _opts: any) {}
@@ -59,6 +62,8 @@ function installFakeGoogle() {
         }
         setMap(v: any) { this._map = v; }
         setPosition(p: any) { this._position = p; }
+        setLabel(l: any) { this.opts = { ...this.opts, label: l }; }
+        setTitle(t: string) { this.opts = { ...this.opts, title: t }; }
         setAnimation(v: any) { this._animation = v; }
         addListener(name: string, fn: Function) {
           this._handlers[name] = (this._handlers[name] ?? []).concat(fn);
@@ -326,6 +331,36 @@ describe('RvMapBox', () => {
       const car = markerInstances.find((m) => m.opts?.title === 'Courier DRV');
       expect(car).toBeDefined();
     });
+  });
+
+  // urgent prod 1 Dec 2026: the selected run's driver was a thin flag at
+  // zIndex 4, under the run's own job pins (5/10), so operators saw no
+  // driver. It is the legacy car now, above every pin.
+  it('draws the selected run driver as the legacy car above the job pins', async () => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
+    installFakeGoogle();
+    server.use(
+      http.get('/api/runviewer/couriers/last-position', () => HttpResponse.json({
+        response: {
+          courierId: 5856, courierCode: '133', vehicleType: 'T',
+          latitude: -36.8692518, longitude: 174.7648581, timestamp: '2026-12-01T10:25:35.73',
+        },
+      })),
+    );
+    renderMap({
+      runJobs: [mkJob({ toLat: -36.87, toLng: 174.765 })],
+      runCourierId: 5856,
+    });
+
+    let car: any;
+    await waitFor(() => {
+      car = markerInstances.find((m) => m.opts?.title === 'Run driver 133 T 10:25');
+      expect(car).toBeDefined();
+    });
+    expect(car.opts.icon.url).toBe('/images/car3.png');
+    expect(car.opts.label.text).toBe('133 T 10:25');
+    const pinZ = markerInstances.filter((m) => m !== car).map((m) => m.opts?.zIndex ?? 0);
+    expect(car.opts.zIndex).toBeGreaterThan(Math.max(999, ...pinZ));
   });
 
   // Cheetah M3: an empty CAPS route run opens on its route origin instead
