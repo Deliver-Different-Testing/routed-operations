@@ -53,7 +53,7 @@ export function CreateEventDialog({
   // Targets still without an event. Shrinks as posts succeed.
   const [pending, setPending] = useState<EventTarget[]>(allTargets);
   const isMulti = allTargets.length > 1;
-  const [followupClient, setFollowupClient] = useState(false);   // false = UCL, true = Client
+  const [followupClient, setFollowupClient] = useState(false);   // false = Team, true = Client
   const [yourName, setYourName] = useState(user.fullName ?? '');
   const [notes, setNotes] = useState('');
   const [clientVisible, setClientVisible] = useState(false);
@@ -157,7 +157,7 @@ export function CreateEventDialog({
                 onChange={() => setFollowupClient(false)}
                 className="accent-brand-cyan"
               />
-              UCL
+              Team
             </label>
             <label className="flex items-center gap-1 cursor-pointer">
               <input
