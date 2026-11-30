@@ -271,7 +271,7 @@ export function RunList({
                 {c.label}{c.field !== 'area' ? sortIndicator(sort, c.field) : ''}
               </th>
             ))}
-            <th className="px-2 py-1 w-32"></th>
+            <th className="px-2 py-1 w-12"></th>
           </tr>
         </thead>
         <tbody>
@@ -391,9 +391,24 @@ export function RunList({
               </td>
               {/* Preassigned CSS class per legacy runList.tpl:31 - a light amber
                   background when the run's Status = 18 (dispatcher has pre-
-                  attached a courier before the operator locked the run). */}
-              <td className={`px-2 py-1 truncate max-w-32 ${r.status === 18 ? 'bg-warning-bg' : ''}`}>
-                <div className="truncate">{r.courierName ?? ''}</div>
+                  attached a courier before the operator locked the run).
+                  The courier picker lives IN this cell (was the last column,
+                  which was pushed off-screen on narrow layouts and repeated the
+                  name). No `truncate`/overflow here: it would clip the popover. */}
+              <td
+                className={`px-2 py-1 min-w-36 max-w-48 ${r.status === 18 ? 'bg-warning-bg' : ''}`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {r.isVoidRun ? (
+                  <span className="text-[10px] text-text-muted italic">no courier</span>
+                ) : (
+                  <CourierCombobox
+                    value={r.courierId ?? null}
+                    couriers={couriers}
+                    fallbackLabel={r.courierName}
+                    onChange={(id) => onAssignCourier(r.id, id)}
+                  />
+                )}
                 {r.fleet && (
                   <div className="text-[10px] text-text-muted truncate" title={`Fleet: ${r.fleet}`}>
                     {r.fleet}
@@ -407,26 +422,15 @@ export function RunList({
                 />
               </td>
               <td className="px-2 py-1" onClick={(e) => e.stopPropagation()}>
-                {r.isVoidRun ? (
-                  <span className="text-[10px] text-text-muted italic">no courier</span>
-                ) : (
-                  <div className="flex gap-1 flex-wrap">
-                    <CourierCombobox
-                      value={r.courierId ?? null}
-                      couriers={couriers}
-                      onChange={(id) => onAssignCourier(r.id, id)}
-                    />
-                    {selectedJobCount > 0 && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => onAssignSelectedJobs(r.id)}
-                        title={`Move ${selectedJobCount} selected job(s) to this run`}
-                      >
-                        + {selectedJobCount}
-                      </Button>
-                    )}
-                  </div>
+                {!r.isVoidRun && selectedJobCount > 0 && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onAssignSelectedJobs(r.id)}
+                    title={`Move ${selectedJobCount} selected job(s) to this run`}
+                  >
+                    + {selectedJobCount}
+                  </Button>
                 )}
               </td>
             </tr>
