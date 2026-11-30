@@ -40,7 +40,7 @@ describe('summariseToday', () => {
     expect(summariseToday(runs, []).unassignedRuns).toBe(0);
   });
 
-  it('does not count a run handed to a partner from Route Viewer, which sets only the partner flag', () => {
+  it('does not count a row flagged for a partner with no partner name (prebook monitor jobs)', () => {
     expect(summariseToday([run({ courierId: null, agentName: null, isNpAgent: true })], []).unassignedRuns).toBe(0);
   });
 
@@ -49,7 +49,7 @@ describe('summariseToday', () => {
   });
 
   it('counts a run once when several of its rows have open jobs with nobody', () => {
-    const runs = [run({ id: 8, courierId: null }), run({ id: 8, courierId: null, isMissing: false, incompleteJobs: 2 })];
+    const runs = [run({ id: 8, courierId: null }), run({ id: 8, courierId: null, incompleteJobs: 2 })];
     expect(summariseToday(runs, []).unassignedRuns).toBe(1);
   });
 

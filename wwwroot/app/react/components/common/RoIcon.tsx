@@ -8,7 +8,7 @@ export type RoIconName =
   | 'route' | 'plane' | 'scan' | 'print' | 'headset'
   | 'repeat' | 'calendar' | 'sliders' | 'users' | 'polygon'
   | 'upload' | 'map' | 'calculator' | 'checklist'
-  | 'home' | 'tools' | 'box' | 'truck' | 'alert';
+  | 'home' | 'tools' | 'box' | 'truck' | 'alert' | 'arrow';
 
 const PATHS: Record<RoIconName, ReactNode> = {
   route: (<><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7H12" /></>),
@@ -29,6 +29,7 @@ const PATHS: Record<RoIconName, ReactNode> = {
   tools: (<path d="M7 10h3V7L6.5 3.5a6 6 0 0 1 8 8l6 6a2 2 0 0 1-3 3l-6-6a6 6 0 0 1-8-8z" />),
   box: (<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5" />),
   truck: (<><circle cx="7" cy="17" r="2" /><circle cx="17" cy="17" r="2" /><path d="M5 17H3V6a1 1 0 0 1 1-1h9v12m-4 0h6m4 0h2v-6h-8m0-5h5l3 5" /></>),
+  arrow: (<path d="M5 12h14M13 6l6 6-6 6" />),
   alert: (<path d="M12 9v4M12 17h.01M10.24 3.957 2.257 17.125A2 2 0 0 0 3.986 20h16.028a2 2 0 0 0 1.729-2.875L13.76 3.957a2 2 0 0 0-3.52 0z" />),
 };
 

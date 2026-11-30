@@ -96,15 +96,15 @@ function LeadCard({ card }: { card: HomeCard }) {
   return (
     <Link
       to={card.to}
-      className="flex items-start gap-4 rounded-2xl bg-brand-dark p-5 text-white transition hover:-translate-y-0.5 hover:shadow-lg sm:col-span-2"
+      className="flex items-start gap-3.5 rounded-2xl bg-dfrnt-ink p-[22px] text-white transition hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(13,12,44,0.10)] min-[860px]:col-span-2"
     >
-      <span className="grid h-16 w-16 flex-none place-items-center rounded-2xl bg-brand-cyan text-brand-dark">
+      <span className="grid h-16 w-16 flex-none place-items-center rounded-[14px] bg-dfrnt-cyan text-dfrnt-ink">
         <RoIcon name={card.icon} />
       </span>
       <span className="block">
-        <span className="block text-xl font-semibold">{card.title}</span>
-        <span className="mt-1 block text-sm font-light">{card.blurb}</span>
-        <span className="mt-3 inline-block rounded bg-brand-cyan px-3 py-1.5 text-sm font-semibold text-brand-dark">
+        <span className="mb-[3px] mt-0.5 block text-xl font-semibold">{card.title}</span>
+        <span className="block text-[14.5px] font-light">{card.blurb}</span>
+        <span className="mt-3 inline-block rounded-lg bg-dfrnt-cyan px-3.5 py-2 text-sm font-semibold text-dfrnt-ink">
           {card.lead?.cta}
         </span>
       </span>
@@ -116,15 +116,16 @@ function PageCard({ card }: { card: HomeCard }) {
   return (
     <Link
       to={card.to}
-      className="flex items-start gap-4 rounded-2xl bg-surface-white p-4 transition hover:-translate-y-0.5 hover:shadow-lg"
+      className="group relative flex items-start gap-3.5 rounded-2xl bg-surface-white px-[18px] pb-4 pt-[18px] text-dfrnt-ink transition hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(13,12,44,0.10)]"
     >
-      <span className="grid h-14 w-14 flex-none place-items-center rounded-2xl bg-brand-cyan/20 text-brand-dark">
+      <span className="grid h-14 w-14 flex-none place-items-center rounded-[14px] bg-dfrnt-cyan-20 text-dfrnt-ink">
         <RoIcon name={card.icon} />
       </span>
       <span className="block">
-        <span className="block text-base font-semibold text-text-primary">{card.title}</span>
-        <span className="mt-0.5 block text-sm font-light text-text-primary">{card.blurb}</span>
+        <span className="mb-[3px] mt-0.5 block text-base font-semibold">{card.title}</span>
+        <span className="block text-[13.5px] font-light">{card.blurb}</span>
       </span>
+      <RoIcon name="arrow" className="absolute right-3.5 top-3.5 h-5 w-5 text-dfrnt-cyan-text opacity-0 transition-opacity group-hover:opacity-100" />
     </Link>
   );
 }
@@ -133,10 +134,10 @@ const ROUTE_VIEWER_KEYS: readonly RoFeatureKey[] = ['ro-route-viewer', 'ro-route
 
 type Tone = 'plain' | 'good' | 'warn' | 'bad';
 const TONE: Record<Tone, string> = {
-  plain: 'text-text-primary',
-  good: 'text-emerald-600',
-  warn: 'text-brand-orange',
-  bad: 'text-red-600',
+  plain: 'text-dfrnt-ink',
+  good: 'text-dfrnt-green',
+  warn: 'text-dfrnt-orange',
+  bad: 'text-dfrnt-red',
 };
 
 interface Count {
@@ -151,7 +152,7 @@ const COUNTS: readonly Count[] = [
   { label: 'Runs today', icon: 'route', pick: (s) => s.runs, tone: 'plain' },
   { label: 'Jobs today', icon: 'box', pick: (s) => s.jobs, tone: 'plain' },
   { label: 'Picked up', icon: 'scan', pick: (s) => s.pickedUp, tone: 'good' },
-  { label: 'Runs with unassigned jobs', icon: 'truck', pick: (s) => s.unassignedRuns, tone: 'warn' },
+  { label: 'Runs with nobody assigned', icon: 'truck', pick: (s) => s.unassignedRuns, tone: 'warn' },
   { label: 'On the exceptions list', icon: 'alert', pick: (s) => s.exceptions, tone: 'bad' },
 ];
 
@@ -159,7 +160,7 @@ const COUNTS: readonly Count[] = [
  *  that is still loading or could not be loaded shows a dash, never a zero. */
 function TodayStrip({ summary }: { summary: TodaySummary | null }) {
   return (
-    <section aria-label="Today" className="mb-7 grid grid-cols-2 overflow-hidden rounded-2xl bg-surface-white sm:grid-cols-3 xl:grid-cols-5">
+    <section aria-label="Today" className="mb-7 grid grid-cols-2 overflow-hidden rounded-2xl bg-surface-white min-[860px]:grid-cols-5">
       {COUNTS.map((count) => {
         const value = summary ? count.pick(summary) : null;
         const tone = value ? TONE[count.tone] : TONE.plain;
@@ -167,12 +168,12 @@ function TodayStrip({ summary }: { summary: TodaySummary | null }) {
           <Link
             key={count.label}
             to="/route-viewer"
-            className="flex items-center gap-3 border-b border-l border-border-light px-5 py-4 transition hover:bg-surface-light"
+            className="flex items-center gap-3.5 border-t border-dfrnt-line px-5 py-[18px] transition hover:bg-dfrnt-grey min-[860px]:border-l min-[860px]:border-t-0 min-[860px]:first:border-l-0"
           >
-            <span className="flex-none text-brand-dark/70"><RoIcon name={count.icon} /></span>
+            <span className="flex-none text-dfrnt-cyan-text"><RoIcon name={count.icon} /></span>
             <span className="block">
-              <span className={`block text-2xl font-bold leading-tight ${tone}`}>{value ?? '-'}</span>
-              <span className="block text-sm font-light text-text-primary">{count.label}</span>
+              <span className={`block text-[26px] font-bold leading-[1.1] ${tone}`}>{value ?? '-'}</span>
+              <span className="block text-[13px] font-light text-dfrnt-ink">{count.label}</span>
             </span>
           </Link>
         );
@@ -206,15 +207,17 @@ export default function Dashboard() {
   const greeting = `Good ${partOfDay(tenantHour(now, tenantClock))}${firstName ? `, ${firstName}` : ''}`;
 
   return (
-    <div className="h-full overflow-auto p-6">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="text-3xl font-bold text-text-primary">{greeting}</h1>
-        <p className="mb-6 mt-1 text-base font-light text-text-primary">{tenantLongDate(now, tenantClock)}</p>
+    <div className="h-full overflow-auto bg-dfrnt-grey px-7 pb-12 pt-7 text-sm text-dfrnt-ink">
+      <div className="max-w-[1240px]">
+        <h1 className="mb-1 text-[30px] font-bold leading-[1.15] tracking-[-0.01em]">{greeting}</h1>
+        <p className="mb-[22px] text-[15px] font-light">
+          <span>{tenantLongDate(now, tenantClock)}</span>. Here is where today stands.
+        </p>
 
         {today.status !== 'off' && <TodayStrip summary={today.summary} />}
 
         {groups.length === 0 && (
-          <p className="rounded-2xl bg-surface-white p-5 text-sm text-text-primary">
+          <p className="rounded-2xl bg-surface-white p-5 text-sm">
             None of the Routed Operations pages are switched on for you yet.
             Ask your administrator to switch on the pages you need in Access Control.
           </p>
@@ -222,11 +225,11 @@ export default function Dashboard() {
 
         {groups.map((group) => (
           <section key={group.title} className="mb-7">
-            <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-text-primary">
+            <h2 className="mb-2.5 flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[0.08em]">
               {group.title}
-              <span className="ml-3 text-sm font-light normal-case tracking-normal">{group.hint}</span>
+              <span className="text-[13px] font-light normal-case tracking-normal">{group.hint}</span>
             </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
               {group.cards.map((card) =>
                 card.lead ? <LeadCard key={card.to} card={card} /> : <PageCard key={card.to} card={card} />,
               )}

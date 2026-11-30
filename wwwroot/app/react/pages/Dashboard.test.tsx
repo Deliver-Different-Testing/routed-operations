@@ -179,14 +179,14 @@ describe('Routed Operations home page', () => {
     expect(await screen.findByRole('link', { name: '2 Runs today' })).toHaveAttribute('href', '/route-viewer');
     expect(screen.getByRole('link', { name: '63 Jobs today' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '20 Picked up' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '1 Runs with unassigned jobs' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1 Runs with nobody assigned' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '1 On the exceptions list' })).toBeInTheDocument();
   });
 
   it('does not count a run given to a partner from Route Viewer as unassigned', async () => {
     todayIs([aRun({ id: 1, courierId: null, agentName: null, isNpAgent: true })], []);
     renderWithProviders(<Dashboard />);
-    expect(await screen.findByRole('link', { name: '0 Runs with unassigned jobs' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '0 Runs with nobody assigned' })).toBeInTheDocument();
   });
 
   it('shows a partner the exceptions count for their own jobs', async () => {

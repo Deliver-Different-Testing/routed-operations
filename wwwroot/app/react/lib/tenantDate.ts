@@ -203,6 +203,23 @@ export function tenantHour(now: Date, opts: TenantDateOptions): number {
   return now.getHours();
 }
 
+/** The tenant's zone in words for the top bar: `Pacific time`,
+ *  `New Zealand time`. Accepts a Windows name like the rest of this file.
+ *  Falls back to the zone as given when Intl does not know it. */
+export function tenantZoneLabel(opts: TenantDateOptions, now: Date = new Date()): string {
+  const timeZone = normaliseTz(opts.timeZone);
+  if (!timeZone) return '';
+  try {
+    const name = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longGeneric' })
+      .formatToParts(now)
+      .find((p) => p.type === 'timeZoneName')?.value;
+    if (name) return name.replace(/ Time$/, ' time');
+  } catch {
+    // Unknown zone name: show it as given.
+  }
+  return opts.timeZone ?? '';
+}
+
 /** Today's date written out, by the tenant's clock and in the tenant's
  *  order: `Tuesday, December 1` (US) or `Tuesday, 1 December` (NZ / other). */
 export function tenantLongDate(now: Date, opts: TenantDateOptions): string {

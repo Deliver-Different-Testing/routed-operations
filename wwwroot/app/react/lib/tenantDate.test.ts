@@ -8,6 +8,7 @@ import {
   tenantTodayYmd,
   tenantHour,
   tenantLongDate,
+  tenantZoneLabel,
 } from './tenantDate';
 
 describe('tenantHour / tenantLongDate', () => {
@@ -27,6 +28,19 @@ describe('tenantHour / tenantLongDate', () => {
   it('falls back to the browser clock for a zone Intl does not know', () => {
     expect(tenantHour(at, { isUsTenant: false, timeZone: 'Not A Zone' })).toBe(at.getHours());
     expect(tenantLongDate(at, { isUsTenant: false, timeZone: 'Not A Zone' })).toMatch(/^\w+day, \d{1,2} \w+$/);
+  });
+});
+
+describe('tenantZoneLabel', () => {
+  it('names the zone in words, from a Windows or an IANA name', () => {
+    expect(tenantZoneLabel({ isUsTenant: true, timeZone: 'Pacific Standard Time' })).toBe('Pacific time');
+    expect(tenantZoneLabel({ isUsTenant: true, timeZone: 'America/New_York' })).toBe('Eastern time');
+    expect(tenantZoneLabel({ isUsTenant: false, timeZone: 'New Zealand Standard Time' })).toBe('New Zealand time');
+  });
+
+  it('shows an unknown zone as given and nothing for no zone', () => {
+    expect(tenantZoneLabel({ isUsTenant: false, timeZone: 'Mars/Olympus' })).toBe('Mars/Olympus');
+    expect(tenantZoneLabel({ isUsTenant: false, timeZone: null })).toBe('');
   });
 });
 

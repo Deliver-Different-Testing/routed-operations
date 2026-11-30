@@ -60,13 +60,13 @@ function isOnPage(pathname: string, leaf: MenuLeaf): boolean {
   return pathname === leaf.item.to || (!leaf.exact && pathname.startsWith(leaf.item.to + '/'));
 }
 
-const ROW = 'flex w-full items-center gap-3 rounded px-3 py-2 text-left text-sm transition-colors hover:bg-white/10';
-const ROW_ACTIVE = 'bg-white/10 font-semibold text-white shadow-[inset_3px_0_0_theme(colors.brand.cyan)]';
-const ROW_IDLE = 'text-white/80';
+const ROW = 'flex w-full items-center gap-3 rounded-md px-3 py-[9px] text-left text-sm transition-colors hover:bg-white/[0.08]';
+const ROW_ACTIVE = 'bg-white/10 font-semibold text-white shadow-[inset_3px_0_0_theme(colors.dfrnt.cyan)]';
+const ROW_IDLE = 'text-white/[0.82]';
 
 function Badge({ text }: { text: string }) {
   return (
-    <span className="rounded border border-brand-cyan/40 bg-brand-cyan/20 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-brand-cyan">
+    <span className="rounded border border-dfrnt-cyan/40 bg-dfrnt-cyan/20 px-1.5 py-0.5 text-[10px] font-semibold leading-none tracking-wide text-dfrnt-cyan">
       {text}
     </span>
   );
@@ -121,7 +121,7 @@ function SectionBlock({
                 key={leaf.item.to}
                 to={leaf.item.to}
                 end={leaf.exact}
-                className={({ isActive }) => `${ROW} pl-11 ${isActive ? ROW_ACTIVE : 'text-white/70'}`}
+                className={({ isActive }) => `${ROW} pl-11 ${isActive ? ROW_ACTIVE : 'text-white/[0.72]'}`}
               >
                 <span>{leaf.item.label}</span>
                 {leaf.item.badge && <Badge text={leaf.item.badge} />}
@@ -202,8 +202,8 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="flex w-60 flex-col bg-brand-dark text-white">
-      <div className="border-b border-white/10 px-4 py-4">
+    <aside className="flex w-60 flex-col bg-dfrnt-ink-2 text-white">
+      <div className="border-b border-white/10 px-[18px] pb-4 pt-[18px]">
         <div className="text-base font-bold leading-tight">Routed Operations</div>
         <div className="mt-0.5 text-xs font-light text-white/70">Runs, routes and schedules</div>
       </div>

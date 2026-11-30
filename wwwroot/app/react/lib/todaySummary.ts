@@ -10,8 +10,9 @@ export interface SummaryRun {
   isMissing: boolean;
   courierId: number | null;
   agentName: string | null;
-  /** The row's work is with a network partner (Route Viewer's NP badge). A
-   *  partner assigned from Route Viewer sets this without an agentName. */
+  /** The row's work is with a network partner (Route Viewer's NP badge).
+   *  Jobs booked for a partner by the prebook monitor carry only
+   *  tucJob.NpAgentId, so this can be set while agentName is null. */
   isNpAgent: boolean;
   /** Jobs on the row not yet done (Route Viewer's "to do" figure). */
   incompleteJobs: number;
@@ -32,7 +33,10 @@ export interface TodaySummary {
   pickedUp: number;
   toDo: number;
   /** Runs with jobs still to do that have neither a driver nor a partner.
-   *  A run counts once, even when a driver has the rest of its jobs. */
+   *  A run counts once, even when a driver has the rest of its jobs.
+   *  Limit: RVW_stpBulkRuns_2 puts all of a run's no-driver jobs on one row
+   *  and flags it as a partner's (or names an agent) when ANY of them is, so
+   *  when a partner has some of those jobs the rest are not counted here. */
   unassignedRuns: number;
   /** Rows Route Viewer puts on its Exceptions list. */
   exceptions: number;
