@@ -7,6 +7,14 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import { GlobalSearchProvider } from './context/GlobalSearchContext';
+// Plus Jakarta Sans, the DFRNT brand font, bundled like the Settings app
+// (Configurator) so no Google Fonts request is needed. 300 is the light body
+// text of the home page and menu.
+import '@fontsource/plus-jakarta-sans/300.css';
+import '@fontsource/plus-jakarta-sans/400.css';
+import '@fontsource/plus-jakarta-sans/500.css';
+import '@fontsource/plus-jakarta-sans/600.css';
+import '@fontsource/plus-jakarta-sans/700.css';
 import './index.css';
 
 // Phase 4 perf: TanStack Query for client-side dedup, stale-while-revalidate,

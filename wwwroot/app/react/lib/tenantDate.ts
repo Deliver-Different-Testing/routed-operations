@@ -188,3 +188,46 @@ export function tenantNowWallClock(opts: TenantDateOptions): Date {
     part('minute', 0),
   );
 }
+
+/** The hour (0-23) on the tenant's clock. Falls back to the browser's hour
+ *  only when the zone is missing or not one Intl knows. */
+export function tenantHour(now: Date, opts: TenantDateOptions): number {
+  const timeZone = normaliseTz(opts.timeZone);
+  try {
+    const text = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(now);
+    const hour = Number.parseInt(text, 10);
+    if (!Number.isNaN(hour)) return hour;
+  } catch {
+    // Unknown zone name: use the browser's hour below.
+  }
+  return now.getHours();
+}
+
+/** The tenant's zone in words for the top bar: `Pacific time`,
+ *  `New Zealand time`. Accepts a Windows name like the rest of this file.
+ *  Falls back to the zone as given when Intl does not know it. */
+export function tenantZoneLabel(opts: TenantDateOptions, now: Date = new Date()): string {
+  const timeZone = normaliseTz(opts.timeZone);
+  if (!timeZone) return '';
+  try {
+    const name = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longGeneric' })
+      .formatToParts(now)
+      .find((p) => p.type === 'timeZoneName')?.value;
+    if (name) return name.replace(/ Time$/, ' time');
+  } catch {
+    // Unknown zone name: show it as given.
+  }
+  return opts.timeZone ?? '';
+}
+
+/** Today's date written out, by the tenant's clock and in the tenant's
+ *  order: `Tuesday, December 1` (US) or `Tuesday, 1 December` (NZ / other). */
+export function tenantLongDate(now: Date, opts: TenantDateOptions): string {
+  const locale = opts.isUsTenant ? 'en-US' : 'en-NZ';
+  const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+  try {
+    return new Intl.DateTimeFormat(locale, { ...options, timeZone: normaliseTz(opts.timeZone) }).format(now);
+  } catch {
+    return new Intl.DateTimeFormat(locale, options).format(now);
+  }
+}
