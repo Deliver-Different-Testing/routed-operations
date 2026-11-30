@@ -241,6 +241,13 @@ public partial class BulkImportServiceV2
         var schedule = await Context.TblBulkRunSchedules
                         .FirstOrDefaultAsync(s => s.BulkRunScheduleId == scheduleId);
 
+        // US spec M1: every US row is rated like the booking page, with no
+        // ZoneRated / active-zone gate and no NZ km or zone pricing. Both
+        // passes come through here, so a US row is never NZ km-rated. The
+        // US checks further down are no longer reached.
+        if (IsUsTenant())
+            return await PriceUsJobsAsync(messageId, jobs, schedule, kmPendingJobItems);
+
         var clients = await Context.TucClients
             .Where(c => jobs.Select(j => j.ClientId).Distinct().Contains(c.UcclId))
             .Select(c => new
@@ -548,9 +555,7 @@ public partial class BulkImportServiceV2
                 Log.Information($"({messageId}) Standard pricing {ratesRequests.Sum(x => x.Sum(j => j.Qty))} jobs. Request required {ratesRequests.Count()}.");
                 foreach (var group in ratesRequests)
                 {
-                    var rates = await Context.UrgentRates
-                        .FromSqlInterpolated($"EXEC WS_stpJobType_KmRates {group.Key.ClientId}, {group.Key.Speed}, {group.Key.BookDate}, {group.Key.Kms}, 1, 1")
-                        .ToListAsync();
+                    var rates = await GetKmRatesAsync(group.Key.ClientId, group.Key.Speed, group.Key.BookDate, group.Key.Kms);
 
                     foreach (var job in group)
                     {
@@ -574,6 +579,149 @@ public partial class BulkImportServiceV2
 
         return (zoneRatedJobs, kmRatedJobs, pendingJobItems);
     }
+
+    // ---- US rating (spec M1) ----------------------------------------------
+
+    // Why a US row has no rate, read by the km-rated response mapping so the
+    // confirm dialog shows it. Keyed by reference: one service per request.
+    private readonly Dictionary<TblBulkJob, string> _usRateErrors = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// US: rate every row with DD_stpGetExceleratorRates, like the booking page.
+    /// Rated rows go straight to insert (zoneRatedJobs) with Amount = the proc
+    /// Rate for the row's own speed. Rows with no rate go back for review
+    /// (kmRatedJobs) with Amount null and a reason in _usRateErrors. The NZ
+    /// fncT_BulkZoneRate_WithLinehaul is not called for US.
+    /// </summary>
+    private async Task<(List<TblBulkJob> zoneRatedJobs, List<TblBulkJob> kmRatedJobs, List<PendingBulkJobItem> pendingJobItems)> PriceUsJobsAsync(
+        Guid messageId, List<TblBulkJob> jobs, TblBulkRunSchedule? schedule, List<PendingBulkJobItem>? kmPendingJobItems)
+    {
+        UsRateOrigin? region = null;
+        if (schedule?.Region is int regionId)
+        {
+            var r = await Context.TblBulkRegions
+                .Where(x => x.BulkRegionId == regionId)
+                .Select(x => new { x.PickupLatitude, x.PickupLongitude, x.AddressLine6, x.AddressLine7, x.FromPostCode })
+                .FirstOrDefaultAsync();
+            if (r != null)
+                region = new UsRateOrigin(
+                    r.PickupLatitude?.ToString(CultureInfo.InvariantCulture),
+                    r.PickupLongitude?.ToString(CultureInfo.InvariantCulture),
+                    UsBulkRating.ParseZip(r.AddressLine7) ?? (r.FromPostCode > 0 ? r.FromPostCode : null),
+                    r.AddressLine6);
+        }
+
+        var speedIds = jobs.Select(j => j.Speed).Distinct().ToList();
+        var speedNames = await Context.TucJobTypes
+            .Where(s => speedIds.Contains(s.UcjtId))
+            .ToDictionaryAsync(s => s.UcjtId, s => s.UcjtName);
+
+        var outcomes = await UsBulkRating.RateAsync(
+            jobs, region, speedNames, UsBulkRating.StateName, GetUsMilesAsync, GetExceleratorRatesAsync);
+
+        // schedule is null on the on-demand path (no ScheduleId, OriginLocationId
+        // only). The split then leaves ScheduleId / ScheduleName null and the
+        // region origin stays null, so distance uses the row's own pickup point.
+        var rated = new List<TblBulkJob>();
+        var unrated = new List<TblBulkJob>();
+        var pendingJobItems = new List<PendingBulkJobItem>();
+        foreach (var job in jobs)
+        {
+            var outcome = outcomes[job];
+            if (outcome.Rate is decimal rate)
+            {
+                // Keep the split rules and pending items, then make the amount
+                // the proc Rate: the proc already prices the whole quantity.
+                SplitJobAndApplyAmount(jobs, job, rate, rated, schedule, pendingJobItems: pendingJobItems);
+                job.Amount = rate;
+                _usRateErrors.Remove(job);
+            }
+            else
+            {
+                // Same handling as an unpriced NZ km row: items only on the
+                // non-staff second pass, which saves straight away.
+                SplitJobAndApplyAmount(jobs, job, null, null!, schedule, pendingJobItems: kmPendingJobItems!);
+                job.Amount = null;
+                _usRateErrors[job] = outcome.Error ?? UsBulkRating.NoRateMessage($"speed {job.Speed}", job.DeliveryAddressLine7 ?? string.Empty);
+                unrated.Add(job);
+                Log.Warning($"({messageId}) US rating: {_usRateErrors[job]} (job {job.JobNumber}).");
+            }
+        }
+
+        Log.Information($"({messageId}) US rating priced {rated.Count} of {jobs.Count} jobs; {unrated.Count} go back for review.");
+        return (rated, unrated, pendingJobItems);
+    }
+
+    /// <summary>
+    /// dbo.DD_stpGetExceleratorRates with all 23 parameters named, the same
+    /// call text the WebAPI booking page uses. Constants as the booking page
+    /// sends them: no pallets / stop-offs / wait times, not dangerous goods,
+    /// no dry ice, DimensionsType NULL. Needs EXECUTE for InternetUser
+    /// (migration 20261130160000_GrantInternetUser_UsBulkImportRating).
+    /// Virtual so tests can stand in for the database.
+    /// </summary>
+    protected virtual async Task<IReadOnlyList<ExceleratorRateRow>> GetExceleratorRatesAsync(ExceleratorRateRequest r)
+    {
+        static SqlParameter Dec(string name, decimal value) =>
+            new(name, SqlDbType.Decimal) { Precision = 18, Scale = 4, Value = value };
+
+        var parameters = new[]
+        {
+            new SqlParameter("@ClientID", SqlDbType.Int) { Value = r.ClientId },
+            new SqlParameter("@FromZipCode", SqlDbType.Int) { Value = r.FromZipCode },
+            new SqlParameter("@FromState", SqlDbType.NVarChar, 200) { Value = (object?)r.FromState ?? DBNull.Value },
+            Dec("@FromLat", r.FromLat),
+            Dec("@FromLong", r.FromLong),
+            new SqlParameter("@ToZipCode", SqlDbType.Int) { Value = r.ToZipCode },
+            new SqlParameter("@ToState", SqlDbType.NVarChar, 200) { Value = (object?)r.ToState ?? DBNull.Value },
+            Dec("@ToLat", r.ToLat),
+            Dec("@ToLong", r.ToLong),
+            Dec("@TotalDistance", r.TotalDistance),
+            Dec("@TotalWeight", r.TotalWeight),
+            new SqlParameter("@Quantity", SqlDbType.Int) { Value = r.Quantity },
+            Dec("@Cubic", r.Cubic),
+            new SqlParameter("@TotalPallets", SqlDbType.Int) { Value = DBNull.Value },
+            new SqlParameter("@ExtraStopOffs", SqlDbType.Int) { Value = DBNull.Value },
+            new SqlParameter("@DateTime", SqlDbType.DateTime) { Value = r.DateTime },
+            new SqlParameter("@VehicleSizeID", SqlDbType.Int) { Value = r.VehicleSizeId },
+            new SqlParameter("@DangerousGoods", SqlDbType.Bit) { Value = false },
+            Dec("@DryIceWeight", 0m),
+            new SqlParameter("@PickupWaitTime", SqlDbType.Int) { Value = DBNull.Value },
+            new SqlParameter("@DeliveryWaitTime", SqlDbType.Int) { Value = DBNull.Value },
+            new SqlParameter("@DimensionsType", SqlDbType.Int) { Value = DBNull.Value },
+            new SqlParameter("@CubicList", SqlDbType.NVarChar, 400) { Value = r.CubicList },
+        };
+
+        return await Context.Database.SqlQueryRaw<ExceleratorRateRow>(
+            "EXEC [dbo].[DD_stpGetExceleratorRates] @ClientID = @ClientID, @FromZipCode = @FromZipCode, @FromState = @FromState, @FromLat = @FromLat, @FromLong = @FromLong, @ToZipCode = @ToZipCode, @ToState = @ToState, @ToLat = @ToLat, @ToLong = @ToLong, @TotalDistance = @TotalDistance, @TotalWeight = @TotalWeight, @Quantity = @Quantity, @Cubic = @Cubic, @TotalPallets = @TotalPallets, @ExtraStopOffs = @ExtraStopOffs, @DateTime = @DateTime, @VehicleSizeID = @VehicleSizeID, @DangerousGoods = @DangerousGoods, @DryIceWeight = @DryIceWeight, @PickupWaitTime = @PickupWaitTime, @DeliveryWaitTime = @DeliveryWaitTime, @DimensionsType = @DimensionsType, @CubicList = @CubicList",
+            parameters).ToListAsync();
+    }
+
+    /// <summary>
+    /// Road miles between two "lat,lng" points, as WebAPI GetDistanceAsync(miles: true):
+    /// HERE car sections only, under 1000 m = 1 mile. Null when HERE returns no route.
+    /// Virtual so tests can stand in for HERE.
+    /// </summary>
+    protected virtual async Task<int?> GetUsMilesAsync(string fromLatLng, string toLatLng)
+    {
+        var response = await GetHereMapKmsFromAddress(fromLatLng, toLatLng);
+        if (response?.routes == null || response.routes.Count == 0)
+            return null;
+
+        float totalMeters = 0;
+        for (int i = 0; i < response.routes[0]?.sections.Count; i++)
+        {
+            if (response.routes[0]?.sections[i].transport.mode == "car")
+                totalMeters += response.routes[0]?.sections[i].summary.length ?? 0;
+        }
+        return UsBulkRating.MilesFromCarMeters(totalMeters);
+    }
+
+    /// <summary>NZ km rates, the unchanged WS_stpJobType_KmRates call. Virtual so tests can see it is made.</summary>
+    protected virtual Task<List<UrgentRate>> GetKmRatesAsync(int clientId, int speed, DateTime bookDate, double kms) =>
+        Context.UrgentRates
+            .FromSqlInterpolated($"EXEC WS_stpJobType_KmRates {clientId}, {speed}, {bookDate}, {kms}, 1, 1")
+            .ToListAsync();
 
     // ---- home delivery pickup ---------------------------------------------
 
@@ -686,7 +834,14 @@ public partial class BulkImportServiceV2
     }
 
 
-    private void SplitJobAndApplyAmount(List<TblBulkJob> jobs, TblBulkJob job, decimal? amount, List<TblBulkJob> splitJobs, TblBulkRunSchedule schedule = null, ZoneLinehaulRate zoneRates = null, List<PendingBulkJobItem> pendingJobItems = null)
+    /// <summary>sp_BulkZoneRate_AdditionalSpecialRate for a multi-item row. Virtual so tests can count calls.</summary>
+    protected virtual decimal? GetAdditionalSpecialRate(TblBulkJob job) =>
+        Context.ZoneRates
+            .FromSqlInterpolated($"EXEC sp_BulkZoneRate_AdditionalSpecialRate {job.ClientId}, {job.Speed}, {job.BookDate}, 1, 1, {job.OurRef}, {job.ClientRefa}, {job.ClientRefb}, {job.Qty}")
+            .ToList()
+            .FirstOrDefault()?.Rate;
+
+    private void SplitJobAndApplyAmount(List<TblBulkJob> jobs, TblBulkJob job, decimal? amount, List<TblBulkJob> splitJobs, TblBulkRunSchedule? schedule = null, ZoneLinehaulRate zoneRates = null, List<PendingBulkJobItem> pendingJobItems = null)
     {
         decimal addonPercentage = 0M;
         decimal? specialAddtionalAmount;
@@ -731,10 +886,10 @@ public partial class BulkImportServiceV2
         }
         else
         {
-            var rates = Context.ZoneRates
-            .FromSqlInterpolated($"EXEC sp_BulkZoneRate_AdditionalSpecialRate {job.ClientId}, {job.Speed}, {job.BookDate}, 1, 1, {job.OurRef}, {job.ClientRefa}, {job.ClientRefb}, {job.Qty}")
-            .ToList();
-            specialAddtionalAmount = rates.FirstOrDefault()?.Rate;
+            // US: DD_stpGetExceleratorRates already priced the whole quantity
+            // and PriceUsJobsAsync overwrites job.Amount with it, so the NZ
+            // additional-item proc is not asked (it has no US rate data).
+            specialAddtionalAmount = IsUsTenant() ? null : GetAdditionalSpecialRate(job);
 
             if (specialAddtionalAmount == null)
             {

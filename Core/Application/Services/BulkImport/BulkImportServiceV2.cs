@@ -1193,17 +1193,44 @@ public partial class BulkImportServiceV2 : BaseService
         }
     }
 
-    private async Task<int> GetBookingStaffId()
+    // US spec M0.1. Bulk import must not need a tucStaff row: Cheetah contacts
+    // are tenant contacts with no StaffID and the tenant has no "Booking STP"
+    // row, and the old lookup threw after the jobs were saved. The note author
+    // is the signed-in contact's StaffId, else the tenant's "Booking STP" row,
+    // else NULL (tblBulkJobNotes.CreatedBy and tucNote.CreatedBy are nullable;
+    // the importer is still known through tblBulkJob.ImportId -> batch
+    // ContactId). Never throws. Cached per request: on-demand imports write
+    // one note per job.
+    private (int ContactId, int? StaffId)? _noteStaffIdCache;
+
+    private async Task<int?> ResolveNoteStaffIdAsync(int contactId)
     {
-        var staffId = await Context.Database
-            .SqlQueryRaw<int>("SELECT ucstID AS [Value] FROM tucStaff WHERE ucstFirstName = 'Booking' AND ucstLastName = 'STP'")
+        if (_noteStaffIdCache is { } cached && cached.ContactId == contactId)
+            return cached.StaffId;
+
+        var contactStaffId = await Context.TucClientContacts
+            .Where(c => c.UcctId == contactId)
+            .Select(c => c.StaffId)
             .FirstOrDefaultAsync();
 
-        if (staffId == 0)
-            throw new InvalidOperationException("Staff 'Booking STP' not found in tucStaff table.");
+        int? bookingStpId = contactStaffId.HasValue ? null : await GetBookingStpStaffIdAsync();
 
-        return staffId;
+        var resolved = PickNoteStaffId(contactStaffId, bookingStpId);
+        _noteStaffIdCache = (contactId, resolved);
+        return resolved;
     }
+
+    /// <summary>The 'Booking STP' tucStaff row, or null when the tenant has none. Virtual so tests can stand in for SQL.</summary>
+    protected virtual Task<int?> GetBookingStpStaffIdAsync() =>
+        Context.Database
+            .SqlQueryRaw<int?>("SELECT TOP 1 ucstID AS [Value] FROM tucStaff WHERE ucstFirstName = 'Booking' AND ucstLastName = 'STP'")
+            .FirstOrDefaultAsync();
+
+    /// <summary>The precedence rule of <see cref="ResolveNoteStaffIdAsync"/>, kept pure for tests.</summary>
+    public static int? PickNoteStaffId(int? contactStaffId, int? bookingStpId) =>
+        contactStaffId is > 0 ? contactStaffId
+        : bookingStpId is > 0 ? bookingStpId
+        : null;
 
     private async Task<int> GetDeliveryNoteTypeId()
     {
@@ -1218,14 +1245,14 @@ public partial class BulkImportServiceV2 : BaseService
         return noteTypeId;
     }
 
-    private async Task InsertBulkJobDeliveryNotes(List<TblBulkJob> jobs)
+    private async Task InsertBulkJobDeliveryNotes(List<TblBulkJob> jobs, int contactId)
     {
         if (jobs == null || !jobs.Any()) return;
         var jobsWithNotes = jobs.Where(j => !string.IsNullOrWhiteSpace(j.Notes)).ToList();
         if (!jobsWithNotes.Any()) return;
 
         var deliveryNoteTypeId = await GetDeliveryNoteTypeId();
-        var bookingStaffId = await GetBookingStaffId();
+        var bookingStaffId = await ResolveNoteStaffIdAsync(contactId);
 
         // Read importId from a row we know exists (jobsWithNotes is
         // guaranteed non-empty by the early-return above). Avoids relying
@@ -1282,12 +1309,41 @@ public partial class BulkImportServiceV2 : BaseService
         Log.Information("Inserted {Count} job items into tblBulkJobItems for {JobCount} jobs", pendingItems.Count, jobMap.Count);
     }
 
-    private async Task InsertJobDeliveryNote(int jobId, string noteText)
+    /// <summary>
+    /// US spec M2. Runs an import's writes (batch row, tblBulkJob rows, notes,
+    /// pending items, parent-id procs) as ONE transaction on the context's own
+    /// connection, so a failure part way leaves nothing behind. Every write in
+    /// those blocks goes through <paramref name="db"/> (SaveChanges,
+    /// Context.Procedures.* and Database.ExecuteSqlRaw all share its
+    /// connection and enlist in the current transaction). The context is built
+    /// with plain UseSqlServer (no EnableRetryOnFailure), so no execution
+    /// strategy wrapper is needed. On failure it rolls back, clears the change
+    /// tracker (so a later SaveChanges cannot re-send the rolled-back rows) and
+    /// rethrows for the caller to turn into a readable message. Public static
+    /// because this repo avoids InternalsVisibleTo.
+    /// </summary>
+    public static async Task RunImportInOneTransactionAsync(DbContext db, Func<Task> work)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync();
+        try
+        {
+            await work();
+            await tx.CommitAsync();
+        }
+        catch
+        {
+            await tx.RollbackAsync();
+            db.ChangeTracker.Clear();
+            throw;
+        }
+    }
+
+    private async Task InsertJobDeliveryNote(int jobId, string noteText, int contactId)
     {
         if (string.IsNullOrWhiteSpace(noteText) || jobId <= 0) return;
 
         var deliveryNoteTypeId = await GetDeliveryNoteTypeId();
-        var bookingStaffId = await GetBookingStaffId();
+        var bookingStaffId = await ResolveNoteStaffIdAsync(contactId);
         var currentTime = TimeZoneUtility.GetTenantNow(_httpContextAccessor);
         var note = new TucNote
         {
@@ -1426,6 +1482,10 @@ public partial class BulkImportServiceV2 : BaseService
             ? parsed
             : (int?)null;
     }
+
+    /// <summary>US spec M2: the message the import dialog shows when the insert transaction rolls back.</summary>
+    public static string ImportRolledBackMessage(Exception ex) =>
+        $"Import failed and was rolled back, no jobs were saved. {BuildFriendlyJobError(ex)}";
 
     // Walks the exception chain producing a human-readable reason for a job
     // failure. Classifies SQL/EF error shapes so the UI shows "why" instead

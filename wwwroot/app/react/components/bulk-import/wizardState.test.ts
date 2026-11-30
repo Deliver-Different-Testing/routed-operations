@@ -363,6 +363,12 @@ describe('wizardReducer - km-rated flow', () => {
     expect(s.kmRatedSelected.size).toBe(3);
   });
 
+  it('SET_KMRATED leaves rows the server could not rate unticked, so they are not booked unpriced by default', () => {
+    const rows = [{ amount: 42 }, { amount: null, errorMessage: 'No rate for Same Day to 64030' }, {}] as any[];
+    const s = wizardReducer(initialWizardState(), { type: 'SET_KMRATED', rows });
+    expect([...s.kmRatedSelected].sort()).toEqual([0, 2]);
+  });
+
   it('TOGGLE_KMRATED_ROW flips selection', () => {
     let s = wizardReducer(initialWizardState(), { type: 'SET_KMRATED', rows: [{}, {}] as any });
     s = wizardReducer(s, { type: 'TOGGLE_KMRATED_ROW', index: 0 });
@@ -377,6 +383,14 @@ describe('wizardReducer - km-rated flow', () => {
     expect(s.kmRatedSelected.size).toBe(0);
     s = wizardReducer(s, { type: 'SET_ALL_KMRATED_SELECTED', selected: true });
     expect(s.kmRatedSelected.size).toBe(3);
+  });
+
+  it('SET_ALL_KMRATED_SELECTED true keeps rows with an errorMessage unticked, so "Toggle all" cannot book unpriced US rows', () => {
+    const rows = [{ amount: 42 }, { amount: null, errorMessage: 'No rate for Same Day to 64030' }] as any[];
+    let s = wizardReducer(initialWizardState(), { type: 'SET_KMRATED', rows });
+    s = wizardReducer(s, { type: 'SET_ALL_KMRATED_SELECTED', selected: false });
+    s = wizardReducer(s, { type: 'SET_ALL_KMRATED_SELECTED', selected: true });
+    expect([...s.kmRatedSelected]).toEqual([0]);
   });
 
   it('SET_KMRATED_CONFIRMED toggles the flag', () => {

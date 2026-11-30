@@ -513,9 +513,11 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       return { ...state, perDepotResults: [] };
     case 'SET_KMRATED': {
       // Default: pre-tick every km-rated row (matches homeControl.js
-      // checkUncheckAll behaviour at load time).
+      // checkUncheckAll behaviour at load time), except rows the server
+      // could not rate (US spec M1: "No rate for <speed> to <ZIP>"), which
+      // start unticked so they are not booked without a price by default.
       const all = new Set<number>();
-      for (let i = 0; i < action.rows.length; i++) all.add(i);
+      for (let i = 0; i < action.rows.length; i++) if (!action.rows[i].errorMessage) all.add(i);
       return {
         ...state,
         kmRatedRows: action.rows,
@@ -531,8 +533,10 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     }
     case 'SET_ALL_KMRATED_SELECTED': {
       if (!action.selected) return { ...state, kmRatedSelected: new Set() };
+      // Same rule as SET_KMRATED: "select all" never ticks a row the server
+      // could not rate, so one click cannot book unpriced US rows.
       const all = new Set<number>();
-      for (let i = 0; i < state.kmRatedRows.length; i++) all.add(i);
+      for (let i = 0; i < state.kmRatedRows.length; i++) if (!state.kmRatedRows[i].errorMessage) all.add(i);
       return { ...state, kmRatedSelected: all };
     }
     case 'SET_KMRATED_CONFIRMED':

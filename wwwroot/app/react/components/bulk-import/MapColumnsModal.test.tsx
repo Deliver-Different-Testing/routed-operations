@@ -348,8 +348,13 @@ describe('MapColumnsModal', () => {
         )
       );
       const onNext = vi.fn();
-      const state = seedState({ mapping: { ...fullMapping }, importType: 'onDemand' });
-      state.options = { ...state.options, overrideFromContact: 'Bob Roy', routeStartsFromClientSite: true };
+      // On-demand always shows the From columns (the "Route starts from
+      // client site" box only exists on US routed), so map them here.
+      const state = seedState({
+        mapping: { ...fullMapping, fromAddress: 'ToAddress', fromSuburb: 'ToSuburb' },
+        importType: 'onDemand',
+      });
+      state.options = { ...state.options, overrideFromContact: 'Bob Roy' };
       renderWithProviders(
         <MapColumnsModal open state={state} dispatch={vi.fn()} onBack={noop} onNext={onNext} onCancel={noop} />
       );
@@ -397,6 +402,39 @@ describe('MapColumnsModal', () => {
       await waitFor(() => expect(screen.getByText(/Required Columns/)).toBeInTheDocument());
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
       await waitFor(() => expect(onNext).toHaveBeenCalled());
+    });
+  });
+
+  // Steve's brief item 5 + legacy homeControl.js:1198-1213: on a US routed
+  // import, ticking "Route starts from client site" SHOWS the From columns
+  // (the uploaded From address is the origin); unticked hides them.
+  describe('US routed: Route starts from client site', () => {
+    const usState = (routeStartsFromClientSite: boolean) => {
+      const state = seedState({ client: { id: 1, code: 'C', name: 'Client', isUsTenant: true } });
+      state.options = { ...state.options, overrideFromContact: 'Bob Roy', routeStartsFromClientSite };
+      return state;
+    };
+
+    it('ticked shows the From columns, with From Address required', async () => {
+      mountEnv();
+      renderWithProviders(
+        <MapColumnsModal open state={usState(true)} dispatch={vi.fn()} onBack={noop} onNext={noop} onCancel={noop} />
+      );
+      await waitFor(() => expect(screen.getByText(/Required Columns/)).toBeInTheDocument());
+      expect(screen.getByText('From Address')).toBeInTheDocument();
+      expect(screen.getByText('From City')).toBeInTheDocument();
+      expect(screen.getByText('From Zip Code')).toBeInTheDocument();
+      expect(screen.getByText(/Please map required column\(s\):.*From Address/)).toBeInTheDocument();
+    });
+
+    it('unticked hides the From columns', async () => {
+      mountEnv();
+      renderWithProviders(
+        <MapColumnsModal open state={usState(false)} dispatch={vi.fn()} onBack={noop} onNext={noop} onCancel={noop} />
+      );
+      await waitFor(() => expect(screen.getByText(/Required Columns/)).toBeInTheDocument());
+      expect(screen.queryByText('From Address')).not.toBeInTheDocument();
+      expect(screen.queryByText('From Zip Code')).not.toBeInTheDocument();
     });
   });
 });

@@ -187,7 +187,7 @@ public sealed class TruckInsertRow
     public string? ucjbClientRefa { get; init; }
     public string? ucjbClientRefb { get; init; }
     public string? ucjbOurRef { get; init; }
-    public int ucjbOpID { get; init; }
+    public int? ucjbOpID { get; init; }
     public string? ucjbClientCode { get; init; }
     public string? ucjbNotes { get; init; }
     public string? PickupFromContact { get; init; }
@@ -249,7 +249,6 @@ public static class TruckRowCalculator
     public const string DefaultPalletName = "Pallet";
     private const int MaxNotesLength = 4000;
     private const int MaxAddressLength = 150;
-    private const int DefaultOpId = 126;
     private const int OnHoldStatus = 100;
     private const int CompletedStatus = 6;
     private const int DespatchedStatus = 1;
@@ -542,7 +541,11 @@ public static class TruckRowCalculator
         if (toAddress.Length > MaxAddressLength) return Fail($"To address is over {MaxAddressLength} characters with the company name.");
 
         int? courierId = input.CourierId ?? pre.AfterHoursCourierId ?? pre.AutoDespatchCourierId;
-        int opId = input.OpId ?? DefaultOpId;
+        // The contact's own staff id, or NULL. Used to fall back to 126, an
+        // Urgent staff id that means nothing (or someone else) on another
+        // tenant. tucJob.ucjbOpID is nullable and the tucJob triggers only
+        // compare it (= 33) or ISNULL it, so NULL is safe (US spec M0.2).
+        int? opId = input.OpId;
         int status = ResolveStatus(courierId, pre.AfterHoursAmount, pre.AfterHoursStatusId, input.Completed, job.OnHold == true);
 
         string? proofEmail = input.Completed ? null : Blank(job.TrackingEmail);
