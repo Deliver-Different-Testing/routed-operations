@@ -127,11 +127,33 @@ public class RouteViewerCourierService(
         try { await branchGuard.EnsureTucJobInScopeAsync(jobId); }
         catch (BranchScopeException) { return null; }
 
-        return await Context.Database.SqlQueryRaw<CourierPositionDto>(
-            @"EXEC dbo.MAP_stpCourierGPS_LastPositionToday_ByJobID @JobID",
-            SpParam.Of("@JobID", jobId))
-            .FirstOrDefaultAsync();
+        // The job's courier at their latest fix today, via RVW_stpCourierLastPosition. This used to
+        // run MAP_stpCourierGPS_LastPositionToday_ByJobID with FirstOrDefaultAsync over the EXEC,
+        // which EF refuses (non-composable SQL), so "Track" 500'd on every call (urgent prod,
+        // 1 Dec 2026). That legacy proc's columns (Longitude, Latitude, Time, Status, ...) do not
+        // match this DTO either.
+        var courierId = await LookupJobCourierIdAsync(jobId);
+        if (courierId is null or <= 0) return null;
+
+        var rows = await QueryLastPositionAsync(courierId.Value);
+        rows = await branchGuard.FilterCourierRowsAsync(rows, c => c.CourierId);
+        var fix = rows.FirstOrDefault(r => r.Latitude is not null && r.Longitude is not null);
+        return fix is null ? null : new CourierPositionDto
+        {
+            CourierId = fix.CourierId,
+            CourierCode = fix.CourierCode,
+            Latitude = fix.Latitude,
+            Longitude = fix.Longitude,
+            Timestamp = fix.Timestamp,
+        };
     }
+
+    /// <summary>The courier on the job (tucJob.ucjb_CourierID). Virtual so tests can supply it.</summary>
+    protected virtual Task<int?> LookupJobCourierIdAsync(int jobId) =>
+        Context.TucJobs.AsNoTracking()
+            .Where(j => j.UcjbId == jobId)
+            .Select(j => j.UcjbCourierId)
+            .FirstOrDefaultAsync();
 
     /// <summary>GET /api/runviewer/couriers/available?minLng&minLat&maxLng&maxLat
     /// All active courier positions inside the map viewport bounding

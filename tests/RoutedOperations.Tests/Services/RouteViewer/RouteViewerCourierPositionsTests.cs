@@ -134,4 +134,55 @@ public class RouteViewerCourierPositionsTests
         Assert.Null(await Service(new FakeResultSet(new object?[] { 2, "22", "V", 40.7m, -74.0m, Fix }), admin: false)
             .GetCourierLastPositionAsync(2));                                                            // NP portal
     }
+
+    /// <summary>Service with the job → courier lookup stubbed (the fake reader only knows the proc's columns).</summary>
+    private sealed class JobCourierService(int? jobCourierId, FakeResultSet fake, IBranchScopeGuard guard, bool admin)
+        : RouteViewerCourierService(Factory(fake), Resolver(admin), guard, NullLogger<RouteViewerCourierService>.Instance)
+    {
+        public int? LookedUp { get; private set; }
+        protected override Task<int?> LookupJobCourierIdAsync(int jobId) { LookedUp = jobId; return Task.FromResult(jobCourierId); }
+        private static IDbContextFactory<DynamicDespatchDbContext> Factory(FakeResultSet f) => RouteViewerTestHarness.Factory(
+            new DbContextOptionsBuilder<DespatchContext>().UseSqlServer("Server=unused;Database=unused;Trusted_Connection=True;").AddInterceptors(f).Options);
+        private static INpScopeResolver Resolver(bool admin)
+        {
+            var r = Substitute.For<INpScopeResolver>();
+            r.ResolveAsync().Returns(new NpScope(admin, null));
+            return r;
+        }
+    }
+
+    private static JobCourierService TrackService(int? jobCourierId, FakeResultSet fake, IBranchScopeGuard? guard = null, bool admin = true) =>
+        new(jobCourierId, fake, guard ?? RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), admin);
+
+    // urgent prod 1 Dec 2026: "Track" (GET couriers/position?jobId=) 500'd on every call because the
+    // service composed FirstOrDefaultAsync over EXEC MAP_stpCourierGPS_LastPositionToday_ByJobID.
+    [Fact]
+    public async Task Track_returns_the_jobs_courier_at_their_last_fix_from_the_RVW_proc()
+    {
+        var fake = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8692518m, 174.7648581m, Fix });
+        var svc = TrackService(5856, fake);
+
+        var pos = await svc.GetCourierPositionAsync(26524181);
+
+        Assert.Equal(26524181, svc.LookedUp);
+        var (sql, args) = Assert.Single(fake.Commands);
+        Assert.Contains("EXEC dbo.RVW_stpCourierLastPosition @CourierID", sql);
+        Assert.Equal(5856, args["@CourierID"]);
+        Assert.NotNull(pos);
+        Assert.Equal((5856, "133", -36.8692518m, 174.7648581m, (DateTime?)Fix),
+            (pos!.CourierId, pos.CourierCode, pos.Latitude!.Value, pos.Longitude!.Value, pos.Timestamp));
+    }
+
+    [Fact]
+    public async Task Track_is_null_for_an_unassigned_job_no_fix_another_branch_or_NP()
+    {
+        var unassigned = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix });
+        Assert.Null(await TrackService(null, unassigned).GetCourierPositionAsync(1));
+        Assert.Empty(unassigned.Commands);
+        Assert.Null(await TrackService(5856, new FakeResultSet()).GetCourierPositionAsync(1));
+        Assert.Null(await TrackService(5856, new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix }), OnlyCourier(17))
+            .GetCourierPositionAsync(1));
+        Assert.Null(await TrackService(5856, new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix }), admin: false)
+            .GetCourierPositionAsync(1));
+    }
 }

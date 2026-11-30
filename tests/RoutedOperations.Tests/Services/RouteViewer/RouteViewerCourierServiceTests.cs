@@ -60,10 +60,11 @@ public class RouteViewerCourierServiceTests
     }
 
     [Fact]
-    public async Task GetCourierPositionAsync_Admin_HitsSp()
+    public async Task GetCourierPositionAsync_Admin_UnknownJob_ReturnsNullWithoutThrowing()
     {
+        // The job lookup runs first; no job means no courier, so no SP call and no 500.
         var sut = NewSvc(new NpScope(true, null));
-        await Assert.ThrowsAnyAsync<Exception>(() => sut.GetCourierPositionAsync(1));
+        Assert.Null(await sut.GetCourierPositionAsync(1));
     }
 
     [Fact]
