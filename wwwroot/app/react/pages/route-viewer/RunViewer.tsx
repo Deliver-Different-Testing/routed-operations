@@ -15,6 +15,7 @@ import {
   buildRunFilterIdentity, pruneSelectedRunIds, rowKeyForJob, runIdOfKey, runRowJobFilters, runRowKey,
 } from '../../lib/runViewerSelection';
 import { resolveRunDropRoute } from '../../lib/runDropTarget';
+import { formatRunAssignToast } from '../../lib/assignmentToast';
 import { RvJobDetail } from '../../components/route-viewer/RvJobDetail';
 import { RvRunContextMenu } from '../../components/route-viewer/RvRunContextMenu';
 import { RvJobContextMenu } from '../../components/route-viewer/RvJobContextMenu';
@@ -806,9 +807,11 @@ export default function RunViewer() {
                       // #311/#326 + #816: `from` is the dropped-on ROW's
                       // courier, so only that half of a split run moves.
                       const from = run.courierCode ?? null;
-                      routeViewerService.preAssignRun(run.id, courierCode, from)
-                        .then(() => {
-                          toast.show(`Pre-assigned ${courierCode} to run ${run.name ?? run.id}.`);
+                      // Cheetah R2: runDate lets a route run (id < 0) resolve its jobs.
+                      routeViewerService.preAssignRun(run.id, courierCode, from, filters.runDate)
+                        .then((res) => {
+                          // F1: a route run reports moved / skipped / failed counts.
+                          toast.show(formatRunAssignToast(res, `Pre-assigned ${courierCode} to run ${run.name ?? run.id}.`));
                           runsQuery.refetch();
                         })
                         .catch((err) => toast.show(`Assign failed: ${err.message}`));
@@ -1057,7 +1060,7 @@ export default function RunViewer() {
                               }}
                               onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
                               onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
-                              className={`cursor-pointer border-b border-border/50 ${
+                              className={`cursor-pointer border-b border-border/50 ${j.isRouteMaster ? 'opacity-60 italic ' : ''}${
                                 active
                                   ? 'bg-brand-cyan/30'
                                   : multiSel
@@ -1071,7 +1074,17 @@ export default function RunViewer() {
                                 </span>
                               </td>
                               <td className="px-2 py-1">{j.clientCode ?? '-'}</td>
-                              <td className="px-2 py-1 font-mono">{j.jobNumber ?? '-'}</td>
+                              <td className="px-2 py-1 font-mono">
+                                {j.jobNumber ?? '-'}
+                                {j.isRouteMaster && (
+                                  <span
+                                    className="ml-1 inline-block bg-gray-200 text-gray-700 text-[10px] px-1 rounded not-italic"
+                                    title="Route pay job: not a delivery, never sent to the driver's phone"
+                                  >
+                                    Route pay
+                                  </span>
+                                )}
+                              </td>
                               <td className="px-2 py-1">{dDate}</td>
                               <td className="px-2 py-1">{rTime}</td>
                               <td className="px-2 py-1 truncate max-w-[12rem]" title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>
@@ -1226,6 +1239,7 @@ export default function RunViewer() {
                   extraRunJobs={extraRunJobs}
                   originLat={singleRun?.originLatitude ?? null}
                   originLng={singleRun?.originLongitude ?? null}
+                  runCourierId={singleRun?.courierId ?? null}
                 />
               </Panel>
               <PanelResizeHandle className="h-1" />

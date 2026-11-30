@@ -6,7 +6,43 @@ import {
   tenantTime,
   tenantTimeFromSpString,
   tenantTodayYmd,
+  tenantHour,
+  tenantLongDate,
+  tenantZoneLabel,
 } from './tenantDate';
+
+describe('tenantHour / tenantLongDate', () => {
+  // 03:00 UTC Wed 2 Dec 2026 = 7pm Tue in Los Angeles, 4pm Wed in Auckland.
+  const at = new Date('2026-12-02T03:00:00Z');
+
+  it('reads a Windows zone name, as Hub passes it on', () => {
+    expect(tenantHour(at, { isUsTenant: true, timeZone: 'Pacific Standard Time' })).toBe(19);
+    expect(tenantLongDate(at, { isUsTenant: true, timeZone: 'Pacific Standard Time' })).toBe('Tuesday, December 1');
+  });
+
+  it('reads an IANA zone name as it is', () => {
+    expect(tenantHour(at, { isUsTenant: false, timeZone: 'Pacific/Auckland' })).toBe(16);
+    expect(tenantLongDate(at, { isUsTenant: false, timeZone: 'Pacific/Auckland' })).toBe('Wednesday, 2 December');
+  });
+
+  it('falls back to the browser clock for a zone Intl does not know', () => {
+    expect(tenantHour(at, { isUsTenant: false, timeZone: 'Not A Zone' })).toBe(at.getHours());
+    expect(tenantLongDate(at, { isUsTenant: false, timeZone: 'Not A Zone' })).toMatch(/^\w+day, \d{1,2} \w+$/);
+  });
+});
+
+describe('tenantZoneLabel', () => {
+  it('names the zone in words, from a Windows or an IANA name', () => {
+    expect(tenantZoneLabel({ isUsTenant: true, timeZone: 'Pacific Standard Time' })).toBe('Pacific time');
+    expect(tenantZoneLabel({ isUsTenant: true, timeZone: 'America/New_York' })).toBe('Eastern time');
+    expect(tenantZoneLabel({ isUsTenant: false, timeZone: 'New Zealand Standard Time' })).toBe('New Zealand time');
+  });
+
+  it('shows an unknown zone as given and nothing for no zone', () => {
+    expect(tenantZoneLabel({ isUsTenant: false, timeZone: 'Mars/Olympus' })).toBe('Mars/Olympus');
+    expect(tenantZoneLabel({ isUsTenant: false, timeZone: null })).toBe('');
+  });
+});
 
 describe('tenantDate', () => {
   it('returns US ordering for a US tenant', () => {

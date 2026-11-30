@@ -6,6 +6,7 @@ import { routeViewerService } from '../../services/routeViewerService';
 import { usePageAccess } from '../../hooks/queries/useVisibleFeatures';
 import { routeGates } from '../../lib/accessSwitches';
 import { navItems } from './navItems';
+import { tenantZoneLabel } from '../../lib/tenantDate';
 
 /**
  * Layout header. Renders the tenant / user identity strip plus a
@@ -38,6 +39,14 @@ const PAGE_NAMES: Array<[string, string]> = [
   ['/route-viewer/linehaul', 'Linehaul'],
   ['/route-viewer', 'Route Viewer'], // must come AFTER the /route-viewer/* children
 ];
+
+/** Two letters for the avatar: first and last name, else the email. */
+export function initialsOf(fullName: string | null, email: string | null): string {
+  const parts = (fullName ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (email ?? '').slice(0, 1).toUpperCase();
+}
 
 function resolvePageName(pathname: string): string {
   for (const [prefix, name] of PAGE_NAMES) {
@@ -103,11 +112,11 @@ export function Header() {
   const showSearch = (onRoutes || onRouteViewer) && pageAccess === 'allowed';
 
   return (
-    <header className="h-14 bg-surface-white border-b border-border flex items-center gap-4 px-4">
+    <header className="h-14 bg-dfrnt-ink text-white flex items-center gap-4 px-7">
       {/* Left: current page / menu name. Populated from the pathname so
           it matches the highlighted sidebar entry. Empty on unknown
           routes so the search still centers cleanly. */}
-      <div className="text-base font-semibold text-text-primary min-w-0 truncate">
+      <div className="text-sm font-semibold min-w-0 truncate">
         {pageName}
       </div>
       {showSearch && (
@@ -218,14 +227,25 @@ export function Header() {
       {/* Right: tenant identity + user name. Tenant moved here from the
           left 2026-08-08 so the freed left slot can host the page
           title, which saves a vertical row on every screen. */}
-      <div className="flex items-center gap-3">
-        <div className="text-xs text-text-muted whitespace-nowrap">
+      {/* Mock layout 2026-11-30: tenant chip, the tenant's zone in words,
+          then the person as an avatar (full name on hover). */}
+      <div className="flex items-center gap-3.5 text-[13px] font-light whitespace-nowrap">
+        <span className="rounded-full bg-white/10 px-2.5 py-1">
           {user.currentTenantId ? `Tenant ${user.currentTenantId}` : 'Not signed in'}
-          {user.timeZone && <span className="ml-1">- {user.timeZone}</span>}
-        </div>
-        <div className="text-sm text-text-primary whitespace-nowrap">
-          {user.fullName ?? user.email ?? ' '}
-        </div>
+        </span>
+        {user.timeZone && (
+          <span title={user.timeZone}>{tenantZoneLabel({ isUsTenant: user.isUsTenant, timeZone: user.timeZone })}</span>
+        )}
+        {(user.fullName || user.email) && (
+          <span
+            className="grid h-[30px] w-[30px] place-items-center rounded-full bg-dfrnt-cyan text-xs font-bold text-dfrnt-ink"
+            title={user.fullName ?? user.email ?? undefined}
+            aria-label={user.fullName ?? user.email ?? undefined}
+            role="img"
+          >
+            {initialsOf(user.fullName, user.email)}
+          </span>
+        )}
       </div>
     </header>
   );

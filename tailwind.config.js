@@ -26,12 +26,26 @@ export default {
           secondary: '#374151',
           muted: '#4b5563',
         },
+        // DFRNT brand palette as used by the Routed Operations home page mock
+        // (deliver-different-testing.github.io/routed-ops-home-mock).
+        dfrnt: {
+          ink: '#0d0c2c',
+          'ink-2': '#141233', // sidebar
+          cyan: '#3bc7f4',
+          grey: '#f4f2f1',
+          line: '#e6e3e1',
+          'cyan-text': '#1590c0',
+          'cyan-20': '#d8f4fd',
+          green: '#13b964',
+          orange: '#fe811a',
+          red: '#dc3246',
+        },
         success: { DEFAULT: '#10b981', bg: '#d1fae5' },
         warning: { DEFAULT: '#f59e0b', bg: '#fef3c7' },
         error: { DEFAULT: '#ef4444', bg: '#fee2e2' },
       },
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', "'Segoe UI'", 'Roboto', 'sans-serif'],
+        sans: ["'Plus Jakarta Sans'", '-apple-system', 'BlinkMacSystemFont', "'Segoe UI'", 'Roboto', 'sans-serif'],
       },
       boxShadow: {
         sm: '0 1px 2px rgba(0, 14, 37, 0.05)',
