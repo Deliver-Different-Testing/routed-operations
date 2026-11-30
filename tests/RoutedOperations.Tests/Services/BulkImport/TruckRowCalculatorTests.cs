@@ -488,10 +488,27 @@ public class TruckRowCalculatorTests
         Assert.Equal("From Co, 17 Saleyards Road", row.ucjbFromAddr);
         Assert.Equal("17 ", row.PickupAddressLine3);
         Assert.Equal(" Saleyards Road", row.PickupAddressLine4);
-        Assert.Equal(126, row.ucjbOpID);
         Assert.Contains(BulkTruckBatchSql.JobConstants, c => c == ("Truck", "1"));
         Assert.Contains(BulkTruckBatchSql.JobConstants, c => c == ("SourceID", "3"));
         Assert.Contains(BulkTruckBatchSql.JobConstants, c => c == ("ucjbAttention", "1"));
+    }
+
+    // US spec M0.2: a contact with no staff id books with a NULL operator, not
+    // Urgent's staff 126, which is nobody (or someone else) on another tenant.
+    [Fact]
+    public void A_contact_with_no_staff_id_books_with_no_operator()
+    {
+        Assert.Null(Finalized(Row()).ucjbOpID);
+    }
+
+    [Fact]
+    public void A_contact_with_a_staff_id_books_as_that_operator()
+    {
+        var input = new TruckRowInput { Job = Row(), ClientId = 5, SpeedId = 52, BookDateTime = Book, CourierId = 7, OpId = 201 };
+        var plan = TruckRowCalculator.Prepare(input, Client).Plan!;
+        var row = TruckRowCalculator.Finalize(plan, Pre(), Client).Row!;
+        Assert.Equal(201, row.ucjbOpID);
+        Assert.Equal(201, row.ucjbDispID);
     }
 
     [Fact]

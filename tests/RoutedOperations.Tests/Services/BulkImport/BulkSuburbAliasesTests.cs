@@ -312,7 +312,7 @@ public class BulkSuburbAliasesTests
 
     private static BulkImportServiceV2 RoutedSvc(out DynamicDespatchDbContext seed, params TucSuburb[] suburbs)
     {
-        var options = BulkImportTestHarness.NewOptions();
+        var options = BulkImportTestHarness.NewOptionsForImport();
         var procs = Substitute.For<IDespatchContextProcedures>();
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
         factory.CreateDbContext().Returns(_ => new StubProcsContext(options, procs));
