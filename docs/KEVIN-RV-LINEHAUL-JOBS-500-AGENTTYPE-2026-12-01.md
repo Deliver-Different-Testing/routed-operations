@@ -34,7 +34,7 @@ No script in dbmigrationsv2 returns a column called `AgentType` at all, so no pr
 
 ## Is it new?
 
-Probably not. `AgentType` has been on `BulkJobDto` since the 10 Aug commit, and the Linehaul procedure has not changed since 1 Jul. The 30 Nov release added `IsRouteMaster` to the DTO, which is one more missing column but not the one in the error. I only have log evidence for Medical on 1 Dec. A 14-day scan of the other prod tenants had not finished when this was written.
+Probably not. `AgentType` has been on `BulkJobDto` since the 10 Aug commit, and the Linehaul procedure has not changed since 1 Jul. The 30 Nov release added `IsRouteMaster` to the DTO, which is one more missing column but not the one in the error. **Confirmed older (added 1 Dec):** the Urgent prod log has the same `AgentType` error 4 times on 19 Nov (2:08 UTC), eleven days before the release. The 14-day scan covered Medical, Urgent, Cheetah and Crisis; OTG and Crossroads did not complete.
 
 ## Other calls with the same shape (to check, not confirmed broken)
 
