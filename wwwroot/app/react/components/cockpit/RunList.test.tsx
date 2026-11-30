@@ -262,4 +262,48 @@ describe('RunList', () => {
     fireEvent.click(screen.getByRole('button', { name: /\+ 3/ }));
     expect(onAssignSelectedJobs).toHaveBeenCalledWith(4);
   });
+
+  it('puts the courier picker in the Courier column, not the trailing action column', () => {
+    const runs = [makeRun({ id: 1, name: 'Unassigned' })];
+    renderWithProviders(<RunList {...props({ runs })} />);
+    const headers = Array.from(document.querySelectorAll('thead th')).map((th) => th.textContent ?? '');
+    const courierCol = headers.findIndex((h) => h.startsWith('Courier'));
+    const row = screen.getByText('Unassigned').closest('tr')!;
+    const cell = row.querySelectorAll('td')[courierCol];
+    const input = cell.querySelector('input[type="text"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+    expect(input.placeholder).toBe('Assign courier...');
+    expect(row.querySelectorAll('input[type="text"]')).toHaveLength(1);
+  });
+
+  it('shows the assigned courier name once (inside the picker), not twice', () => {
+    const runs = [makeRun({ id: 1, name: 'Assigned', courierId: 501, courierName: 'Bob' })];
+    renderWithProviders(<RunList {...props({ runs })} />);
+    const row = screen.getByText('Assigned').closest('tr')!;
+    expect((row.querySelector('input[type="text"]') as HTMLInputElement).value).toBe('Bob');
+    expect(row.textContent).not.toContain('Bob');
+  });
+
+  it('assigning from the Courier column picker emits onAssignCourier and does not select the row', () => {
+    const onAssignCourier = vi.fn();
+    const onSelectRun = vi.fn();
+    const runs = [makeRun({ id: 8, name: 'Pick' })];
+    renderWithProviders(<RunList {...props({ runs, onAssignCourier, onSelectRun })} />);
+    const row = screen.getByText('Pick').closest('tr')!;
+    const input = row.querySelector('input[type="text"]') as HTMLInputElement;
+    fireEvent.click(input);
+    fireEvent.focus(input);
+    fireEvent.mouseDown(screen.getByText('Alice'));
+    expect(onAssignCourier).toHaveBeenCalledWith(8, 500);
+    expect(onSelectRun).not.toHaveBeenCalled();
+  });
+
+  it('void run shows "no courier" and no picker', () => {
+    const runs = [makeRun({ id: 1, name: 'Void Jobs', isVoidRun: true })];
+    renderWithProviders(<RunList {...props({ runs, selectedJobCount: 2 })} />);
+    const row = screen.getByText('Void Jobs').closest('tr')!;
+    expect(row.querySelector('input[type="text"]')).toBeNull();
+    expect(screen.getByText('no courier')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /\+ 2/ })).not.toBeInTheDocument();
+  });
 });
