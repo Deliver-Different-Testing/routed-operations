@@ -1060,7 +1060,7 @@ export default function RunViewer() {
                               }}
                               onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
                               onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
-                              className={`cursor-pointer border-b border-border/50 ${
+                              className={`cursor-pointer border-b border-border/50 ${j.isRouteMaster ? 'opacity-60 italic ' : ''}${
                                 active
                                   ? 'bg-brand-cyan/30'
                                   : multiSel
@@ -1074,7 +1074,17 @@ export default function RunViewer() {
                                 </span>
                               </td>
                               <td className="px-2 py-1">{j.clientCode ?? '-'}</td>
-                              <td className="px-2 py-1 font-mono">{j.jobNumber ?? '-'}</td>
+                              <td className="px-2 py-1 font-mono">
+                                {j.jobNumber ?? '-'}
+                                {j.isRouteMaster && (
+                                  <span
+                                    className="ml-1 inline-block bg-gray-200 text-gray-700 text-[10px] px-1 rounded not-italic"
+                                    title="Route pay job: not a delivery, never sent to the driver's phone"
+                                  >
+                                    Route pay
+                                  </span>
+                                )}
+                              </td>
                               <td className="px-2 py-1">{dDate}</td>
                               <td className="px-2 py-1">{rTime}</td>
                               <td className="px-2 py-1 truncate max-w-[12rem]" title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>

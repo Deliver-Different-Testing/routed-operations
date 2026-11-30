@@ -98,6 +98,8 @@ export interface BulkJob {
   // Signature-not-required flag. Legacy SP aliased tblBulkJob.DeliverToPrivateBusiness
   // AS 'Ok_To_Leave'. JobDetail renders as "Sig not req" checkbox.
   okToLeave: boolean | null;
+  // Route master (route pay job, not a delivery). Set server-side via dbo.fnJob_IsRouteMaster.
+  isRouteMaster?: boolean;
   // Contact / tracking / POD - editable via JobDetail pane.
   contact: string | null;
   deliverToContact: string | null;

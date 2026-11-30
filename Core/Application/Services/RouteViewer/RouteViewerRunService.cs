@@ -338,7 +338,32 @@ public class RouteViewerRunService(
         if (branchGuard.IsRestricted && !await branchGuard.IsRunFullyVisibleAsync(runId))
             raw = await branchGuard.FilterJobRowsAsync(raw, r => r.JobID, r => r.ClientID, r => r.CourierID);
 
-        return raw.Select(r => MapRawBulkJobRowToDto(r, r.BulkJobID ?? 0)).ToList();
+        var dtos = raw.Select(r => MapRawBulkJobRowToDto(r, r.BulkJobID ?? 0)).ToList();
+        await FlagRouteMastersAsync(dtos);
+        return dtos;
+    }
+
+    /// <summary>
+    /// Route masters (route pay jobs) stay visible in the run, flagged so the UI greys them and labels
+    /// them "Route pay". Uses dbo.fnJob_IsRouteMaster, the same test as the phone send gate and the
+    /// route-master trigger, so they cannot disagree.
+    /// </summary>
+    private async Task FlagRouteMastersAsync(List<BulkJobDto> jobs)
+    {
+        var ids = jobs.Select(j => j.JobId).Where(id => id > 0).Distinct().ToList();
+        if (ids.Count == 0) return;
+
+        var masterIds = (await Context.Database.SqlQueryRaw<int>(
+                @"SELECT j.ucjbID AS [Value]
+                  FROM dbo.tucJob j
+                  CROSS APPLY dbo.fnJob_IsRouteMaster(j.BookingParentID, j.ucjbClientRefb) m
+                  WHERE m.IsMaster = 1
+                    AND j.ucjbID IN (SELECT CAST(value AS int) FROM STRING_SPLIT(@Ids, ','))",
+                SpParam.Of("@Ids", string.Join(',', ids)))
+            .ToListAsync()).ToHashSet();
+
+        foreach (var job in jobs.Where(j => masterIds.Contains(j.JobId)))
+            job.IsRouteMaster = true;
     }
 
     /// <summary>Row → BulkJobDto mapping shared by GetBulkRunJobsAsync +

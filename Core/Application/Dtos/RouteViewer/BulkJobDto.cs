@@ -23,6 +23,10 @@ public class BulkJobDto
     /// as bulk (not yet materialised into tucJob).</summary>
     public int JobId { get; set; }
 
+    /// <summary>Route master (route pay job, not a delivery): the UI greys it and labels it "Route pay".
+    /// Set from dbo.fnJob_IsRouteMaster after the SP rows are mapped.</summary>
+    public bool IsRouteMaster { get; set; }
+
     /// <summary>tblBulkJob.BulkJobID - the parent bulk job id.</summary>
     public int BulkJobId { get; set; }
 

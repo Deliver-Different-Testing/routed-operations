@@ -83,6 +83,8 @@ export interface BulkJob {
   // the bulk job hasn't been materialised into tucJob yet. Needed by
   // callers that hit SPs like RVW_stpJobSiblings that key off ucjbID.
   jobId: number;
+  // Route master (route-pay job, not a delivery); shown greyed and labelled "Route pay".
+  isRouteMaster?: boolean;
   jobNumber: string | null;
   jobStatus: string | null;
   clientCode: string | null;
