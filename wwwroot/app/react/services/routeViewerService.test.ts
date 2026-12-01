@@ -350,6 +350,30 @@ describe('routeViewerService - assignment / actions', () => {
     expect(seen.searchParams.get('speedIds')).toBe('10');
   });
 
+  it('getLinehaulAssignableJobIds GETs the linehaul run assignable-jobs', async () => {
+    let seen!: URL;
+    server.use(wrapGet('/api/runviewer/runs/linehaul/7/assignable-jobs', [9001, 8001], (u) => (seen = u)));
+    const ids = await routeViewerService.getLinehaulAssignableJobIds(7, '2026-11-30');
+    expect(seen.searchParams.get('runDate')).toBe('2026-11-30');
+    expect(ids).toEqual([9001, 8001]);
+  });
+
+  it('getLinehaulMasterJobs GETs the linehaul run master-jobs', async () => {
+    let seen!: URL;
+    server.use(wrapGet('/api/runviewer/runs/linehaul/7/master-jobs', [], (u) => (seen = u)));
+    await routeViewerService.getLinehaulMasterJobs(7, '2026-11-30');
+    expect(seen.searchParams.get('runDate')).toBe('2026-11-30');
+  });
+
+  it('getScanDetail by job number sends scan + runDate, not bulkJobId', async () => {
+    let seen!: URL;
+    server.use(wrapGet('/api/runviewer/scans/detail', [], (u) => (seen = u)));
+    await routeViewerService.getScanDetail({ scan: 'P7206CRT', runDate: '2026-11-30' });
+    expect(seen.searchParams.get('scan')).toBe('P7206CRT');
+    expect(seen.searchParams.get('runDate')).toBe('2026-11-30');
+    expect(seen.searchParams.get('bulkJobId')).toBeNull();
+  });
+
   it('getLinehaulJobs GETs /runviewer/jobs/linehaul', async () => {
     let seen!: URL;
     server.use(wrapGet('/api/runviewer/jobs/linehaul', [], (u) => (seen = u)));

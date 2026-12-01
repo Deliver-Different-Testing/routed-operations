@@ -440,7 +440,7 @@ export const routeViewerService = {
   /** Detail-box scan history. The selected id is a tblBulkJob.BulkJobId;
    *  the server resolves job number + book date from it (the old `jobId`
    *  query param was not bound by the API, so the box was always empty). */
-  getScanDetail: (bulkJobId: number) =>
+  getScanDetail: (bulkJobId: number | { scan: string; runDate?: string }) =>
     unwrap<Array<{
       scanId?: number;
       scanDateTime?: string | null;
@@ -460,7 +460,13 @@ export const routeViewerService = {
       scanType?: string;
       courierName?: string;
     }>>(
-      `/runviewer/scans/detail${buildQuery({ bulkJobId })}`,
+      `/runviewer/scans/detail${buildQuery(
+        typeof bulkJobId === 'number'
+          ? { bulkJobId }
+          // Jobs with no tblBulkJob row (linehaul master / LH legs): the
+          // server resolves the root job from the job number.
+          : { scan: bulkJobId.scan, runDate: bulkJobId.runDate },
+      )}`,
     ),
 
   /** Print Manager grid. Wraps RVW_stpPrintJobsV2 via
@@ -664,9 +670,22 @@ export const routeViewerService = {
    *  job has no scans in the last 3 days. Consumed by the Linehaul jobs
    *  table Scanned cell which parses per row and renders one chip per
    *  entry. */
+  getLinehaulAssignableJobIds: (linehaulRunId: number, runDate: string) =>
+    unwrap<number[]>(
+      `/runviewer/runs/linehaul/${linehaulRunId}/assignable-jobs${buildQuery({ runDate })}`,
+    ),
+
+  /** Today's job(s) from a linehaul run's master booking, as detail rows.
+   *  bulkJobId is 0 when the job has no tblBulkJob row. */
+  getLinehaulMasterJobs: (linehaulRunId: number, runDate: string) =>
+    unwrap<BulkJob[]>(
+      `/runviewer/runs/linehaul/${linehaulRunId}/master-jobs${buildQuery({ runDate })}`,
+    ),
+
   getLinehaulJobs: (depotId: number, name: string, runDate: string) =>
     unwrap<Array<{
       bulkJobId: number;
+      jobId: number;
       jobNumber: string | null;
       clientCode: string | null;
       toAddress: string | null;
