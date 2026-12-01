@@ -444,10 +444,29 @@ export function CockpitPage() {
     }
   });
 
+  // UC #1101: Send to Live hands UTL_stpJob_InsertFromRunBuilder the run NAME,
+  // and the SP keeps jobs on their own run only while that name matches
+  // tblBulkRun.Name. So a rename is confirmed and saved before anything else
+  // can dispatch, and dispatch refuses while a rename is still open.
+  const renamePending = useRef(false);
+  const blockIfRenamePending = () => {
+    if (!renamePending.current) return false;
+    toast.show('Finish renaming the run before sending to Live', 'warning');
+    return true;
+  };
+
   const handleRenameRun = async (runId: number, name: string) => {
     const run = state.runs.find((r) => r.id === runId);
-    if (!run) return;
+    if (!run || name === (run.name ?? '')) return;
+    if (renamePending.current) return;
+    renamePending.current = true;
     try {
+      const ok = await confirm({
+        title: 'Rename run',
+        message: `Rename run "${run.name ?? `#${run.id}`}" to "${name}"? The new name is saved now.`,
+        confirmLabel: 'Rename',
+      });
+      if (!ok) return;
       const body = runToBody(run, { name });
       const res = await runService.update(runId, body);
       if (res.response.result === 'Success') {
@@ -458,6 +477,8 @@ export function CockpitPage() {
       }
     } catch (e) {
       toast.show((e as Error).message, 'error');
+    } finally {
+      renamePending.current = false;
     }
   };
 
@@ -803,6 +824,7 @@ export function CockpitPage() {
   };
 
   const handleDispatch = async () => {
+    if (blockIfRenamePending()) return;
     const locked = state.runs.filter((r) => r.status && r.status > 0);
     if (locked.length === 0) return;
 
@@ -1351,6 +1373,7 @@ export function CockpitPage() {
   };
 
   const handleBulkDispatchSelected = async () => {
+    if (blockIfRenamePending()) return;
     const locked = state.runs.filter((r) => state.selectedRunIds.includes(r.id) && (r.status ?? 0) > 0);
     if (locked.length === 0) return;
     const proceed = await confirm({
