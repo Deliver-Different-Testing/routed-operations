@@ -22,6 +22,11 @@ public partial class TucAgent
     /// <summary>true when this agent participates as a Network Partner; Route target type 3.</summary>
     public bool IsNetworkPartner { get; set; }
 
+    /// <summary>'Agent' or 'ClientDriver' (dbmigrationsv2 !524, NOT NULL default 'Agent'). See AgentKinds.</summary>
+    [Required]
+    [MaxLength(20)]
+    public string AgentKind { get; set; } = "Agent";
+
     public virtual ICollection<Route> Routes { get; set; } = new List<Route>();
 
     public virtual ICollection<DispatchRouteRoster> DispatchRouteRosters { get; set; } = new List<DispatchRouteRoster>();
