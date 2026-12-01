@@ -108,15 +108,16 @@ namespace RoutedOperations.Core.Application.Validators
                 .When(x => x.OriginLocationId.HasValue)
                 .WithMessage("Origin Location id must be a positive integer.");
 
-            // When 'Route starts from client site' is OFF for a routed batch,
-            // every job must have a populated FromAddress (the CSV must supply
-            // its own origin). When the flag is ON, the server synthesizes
-            // FromAddress from the client's site address, so the CSV column is
-            // optional.
+            // When 'Route starts from client site' is ON for a US routed batch,
+            // the uploaded From columns are the origin (Steve's brief item 5,
+            // legacy BulkImportHyper validator), so every job must carry a
+            // FromAddress. When it is OFF the From columns are not mapped and
+            // the origin comes from the schedule depot or the Origin Location;
+            // a row with neither is refused later by the origin resolver.
             RuleFor(x => x)
                 .Must(req => req.Jobs != null && req.Jobs.All(j => !string.IsNullOrWhiteSpace(j.FromAddress)))
-                .When(x => IsUsTenant() && !x.RouteFromClientSite && string.Equals(x.JobType, "routed", StringComparison.OrdinalIgnoreCase))
-                .WithMessage("Every routed job must have a FromAddress unless 'Route starts from client site' is enabled.");
+                .When(x => IsUsTenant() && x.RouteFromClientSite && string.Equals(x.JobType, "routed", StringComparison.OrdinalIgnoreCase))
+                .WithMessage("'Route starts from client site' is enabled, so every routed job must have a From Address. Map the From Address column at Step 2.");
 
             ////Validate that all multi-box jobs have matching from and to address, multiple entries with one entry ending with '-A' and '-A' record having the largest volume
             //RuleFor(x => x.Jobs)

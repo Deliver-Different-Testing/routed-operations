@@ -32,9 +32,10 @@ public class CourierListDto
 }
 
 /// <summary>
-/// Single courier GPS position. Sourced from
-/// MAP_stpCourierGPS_LastPositionToday_ByJobID for the current-job
-/// courier marker on the map. Refreshed on the 25s poll.
+/// Single courier GPS position for the "Track" car marker: the job's
+/// courier (a parent / baggage job resolves to its child's courier) at
+/// their latest fix today, from RVW_stpCourierLastPosition. Refreshed on
+/// the 15s poll.
 /// </summary>
 public class CourierPositionDto
 {

@@ -164,15 +164,14 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
   }, [open, truckActive]);
 
   // Visible fields = all urgentFields minus those hidden by option toggles:
-  //   - RouteStartsFromClientSite hides every from* row (server sources
-  //     origin from client.UcclAddress).
   //   - OverrideFromContact hides fromContact (the override supplies it).
-  // Matches BulkImportHyper homeControl.js `urgentFields[key].show()`
-  // semantics (returns false when the corresponding option makes the field
-  // redundant).
+  // RouteStartsFromClientSite does NOT hide anything here: per Steve's
+  // brief (KEVIN-USA-BULK-UPLOADER-BRIEF-2026-06-23 item 5) and legacy
+  // homeControl.js:1198-1213, ticking it is what SHOWS the from* columns,
+  // because the uploaded From fields become the routed origin.
+  // urgentFieldsFor already adds them only when the box is ticked.
   const overrideContactSet = !!state.options.overrideFromContact?.trim();
   const visibleFields = fields.filter((f) => {
-    if (state.options.routeStartsFromClientSite && f.key.startsWith('from')) return false;
     if (overrideContactSet && f.key === 'fromContact') return false;
     return true;
   });

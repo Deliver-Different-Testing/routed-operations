@@ -478,6 +478,8 @@ test('Renaming a run clears the overlay before the background reload comes back'
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('Renamed');
   await page.keyboard.press('Enter');
+  // UC #1101: a rename is confirmed first, then saved.
+  await page.getByRole('dialog').getByRole('button', { name: 'Rename', exact: true }).click();
 
   await expect.poll(() => gate.heldCalls).toBeGreaterThan(0);
   await expect(overlay(page)).toHaveCount(0);

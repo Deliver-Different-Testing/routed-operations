@@ -108,8 +108,8 @@ export function TopUpDialog({ jobId, jobNumber, onClose, onBooked }: Props) {
             onChange={(e) => setCharge(e.target.value as Charge)}
             className="border border-border rounded px-2 py-1"
           >
-            <option value="UCLTO">UCLTO (Top Up)</option>
-            <option value="UCLOC">UCLOC (On-Cost)</option>
+            <option value="UCLTO">Top Up</option>
+            <option value="UCLOC">On-Cost</option>
           </select>
         </label>
 

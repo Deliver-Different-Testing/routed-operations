@@ -54,10 +54,10 @@ describe('CreateEventDialog', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
-  it('toggles follow-up radio between UCL and Client', async () => {
+  it('toggles follow-up radio between Team and Client', async () => {
     renderDlg();
     const radios = screen.getAllByRole('radio');
-    expect(radios[0]).toBeChecked(); // UCL first
+    expect(radios[0]).toBeChecked(); // Team first
     const user = userEvent.setup();
     await user.click(radios[1]);
     expect(radios[1]).toBeChecked();

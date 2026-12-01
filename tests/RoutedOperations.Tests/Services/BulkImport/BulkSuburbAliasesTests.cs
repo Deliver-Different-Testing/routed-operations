@@ -312,7 +312,7 @@ public class BulkSuburbAliasesTests
 
     private static BulkImportServiceV2 RoutedSvc(out DynamicDespatchDbContext seed, params TucSuburb[] suburbs)
     {
-        var options = BulkImportTestHarness.NewOptions();
+        var options = BulkImportTestHarness.NewOptionsForImport();
         var procs = Substitute.For<IDespatchContextProcedures>();
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
         factory.CreateDbContext().Returns(_ => new StubProcsContext(options, procs));
@@ -326,7 +326,10 @@ public class BulkSuburbAliasesTests
         seed = BulkImportTestHarness.Context(options);
         BulkImportServiceV2JobFactoryTests.SeedMinimalClient(seed, 5, speedId: 1);
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 3, Name = "Depot", FromCompany = "Depot", FromAddress = "1 Depot Rd", FromSuburb = "Otahuhu", FromPostCode = 1062, Active = true });
-        seed.TblBulkRunSchedules.Add(new TblBulkRunSchedule { BulkRunScheduleId = 7, Name = "S", Region = 3, SpeedId = 1, StartTime = new TimeSpan(9, 0, 0), CutoffHours = 0 });
+        // A default schedule: Bulk Import only books a schedule the client can
+        // book (linked or default), and every day row hangs off a header.
+        seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader { ScheduleId = 70, Name = "S", IsDefault = true, IsActive = true });
+        seed.TblBulkRunSchedules.Add(new TblBulkRunSchedule { BulkRunScheduleId = 7, ScheduleId = 70, Name = "S", Region = 3, SpeedId = 1, StartTime = new TimeSpan(9, 0, 0), CutoffHours = 0 });
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 2, UcsuName = "Otahuhu", PostCode = "1062" });
         seed.TucSuburbs.AddRange(suburbs);
         return svc;

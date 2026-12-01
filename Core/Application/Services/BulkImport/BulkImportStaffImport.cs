@@ -448,7 +448,7 @@ public partial class BulkImportServiceV2
 
                     if (!string.IsNullOrWhiteSpace(notes) && staffTucJobId > 0)
                     {
-                        await InsertJobDeliveryNote(staffTucJobId, notes);
+                        await InsertJobDeliveryNote(staffTucJobId, notes, contactId);
                     }
 
                     if (staffTucJobId > 0)
@@ -593,7 +593,7 @@ public partial class BulkImportServiceV2
 
                         if (!string.IsNullOrWhiteSpace(notes))
                         {
-                            await InsertJobDeliveryNote(jobIdParam.Value.Value, notes);
+                            await InsertJobDeliveryNote(jobIdParam.Value.Value, notes, contactId);
                         }
 
                         // A speed of 4+ digits is a schedule booking: the proc returns a

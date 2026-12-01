@@ -293,8 +293,8 @@ public class ClientServiceTests
             new BulkRunScheduleHeader { ScheduleId = 100, Name = "Live", IsActive = true },
             new BulkRunScheduleHeader { ScheduleId = 101, Name = "Retired", IsActive = true, RetiredUtc = DateTime.UtcNow },
             new BulkRunScheduleHeader { ScheduleId = 102, Name = "Inactive", IsActive = false },
-            new BulkRunScheduleHeader { ScheduleId = 103, Name = "OffForClient", IsActive = true },
-            new BulkRunScheduleHeader { ScheduleId = 104, Name = "OnForClient", IsActive = false },
+            new BulkRunScheduleHeader { ScheduleId = 103, Name = "OffForClient", IsActive = true, IsDefault = true },
+            new BulkRunScheduleHeader { ScheduleId = 104, Name = "OnForClient", IsActive = false, IsDefault = true },
             new BulkRunScheduleHeader { ScheduleId = 105, Name = "WeekdaysOnly", IsActive = true });
         seed.BulkRunScheduleOverrides.AddRange(
             new BulkRunScheduleOverride { OverrideId = 1, ScheduleId = 103, ClientId = 5, Scope = BulkRunScheduleOverride.ScopeSchedule, IsActive = false },

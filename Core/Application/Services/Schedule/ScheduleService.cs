@@ -34,10 +34,13 @@ namespace RoutedOperations.Core.Application.Services.Schedule;
 /// entry point. New scheduleId-based overloads live alongside for
 /// callers that want the modern shape.
 ///
-/// Resolution rule (Kevin 2026-09-08, brief §3):
-///   A client's schedules are the live headers it has a link row for.
-///   If it has none, its schedules are the live headers with
-///   IsDefault = 1.
+/// Resolution rule: ScheduleClientResolver.BookableHeaderIds. A client's
+/// schedules are the live headers it has a link row for PLUS every live
+/// IsDefault header, the UNION rule the booking functions use. Only
+/// GetSchedulesForClientAsync also drops a default the client owns a clone
+/// of; the client-filtered lists keep both. The 2026-09-08 brief §3 wording "if it has
+/// none, the defaults" was never what the code did (card
+/// bulk-import-schedule-client-links, 2026-12-01).
 /// </summary>
 public class ScheduleService(
     IDbContextFactory<DynamicDespatchDbContext> contextFactory,
@@ -778,18 +781,17 @@ public class ScheduleService(
             return summaries.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
 
-        // Apply UNION resolution rule when filtering by clientId: a client
-        // sees every header it has a link row for, plus every live default
-        // header. Matches the SP predicate in 20260908120001..003.
+        // Apply the UNION resolution rule when filtering by clientId: a
+        // client sees every header it has a link row for, plus every live
+        // default header. Shared with Bulk Import (ScheduleClientResolver).
         if (clientId.HasValue)
         {
             var target = clientId.Value;
             var linkedHeaderIds = linkRows.Where(r => r.ClientId == target)
                 .Select(r => r.ScheduleId)
                 .ToHashSet();
-            summaries = summaries.Where(s =>
-                linkedHeaderIds.Contains(s.ScheduleId)
-                || headersById[s.ScheduleId].IsDefault);
+            var bookable = ScheduleClientResolver.BookableHeaderIds(headersById.Values, linkedHeaderIds, hideClonedDefaults: false);
+            summaries = summaries.Where(s => bookable.Contains(s.ScheduleId));
         }
         else if (includeClientSpecific)
         {
@@ -988,7 +990,6 @@ public class ScheduleService(
 
         var headers = await Context.BulkRunScheduleHeaders.AsNoTracking()
             .Where(h => h.RetiredUtc == null)
-            .Select(h => new { h.ScheduleId, h.Name, h.IsDefault, h.BaseScheduleId })
             .ToListAsync();
 
         var linkedIds = await Context.ScheduleClients.AsNoTracking()
@@ -997,25 +998,17 @@ public class ScheduleService(
             .ToListAsync();
         var linkedSet = new HashSet<int>(linkedIds);
 
-        // Overrides: headers with a link row AND BaseScheduleId set.
-        var results = new List<ClientScheduleDto>();
-        var suppressBaseIds = new HashSet<int>();
-        foreach (var h in headers.Where(h => linkedSet.Contains(h.ScheduleId) && h.BaseScheduleId.HasValue))
-        {
-            results.Add(new ClientScheduleDto(h.ScheduleId, h.Name, "override"));
-            suppressBaseIds.Add(h.BaseScheduleId!.Value);
-        }
-        // Shared: link row + no BaseScheduleId.
-        foreach (var h in headers.Where(h => linkedSet.Contains(h.ScheduleId) && !h.BaseScheduleId.HasValue))
-        {
-            results.Add(new ClientScheduleDto(h.ScheduleId, h.Name, "shared"));
-        }
-        // Default: IsDefault + not already covered by an override the client owns.
-        foreach (var h in headers.Where(h => h.IsDefault && !linkedSet.Contains(h.ScheduleId) && !suppressBaseIds.Contains(h.ScheduleId)))
-        {
-            results.Add(new ClientScheduleDto(h.ScheduleId, h.Name, "default"));
-        }
-        return results
+        // Which headers: the shared rule. Why each one is there:
+        //   override = linked clone (BaseScheduleId set),
+        //   shared   = linked, no BaseScheduleId,
+        //   default  = unlinked default not replaced by the client's clone.
+        var bookable = ScheduleClientResolver.BookableHeaderIds(headers, linkedSet, hideClonedDefaults: true);
+        return headers
+            .Where(h => bookable.Contains(h.ScheduleId))
+            .Select(h => new ClientScheduleDto(h.ScheduleId, h.Name,
+                !linkedSet.Contains(h.ScheduleId) ? "default"
+                : h.BaseScheduleId.HasValue ? "override"
+                : "shared"))
             .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
@@ -1102,9 +1095,9 @@ public class ScheduleService(
                 .Select(sc => sc.ScheduleId)
                 .ToHashSet();
             // UNION rule: linked headers OR every live default.
+            var bookable = ScheduleClientResolver.BookableHeaderIds(headers, linkedHeaderIds, hideClonedDefaults: false);
             groups = groups
-                .Where(g => linkedHeaderIds.Contains(g.ScheduleId)
-                    || headersById[g.ScheduleId].IsDefault)
+                .Where(g => bookable.Contains(g.ScheduleId))
                 .ToList();
         }
         else

@@ -6,6 +6,9 @@ interface Props {
   couriers: Courier[];
   onChange: (courierId: number | null) => void;
   disabled?: boolean;
+  /** Label shown when `value` is set but that courier is not in `couriers`
+   *  (e.g. inactive), so an assigned run never reads as unassigned. */
+  fallbackLabel?: string | null;
 }
 
 /**
@@ -22,15 +25,19 @@ interface Props {
  *   - Backspace-empty then Enter unassigns (or click the "-" row)
  *   - List capped at 50 rows to keep the popover snappy
  */
-export function CourierCombobox({ value, couriers, onChange, disabled }: Props) {
+export function CourierCombobox({ value, couriers, onChange, disabled, fallbackLabel }: Props) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
+  // Viewport position of the popover. The list is `position: fixed` so the
+  // RunList panel's horizontal-scroll container cannot clip it on narrow
+  // layouts (an `absolute` list was cut off at the panel edge).
+  const [pos, setPos] = useState<{ top: number; left: number; minWidth: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const selected = value != null ? couriers.find((c) => c.courierId === value) ?? null : null;
-  const selectedLabel = selected ? selected.displayName : '';
+  const selectedLabel = selected ? selected.displayName : value != null ? fallbackLabel ?? '' : '';
 
   useEffect(() => {
     if (!open) return;
@@ -57,6 +64,25 @@ export function CourierCombobox({ value, couriers, onChange, disabled }: Props) 
 
   useEffect(() => { setHi(0); }, [query, open]);
 
+  useEffect(() => {
+    if (!open) { setPos(null); return; }
+    const place = () => {
+      const r = inputRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const minWidth = Math.max(160, r.width);
+      // Keep the list on screen when the input sits near the right edge.
+      const left = Math.max(0, Math.min(r.left, window.innerWidth - minWidth - 4));
+      setPos({ top: r.bottom + 2, left, minWidth });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open]);
+
   const commit = (courierId: number | null) => {
     onChange(courierId);
     setQuery('');
@@ -73,7 +99,7 @@ export function CourierCombobox({ value, couriers, onChange, disabled }: Props) 
         type="text"
         disabled={disabled}
         value={displayValue}
-        placeholder={selected ? '' : '-'}
+        placeholder={selected || (value != null && fallbackLabel) ? '' : 'Assign courier...'}
         onFocus={() => setOpen(true)}
         onChange={(e) => {
           if (!open) setOpen(true);
@@ -101,7 +127,8 @@ export function CourierCombobox({ value, couriers, onChange, disabled }: Props) 
       {open && (
         <ul
           role="listbox"
-          className="absolute z-30 mt-0.5 left-0 min-w-40 max-h-64 overflow-auto bg-surface-white border border-border rounded shadow-lg text-xs"
+          className="fixed z-50 max-h-64 overflow-auto bg-surface-white border border-border rounded shadow-lg text-xs"
+          style={pos ? { top: pos.top, left: pos.left, minWidth: pos.minWidth } : undefined}
           onMouseDown={(e) => e.preventDefault()}
         >
           <li
