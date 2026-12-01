@@ -96,6 +96,44 @@ public class RunViewerRunController(
     }
 
     /// <summary>
+    /// GET /api/runviewer/runs/linehaul/{linehaulRunId}/assignable-jobs?runDate=
+    /// tucJob ids for the Linehaul "Assign Courier" action: today's
+    /// instance of the run's master booking, then the run's leg jobs.
+    /// </summary>
+    [HttpGet("linehaul/{linehaulRunId:int}/assignable-jobs")]
+    public async Task<IActionResult> GetLinehaulAssignableJobs(int linehaulRunId, [FromQuery] DateTime runDate)
+    {
+        try
+        {
+            var ids = await runService.GetLinehaulAssignableJobIdsAsync(linehaulRunId, runDate);
+            return Ok(new { response = ids });
+        }
+        catch (NpLabelScopeException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// GET /api/runviewer/runs/linehaul/{linehaulRunId}/master-jobs?runDate=
+    /// today's job(s) from the run's master booking as detail rows, for
+    /// the top of the expanded run panel on the Linehaul page.
+    /// </summary>
+    [HttpGet("linehaul/{linehaulRunId:int}/master-jobs")]
+    public async Task<IActionResult> GetLinehaulMasterJobs(int linehaulRunId, [FromQuery] DateTime runDate)
+    {
+        try
+        {
+            var jobs = await runService.GetLinehaulMasterJobsAsync(linehaulRunId, runDate);
+            return Ok(new { response = jobs });
+        }
+        catch (NpLabelScopeException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// GET /api/runviewer/runs/overview - region roll-up for Home
     /// overview box.
     /// </summary>
