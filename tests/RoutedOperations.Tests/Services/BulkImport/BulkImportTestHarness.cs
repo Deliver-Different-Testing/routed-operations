@@ -27,6 +27,15 @@ internal static class BulkImportTestHarness
             .UseInMemoryDatabase(Guid.NewGuid().ToString(), b => b.EnableNullChecks(false))
             .Options;
 
+    // For tests that drive a whole import: it now runs in one transaction (US
+    // spec M2) and InMemory has none, so let it run without one. Rollback is
+    // proven on SQLite in BulkImportUsRatingServiceTests.
+    internal static DbContextOptions<DespatchContext> NewOptionsForImport() =>
+        new DbContextOptionsBuilder<DespatchContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString(), b => b.EnableNullChecks(false))
+            .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+
     internal static DynamicDespatchDbContext Context(DbContextOptions<DespatchContext> options) =>
         new(options);
 

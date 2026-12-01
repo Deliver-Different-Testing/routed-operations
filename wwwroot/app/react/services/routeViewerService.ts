@@ -426,7 +426,7 @@ export const routeViewerService = {
       })}`,
     ),
 
-  /** Cheetah R3: one courier's latest GPS fix (any day), so the selected
+  /** Cheetah R3: one courier's latest GPS fix today, so the selected
    *  run's driver shows on the map even when the envelope set lacks them.
    *  Null when there is no fix. Wraps RVW_stpCourierLastPosition. */
   getCourierLastPosition: (courierId: number) =>

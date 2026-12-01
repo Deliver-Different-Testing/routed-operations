@@ -18,7 +18,7 @@ import type { ListSort } from '../../components/cockpit/CockpitState';
 
 // Customer Services page (master Section 12). Two panes:
 //   - left: event grid filtered by date + client-internal + follow-up
-//     radio (All / UCL / Client) + include-closed checkbox
+//     radio (All / Team / Client) + include-closed checkbox
 //   - right: full RvJobDetail reused from Home when an event row is
 //     clicked (drills to the linked bulkJob).
 //
@@ -29,7 +29,7 @@ import type { ListSort } from '../../components/cockpit/CockpitState';
 // T.1 SECURITY: backend short-circuits to empty for NP sessions
 // pending tblBulkEvent.NpAgentId backfill.
 
-type Followup = 'All' | 'UCL' | 'Client';
+type Followup = 'All' | 'Team' | 'Client';
 
 interface EventRow {
   bulkEventId: number;
@@ -67,8 +67,8 @@ function eventFieldGetter(r: EventRow, field: SortField): unknown {
     case 'jobNumber': return r.jobNumber ?? '';
     case 'courierCode': return r.courierCode ?? '';
     case 'createdByName': return r.createdByName ?? '';
-    // Followup: legacy grid rendered "Client" or "UCL"; sorting on the
-    // boolean matches that ordering (Client=true sorts after UCL=false
+    // Followup: legacy grid rendered "Client" or "UCL" (now "Team", so no tenant sees Urgent's name); sorting on the
+    // boolean matches that ordering (Client=true sorts after Team=false
     // in asc, matching the legacy behaviour of a string sort where "C"
     // predates "U" - flipped via desc if the operator wants).
     case 'clientFollowup': return r.clientFollowup ? 1 : 0;
@@ -217,11 +217,11 @@ export default function CustomerServices() {
   const tzOpts = { isUsTenant: user.isUsTenant, timeZone: user.timeZone };
 
   // Client-side follow-up filter (SP returns all events; radio narrows
-  // to the ownership category). UCL = staff-followup (Internal=true).
+  // to the ownership category). Team = staff-followup (Internal=true).
   // Client = clientFollowup=true. All = show both.
   const filtered = useMemo(() => {
     if (followup === 'All') return rows;
-    if (followup === 'UCL') return rows.filter((r) => r.internal);
+    if (followup === 'Team') return rows.filter((r) => r.internal);
     return rows.filter((r) => r.clientFollowup);
   }, [rows, followup]);
 
@@ -347,7 +347,7 @@ export default function CustomerServices() {
         {!user.isNetworkPartner && (
           <div className="flex items-center gap-2 text-xs text-text-muted">
             <span>Follow-up:</span>
-            {(['All', 'UCL', 'Client'] as Followup[]).map((f) => (
+            {(['All', 'Team', 'Client'] as Followup[]).map((f) => (
               <label key={f} className="flex items-center gap-1 cursor-pointer">
                 <input
                   type="radio"
@@ -508,7 +508,7 @@ export default function CustomerServices() {
                       <td className="px-2 py-1">{r.courierCode ?? '-'}</td>
                       <td className="px-2 py-1">{r.createdByName ?? '-'}</td>
                       <td className="px-2 py-1">
-                        {r.internal && <span className="inline-block px-1 rounded bg-blue-100 text-blue-800 text-[10px] mr-0.5">UCL</span>}
+                        {r.internal && <span className="inline-block px-1 rounded bg-blue-100 text-blue-800 text-[10px] mr-0.5">TEAM</span>}
                         {r.clientFollowup && <span className="inline-block px-1 rounded bg-emerald-100 text-emerald-800 text-[10px]">CLIENT</span>}
                       </td>
                       {showClientVisibleCol && (

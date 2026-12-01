@@ -65,8 +65,21 @@ public partial class BulkImportServiceV2
         StripImportCommercialFields(request);
     }
 
-    private async Task<dynamic?> LoadImportClient(int contactId, BulkImportRequest request)
+    // Virtual only so the SQLite rollback test can supply the client: SQLite
+    // cannot translate the correlated Speed / Schedule sub-selects (SQL APPLY).
+    protected virtual async Task<dynamic?> LoadImportClient(int contactId, BulkImportRequest request)
     {
+        // The submitted schedule must be one this client can book: the same
+        // rule the wizard picker uses (BookableSchedules). A schedule the
+        // client cannot book loads as null, so routed refuses it with
+        // "Invalid schedule." and on-demand ignores it, as it always did for
+        // another client's legacy row. Before 2026-12-01 this was the legacy
+        // "ClientId IS NULL or this client" filter, which let a stale tab or
+        // an API call book EFW on Hub Group's schedule.
+        var scheduleBookable = request.ScheduleId.HasValue
+            && (await BookableSchedules.LoadAsync(Context, request.ClientId))
+                .Any(s => s.BulkRunScheduleId == request.ScheduleId.Value);
+
         // Staff (ClientTypeId 4/5) may import for any active client; anyone
         // else only for an active client they are linked to (IBulkClientScope).
         return await Context.TucClients
@@ -76,6 +89,7 @@ public partial class BulkImportServiceV2
             {
                 Id = c.UcclId,
                 Code = c.UcclCode,
+                Name = c.UcclName,
                 JobPrefix = c.JobPrefix,
                 UcclAddress = c.UcclAddress,
                 UcclSuburbId = c.UcclSuburbId,
@@ -92,7 +106,7 @@ public partial class BulkImportServiceV2
                         s.ZoneRated
                     })
                     .FirstOrDefault(),
-                Schedule = request.ScheduleId.HasValue
+                Schedule = scheduleBookable
                     ? Context.TblBulkRunSchedules
                         .Select(s => new
                         {
@@ -108,7 +122,7 @@ public partial class BulkImportServiceV2
                             s.RegionNavigation.PickupLatitude,
                             s.RegionNavigation.PickupLongitude
                         })
-                        .FirstOrDefault(s => s.BulkRunScheduleId == request.ScheduleId && (!s.ClientId.HasValue || s.ClientId == c.UcclId))
+                        .FirstOrDefault(s => s.BulkRunScheduleId == request.ScheduleId)
                     : null,
                 CreatBulkHomeDeliveryPickupJob = c.CreateBulkHomeDeliveryPickup ?? false,
                 ContentsUnknownForBulkJobs = c.ContentsUnknownForBulkJobs
@@ -506,7 +520,7 @@ public partial class BulkImportServiceV2
 
                     if (!string.IsNullOrWhiteSpace(job.Notes) && tucJobId > 0)
                     {
-                        await InsertJobDeliveryNote(tucJobId, job.Notes);
+                        await InsertJobDeliveryNote(tucJobId, job.Notes, contactId);
                     }
 
                     if (tucJobId > 0)
@@ -660,7 +674,7 @@ public partial class BulkImportServiceV2
                             }
                         }
 
-                        await InsertJobDeliveryNote(jobIdParam.Value.Value, job.Notes);
+                        await InsertJobDeliveryNote(jobIdParam.Value.Value, job.Notes, contactId);
 
                         itemJobs.Add(ToItemJob(jobIdParam.Value.Value, job));
 
@@ -787,6 +801,91 @@ public partial class BulkImportServiceV2
             return response;
         }
 
+        if (client == null)
+            return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
+
+        // MVP: coerce wizard-omitted SpeedId to the client's default BEFORE we
+        // scan for a matching schedule so the schedule lookup uses the real
+        // speed. Was previously done further down the method.
+        if (request.SpeedId == 0 && client.Speed?.UcjtId is int defaultSpeedIdEarly)
+            request.SpeedId = defaultSpeedIdEarly;
+
+        // Runs BEFORE the schedule's OriginType is read below, so an
+        // auto-picked client- or direct-origin schedule gets its origin
+        // handling too (it used to run after, so an auto-picked schedule was
+        // always treated as depot origin).
+        // NZ wizard hard-codes scheduleId=null. When a schedule row matches
+        // day+speed+client the legacy code threw "Schedule is required." here;
+        // instead auto-resolve the schedule ID up front so the request behaves
+        // as if the wizard had picked it. Same coercion pattern as SpeedId.
+        if (!request.ScheduleId.HasValue)
+        {
+            short lookupDayOfWeek = request.BookDate.DayOfWeek == DayOfWeek.Sunday ? (short)7 : (short)request.BookDate.DayOfWeek;
+            // Only schedules this client can book (BookableSchedules, the
+            // same rule as the wizard picker). Before 2026-12-01 this took
+            // any day row with ClientId NULL, i.e. any schedule built in
+            // Schedules NEW, including another client's.
+            var resolvedScheduleId = (await BookableSchedules.LoadAsync(Context, request.ClientId))
+                .Where(s => s.DayOfWeek == lookupDayOfWeek
+                    && (!s.SpeedId.HasValue || s.SpeedId == request.SpeedId))
+                // Prefer the client's own schedule over a default so per-client
+                // schedules take precedence when both exist.
+                .OrderByDescending(s => s.IsClientOwn)
+                .ThenByDescending(s => s.SpeedId.HasValue)
+                .ThenBy(s => s.BulkRunScheduleId)
+                .Select(s => (int?)s.BulkRunScheduleId)
+                .FirstOrDefault();
+            if (resolvedScheduleId.HasValue)
+            {
+                request.ScheduleId = resolvedScheduleId;
+                int scheduleIdForLookup = resolvedScheduleId.Value;
+                // client.Schedule was loaded gated on request.ScheduleId.HasValue
+                // so it is currently null. Load it now against the resolved ID
+                // (already checked bookable above).
+                var scheduleSlice = await Context.TblBulkRunSchedules
+                    .Where(s => s.BulkRunScheduleId == scheduleIdForLookup)
+                    .Select(s => new
+                    {
+                        s.BulkRunScheduleId,
+                        s.StartTime,
+                        s.CutoffHours,
+                        s.ClientId,
+                        s.SpeedId,
+                        s.RegionNavigation.FromCompany,
+                        s.RegionNavigation.FromAddress,
+                        s.RegionNavigation.FromSuburb,
+                        s.RegionNavigation.FromPostCode,
+                        s.RegionNavigation.PickupLatitude,
+                        s.RegionNavigation.PickupLongitude
+                    })
+                    .FirstOrDefaultAsync();
+
+                if (scheduleSlice != null)
+                {
+                    // Rebuild `client` (dynamic) with the same shape but with
+                    // Schedule populated so the rest of the method reads it as
+                    // if the wizard had shipped a matching ScheduleId.
+                    client = new
+                    {
+                        Id = client.Id,
+                        Code = client.Code,
+                        Name = client.Name,
+                        JobPrefix = client.JobPrefix,
+                        UcclAddress = client.UcclAddress,
+                        UcclSuburbId = client.UcclSuburbId,
+                        UcclSuburbName = client.UcclSuburbName,
+                        UcclPostCode = client.UcclPostCode,
+                        Latitude = client.Latitude,
+                        Longitude = client.Longitude,
+                        Speed = client.Speed,
+                        Schedule = scheduleSlice,
+                        CreatBulkHomeDeliveryPickupJob = client.CreatBulkHomeDeliveryPickupJob,
+                        ContentsUnknownForBulkJobs = client.ContentsUnknownForBulkJobs
+                    };
+                }
+            }
+        }
+
         var schedule = await Context.TblBulkRunSchedules.Include(s => s.RegionNavigation)
             .FirstOrDefaultAsync(s => s.BulkRunScheduleId == request.ScheduleId);
 
@@ -831,15 +930,12 @@ public partial class BulkImportServiceV2
             {
                 return BulkImportResponseUtility.AddMessageAndReturnResponse(
                     response,
-                    $"{client.ucclName} has no geocoded site address and the rows carry no "
+                    $"{client.Name} has no geocoded site address and the rows carry no "
                     + "pickup coordinates. This schedule starts at the client's address, so "
                     + "the runs would start in the wrong place. Geocode the client's site "
                     + "address first.");
             }
         }
-
-        if (client == null)
-            return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
 
         TblBulkRegion originRegion = null;
         if (request.OriginLocationId.HasValue)
@@ -849,83 +945,6 @@ public partial class BulkImportServiceV2
                 .FirstOrDefaultAsync();
             if (originRegion == null)
                 return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Selected Origin Location does not exist or is not active.");
-        }
-
-        // MVP: coerce wizard-omitted SpeedId to the client's default BEFORE we
-        // scan for a matching schedule so the schedule lookup uses the real
-        // speed. Was previously done further down the method.
-        if (request.SpeedId == 0 && client.Speed?.UcjtId is int defaultSpeedIdEarly)
-            request.SpeedId = defaultSpeedIdEarly;
-
-        // NZ wizard hard-codes scheduleId=null. When a schedule row matches
-        // day+speed+client the legacy code threw "Schedule is required." here;
-        // instead auto-resolve the schedule ID up front so the request behaves
-        // as if the wizard had picked it. Same coercion pattern as SpeedId.
-        if (!request.ScheduleId.HasValue)
-        {
-            short lookupDayOfWeek = request.BookDate.DayOfWeek == DayOfWeek.Sunday ? (short)7 : (short)request.BookDate.DayOfWeek;
-            var resolvedScheduleId = await Context.TblBulkRunSchedules
-                .Where(s => s.DayOfWeek == lookupDayOfWeek
-                    && (!s.SpeedId.HasValue || s.SpeedId == request.SpeedId)
-                    && (!s.ClientId.HasValue || s.ClientId == request.ClientId))
-                // Prefer a client-specific match over a global one so per-client
-                // overrides take precedence when both exist.
-                .OrderByDescending(s => s.ClientId.HasValue)
-                .ThenByDescending(s => s.SpeedId.HasValue)
-                .Select(s => (int?)s.BulkRunScheduleId)
-                .FirstOrDefaultAsync();
-            if (resolvedScheduleId.HasValue)
-            {
-                request.ScheduleId = resolvedScheduleId;
-                // Copy dynamic client.Id into a static local so it can be
-                // captured inside the EF expression tree below (dynamic access
-                // inside a Where() throws CS1963 otherwise).
-                int clientIdForLookup = (int)client.Id;
-                int scheduleIdForLookup = resolvedScheduleId.Value;
-                // client.Schedule was loaded gated on request.ScheduleId.HasValue
-                // so it is currently null. Load it now against the resolved ID.
-                var scheduleSlice = await Context.TblBulkRunSchedules
-                    .Where(s => s.BulkRunScheduleId == scheduleIdForLookup
-                        && (!s.ClientId.HasValue || s.ClientId == clientIdForLookup))
-                    .Select(s => new
-                    {
-                        s.BulkRunScheduleId,
-                        s.StartTime,
-                        s.CutoffHours,
-                        s.ClientId,
-                        s.SpeedId,
-                        s.RegionNavigation.FromCompany,
-                        s.RegionNavigation.FromAddress,
-                        s.RegionNavigation.FromSuburb,
-                        s.RegionNavigation.FromPostCode,
-                        s.RegionNavigation.PickupLatitude,
-                        s.RegionNavigation.PickupLongitude
-                    })
-                    .FirstOrDefaultAsync();
-
-                if (scheduleSlice != null)
-                {
-                    // Rebuild `client` (dynamic) with the same shape but with
-                    // Schedule populated so the rest of the method reads it as
-                    // if the wizard had shipped a matching ScheduleId.
-                    client = new
-                    {
-                        Id = client.Id,
-                        Code = client.Code,
-                        JobPrefix = client.JobPrefix,
-                        UcclAddress = client.UcclAddress,
-                        UcclSuburbId = client.UcclSuburbId,
-                        UcclSuburbName = client.UcclSuburbName,
-                        UcclPostCode = client.UcclPostCode,
-                        Latitude = client.Latitude,
-                        Longitude = client.Longitude,
-                        Speed = client.Speed,
-                        Schedule = scheduleSlice,
-                        CreatBulkHomeDeliveryPickupJob = client.CreatBulkHomeDeliveryPickupJob,
-                        ContentsUnknownForBulkJobs = client.ContentsUnknownForBulkJobs
-                    };
-                }
-            }
         }
 
         if (request.ScheduleId.HasValue)
@@ -958,16 +977,18 @@ public partial class BulkImportServiceV2
         if (client.Speed?.UcjtId != request.SpeedId || (request.ScheduleId.HasValue && client.Schedule.SpeedId > 0 && client.Schedule.SpeedId != request.SpeedId))
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid speed.");
 
-        // "Route starts from client site" preprocessing. When the operator
-        // ticks the checkbox at Step 2 (MapColumnsModal), the wizard omits
-        // every From* required field so the operator does not have to map
-        // them. That leaves rows with an empty FromAddress, which then trips
-        // the "No origin could be resolved" guard downstream because the
-        // Route-from-client-site precedence branch itself keys off
-        // !IsNullOrWhiteSpace(j.FromAddress). Populate the From* fields from
-        // the client's saved site address here so the row satisfies that
-        // guard and the existing branch runs as intended.
-        if (request.RouteFromClientSite && !string.IsNullOrWhiteSpace((string)client.UcclAddress))
+        // Client-origin schedule preprocessing. A schedule whose OriginType is
+        // 'client' starts at the client's saved site, so rows with an empty
+        // FromAddress are backfilled from it here and then resolve through
+        // the RouteFromClientSite branch below (clientOrigin sets that flag).
+        //
+        // The operator's "Route starts from client site" checkbox does NOT
+        // trigger this backfill: per Steve's brief item 5 and legacy
+        // BulkImportHyper, the checkbox means "use the uploaded From columns",
+        // and the validator already refuses a ticked US batch with a blank
+        // From Address. Substituting the client's saved address would silently
+        // replace what the operator uploaded.
+        if (clientOrigin && !string.IsNullOrWhiteSpace((string)client.UcclAddress))
         {
             string clientAddress = ((string)client.UcclAddress).Trim();
             string clientLat = client.Latitude?.ToString();
@@ -1089,7 +1110,9 @@ public partial class BulkImportServiceV2
                 {
                     Error = "This schedule is Direct, so the pickup address comes from the "
                         + "import row itself. This row has no From address, so the job would "
-                        + "start in the wrong place. Map a From address column at Step 2."
+                        + "start in the wrong place. Map a From address column at Step 2 (on a US "
+                        + "routed import, tick 'Route starts from client site' first to show the "
+                        + "From columns)."
                 };
             }
 
@@ -1156,7 +1179,7 @@ public partial class BulkImportServiceV2
 
             return new ResolvedRoutedOrigin
             {
-                Error = "No origin could be resolved for this row. Enable 'Route starts from client site' OR pick an Origin Location at Step 2."
+                Error = "No origin could be resolved for this row. Pick an Origin Location at Step 2, OR tick 'Route starts from client site' and map the From Address columns."
             };
         }
 
@@ -1336,100 +1359,72 @@ public partial class BulkImportServiceV2
 
             if (jobs.Any())
             {
-                Log.Information($"({request.MessageId})({contactId}) Assigning Import Batch.");
-                BulkImportBatch batch = new BulkImportBatch()
+                try
                 {
-                    Created = DateTime.Now,
-                    ContactId = contactId,
-                };
-                Context.BulkImportBatches.Add(batch);
-                await Context.SaveChangesAsync();
+                    // US spec M2: batch + jobs + notes + items + parent-id procs commit together or not at all.
+                    await RunImportInOneTransactionAsync(Context, async () =>
+                    {
+                        Log.Information($"({request.MessageId})({contactId}) Assigning Import Batch.");
+                        BulkImportBatch batch = new BulkImportBatch()
+                        {
+                            Created = DateTime.Now,
+                            ContactId = contactId,
+                        };
+                        Context.BulkImportBatches.Add(batch);
+                        await Context.SaveChangesAsync();
 
-                jobs.ForEach(j => j.ImportId = batch.Id);
-                Log.Information($"({request.MessageId})({contactId}) Inserting {jobs.Count()} Jobs. Import Batch ID {batch.Id}.");
-                // EFCore.BulkExtensions 10.0.1 is binary-incompatible with EF
-                // Core 10.0.3: TableInfo.LoadData still calls the removed
-                // IReadOnlyNavigationBase.IsCollection instance member, throwing
-                // MissingMethodException before any insert happens (P0-a). Fall
-                // back to plain EF Core AddRange + SaveChanges. Batch sizes for
-                // BulkImport are small (dozens to low hundreds of rows), so the
-                // per-row INSERT round-trip is acceptable. Triggers + check
-                // constraints still fire on the server side by default.
-                await Context.TblBulkJobs.AddRangeAsync(jobs);
-                await Context.SaveChangesAsync();
+                        jobs.ForEach(j => j.ImportId = batch.Id);
+                        Log.Information($"({request.MessageId})({contactId}) Inserting {jobs.Count()} Jobs. Import Batch ID {batch.Id}.");
+                        // EFCore.BulkExtensions 10.0.1 is binary-incompatible with EF
+                        // Core 10.0.3: TableInfo.LoadData still calls the removed
+                        // IReadOnlyNavigationBase.IsCollection instance member, throwing
+                        // MissingMethodException before any insert happens (P0-a). Fall
+                        // back to plain EF Core AddRange + SaveChanges. Batch sizes for
+                        // BulkImport are small (dozens to low hundreds of rows), so the
+                        // per-row INSERT round-trip is acceptable. Triggers + check
+                        // constraints still fire on the server side by default.
+                        await Context.TblBulkJobs.AddRangeAsync(jobs);
+                        await Context.SaveChangesAsync();
 
-                await InsertBulkJobDeliveryNotes(jobs);
+                        await InsertBulkJobDeliveryNotes(jobs, contactId);
 
-                var jobNumbersInBatch = new HashSet<string>(jobs.Select(j => j.JobNumber));
-                var batchPendingItems = zoneRatedPendingItems
-                    .Where(p => jobNumbersInBatch.Contains(p.ParentJobNumber))
-                    .ToList();
-                await InsertPendingJobItems(batchPendingItems, batch.Id);
+                        var jobNumbersInBatch = new HashSet<string>(jobs.Select(j => j.JobNumber));
+                        var batchPendingItems = zoneRatedPendingItems
+                            .Where(p => jobNumbersInBatch.Contains(p.ParentJobNumber))
+                            .ToList();
+                        await InsertPendingJobItems(batchPendingItems, batch.Id);
 
-                if (client.CreatBulkHomeDeliveryPickupJob)
-                {
-                    response.PickupJob = await GetBulkHomeDeliveryPickupJob(request.MessageId, client, (TimeSpan)(client.Schedule.StartTime ?? TimeSpan.Zero), jobs, request.PickupJob);
+                        if (client.CreatBulkHomeDeliveryPickupJob)
+                        {
+                            response.PickupJob = await GetBulkHomeDeliveryPickupJob(request.MessageId, client, (TimeSpan)(client.Schedule.StartTime ?? TimeSpan.Zero), jobs, request.PickupJob);
+                        }
+
+                        Log.Information($"({request.MessageId})({contactId}) Inserting Jobs Completed. BatchId {batch.Id}.");
+
+                        if (jobs.Any(j => j.JobRelationshipTypeId == 19))
+                        {
+                            await Context.Database.ExecuteSqlRawAsync("UTL_stpJobBulk_UpdateParentID");
+                        }
+
+                        if (jobs.Any(j => j.JobRelationshipTypeId == 20 && j.JobNumber.Contains("-1")))
+                        {
+                            await Context.Database.ExecuteSqlRawAsync("UTL_stpBulk_UpdateParentID");
+                        }
+                    });
                 }
-
-                Log.Information($"({request.MessageId})({contactId}) Inserting Jobs Completed. BatchId {batch.Id}.");
-
-                if (jobs.Any(j => j.JobRelationshipTypeId == 19))
+                catch (Exception ex)
                 {
-                    await Context.Database.ExecuteSqlRawAsync("UTL_stpJobBulk_UpdateParentID");
-                }
-
-                if (jobs.Any(j => j.JobRelationshipTypeId == 20 && j.JobNumber.Contains("-1")))
-                {
-                    await Context.Database.ExecuteSqlRawAsync("UTL_stpBulk_UpdateParentID");
+                    Log.Error(ex, $"({request.MessageId})({contactId}) Import rolled back, nothing was saved.");
+                    response.Success = false;
+                    response.PickupJob = null!;
+                    return BulkImportResponseUtility.AddMessageAndReturnResponse(response, ImportRolledBackMessage(ex));
                 }
             }
 
             var kmRatedJobs = ratedJobs.kmRatedJobs;
             if (kmRatedJobs.Any())
             {
-                response.Jobs = kmRatedJobs
-                    .Select(j => new BulkImportJobCreateDto()
-                    {
-                        JobNumber = j.JobNumber,
-                        BookDate = j.BookDate.ToString("dd/MM/yyyy"),
-                        FromContact = j.Contact,
-                        FromCompany = j.FromCompany,
-                        FromAddress = j.FromAddress,
-                        FromCity = IsNzTenant() ? j.FromSuburb : j.PickupAddressLine5,
-                        FromState = IsNzTenant() ? null : j.PickupAddressLine6,
-                        FromZipCode = IsNzTenant() ? j.FromPostCode.ToString() : j.PickupAddressLine7,
-                        FromSuburb = IsNzTenant() ? j.FromSuburb : null,
-                        FromPostCode = IsNzTenant() ? j.FromPostCode?.ToString() : null,
-                        FromLatitude = j.PickUpLatitude,
-                        FromLongitude = j.PickUpLongitude,
-                        FromGeoType = j.FromGeoType,
-                        ToCompany = j.ToCompany,
-                        ToAddress = j.ToAddress,
-                        ToCity = IsNzTenant() ? j.ToSuburb : j.DeliveryAddressLine5,
-                        ToState = IsNzTenant() ? null : j.DeliveryAddressLine6,
-                        ToZipCode = IsNzTenant() ? j.ToPostCode.ToString() : j.DeliveryAddressLine7,
-                        ToSuburb = IsNzTenant() ? j.ToSuburb : null,
-                        ToPostCode = IsNzTenant() ? j.ToPostCode?.ToString() : null,
-                        ToLatitude = j.DeliveryLatitude,
-                        ToLongitude = j.DeliveryLongitude,
-                        ToGeoType = j.ToGeoType,
-                        ToContact = j.DeliverToContact,
-                        ToContactPhone = j.DeliverToPhone,
-                        Quantity = j.Qty,
-                        Length = j.Length ?? 1,
-                        Width = j.Width ?? 1,
-                        Height = j.Height ?? 1,
-                        Weight = j.Weight ?? 1,
-                        ClientRefA = j.ClientRefa,
-                        ClientRefB = j.ClientRefb,
-                        OurRef = j.OurRef,
-                        Notes = j.Notes,
-                        TrackingEmail = j.TrackingEmail,
-                        TrackingMobile = j.TrackingMobile,
-                        Amount = j.Amount,
-                        CourierPercentageOverride = j.CourierPercentageOverride
-                    })
-                    .ToList();
+                response.Jobs = kmRatedJobs.Select(ToReturnedJobDto).ToList();
 
                 response.ClientId = request.ClientId;
                 response.BookDate = request.BookDate;
@@ -1462,39 +1457,137 @@ public partial class BulkImportServiceV2
                 kmPendingItems.AddRange(reRated.pendingJobItems);
             }
 
-            Log.Information($"({request.MessageId})({contactId}) Assigning Import Batch.");
-            BulkImportBatch batch = new BulkImportBatch()
+            if (IsUsTenant())
             {
-                Created = DateTime.Now,
-                ContactId = contactId,
-            };
-            Context.BulkImportBatches.Add(batch);
-            await Context.SaveChangesAsync();
+                // A US row that still has no rate is never booked: non-staff rows
+                // the re-rate could not price, and staff rows sent with no amount.
+                // They come back in response.Jobs with the reason, which the
+                // wizard lists as not imported. NZ keeps booking every row.
+                var speedIds = jobs.Select(j => j.Speed).Distinct().ToList();
+                var speedNames = await Context.TucJobTypes
+                    .Where(s => speedIds.Contains(s.UcjtId))
+                    .ToDictionaryAsync(s => s.UcjtId, s => s.UcjtName);
+                var notBooked = new List<TblBulkJob>();
+                foreach (var j in jobs)
+                {
+                    if (_usRateErrors.ContainsKey(j)) { notBooked.Add(j); continue; }
+                    if (_scope.MaySetCommercialFields && !(j.Amount > 0))
+                    {
+                        var speedName = speedNames.TryGetValue(j.Speed, out var n) && !string.IsNullOrWhiteSpace(n) ? n : $"speed {j.Speed}";
+                        _usRateErrors[j] = UsBulkRating.NoRateMessage(speedName, j.DeliveryAddressLine7?.Trim() ?? j.ToPostCode?.ToString() ?? "(no ZIP)");
+                        notBooked.Add(j);
+                    }
+                }
 
-            jobs.ForEach(j => j.ImportId = batch.Id);
-            Log.Information($"({request.MessageId})({contactId}) Inserting {jobs.Count()} Jobs. Import Batch ID {batch.Id}.");
-            // EFCore.BulkExtensions 10.0.1 is binary-incompatible with EF Core
-            // 10.0.3 (P0-a: MissingMethodException on IsCollection); fall back
-            // to plain AddRange + SaveChanges. See sibling call site for
-            // full rationale.
-            await Context.TblBulkJobs.AddRangeAsync(jobs);
-            await Context.SaveChangesAsync();
+                if (notBooked.Count > 0)
+                {
+                    var notBookedNumbers = new HashSet<string?>(notBooked.Select(j => j.JobNumber));
+                    jobs = jobs.Except(notBooked, ReferenceEqualityComparer.Instance).Cast<TblBulkJob>().ToList();
+                    kmPendingItems.RemoveAll(p => notBookedNumbers.Contains(p.ParentJobNumber));
+                    response.Jobs = notBooked.Select(ToReturnedJobDto).ToList();
+                    Log.Warning($"({request.MessageId})({contactId}) {notBooked.Count} US row(s) not booked, no rate: {string.Join(",", notBooked.Select(j => j.JobNumber).Take(10))}.");
 
-            await InsertBulkJobDeliveryNotes(jobs);
-
-            await InsertPendingJobItems(kmPendingItems, batch.Id);
-
-            if (client.CreatBulkHomeDeliveryPickupJob)
-            {
-                response.PickupJob = await GetBulkHomeDeliveryPickupJob(request.MessageId, client, (TimeSpan)(client.Schedule.StartTime ?? TimeSpan.Zero), jobs, request.PickupJob);
+                    if (jobs.Count == 0)
+                    {
+                        // Every row was held back: nothing to insert, no empty batch.
+                        response.Success = true;
+                        return response;
+                    }
+                }
             }
 
-            Log.Information($"({request.MessageId})({contactId}) Inserting Jobs Completed. BatchId {batch.Id}.");
+            try
+            {
+                // US spec M2: same all-or-nothing rule as the first pass.
+                await RunImportInOneTransactionAsync(Context, async () =>
+                {
+                    Log.Information($"({request.MessageId})({contactId}) Assigning Import Batch.");
+                    BulkImportBatch batch = new BulkImportBatch()
+                    {
+                        Created = DateTime.Now,
+                        ContactId = contactId,
+                    };
+                    Context.BulkImportBatches.Add(batch);
+                    await Context.SaveChangesAsync();
+
+                    jobs.ForEach(j => j.ImportId = batch.Id);
+                    Log.Information($"({request.MessageId})({contactId}) Inserting {jobs.Count()} Jobs. Import Batch ID {batch.Id}.");
+                    // EFCore.BulkExtensions 10.0.1 is binary-incompatible with EF Core
+                    // 10.0.3 (P0-a: MissingMethodException on IsCollection); fall back
+                    // to plain AddRange + SaveChanges. See sibling call site for
+                    // full rationale.
+                    await Context.TblBulkJobs.AddRangeAsync(jobs);
+                    await Context.SaveChangesAsync();
+
+                    await InsertBulkJobDeliveryNotes(jobs, contactId);
+
+                    await InsertPendingJobItems(kmPendingItems, batch.Id);
+
+                    if (client.CreatBulkHomeDeliveryPickupJob)
+                    {
+                        response.PickupJob = await GetBulkHomeDeliveryPickupJob(request.MessageId, client, (TimeSpan)(client.Schedule.StartTime ?? TimeSpan.Zero), jobs, request.PickupJob);
+                    }
+
+                    Log.Information($"({request.MessageId})({contactId}) Inserting Jobs Completed. BatchId {batch.Id}.");
+                });
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, $"({request.MessageId})({contactId}) Import rolled back, nothing was saved.");
+                response.Success = false;
+                response.PickupJob = null!;
+                return BulkImportResponseUtility.AddMessageAndReturnResponse(response, ImportRolledBackMessage(ex));
+            }
         }
 
         response.Success = true;
         return response;
     }
+
+    /// <summary>A row handed back to the wizard (km-rated review on the first pass, not booked on the second).</summary>
+    private BulkImportJobCreateDto ToReturnedJobDto(TblBulkJob j) => new BulkImportJobCreateDto()
+    {
+        JobNumber = j.JobNumber,
+        BookDate = j.BookDate.ToString("dd/MM/yyyy"),
+        FromContact = j.Contact,
+        FromCompany = j.FromCompany,
+        FromAddress = j.FromAddress,
+        FromCity = IsNzTenant() ? j.FromSuburb : j.PickupAddressLine5,
+        FromState = IsNzTenant() ? null : j.PickupAddressLine6,
+        FromZipCode = IsNzTenant() ? j.FromPostCode.ToString() : j.PickupAddressLine7,
+        FromSuburb = IsNzTenant() ? j.FromSuburb : null,
+        FromPostCode = IsNzTenant() ? j.FromPostCode?.ToString() : null,
+        FromLatitude = j.PickUpLatitude,
+        FromLongitude = j.PickUpLongitude,
+        FromGeoType = j.FromGeoType,
+        ToCompany = j.ToCompany,
+        ToAddress = j.ToAddress,
+        ToCity = IsNzTenant() ? j.ToSuburb : j.DeliveryAddressLine5,
+        ToState = IsNzTenant() ? null : j.DeliveryAddressLine6,
+        ToZipCode = IsNzTenant() ? j.ToPostCode.ToString() : j.DeliveryAddressLine7,
+        ToSuburb = IsNzTenant() ? j.ToSuburb : null,
+        ToPostCode = IsNzTenant() ? j.ToPostCode?.ToString() : null,
+        ToLatitude = j.DeliveryLatitude,
+        ToLongitude = j.DeliveryLongitude,
+        ToGeoType = j.ToGeoType,
+        ToContact = j.DeliverToContact,
+        ToContactPhone = j.DeliverToPhone,
+        Quantity = j.Qty,
+        Length = j.Length ?? 1,
+        Width = j.Width ?? 1,
+        Height = j.Height ?? 1,
+        Weight = j.Weight ?? 1,
+        ClientRefA = j.ClientRefa,
+        ClientRefB = j.ClientRefb,
+        OurRef = j.OurRef,
+        Notes = j.Notes,
+        TrackingEmail = j.TrackingEmail,
+        TrackingMobile = j.TrackingMobile,
+        Amount = j.Amount,
+        CourierPercentageOverride = j.CourierPercentageOverride,
+        // US spec M1: why the row has no rate (null for NZ and rated rows).
+        ErrorMessage = _usRateErrors.GetValueOrDefault(j)
+    };
 
     // ---- geocode helpers --------------------------------------------------
 

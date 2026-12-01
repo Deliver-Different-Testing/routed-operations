@@ -52,7 +52,14 @@ export function KmRatedReviewModal({
   const rows = state.kmRatedRows;
   const selectedCount = state.kmRatedSelected.size;
   const total = rows.length;
-  const allSelected = total > 0 && selectedCount === total;
+  const hasNoRateRows = rows.some((r) => !!r.errorMessage);
+  // No-rate rows (US) can never be ticked by select-all, so "all" means
+  // every row that has a rate; otherwise the header box would never clear.
+  // Checked row by row, not by count: a no-rate row can still be ticked by
+  // hand, so a count would read "all" while a rated row is still unticked.
+  const selectable = rows.filter((r) => !r.errorMessage).length;
+  const allSelected =
+    selectable > 0 && rows.every((r, i) => !!r.errorMessage || state.kmRatedSelected.has(i));
 
   // How many rows of this depot already went to the server on the first
   // pass. perDepotResults carries it because fireImportForCurrentDepot
@@ -145,6 +152,18 @@ export function KmRatedReviewModal({
       }
     >
       <div className="space-y-3">
+        {/* US spec M2: a failed "Upload selected" keeps this dialog open, so the
+            reason (e.g. "rolled back, no jobs were saved") must show here, not
+            only in the 4-second toast. */}
+        {state.importError && (
+          <p
+            data-testid="km-import-error"
+            role="alert"
+            className="text-xs text-error border border-error/40 bg-error/[0.06] rounded px-2 py-1.5"
+          >
+            Import failed: {state.importError}
+          </p>
+        )}
         {/* Say what already landed. The operator arrives here straight after
             a successful import and sees only the handful of rows that need a
             decision, which reads as "nothing imported" unless the rest is
@@ -165,6 +184,14 @@ export function KmRatedReviewModal({
           The rows below did not match a fixed-zone rate for this client. They will
           be booked at the km-rated price shown. Untick any rows you do not want
           to book; they will appear on the summary as unimported.
+          {/* F11: the server never books a US row it could not price, even if
+              ticked, so say so whenever a row carries a no-rate reason. */}
+          {hasNoRateRows && (
+            <span data-testid="km-no-rate-note">
+              {' '}Rows with no rate (reason shown) will not be booked; they will
+              appear on the summary as unimported.
+            </span>
+          )}
         </div>
         <div className="text-[11px] text-text-muted">
           Export CSV downloads these rows in your original file layout with the

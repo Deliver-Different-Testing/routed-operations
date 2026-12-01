@@ -224,14 +224,15 @@ public class BulkImportRequestValidatorTests
     }
 
     [Fact]
-    public void RoutedJob_MissingFromAddress_UsTenant_Fails()
+    public void RoutedJob_RouteFromClientSite_MissingFromAddress_UsTenant_Fails()
     {
-        // Batch-level 'RouteFromClientSite = false' + JobType = "routed"
-        // triggers the rule that every job's FromAddress must be populated.
+        // 'Route starts from client site' ticked means the uploaded From
+        // columns are the origin (Steve's brief item 5, legacy validator), so
+        // every routed job must carry a FromAddress.
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
         req.JobType = "routed";
-        req.RouteFromClientSite = false;
+        req.RouteFromClientSite = true;
         req.Jobs = new[]
         {
             new BulkImportJobCreateDto
@@ -250,12 +251,15 @@ public class BulkImportRequestValidatorTests
     }
 
     [Fact]
-    public void RoutedJob_RouteFromClientSite_MissingFromAddress_Passes()
+    public void RoutedJob_NotFromClientSite_MissingFromAddress_Passes()
     {
+        // Unticked: the From columns are not mapped at all and the origin
+        // comes from the schedule depot or the Origin Location, so a blank
+        // FromAddress must not 400 the batch (it used to, on every US file).
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
         req.JobType = "routed";
-        req.RouteFromClientSite = true;
+        req.RouteFromClientSite = false;
         req.Jobs = new[]
         {
             new BulkImportJobCreateDto
@@ -336,7 +340,7 @@ public class BulkImportRequestValidatorTests
     {
         // Per IsUsTenant() the default when the claim is missing is true (US).
         // That means the US-specific "routed job needs FromAddress" rule fires
-        // when RouteFromClientSite is false + JobType is routed.
+        // when RouteFromClientSite is true + JobType is routed.
         var sut = new BulkImportRequestValidator(NoCountryClaim());
         var req = new BulkImportRequest
         {
@@ -344,7 +348,7 @@ public class BulkImportRequestValidatorTests
             BookDate = DateTime.UtcNow.AddDays(2),
             SpeedId = 0,
             JobType = "routed",
-            RouteFromClientSite = false,
+            RouteFromClientSite = true,
             Jobs = new[]
             {
                 new BulkImportJobCreateDto
