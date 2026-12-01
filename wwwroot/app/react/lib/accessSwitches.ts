@@ -26,6 +26,8 @@ export const RO_FEATURE_KEYS = [
   'ro-scan-manager',
   'ro-print-manager',
   'ro-customer-services',
+  // dbmigrationsv2 20261202140000_RoutedOpsMessageCentreSwitch (DF Admin only at first).
+  'ro-message-centre',
   'ro-mobile',
   'ro-quoting',
   'ro-recurring-routes',

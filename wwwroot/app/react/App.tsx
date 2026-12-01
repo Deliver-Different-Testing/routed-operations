@@ -30,6 +30,7 @@ import RunViewer from './pages/route-viewer/RunViewer';
 import ScanManager from './pages/route-viewer/ScanManager';
 import PrintManager from './pages/route-viewer/PrintManager';
 import CustomerServices from './pages/route-viewer/CustomerServices';
+import MessageCentre from './pages/route-viewer/MessageCentre';
 import Linehaul from './pages/route-viewer/Linehaul';
 import Mobile from './pages/route-viewer/Mobile';
 
@@ -103,6 +104,7 @@ export default function App() {
         <Route path="/route-viewer/scans" element={<ScanManager />} />
         <Route path="/route-viewer/print" element={<PrintManager />} />
         <Route path="/route-viewer/cs" element={<CustomerServices />} />
+        <Route path="/route-viewer/messages" element={<MessageCentre />} />
         <Route path="/route-viewer/linehaul" element={<Linehaul />} />
         <Route path="/route-viewer/mobile" element={<Mobile />} />
         <Route path="*" element={<HomeRedirect />} />
