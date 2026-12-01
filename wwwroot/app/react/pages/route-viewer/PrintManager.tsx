@@ -470,9 +470,12 @@ export default function PrintManager() {
                         )}
                       </td>
                     </tr>
-                    {isExpanded && children.map((child) => (
+                    {/* Every child carries the parent's bulkJobId (one row per
+                        tblBulkJobItems item), so key on the item barcode plus
+                        the index to stay unique. */}
+                    {isExpanded && children.map((child, childIdx) => (
                       <tr
-                        key={`c-${r.bulkJobId}-${child.bulkJobId}`}
+                        key={`c-${r.bulkJobId}-${child.jobNumber ?? ''}-${childIdx}`}
                         data-child-of={r.bulkJobId}
                         onClick={() => setFocusedJobId(child.bulkJobId)}
                         className="cursor-pointer border-b border-border/40 bg-surface-cream/40 hover:bg-surface-cream/70 text-text-secondary"
