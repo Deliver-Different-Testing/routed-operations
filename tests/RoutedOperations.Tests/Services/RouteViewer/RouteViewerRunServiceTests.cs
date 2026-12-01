@@ -10,6 +10,8 @@ using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
+using RoutedOperations.Core.Domain;
+using RoutedOperations.Core.Domain.Despatch;
 
 namespace RoutedOperations.Tests.Services.RouteViewer;
 
@@ -215,5 +217,96 @@ public class RouteViewerRunServiceTests
         Assert.Equal(1234, dto.Id);
         Assert.Null(dto.OriginLatitude);
         Assert.Null(dto.OriginLongitude);
+    }
+
+    // ── Linehaul "Assign Courier": today's master booking job ────────
+    // The Linehaul page passed a TblbulkLinehaulRun id to the bulk-run
+    // jobs endpoint, which can't resolve it, so every run toasted
+    // "No assignable jobs on this run." (P7206CRT, 2026-12-01).
+
+    private static (RouteViewerRunService sut, DynamicDespatchDbContext seed) NewLinehaulSvc(NpScope scope)
+    {
+        var opts = RouteViewerTestHarness.NewOptions();
+        var factory = RouteViewerTestHarness.Factory(opts);
+        var resolver = Substitute.For<INpScopeResolver>();
+        resolver.ResolveAsync().Returns(scope);
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(new DefaultHttpContext());
+        var sut = new RouteViewerRunService(factory, resolver, Substitute.For<INpScopeGuard>(),
+            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+            new SqlTimeZoneNormalizer(factory), accessor, NullLogger<RouteViewerRunService>.Instance);
+        return (sut, RouteViewerTestHarness.Context(opts));
+    }
+
+    private static void SeedLinehaulDay(DynamicDespatchDbContext seed, DateTime day)
+    {
+        // Master booking for run 7, plus a non-master booking on the same run.
+        seed.TucJobBookings.Add(new TucJobBooking { UcbkId = 500, UcbkJobNumber = "P7215CRT", LinehaulRunId = 7, IsLinehaulMaster = true });
+        seed.TucJobBookings.Add(new TucJobBooking { UcbkId = 501, UcbkJobNumber = "X1", LinehaulRunId = 7, IsLinehaulMaster = false });
+        // Today's instance of the master booking.
+        seed.TucJobs.Add(new TucJob { UcjbId = 9001, UcjbNumber = "P7206CRT", BookingParentId = 500, UcjbDate = day.AddHours(6), NpAgentId = 3 });
+        // Yesterday's instance and a voided one: not assignable today.
+        seed.TucJobs.Add(new TucJob { UcjbId = 9000, UcjbNumber = "P7100CRT", BookingParentId = 500, UcjbDate = day.AddDays(-1) });
+        seed.TucJobs.Add(new TucJob { UcjbId = 9002, UcjbNumber = "P7207CRT", BookingParentId = 500, UcjbDate = day, UcjbVoid = true });
+        // Job from the non-master booking.
+        seed.TucJobs.Add(new TucJob { UcjbId = 9003, UcjbNumber = "X1-1", BookingParentId = 501, UcjbDate = day });
+        // A leg on this run today, and one on another run.
+        seed.TucJobs.Add(new TucJob { UcjbId = 8001, UcjbNumber = "LH1", LinehaulRunId = 7, UcjbDate = day.AddHours(8), NpAgentId = 4 });
+        seed.TucJobs.Add(new TucJob { UcjbId = 8002, UcjbNumber = "LH2", LinehaulRunId = 8, UcjbDate = day });
+        seed.SaveChanges();
+    }
+
+    [Fact]
+    public async Task GetLinehaulAssignableJobIdsAsync_ReturnsTodaysMasterJobFirstThenLegs()
+    {
+        var day = new DateTime(2026, 11, 30);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null));
+        SeedLinehaulDay(seed, day);
+
+        var ids = await sut.GetLinehaulAssignableJobIdsAsync(7, day);
+
+        Assert.Equal(new[] { 9001, 8001 }, ids);
+    }
+
+    [Fact]
+    public async Task GetLinehaulAssignableJobIdsAsync_NpOnlySeesOwnAgentJobs()
+    {
+        var day = new DateTime(2026, 11, 30);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(false, 3));
+        SeedLinehaulDay(seed, day);
+
+        var ids = await sut.GetLinehaulAssignableJobIdsAsync(7, day);
+
+        Assert.Equal(new[] { 9001 }, ids);
+    }
+
+    [Fact]
+    public async Task GetLinehaulAssignableJobIdsAsync_NoMasterAndNoLegs_ReturnsEmpty()
+    {
+        var day = new DateTime(2026, 11, 30);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null));
+        SeedLinehaulDay(seed, day);
+
+        Assert.Empty(await sut.GetLinehaulAssignableJobIdsAsync(99, day));
+        Assert.Empty(await sut.GetLinehaulAssignableJobIdsAsync(0, day));
+    }
+
+    [Fact]
+    public async Task GetLinehaulMasterJobsAsync_ListsTodaysMasterJob()
+    {
+        // InMemory cannot run RVW_stpJobSiblings, so this covers the
+        // tucJob fallback row (the master still lists and is selectable).
+        var day = new DateTime(2026, 11, 30);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null));
+        SeedLinehaulDay(seed, day);
+        seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 77, JobId = 9001, JobNumber = "P7206CRT" });
+        seed.SaveChanges();
+
+        var rows = await sut.GetLinehaulMasterJobsAsync(7, day);
+
+        var row = Assert.Single(rows);
+        Assert.Equal(9001, row.JobId);
+        Assert.Equal("P7206CRT", row.JobNumber);
+        Assert.Equal(77, row.BulkJobId);
     }
 }

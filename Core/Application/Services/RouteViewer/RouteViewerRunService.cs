@@ -586,6 +586,132 @@ public class RouteViewerRunService(
         }).ToList();
     }
 
+    /// <summary>
+    /// GET /api/runviewer/runs/linehaul/{linehaulRunId}/assignable-jobs -
+    /// the tucJob ids the Linehaul page's "Assign Courier" sends to
+    /// /runviewer/jobs/assign.
+    ///
+    /// The Linehaul run list is keyed by TblbulkLinehaulRun.Id, not by a
+    /// bulk run id, so the Route Viewer bulk-run jobs endpoint
+    /// (RVW_stpBulkRunJobs) can't resolve it and came back with nothing
+    /// assignable ("No assignable jobs on this run."). The job that needs
+    /// a driver is today's instance of the run's master booking:
+    /// tucJob.BookingParentID = tucJobBooking.ucbkID where the booking is
+    /// IsLinehaulMaster for this run (the same link MARS uses to surface
+    /// the master, see 20261111170500_FinalMileDelDispatchOnLastLinehaul).
+    /// The leg jobs stamped with tucJob.LinehaulRunId for the day ride
+    /// along so the courier gets the whole run. Master ids come first.
+    /// NP callers only get jobs on their own agent.
+    /// </summary>
+    public async Task<List<int>> GetLinehaulAssignableJobIdsAsync(int linehaulRunId, DateTime runDate)
+    {
+        var (masterIds, legIds) = await ResolveLinehaulRunJobIdsAsync(linehaulRunId, runDate);
+        var ids = masterIds.Concat(legIds).Distinct().ToList();
+        logger.LogInformation(
+            "GetLinehaulAssignableJobIdsAsync run={RunId} date={Date} masters={Masters} legs={Legs}",
+            linehaulRunId, runDate.Date, masterIds.Count, legIds.Count);
+        return ids;
+    }
+
+    /// <summary>
+    /// GET /api/runviewer/runs/linehaul/{linehaulRunId}/master-jobs -
+    /// today's job(s) from the run's master booking, as full detail rows,
+    /// for the top of the Linehaul page's expanded run panel.
+    ///
+    /// RVW_stpLinehaulJobs only lists the LH legs (ucjbNumber LIKE '%LH%'),
+    /// so the master job (e.g. P7206CRT) never showed up there and could
+    /// not be selected. The detail row comes from RVW_stpJobSiblings, the
+    /// same wide row the Related tabs render; if the SP does not return
+    /// the anchor, a narrow row is built from tucJob so the job still
+    /// lists. BulkJobId is the tblBulkJob row when one exists, else 0.
+    /// </summary>
+    public async Task<List<BulkJobDto>> GetLinehaulMasterJobsAsync(int linehaulRunId, DateTime runDate)
+    {
+        var (masterIds, _) = await ResolveLinehaulRunJobIdsAsync(linehaulRunId, runDate);
+        var result = new List<BulkJobDto>();
+        if (masterIds.Count == 0) return result;
+
+        var fallback = await Context.TucJobs.AsNoTracking()
+            .Where(j => masterIds.Contains(j.UcjbId))
+            .Select(j => new BulkJobDto
+            {
+                JobId = j.UcjbId,
+                JobNumber = j.UcjbNumber,
+                ClientId = j.UcjbClientId,
+                ClientCode = j.UcjbClientCode,
+                FromAddress = j.UcjbFromAddr,
+                ToAddress = j.UcjbToAddr,
+                CourierId = j.UcjbCourierId,
+                AgentId = j.AgentId,
+                Qty = j.UcjbQty,
+            })
+            .ToDictionaryAsync(d => d.JobId);
+        var bulkIds = (await Context.TblBulkJobs.AsNoTracking()
+                .Where(b => b.JobId != null && masterIds.Contains(b.JobId!.Value))
+                .Select(b => new { JobId = b.JobId!.Value, b.BulkJobId })
+                .ToListAsync())
+            .GroupBy(x => x.JobId)
+            .ToDictionary(g => g.Key, g => g.First().BulkJobId);
+
+        foreach (var id in masterIds)
+        {
+            BulkJobDto? row = null;
+            try
+            {
+                var family = await GetJobSiblingsAsync(id);
+                row = family.FirstOrDefault(f => f.JobId == id)?.Job;
+            }
+            catch (Exception ex) when (ex is not NpLabelScopeException)
+            {
+                logger.LogWarning(ex, "Linehaul master job {JobId}: sibling lookup failed, using tucJob row", id);
+            }
+            row ??= fallback.GetValueOrDefault(id);
+            if (row == null) continue;
+            row.JobId = id;
+            row.BulkJobId = bulkIds.GetValueOrDefault(id);
+            result.Add(row);
+        }
+        return result;
+    }
+
+    /// <summary>Today's master-booking job ids and the leg ids stamped
+    /// with this run (see GetLinehaulAssignableJobIdsAsync).</summary>
+    private async Task<(List<int> MasterIds, List<int> LegIds)> ResolveLinehaulRunJobIdsAsync(int linehaulRunId, DateTime runDate)
+    {
+        var scope = await scopeResolver.ResolveAsync();
+        if (linehaulRunId <= 0) return (new List<int>(), new List<int>());
+        if (!scope.IsAdmin && scope.NpAgentId == null) return (new List<int>(), new List<int>());
+
+        var day = runDate.Date;
+        var next = day.AddDays(1);
+
+        var masterBookingIds = await Context.TucJobBookings.AsNoTracking()
+            .Where(b => b.LinehaulRunId == linehaulRunId && b.IsLinehaulMaster)
+            .Select(b => b.UcbkId)
+            .ToListAsync();
+
+        var dayJobs = Context.TucJobs.AsNoTracking()
+            .Where(j => !j.UcjbVoid && j.UcjbDate >= day && j.UcjbDate < next);
+        if (!scope.IsAdmin)
+            dayJobs = dayJobs.Where(j => j.NpAgentId == scope.NpAgentId);
+
+        var masterIds = masterBookingIds.Count == 0
+            ? new List<int>()
+            : await dayJobs
+                .Where(j => j.BookingParentId != null && masterBookingIds.Contains(j.BookingParentId.Value))
+                .OrderBy(j => j.UcjbId)
+                .Select(j => j.UcjbId)
+                .ToListAsync();
+
+        var legIds = await dayJobs
+            .Where(j => j.LinehaulRunId == linehaulRunId)
+            .OrderBy(j => j.UcjbId)
+            .Select(j => j.UcjbId)
+            .ToListAsync();
+
+        return (masterIds, legIds);
+    }
+
     // Actual RVW_stpLineHaulRuns output columns (verified 2026-08-07
     // via OBJECT_DEFINITION inspection - the SP builds a #t1 temp
     // table from the CTE then SELECTs it). No Percent / class / CourierId
