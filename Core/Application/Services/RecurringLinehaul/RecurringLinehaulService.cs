@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.RecurringLinehaul;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
 
@@ -57,7 +58,7 @@ public class RecurringLinehaulService(
             .ToListAsync();
 
         // Branches B2c: branch-limited staff pick only couriers in their branches.
-        var courierQuery = Context.TucCouriers.AsNoTracking().Where(c => c.Active);
+        var courierQuery = Context.TucCouriers.AsNoTracking().Where(c => c.Active).ExcludeClientDrivers(Context);   // M4d
         if (branchGuard is not null) courierQuery = await branchGuard.WhereCourierVisibleAsync(courierQuery);
         var couriers = await courierQuery
             .OrderBy(c => c.UccrName).ThenBy(c => c.UccrSurname)
@@ -211,6 +212,8 @@ public class RecurringLinehaulService(
     {
         var src = await Context.TblbulkLinehaulRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
         if (src is null) return RecurringLinehaulMutationResult.NotFoundResult();
+        if (src.CourierId is int srcCourier && await Context.IsClientDriverCourierAsync(srcCourier))
+            return RecurringLinehaulMutationResult.Invalid(CourierCandidateFilter.RefusalMessage + ".");
 
         var baseName = $"{src.RunName} (copy)";
         var name = baseName;
@@ -352,6 +355,8 @@ public class RecurringLinehaulService(
 
         var (targetType, courierId, agentId) = MapTarget(dto.TargetType, dto.TargetId);
         if (targetType is null || dto.TargetId <= 0) return null;
+        // M4d: a Client Driver courier never takes tenant work.
+        if (courierId is int cid && await Context.IsClientDriverCourierAsync(cid)) return null;
 
         if (!await Context.TblbulkLinehaulRuns.AnyAsync(r => r.Id == dto.LinehaulRunId)) return null;
 
@@ -423,6 +428,10 @@ public class RecurringLinehaulService(
         var dupe = await Context.TblbulkLinehaulRuns.AsNoTracking()
             .AnyAsync(r => r.RunName == name && (id == null || r.Id != id));
         if (dupe) return $"A linehaul run named \"{name}\" already exists.";
+
+        var (_, courierId, _) = MapTarget(dto.DefaultTargetType, dto.DefaultTargetId);
+        if (courierId is int cid && await Context.IsClientDriverCourierAsync(cid))
+            return CourierCandidateFilter.RefusalMessage + ".";
 
         if (NormalizeMode(dto.Mode) == ModeFlight)
         {

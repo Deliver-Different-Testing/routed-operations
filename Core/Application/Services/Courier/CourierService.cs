@@ -37,7 +37,7 @@ public class CourierService(
     {
         // AsNoTracking on both source sets - projection to CourierDto only.
         var query =
-            from c in Context.TucCouriers.AsNoTracking()
+            from c in Context.TucCouriers.AsNoTracking().ExcludeClientDrivers(Context)   // M4d
             join f in Context.TucCourierFleets.AsNoTracking() on c.CourierFleetId equals f.UccfId into fleetJoin
             from f in fleetJoin.DefaultIfEmpty()
             where c.Active
