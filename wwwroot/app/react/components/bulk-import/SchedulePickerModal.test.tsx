@@ -67,6 +67,27 @@ describe('SchedulePickerModal', () => {
     vi.useRealTimers();
   });
 
+  // Card bulk-import-schedule-client-links (2026-12-01): a client with no
+  // bookable schedule gets a message, not an empty dropdown and not every
+  // schedule.
+  it('shows the no-schedules empty state when the client has no schedules', () => {
+    const base = withSettings({ client: { id: 86, code: 'EFW', name: 'EFW', isUsTenant: true } });
+    const state = { ...base, clientSettings: { ...base.clientSettings!, schedules: [] } };
+    renderWithProviders(
+      <SchedulePickerModal open state={state} dispatch={noop} onBack={noop} onNext={noop} onCancel={noop} />
+    );
+    expect(screen.getByTestId('sp-no-client-schedules')).toHaveTextContent(
+      'EFW has no schedules. Link the client to a schedule in Schedules NEW'
+    );
+  });
+
+  it('does not show the no-schedules empty state when the client has a schedule', () => {
+    renderWithProviders(
+      <SchedulePickerModal open state={withSettings()} dispatch={noop} onBack={noop} onNext={noop} onCancel={noop} />
+    );
+    expect(screen.queryByTestId('sp-no-client-schedules')).not.toBeInTheDocument();
+  });
+
   it('renders nothing when open=false', () => {
     renderWithProviders(
       <SchedulePickerModal

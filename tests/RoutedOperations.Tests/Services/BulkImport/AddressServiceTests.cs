@@ -370,8 +370,11 @@ public class AddressServiceTests
             new BulkZonePostcode { Id = 4, PostCode = 8099, Zone = 3, DepotId = 34, Depot = qantas });
         seed.TblBulkRunSchedules.AddRange(
             new TblBulkRunSchedule { BulkRunScheduleId = 1, Name = "WOOP CHC", ClientId = 5, Region = 20, DayOfWeek = 1 },
-            new TblBulkRunSchedule { BulkRunScheduleId = 2, Name = "QF default", ClientId = null, Region = 34, DayOfWeek = 1 },
-            new TblBulkRunSchedule { BulkRunScheduleId = 3, Name = "AZAP default", ClientId = null, Region = 49, DayOfWeek = 1 });
+            new TblBulkRunSchedule { BulkRunScheduleId = 2, ScheduleId = 902, Name = "QF default", ClientId = null, Region = 34, DayOfWeek = 1 },
+            new TblBulkRunSchedule { BulkRunScheduleId = 3, ScheduleId = 903, Name = "AZAP default", ClientId = null, Region = 49, DayOfWeek = 1 });
+        // Schedules NEW day rows always hang off a header; ClientId NULL
+        // alone no longer makes a row a default (bulk-import-schedule-client-links).
+        DefaultHeaders(seed, 902, 903);
         await seed.SaveChangesAsync();
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid(), clientId: 5);
@@ -402,8 +405,11 @@ public class AddressServiceTests
             new BulkZonePostcode { Id = 4, PostCode = 8099, Zone = 3, DepotId = 34, Depot = qantas });
         seed.TblBulkRunSchedules.AddRange(
             new TblBulkRunSchedule { BulkRunScheduleId = 1, Name = "WOOP CHC", ClientId = 5, Region = 20, DayOfWeek = 1 },
-            new TblBulkRunSchedule { BulkRunScheduleId = 2, Name = "QF default", ClientId = null, Region = 34, DayOfWeek = 1 },
-            new TblBulkRunSchedule { BulkRunScheduleId = 3, Name = "AZAP default", ClientId = null, Region = 49, DayOfWeek = 1 });
+            new TblBulkRunSchedule { BulkRunScheduleId = 2, ScheduleId = 902, Name = "QF default", ClientId = null, Region = 34, DayOfWeek = 1 },
+            new TblBulkRunSchedule { BulkRunScheduleId = 3, ScheduleId = 903, Name = "AZAP default", ClientId = null, Region = 49, DayOfWeek = 1 });
+        // Schedules NEW day rows always hang off a header; ClientId NULL
+        // alone no longer makes a row a default (bulk-import-schedule-client-links).
+        DefaultHeaders(seed, 902, 903);
         await seed.SaveChangesAsync();
 
         foreach (var clientId in new int?[] { null, 5 })
@@ -438,7 +444,10 @@ public class AddressServiceTests
             new BulkZonePostcode { Id = 7, PostCode = 7999, Zone = 1, DepotId = 60, Depot = other });
         seed.TblBulkRunSchedules.AddRange(
             new TblBulkRunSchedule { BulkRunScheduleId = 1, Name = "Own", ClientId = 5, Region = 20, DayOfWeek = 1 },
-            new TblBulkRunSchedule { BulkRunScheduleId = 2, Name = "Default", ClientId = null, Region = 34, DayOfWeek = 1 });
+            new TblBulkRunSchedule { BulkRunScheduleId = 2, ScheduleId = 902, Name = "Default", ClientId = null, Region = 34, DayOfWeek = 1 });
+        // Schedules NEW day rows always hang off a header; ClientId NULL
+        // alone no longer makes a row a default (bulk-import-schedule-client-links).
+        DefaultHeaders(seed, 902);
         await seed.SaveChangesAsync();
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid(), clientId: 5);
@@ -472,7 +481,10 @@ public class AddressServiceTests
             new BulkZonePostcode { Id = 1, PostCode = 5000, Zone = 5, DepotId = 1, Depot = dflt },
             new BulkZonePostcode { Id = 2, PostCode = 5000, Zone = 1, DepotId = 2, Depot = none });
         seed.TblBulkRunSchedules.Add(
-            new TblBulkRunSchedule { BulkRunScheduleId = 1, Name = "Default", ClientId = null, Region = 1, DayOfWeek = 1 });
+            new TblBulkRunSchedule { BulkRunScheduleId = 1, ScheduleId = 901, Name = "Default", ClientId = null, Region = 1, DayOfWeek = 1 });
+        // Schedules NEW day rows always hang off a header; ClientId NULL
+        // alone no longer makes a row a default (bulk-import-schedule-client-links).
+        DefaultHeaders(seed, 901);
         await seed.SaveChangesAsync();
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid(), clientId: 5);
@@ -603,4 +615,8 @@ public class AddressServiceTests
     {
         Assert.Equal(expected, AddressUtility.FormatPostCode(input));
     }
+
+    private static void DefaultHeaders(DynamicDespatchDbContext seed, params int[] scheduleIds) =>
+        seed.BulkRunScheduleHeaders.AddRange(scheduleIds.Select(id =>
+            new BulkRunScheduleHeader { ScheduleId = id, Name = $"Default {id}", IsDefault = true, IsActive = true }));
 }

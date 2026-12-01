@@ -57,6 +57,12 @@ export function SchedulePickerModal({
   const settings = state.clientSettings;
   const allSpeeds = settings?.speeds ?? [];
   const schedules = settings?.schedules ?? [];
+  // The server only sends the schedules this client can book (linked to it
+  // in Schedules NEW, or a default). None at all is a setup gap, not "no
+  // schedules today": say so instead of an empty dropdown. The server no
+  // longer falls back to every schedule (card
+  // bulk-import-schedule-client-links, 2026-12-01).
+  const clientHasNoSchedules = isRouted && settings != null && schedules.length === 0;
 
   // Per-depot iteration - use the current bucket to filter schedules by
   // depotId AND surface the bucket name in the modal title (matches
@@ -499,7 +505,9 @@ export function SchedulePickerModal({
               {speedFromFile
                 ? 'From file'
                 : isRouted && speeds.length === 0
-                ? cutoffNotice?.blocking
+                ? clientHasNoSchedules
+                  ? 'No schedules for this client.'
+                  : cutoffNotice?.blocking
                   ? 'Booking has closed for this date.'
                   : 'No speeds for this date + depot.'
                 : 'Select a speed...'}
@@ -535,7 +543,18 @@ export function SchedulePickerModal({
           {/* Name the reason a service is missing. A silently shorter
               dropdown is the thing that sent the operator into the server's
               "Schedule cutoff exceeded." rejection in the first place. */}
-          {cutoffNotice && (
+          {clientHasNoSchedules && !isCoverageOnly && (
+            <p
+              data-testid="sp-no-client-schedules"
+              role="alert"
+              className="mt-1 text-xs text-danger"
+            >
+              {state.client?.name ?? 'This client'} has no schedules. Link the client to a
+              schedule in Schedules NEW, ask an admin to make one a default, or import
+              these jobs as On-Demand.
+            </p>
+          )}
+          {cutoffNotice && !clientHasNoSchedules && (
             <p
               data-testid="sp-cutoff-notice"
               className={`mt-1 text-xs ${

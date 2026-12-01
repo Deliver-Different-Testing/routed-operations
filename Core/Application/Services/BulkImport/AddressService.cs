@@ -552,7 +552,8 @@ public class AddressService(
 
     // Depot preference when a postcode is covered by several depots
     // (#1017). Higher wins. BookableSchedules.LoadAsync only returns the
-    // client's own rows and default (ClientId NULL) rows.
+    // schedules the client can book; IsClientOwn marks the ones it is linked
+    // to (or that name it), the rest are defaults.
     private static class ScheduleRank
     {
         public const int NoSchedule = 0;
@@ -567,8 +568,8 @@ public class AddressService(
     // postcode is resolved to ONE depot here so the wizard's grouping no
     // longer depends on SQL row order:
     //   1. (when clientId is supplied) depots where the client has its OWN
-    //      bookable schedule, then depots with only a default (ClientId
-    //      NULL) schedule, then depots with none - see ScheduleRank. A
+    //      bookable schedule, then depots with only a default schedule,
+    //      then depots with none - see ScheduleRank. A
     //      default schedule must not tie with the client's own: airline
     //      depots (Qantas / AZAP Christchurch) carry defaults and lower
     //      zones and took WOOP's 8083 from Christchurch (#1017),
@@ -624,7 +625,7 @@ public class AddressService(
                 .GroupBy(s => s.Region.Value)
                 .ToDictionary(
                     g => g.Key,
-                    g => g.Max(s => s.ClientId.HasValue ? ScheduleRank.OwnSchedule : ScheduleRank.DefaultSchedule));
+                    g => g.Max(s => s.IsClientOwn ? ScheduleRank.OwnSchedule : ScheduleRank.DefaultSchedule));
         }
         bool HasSchedules(int depotId) => depotScheduleRank == null || depotScheduleRank.ContainsKey(depotId);
         int RankOf(int depotId) => depotScheduleRank == null
