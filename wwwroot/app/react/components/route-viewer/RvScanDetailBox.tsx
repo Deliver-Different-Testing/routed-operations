@@ -19,6 +19,10 @@ import { RvBox } from './RvBox';
 
 interface Props {
   selectedJobId: number | null;
+  /** Used when there is no bulk job to key on (linehaul master job, LH
+   *  legs with no tblBulkJob row): scans are looked up by job number. */
+  jobNumber?: string | null;
+  runDate?: string;
 }
 
 // Parse ItemLabels (JSON string array of barcodes). Returns [] on any
@@ -36,12 +40,19 @@ function parseItemLabels(raw: string | null | undefined): string[] {
   }
 }
 
-export function RvScanDetailBox({ selectedJobId }: Props) {
+export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
   const user = useAuth();
+  // Job number only wins when there is no real bulk job id; other pages
+  // (Run Viewer, Print Manager) pass selectedJobId alone, unchanged.
+  const byNumber = !!jobNumber && (selectedJobId == null || selectedJobId <= 0);
+  const byBulk = !byNumber && selectedJobId != null;
+  const hasSelection = byBulk || byNumber;
   const query = useQuery({
-    queryKey: ['rv-scan-detail', selectedJobId],
-    queryFn: () => routeViewerService.getScanDetail(selectedJobId!),
-    enabled: selectedJobId != null,
+    queryKey: byBulk ? ['rv-scan-detail', selectedJobId] : ['rv-scan-detail', 'job', jobNumber, runDate],
+    queryFn: () => routeViewerService.getScanDetail(
+      byBulk ? selectedJobId! : { scan: jobNumber!, runDate },
+    ),
+    enabled: hasSelection,
     staleTime: 5_000,
   });
 
@@ -50,12 +61,12 @@ export function RvScanDetailBox({ selectedJobId }: Props) {
 
   return (
     <RvBox title="Scan Detail">
-      {selectedJobId == null && (
+      {!hasSelection && (
         <div className="p-3 text-xs text-text-muted">
           Select a job to see its scan history.
         </div>
       )}
-      {selectedJobId != null && (
+      {hasSelection && (
         <table className="w-full text-xs">
           <thead className="sticky top-0 bg-surface-white border-b border-border">
             <tr className="text-left text-text-muted uppercase text-[10px]">
