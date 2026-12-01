@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
 import { decideRvMapView } from '../../lib/rvMapView';
-import { mapPollInterval, runDriverMarker } from '../../lib/runDriverMarker';
+import { flagLayerCouriers, mapPollInterval, runDriverMarker } from '../../lib/runDriverMarker';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
 
@@ -21,6 +21,9 @@ import { RvBox } from './RvBox';
 //     if "All Couriers" is ticked (Tier-3 item 1, legacy map.js:424-455)
 //   - all-runs overlay if "All Runs" is ticked, gated by a confirm
 //     for >200 pins (Tier-2 item 8)
+//   - the selected run's driver as the legacy car (/images/car3.png)
+//     above the job pins, so it is not buried in the run's own pins
+//     (legacy map.js refreshCourierLocation drew it the same way)
 //   - live car marker for a tracked courier, polled at 15s (Tier-3 item
 //     2, legacy map.js:485-503 refreshCourierLocation)
 //   - bounce animation on the selected job's pin for ~1.5s so the
@@ -120,6 +123,11 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
     staleTime: 30_000,
     refetchInterval: (q) => mapPollInterval(runDriverEnabled, q.state.status),
   });
+  const runDriver = useMemo(
+    () => (runDriverEnabled ? runDriverMarker(runDriverQ.data) : null),
+    [runDriverEnabled, runDriverQ.data],
+  );
+  const runDriverCourierId = runDriver?.courierId ?? null;
 
   // Tracked-courier GPS poll. Tied to the currently selected job id so
   // the endpoint contract (jobId -> that job's courier's last ping)
@@ -356,14 +364,16 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
 
   // Tier-3 item 1: flag + label markers for the All-Couriers layer.
   // Rebuilt independently of job pins so a courier refresh does not
-  // disturb the run polylines / selection bounce.
+  // disturb the run polylines / selection bounce. The selected run's
+  // driver is left out while their car is drawn (flagLayerCouriers): a
+  // flag at zIndex 3 sits under the job pins, which hid the driver.
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
     const g = (window as any).google;
     flagMarkersRef.current.forEach((m) => m.setMap(null));
     flagMarkersRef.current = [];
     if (!allCouriers || !couriersQ.data) return;
-    for (const c of couriersQ.data) {
+    for (const c of flagLayerCouriers(couriersQ.data, runDriverCourierId)) {
       const lat = num(c.latitude);
       const lng = num(c.longitude);
       if (lat == null || lng == null) continue;
@@ -381,16 +391,16 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
       flagMarkersRef.current.push(marker);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapReady, allCouriers, couriersQ.data]);
+  }, [mapReady, allCouriers, couriersQ.data, runDriverCourierId]);
 
-  // Cheetah R3: run driver marker. Skipped when the All couriers layer
-  // already draws that courier (runDriverMarker decides).
+  // Cheetah R3: run driver marker, drawn whenever the driver has a fix,
+  // also with All couriers on (that layer then skips this courier). Drawn
+  // as the legacy car above every job pin: as a thin flag at zIndex 4 it
+  // sat under the run's own pins (5/10), which crowd where the driver is.
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
     const g = (window as any).google;
-    const m = runDriverEnabled
-      ? runDriverMarker(runDriverQ.data, allCouriers ? couriersQ.data : null)
-      : null;
+    const m = runDriver;
     if (!m) {
       if (driverMarkerRef.current) {
         driverMarkerRef.current.setMap(null);
@@ -399,29 +409,33 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
       return;
     }
     const pos = { lat: m.lat, lng: m.lng };
+    const label = { text: m.label, color: '#111', fontSize: '11px', fontWeight: 'bold', className: 'rv-car-label' };
     if (driverMarkerRef.current) {
       driverMarkerRef.current.setPosition(pos);
-      driverMarkerRef.current.setLabel({ text: m.label, color: '#111', fontSize: '10px', fontWeight: 'bold', className: 'rv-flag-label' });
+      driverMarkerRef.current.setLabel(label);
+      driverMarkerRef.current.setTitle(`Run driver ${m.label}`);
     } else {
       driverMarkerRef.current = new g.maps.Marker({
         position: pos,
         map: mapRef.current,
         title: `Run driver ${m.label}`,
-        icon: flagIcon(g),
-        label: { text: m.label, color: '#111', fontSize: '10px', fontWeight: 'bold', className: 'rv-flag-label' },
-        zIndex: 4,
+        icon: carIcon(g),
+        label,
+        zIndex: CAR_Z_INDEX,
       });
     }
-  }, [mapReady, runDriverEnabled, runDriverQ.data, allCouriers, couriersQ.data]);
+  }, [mapReady, runDriver]);
 
   // Tier-3 item 2: live car marker for the tracked courier. Position
   // is refreshed by the 15s useQuery poll; this effect just mirrors the
   // latest data onto a single Marker instance (create once, move on
-  // updates, tear down on stop).
+  // updates, tear down on stop). Not drawn when the tracked courier is
+  // the selected run's driver, whose labelled car is already on the map
+  // at the same spot.
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
     const g = (window as any).google;
-    if (!trackCourier || !trackedQ.data) {
+    if (!trackCourier || !trackedQ.data || trackedQ.data.courierId === runDriverCourierId) {
       if (carMarkerRef.current) {
         carMarkerRef.current.setMap(null);
         carMarkerRef.current = null;
@@ -446,10 +460,10 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
         map: mapRef.current,
         title: `Courier ${trackedQ.data.courierCode ?? trackedQ.data.courierId}`,
         icon: carIcon(g),
-        zIndex: 500,
+        zIndex: CAR_Z_INDEX,
       });
     }
-  }, [mapReady, trackCourier, trackedQ.data]);
+  }, [mapReady, trackCourier, trackedQ.data, runDriverCourierId]);
 
   // Cleanup: drop every marker + polyline + timer on unmount so a
   // remount does not leak Google Maps overlays into a stale map ref.
@@ -592,20 +606,19 @@ function flagIcon(g: any) {
   };
 }
 
-// Live car marker for a tracked courier. Mirrors legacy map.js:485-503
-// `refreshCourierLocation` which used /images/car3.png. Rendered here
-// as an SVG path (top-down car silhouette) so no image asset is
-// required and the marker respects Google Maps' symbol-scale semantics.
+// Above every job pin (selected pin is 999) so the driver is never hidden.
+const CAR_Z_INDEX = 1000;
+
+// Car marker for the run driver and the tracked courier: the legacy Run
+// Viewer image (map.js:412-424 `refreshCourierLocation`, /images/car3.png,
+// 32x24), centred on the fix with the label underneath.
 function carIcon(g: any) {
   return {
-    // Rounded rectangle roughly the shape of a top-down sedan.
-    path: 'M -6,-10 L 6,-10 C 8,-10 8,-8 8,-6 L 8,8 C 8,10 6,10 6,10 L -6,10 C -8,10 -8,8 -8,8 L -8,-6 C -8,-8 -6,-10 -6,-10 Z',
-    anchor: new g.maps.Point(0, 0),
-    fillColor: '#dc2626',
-    fillOpacity: 1,
-    strokeColor: '#111',
-    strokeWeight: 1.5,
-    scale: 1.4,
+    url: '/images/car3.png',
+    size: new g.maps.Size(32, 24),
+    scaledSize: new g.maps.Size(32, 24),
+    anchor: new g.maps.Point(16, 12),
+    labelOrigin: new g.maps.Point(16, 32),
   };
 }
 

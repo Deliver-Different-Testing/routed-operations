@@ -24,3 +24,10 @@ body {
 [data-panel-resize-handle-enabled]:hover {
   background: #43C7F4;
 }
+
+/* Route Viewer run-driver car label: white halo so the code + fix time
+   stay readable over job pins and map text. */
+.rv-car-label {
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+  white-space: nowrap;
+}

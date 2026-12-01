@@ -20,16 +20,26 @@ public class RouteViewerCourierPositionsTests
 {
     private static readonly DateTime Fix = new(2026, 11, 28, 9, 41, 0);
 
-    /// <summary>Answers every query with the given rows (contract column names) and records the SQL.</summary>
+    /// <summary>Answers every query with the given rows (contract column names) and records the SQL.
+    /// The Track job-to-courier lookup gets <see cref="JobCourier"/> as a single [Value] column instead.</summary>
     private sealed class FakeResultSet(params object?[][] rows) : DbCommandInterceptor, IDbConnectionInterceptor
     {
         public List<(string Sql, Dictionary<string, object?> Args)> Commands { get; } = new();
+
+        /// <summary>Rows for the job-to-courier lookup (empty = no such job).</summary>
+        public int?[] JobCourier { get; init; } = [];
 
         private DbDataReader Reader(DbCommand command)
         {
             Commands.Add((command.CommandText, command.Parameters.Cast<DbParameter>()
                 .ToDictionary(p => p.ParameterName, p => p.Value is DBNull ? null : p.Value)));
             var t = new DataTable();
+            if (command.CommandText.Contains("UTL_fncJob_HasChildren"))
+            {
+                t.Columns.Add("Value", typeof(int));
+                foreach (var v in JobCourier) t.Rows.Add(v is null ? DBNull.Value : v.Value);
+                return t.CreateDataReader();
+            }
             t.Columns.Add("CourierId", typeof(int));
             t.Columns.Add("CourierCode", typeof(string));
             t.Columns.Add("VehicleType", typeof(string));
@@ -133,5 +143,97 @@ public class RouteViewerCourierPositionsTests
             .GetCourierLastPositionAsync(2));                                                            // other branch
         Assert.Null(await Service(new FakeResultSet(new object?[] { 2, "22", "V", 40.7m, -74.0m, Fix }), admin: false)
             .GetCourierLastPositionAsync(2));                                                            // NP portal
+    }
+
+    /// <summary>Service with the job → courier lookup stubbed (the fake reader only knows the proc's columns).</summary>
+    private sealed class JobCourierService(int? jobCourierId, FakeResultSet fake, IBranchScopeGuard guard, bool admin)
+        : RouteViewerCourierService(Factory(fake), Resolver(admin), guard, NullLogger<RouteViewerCourierService>.Instance)
+    {
+        public int? LookedUp { get; private set; }
+        protected override Task<int?> LookupJobCourierIdAsync(int jobId) { LookedUp = jobId; return Task.FromResult(jobCourierId); }
+        private static IDbContextFactory<DynamicDespatchDbContext> Factory(FakeResultSet f) => RouteViewerTestHarness.Factory(
+            new DbContextOptionsBuilder<DespatchContext>().UseSqlServer("Server=unused;Database=unused;Trusted_Connection=True;").AddInterceptors(f).Options);
+        private static INpScopeResolver Resolver(bool admin)
+        {
+            var r = Substitute.For<INpScopeResolver>();
+            r.ResolveAsync().Returns(new NpScope(admin, null));
+            return r;
+        }
+    }
+
+    private static JobCourierService TrackService(int? jobCourierId, FakeResultSet fake, IBranchScopeGuard? guard = null, bool admin = true) =>
+        new(jobCourierId, fake, guard ?? RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), admin);
+
+    // urgent prod 1 Dec 2026: "Track" (GET couriers/position?jobId=) 500'd on every call because the
+    // service composed FirstOrDefaultAsync over EXEC MAP_stpCourierGPS_LastPositionToday_ByJobID.
+    [Fact]
+    public async Task Track_returns_the_jobs_courier_at_their_last_fix_from_the_RVW_proc()
+    {
+        var fake = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8692518m, 174.7648581m, Fix });
+        var svc = TrackService(5856, fake);
+
+        var pos = await svc.GetCourierPositionAsync(26524181);
+
+        Assert.Equal(26524181, svc.LookedUp);
+        var (sql, args) = Assert.Single(fake.Commands);
+        Assert.Contains("EXEC dbo.RVW_stpCourierLastPosition @CourierID", sql);
+        Assert.Equal(5856, args["@CourierID"]);
+        Assert.NotNull(pos);
+        Assert.Equal((5856, "133", -36.8692518m, 174.7648581m, (DateTime?)Fix),
+            (pos!.CourierId, pos.CourierCode, pos.Latitude!.Value, pos.Longitude!.Value, pos.Timestamp));
+    }
+
+    [Fact]
+    public async Task Track_is_null_for_an_unassigned_job_no_fix_another_branch_or_NP()
+    {
+        var unassigned = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix });
+        Assert.Null(await TrackService(null, unassigned).GetCourierPositionAsync(1));
+        Assert.Empty(unassigned.Commands);
+        Assert.Null(await TrackService(5856, new FakeResultSet()).GetCourierPositionAsync(1));
+        Assert.Null(await TrackService(5856, new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix }), OnlyCourier(17))
+            .GetCourierPositionAsync(1));
+        Assert.Null(await TrackService(5856, new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix }), admin: false)
+            .GetCourierPositionAsync(1));
+    }
+
+    // A parent job (multi-leg / UT) or a baggage parent has no courier itself; legacy
+    // MAP_stpCourierGPS_LastPositionToday_ByJobID tracked the child job's courier. On the local
+    // Urgent DB, parent 11121 has ucjbCourierID NULL and its leg 11120 has courier 3259.
+    // The fake cannot run T-SQL, so this pins the lookup text (legacy functions, UT leg, void
+    // filter, child order) and the two-step flow. The SQL's results were checked against the
+    // local NZ / US databases by hand (11121 -> 3259, unknown job -> no row).
+    [Fact]
+    public async Task Track_resolves_a_parent_or_baggage_job_to_its_child_courier_with_the_legacy_db_functions()
+    {
+        var fake = new FakeResultSet(new object?[] { 3259, "278", "V", -37.78m, 175.28m, Fix }) { JobCourier = [3259] };
+
+        var pos = await Service(fake).GetCourierPositionAsync(11121);
+
+        Assert.Equal(2, fake.Commands.Count);
+        var (lookup, lookupArgs) = fake.Commands[0];
+        Assert.Equal(11121, lookupArgs["@JobID"]);
+        Assert.Contains("dbo.UTL_fncJob_HasChildren(@Id) = 1", lookup);
+        Assert.Contains("ParentID = @Id AND ucjbID <> @Id AND ucjbVoid = 0", lookup);
+        Assert.Contains("WHEN ucjbSpeed = 35 THEN '%2'", lookup);                      // UT: part-2 leg
+        Assert.Contains("dbo.UTL_IsBaggageJob(@Id) = 1", lookup);
+        Assert.Contains("ucjbRefJobID = @Id AND ucjbID <> @Id AND ucjbVoid = 0", lookup);
+        Assert.Contains("ORDER BY CASE WHEN ucjbCourierID > 0 THEN 0 ELSE 1 END, ucjbID DESC", lookup);
+        Assert.Contains("SELECT ucjbCourierID AS [Value] FROM dbo.tucJob WHERE ucjbID = @Id", lookup);
+        var (proc, procArgs) = fake.Commands[1];
+        Assert.Contains("EXEC dbo.RVW_stpCourierLastPosition @CourierID", proc);
+        Assert.Equal(3259, procArgs["@CourierID"]);
+        Assert.Equal(3259, pos!.CourierId);
+    }
+
+    [Fact]
+    public async Task Track_skips_the_position_proc_for_an_unknown_job_or_a_job_with_no_courier()
+    {
+        var unknown = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix });
+        Assert.Null(await Service(unknown).GetCourierPositionAsync(-1));
+        Assert.Single(unknown.Commands);                                                // lookup only
+
+        var noCourier = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix }) { JobCourier = [null] };
+        Assert.Null(await Service(noCourier).GetCourierPositionAsync(11119));
+        Assert.Single(noCourier.Commands);
     }
 }

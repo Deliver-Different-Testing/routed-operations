@@ -43,20 +43,33 @@ const coord = (v: unknown): number | null => {
 
 /**
  * Marker for the selected run's driver, or null when there is no usable
- * fix or the driver is already drawn by the visible "All couriers" layer.
+ * fix. Drawn even when the "All couriers" layer is on: that layer skips
+ * this courier (flagLayerCouriers), because its flags sit under the job
+ * pins and the driver would be hidden again (urgent prod 1 Dec 2026).
  */
 export function runDriverMarker(
   last: CourierPosition | null | undefined,
-  visibleEnvelope: CourierPosition[] | null | undefined,
 ): DriverMarker | null {
   if (!last) return null;
   const lat = coord(last.latitude);
   const lng = coord(last.longitude);
   if (lat == null || lng == null) return null;
-  if (visibleEnvelope?.some((c) => c.courierId === last.courierId && coord(c.latitude) != null && coord(c.longitude) != null)) {
-    return null;
-  }
   const name = [last.courierCode, last.vehicleType].filter(Boolean).join(' ') || `Courier ${last.courierId}`;
   const time = fixTimeLabel(last.timestamp);
   return { courierId: last.courierId, lat, lng, label: time ? `${name} ${time}` : name };
+}
+
+/**
+ * Couriers for the "All couriers" flag layer, minus the run driver when
+ * the run driver car is drawn, so one courier is never both a flag
+ * under the pins and a car above them.
+ */
+export function flagLayerCouriers<T extends { courierId: number }>(
+  envelope: T[] | null | undefined,
+  drawnDriverCourierId: number | null | undefined,
+): T[] {
+  if (!envelope) return [];
+  return drawnDriverCourierId == null
+    ? envelope
+    : envelope.filter((c) => c.courierId !== drawnDriverCourierId);
 }
