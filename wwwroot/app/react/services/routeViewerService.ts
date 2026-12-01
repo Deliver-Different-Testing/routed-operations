@@ -663,13 +663,8 @@ export const routeViewerService = {
       active: boolean;
     }>>(`/runviewer/runs/linehaul/overview${buildQuery({ runDate, clientIds, speedIds })}`),
 
-  /** Linehaul jobs for a run (used by the expandable Linehaul sub-panel).
-   *  Wraps RVW_stpLineHaulJobs (depotId + name required). `scanHistory`
-   *  is a JSON string (array of { ScanDateTime, ScanType, Courier }, most
-   *  recent first, capped at 20). Empty JSON array (`[]`) when the parent
-   *  job has no scans in the last 3 days. Consumed by the Linehaul jobs
-   *  table Scanned cell which parses per row and renders one chip per
-   *  entry. */
+  /** tucJob ids the Linehaul run-level Assign sends: today's master
+   *  job(s) first, then the legs stamped with the run. */
   getLinehaulAssignableJobIds: (linehaulRunId: number, runDate: string) =>
     unwrap<number[]>(
       `/runviewer/runs/linehaul/${linehaulRunId}/assignable-jobs${buildQuery({ runDate })}`,
@@ -682,6 +677,13 @@ export const routeViewerService = {
       `/runviewer/runs/linehaul/${linehaulRunId}/master-jobs${buildQuery({ runDate })}`,
     ),
 
+  /** Linehaul jobs for a run (used by the expandable Linehaul sub-panel).
+   *  Wraps RVW_stpLineHaulJobs (depotId + name required). `scanHistory`
+   *  is a JSON string (array of { ScanDateTime, ScanType, Courier }, most
+   *  recent first, capped at 20). Empty JSON array (`[]`) when the parent
+   *  job has no scans in the last 3 days. Consumed by the Linehaul jobs
+   *  table Scanned cell which parses per row and renders one chip per
+   *  entry. */
   getLinehaulJobs: (depotId: number, name: string, runDate: string) =>
     unwrap<Array<{
       bulkJobId: number;
@@ -690,7 +692,7 @@ export const routeViewerService = {
       clientCode: string | null;
       toAddress: string | null;
       pallet: string | null;
-      items: number;
+      qty: number | null;
       pickedUp: string | null;
       scanHistory: string | null;
     }>>(`/runviewer/jobs/linehaul${buildQuery({ depotId, name, runDate })}`),

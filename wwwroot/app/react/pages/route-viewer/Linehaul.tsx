@@ -78,7 +78,9 @@ interface JobRow {
   clientCode: string | null;
   toAddress: string | null;
   pallet: string | null;
-  items: number;
+  /** BulkJobDto.Qty, mapped from the proc's Items column. The DTO has no
+   *  `items` property, so reading `items` left the column blank. */
+  qty: number | null;
   pickedUp: string | null;
   /** JSON string emitted by RVW_stpLinehaulJobs (2026-07-01). Parsed
    *  once per row by `parseScanHistory` and rendered as chips in the
@@ -176,7 +178,7 @@ function jobFieldGetter(row: JobRow, field: string): unknown {
     case 'jobNumber': return row.jobNumber ?? '';
     case 'toAddress': return row.toAddress ?? '';
     case 'pallet': return row.pallet ?? '';
-    case 'items': return row.items;
+    case 'items': return row.qty ?? 0;
     case 'pickedUp': return row.pickedUp ?? '';
     default: return '';
   }
@@ -324,11 +326,16 @@ export default function Linehaul() {
   // Run whose master (or first job) should be selected as soon as its
   // rows load, so Job Detail + Scan Detail fill in on expand.
   const [autoSelectRunId, setAutoSelectRunId] = useState<number | null>(null);
-  const toggleExpanded = (id: number) => setExpandedIds((prev) => {
-    if (prev.includes(id)) return prev.filter((v) => v !== id);
+  // Decide expand vs collapse first, then call each setter on its own, so no
+  // setter runs inside another's updater (StrictMode calls updaters twice).
+  const toggleExpanded = (id: number) => {
+    if (expandedIds.includes(id)) {
+      setExpandedIds((prev) => prev.filter((v) => v !== id));
+      return;
+    }
+    setExpandedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setAutoSelectRunId(id);
-    return [...prev, id];
-  });
+  };
 
   // Right-click ctx menu state. Lifted to the top-level page (rather
   // than local to LinehaulRow) so the resulting AssignRouteDialog sits
@@ -1091,8 +1098,11 @@ function LinehaulRow({
             {((canLoad && jobsQ.isLoading) || masterQ.isLoading) && (
               <div className="text-text-muted text-[11px]">Loading run jobs...</div>
             )}
-            {canLoad && !jobsQ.isLoading && !masterQ.isLoading && jobs.length === 0 && masters.length === 0 && (
+            {canLoad && !jobsQ.isLoading && !masterQ.isLoading && !masterQ.isError && jobs.length === 0 && masters.length === 0 && (
               <div className="text-text-muted text-[11px]">No jobs on this run yet.</div>
+            )}
+            {masterQ.isError && (
+              <div className="text-text-muted text-[11px]">Master job could not load.</div>
             )}
             {(jobs.length > 0 || masters.length > 0) && (
               <table className="w-full text-[11px]">
@@ -1175,7 +1185,7 @@ function LinehaulRow({
                         {j.toAddress ?? '-'}
                       </td>
                       <td className="px-1 py-0.5">{j.pallet ?? '-'}</td>
-                      <td className="px-1 py-0.5 text-center">{j.items}</td>
+                      <td className="px-1 py-0.5 text-center">{j.qty ?? '-'}</td>
                       <td className="px-1 py-0.5">{j.pickedUp ?? '-'}</td>
                       <td className="px-1 py-0.5">
                         <ScanHistoryChips raw={j.scanHistory} />

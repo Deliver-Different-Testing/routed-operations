@@ -5,6 +5,7 @@
 // validation on GetBulkRunJobsAsync.
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Branches;
@@ -308,5 +309,165 @@ public class RouteViewerRunServiceTests
         Assert.Equal(9001, row.JobId);
         Assert.Equal("P7206CRT", row.JobNumber);
         Assert.Equal(77, row.BulkJobId);
+    }
+
+    // ── Branches B2 on the two Linehaul endpoints ────────────────────
+    // A branch-limited user must only get the job ids / detail rows they
+    // could see anywhere else: master-jobs returns full detail rows and
+    // assignable-jobs feeds Assign, so both go through VisibleJobIdsAsync.
+
+    private static IBranchScopeGuard RestrictedGuard(params int[] visibleJobIds)
+    {
+        var guard = Substitute.For<IBranchScopeGuard>();
+        guard.IsRestricted.Returns(true);
+        guard.VisibleJobIdsAsync(Arg.Any<IReadOnlyCollection<int>>())
+            .Returns(call => Task.FromResult<IReadOnlySet<int>>(
+                call.Arg<IReadOnlyCollection<int>>().Where(visibleJobIds.Contains).ToHashSet()));
+        return guard;
+    }
+
+    private static (TSvc sut, DynamicDespatchDbContext seed) NewLinehaulSvc<TSvc>(
+        NpScope scope, IBranchScopeGuard branchGuard,
+        Func<IDbContextFactory<DynamicDespatchDbContext>, INpScopeResolver, IBranchScopeGuard, IHttpContextAccessor, TSvc> make)
+    {
+        var opts = RouteViewerTestHarness.NewOptions();
+        var factory = RouteViewerTestHarness.Factory(opts);
+        var resolver = Substitute.For<INpScopeResolver>();
+        resolver.ResolveAsync().Returns(scope);
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(new DefaultHttpContext());
+        return (make(factory, resolver, branchGuard, accessor), RouteViewerTestHarness.Context(opts));
+    }
+
+    private static RouteViewerRunService Plain(
+        IDbContextFactory<DynamicDespatchDbContext> f, INpScopeResolver r, IBranchScopeGuard g, IHttpContextAccessor a) =>
+        new(f, r, Substitute.For<INpScopeGuard>(), g, new SqlTimeZoneNormalizer(f), a, NullLogger<RouteViewerRunService>.Instance);
+
+    [Fact]
+    public async Task GetLinehaulAssignableJobIdsAsync_BranchRestricted_OnlyVisibleJobs()
+    {
+        var day = new DateTime(2026, 11, 30);
+        // The master 9001 is on another branch; only the leg 8001 is theirs.
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), RestrictedGuard(8001), Plain);
+        SeedLinehaulDay(seed, day);
+
+        var ids = await sut.GetLinehaulAssignableJobIdsAsync(7, day);
+
+        Assert.Equal(new[] { 8001 }, ids);
+    }
+
+    [Fact]
+    public async Task GetLinehaulMasterJobsAsync_BranchRestricted_HidesMasterOnAnotherBranch()
+    {
+        var day = new DateTime(2026, 11, 30);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), RestrictedGuard(8001), Plain);
+        SeedLinehaulDay(seed, day);
+
+        Assert.Empty(await sut.GetLinehaulMasterJobsAsync(7, day));
+    }
+
+    [Fact]
+    public async Task GetLinehaulMasterJobsAsync_BranchRestricted_KeepsVisibleMaster()
+    {
+        var day = new DateTime(2026, 11, 30);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), RestrictedGuard(9001), Plain);
+        SeedLinehaulDay(seed, day);
+
+        var row = Assert.Single(await sut.GetLinehaulMasterJobsAsync(7, day));
+        Assert.Equal(9001, row.JobId);
+        Assert.Equal(new[] { 9001 }, await sut.GetLinehaulAssignableJobIdsAsync(7, day));
+    }
+
+    [Fact]
+    public async Task GetLinehaulEndpoints_Unrestricted_NoBranchLookup()
+    {
+        var day = new DateTime(2026, 11, 30);
+        var guard = RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted();
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), guard, Plain);
+        SeedLinehaulDay(seed, day);
+
+        Assert.Equal(new[] { 9001, 8001 }, await sut.GetLinehaulAssignableJobIdsAsync(7, day));
+        Assert.Single(await sut.GetLinehaulMasterJobsAsync(7, day));
+        await guard.DidNotReceiveWithAnyArgs().VisibleJobIdsAsync(default!);
+        await guard.DidNotReceiveWithAnyArgs().VisibleClientIdsAsync(default!);
+    }
+
+    // ── Archived master job (after the nightly sp_JobArchive) ────────
+    // The master leaves tucJob, so for a past date the Master row vanished.
+    // master-jobs falls back to tucJobArchive for the detail row. Assign
+    // (assignable-jobs) does NOT: AssignAsync only writes tucJob.
+
+    private sealed class ArchiveSvc(
+        IDbContextFactory<DynamicDespatchDbContext> f, INpScopeResolver r, IBranchScopeGuard g, IHttpContextAccessor a)
+        : RouteViewerRunService(f, r, Substitute.For<INpScopeGuard>(), g, new SqlTimeZoneNormalizer(f), a, NullLogger<RouteViewerRunService>.Instance)
+    {
+        public List<ArchivedLinehaulMasterRow> Rows { get; } = new();
+        public (List<int> BookingIds, DateTime Day, int? NpAgentId)? Call { get; private set; }
+
+        protected override Task<List<ArchivedLinehaulMasterRow>> LoadArchivedLinehaulMastersAsync(
+            IReadOnlyList<int> masterBookingIds, DateTime day, int? npAgentId)
+        {
+            Call = (masterBookingIds.ToList(), day, npAgentId);
+            return Task.FromResult(Rows);
+        }
+    }
+
+    private static ArchiveSvc MakeArchive(
+        IDbContextFactory<DynamicDespatchDbContext> f, INpScopeResolver r, IBranchScopeGuard g, IHttpContextAccessor a) => new(f, r, g, a);
+
+    private static RouteViewerRunService.ArchivedLinehaulMasterRow ArchivedMaster() => new()
+    {
+        JobId = 7001, JobNumber = "P7001CRT", ClientId = 55, ClientCode = "CRT", CourierId = 12, Qty = 4,
+    };
+
+    [Fact]
+    public async Task GetLinehaulMasterJobsAsync_ArchivedMaster_ListsFromArchive()
+    {
+        var day = new DateTime(2026, 11, 20);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(false, 3), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), MakeArchive);
+        SeedLinehaulDay(seed, new DateTime(2026, 11, 30)); // live jobs are on another day
+        sut.Rows.Add(ArchivedMaster());
+
+        var rows = await sut.GetLinehaulMasterJobsAsync(7, day);
+
+        var row = Assert.Single(rows);
+        Assert.Equal(7001, row.JobId);
+        Assert.Equal("P7001CRT", row.JobNumber);
+        Assert.Equal((short)4, row.Qty);
+        // Master booking ids, the day, and the NP agent reach the archive read.
+        Assert.Equal(new[] { 500 }, sut.Call!.Value.BookingIds);
+        Assert.Equal(day, sut.Call.Value.Day);
+        Assert.Equal(3, sut.Call.Value.NpAgentId);
+    }
+
+    [Fact]
+    public async Task GetLinehaulAssignableJobIdsAsync_ArchivedMaster_NotAssignable()
+    {
+        var day = new DateTime(2026, 11, 20);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), MakeArchive);
+        SeedLinehaulDay(seed, new DateTime(2026, 11, 30));
+        sut.Rows.Add(ArchivedMaster());
+
+        Assert.Empty(await sut.GetLinehaulAssignableJobIdsAsync(7, day));
+        Assert.Null(sut.Call);
+    }
+
+    [Fact]
+    public async Task GetLinehaulMasterJobsAsync_ArchivedMaster_BranchRestricted_JudgedByClientAndCourier()
+    {
+        // The guard's family lookup reads tucJob only, so an archived row is
+        // judged by its own client / courier (as a bulk job with no tucJob is).
+        var day = new DateTime(2026, 11, 20);
+        var guard = RestrictedGuard();
+        guard.VisibleClientIdsAsync(Arg.Any<IReadOnlyCollection<int>>()).Returns(Task.FromResult<IReadOnlySet<int>>(new HashSet<int>()));
+        guard.VisibleJobCourierIdsAsync(Arg.Any<IReadOnlyCollection<int>>()).Returns(Task.FromResult<IReadOnlySet<int>>(new HashSet<int>()));
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), guard, MakeArchive);
+        SeedLinehaulDay(seed, new DateTime(2026, 11, 30));
+        sut.Rows.Add(ArchivedMaster());
+
+        Assert.Empty(await sut.GetLinehaulMasterJobsAsync(7, day));
+
+        guard.VisibleClientIdsAsync(Arg.Any<IReadOnlyCollection<int>>()).Returns(Task.FromResult<IReadOnlySet<int>>(new HashSet<int> { 55 }));
+        Assert.Equal(7001, Assert.Single(await sut.GetLinehaulMasterJobsAsync(7, day)).JobId);
     }
 }
