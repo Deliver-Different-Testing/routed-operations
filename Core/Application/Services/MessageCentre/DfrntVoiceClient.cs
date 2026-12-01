@@ -1,0 +1,192 @@
+// DFRNT Voice outbound API client (dfrnt-voice src/dfrnt_voice/api.py,
+// /api/outbound/tenants/{tenantId}/calls). Server to server: Bearer key from
+// AppSettings.DfrntVoiceOutboundKey, tenant = the caller's CurrentTenantID
+// (DFRNT Voice matches it to exactly one tenant's dfrnt_tenant_id, never a
+// default).
+//
+// DFRNT Voice books the call, places it at the booked time through the
+// tenant's LiveKit outbound trunk, and keeps the result and the transcript.
+// Routed Operations only books, cancels and reads back.
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RoutedOperations.Infrastructure;
+using Serilog;
+
+namespace RoutedOperations.Core.Application.Services.MessageCentre;
+
+public class DfrntVoiceClient(HttpClient http, AppSettings settings)
+{
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public bool Configured =>
+        !string.IsNullOrEmpty(settings.DfrntVoiceBaseUrl) && !string.IsNullOrEmpty(settings.DfrntVoiceOutboundKey);
+
+    private HttpRequestMessage Request(HttpMethod method, string tenantId, string path, object? body = null)
+    {
+        var url = $"{settings.DfrntVoiceBaseUrl}/api/outbound/tenants/{Uri.EscapeDataString(tenantId)}{path}";
+        var req = new HttpRequestMessage(method, url);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.DfrntVoiceOutboundKey);
+        if (body != null) req.Content = JsonContent.Create(body, options: Json);
+        return req;
+    }
+
+    /// <summary>True when this tenant can place receiver calls (DFRNT Voice
+    /// is set up and the tenant has an outbound trunk). Any failure = false.</summary>
+    public async Task<bool> IsEnabledAsync(string? tenantId)
+    {
+        if (!Configured || string.IsNullOrEmpty(tenantId)) return false;
+        try
+        {
+            using var res = await http.SendAsync(Request(HttpMethod.Get, tenantId, "/status"));
+            if (!res.IsSuccessStatusCode) return false;
+            var body = await res.Content.ReadFromJsonAsync<VoiceStatus>(Json);
+            return body?.Enabled == true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            Log.Warning(ex, "DFRNT Voice status check failed for tenant {TenantId}", tenantId);
+            return false;
+        }
+    }
+
+    /// <summary>Book a call. Returns the booking, or throws
+    /// VoiceBookingException with DFRNT Voice's reason.</summary>
+    public async Task<VoiceCall> BookAsync(string tenantId, VoiceBookingRequest booking)
+    {
+        if (!Configured) throw new VoiceBookingException("DFRNT Voice is not connected to Routed Operations.");
+        try
+        {
+            using var res = await http.SendAsync(Request(HttpMethod.Post, tenantId, "/calls", booking));
+            if (res.IsSuccessStatusCode)
+                return (await res.Content.ReadFromJsonAsync<VoiceCall>(Json))!;
+            var error = await ReadError(res);
+            throw new VoiceBookingException(error ?? $"DFRNT Voice refused the call (HTTP {(int)res.StatusCode}).");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            throw new VoiceBookingException("DFRNT Voice could not be reached.", ex);
+        }
+    }
+
+    /// <summary>Several bookings at once (no transcripts). Missing / failed = empty.</summary>
+    public async Task<List<VoiceCall>> GetManyAsync(string tenantId, IReadOnlyCollection<string> ids)
+    {
+        if (!Configured || ids.Count == 0) return new();
+        try
+        {
+            using var res = await http.SendAsync(
+                Request(HttpMethod.Get, tenantId, $"/calls?ids={Uri.EscapeDataString(string.Join(',', ids))}"));
+            if (!res.IsSuccessStatusCode) return new();
+            var body = await res.Content.ReadFromJsonAsync<VoiceCallList>(Json);
+            return body?.Rows ?? new();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            Log.Warning(ex, "DFRNT Voice call list failed for tenant {TenantId}", tenantId);
+            return new();
+        }
+    }
+
+    /// <summary>One booking with its call summary and transcript, or null.</summary>
+    public async Task<VoiceCall?> GetAsync(string tenantId, string id)
+    {
+        if (!Configured) return null;
+        try
+        {
+            using var res = await http.SendAsync(Request(HttpMethod.Get, tenantId, $"/calls/{Uri.EscapeDataString(id)}"));
+            return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<VoiceCall>(Json) : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            Log.Warning(ex, "DFRNT Voice call read failed for {CallId}", id);
+            return null;
+        }
+    }
+
+    /// <summary>Cancel a booking that hasn't been dialled. False when it is
+    /// already ringing or done.</summary>
+    public async Task<bool> CancelAsync(string tenantId, string id, string by)
+    {
+        if (!Configured) return false;
+        try
+        {
+            using var res = await http.SendAsync(
+                Request(HttpMethod.Post, tenantId, $"/calls/{Uri.EscapeDataString(id)}/cancel", new { by }));
+            return res.StatusCode == HttpStatusCode.OK;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            Log.Warning(ex, "DFRNT Voice cancel failed for {CallId}", id);
+            throw new ArgumentException("DFRNT Voice could not be reached to cancel the call. Try again in a moment.");
+        }
+    }
+
+    private static async Task<string?> ReadError(HttpResponseMessage res)
+    {
+        try
+        {
+            var body = await res.Content.ReadFromJsonAsync<VoiceError>(Json);
+            return body?.Error;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private sealed record VoiceStatus(bool Enabled);
+    private sealed record VoiceError(string? Error);
+    private sealed record VoiceCallList(List<VoiceCall> Rows);
+}
+
+public class VoiceBookingException(string message, Exception? inner = null) : Exception(message, inner);
+
+public record VoiceBookingRequest(
+    string ExternalRef,
+    string? CreatedBy,
+    string? ScheduledForUtc,
+    VoiceTo To,
+    VoiceJob Job,
+    string? Notes,
+    bool LeaveVoicemail = true);
+
+public record VoiceTo(string Number, string? Name);
+
+public record VoiceJob(string Number, string? Sender, string Address, string? Date, string? Window, string? Items);
+
+public class VoiceCall
+{
+    public string Id { get; set; } = "";
+    public string? Status { get; set; }
+    public string? Result { get; set; }
+    public string? Reason { get; set; }
+    public string? Instructions { get; set; }
+    public string? CallId { get; set; }
+    public string? ScheduledForUtc { get; set; }
+    public string? StartedAtUtc { get; set; }
+    public int? DurationSeconds { get; set; }
+    public VoiceCallDetail? Call { get; set; }
+}
+
+public class VoiceCallDetail
+{
+    public string? CallId { get; set; }
+    public string? Summary { get; set; }
+    public int? DurationSeconds { get; set; }
+    public List<VoiceTranscriptLine> Transcript { get; set; } = new();
+}
+
+public class VoiceTranscriptLine
+{
+    public string? Who { get; set; }
+    public string? Text { get; set; }
+    public string? At { get; set; }
+}

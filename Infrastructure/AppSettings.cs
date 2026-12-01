@@ -77,4 +77,19 @@ public class AppSettings
     /// `SSL_CERTIFICATE`. Empty value uses the default system trust store.
     /// </summary>
     public string SslCertificate { get; set; } = string.Empty;
+
+    /// <summary>
+    /// DFRNT Voice app API base URL, no trailing slash, e.g. the in-cluster
+    /// `http://dfrnt-voice-api.dfrnt-voice-88346396-staging.svc:8790`. Bound
+    /// from env var `DfrntVoiceBaseUrl`. Message Centre books receiver calls
+    /// on its /api/outbound/* routes. Empty value hides the Call channel.
+    /// </summary>
+    public string DfrntVoiceBaseUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Bearer key for DFRNT Voice's outbound API (the value of the voice
+    /// app's `dfrnt-voice/{env}/outbound` secret). Bound from env var
+    /// `DfrntVoiceOutboundKey`. Server-side only, never sent to the SPA.
+    /// </summary>
+    public string DfrntVoiceOutboundKey { get; set; } = string.Empty;
 }

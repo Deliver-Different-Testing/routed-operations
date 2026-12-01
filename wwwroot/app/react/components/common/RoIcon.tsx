@@ -8,9 +8,10 @@ export type RoIconName =
   | 'route' | 'plane' | 'scan' | 'print' | 'headset'
   | 'repeat' | 'calendar' | 'sliders' | 'users' | 'polygon'
   | 'upload' | 'map' | 'calculator' | 'checklist'
-  | 'home' | 'tools' | 'box' | 'truck' | 'alert' | 'arrow';
+  | 'home' | 'tools' | 'box' | 'truck' | 'alert' | 'arrow' | 'message';
 
 const PATHS: Record<RoIconName, ReactNode> = {
+  message: (<path d="M8 9h8M8 13h5M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" />),
   route: (<><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-8a3.5 3.5 0 0 1 0-7H12" /></>),
   plane: (<path d="M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z" />),
   scan: (<path d="M4 7V6a2 2 0 0 1 2-2h2M4 17v1a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v1M16 20h2a2 2 0 0 0 2-2v-1M5 11h1v2H5zM10 11v2M14 11h1v2h-1zM19 11v2" />),

@@ -44,6 +44,9 @@ export const navItems: NavItem[] = [
       { to: '/route-viewer/scans',     label: 'Scan Manager',      featureKey: 'ro-scan-manager' },
       { to: '/route-viewer/print',     label: 'Print Manager',     featureKey: 'ro-print-manager' },
       { to: '/route-viewer/cs',        label: 'Customer Services', featureKey: 'ro-customer-services' },
+      // Message Centre (2 Dec 2026): text, email or ring (DFRNT Voice) the
+      // day's receivers, now or later, and see replies and call transcripts.
+      { to: '/route-viewer/messages',  label: 'Message Centre',    featureKey: 'ro-message-centre' },
       { to: '/route-viewer/mobile',    label: 'Mobile',            featureKey: 'ro-mobile', hidden: true },
     ],
   },
