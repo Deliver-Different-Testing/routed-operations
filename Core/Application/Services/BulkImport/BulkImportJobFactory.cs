@@ -69,6 +69,17 @@ public partial class BulkImportServiceV2
     // cannot translate the correlated Speed / Schedule sub-selects (SQL APPLY).
     protected virtual async Task<dynamic?> LoadImportClient(int contactId, BulkImportRequest request)
     {
+        // The submitted schedule must be one this client can book: the same
+        // rule the wizard picker uses (BookableSchedules). A schedule the
+        // client cannot book loads as null, so routed refuses it with
+        // "Invalid schedule." and on-demand ignores it, as it always did for
+        // another client's legacy row. Before 2026-12-01 this was the legacy
+        // "ClientId IS NULL or this client" filter, which let a stale tab or
+        // an API call book EFW on Hub Group's schedule.
+        var scheduleBookable = request.ScheduleId.HasValue
+            && (await BookableSchedules.LoadAsync(Context, request.ClientId))
+                .Any(s => s.BulkRunScheduleId == request.ScheduleId.Value);
+
         // Staff (ClientTypeId 4/5) may import for any active client; anyone
         // else only for an active client they are linked to (IBulkClientScope).
         return await Context.TucClients
@@ -78,6 +89,7 @@ public partial class BulkImportServiceV2
             {
                 Id = c.UcclId,
                 Code = c.UcclCode,
+                Name = c.UcclName,
                 JobPrefix = c.JobPrefix,
                 UcclAddress = c.UcclAddress,
                 UcclSuburbId = c.UcclSuburbId,
@@ -94,7 +106,7 @@ public partial class BulkImportServiceV2
                         s.ZoneRated
                     })
                     .FirstOrDefault(),
-                Schedule = request.ScheduleId.HasValue
+                Schedule = scheduleBookable
                     ? Context.TblBulkRunSchedules
                         .Select(s => new
                         {
@@ -110,7 +122,7 @@ public partial class BulkImportServiceV2
                             s.RegionNavigation.PickupLatitude,
                             s.RegionNavigation.PickupLongitude
                         })
-                        .FirstOrDefault(s => s.BulkRunScheduleId == request.ScheduleId && (!s.ClientId.HasValue || s.ClientId == c.UcclId))
+                        .FirstOrDefault(s => s.BulkRunScheduleId == request.ScheduleId)
                     : null,
                 CreatBulkHomeDeliveryPickupJob = c.CreateBulkHomeDeliveryPickup ?? false,
                 ContentsUnknownForBulkJobs = c.ContentsUnknownForBulkJobs
@@ -789,6 +801,91 @@ public partial class BulkImportServiceV2
             return response;
         }
 
+        if (client == null)
+            return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
+
+        // MVP: coerce wizard-omitted SpeedId to the client's default BEFORE we
+        // scan for a matching schedule so the schedule lookup uses the real
+        // speed. Was previously done further down the method.
+        if (request.SpeedId == 0 && client.Speed?.UcjtId is int defaultSpeedIdEarly)
+            request.SpeedId = defaultSpeedIdEarly;
+
+        // Runs BEFORE the schedule's OriginType is read below, so an
+        // auto-picked client- or direct-origin schedule gets its origin
+        // handling too (it used to run after, so an auto-picked schedule was
+        // always treated as depot origin).
+        // NZ wizard hard-codes scheduleId=null. When a schedule row matches
+        // day+speed+client the legacy code threw "Schedule is required." here;
+        // instead auto-resolve the schedule ID up front so the request behaves
+        // as if the wizard had picked it. Same coercion pattern as SpeedId.
+        if (!request.ScheduleId.HasValue)
+        {
+            short lookupDayOfWeek = request.BookDate.DayOfWeek == DayOfWeek.Sunday ? (short)7 : (short)request.BookDate.DayOfWeek;
+            // Only schedules this client can book (BookableSchedules, the
+            // same rule as the wizard picker). Before 2026-12-01 this took
+            // any day row with ClientId NULL, i.e. any schedule built in
+            // Schedules NEW, including another client's.
+            var resolvedScheduleId = (await BookableSchedules.LoadAsync(Context, request.ClientId))
+                .Where(s => s.DayOfWeek == lookupDayOfWeek
+                    && (!s.SpeedId.HasValue || s.SpeedId == request.SpeedId))
+                // Prefer the client's own schedule over a default so per-client
+                // schedules take precedence when both exist.
+                .OrderByDescending(s => s.IsClientOwn)
+                .ThenByDescending(s => s.SpeedId.HasValue)
+                .ThenBy(s => s.BulkRunScheduleId)
+                .Select(s => (int?)s.BulkRunScheduleId)
+                .FirstOrDefault();
+            if (resolvedScheduleId.HasValue)
+            {
+                request.ScheduleId = resolvedScheduleId;
+                int scheduleIdForLookup = resolvedScheduleId.Value;
+                // client.Schedule was loaded gated on request.ScheduleId.HasValue
+                // so it is currently null. Load it now against the resolved ID
+                // (already checked bookable above).
+                var scheduleSlice = await Context.TblBulkRunSchedules
+                    .Where(s => s.BulkRunScheduleId == scheduleIdForLookup)
+                    .Select(s => new
+                    {
+                        s.BulkRunScheduleId,
+                        s.StartTime,
+                        s.CutoffHours,
+                        s.ClientId,
+                        s.SpeedId,
+                        s.RegionNavigation.FromCompany,
+                        s.RegionNavigation.FromAddress,
+                        s.RegionNavigation.FromSuburb,
+                        s.RegionNavigation.FromPostCode,
+                        s.RegionNavigation.PickupLatitude,
+                        s.RegionNavigation.PickupLongitude
+                    })
+                    .FirstOrDefaultAsync();
+
+                if (scheduleSlice != null)
+                {
+                    // Rebuild `client` (dynamic) with the same shape but with
+                    // Schedule populated so the rest of the method reads it as
+                    // if the wizard had shipped a matching ScheduleId.
+                    client = new
+                    {
+                        Id = client.Id,
+                        Code = client.Code,
+                        Name = client.Name,
+                        JobPrefix = client.JobPrefix,
+                        UcclAddress = client.UcclAddress,
+                        UcclSuburbId = client.UcclSuburbId,
+                        UcclSuburbName = client.UcclSuburbName,
+                        UcclPostCode = client.UcclPostCode,
+                        Latitude = client.Latitude,
+                        Longitude = client.Longitude,
+                        Speed = client.Speed,
+                        Schedule = scheduleSlice,
+                        CreatBulkHomeDeliveryPickupJob = client.CreatBulkHomeDeliveryPickupJob,
+                        ContentsUnknownForBulkJobs = client.ContentsUnknownForBulkJobs
+                    };
+                }
+            }
+        }
+
         var schedule = await Context.TblBulkRunSchedules.Include(s => s.RegionNavigation)
             .FirstOrDefaultAsync(s => s.BulkRunScheduleId == request.ScheduleId);
 
@@ -833,15 +930,12 @@ public partial class BulkImportServiceV2
             {
                 return BulkImportResponseUtility.AddMessageAndReturnResponse(
                     response,
-                    $"{client.ucclName} has no geocoded site address and the rows carry no "
+                    $"{client.Name} has no geocoded site address and the rows carry no "
                     + "pickup coordinates. This schedule starts at the client's address, so "
                     + "the runs would start in the wrong place. Geocode the client's site "
                     + "address first.");
             }
         }
-
-        if (client == null)
-            return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
 
         TblBulkRegion originRegion = null;
         if (request.OriginLocationId.HasValue)
@@ -851,83 +945,6 @@ public partial class BulkImportServiceV2
                 .FirstOrDefaultAsync();
             if (originRegion == null)
                 return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Selected Origin Location does not exist or is not active.");
-        }
-
-        // MVP: coerce wizard-omitted SpeedId to the client's default BEFORE we
-        // scan for a matching schedule so the schedule lookup uses the real
-        // speed. Was previously done further down the method.
-        if (request.SpeedId == 0 && client.Speed?.UcjtId is int defaultSpeedIdEarly)
-            request.SpeedId = defaultSpeedIdEarly;
-
-        // NZ wizard hard-codes scheduleId=null. When a schedule row matches
-        // day+speed+client the legacy code threw "Schedule is required." here;
-        // instead auto-resolve the schedule ID up front so the request behaves
-        // as if the wizard had picked it. Same coercion pattern as SpeedId.
-        if (!request.ScheduleId.HasValue)
-        {
-            short lookupDayOfWeek = request.BookDate.DayOfWeek == DayOfWeek.Sunday ? (short)7 : (short)request.BookDate.DayOfWeek;
-            var resolvedScheduleId = await Context.TblBulkRunSchedules
-                .Where(s => s.DayOfWeek == lookupDayOfWeek
-                    && (!s.SpeedId.HasValue || s.SpeedId == request.SpeedId)
-                    && (!s.ClientId.HasValue || s.ClientId == request.ClientId))
-                // Prefer a client-specific match over a global one so per-client
-                // overrides take precedence when both exist.
-                .OrderByDescending(s => s.ClientId.HasValue)
-                .ThenByDescending(s => s.SpeedId.HasValue)
-                .Select(s => (int?)s.BulkRunScheduleId)
-                .FirstOrDefaultAsync();
-            if (resolvedScheduleId.HasValue)
-            {
-                request.ScheduleId = resolvedScheduleId;
-                // Copy dynamic client.Id into a static local so it can be
-                // captured inside the EF expression tree below (dynamic access
-                // inside a Where() throws CS1963 otherwise).
-                int clientIdForLookup = (int)client.Id;
-                int scheduleIdForLookup = resolvedScheduleId.Value;
-                // client.Schedule was loaded gated on request.ScheduleId.HasValue
-                // so it is currently null. Load it now against the resolved ID.
-                var scheduleSlice = await Context.TblBulkRunSchedules
-                    .Where(s => s.BulkRunScheduleId == scheduleIdForLookup
-                        && (!s.ClientId.HasValue || s.ClientId == clientIdForLookup))
-                    .Select(s => new
-                    {
-                        s.BulkRunScheduleId,
-                        s.StartTime,
-                        s.CutoffHours,
-                        s.ClientId,
-                        s.SpeedId,
-                        s.RegionNavigation.FromCompany,
-                        s.RegionNavigation.FromAddress,
-                        s.RegionNavigation.FromSuburb,
-                        s.RegionNavigation.FromPostCode,
-                        s.RegionNavigation.PickupLatitude,
-                        s.RegionNavigation.PickupLongitude
-                    })
-                    .FirstOrDefaultAsync();
-
-                if (scheduleSlice != null)
-                {
-                    // Rebuild `client` (dynamic) with the same shape but with
-                    // Schedule populated so the rest of the method reads it as
-                    // if the wizard had shipped a matching ScheduleId.
-                    client = new
-                    {
-                        Id = client.Id,
-                        Code = client.Code,
-                        JobPrefix = client.JobPrefix,
-                        UcclAddress = client.UcclAddress,
-                        UcclSuburbId = client.UcclSuburbId,
-                        UcclSuburbName = client.UcclSuburbName,
-                        UcclPostCode = client.UcclPostCode,
-                        Latitude = client.Latitude,
-                        Longitude = client.Longitude,
-                        Speed = client.Speed,
-                        Schedule = scheduleSlice,
-                        CreatBulkHomeDeliveryPickupJob = client.CreatBulkHomeDeliveryPickupJob,
-                        ContentsUnknownForBulkJobs = client.ContentsUnknownForBulkJobs
-                    };
-                }
-            }
         }
 
         if (request.ScheduleId.HasValue)
