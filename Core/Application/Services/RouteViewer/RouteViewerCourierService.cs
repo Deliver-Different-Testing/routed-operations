@@ -1,6 +1,7 @@
 // Courier read-side + GPS lookup service for Route Viewer. Wraps
-// RVW_stpActiveCouriers / RVW_stpCourierActive + the three MAP_stpXxx
-// GPS SPs. All five endpoints short-circuit to empty for NP users -
+// RVW_stpActiveCouriers / RVW_stpCourierActive / RVW_stpCourierPositions_Envelope /
+// RVW_stpCourierLastPosition + MAP_stpCourierGPS_CourierTimeTrace_New. All six endpoints
+// short-circuit to empty for NP users -
 // per master Section 3.4, NP sessions do not see courier data at all
 // (the NP portal client is not the courier's home tenant).
 //
@@ -117,7 +118,7 @@ public class RouteViewerCourierService(
 
     /// <summary>GET /api/runviewer/couriers/position?jobId= - the
     /// current-job courier's last GPS ping today. Refreshed on the
-    /// 25s poll.</summary>
+    /// 15s poll.</summary>
     public async Task<CourierPositionDto?> GetCourierPositionAsync(int jobId)
     {
         var scope = await scopeResolver.ResolveAsync();
@@ -148,12 +149,37 @@ public class RouteViewerCourierService(
         };
     }
 
-    /// <summary>The courier on the job (tucJob.ucjb_CourierID). Virtual so tests can supply it.</summary>
-    protected virtual Task<int?> LookupJobCourierIdAsync(int jobId) =>
-        Context.TucJobs.AsNoTracking()
-            .Where(j => j.UcjbId == jobId)
-            .Select(j => j.UcjbCourierId)
-            .FirstOrDefaultAsync();
+    /// <summary>
+    /// The courier doing the job (tucJob.ucjbCourierID), resolved the way the legacy
+    /// MAP_stpCourierGPS_LastPositionToday_ByJobID did: a parent job (dbo.UTL_fncJob_HasChildren,
+    /// UT jobs take the "...2" leg) or a baggage parent (dbo.UTL_IsBaggageJob, child via
+    /// ucjbRefJobID) carries no courier itself, so Track reads the courier of its non-void child.
+    /// The legacy proc picked an arbitrary child when there were several; this prefers a child
+    /// with a courier, then the highest ucjbID, so the answer is stable. Uses the same DB
+    /// functions as legacy rather than re-implementing the multibox / baggage-airline rules.
+    /// Not composable (DECLARE / IF), so it is materialised with ToListAsync.
+    /// Virtual so tests can supply it.
+    /// </summary>
+    protected virtual async Task<int?> LookupJobCourierIdAsync(int jobId)
+    {
+        var rows = await Context.Database.SqlQueryRaw<int?>(JobCourierSql, SpParam.Of("@JobID", jobId))
+            .ToListAsync();
+        return rows.FirstOrDefault();
+    }
+
+    private const string JobCourierSql = @"SET NOCOUNT ON;
+DECLARE @Id int = @JobID, @ChildJobID int = 0;
+IF dbo.UTL_fncJob_HasChildren(@Id) = 1
+    SELECT TOP (1) @ChildJobID = ucjbID FROM dbo.tucJob
+    WHERE ParentID = @Id AND ucjbID <> @Id AND ucjbVoid = 0
+      AND ucjbNumber LIKE CASE WHEN ucjbSpeed = 35 THEN '%2' ELSE '%' END
+    ORDER BY CASE WHEN ucjbCourierID > 0 THEN 0 ELSE 1 END, ucjbID DESC;
+ELSE IF dbo.UTL_IsBaggageJob(@Id) = 1
+    SELECT TOP (1) @ChildJobID = ucjbID FROM dbo.tucJob
+    WHERE ucjbRefJobID = @Id AND ucjbID <> @Id AND ucjbVoid = 0
+    ORDER BY CASE WHEN ucjbCourierID > 0 THEN 0 ELSE 1 END, ucjbID DESC;
+IF ISNULL(@ChildJobID, 0) > 0 SET @Id = @ChildJobID;
+SELECT ucjbCourierID AS [Value] FROM dbo.tucJob WHERE ucjbID = @Id;";
 
     /// <summary>GET /api/runviewer/couriers/available?minLng&minLat&maxLng&maxLat
     /// All active courier positions inside the map viewport bounding
