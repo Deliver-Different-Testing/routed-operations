@@ -20,7 +20,7 @@
 | E2554RHD | RHD | none ❌ |
 
 4. The auto-assign log shows `AssignedToRoute` with `resolvedCourierId` null, shows no leg assignments, and its time column is 13 hours off.
-5. Steve: NZ and AU postcodes lose their leading zero when booked through the **bulk uploader** and the **API**, and that stops auto allocation.
+5. Steve: NZ and AU postcodes lose their leading zero when booked through the **bulk uploader** and the **API**, and that stops auto allocation. (3 Dec: may be a red herring; J3 is now a check against two real bookings.)
 
 ---
 
@@ -50,7 +50,7 @@ Engine: `UTL_stpRouteAutoAssign_Resolve` → `UTL_stpRouteAutoAssign_ResolveOneS
 - Parent + LHP + non-trunk legs get the **pickup** route, or the delivery route only when the delivery was won by `FM-Depot` / `FM-Addr`.
 - DEL leg gets the delivery route, else the pickup route.
 - Trunk legs (LH1..n, `LinehaulRunID`) never stamped. Existing stamps never overwritten (COALESCE).
-- So **pickup `NoMatch` + delivery `Legacy` = only the DEL leg is assigned; the parent stays unassigned** (behaviour since 9 Oct).
+- So **pickup `NoMatch` + delivery `Legacy` = only the DEL leg is assigned; the parent stays unassigned** (behaviour since 9 Oct). That is the wanted result: see K1.
 
 **2.7 Driver:** `Dispatch_RouteRoster` for that date, else for that day of week, else `Routes.DefaultCourierId`. Looked up in the booking proc **after** the log row is written, which is why the log's `resolvedCourierId` is null for NZ rows.
 
@@ -94,10 +94,21 @@ So the CH vs RHD difference is **not** in the leg stamping: the RHD bookings E25
 
 Re-emit baselines: the latest emitter on master at build time, not any file named here.
 
-**K1. Legacy delivery match leaves the parent unassigned (the main cause).**
-`WS_stpJob_Insert`, `WS_stpBulkScheduleJob_Insert`, `UTL_stpJob_InsertFromTblBulkJob`, and the `DD_` equivalents for parity. Steve decides between (D1):
-- **A (recommended):** treat a delivery match as a final-mile win when the matched route is `Direction = 2`, whatever the strategy, so the whole family (parent + LHP + DEL, never trunk legs) moves to the delivery route and driver. Keep the 9 Oct rule for `Legacy` matches on non-final-mile routes.
-- **B:** pass `@DeliveryOriginDepotId` (the DEL leg's origin depot) so `FM-Depot` can fire. Needs every regional route's depot to equal the DEL leg's origin depot. Route 3 is Auckland, but its DEL legs leave from Frankton, so B alone would not fix Taupō.
+**K1. Leg stamping rule: the driver goes on the DEL leg, never on the parent (decided by Steve, 3 Dec, D1).**
+The parent (main) job holds the full charge for the job. Putting the route's driver on it would pay the driver twice. So:
+- **Parent / main job: never gets the route's driver.** Stamping the route on it does no harm but is not needed.
+- **DEL leg: gets the delivery route and its driver.** This is the only leg the route needs.
+- **Trunk legs (LH1..n):** unchanged, never stamped.
+
+Today's `WS_stpJob_Insert` result for a delivery-only match (DEL leg gets route 3 + 908, parent gets nothing) is therefore **correct**. Keep it.
+
+What to fix: the paths that currently **do** put a driver on the parent.
+- The final-mile inversion (`@NR_FinalMileWon = 1`) sets `@NR_FamilyCourierId` on parent + LHP + non-trunk legs.
+- A pickup match stamps the pickup route's driver on the parent.
+
+Remove the courier from the parent in both. The route may stay. Check the same in `WS_stpBulkScheduleJob_Insert`, `UTL_stpJob_InsertFromTblBulkJob`, the `DD_` equivalents, and the recurring/nightly path.
+
+To confirm with Steve before building: a **single-leg job with no child legs** is itself the delivery, so it still needs the driver. The rule above applies to jobs that have child legs.
 
 **K2. RHD bookings never reach the resolver.**
 Start: capture the `WS_stpJob_Insert` inputs for E2422CH (9799185) vs E2511RHD (9799254): `@SpeedID`, `@UrgentScheduleSpeedID`, `@FrequencyInt`, `@BulkRunScheduleId`. Find which gate skips the RHD booking and fix it. Expected: an RHD one-off on a Taupō schedule writes two log rows like the CH one.
@@ -121,14 +132,17 @@ Move "when to call, which depot to pass, how to stamp legs, which driver" into o
 **J2. Show leg assignments and job numbers in the log.**
 Show K5's leg rows under each job, with route and driver. Show the job number beside the id: the log's `jobId` is the bulk job id, not the tucJob id, and operators search by job number.
 
-**J3. Leading zero dropped from NZ/AU postcodes (bulk uploader and API).**
-Every layer holds postcodes as `int` (`PickupJobCreateDto.FromPostCode`, `BulkJobDto`, the `api` repo's `WS_stpJob_InsertAsync` / `DD_stpJob_InsertExceleratorAsync` params), so 0627 becomes 627. The SQL resolver callers pad back, but the C# does not where an int becomes text:
-- `BulkImportRatingService.cs` ~L310 and ~L396: `j.ToPostCode.ToString()` compared against text postcode lists (`activePostCodes`, `ZoneZips.Zip`). 627 ≠ 0627, so the row falls out of the active zone and pricing, and the schedule/speed it is booked on can be wrong or missing. Then the resolver gate (2.1) never fires.
-- `BulkImportJobFactory.cs` ~L1557/1567: `FromZipCode` / `ToZipCode = j.FromPostCode.ToString()` unpadded.
-- AU goes through the non-NZ branches (`IsNzTenant()` false), so NT 0xxx postcodes get the US handling.
-- `AddressUtility.FormatPostCode` exists; give it the tenant country and use it at every int-to-text point in Bulk Import and the API.
+**J3. Check: leading zero on NZ/AU postcodes (bulk uploader and API). Possibly a red herring.**
+We assumed the dropped zero (0627 becoming 627) stopped allocation. It may not: the SQL resolver callers pad the postcode back before matching, and all 5,096 log rows since 25 Nov carry 4-digit postcodes. The real cause may be K2/K4.
 
-Start: reproduce with one real job number per path (bulk uploader, API) whose postcode starts with 0. Steve to supply one if possible. Show where the 3-digit value is compared or saved. Then grep both repos for `PostCode.ToString()` / `ZipCode.ToString()`.
+The check:
+- Akhil will send you two **real bookings that did not auto-allocate**, one from the bulk uploader and one from the API. Find them in the auto-assign log (search by bulk job id) and in the booking path.
+- Is there a log row at all? If not, which check stopped the resolver from running (as in K2)?
+- If there is a row, what postcode, outcome and strategy does it show?
+- Note: postcodes are `int` in every layer (`PickupJobCreateDto`, `BulkJobDto`, the `api` repo's insert params). Two Bulk Import spots compare them unpadded as text: `BulkImportRatingService.cs` ~L310/~L396 (`ToPostCode.ToString()` against active-zone and ZoneZips lists), and `BulkImportJobFactory.cs` ~L1557/1567. These only matter if a 0xxx booking lands on the wrong schedule or zone.
+- AU NT 08xx postcodes: see your `au-postcode-padding-crisis` card first.
+
+**Only fix the postcode handling if the examples show it is the cause.** Otherwise close J3 with a note and carry the cause into K2/K4.
 
 **J4. Make the route editor say what actually decides allocation.**
 - Rename "Mapped stops" to something like "Stops on bound schedules", and show coverage (postcode and polygon count) next to it.
@@ -139,7 +153,8 @@ Start: reproduce with one real job number per path (bulk uploader, API) whose po
 
 - **Route 1 (Rotorua):** add every delivery postcode the run serves (or draw a polygon). Set direction and depot to match how the run actually works. Re-test with an address inside the coverage.
 - **Route 3 (Taupō):** remove the `#Disabled` CNT schedule and check the duplicate "Auckland - Taupo Regional Home Deliveryy".
-- Until K1 is live, a delivery-only match assigns only the DEL leg. Allocate the parent by hand.
+- The parent / main job is not meant to get the route's driver (it carries the full charge). The DEL leg is the one that should appear on the driver's screen.
+- Send Jacob two real bookings that did not auto-allocate: one from the bulk uploader, one from the API.
 
 ---
 
@@ -154,7 +169,7 @@ Start: reproduce with one real job number per path (bulk uploader, API) whose po
 
 | # | Question | Recommendation |
 |---|---|---|
-| D1 | K1 rule for delivery-only matches | A: final-mile route (`Direction = 2`) claims the whole family |
+| D1 | K1 rule for which legs get the route driver | **Decided 3 Dec:** DEL leg only; parent never gets the driver (double pay); route on parent optional |
 | D2 | K6 shared post-resolve proc: now or after K1–K5 | After; scope it once K1–K5 are live |
 
 ---
@@ -165,8 +180,8 @@ Start: reproduce with one real job number per path (bulk uploader, API) whose po
 |---|---|---|---|
 | M0 | Jacob | K2 cause found | Gate that skips E2511RHD named, with the input values |
 | M1 | Jacob | J1 log time fixed | Log screen time matches the JSON UTC time for job 9799249 (02 Dec 01:41) |
-| M2 | Jacob | J3 repro + fix | Bulk upload and API booking of a 0xxx postcode reach the resolver with the right postcode and schedule; tests cover NZ, AU (incl. NT 08xx) and US |
-| M3 | Jacob | K1 (after D1) + K2 fix | On staging, a CH and an RHD one-off Onehunga → Taupō both put the parent and DEL leg on route 3 with 908 |
+| M2 | Jacob | J3 check | Akhil's two real bookings (bulk uploader + API) traced in the log and booking path; postcode cause confirmed or ruled out, fix only if confirmed |
+| M3 | Jacob | K1 + K2 fix | On staging, CH and RHD one-offs Onehunga > Taupō both put the DEL leg on route 3 with 908; no path puts a driver on a parent that has child legs |
 | M4 | Jacob | K3 kind 6 in NZ | One-off on an NZ `Routed = 1` plain speed writes kind 6 log rows and gets its route |
 | M5 | Jacob | K4 recurring/nightly | Written answer, plus a fix if Urgent recurring jobs are not re-stamped |
 | M6 | Jacob | K5 + J2 leg logging | Log page shows each leg's route and driver, with job numbers |
