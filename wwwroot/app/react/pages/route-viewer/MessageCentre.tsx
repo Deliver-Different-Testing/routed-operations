@@ -6,7 +6,7 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
 import { Button } from '../../components/common/Button';
-import { StatusBadge } from '../../components/common/StatusBadge';
+import { StatusChip } from '../../components/message-centre/StatusChip';
 import { SendNotificationsModal } from '../../components/message-centre/SendNotificationsModal';
 import { JobTimeline } from '../../components/message-centre/JobTimeline';
 import { messageWithRef } from '../../services/api';
@@ -30,6 +30,7 @@ import {
   statusChip,
   type JobFilter,
 } from '../../lib/messageCentre';
+import { hasActiveJobs, isTerminalStatus, statusSummary } from '../../lib/messageCentreSend';
 
 // Message Centre (Run the day). Pick a delivery day, choose receivers, and
 // text, email or ring them (DFRNT Voice) now or at a time that suits. The
@@ -51,7 +52,7 @@ function ChannelCell({ state, format }: { state: ChannelState | null; format: (i
   const chip = statusChip(state.status);
   return (
     <div className="flex flex-col items-start gap-0.5">
-      <StatusBadge label={chip.label} kind={chip.kind} />
+      <StatusChip label={chip.label} kind={chip.kind} />
       {state.at && <span className="text-[11px] text-text-secondary">{format(state.at)}</span>}
     </div>
   );
@@ -69,7 +70,6 @@ export default function MessageCentre() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [sendOpen, setSendOpen] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
   const [focus, setFocus] = useState<MessageCentreJob | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
@@ -102,12 +102,17 @@ export default function MessageCentre() {
     enabled: !!focus,
   });
 
-  // Replies and call results arrive on their own: keep the open view fresh.
+  // Poll only while something is still waiting or going out; once every row is
+  // in a final state there is nothing to wait for (Refresh fetches late replies).
+  const polling =
+    hasActiveJobs(jobs.data ?? []) ||
+    (tab === 'activity' && (activity.data ?? []).some((n) => !isTerminalStatus(n.status))) ||
+    (!!focus && (timeline.data ?? []).some((n) => !isTerminalStatus(n.status)));
   useAutoPoll(() => {
     jobs.refetch();
     if (tab === 'activity') activity.refetch();
     if (focus) timeline.refetch();
-  }, 30);
+  }, 30, polling);
 
   const all = jobs.data ?? [];
   const visible = useMemo(
@@ -141,32 +146,23 @@ export default function MessageCentre() {
     qc.invalidateQueries({ queryKey: ['mc-timeline'] });
   };
 
+  // The dialog shows the result and any error itself, so a failure is thrown back to it
+  // (it stays open and a retry reuses the same clientRequestId).
   const send = async (req: Omit<SendNotificationsRequest, 'date' | 'clientIds' | 'regionIds' | 'includeOnDemand'>) => {
-    setSubmitting(true);
+    let r;
     try {
-      const r = await messageCentreService.send({
+      r = await messageCentreService.send({
         ...req,
         date: runDate,
         clientIds: messageCentreService.csv(clientIds),
         regionIds: messageCentreService.csv(regionIds),
       });
-      const parts = [`${r.created} message${r.created === 1 ? '' : 's'} ${req.scheduledForLocal ? 'scheduled' : 'queued'}`];
-      if (r.held > 0) parts.push(`${r.held} held until the tenant is live`);
-      if (r.skipped.length > 0) parts.push(`${r.skipped.length} skipped`);
-      toast.show(parts.join(', ') + '.', r.created > 0 ? 'success' : 'warning');
-      if (r.skipped.length > 0) {
-        const lines = r.skipped.slice(0, 8).map((s) => `${s.jobNumber ?? '?'}: ${s.reason}`);
-        if (r.skipped.length > 8) lines.push(`...and ${r.skipped.length - 8} more`);
-        toast.show(`Skipped - ${lines.join('; ')}`, 'info');
-      }
-      setSendOpen(false);
-      setSelected(new Set());
-      refresh();
     } catch (e) {
-      toast.show(`Could not send: ${messageWithRef(e)}`, 'error');
-    } finally {
-      setSubmitting(false);
+      throw new Error(`Could not send: ${messageWithRef(e)}.`);
     }
+    setSelected(new Set());
+    refresh();
+    return r;
   };
 
   const cancel = async (id: number) => {
@@ -248,6 +244,11 @@ export default function MessageCentre() {
         </Button>
       </div>
 
+      {/* One summary line for screen readers, not an announcement per row. */}
+      <div role="status" aria-live="polite" className="sr-only">
+        {jobs.isSuccess ? statusSummary(all) : ''}
+      </div>
+
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {tab === 'jobs' && (
@@ -321,7 +322,7 @@ export default function MessageCentre() {
                             <td className={td}><ChannelCell state={j.emailState} format={fmtTime} /></td>
                             <td className={td}><ChannelCell state={j.call} format={fmtTime} /></td>
                             <td className={`${td} text-center`}>{j.replyCount > 0 ? j.replyCount : ''}</td>
-                            <td className={td}><StatusBadge label={state.label} kind={state.kind} /></td>
+                            <td className={td}><StatusChip label={state.label} kind={state.kind} /></td>
                           </tr>
                         );
                       })}
@@ -370,12 +371,12 @@ export default function MessageCentre() {
                             <div className="max-w-[14rem] truncate text-[11px] text-text-secondary">{n.recipient}</div>
                           </td>
                           <td className={td}>
-                            <StatusBadge label={chip.label} kind={chip.kind} />
-                            {n.failureReason && <div className="max-w-[16rem] truncate text-[11px] text-error">{n.failureReason}</div>}
+                            <StatusChip label={chip.label} kind={chip.kind} />
+                            {n.failureReason && <div className="max-w-[16rem] truncate text-[11px] text-error" title={n.failureReason}>{n.failureReason}</div>}
                           </td>
                           <td className={td}>
                             <div className="flex flex-wrap items-center gap-1">
-                              {outcome && <StatusBadge label={outcome.label} kind={outcome.kind} />}
+                              {outcome && <StatusChip label={outcome.label} kind={outcome.kind} />}
                               {n.replyCount > 0 && <span className="text-xs">{n.replyCount} repl{n.replyCount === 1 ? 'y' : 'ies'}</span>}
                               {n.channel === 'Call' && callResultLabel(n.callResult) && !outcome && (
                                 <span className="text-xs">{callResultLabel(n.callResult)}</span>
@@ -438,7 +439,6 @@ export default function MessageCentre() {
         runDate={runDate}
         previousDay={addDaysYmd(runDate, -1)}
         nowLocal={wallClockNow(tz)}
-        submitting={submitting}
         onSend={send}
       />
     </div>

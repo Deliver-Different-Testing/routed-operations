@@ -86,6 +86,7 @@
          @PickupTimeZone / @DeliverByTimeZone. Behavior kept identical to
          BulkImportHyper. -->
     <PackageReference Include="GeoTimeZone" Version="5.3.0" />
+    <PackageReference Include="libphonenumber-csharp" Version="9.0.30" />
 
     <!-- Route Viewer label rendering. Consumes IAlertLabelService for
          PDF generation via the shared DeliverDifferent.AlertLabel.Data

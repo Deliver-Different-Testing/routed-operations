@@ -113,7 +113,9 @@ test.describe('Message Centre', () => {
     await expect(dialog.getByRole('button', { name: 'Morning of, 7am' })).toHaveCount(0);
     await dialog.getByLabel('Send at').fill('2026-12-02T18:00');
     await page.screenshot({ path: 'test-results/message-centre-send.png' });
-    await dialog.getByRole('button', { name: /^Schedule for 1 job/ }).click();
+    await dialog.getByRole('button', { name: 'Review and send' }).click();
+    await expect(dialog.getByRole('heading', { name: 'Schedule 1 text and 1 call?' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Schedule', exact: true }).click();
 
     await expect.poll(() => sent.length).toBe(1);
     expect(sent[0]).toMatchObject({

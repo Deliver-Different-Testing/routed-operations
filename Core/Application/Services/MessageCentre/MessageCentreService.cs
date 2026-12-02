@@ -33,10 +33,9 @@ public class MessageCentreService(
     DfrntVoiceClient voice,
     IBranchScopeGuard branchGuard,
     IHttpContextAccessor httpContextAccessor,
+    MessageCentreTenantRegistry registry,
     ILogger<MessageCentreService> logger) : BaseService(contextFactory)
 {
-    // A call's state is read back from DFRNT Voice at most this often per row.
-    private static readonly TimeSpan CallRefresh = TimeSpan.FromSeconds(30);
     private const int MaxJobsPerSend = 500;
 
     private string? Claim(string type) =>
@@ -132,7 +131,6 @@ public class MessageCentreService(
 
     private async Task<NotificationDetailDto> DetailAsync(RawNotification raw)
     {
-        await RefreshCallsAsync(new[] { raw }, force: true);
         var detail = new NotificationDetailDto();
         Fill(detail, raw);
         detail.LastReplyAtUtc = LocalToUtc(raw.LastReplyLocal);
@@ -144,9 +142,8 @@ public class MessageCentreService(
             detail.Replies = await RepliesAsync(raw.Id);
             if (string.IsNullOrEmpty(raw.Outcome) && detail.Replies.Count > 0)
             {
-                var outcome = MessageCentreRules.OutcomeFromReply(detail.Replies[0].Body);
-                await SaveOutcomeAsync(raw.Id, outcome, "Text reply");
-                detail.Outcome = outcome;
+                // Shown now; the background refresh is what stores it.
+                detail.Outcome = MessageCentreRules.OutcomeFromReply(detail.Replies[0].Body);
             }
         }
 
@@ -170,6 +167,9 @@ public class MessageCentreService(
                     }).ToList(),
             };
             detail.HasTranscript = detail.Call.Transcript.Count > 0;
+            // Live state for this view only (read, not stored): the background refresh stores it.
+            if (call != null && raw.CancelledUtc == null)
+                detail.Status = MessageCentreRules.Status(raw.Channel, null, call.Status, call.Result, null, raw.FailureReason);
         }
         return detail;
     }
@@ -177,8 +177,6 @@ public class MessageCentreService(
     private async Task<List<NotificationRowDto>> ListAsync(DateTime? date, long? id)
     {
         var raws = await QueryListAsync(date, id);
-        await RefreshCallsAsync(raws, force: false);
-        await ReadReplyOutcomesAsync(raws);
         return raws.Select(r =>
         {
             var dto = Fill(new NotificationRowDto(), r);
@@ -218,71 +216,6 @@ public class MessageCentreService(
 
     private static DateTime? AsUtc(DateTime? t) => t.HasValue ? DateTime.SpecifyKind(t.Value, DateTimeKind.Utc) : null;
 
-    /// <summary>Read back calls that are still open (or a detail view, always)
-    /// from DFRNT Voice, and store what changed.</summary>
-    private async Task RefreshCallsAsync(IReadOnlyCollection<RawNotification> raws, bool force)
-    {
-        var now = DateTime.UtcNow;
-        var open = raws.Where(r => r.Channel == RoMessageCentreNotification.ChannelCall
-                                   && !string.IsNullOrEmpty(r.VoiceCallId)
-                                   && r.CancelledUtc == null
-                                   && (force || r.CallStatus is null or "scheduled" or "dialling")
-                                   && (force || r.CallCheckedUtc == null || now - r.CallCheckedUtc.Value > CallRefresh))
-                       .ToList();
-        if (open.Count == 0) return;
-
-        var calls = (await voice.GetManyAsync(TenantId, open.Select(r => r.VoiceCallId!).ToList()))
-            .ToDictionary(c => c.Id);
-        if (calls.Count == 0) return;
-
-        var ids = open.Select(r => r.Id).ToList();
-        var entities = await Context.RoMessageCentreNotifications.Where(n => ids.Contains(n.Id)).ToListAsync();
-        foreach (var r in open)
-        {
-            if (!calls.TryGetValue(r.VoiceCallId!, out var c)) continue;
-            // Re-read just now: a call cancelled while Voice was being asked must stay cancelled.
-            var e = entities.FirstOrDefault(x => x.Id == r.Id);
-            if (e == null || e.CancelledUtc != null) continue;
-            e.CallStatus = r.CallStatus = c.Status;
-            e.CallResult = r.CallResult = c.Result;
-            e.CallReason = r.CallReason = Trim(c.Reason, 300);
-            e.CallInstructions = r.CallInstructions = Trim(c.Instructions, 300);
-            e.CallCheckedUtc = r.CallCheckedUtc = now;
-            var outcome = MessageCentreRules.OutcomeFromCall(c.Result);
-            if (outcome != null && string.IsNullOrEmpty(e.Outcome))
-            {
-                e.Outcome = r.Outcome = outcome;
-                e.OutcomeBy = "DFRNT Voice call";
-                e.OutcomeUtc = now;
-            }
-        }
-        await Context.SaveChangesAsync();
-    }
-
-    /// <summary>Texts with replies but no outcome yet: read the first reply as YES / NO / Replied.</summary>
-    private async Task ReadReplyOutcomesAsync(List<RawNotification> raws)
-    {
-        // One proc call per text, so a page only reads the first few; the rest are read on later loads or when opened.
-        foreach (var r in raws.Where(r => r.Channel == RoMessageCentreNotification.ChannelSms
-                                          && r.ReplyCount > 0 && string.IsNullOrEmpty(r.Outcome)).Take(10))
-        {
-            var replies = await RepliesAsync(r.Id);
-            if (replies.Count == 0) continue;
-            r.Outcome = MessageCentreRules.OutcomeFromReply(replies[0].Body);
-            await SaveOutcomeAsync(r.Id, r.Outcome, "Text reply");
-        }
-    }
-
-    private async Task SaveOutcomeAsync(long id, string? outcome, string by)
-    {
-        var e = await Context.RoMessageCentreNotifications.FirstOrDefaultAsync(n => n.Id == id);
-        if (e == null) return;
-        e.Outcome = outcome;
-        e.OutcomeBy = by;
-        e.OutcomeUtc = DateTime.UtcNow;
-        await Context.SaveChangesAsync();
-    }
-
     private async Task<List<NotificationReplyDto>> RepliesAsync(long id)
     {
         var rows = await Context.Database
@@ -302,6 +235,7 @@ public class MessageCentreService(
     /// notifications for jobs their branch scope can see (the proc itself knows no scope).</summary>
     private async Task<List<RawNotification>> QueryListAsync(DateTime? date, long? id)
     {
+        registry.Touch(TenantId);
         var raws = await Context.Database
             .SqlQueryRaw<RawNotification>(
                 "EXEC dbo.RoMessageCentre_List @RunDate = @RunDate, @NotificationId = @NotificationId",
@@ -374,8 +308,8 @@ public class MessageCentreService(
                 continue;
             }
             var mine = existing.Where(e => (e.BulkJobId ?? 0) == job.BulkJobId && (e.JobId ?? 0) == job.JobId).ToList();
-            if (req.SkipConfirmedOrPending
-                && MessageCentreRules.JobOutcome(mine.Select(m => (m.Outcome, m.CreatedUtc))) == "Confirmed")
+            if (MessageCentreRules.SkipAsConfirmed(req.SkipConfirmedOrPending,
+                    MessageCentreRules.JobOutcome(mine.Select(m => (m.Outcome, m.CreatedUtc)))))
             {
                 result.Skipped.Add(new SkippedJobDto { JobNumber = job.JobNumber, Reason = "Already confirmed." });
                 continue;
@@ -396,24 +330,14 @@ public class MessageCentreService(
                     result.Skipped.Add(new SkippedJobDto { JobNumber = job.JobNumber, Reason = $"A {channelName.ToLowerInvariant()} is already waiting to go." });
                     continue;
                 }
-                var recipient = channel == RoMessageCentreNotification.ChannelEmail ? email
-                    : channel == RoMessageCentreNotification.ChannelCall ? MessageCentreRules.ToE164(mobile, country)
-                    : mobile;
-                if (string.IsNullOrWhiteSpace(recipient)
-                    || (channel == RoMessageCentreNotification.ChannelEmail && !MessageCentreRules.LooksLikeEmail(recipient)))
+                var recipient = MessageCentreRules.ChooseRecipient(channel, mobile, email, country);
+                var skipReason = MessageCentreRules.RecipientSkipReason(channel, recipient, country);
+                if (skipReason != null)
                 {
-                    result.Skipped.Add(new SkippedJobDto
-                    {
-                        JobNumber = job.JobNumber,
-                        Reason = channel switch
-                        {
-                            RoMessageCentreNotification.ChannelEmail => "No email address for the receiver.",
-                            RoMessageCentreNotification.ChannelCall => "No phone number that can be dialled.",
-                            _ => "No mobile number for the receiver.",
-                        },
-                    });
+                    result.Skipped.Add(new SkippedJobDto { JobNumber = job.JobNumber, Reason = skipReason });
                     continue;
                 }
+                recipient = recipient!;
 
                 var row = new RoMessageCentreNotification
                 {
@@ -428,7 +352,7 @@ public class MessageCentreService(
                     ReceiverName = Trim(job.DeliverToContact, 250),
                     Recipient = Trim(recipient.Trim(), 500)!,
                     Channel = channel,
-                    Subject = channel == RoMessageCentreNotification.ChannelEmail ? Trim(MessageCentreRules.Render(req.Subject, fields), 500) : null,
+                    Subject = channel == RoMessageCentreNotification.ChannelEmail ? Trim(MessageCentreRules.RenderSubject(req.Subject, fields), 500) : null,
                     Body = channel switch
                     {
                         RoMessageCentreNotification.ChannelSms => MessageCentreRules.Render(req.SmsBody, fields),
@@ -454,9 +378,12 @@ public class MessageCentreService(
                 {
                     try
                     {
-                        // Stable per send and delivery (not per row), so a retried request gets the booking already made.
+                        // Stable per delivery and attempt (not per batch or row): a retry after a timeout re-uses
+                        // the reference, so Voice replays the booking it already made instead of dialling twice.
+                        var attempt = MessageCentreRules.CallAttempt(
+                            mine.Where(m => m.Channel == MessageCentreRules.Call).Select(m => m.FailureReason));
                         var booked = await voice.BookAsync(TenantId, new VoiceBookingRequest(
-                            ExternalRef: $"mc-{batch:N}-{job.BulkJobId}-{job.JobId}",
+                            ExternalRef: MessageCentreRules.BuildCallRef(runDate, job.BulkJobId, job.JobId, attempt),
                             CreatedBy: user,
                             ScheduledForUtc: when.ToString("o"),
                             To: new VoiceTo(recipient, job.DeliverToContact),
@@ -469,19 +396,19 @@ public class MessageCentreService(
                     catch (VoiceBookingException ex)
                     {
                         logger.LogWarning(ex, "Message Centre call booking failed for notification {Id}", row.Id);
-                        row.FailureReason = Trim(ex.Message, 500);
+                        row.FailureReason = ex.Ambiguous ? MessageCentreRules.AmbiguousCallReason : Trim(ex.Message, 500);
                     }
                     await Context.SaveChangesAsync();
                 }
                 else
                 {
                     var outboxId = new SqlParameter("@OutboxId", SqlDbType.BigInt) { Direction = ParameterDirection.Output };
-                    var held = new SqlParameter("@Held", SqlDbType.Bit) { Direction = ParameterDirection.Output };
+                    var queueResult = new SqlParameter("@Result", SqlDbType.TinyInt) { Direction = ParameterDirection.Output };
                     try
                     {
                         await Context.Database.ExecuteSqlRawAsync(
-                            "EXEC dbo.RoMessageCentre_QueueMessage @NotificationId = @NotificationId, @OutboxId = @OutboxId OUTPUT, @Held = @Held OUTPUT",
-                            SpParam.Of("@NotificationId", row.Id), outboxId, held);
+                            "EXEC dbo.RoMessageCentre_QueueMessage @NotificationId = @NotificationId, @OutboxId = @OutboxId OUTPUT, @Result = @Result OUTPUT",
+                            SpParam.Of("@NotificationId", row.Id), outboxId, queueResult);
                     }
                     catch (SqlException ex)
                     {
@@ -492,13 +419,17 @@ public class MessageCentreService(
                         result.Skipped.Add(new SkippedJobDto { JobNumber = job.JobNumber, Reason = $"The {channelName.ToLowerInvariant()} could not be queued. Try again." });
                         continue;
                     }
-                    // The proc leaves @OutboxId NULL when the row was already queued (or isn't a text/email): nothing new was made.
-                    if (outboxId.Value is null or DBNull)
+                    // @Result: 1 Queued, 2 Held, 3 AlreadyQueued, 4 NotQueuedCall, 5 NotQueuedUnavailable (row missing or cancelled).
+                    var queueOutcome = queueResult.Value is byte qr ? qr : (byte)0;
+                    if (queueOutcome is not (1 or 2))
                     {
-                        result.Skipped.Add(new SkippedJobDto { JobNumber = job.JobNumber, Reason = $"A {channelName.ToLowerInvariant()} for this delivery was already queued." });
+                        var reason = queueOutcome == 3
+                            ? $"A {channelName.ToLowerInvariant()} for this delivery was already queued."
+                            : $"The {channelName.ToLowerInvariant()} could not be queued. Try again.";
+                        result.Skipped.Add(new SkippedJobDto { JobNumber = job.JobNumber, Reason = reason });
                         continue;
                     }
-                    if (held.Value is true) result.Held++;
+                    if (queueOutcome == 2) result.Held++;
                 }
                 made++;
             }
@@ -541,7 +472,12 @@ public class MessageCentreService(
         if (outcome != null && !MessageCentreRules.Outcomes.Contains(outcome))
             throw new ArgumentException("Unknown outcome.");
         await RequireVisibleAsync(id);
-        await SaveOutcomeAsync(id, outcome, UserName);
+        var e = await Context.RoMessageCentreNotifications.FirstOrDefaultAsync(n => n.Id == id);
+        if (e == null) return;
+        e.Outcome = outcome;
+        e.OutcomeBy = UserName;
+        e.OutcomeUtc = DateTime.UtcNow;
+        await Context.SaveChangesAsync();
     }
 
     // -----------------------------------------------------------------

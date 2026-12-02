@@ -363,6 +363,9 @@ builder.Services.AddHttpClient<RoutedOperations.Core.Application.Services.Messag
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreService>();
+builder.Services.AddScoped<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreRefreshService>();
+builder.Services.AddSingleton<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreTenantRegistry>();
+builder.Services.AddHostedService<RoutedOperations.Infrastructure.MessageCentreRefreshWorker>();
 // Stage 2 - sibling modules.
 builder.Services.AddScoped<QuoteService>();
 builder.Services.AddScoped<RecurringRouteService>();

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import type {
@@ -6,8 +6,10 @@ import type {
   MessageCentreJob,
   MessageTemplate,
   SendNotificationsRequest,
+  SendNotificationsResult,
 } from '../../services/messageCentreService';
 import { previewTemplate, schedulePresets, smsLength, spokenDate, wouldSkip } from '../../lib/messageCentre';
+import { channelCounts, confirmTitle, countsPhrase, retryableJobNumbers, whenText } from '../../lib/messageCentreSend';
 
 // "Send notifications" dialog. Shape follows the brief's example: who it goes
 // to (the selected jobs or every job in the current view), which channels,
@@ -25,17 +27,20 @@ interface Props {
   previousDay: string;
   /** Tenant wall clock now, "yyyy-MM-ddTHH:mm". */
   nowLocal: string;
-  submitting: boolean;
-  onSend: (req: Omit<SendNotificationsRequest, 'date' | 'clientIds' | 'regionIds' | 'includeOnDemand'>) => void;
+  /** Resolves with the server's result; rejects with an Error whose message is shown in the dialog. */
+  onSend: (req: SendRequest) => Promise<SendNotificationsResult>;
 }
 
+type SendRequest = Omit<SendNotificationsRequest, 'date' | 'clientIds' | 'regionIds' | 'includeOnDemand'>;
+type JobRef = { jobId: number; bulkJobId: number };
 type When = 'now' | 'later';
+type Step = 'edit' | 'confirm' | 'result';
 
 const label = 'block text-xs font-medium text-text-secondary mb-1';
 const input = 'w-full rounded border border-border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-cyan/40';
 
 export function SendNotificationsModal({
-  open, onClose, selected, matching, templates, callsEnabled, runDate, previousDay, nowLocal, submitting, onSend,
+  open, onClose, selected, matching, templates, callsEnabled, runDate, previousDay, nowLocal, onSend,
 }: Props) {
   const [scope, setScope] = useState<'selected' | 'matching'>('selected');
   const [channels, setChannels] = useState<Record<Channel, boolean>>({ Sms: true, Email: false, Call: false });
@@ -48,10 +53,25 @@ export function SendNotificationsModal({
   const [when, setWhen] = useState<When>('now');
   const [at, setAt] = useState('');
   const [skip, setSkip] = useState(true);
+  const [step, setStep] = useState<Step>('edit');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<SendNotificationsResult | null>(null);
+  // The request behind `result` and its jobs by number, so a retry sends only what could not be queued.
+  const [lastSent, setLastSent] = useState<{ req: SendRequest; numbers: Map<string, JobRef> } | null>(null);
+  // One id per dialog open. A retry of the same submit reuses it (same send, never a second one);
+  // it is replaced when the person goes back to edit or starts a new send.
+  const requestId = useRef('');
+  const inFlight = useRef(false);
 
   // Fresh dialog each time it opens: selected jobs if any, else the view.
   useEffect(() => {
     if (!open) return;
+    requestId.current = crypto.randomUUID();
+    setStep('edit');
+    setError(null);
+    setResult(null);
+    setLastSent(null);
     setScope(selected.length > 0 ? 'selected' : 'matching');
     setWhen('now');
     setAt(schedulePresets(runDate, previousDay, nowLocal)[0]?.value ?? '');
@@ -87,9 +107,30 @@ export function SendNotificationsModal({
     return null;
   }, [targets.length, picked.length, channels, smsBody, subject, emailBody, when, at, nowLocal]);
 
+  const submit = async (req: SendRequest, numbers: Map<string, JobRef>) => {
+    if (inFlight.current) return; // double click: the first request is still out
+    inFlight.current = true;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const r = await onSend(req);
+      setResult(r);
+      setLastSent({ req, numbers });
+      setStep('result');
+      requestId.current = crypto.randomUUID(); // anything sent next is a new send
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send.'); // stay open; the same id is reused on retry
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
+  };
+
   const send = () => {
     if (problem) return;
-    onSend({
+    const numbers = new Map<string, JobRef>();
+    targets.forEach((j) => { if (j.jobNumber) numbers.set(j.jobNumber, { jobId: j.jobId, bulkJobId: j.bulkJobId }); });
+    void submit({
       jobs: targets.map((j) => ({ jobId: j.jobId, bulkJobId: j.bulkJobId })),
       channels: picked,
       subject,
@@ -99,34 +140,123 @@ export function SendNotificationsModal({
       window: windowText,
       scheduledForLocal: when === 'later' ? at : undefined,
       skipConfirmedOrPending: skip,
-      clientRequestId: crypto.randomUUID(),
-    });
+      clientRequestId: requestId.current,
+    }, numbers);
+  };
+
+  const retryable = result && lastSent ? retryableJobNumbers(result.skipped).filter((n) => lastSent.numbers.has(n)) : [];
+  const retrySkipped = () => {
+    if (!lastSent || retryable.length === 0) return;
+    void submit(
+      { ...lastSent.req, jobs: retryable.map((n) => lastSent.numbers.get(n)!), skipConfirmedOrPending: true, clientRequestId: requestId.current },
+      lastSent.numbers,
+    );
+  };
+
+  const close = () => { if (!submitting) onClose(); };
+  const backToEdit = () => {
+    requestId.current = crypto.randomUUID(); // the content may change, so it is not the same send any more
+    setError(null);
+    setStep('edit');
   };
 
   const verb = when === 'later' ? 'Schedule' : 'Send';
-  const count = targets.length - willSkip;
+  const counts = channelCounts(targets, picked, skip);
+  const title = step === 'edit' ? 'Send receiver notifications'
+    : step === 'confirm' ? confirmTitle(counts, when === 'later')
+      : 'Send finished';
+
+  const footer = step === 'edit' ? (
+    <div className="flex w-full items-center justify-between gap-3">
+      <span className="text-xs text-error">{problem}</span>
+      <div className="flex gap-2">
+        <Button variant="neutral" onClick={close}>Cancel</Button>
+        <Button variant="primary" onClick={() => setStep('confirm')} disabled={!!problem}>Review and send</Button>
+      </div>
+    </div>
+  ) : step === 'confirm' ? (
+    <div className="flex w-full items-center justify-end gap-2">
+      <Button variant="neutral" onClick={backToEdit} disabled={submitting}>Back</Button>
+      <Button variant="primary" onClick={send} disabled={!!problem || submitting}>
+        {error ? 'Try again' : when === 'later' ? 'Schedule' : 'Send now'}
+      </Button>
+    </div>
+  ) : (
+    <div className="flex w-full items-center justify-end gap-2">
+      {retryable.length > 0 && (
+        <Button variant="neutral" onClick={retrySkipped} disabled={submitting}>
+          Try again for {retryable.length} job{retryable.length === 1 ? '' : 's'}
+        </Button>
+      )}
+      <Button variant="primary" onClick={close}>Done</Button>
+    </div>
+  );
 
   return (
     <Modal
       open={open}
-      onClose={onClose}
-      title="Send receiver notifications"
+      onClose={close}
+      title={title}
       size="3xl"
       loading={submitting}
       loadingMessage="Queuing messages..."
-      footer={
-        <div className="flex w-full items-center justify-between gap-3">
-          <span className="text-xs text-error">{problem}</span>
-          <div className="flex gap-2">
-            <Button variant="neutral" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" onClick={send} disabled={!!problem || submitting}>
-              {verb} {count > 0 ? `${when === 'later' ? 'for' : 'to'} ${count} job${count === 1 ? '' : 's'}` : ''}
-            </Button>
-          </div>
-        </div>
-      }
+      footer={footer}
     >
-      <div className="grid gap-5 md:grid-cols-[1fr_1fr]">
+      {step === 'confirm' && (
+        <div className="space-y-3 text-sm">
+          <p>
+            {verb === 'Send' ? 'Sending now' : `Scheduled for ${whenText(at)} (tenant time)`}: {countsPhrase(counts)}
+            {willSkip > 0 ? `. ${willSkip} job${willSkip === 1 ? '' : 's'} left out (already confirmed or waiting).` : '.'}
+            {' '}Anything that cannot be sent is listed afterwards.
+          </p>
+          {sample && (
+            <div className="rounded border border-border-light bg-surface-cream p-3">
+              <div className="mb-1 text-xs font-semibold text-text-secondary">
+                This is what {sample.receiverName || sample.jobNumber} will get
+              </div>
+              {channels.Sms && (
+                <p className="whitespace-pre-wrap rounded-lg bg-white px-3 py-2 shadow-sm">
+                  {previewTemplate(smsBody, sample, { date, window: windowText })}
+                </p>
+              )}
+              {channels.Email && (
+                <div className="mt-2 rounded-lg bg-white px-3 py-2 shadow-sm">
+                  <div className="font-semibold">{previewTemplate(subject, sample, { date, window: windowText })}</div>
+                  <p className="mt-1 whitespace-pre-wrap">{previewTemplate(emailBody, sample, { date, window: windowText })}</p>
+                </div>
+              )}
+              {channels.Call && (
+                <p className="mt-2 whitespace-pre-wrap rounded-lg bg-white px-3 py-2 shadow-sm">
+                  A DFRNT Voice call
+                  {callScript.trim() ? `. Notes: ${previewTemplate(callScript, sample, { date, window: windowText })}` : '.'}
+                </p>
+              )}
+            </div>
+          )}
+          {error && <p role="alert" className="text-error">{error} Nothing is lost: try again, it will not send twice.</p>}
+        </div>
+      )}
+
+      {step === 'result' && result && (
+        <div className="space-y-3 text-sm" role="status">
+          <p className="font-semibold">
+            {result.created} queued{result.held > 0 ? `, ${result.held} held until the tenant is live` : ''}
+            {result.skipped.length > 0 ? `, ${result.skipped.length} skipped` : ''}.
+          </p>
+          {result.skipped.length > 0 && (
+            <ul className="max-h-64 space-y-1 overflow-auto rounded border border-border-light bg-surface-cream p-3">
+              {result.skipped.map((s, i) => (
+                <li key={`${s.jobNumber}-${i}`}>
+                  <span className="font-mono">{s.jobNumber ?? '?'}</span>: {s.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+          {error && <p role="alert" className="text-error">{error}</p>}
+        </div>
+      )}
+
+      <div className={`grid gap-5 md:grid-cols-[1fr_1fr] ${step === 'edit' ? '' : 'hidden'}`}>
         <div className="space-y-4">
           <fieldset>
             <legend className={label}>Send to</legend>

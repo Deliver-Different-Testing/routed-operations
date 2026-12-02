@@ -2,6 +2,8 @@
 // notification shows whatever its channel, and the outcome a call result
 // implies. No I/O, so MessageCentreRulesTests covers it directly.
 using System.Globalization;
+using System.Net;
+using PhoneNumbers;
 using System.Text.RegularExpressions;
 using RoutedOperations.Core.Application.Dtos.MessageCentre;
 using RoutedOperations.Core.Domain.Despatch;
@@ -77,18 +79,29 @@ public static partial class MessageCentreRules
     }
 
     /// <summary>Fill [Placeholders]. An unknown value leaves no gap: "Hi [FirstName]," with no name reads "Hi,".</summary>
-    public static string Render(string? template, JobFields f)
+    public static string Render(string? template, JobFields f) => Render(template, f, null);
+
+    /// <summary>Plain text for the subject and text messages; an HTML email body goes through RenderEmailHtml.</summary>
+    public static string RenderSubject(string? template, JobFields f) => Render(template, f, null);
+
+    /// <summary>HTML email body: every receiver-controlled value is HTML-encoded as it is merged, and line breaks
+    /// become br tags. The dispatcher's own template text is left as typed.</summary>
+    public static string RenderEmailHtml(string? template, JobFields f) =>
+        Render(template, f, WebUtility.HtmlEncode).Replace("\r", "").Replace("\n", "<br>\n");
+
+    private static string Render(string? template, JobFields f, Func<string, string>? escape)
     {
         if (string.IsNullOrEmpty(template)) return "";
+        var enc = escape ?? (v => v);
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["FirstName"] = FirstName(f.Name),
-            ["Name"] = (f.Name ?? "").Trim(),
-            ["JobNumber"] = (f.JobNumber ?? "").Trim(),
-            ["Sender"] = (f.Sender ?? "").Trim(),
-            ["Address"] = (f.Address ?? "").Trim(),
-            ["Date"] = (f.Date ?? "").Trim(),
-            ["Window"] = (f.Window ?? "").Trim(),
+            ["FirstName"] = enc(FirstName(f.Name)),
+            ["Name"] = enc((f.Name ?? "").Trim()),
+            ["JobNumber"] = enc((f.JobNumber ?? "").Trim()),
+            ["Sender"] = enc((f.Sender ?? "").Trim()),
+            ["Address"] = enc((f.Address ?? "").Trim()),
+            ["Date"] = enc((f.Date ?? "").Trim()),
+            ["Window"] = enc((f.Window ?? "").Trim()),
         };
         var text = Placeholder().Replace(template, m =>
             values.TryGetValue(m.Groups[1].Value, out var v) ? v : m.Value);
@@ -198,6 +211,90 @@ public static partial class MessageCentreRules
         {
             return null;
         }
+    }
+
+    /// <summary>Shown on a call row whose booking request timed out: Voice may or may not have booked it.</summary>
+    public const string AmbiguousCallReason = "Check before retrying";
+
+    public const string LandlineReason = "Landline, text not sent";
+
+    /// <summary>Longest booking reference DFRNT Voice accepts.</summary>
+    public const int MaxCallRefLength = 100;
+
+    /// <summary>The address or number a channel goes to: the email address, the E.164 number for a call, the raw mobile for a text.</summary>
+    public static string? ChooseRecipient(byte channel, string? mobile, string? email, string? countryCode) => channel switch
+    {
+        RoMessageCentreNotification.ChannelEmail => email,
+        RoMessageCentreNotification.ChannelCall => ToE164(mobile, countryCode),
+        _ => mobile,
+    };
+
+    /// <summary>Why a receiver can't be reached on this channel, or null when they can.</summary>
+    public static string? RecipientSkipReason(byte channel, string? recipient, string? countryCode)
+    {
+        if (string.IsNullOrWhiteSpace(recipient)
+            || (channel == RoMessageCentreNotification.ChannelEmail && !LooksLikeEmail(recipient)))
+        {
+            return channel switch
+            {
+                RoMessageCentreNotification.ChannelEmail => "No email address for the receiver.",
+                RoMessageCentreNotification.ChannelCall => "No phone number that can be dialled.",
+                _ => "No mobile number for the receiver.",
+            };
+        }
+        if (channel == RoMessageCentreNotification.ChannelSms && IsLandline(recipient, countryCode)) return LandlineReason;
+        return null;
+    }
+
+    /// <summary>True only when libphonenumber says the number is a fixed line. Mobile, fixed-line-or-mobile
+    /// (US, CA), unknown and unparseable numbers are all left to try: the library has no carrier data.</summary>
+    public static bool IsLandline(string? number, string? countryCode)
+    {
+        if (string.IsNullOrWhiteSpace(number)) return false;
+        var region = (countryCode ?? "").Trim().ToUpperInvariant();
+        if (region == "UK") region = "GB";
+        try
+        {
+            var util = PhoneNumberUtil.GetInstance();
+            var parsed = util.Parse(number.Trim(), region.Length == 2 ? region : null);
+            return util.GetNumberType(parsed) == PhoneNumberType.FIXED_LINE;
+        }
+        catch (NumberParseException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>A call whose state is worth reading back from Voice: it has a booking, is not cancelled, is still
+    /// open (or never read), and was last read more than the recheck interval ago.</summary>
+    public static bool NeedsCallRefresh(byte channel, string? voiceCallId, DateTime? cancelledUtc, string? callStatus,
+        DateTime? callCheckedUtc, DateTime nowUtc, TimeSpan recheck) =>
+        channel == RoMessageCentreNotification.ChannelCall
+        && !string.IsNullOrEmpty(voiceCallId)
+        && cancelledUtc == null
+        && (callStatus is null or "scheduled" or "dialling")
+        && (callCheckedUtc == null || nowUtc - callCheckedUtc.Value > recheck);
+
+    /// <summary>A text with replies but no stored outcome yet.</summary>
+    public static bool NeedsReplyRead(byte channel, int replyCount, string? outcome, DateTime? cancelledUtc) =>
+        channel == RoMessageCentreNotification.ChannelSms
+        && replyCount > 0
+        && string.IsNullOrEmpty(outcome)
+        && cancelledUtc == null;
+
+    /// <summary>"Already confirmed" skip: only when dispatch asked for it and the job's outcome is Confirmed.</summary>
+    public static bool SkipAsConfirmed(bool skipConfirmed, string? jobOutcome) => skipConfirmed && jobOutcome == "Confirmed";
+
+    /// <summary>Which attempt a new call booking is for a job: the call rows it already has, not counting
+    /// ones whose booking timed out (those hold this attempt's reference, so a retry re-uses it).</summary>
+    public static int CallAttempt(IEnumerable<string?> existingCallFailureReasons) =>
+        existingCallFailureReasons.Count(r => r != AmbiguousCallReason);
+
+    /// <summary>The DFRNT Voice externalRef: the same for the same job and attempt, whatever batch it is sent in.</summary>
+    public static string BuildCallRef(DateTime runDate, int bulkJobId, int jobId, int attempt)
+    {
+        var r = $"mc-{runDate:yyyyMMdd}-{bulkJobId}-{jobId}-{attempt}";
+        return r.Length <= MaxCallRefLength ? r : throw new ArgumentException("Call reference is too long.");
     }
 
     /// <summary>Caps on what dispatch can type, so nothing is silently cut off later.</summary>

@@ -69,7 +69,7 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
             {
                 var booked = await res.Content.ReadFromJsonAsync<VoiceCall>(Json);
                 if (string.IsNullOrEmpty(booked?.Id))
-                    throw new VoiceBookingException("DFRNT Voice answered without a booking id, so the call can't be tracked. Check with DFRNT Voice before retrying.");
+                    throw new VoiceBookingException(MessageCentreRules.AmbiguousCallReason, null, ambiguous: true);
                 return booked;
             }
             var error = await ReadError(res);
@@ -78,7 +78,7 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
             // A timeout may still have booked the call, so the row stays visible and the message says so.
-            throw new VoiceBookingException("DFRNT Voice could not be reached, or its answer was unreadable. The call may still have been booked: check this call's status before sending again.", ex);
+            throw new VoiceBookingException(MessageCentreRules.AmbiguousCallReason, ex, ambiguous: true);
         }
     }
 
@@ -153,7 +153,12 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
     private sealed record VoiceCallList(List<VoiceCall> Rows);
 }
 
-public class VoiceBookingException(string message, Exception? inner = null) : Exception(message, inner);
+/// <summary>Ambiguous: the request may still have been booked (timeout, unreadable answer), so a retry must
+/// re-use the same externalRef rather than start a new one.</summary>
+public class VoiceBookingException(string message, Exception? inner = null, bool ambiguous = false) : Exception(message, inner)
+{
+    public bool Ambiguous { get; } = ambiguous;
+}
 
 public record VoiceBookingRequest(
     string ExternalRef,

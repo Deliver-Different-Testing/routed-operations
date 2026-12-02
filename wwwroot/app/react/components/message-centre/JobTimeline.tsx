@@ -1,4 +1,4 @@
-import { StatusBadge } from '../common/StatusBadge';
+import { StatusChip } from './StatusChip';
 import { Button } from '../common/Button';
 import type { NotificationDetail, Outcome } from '../../services/messageCentreService';
 import { callResultLabel, channelLabel, outcomeChip, statusChip } from '../../lib/messageCentre';
@@ -26,7 +26,7 @@ function Bubble({ who, children, at }: { who: 'us' | 'them'; children: React.Rea
   return (
     <div className={`flex ${who === 'us' ? 'justify-start' : 'justify-end'}`}>
       <div
-        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-1.5 text-sm ${
+        className={`max-w-[85%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3 py-1.5 text-sm ${
           who === 'us' ? 'rounded-bl-sm bg-surface-light text-text-primary' : 'rounded-br-sm bg-brand-cyan/25 text-text-primary'
         }`}
       >
@@ -52,14 +52,14 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
             <div className="flex flex-wrap items-center gap-2 border-b border-border-light bg-surface-cream px-3 py-1.5">
               <span className="text-sm font-semibold">{channelLabel(n.channel)}</span>
               <span className="text-xs text-text-secondary">to {n.recipient}</span>
-              <StatusBadge label={chip.label} kind={chip.kind} />
-              {outcome && <StatusBadge label={outcome.label} kind={outcome.kind} />}
+              <StatusChip label={chip.label} kind={chip.kind} />
+              {outcome && <StatusChip label={outcome.label} kind={outcome.kind} />}
               <span className="ml-auto text-xs text-text-secondary">
                 {n.sentAtUtc ? `Sent ${formatTime(n.sentAtUtc)}` : n.scheduledForUtc ? `For ${formatTime(n.scheduledForUtc)}` : ''}
               </span>
             </div>
             <div className="space-y-2 px-3 py-2">
-              {n.failureReason && <p className="text-xs text-error">{n.failureReason}</p>}
+              {n.failureReason && <p className="whitespace-pre-wrap text-xs text-error">{n.failureReason}</p>}
 
               {n.channel !== 'Call' && n.body && (
                 <Bubble who="us">
@@ -76,13 +76,13 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
 
               {n.channel === 'Call' && (
                 <div className="space-y-2">
-                  {n.body && <p className="text-xs text-text-secondary">Notes for the call: {n.body}</p>}
+                  {n.body && <p className="whitespace-pre-wrap text-xs text-text-secondary">Notes for the call: {n.body}</p>}
                   {n.call && (n.call.result || n.call.summary) && (
                     <div className="rounded bg-surface-light px-2 py-1.5 text-sm">
                       <strong>{callResultLabel(n.call.result) ?? 'Call'}</strong>
                       {n.call.durationSeconds ? ` · ${Math.round(n.call.durationSeconds)}s` : ''}
-                      {n.call.reason && <div className="text-xs">They said: {n.call.reason}</div>}
-                      {n.call.instructions && <div className="text-xs">Delivery instructions: {n.call.instructions}</div>}
+                      {n.call.reason && <div className="whitespace-pre-wrap text-xs">They said: {n.call.reason}</div>}
+                      {n.call.instructions && <div className="whitespace-pre-wrap text-xs">Delivery instructions: {n.call.instructions}</div>}
                     </div>
                   )}
                   {n.call && n.call.transcript.length > 0 && (
