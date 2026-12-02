@@ -3,8 +3,9 @@ import type { DepotLookupItem, LookupItem } from '../../services/scheduleService
 import { depotOptions } from '../../lib/depotOptions';
 import { LINEHAUL_LABELS, ZONE_PERCENT_MAX, zonePercentError, bothChargedWarning, formatZonePercent, formatLegAmount } from '../../lib/linehaulLegRules';
 import { WithLinehaulTabPricing } from './WithLinehaulTabPricing';
-import { ActionIcon, Checkbox, NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Stack, Text, Group, SimpleGrid } from '@mantine/core';
 import { Button } from '../common/Button';
+import classes from './ChainBuilder.module.css';
 
 // Vertical stacked leg builder - MVP of Dane's schedules-module
 // ChainBuilder (SCHEDULES.md section A4). Steve's brief section 2b
@@ -184,11 +185,11 @@ export function deriveOriginFromLegs(legs: Leg[]): {
   return { originType: 'depot', originRegionId: null };
 }
 
-const LEG_STYLE: Record<LegType, { tag: string; bg: string; border: string; dot: string; strip: string; chevron: string }> = {
-  collection: { tag: 'COLLECTION', bg: 'bg-blue-50',   border: 'border-blue-300',   dot: 'bg-blue-500',   strip: 'bg-blue-500',   chevron: 'text-blue-400' },
-  depot:      { tag: 'DEPOT',      bg: 'bg-slate-100', border: 'border-slate-300', dot: 'bg-slate-500',  strip: 'bg-slate-500',  chevron: 'text-slate-400' },
-  linehaul:   { tag: 'LINEHAUL',   bg: 'bg-orange-50', border: 'border-orange-300', dot: 'bg-orange-500', strip: 'bg-orange-500', chevron: 'text-orange-400' },
-  delivery:   { tag: 'DELIVERY',   bg: 'bg-green-50',  border: 'border-green-300',  dot: 'bg-green-500',  strip: 'bg-green-500',  chevron: 'text-green-400' },
+const LEG_STYLE: Record<LegType, { tag: string; tone: string; dot: string; chevron: string }> = {
+  collection: { tag: 'COLLECTION', tone: classes.toneBlue,    dot: classes.dotBlue,    chevron: classes.chevronBlue },
+  depot:      { tag: 'DEPOT',      tone: classes.toneNeutral, dot: classes.dotNeutral, chevron: classes.chevronNeutral },
+  linehaul:   { tag: 'LINEHAUL',   tone: classes.toneOrange,  dot: classes.dotOrange,  chevron: classes.chevronOrange },
+  delivery:   { tag: 'DELIVERY',   tone: classes.toneGreen,   dot: classes.dotGreen,   chevron: classes.chevronGreen },
 };
 
 interface LookupCatalogue {
@@ -244,7 +245,7 @@ interface Props {
    *  field (tblBulkScheduleLinehaul.DropOffLocationID) and stays there. */
   dropOffLocationId?: number | null;
   onDropOffLocationIdChange?: (v: number | null) => void;
-  /** UC #1115 M3: clients + saved schedule id for the Linehaul-tab pricing
+  /** UC 1115 M3: clients + saved schedule id for the Linehaul-tab pricing
    *  check. Omitted = always editable. */
   pricing?: { clientIds: number[]; scheduleId: number | null };
 }
@@ -256,7 +257,7 @@ const NEW_LEG: Record<LegType, Leg> = {
     type: 'linehaul', linehaulRunId: null, fromDepotId: null, toDepotId: null,
     dayOffset: 0, transitMinutes: 0, speedId: null,
     amount: null, amountPercentage: null,
-    // UC #1115: on for a NEW leg, or every additional item is charged the
+    // UC 1115: on for a NEW leg, or every additional item is charged the
     // full linehaul price. Loaded legs keep their stored value.
     insertToBulk: null, applyDiscount: null, applyAddOnPercentage: true,
     name: null, active: true, weekDay: null,
@@ -435,11 +436,11 @@ export function ChainBuilder({
   const showChooser = !readOnly;
 
   return (
-    <div className="space-y-2">
+    <Box className={classes.box1}>
       {legs.length === 0 && readOnly && (
-        <div className="text-xs text-[color:var(--mantine-color-dimmed)] italic border border-[color:var(--dd-outline-variant)] rounded p-4 text-center">
+        <Box fz="xs" fs="italic" bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="md" ta="center" className={classes.box2}>
           No route legs configured.
-        </div>
+        </Box>
       )}
 
       {legs.map((leg, i) => {
@@ -457,9 +458,9 @@ export function ChainBuilder({
                 left, summary in the middle, edit/remove on the right.
                 Matches Steve's schedules-module mockup layout. */}
             <div
-              className={`border ${s.border} ${s.bg} rounded flex overflow-hidden`
-                + (isDropTarget ? ' ring-2 ring-[color:var(--mantine-primary-color-filled)]' : '')
-                + (dragIndex === i ? ' opacity-50' : '')}
+              className={`${classes.box3} ${s.tone} ${classes.box4}`
+                + (isDropTarget ? ' ' + classes.box5 : '')
+                + (dragIndex === i ? ' ' + classes.box6 : '')}
               draggable={reorderable}
               onDragStart={(e) => {
                 if (!reorderable) return;
@@ -483,17 +484,17 @@ export function ChainBuilder({
               }}
               onDragEnd={() => { setDragIndex(null); setDragOverIndex(null); }}
             >
-              <div className={`w-1.5 shrink-0 ${s.strip}`} aria-hidden="true" />
+              <div className={`${classes.box7} ${s.dot}`} aria-hidden="true" />
               {/* Travel-order gutter. Only linehaul legs have a position that
                   means anything: LH{n} is literally the suffix the booking SPs
                   will stamp on the generated job, and the order is persisted as
                   tblBulkScheduleLinehaul.LegOrder. Drag the card, or use the
                   arrows, to change which hop runs when. */}
               {ord !== null && (
-                <div className="shrink-0 flex flex-col items-center justify-center gap-1 px-1.5 py-2 border-r border-[color:var(--dd-outline-variant)]">
+                <Stack gap={4} align="center" justify="center" px={6} py={8} className={classes.stack1}>
                   {!readOnly && (
-                    <span
-                      className="cursor-grab active:cursor-grabbing text-[color:var(--mantine-color-dimmed)]"
+                    <Text
+                      component="span" className={classes.text1}
                       title="Drag to change the travel order of this hop"
                       aria-hidden="true"
                     >
@@ -502,16 +503,16 @@ export function ChainBuilder({
                         <circle cx="2" cy="7" r="1.2" /><circle cx="8" cy="7" r="1.2" />
                         <circle cx="2" cy="12" r="1.2" /><circle cx="8" cy="12" r="1.2" />
                       </svg>
-                    </span>
+                    </Text>
                   )}
-                  <span
-                    className="text-[10px] font-semibold text-[color:var(--mantine-color-text)] leading-none tabular-nums"
+                  <Text
+                    component="span" fw={600} lh={1} className={classes.text2}
                     title={`Travel order ${ord}. The generated job number ends LH${ord}.`}
                   >
                     LH{ord}
-                  </span>
+                  </Text>
                   {!readOnly && (up !== null || down !== null) && (
-                    <div className="flex flex-col gap-0.5">
+                    <Stack gap={2}>
                       <ActionIcon variant="subtle" color="gray" size="xs"
                         type="button"
                         onClick={() => up !== null && moveLeg(i, up)}
@@ -530,28 +531,28 @@ export function ChainBuilder({
                       >
                         ▼
                       </ActionIcon>
-                    </div>
+                    </Stack>
                   )}
-                </div>
+                </Stack>
               )}
-              <div className="flex-1 min-w-0">
+              <Box flex={1} miw={0}>
                 <UnstyledButton
                   type="button"
                   onClick={() => setExpanded(isOpen ? null : i)}
-                  className="w-full flex items-center gap-3 px-3 py-3 text-left"
+                  w="100%" display="flex" px="sm" py="sm" ta="left" className={classes.unstyledbutton1}
                 >
-                  <span className={`text-[10px] font-semibold tracking-wide px-2 py-1 rounded ${s.bg} border ${s.border} text-[color:var(--mantine-color-text)]`}>
+                  <span className={`${classes.text3} ${classes.box3} ${s.tone} ${classes.text4}`}>
                     {s.tag}
                   </span>
-                  <div className="flex-1 text-sm min-w-0">
+                  <Box flex={1} fz="sm" miw={0}>
                     <LegSummary leg={leg} lookups={lookups} originDepotName={originDepotName}
                       originIsClientAddress={originIsClientAddress}
                       dispatchRegionName={dispatchRegionName}
                       chainHasCollection={hasCollection} />
-                  </div>
+                  </Box>
                   {!readOnly && (
                     <>
-                      <span className="text-xs text-[color:var(--mantine-color-dimmed)]">{isOpen ? 'close' : 'edit'} ▼</span>
+                      <Text component="span" fz="xs" className={classes.text5}>{isOpen ? 'close' : 'edit'} ▼</Text>
                       <Button variant="ghost" size="sm"
                         type="button"
                         onClick={(e) => { e.stopPropagation(); removeLeg(i); }}
@@ -562,7 +563,7 @@ export function ChainBuilder({
                   )}
                 </UnstyledButton>
                 {isOpen && !readOnly && (
-                  <div className="px-4 pb-3 pt-1 border-t border-[color:var(--dd-outline-variant)] space-y-2">
+                  <Box px="md" pb="sm" pt={4} className={classes.box8}>
                     <LegEditor
                       leg={leg}
                       onPatch={(p) => patchLeg(i, p as never)}
@@ -580,15 +581,15 @@ export function ChainBuilder({
                         speedId: (legs.find((l) => l.type === 'delivery') as DeliveryLeg | undefined)?.speedId ?? null,
                       } : undefined}
                     />
-                  </div>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </div>
             {/* Chevron connector between legs (Steve's mockup shows a
                 downward arrow indicating flow direction). Hidden after
                 the last leg. */}
             {!isLast && (
-              <div className={`flex justify-center py-0.5 ${s.chevron}`} aria-hidden="true">
+              <div className={`${classes.box9} ${s.chevron}`} aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
@@ -599,15 +600,15 @@ export function ChainBuilder({
       })}
 
       {showChooser && (
-        <div className="border border-dashed border-[color:var(--mantine-primary-color-filled)] rounded p-3 text-center">
-          <div className="text-xs font-semibold text-[color:var(--mantine-color-dimmed)] mb-2">
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" ta="center" className={classes.box10}>
+          <Box fz="xs" fw={600} mb={8} className={classes.text5}>
             {legs.length === 0
               ? 'Choose first leg'
               : hasDelivery
                 ? 'Insert another leg (before Delivery)'
                 : 'Add next leg'}
-          </div>
-          <div className="flex gap-2 justify-center flex-wrap">
+          </Box>
+          <Group gap={8} align="stretch" justify="center">
             {(['collection', 'depot', 'linehaul', 'delivery'] as LegType[]).map((t) => {
               const s = LEG_STYLE[t];
               // Direct blocks BOTH Collection and Linehaul (2026-10-08).
@@ -641,23 +642,23 @@ export function ChainBuilder({
                   onClick={() => addLeg(t)}
                   disabled={disabled}
                   title={disabled ? disabledReason : `Add a ${s.tag} leg`}
-                  className={`text-xs px-3 py-1.5 rounded border ${s.border} ${s.bg} text-[color:var(--mantine-color-text)] hover:opacity-80 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed`}
+                  className={`${classes.unstyledbutton2} ${s.tone} ${classes.unstyledbutton3}`}
                 >
-                  <span className={`w-2 h-2 rounded-sm ${s.dot}`} />
+                  <span className={`${classes.text6} ${s.dot}`} />
                   {s.tag}
                 </UnstyledButton>
               );
             })}
-          </div>
-        </div>
+          </Group>
+        </Box>
       )}
 
       {legs.length === 0 && !readOnly && (
-        <p className="text-xs text-warning italic border border-warning/30 bg-warning-bg/40 rounded px-3 py-2">
+        <Text component="p" fz="xs" c="orange" fs="italic" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} className={classes.text7}>
           Route has no legs configured.
-        </p>
+        </Text>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -693,14 +694,14 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
     // is where it lands, which is the chain's first Depot leg.
     return (
       <>
-        <div className="font-medium text-[color:var(--mantine-color-text)]">
+        <Box fw={500} className={classes.text4}>
           Collect from client address{originDepotName ? ` -> ${originDepotName}` : ''}
-        </div>
-        <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
+        </Box>
+        <Box fz="xs" className={classes.text5}>
           Speed {speedName(leg.speedId) ?? '-'}
           {leg.postcodeGroupId ? ` - zone group ${groupName(leg.postcodeGroupId)}` : ''}
           {leg.zones.length > 0 ? ` - zones ${leg.zones.join(', ')}` : ''}
-        </div>
+        </Box>
       </>
     );
   }
@@ -728,26 +729,26 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
           : 'Depot (not set)';
     return (
       <>
-        <div className="font-medium text-[color:var(--mantine-color-text)]">
+        <Box fw={500} className={classes.text4}>
           {headline}
-        </div>
-        <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
+        </Box>
+        <Box fz="xs" className={classes.text5}>
           {leg.clientAddress && `${regionLabel} - `}
           {leg.storageState != null ? `Storage ${storageLabel(leg.storageState) ?? leg.storageState}` : 'Storage -'}
-        </div>
+        </Box>
       </>
     );
   }
   if (leg.type === 'linehaul') {
     return (
       <>
-        <div className="font-medium text-[color:var(--mantine-color-text)] flex items-center gap-2">
+        <Group gap={8} wrap="nowrap" fw={500} className={classes.text4}>
           {leg.name ?? runName(leg.linehaulRunId) ?? 'Linehaul (run not set)'}
           {!leg.active && (
-            <span className="text-[10px] text-warning uppercase tracking-wide">inactive</span>
+            <Text component="span" c="orange" tt="uppercase" className={classes.text8}>inactive</Text>
           )}
-        </div>
-        <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
+        </Group>
+        <Box fz="xs" className={classes.text5}>
           {depotName(leg.fromDepotId) ?? '?'} - {depotName(leg.toDepotId) ?? '?'} · +{leg.dayOffset}d
           {leg.speedId != null && <> · Speed {speedName(leg.speedId)}</>}
           {/* F22. The select is inside the card's edit view, so a dispatcher
@@ -756,25 +757,25 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
           {leg.dropOffLocationId != null && (
             <> · drop-off {dropOffName(leg.dropOffLocationId) ?? `#${leg.dropOffLocationId}`}</>
           )}
-          {/* UC #1115: show the stored value (money keeps 4 decimals), not a rounded one. */}
+          {/* UC 1115: show the stored value (money keeps 4 decimals), not a rounded one. */}
           {leg.amount != null && <> · ${formatLegAmount(leg.amount)}</>}
           {leg.amountPercentage != null && leg.amountPercentage !== 0 && (
             <> · {formatZonePercent(leg.amountPercentage)}</>
           )}
-        </div>
+        </Box>
       </>
     );
   }
   // delivery
   return (
     <>
-      <div className="font-medium text-[color:var(--mantine-color-text)]">
+      <Box fw={500} className={classes.text4}>
         Deliver in {depotName(leg.regionId) ?? '(region not set)'}
-      </div>
-      <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
+      </Box>
+      <Box fz="xs" className={classes.text5}>
         Speed {speedName(leg.speedId) ?? '-'} · zone group {leg.postcodeGroupId ? (groupName(leg.postcodeGroupId) ?? '-') : 'Depot base zones'}
         {leg.zones?.length > 0 && <> · zones {leg.zones.join(', ')}</>}
-      </div>
+      </Box>
     </>
   );
 }
@@ -830,32 +831,32 @@ export function LegZonePicker({
     const numbers = lookups.zoneNumbers ?? [];
     if (numbers.length === 0) return null;
     return (
-      <div className="block col-span-2 text-xs">
-        <div className="mb-1">{title}</div>
-        <div className="flex flex-wrap gap-1">
+      <Box display="block" fz="xs" className={classes.box11}>
+        <Box mb={4}>{title}</Box>
+        <Group gap={4} align="stretch">
           {numbers.map((z) => {
             const checked = selected.includes(z);
             return (
               <label
                 key={z}
-                className={`px-2 py-1 border rounded cursor-pointer ${
+                className={`${classes.label1} ${
                   checked
-                    ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
-                    : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
+                    ? classes.label2
+                    : classes.label3
                 }`}
               >
                 <Checkbox
                   size="xs"
                   checked={checked}
                   onChange={(e) => toggle(z, e.target.checked)}
-                  className={hideCheckbox ? 'hidden' : 'mr-1 accent-[color:var(--mantine-primary-color-filled)]'}
+                  className={hideCheckbox ? classes.checkbox1 : classes.checkbox2}
                 />
                 {numberPrefix}{z}
               </label>
             );
           })}
-        </div>
-      </div>
+        </Group>
+      </Box>
     );
   }
 
@@ -869,12 +870,12 @@ export function LegZonePicker({
   const groups = Array.from(new Set(available.map((z) => z.groupLabel ?? ''))).sort();
 
   return (
-    <div className="block col-span-2 text-xs">
-      <div className="mb-1">{title}</div>
+    <Box display="block" fz="xs" className={classes.box11}>
+      <Box mb={4}>{title}</Box>
       {groups.map((group) => (
-        <div key={group || '_'} className="mb-1">
-          {group && <div className="text-[color:var(--mantine-color-dimmed)] mb-0.5">{group}</div>}
-          <div className="flex flex-wrap gap-1">
+        <Box key={group || '_'} mb={4}>
+          {group && <Box mb={2} className={classes.text5}>{group}</Box>}
+          <Group gap={4} align="stretch">
             {available
               .filter((z) => (z.groupLabel ?? '') === group)
               .map((z) => {
@@ -883,50 +884,50 @@ export function LegZonePicker({
                   <label
                     key={z.zone}
                     title={`Zone ${z.zone} - ${z.zipCount} postcode${z.zipCount === 1 ? '' : 's'}`}
-                    className={`px-2 py-1 border rounded cursor-pointer ${
+                    className={`${classes.label1} ${
                       checked
-                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
-                        : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
+                        ? classes.label2
+                        : classes.label3
                     }`}
                   >
                     <Checkbox
                       size="xs"
                       checked={checked}
                       onChange={(e) => toggle(z.zone, e.target.checked)}
-                      className={hideCheckbox ? 'hidden' : 'mr-1 accent-[color:var(--mantine-primary-color-filled)]'}
+                      className={hideCheckbox ? classes.checkbox1 : classes.checkbox2}
                     />
-                    {z.label} <span className="opacity-60">({z.zipCount})</span>
+                    {z.label} <Text component="span" opacity={0.6}>({z.zipCount})</Text>
                   </label>
                 );
               })}
-          </div>
-        </div>
+          </Group>
+        </Box>
       ))}
       {orphans.length > 0 && (
-        <div className="flex flex-wrap gap-1">
+        <Group gap={4} align="stretch">
           {orphans.map((z) => (
             <label
               key={z}
               title={`No zone numbered ${z} at this depot, so this tick never matches. Untick it to clear it.`}
-              className="px-2 py-1 border border-dashed border-[color:var(--dd-outline-variant)] rounded cursor-pointer text-[color:var(--mantine-color-dimmed)] opacity-60"
+              className={classes.label4}
             >
               <Checkbox
                 size="xs"
                 checked
                 onChange={() => toggle(z, false)}
-                className={hideCheckbox ? 'hidden' : 'mr-1'}
+                className={hideCheckbox ? classes.checkbox1 : classes.checkbox3}
               />
               {z} - no zone numbered {z} at this depot
             </label>
           ))}
-        </div>
+        </Group>
       )}
-    </div>
+    </Box>
   );
 }
 
 /**
- * UC #1115 spec v2 Part B 2. When a Linehaul tab row prices the leg (fncT, and job creation
+ * UC 1115 spec v2 Part B 2. When a Linehaul tab row prices the leg (fncT, and job creation
  * under J2), Amount is shown read-only with its stored value (never patched, so saving keeps
  * it) and "Plus % of delivery zone rate" is hidden, unless its stored value is out of range,
  * so the operator can still clear a value that would fail the save.
@@ -935,7 +936,7 @@ function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPa
   const showPercent = !fromTab || zonePercentError(leg.amountPercentage) != null;
   return (
     <>
-      <label className="block text-xs">
+      <label className={classes.label5}>
         Amount ($)
         <TextInput
           type="number"
@@ -946,13 +947,13 @@ function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPa
           onChange={fromTab ? undefined : (e) => onPatch({ amount: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)} styles={fromTab ? { input: { background: 'var(--dd-surface)', color: 'var(--mantine-color-dimmed)' } } : undefined}
           placeholder="inherit"
         />
-        {fromTab && <span className="mt-0.5 block text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.amountFromLinehaulTab}</span>}
+        {fromTab && <Text component="span" mt={2} display="block" className={classes.text5}>{LINEHAUL_LABELS.amountFromLinehaulTab}</Text>}
       </label>
       {showPercent && (
-        <div className="text-xs">
-          <label className="block">
+        <Box fz="xs">
+          <label className={classes.label6}>
             {LINEHAUL_LABELS.amountPercentage}
-            <TextInput className="mt-1 w-full"
+            <TextInput mt={4} w="100%"
               type="number"
               step="0.1"
               min={0}
@@ -962,14 +963,14 @@ function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPa
               placeholder="0"
             />
           </label>
-          <div className="mt-0.5 text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.amountPercentageHelp}</div>
+          <Box mt={2} className={classes.text5}>{LINEHAUL_LABELS.amountPercentageHelp}</Box>
           {zonePercentError(leg.amountPercentage) && (
-            <div className="mt-0.5 text-error" role="alert">{zonePercentError(leg.amountPercentage)}</div>
+            <Box mt={2} c="red" role="alert">{zonePercentError(leg.amountPercentage)}</Box>
           )}
-        </div>
+        </Box>
       )}
       {!fromTab && bothChargedWarning(leg.amount, leg.amountPercentage) && (
-        <div className="col-span-2 text-xs text-warning">{bothChargedWarning(leg.amount, leg.amountPercentage)}</div>
+        <Box fz="xs" c="orange" className={classes.box11}>{bothChargedWarning(leg.amount, leg.amountPercentage)}</Box>
       )}
     </>
   );
@@ -1023,18 +1024,18 @@ function LegEditor({
       ? ((lookups.dropOffLocations ?? []).find((d) => d.id === dropOffLocationId)?.name ?? null)
       : null;
     return (
-      <div className="grid grid-cols-2 gap-3">
-        <p className="col-span-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
+      <SimpleGrid cols={2} spacing="sm">
+        <Text component="p" className={classes.text9}>
           {/* F22. The old sentence said the destination is set elsewhere,
               which is true of the depot and was being read as true of the
               drop-off too, so nobody setting up a collection ever saw it. */}
           Collects from the client's address into{' '}
           {originDepotName ?? 'the first depot in this route'}, drop-off{' '}
           {scheduleDropOffName ?? 'depot default'}.
-        </p>
-        <label className="block text-xs">
+        </Text>
+        <label className={classes.label5}>
           Collection speed
-          <NativeSelect className="mt-1 w-full"
+          <NativeSelect mt={4} w="100%"
             value={leg.speedId ?? ''}
             onChange={(e) => onPatch({ speedId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
           >
@@ -1044,9 +1045,9 @@ function LegEditor({
             ))}
           </NativeSelect>
         </label>
-        <label className="block text-xs">
+        <label className={classes.label5}>
           Collection zone group
-          <NativeSelect className="mt-1 w-full"
+          <NativeSelect mt={4} w="100%"
             value={leg.postcodeGroupId ?? ''}
             onChange={(e) => onPatch({ postcodeGroupId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
           >
@@ -1057,9 +1058,9 @@ function LegEditor({
           </NativeSelect>
         </label>
         {onDropOffLocationIdChange && (
-          <label className="block text-xs" data-testid="collection-drop-off-location">
+          <label className={classes.label5} data-testid="collection-drop-off-location">
             Drop-off at {originDepotName ?? 'the first depot'}
-            <NativeSelect className="mt-1 w-full"
+            <NativeSelect mt={4} w="100%"
               value={dropOffLocationId ?? ''}
               onChange={(e) => onDropOffLocationIdChange(e.target.value ? Number(e.target.value) : null)}
             >
@@ -1083,12 +1084,12 @@ function LegEditor({
           numberPrefix=""
         />
         {showBoxDiscount && (
-          <label className="block col-span-2 text-xs">
+          <label className={classes.label7}>
             Collection box discount
-            <span className="ml-2 text-[10px] text-[color:var(--mantine-color-dimmed)] normal-case">
+            <Text component="span" ml={8} className={classes.text10}>
               schedule-level (applies once per booking, not per leg)
-            </span>
-            <NativeSelect className="mt-1 w-full"
+            </Text>
+            <NativeSelect mt={4} w="100%"
               value={pickupBoxDiscount ?? ''}
               onChange={(e) => onPickupBoxDiscountChange!(e.target.value ? Number(e.target.value) : null)}
             >
@@ -1099,13 +1100,13 @@ function LegEditor({
             </NativeSelect>
           </label>
         )}
-      </div>
+      </SimpleGrid>
     );
   }
   if (leg.type === 'depot') {
     return (
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block text-xs">
+      <SimpleGrid cols={2} spacing="sm">
+        <label className={classes.label5}>
           Depot
           <NativeSelect
             value={leg.directOrigin ? 'direct' : leg.clientAddress ? 'client' : (leg.depotId ?? '')}
@@ -1147,18 +1148,18 @@ function LegEditor({
           </NativeSelect>
         </label>
         {leg.directOrigin && (
-          <p className="col-span-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
+          <Text component="p" className={classes.text9}>
             One job, from whatever pickup address the booking declares straight
             to the delivery address. No depot is touched: the depot named on
             this card is the Delivery leg's region, which is the dispatch and
             reporting branch only. A Collection leg and linehaul legs are both
             unavailable while the origin is Direct.
-          </p>
+          </Text>
         )}
         {leg.clientAddress && (
-          <label className="block text-xs">
+          <label className={classes.label5}>
             Origin region
-            <NativeSelect className="mt-1 w-full"
+            <NativeSelect mt={4} w="100%"
               value={leg.originRegionId ?? ''}
               onChange={(e) => onPatch({ originRegionId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
             >
@@ -1170,15 +1171,15 @@ function LegEditor({
           </label>
         )}
         {leg.clientAddress && (
-          <p className="col-span-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
+          <Text component="p" className={classes.text9}>
             Goods are at the client's own address at the start of this
             schedule. The origin region says which branch owns the start of
             the chain; the delivery region still comes from the Delivery leg.
-          </p>
+          </Text>
         )}
-        <label className="block text-xs">
+        <label className={classes.label5}>
           Storage state
-          <NativeSelect className="mt-1 w-full"
+          <NativeSelect mt={4} w="100%"
             value={leg.storageState ?? ''}
             onChange={(e) => onPatch({ storageState: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
           >
@@ -1188,7 +1189,7 @@ function LegEditor({
             ))}
           </NativeSelect>
         </label>
-      </div>
+      </SimpleGrid>
     );
   }
   if (leg.type === 'linehaul') {
@@ -1197,17 +1198,17 @@ function LegEditor({
     );
     const weekDay = leg.weekDay ?? [1, 1, 1, 1, 1, 0, 0];
     return (
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block text-xs">
+      <SimpleGrid cols={2} spacing="sm">
+        <label className={classes.label5}>
           Leg name
-          <TextInput className="mt-1 w-full"
+          <TextInput mt={4} w="100%"
             type="text"
             value={leg.name ?? ''}
             onChange={(e) => onPatch({ name: e.target.value || null } as Partial<Leg>)}
             placeholder="e.g. AKL - CHCH Night Air"
           />
         </label>
-        <label className="flex items-center gap-2 text-xs mt-4">
+        <label className={classes.label8}>
           <Checkbox
             size="xs"
             checked={leg.active}
@@ -1215,9 +1216,9 @@ function LegEditor({
           />
           Active leg (uncheck to add-but-defer)
         </label>
-        <label className="block col-span-2 text-xs">
+        <label className={classes.label7}>
           Linehaul run
-          <NativeSelect className="mt-1 w-full"
+          <NativeSelect mt={4} w="100%"
             value={leg.linehaulRunId ?? ''}
             onChange={(e) => {
               const id = e.target.value ? Number(e.target.value) : null;
@@ -1235,9 +1236,9 @@ function LegEditor({
             ))}
           </NativeSelect>
         </label>
-        <label className="block text-xs">
+        <label className={classes.label5}>
           From depot
-          <NativeSelect className="mt-1 w-full"
+          <NativeSelect mt={4} w="100%"
             value={leg.fromDepotId ?? ''}
             disabled={leg.fromClientAddress === true}
             onChange={(e) => onPatch({ fromDepotId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
@@ -1249,9 +1250,9 @@ function LegEditor({
             ))}
           </NativeSelect>
         </label>
-        <label className="block text-xs">
+        <label className={classes.label5}>
           To depot
-          <NativeSelect className="mt-1 w-full"
+          <NativeSelect mt={4} w="100%"
             value={leg.toDepotId ?? ''}
             onChange={(e) => onPatch({ toDepotId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
           >
@@ -1261,27 +1262,27 @@ function LegEditor({
             ))}
           </NativeSelect>
         </label>
-        <label className="block text-xs">
+        <label className={classes.label5}>
           Day offset
-          <TextInput className="mt-1 w-full"
+          <TextInput mt={4} w="100%"
             type="number"
             min={0}
             value={leg.dayOffset}
             onChange={(e) => onPatch({ dayOffset: Number(e.target.value) } as Partial<Leg>)}
           />
         </label>
-        <label className="block text-xs">
+        <label className={classes.label5}>
           Transit (min)
-          <TextInput className="mt-1 w-full"
+          <TextInput mt={4} w="100%"
             type="number"
             min={0}
             value={leg.transitMinutes}
             onChange={(e) => onPatch({ transitMinutes: Number(e.target.value) } as Partial<Leg>)}
           />
         </label>
-        <label className="block col-span-2 text-xs">
+        <label className={classes.label7}>
           Speed override
-          <NativeSelect className="mt-1 w-full"
+          <NativeSelect mt={4} w="100%"
             value={leg.speedId ?? ''}
             onChange={(e) => onPatch({ speedId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
           >
@@ -1303,7 +1304,7 @@ function LegEditor({
         ) : (
           <LinehaulPriceFields leg={leg} onPatch={onPatch} fromTab={false} />
         )}
-        <label className="col-span-2 flex items-center gap-2 text-xs">
+        <label className={classes.label9}>
           <Checkbox
             size="xs"
             checked={leg.insertToBulk === true}
@@ -1311,25 +1312,25 @@ function LegEditor({
           />
           Insert into bulk (roll this leg's charge into the parent booking)
         </label>
-        <label className="col-span-2 flex items-center gap-2 text-xs">
+        <label className={classes.label9}>
           <Checkbox
             size="xs"
             checked={leg.applyDiscount === true}
             onChange={(e) => onPatch({ applyDiscount: e.target.checked } as Partial<Leg>)}
           />
           {LINEHAUL_LABELS.applyDiscount}
-          <span className="text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.applyDiscountHelp}</span>
+          <Text component="span" className={classes.text5}>{LINEHAUL_LABELS.applyDiscountHelp}</Text>
         </label>
-        <label className="col-span-2 flex items-center gap-2 text-xs">
+        <label className={classes.label9}>
           <Checkbox
             size="xs"
             checked={leg.applyAddOnPercentage === true}
             onChange={(e) => onPatch({ applyAddOnPercentage: e.target.checked } as Partial<Leg>)}
           />
           {LINEHAUL_LABELS.applyAddOnPercentage}
-          <span className="text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.applyAddOnPercentageHelp}</span>
+          <Text component="span" className={classes.text5}>{LINEHAUL_LABELS.applyAddOnPercentageHelp}</Text>
         </label>
-        <label className="col-span-2 flex items-center gap-2 text-xs">
+        <label className={classes.label9}>
           <Checkbox
             size="xs"
             checked={leg.chargePerConsignment === true}
@@ -1337,7 +1338,7 @@ function LegEditor({
           />
           Cartons once (pallets per unit, all cartons charged as one)
         </label>
-        <label className="col-span-2 flex items-center gap-2 text-xs">
+        <label className={classes.label9}>
           <Checkbox
             size="xs"
             checked={leg.fromClientAddress === true}
@@ -1345,9 +1346,9 @@ function LegEditor({
           />
           Book from client address (overrides From depot)
         </label>
-        <label className="block col-span-2 text-xs">
+        <label className={classes.label7}>
           Drop-off location
-          <NativeSelect className="mt-1 w-full"
+          <NativeSelect mt={4} w="100%"
             value={leg.dropOffLocationId ?? ''}
             onChange={(e) => onPatch({ dropOffLocationId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
           >
@@ -1357,21 +1358,21 @@ function LegEditor({
             ))}
           </NativeSelect>
         </label>
-        <div className="col-span-2 text-xs">
-          <div className="mb-1">
+        <Box fz="xs" className={classes.box11}>
+          <Box mb={4}>
             Active days for this leg
-            <span className="text-[color:var(--mantine-color-dimmed)] ml-2">
+            <Text component="span" ml={8} className={classes.text5}>
               (uncheck to override the schedule's overall day mask)
-            </span>
-          </div>
-          <div className="flex gap-1">
+            </Text>
+          </Box>
+          <Group gap={4} align="stretch" wrap="nowrap">
             {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, di) => {
               const on = weekDay[di] === 1;
               return (
                 <label
                   key={di}
-                  className={`px-2 py-1 border rounded cursor-pointer ${
-                    on ? 'border-orange-400 bg-orange-100 text-orange-800' : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
+                  className={`${classes.label1} ${
+                    on ? classes.toneOrangeOn : classes.label3
                   }`}
                 >
                   <Checkbox
@@ -1381,23 +1382,23 @@ function LegEditor({
                       const wd = [...weekDay];
                       wd[di] = e.target.checked ? 1 : 0;
                       onPatch({ weekDay: wd } as Partial<Leg>);
-                    }} className="hidden"
+                    }} display="none"
                   />
                   {label}
                 </label>
               );
             })}
-          </div>
-        </div>
-      </div>
+          </Group>
+        </Box>
+      </SimpleGrid>
     );
   }
   // delivery
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <label className="block text-xs">
+    <SimpleGrid cols={2} spacing="sm">
+      <label className={classes.label5}>
         Region
-        <NativeSelect className="mt-1 w-full"
+        <NativeSelect mt={4} w="100%"
           value={leg.regionId || ''}
           onChange={(e) => onPatch({ regionId: e.target.value ? Number(e.target.value) : 0 } as Partial<Leg>)}
         >
@@ -1407,9 +1408,9 @@ function LegEditor({
           ))}
         </NativeSelect>
       </label>
-      <label className="block text-xs">
+      <label className={classes.label5}>
         Speed
-        <NativeSelect className="mt-1 w-full"
+        <NativeSelect mt={4} w="100%"
           value={leg.speedId ?? ''}
           onChange={(e) => onPatch({ speedId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
         >
@@ -1419,9 +1420,9 @@ function LegEditor({
           ))}
         </NativeSelect>
       </label>
-      <label className="block col-span-2 text-xs">
+      <label className={classes.label7}>
         Delivery zone group
-        <NativeSelect className="mt-1 w-full"
+        <NativeSelect mt={4} w="100%"
           value={leg.postcodeGroupId ?? ''}
           onChange={(e) => onPatch({ postcodeGroupId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
         >
@@ -1448,6 +1449,6 @@ function LegEditor({
         hideCheckbox
         numberPrefix="Z"
       />
-    </div>
+    </SimpleGrid>
   );
 }
