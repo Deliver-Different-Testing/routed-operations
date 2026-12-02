@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 
 namespace RoutedOperations.Core.Application.Services.DriverScheduling;
 

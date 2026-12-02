@@ -1,8 +1,6 @@
 using System.Net;
-using System.Net.Http;
 using System.Text;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
 using RoutedOperations.Core.Application.Services.BulkImport;
@@ -27,16 +25,13 @@ public class BulkImportServiceV2CoreTests
     // Trivial HttpMessageHandler used for the Google Drive HTTP fake and the
     // shared HERE HttpClient. Captures the last URL so tests can assert the
     // service reached the expected endpoint.
-    internal sealed class FakeHandler : HttpMessageHandler
+    internal sealed class FakeHandler(params HttpResponseMessage[] responses) : HttpMessageHandler
     {
-        private readonly Queue<HttpResponseMessage> _queued;
-        public List<string> Urls { get; } = new();
-        public FakeHandler(params HttpResponseMessage[] responses)
-        {
-            _queued = new Queue<HttpResponseMessage>(responses.Length == 0
-                ? new[] { new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("") } }
-                : responses);
-        }
+        private readonly Queue<HttpResponseMessage> _queued = new(responses.Length == 0
+            ? [new HttpResponseMessage(HttpStatusCode.InternalServerError) { Content = new StringContent("") }]
+            : responses);
+        public List<string> Urls { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Urls.Add(request.RequestUri!.ToString());
@@ -54,11 +49,9 @@ public class BulkImportServiceV2CoreTests
     // Shared factory that returns a fresh HttpClient per CreateClient() call
     // so BulkImportServiceV2's HERE distance helper (which uses a fresh
     // HttpClient per call) doesn't deadlock on the same handler instance.
-    private sealed class FakeHttpClientFactory : IHttpClientFactory
+    private sealed class FakeHttpClientFactory(HttpMessageHandler handler) : IHttpClientFactory
     {
-        private readonly HttpMessageHandler _handler;
-        public FakeHttpClientFactory(HttpMessageHandler handler) { _handler = handler; }
-        public HttpClient CreateClient(string name) => new(_handler, disposeHandler: false);
+        public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
     }
 
     internal static BulkImportServiceV2 NewSvc(
@@ -311,12 +304,12 @@ public class BulkImportServiceV2CoreTests
         var resp = await svc.DeleteTucJob(contactId: 1, new IdRequest { Id = 10 });
 
         Assert.True(resp.Success);
-        using var check = BulkImportTestHarness.Context(BulkImportTestHarness.NewOptions()); // fresh disposable
+        await using var check = BulkImportTestHarness.Context(BulkImportTestHarness.NewOptions()); // fresh disposable
         // The change happens on the SUT's context; re-read via a new one that
         // shares the same InMemory store isn't possible here without lifting
         // options into scope. Reload from the same seed context instead.
-        await seed.Entry(seed.TucJobs.Find(10)!).ReloadAsync();
-        var job = seed.TucJobs.Find(10)!;
+        await seed.Entry((await seed.TucJobs.FindAsync(10))!).ReloadAsync();
+        var job = (await seed.TucJobs.FindAsync(10))!;
         Assert.True(job.UcjbVoid);
         Assert.Equal(1000, job.UcjbStatus);
         Assert.Contains("[DELETED]", job.UcjbNotes ?? string.Empty);
@@ -371,7 +364,7 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "routed",
-            Jobs = new List<BulkJobSearchItem> { new() { JobNumber = "R1" } }
+            Jobs = [new BulkJobSearchItem { JobNumber = "R1" }]
         };
         var resp = await svc.SearchJobsForBulkComplete(contactId: 1, req);
 
@@ -389,7 +382,7 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "routed",
-            Jobs = new List<BulkJobSearchItem> { new() { JobNumber = "MissingJob" } }
+            Jobs = [new BulkJobSearchItem { JobNumber = "MissingJob" }]
         };
         var resp = await svc.SearchJobsForBulkComplete(contactId: 1, req);
 
@@ -405,7 +398,7 @@ public class BulkImportServiceV2CoreTests
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "R1", ClientId = 999, BookDate = DateTime.Today, FromAddress = "", ToAddress = "" });
         await seed.SaveChangesAsync();
 
-        var req = new BulkJobSearchRequest { ClientId = 5, JobType = "routed", Jobs = new List<BulkJobSearchItem> { new() { JobNumber = "R1" } } };
+        var req = new BulkJobSearchRequest { ClientId = 5, JobType = "routed", Jobs = [new BulkJobSearchItem { JobNumber = "R1" }] };
         var resp = await svc.SearchJobsForBulkComplete(contactId: 1, req);
 
         Assert.Empty(resp.FoundJobs);
@@ -420,7 +413,7 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "ondemand",
-            Jobs = new List<BulkJobSearchItem> { new() { JobNumber = "OD1" } }
+            Jobs = [new BulkJobSearchItem { JobNumber = "OD1" }]
         };
         var resp = await svc.SearchJobsForBulkComplete(contactId: 1, req);
 
@@ -439,10 +432,10 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "routed",
-            Jobs = new List<BulkJobSearchItem>
-            {
-                new() { JobNumber = "R1", DateTime = DateTime.Today.AddDays(-3) }
-            }
+            Jobs =
+            [
+                new BulkJobSearchItem { JobNumber = "R1", DateTime = DateTime.Today.AddDays(-3) }
+            ]
         };
         var resp = await svc.SearchJobsForBulkComplete(contactId: 1, req);
 
@@ -459,7 +452,7 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "routed",
-            Jobs = new List<BulkJobCompleteItem> { new() { JobId = 999 } }
+            Jobs = [new BulkJobCompleteItem { JobId = 999 }]
         };
 
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
@@ -486,7 +479,7 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "ondemand",
-            Jobs = new List<BulkJobCompleteItem> { new() { JobId = 10, JobNumber = "N1" } }
+            Jobs = [new BulkJobCompleteItem { JobId = 10, JobNumber = "N1" }]
         };
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
 
@@ -503,7 +496,7 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "ondemand",
-            Jobs = new List<BulkJobCompleteItem> { new() { JobId = 999, JobNumber = "GHOST" } }
+            Jobs = [new BulkJobCompleteItem { JobId = 999, JobNumber = "GHOST" }]
         };
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
         Assert.False(resp.Success);
@@ -521,7 +514,7 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "ondemand",
-            Jobs = new List<BulkJobCompleteItem> { new() { JobId = 10, JobNumber = "N1" } }
+            Jobs = [new BulkJobCompleteItem { JobId = 10, JobNumber = "N1" }]
         };
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
 
@@ -541,13 +534,13 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "ondemand",
-            Jobs = new List<BulkJobCompleteItem> { new() { JobId = 10, JobNumber = "N1" } }
+            Jobs = [new BulkJobCompleteItem { JobId = 10, JobNumber = "N1" }]
         };
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
 
         Assert.True(resp.Success);
-        await seed.Entry(seed.TucJobs.Find(10)!).ReloadAsync();
-        var job = seed.TucJobs.Find(10)!;
+        await seed.Entry((await seed.TucJobs.FindAsync(10))!).ReloadAsync();
+        var job = (await seed.TucJobs.FindAsync(10))!;
         Assert.True(job.UcjbJobDone);
         Assert.Equal(6, job.UcjbStatus);
         Assert.NotNull(job.UcjbNotes);
@@ -564,7 +557,7 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "ondemand",
-            Jobs = new List<BulkJobCompleteItem> { new() { JobId = 10, JobNumber = "N1", CourierCode = "GHOST" } }
+            Jobs = [new BulkJobCompleteItem { JobId = 10, JobNumber = "N1", CourierCode = "GHOST" }]
         };
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
 
@@ -585,13 +578,13 @@ public class BulkImportServiceV2CoreTests
         {
             ClientId = 5,
             JobType = "ondemand",
-            Jobs = new List<BulkJobCompleteItem> { new() { JobId = 10, JobNumber = "N1" } }
+            Jobs = [new BulkJobCompleteItem { JobId = 10, JobNumber = "N1" }]
         };
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
 
         Assert.True(resp.Success);
-        await seed.Entry(seed.TucJobs.Find(11)!).ReloadAsync();
-        Assert.True(seed.TucJobs.Find(11)!.UcjbJobDone);
+        await seed.Entry((await seed.TucJobs.FindAsync(11))!).ReloadAsync();
+        Assert.True((await seed.TucJobs.FindAsync(11))!.UcjbJobDone);
     }
 
     // ---------------- GetBulkJobs -----------------

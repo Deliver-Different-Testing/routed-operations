@@ -101,7 +101,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                 }
                 all = byId.Values.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
             }
-            else if (clientId.HasValue && clientId.Value > 0)
+            else if (clientId is > 0)
             {
                 all = await svc.ListSummaryAsync(clientId: clientId.Value);
             }
@@ -110,7 +110,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                 all = await svc.ListSummaryAsync(clientId: null, includeAllLive: true);
             }
 
-            IEnumerable<ScheduleGroupSummaryDto> filtered = type?.ToLowerInvariant() switch
+            var filtered = type?.ToLowerInvariant() switch
             {
                 // Bases (headers with no BaseScheduleId) split into two
                 // buckets by the header's own IsDefault flag. Overrides are
@@ -130,7 +130,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                 "default"  => all.Where(s => s.BaseScheduleId == null && s.IsDefault),
                 "shared"   => all.Where(s => s.BaseScheduleId == null && !s.IsDefault),
                 "override" => all.Where(s => s.BaseScheduleId != null),
-                _          => all,
+                _          => all
             };
 
             if (!string.IsNullOrWhiteSpace(q))
@@ -161,7 +161,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                 rows = pageRows,
                 total,
                 page = Math.Max(0, page),
-                pageSize,
+                pageSize
             }});
         }
         catch (InvalidOperationException ex)
@@ -777,7 +777,7 @@ public class CopyScheduleRequest
         // never inherits a 40-client source's links.
         CopyClientLinks = CopyClientLinks,
         IsDefault = IsDefault,
-        IsActive = IsActive,
+        IsActive = IsActive
     };
 }
 

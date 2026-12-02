@@ -21,7 +21,7 @@ public class RunServiceAssignTests
     {
         var (opts, conn) = CockpitTestHarness.NewSqliteOptions();
         var seed = CockpitTestHarness.Context(opts);
-        return (new RunService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted()), seed, conn, opts);
+        return (new RunService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted()), seed, conn, opts);
     }
 
     private static TblBulkJob NewJob(int id, int? bulkRunId = null)
@@ -29,14 +29,14 @@ public class RunServiceAssignTests
         {
             BulkJobId = id, JobNumber = "J" + id, ClientId = 1, ClientCode = "C",
             BookDate = Date, BookTime = Date, FromAddress = "F", ToAddress = "T",
-            BulkRunId = bulkRunId,
+            BulkRunId = bulkRunId
         };
 
     private static InsertOrUpdateRunRequest NewRun(params int[] jobIds)
         => new()
         {
             Name = "4410", Status = 0, DespatchDateTime = Date,
-            Jobs = jobIds.Select(id => new RunJobDto { BulkJobId = id }).ToList(),
+            Jobs = [.. jobIds.Select(id => new RunJobDto { BulkJobId = id })]
         };
 
     [Fact]
@@ -50,7 +50,7 @@ public class RunServiceAssignTests
 
         Assert.Equal("Success", result);
         var runId = int.Parse(message);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Single(verify.TblBulkRuns);
         Assert.All(verify.TblBulkJobs, j => Assert.Equal(runId, j.BulkRunId));
         Assert.Equal(3, verify.TblBulkJobRuns.Count(l => l.RunId == runId));
@@ -67,7 +67,7 @@ public class RunServiceAssignTests
         var (result, _) = await svc.CreateRunWithJobsAsync(NewRun(1, 99));
 
         Assert.Equal("Failed", result);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Empty(verify.TblBulkRuns);
         Assert.Null(verify.TblBulkJobs.Single().BulkRunId);
         Assert.Empty(verify.TblBulkJobRuns);
@@ -90,11 +90,11 @@ public class RunServiceAssignTests
         var (result, _) = await svc.AssignJobsToRunAsync(2, new List<AssignJobItem>
         {
             new() { JobId = 10, FromRunId = 1 },
-            new() { JobId = 11, FromRunId = 1 },
+            new() { JobId = 11, FromRunId = 1 }
         }, deleteRunId: 1);
 
         Assert.Equal("Success", result);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal(2, verify.TblBulkRuns.Single().Id);
         Assert.All(verify.TblBulkJobs, j => Assert.Equal(2, j.BulkRunId));
         Assert.All(verify.TblBulkJobRuns, l => Assert.Equal(2, l.RunId));
@@ -121,11 +121,11 @@ public class RunServiceAssignTests
         var (result, _) = await svc.AssignJobsToRunAsync(2, new List<AssignJobItem>
         {
             new() { JobId = 10, FromRunId = 1 },
-            new() { JobId = 11, FromRunId = 1 },
+            new() { JobId = 11, FromRunId = 1 }
         }, deleteRunId: 1);
 
         Assert.Equal("Failed", result);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal(3, verify.TblBulkRuns.Count());
         Assert.Equal(1, verify.TblBulkJobs.Single(j => j.BulkJobId == 10).BulkRunId);
         Assert.Equal(1, verify.TblBulkJobRuns.Single(l => l.BulkJobId == 10).RunId);

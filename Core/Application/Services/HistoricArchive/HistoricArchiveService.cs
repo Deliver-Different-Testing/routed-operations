@@ -40,11 +40,9 @@
 
 using System.Data;
 using System.Globalization;
-using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using ExcelDataReader;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.HistoricArchive;
 using RoutedOperations.Core.Domain;
@@ -79,7 +77,7 @@ public class HistoricArchiveService(
         var response = new HistoricArchiveUploadResponse
         {
             CanonicalFields = HistoricArchiveField.All.ToList(),
-            RequiredFields = HistoricArchiveField.Required.ToList(),
+            RequiredFields = HistoricArchiveField.Required.ToList()
         };
 
         if (file == null || file.Length == 0 || string.IsNullOrWhiteSpace(file.FileName))
@@ -119,7 +117,7 @@ public class HistoricArchiveService(
         using var reader = ExcelReaderFactory.CreateReader(stream);
         var ds = reader.AsDataSet(new ExcelDataSetConfiguration
         {
-            ConfigureDataTable = _ => new ExcelDataTableConfiguration { UseHeaderRow = true },
+            ConfigureDataTable = _ => new ExcelDataTableConfiguration { UseHeaderRow = true }
         });
 
         if (ds?.Tables == null || ds.Tables.Count == 0) return;
@@ -286,7 +284,7 @@ public class HistoricArchiveService(
                 {
                     RowIndex = i + 1,
                     JobNumber = Get(raw, canonicalToHeader, HistoricArchiveField.JobNumber),
-                    Message = ex.Message,
+                    Message = ex.Message
                 });
             }
         }
@@ -344,7 +342,7 @@ public class HistoricArchiveService(
             Notes = request.Notes,
             ImportedIdStart = startId,
             ImportedIdEnd = endId,
-            Errors = SerializeErrors(errors),
+            Errors = SerializeErrors(errors)
         };
         ctx.HistoricArchiveImportBatches.Add(batch);
         await ctx.SaveChangesAsync();
@@ -521,7 +519,7 @@ public class HistoricArchiveService(
             UcjbSize          = LookupOptional(raw, canonicalToHeader, HistoricArchiveField.VehicleName, vehicleNameToSizeId),
 
             // extra money pass-through
-            CourierPercentage = OptDecimal(raw, canonicalToHeader, HistoricArchiveField.CourierPercentage),
+            CourierPercentage = OptDecimal(raw, canonicalToHeader, HistoricArchiveField.CourierPercentage)
         };
     }
 
@@ -544,7 +542,7 @@ public class HistoricArchiveService(
             Notes = request.Notes,
             ImportedIdStart = startId,
             ImportedIdEnd = endId,
-            Errors = errorsJson,
+            Errors = errorsJson
         };
         ctx.HistoricArchiveImportBatches.Add(batch);
         await ctx.SaveChangesAsync();
@@ -559,7 +557,7 @@ public class HistoricArchiveService(
         if (errors == null || errors.Count == 0) return null;
         return JsonSerializer.Serialize(errors, new JsonSerializerOptions
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
     }
 
@@ -629,7 +627,7 @@ public class HistoricArchiveService(
                             .OrderBy(c => c)),
                 Notes = b.Notes,
                 ImportedIdStart = b.ImportedIdStart,
-                ImportedIdEnd = b.ImportedIdEnd,
+                ImportedIdEnd = b.ImportedIdEnd
             })
             .ToListAsync();
     }
@@ -672,7 +670,7 @@ public class HistoricArchiveService(
                 b.Notes,
                 b.ImportedIdStart,
                 b.ImportedIdEnd,
-                b.Errors,
+                b.Errors
             })
             .SingleOrDefaultAsync();
 
@@ -692,7 +690,7 @@ public class HistoricArchiveService(
             Notes = row.Notes,
             ImportedIdStart = row.ImportedIdStart,
             ImportedIdEnd = row.ImportedIdEnd,
-            Errors = DeserializeErrors(row.Errors),
+            Errors = DeserializeErrors(row.Errors)
         };
     }
 
@@ -754,7 +752,7 @@ public class HistoricArchiveService(
                 DeliveryCompany = j.DeliveryAddressLine1,
                 DeliveryAddress = j.DeliveryAddressLine2,
                 DeliveryCity = j.DeliveryAddressLine5,
-                DeliveryPostCode = j.DeliveryAddressLine7,
+                DeliveryPostCode = j.DeliveryAddressLine7
             })
             .ToListAsync();
 
@@ -763,7 +761,7 @@ public class HistoricArchiveService(
             Total = total,
             Limit = limit,
             Offset = offset,
-            Rows = rows,
+            Rows = rows
         };
     }
 
@@ -859,7 +857,7 @@ public class HistoricArchiveService(
     {
         var v = Get(raw, map, field);
         if (string.IsNullOrWhiteSpace(v)) return null;
-        return lookup.TryGetValue(v.Trim(), out var id) ? id : (int?)null;
+        return lookup.TryGetValue(v.Trim(), out var id) ? id : null;
     }
 
     // ---- request-scoped context ----

@@ -31,7 +31,7 @@ public class ScheduleServiceTests : IDisposable
     // or a save is invisible to the read that verifies it. InMemory keeps one
     // dictionary per entity type and has no notion of a view, so these tests
     // would pass or fail for reasons unrelated to the product.
-    private readonly List<DbConnection> _connections = new();
+    private readonly List<DbConnection> _connections = [];
 
     public void Dispose()
     {
@@ -138,20 +138,20 @@ public class ScheduleServiceTests : IDisposable
     {
         Name = "Test Group",
         RegionId = 1,
-        DayWindows = new List<DayWindowUpsertRequest>
-        {
+        DayWindows =
+        [
             // F11 Phase C (2026-09-24): absolute cutoff pair replaces the
             // integer CutoffHours field. Same-day 15:00 approximates a
             // 2h-before-17:00-close cutoff.
-            new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-            new() { DayOfWeek = 2, StartTime = "08:00", EndTime = "17:00", CutoffDay = 2, CutoffTime = "15:00" },
-        },
-        Zones = new List<ScheduleZoneUpsertRequest>
-        {
-            new() { Zone = 1, Active = true },
-            new() { Zone = 2, Active = false },
-        },
-        Linehauls = new List<ScheduleLinehaulUpsertRequest>(),
+            new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
+            new DayWindowUpsertRequest { DayOfWeek = 2, StartTime = "08:00", EndTime = "17:00", CutoffDay = 2, CutoffTime = "15:00" }
+        ],
+        Zones =
+        [
+            new ScheduleZoneUpsertRequest { Zone = 1, Active = true },
+            new ScheduleZoneUpsertRequest { Zone = 2, Active = false }
+        ],
+        Linehauls = []
     };
 
     // ─── F23: the preview closes a run at the same moment the booking page does ───
@@ -218,7 +218,7 @@ public class ScheduleServiceTests : IDisposable
         // The test sends a second save with no depot and BookPickup false,
         // which is exactly the payload the broken frontend produced.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var create = ValidRequest();
             create.OriginType = "depot";
@@ -234,7 +234,7 @@ public class ScheduleServiceTests : IDisposable
             resave.BookPickup = false;
             await svc.UpsertAsync(resave);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var rows = read.TblBulkRunScheduleDays
                 .Where(r => r.ScheduleId == created.ScheduleId)
                 .ToList();
@@ -260,7 +260,7 @@ public class ScheduleServiceTests : IDisposable
         // today. Direct is explicitly exempt from that rule and is reachable,
         // so it is the honest way to test the property.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var create = ValidRequest();
             create.OriginType = "depot";
@@ -276,7 +276,7 @@ public class ScheduleServiceTests : IDisposable
             switchToDirect.BookPickup = false;
             await svc.UpsertAsync(switchToDirect);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var rows = read.TblBulkRunScheduleDays
                 .Where(r => r.ScheduleId == created.ScheduleId)
                 .ToList();
@@ -319,7 +319,7 @@ public class ScheduleServiceTests : IDisposable
             .Returns(new ScheduleConvertResult
             {
                 CanConvert = false,
-                Reasons = "WindowVariesByDay;",
+                Reasons = "WindowVariesByDay;"
             });
 
         var dto = await svc.UpsertAsync(ValidRequest());
@@ -361,11 +361,11 @@ public class ScheduleServiceTests : IDisposable
     {
         var req = ValidRequest();
         req.ScheduleId = scheduleId;
-        req.DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00" },
-            new() { DayOfWeek = 2, StartTime = "08:00", EndTime = "17:00" },
-        };
+        req.DayWindows =
+        [
+            new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00" },
+            new DayWindowUpsertRequest { DayOfWeek = 2, StartTime = "08:00", EndTime = "17:00" }
+        ];
         return req;
     }
 
@@ -379,7 +379,7 @@ public class ScheduleServiceTests : IDisposable
         // Converting would move the minority day onto the majority cutoff for
         // every booking, because the view never reads the exception rows.
         var svc = NewSvcWithSeed(out var seed, out var opts, out var converter);
-        using (seed)
+        await using (seed)
         {
             var dto = await svc.UpsertAsync(DifferingCutoffsRequest());
 
@@ -388,7 +388,7 @@ public class ScheduleServiceTests : IDisposable
             Assert.False(dto.IsCollapsed);
             Assert.Null(dto.OccurrencesAhead);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var times = read.TblBulkRunScheduleDays
                 .Where(r => r.ScheduleId == dto.ScheduleId)
                 .OrderBy(r => r.DayOfWeek)
@@ -404,7 +404,7 @@ public class ScheduleServiceTests : IDisposable
         // The case in Steve's ruling: "only safe until someone edits one". The
         // save unconverts first, and the guard then stops it collapsing again.
         var svc = NewSvcWithSeed(out var seed, out var opts, out var converter);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             await CollapseAsync(seed, created.ScheduleId);
@@ -421,7 +421,7 @@ public class ScheduleServiceTests : IDisposable
             Assert.False(dto.IsCollapsed);
             Assert.Equal(ScheduleConvertGuard.CutoffsDifferReason, dto.ConvertRefusalReasons);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             Assert.False(read.BulkRunScheduleDetails.Any(d => d.ScheduleId == created.ScheduleId));
         }
     }
@@ -430,7 +430,7 @@ public class ScheduleServiceTests : IDisposable
     public async Task UpsertAsync_does_not_convert_an_hours_only_schedule()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts, out var converter);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             await SetStoredCutoffToHoursOnlyAsync(seed, created.ScheduleId, 999);
@@ -443,9 +443,9 @@ public class ScheduleServiceTests : IDisposable
 
             // The save keeps the stored hours, so the booking cutoff does not
             // move and the next save is held on the same rule.
-            using (var read = CockpitTestHarness.Context(opts))
+            await using (var read = CockpitTestHarness.Context(opts))
                 Assert.All(
-                    read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == created.ScheduleId).ToList(),
+                    [.. read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == created.ScheduleId)],
                     r => Assert.Equal(999, r.CutoffHours));
 
             converter.ClearReceivedCalls();
@@ -459,7 +459,7 @@ public class ScheduleServiceTests : IDisposable
     public async Task UpsertAsync_converts_once_an_hours_only_schedule_is_given_a_real_cutoff()
     {
         var svc = NewSvcWithSeed(out var seed, out _, out var converter);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             await SetStoredCutoffToHoursOnlyAsync(seed, created.ScheduleId, 999);
@@ -480,7 +480,7 @@ public class ScheduleServiceTests : IDisposable
         // The stored row has a pair and a derived offset. The operator removed
         // the cutoff, which is a no-cutoff schedule, and that converts.
         var svc = NewSvcWithSeed(out var seed, out _, out var converter);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             converter.ClearReceivedCalls();
@@ -500,12 +500,12 @@ public class ScheduleServiceTests : IDisposable
         // the procedure's to judge, and it must not produce a false "cutoffs
         // differ" here.
         var svc = NewSvcWithSeed(out var seed, out _, out var converter);
-        using (seed)
+        await using (seed)
         {
             var create = ValidRequest();
             create.DayWindows.Add(new DayWindowUpsertRequest
             {
-                DayOfWeek = 3, StartTime = "08:00", EndTime = "17:00", CutoffDay = 3, CutoffTime = "11:00",
+                DayOfWeek = 3, StartTime = "08:00", EndTime = "17:00", CutoffDay = 3, CutoffTime = "11:00"
             });
             var created = await svc.UpsertAsync(create);
             await DidNotConvert(converter);
@@ -529,7 +529,7 @@ public class ScheduleServiceTests : IDisposable
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = source.ScheduleId,
-            NewName = "Held copy",
+            NewName = "Held copy"
         });
 
         await DidNotConvert(converter);
@@ -541,7 +541,7 @@ public class ScheduleServiceTests : IDisposable
     {
         // Unlike a save, a copy carries the stored hours across.
         var svc = NewSvcWithSeed(out var seed, out var opts, out var converter);
-        using (seed)
+        await using (seed)
         {
             var source = await svc.UpsertAsync(ValidRequest());
             await SetStoredCutoffToHoursOnlyAsync(seed, source.ScheduleId, 999);
@@ -550,13 +550,13 @@ public class ScheduleServiceTests : IDisposable
             var copy = await svc.CopyAsync(new ScheduleCopyRequest
             {
                 SourceScheduleId = source.ScheduleId,
-                NewName = "Hours copy",
+                NewName = "Hours copy"
             });
 
             await DidNotConvert(converter);
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             Assert.All(
-                read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == copy.ScheduleId).ToList(),
+                [.. read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == copy.ScheduleId)],
                 r => Assert.Equal(999, r.CutoffHours));
         }
     }
@@ -571,7 +571,7 @@ public class ScheduleServiceTests : IDisposable
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = source.ScheduleId,
-            NewName = "Plain copy",
+            NewName = "Plain copy"
         });
 
         await converter.Received(1).ConvertAsync(
@@ -651,7 +651,7 @@ public class ScheduleServiceTests : IDisposable
         req.Linehauls.Add(new ScheduleLinehaulUpsertRequest
         {
             FromDepotId = 1, ToDepotId = 2,
-            WeekDay = new[] { 1, 0, 0, 0, 0, 0, 0 },
+            WeekDay = [1, 0, 0, 0, 0, 0, 0]
         });
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(req));
         Assert.Contains("Name is required", ex.Message);
@@ -665,7 +665,7 @@ public class ScheduleServiceTests : IDisposable
         req.Linehauls.Add(new ScheduleLinehaulUpsertRequest
         {
             Name = "Leg1", FromDepotId = null, FromClientAddress = false,
-            ToDepotId = 2, WeekDay = new[] { 1, 0, 0, 0, 0, 0, 0 },
+            ToDepotId = 2, WeekDay = [1, 0, 0, 0, 0, 0, 0]
         });
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(req));
         Assert.Contains("From Depot is required", ex.Message);
@@ -680,7 +680,7 @@ public class ScheduleServiceTests : IDisposable
         {
             Name = "Leg1", FromClientAddress = true, FromDepotId = null,
             ToDepotId = null, // this one triggers the next check
-            WeekDay = new[] { 1, 0, 0, 0, 0, 0, 0 },
+            WeekDay = [1, 0, 0, 0, 0, 0, 0]
         });
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(req));
         Assert.Contains("To Depot is required", ex.Message);
@@ -694,7 +694,7 @@ public class ScheduleServiceTests : IDisposable
         req.Linehauls.Add(new ScheduleLinehaulUpsertRequest
         {
             Name = "Leg1", FromDepotId = 1, ToDepotId = 2,
-            WeekDay = new[] { 0, 0, 0, 0, 0, 0, 0 },
+            WeekDay = [0, 0, 0, 0, 0, 0, 0]
         });
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(req));
         Assert.Contains("at least one active day", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -707,8 +707,8 @@ public class ScheduleServiceTests : IDisposable
     private static ScheduleLinehaulUpsertRequest PricedLeg(decimal? amount, decimal? pct, bool? addOn = false) => new()
     {
         Name = "WLG to Mainfreight AKL", FromDepotId = 1, ToDepotId = 2,
-        WeekDay = new[] { 1, 1, 1, 1, 1, 0, 0 },
-        Amount = amount, AmountPercentage = pct, ApplyDiscount = true, ApplyAddOnPercentage = addOn,
+        WeekDay = [1, 1, 1, 1, 1, 0, 0],
+        Amount = amount, AmountPercentage = pct, ApplyDiscount = true, ApplyAddOnPercentage = addOn
     };
 
     [Theory]
@@ -832,11 +832,13 @@ public class ScheduleServiceTests : IDisposable
         await svc.UpsertAsync(first);
 
         var second = ValidRequest();
-        second.DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-            // Day 2 removed
-        };
+        second.DayWindows =
+        [
+            new DayWindowUpsertRequest
+            {
+                DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00"
+            } // Day 2 removed
+        ];
         var result = await svc.UpsertAsync(second);
         Assert.Single(result.DayWindows);
         Assert.Equal(1, result.DayWindows[0].DayOfWeek);
@@ -847,12 +849,12 @@ public class ScheduleServiceTests : IDisposable
     {
         var svc = NewSvc();
         var req = ValidRequest();
-        req.ClientIds = new List<int> { 100, 200, 300 };
+        req.ClientIds = [100, 200, 300];
         var created = await svc.UpsertAsync(req);
         Assert.Equal(new[] { 100, 200, 300 }, created.ClientIds.ToArray());
 
         // Remove 200, add 400.
-        req.ClientIds = new List<int> { 100, 300, 400 };
+        req.ClientIds = [100, 300, 400];
         var updated = await svc.UpsertAsync(req);
         Assert.Equal(new[] { 100, 300, 400 }, updated.ClientIds.ToArray());
     }
@@ -871,8 +873,8 @@ public class ScheduleServiceTests : IDisposable
         // even if the postcode sync had broken too.
         var svc = NewSvc();
         var req = ValidRequest();
-        req.PostcodeIds = new List<int> { 1010, 6011 };
-        req.PolygonIds = new List<int> { 500, 501 };
+        req.PostcodeIds = [1010, 6011];
+        req.PolygonIds = [500, 501];
         var created = await svc.UpsertAsync(req);
         Assert.Equal(new[] { 1010, 6011 }, created.PostcodeIds.ToArray());
         Assert.Empty(created.PolygonIds);
@@ -898,14 +900,14 @@ public class ScheduleServiceTests : IDisposable
         // exactly what a round-trip assertion cannot see. Delete it only when
         // the step-3 migration has dropped ScheduleName on both tenants.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var req = ValidRequest();
-            req.PostcodeIds = new List<int> { 1010 };
+            req.PostcodeIds = [1010];
             var created = await svc.UpsertAsync(req);
 
-            using var read = CockpitTestHarness.Context(opts);
-            var row = Assert.Single(read.SchedulePostcodes.ToList());
+            await using var read = CockpitTestHarness.Context(opts);
+            var row = Assert.Single([.. read.SchedulePostcodes]);
             Assert.Equal(1010, row.PostCode);
             Assert.Equal(created.ScheduleId, row.ScheduleId);
             Assert.Equal(created.Name, row.ScheduleName);
@@ -930,17 +932,17 @@ public class ScheduleServiceTests : IDisposable
         var svc = NewSvc();
         var src = ValidRequest();
         src.Name = "Source";
-        src.ClientIds = new List<int> { 100 };
-        src.PostcodeIds = new List<int> { 1010 };
-        src.PolygonIds = new List<int> { 500 };
+        src.ClientIds = [100];
+        src.PostcodeIds = [1010];
+        src.PolygonIds = [500];
         await svc.UpsertAsync(src);
 
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceName = "Source", SourceLegacyClientId = null,
             NewName = "Source (copy)",
-            ClientCodes = new List<string>(), // inherit source's clients
-            ClientIds = new List<int>(),
+            ClientCodes = [], // inherit source's clients
+            ClientIds = []
         });
 
         Assert.Equal("Source (copy)", copy.Name);
@@ -967,7 +969,7 @@ public class ScheduleServiceTests : IDisposable
             svc.CopyAsync(new ScheduleCopyRequest
             {
                 SourceName = "Source", SourceLegacyClientId = null,
-                NewName = "Source", // same!
+                NewName = "Source" // same!
             }));
         Assert.Contains("New name must differ", ex.Message);
     }
@@ -999,13 +1001,13 @@ public class ScheduleServiceTests : IDisposable
         var svc = NewSvc();
         var src = ValidRequest();
         src.Name = "Source";
-        src.ClientIds = new List<int> { 100, 200 };
+        src.ClientIds = [100, 200];
         await svc.UpsertAsync(src);
 
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceName = "Source", NewName = "Source (copy)",
-            ClientIds = new List<int> { 300, 400 }, // explicit override
+            ClientIds = [300, 400] // explicit override
         });
 
         Assert.Equal(new[] { 300, 400 }, copy.ClientIds.ToArray());
@@ -1023,15 +1025,15 @@ public class ScheduleServiceTests : IDisposable
         var svc = NewSvc();
         var src = ValidRequest();
         src.Name = "Source";
-        src.ClientIds = new List<int> { 100, 200 };
+        src.ClientIds = [100, 200];
         await svc.UpsertAsync(src);
 
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceName = "Source", NewName = "Source (copy)",
-            ClientCodes = new List<string>(),
-            ClientIds = new List<int>(),
-            CopyClientLinks = false,
+            ClientCodes = [],
+            ClientIds = [],
+            CopyClientLinks = false
         });
 
         Assert.Empty(copy.ClientIds);
@@ -1062,7 +1064,7 @@ public class ScheduleServiceTests : IDisposable
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = source.ScheduleId,
-            NewName = "Source (copy)",
+            NewName = "Source (copy)"
         });
         // Bookable by nobody until someone links a client or makes it a
         // default on purpose, which is the safe state for a fresh copy.
@@ -1072,7 +1074,7 @@ public class ScheduleServiceTests : IDisposable
         {
             SourceScheduleId = source.ScheduleId,
             NewName = "Source (copy 2)",
-            IsDefault = true,
+            IsDefault = true
         });
         Assert.True(asked.IsDefault);
     }
@@ -1090,7 +1092,7 @@ public class ScheduleServiceTests : IDisposable
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = source.ScheduleId,
-            NewName = "Source (copy)",
+            NewName = "Source (copy)"
         });
 
         Assert.Equal("Shown to clients", copy.DisplayName);
@@ -1104,7 +1106,7 @@ public class ScheduleServiceTests : IDisposable
         var src = ValidRequest();
         src.Name = "Source";
         src.IsDefault = false;
-        src.ClientIds = new List<int> { 100 };
+        src.ClientIds = [100];
         src.OriginType = "client";
         src.OriginRegionId = 7;
         var source = await svc.UpsertAsync(src);
@@ -1113,7 +1115,7 @@ public class ScheduleServiceTests : IDisposable
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = source.ScheduleId,
-            NewName = "Source (copy)",
+            NewName = "Source (copy)"
         });
         Assert.Equal("client", copy.OriginType);
         Assert.Equal(7, copy.OriginRegionId);
@@ -1124,7 +1126,7 @@ public class ScheduleServiceTests : IDisposable
         {
             SourceScheduleId = source.ScheduleId,
             NewName = "Source (default copy)",
-            IsDefault = true,
+            IsDefault = true
         });
         Assert.Equal("depot", asDefault.OriginType);
         Assert.Null(asDefault.OriginRegionId);
@@ -1134,7 +1136,7 @@ public class ScheduleServiceTests : IDisposable
     public async Task CopyAsync_carries_scan_ahead_and_recurring_flags_from_the_day_rows()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var source = await svc.UpsertAsync(ValidRequest());
             await seed.Database.ExecuteSqlInterpolatedAsync($"""
@@ -1146,10 +1148,10 @@ public class ScheduleServiceTests : IDisposable
             var copy = await svc.CopyAsync(new ScheduleCopyRequest
             {
                 SourceScheduleId = source.ScheduleId,
-                NewName = "Scan copy",
+                NewName = "Scan copy"
             });
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var rows = read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == copy.ScheduleId).ToList();
             Assert.Equal(2, rows.Count);
             Assert.All(rows, r =>
@@ -1170,7 +1172,7 @@ public class ScheduleServiceTests : IDisposable
         // worth), so without carrying it the copy offers a different number
         // of runs from its source.
         var svc = NewSvcWithSeed(out var seed, out var opts, out var converter);
-        using (seed)
+        await using (seed)
         {
             var source = await svc.UpsertAsync(ValidRequest());
             seed.BulkRunScheduleDetails.Add(new BulkRunScheduleDetail
@@ -1182,7 +1184,7 @@ public class ScheduleServiceTests : IDisposable
                 AutoBookScanAhead = 21,
                 IsRecurringSchedule = true,
                 CreatedUtc = DateTime.UtcNow,
-                CreatedBy = "test",
+                CreatedBy = "test"
             });
             await seed.SaveChangesAsync();
 
@@ -1200,7 +1202,7 @@ public class ScheduleServiceTests : IDisposable
                         CutoffDayUnit = "W",
                         OccurrencesAhead = 2,
                         CreatedUtc = DateTime.UtcNow,
-                        CreatedBy = "convert",
+                        CreatedBy = "convert"
                     });
                     await ctx.SaveChangesAsync();
                     return new ScheduleConvertResult { ScheduleId = id, CanConvert = true };
@@ -1209,11 +1211,11 @@ public class ScheduleServiceTests : IDisposable
             var copy = await svc.CopyAsync(new ScheduleCopyRequest
             {
                 SourceScheduleId = source.ScheduleId,
-                NewName = "Collapsed copy",
+                NewName = "Collapsed copy"
             });
 
             Assert.Equal((byte)12, copy.OccurrencesAhead);
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var rows = read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == copy.ScheduleId).ToList();
             Assert.All(rows, r =>
             {
@@ -1240,7 +1242,7 @@ public class ScheduleServiceTests : IDisposable
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = source.ScheduleId,
-            NewName = "Source (copy)",
+            NewName = "Source (copy)"
         });
 
         Assert.False(copy.IsActive);
@@ -1260,7 +1262,7 @@ public class ScheduleServiceTests : IDisposable
         {
             SourceScheduleId = source.ScheduleId,
             NewName = "Source (copy)",
-            IsActive = true,
+            IsActive = true
         });
 
         Assert.True(copy.IsActive);
@@ -1278,7 +1280,7 @@ public class ScheduleServiceTests : IDisposable
         var r = ValidRequest();
         r.Name = name;
         r.IsDefault = false;
-        r.ClientCodes = new List<string> { "AAA" };
+        r.ClientCodes = ["AAA"];
         r.BlockDefaults = blockDefaults;
         return r;
     }
@@ -1287,7 +1289,7 @@ public class ScheduleServiceTests : IDisposable
     public async Task UpsertAsync_stores_BlockDefaults_on_a_specific_schedule_and_leaves_it_on_null_D2()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
@@ -1305,7 +1307,7 @@ public class ScheduleServiceTests : IDisposable
             edit.BlockDefaults = false;
             Assert.False((await svc.UpsertAsync(edit)).BlockDefaults);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             Assert.False(read.BulkRunScheduleHeaders.Single(h => h.ScheduleId == created.ScheduleId).BlockDefaults);
         }
     }
@@ -1314,7 +1316,7 @@ public class ScheduleServiceTests : IDisposable
     public async Task UpsertAsync_never_keeps_BlockDefaults_on_a_default_schedule_D2()
     {
         var svc = NewSvcWithSeed(out var seed, out _);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
@@ -1338,7 +1340,7 @@ public class ScheduleServiceTests : IDisposable
     public async Task ListSummary_reports_BlockDefaults_for_the_list_badge_D2()
     {
         var svc = NewSvcWithSeed(out var seed, out _);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
@@ -1358,7 +1360,7 @@ public class ScheduleServiceTests : IDisposable
     public async Task CopyAsync_carries_BlockDefaults_onto_a_specific_copy_only_D2()
     {
         var svc = NewSvcWithSeed(out var seed, out _);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
@@ -1369,7 +1371,7 @@ public class ScheduleServiceTests : IDisposable
             {
                 SourceScheduleId = source.ScheduleId,
                 NewName = "Blocking (copy)",
-                ClientCodes = new List<string> { "AAA" },
+                ClientCodes = ["AAA"]
             });
             Assert.True(specificCopy.BlockDefaults);
 
@@ -1377,7 +1379,7 @@ public class ScheduleServiceTests : IDisposable
             {
                 SourceScheduleId = source.ScheduleId,
                 NewName = "Blocking (default copy)",
-                IsDefault = true,
+                IsDefault = true
             });
             Assert.False(defaultCopy.BlockDefaults);
         }
@@ -1396,17 +1398,20 @@ public class ScheduleServiceTests : IDisposable
         edit.ScheduleId = current.ScheduleId;
         edit.Zones = null;
         edit.PickupZones = null;
-        edit.DayWindows = current.DayWindows
-            .Select(d => new DayWindowUpsertRequest
+        edit.DayWindows =
+        [
+            .. current.DayWindows
+                .Select(d => new DayWindowUpsertRequest
+                {
+                    Id = d.Id, DayOfWeek = d.DayOfWeek, StartTime = "08:00", EndTime = "17:00",
+                    CutoffDay = d.DayOfWeek, CutoffTime = "15:00"
+                }),
+
+            new DayWindowUpsertRequest
             {
-                Id = d.Id, DayOfWeek = d.DayOfWeek, StartTime = "08:00", EndTime = "17:00",
-                CutoffDay = d.DayOfWeek, CutoffTime = "15:00",
-            })
-            .Append(new DayWindowUpsertRequest
-            {
-                DayOfWeek = 3, StartTime = "08:00", EndTime = "17:00", CutoffDay = 3, CutoffTime = "15:00",
-            })
-            .ToList();
+                DayOfWeek = 3, StartTime = "08:00", EndTime = "17:00", CutoffDay = 3, CutoffTime = "15:00"
+            }
+        ];
         return edit;
     }
 
@@ -1414,15 +1419,15 @@ public class ScheduleServiceTests : IDisposable
     public async Task UpsertAsync_gives_an_added_weekday_the_zones_the_other_days_share()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var create = ValidRequest();
-            create.PickupZones = new List<ScheduleZoneUpsertRequest> { new() { Zone = 7, Active = true } };
+            create.PickupZones = [new ScheduleZoneUpsertRequest { Zone = 7, Active = true }];
             var created = await svc.UpsertAsync(create);
 
             await svc.UpsertAsync(AddWednesday(created));
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var wedId = read.TblBulkRunScheduleDays
                 .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 3).BulkRunScheduleId;
             // The inactive row comes too, so the day matches its siblings exactly.
@@ -1455,16 +1460,16 @@ public class ScheduleServiceTests : IDisposable
         // A save that DOES send zones (apply to all days) is the operator's
         // explicit set; the seed must not add rows on top of it.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             var edit = AddWednesday(created);
-            edit.Zones = new List<ScheduleZoneUpsertRequest> { new() { Zone = 5, Active = true } };
+            edit.Zones = [new ScheduleZoneUpsertRequest { Zone = 5, Active = true }];
             edit.ApplyZonesToAllDays = true;
 
             await svc.UpsertAsync(edit);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var wedId = read.TblBulkRunScheduleDays
                 .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 3).BulkRunScheduleId;
             Assert.Equal(new[] { 5 },
@@ -1477,8 +1482,8 @@ public class ScheduleServiceTests : IDisposable
     {
         var svc = NewSvc();
         var req = ValidRequest();
-        req.ClientIds = new List<int> { 1 };
-        req.PostcodeIds = new List<int> { 1010 };
+        req.ClientIds = [1];
+        req.PostcodeIds = [1010];
         await svc.UpsertAsync(req);
 
         await svc.DeleteAsync("Test Group", null);
@@ -1510,7 +1515,7 @@ public class ScheduleServiceTests : IDisposable
             IsActive = true,
             OverrideCount = 2,
             CreatedUtc = DateTime.UtcNow,
-            CreatedBy = "seed",
+            CreatedBy = "seed"
         });
         // Seeded through the view entity, which only works because this test
         // runs on InMemory; see NewSvcWithSeedInMemory for why it has to.
@@ -1524,7 +1529,7 @@ public class ScheduleServiceTests : IDisposable
             CutoffDay = 5,
             CutoffTime = TimeSpan.Parse("15:00"),
             Region = 1,
-            MaxJobs = 10000,
+            MaxJobs = 10000
         });
         seed.TucClients.Add(new TucClient { UcclId = ClientA, UcclCode = "AAA", UcclName = "Client A" });
         seed.TucClients.Add(new TucClient { UcclId = ClientB, UcclCode = "BBB", UcclName = "Client B" });
@@ -1536,7 +1541,7 @@ public class ScheduleServiceTests : IDisposable
             CutoffDay = 5,
             CutoffTime = TimeSpan.Parse("14:00"),
             CreatedUtc = DateTime.UtcNow,
-            CreatedBy = "seed",
+            CreatedBy = "seed"
         });
         seed.BulkRunScheduleOverrides.Add(new BulkRunScheduleOverride
         {
@@ -1546,7 +1551,7 @@ public class ScheduleServiceTests : IDisposable
             CutoffDay = 5,
             CutoffTime = TimeSpan.Parse("13:00"),
             CreatedUtc = DateTime.UtcNow,
-            CreatedBy = "seed",
+            CreatedBy = "seed"
         });
         await seed.SaveChangesAsync();
 
@@ -1557,7 +1562,7 @@ public class ScheduleServiceTests : IDisposable
         Assert.Equal(2, summary.Overrides.Count);
         // Sorted alphabetically by client code so the assertion order is
         // stable regardless of override-row insertion order.
-        var overrides = summary.Overrides.OrderBy(o => o.ClientCode).ToList();
+        var overrides = summary.Overrides.OrderBy(o => o.ClientCode, StringComparer.Ordinal).ToList();
         Assert.Equal(ClientA, overrides[0].ClientId);
         Assert.Equal("AAA", overrides[0].ClientCode);
         Assert.Equal("Client A", overrides[0].ClientName);
@@ -1589,8 +1594,8 @@ public class ScheduleServiceTests : IDisposable
         Name = name,
         FromDepotId = from,
         ToDepotId = to,
-        WeekDay = new[] { 1, 0, 0, 0, 0, 0, 0 },
-        LegOrder = legOrder,
+        WeekDay = [1, 0, 0, 0, 0, 0, 0],
+        LegOrder = legOrder
     };
 
     [Fact]
@@ -1606,7 +1611,7 @@ public class ScheduleServiceTests : IDisposable
 
         var result = await svc.UpsertAsync(req);
 
-        Assert.Equal(new int?[] { 1, 2, 3 }, result.Linehauls.Select(l => l.LegOrder).ToArray());
+        Assert.Equal([1, 2, 3], result.Linehauls.Select(l => l.LegOrder).ToArray());
         Assert.Equal(
             new[] { "Zulu leg", "Yankee leg", "Xray leg" },
             result.Linehauls.Select(l => l.Name).ToArray());
@@ -1625,7 +1630,7 @@ public class ScheduleServiceTests : IDisposable
 
         var result = await svc.UpsertAsync(req);
 
-        Assert.Equal(new int?[] { 1, 2 }, result.Linehauls.Select(l => l.LegOrder).ToArray());
+        Assert.Equal([1, 2], result.Linehauls.Select(l => l.LegOrder).ToArray());
         Assert.Equal(
             new[] { "first hop", "second hop" },
             result.Linehauls.Select(l => l.Name).ToArray());
@@ -1642,7 +1647,7 @@ public class ScheduleServiceTests : IDisposable
         first.Linehauls.Add(Leg("Zulu leg", 1, 2));
         first.Linehauls.Add(Leg("Alpha leg", 2, 3));
         var created = await svc.UpsertAsync(first);
-        Assert.Equal(new int?[] { 1, 2 }, created.Linehauls.Select(l => l.LegOrder).ToArray());
+        Assert.Equal([1, 2], created.Linehauls.Select(l => l.LegOrder).ToArray());
 
         // Post the legs back exactly as the editor received them.
         var second = ValidRequest();
@@ -1651,7 +1656,7 @@ public class ScheduleServiceTests : IDisposable
 
         var resaved = await svc.UpsertAsync(second);
 
-        Assert.Equal(new int?[] { 1, 2 }, resaved.Linehauls.Select(l => l.LegOrder).ToArray());
+        Assert.Equal([1, 2], resaved.Linehauls.Select(l => l.LegOrder).ToArray());
         Assert.Equal(
             new[] { "Zulu leg", "Alpha leg" },
             resaved.Linehauls.Select(l => l.Name).ToArray());
@@ -1684,7 +1689,7 @@ public class ScheduleServiceTests : IDisposable
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = resaved.ScheduleId,
-            NewName = "Copied Flagged",
+            NewName = "Copied Flagged"
         });
         Assert.Equal(new[] { true, false }, copy.Linehauls.Select(l => l.ChargePerConsignment).ToArray());
     }
@@ -1706,10 +1711,10 @@ public class ScheduleServiceTests : IDisposable
         var copy = await svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = source.ScheduleId,
-            NewName = "Copied Group",
+            NewName = "Copied Group"
         });
 
-        Assert.Equal(new int?[] { 1, 2 }, copy.Linehauls.Select(l => l.LegOrder).ToArray());
+        Assert.Equal([1, 2], copy.Linehauls.Select(l => l.LegOrder).ToArray());
         Assert.Equal("Zulu leg", copy.Linehauls[0].Name);
         Assert.Equal(77, copy.Linehauls[0].SpeedId);
         Assert.Null(copy.Linehauls[1].SpeedId);
@@ -1744,7 +1749,7 @@ public class ScheduleServiceTests : IDisposable
         // is blanked (an unreferenced one is deleted, pinned below), so a job
         // on Tuesday's row keeps this test on the blanking path.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var create = ValidRequest();            // Monday and Tuesday
             var created = await svc.UpsertAsync(create);
@@ -1752,13 +1757,13 @@ public class ScheduleServiceTests : IDisposable
 
             var drop = ValidRequest();              // Monday only
             drop.ScheduleId = created.ScheduleId;
-            drop.DayWindows = new List<DayWindowUpsertRequest>
-            {
-                new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-            };
+            drop.DayWindows =
+            [
+                new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" }
+            ];
             await svc.UpsertAsync(drop);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var cleared = read.TblBulkRunScheduleDays
                 .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 2);
 
@@ -1814,7 +1819,7 @@ public class ScheduleServiceTests : IDisposable
             OccurrencesAhead = 1,
             CreatedUtc = DateTime.UtcNow,
             CreatedBy = "test",
-            PostcodeGroupId = 11,
+            PostcodeGroupId = 11
         });
         await db.SaveChangesAsync();
     }
@@ -1844,7 +1849,7 @@ public class ScheduleServiceTests : IDisposable
         NewCollapsedScheduleAsync()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts, out var converter);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             await CollapseAsync(seed, created.ScheduleId);
@@ -1865,14 +1870,14 @@ public class ScheduleServiceTests : IDisposable
         var clear = ValidRequest();
         clear.ScheduleId = scheduleId;
         clear.OriginType = "direct";
-        clear.DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00" },
-            new() { DayOfWeek = 2, StartTime = "08:00", EndTime = "17:00" },
-        };
+        clear.DayWindows =
+        [
+            new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00" },
+            new DayWindowUpsertRequest { DayOfWeek = 2, StartTime = "08:00", EndTime = "17:00" }
+        ];
         await svc.UpsertAsync(clear);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var rows = read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId).ToList();
         Assert.Equal(2, rows.Count);
         Assert.All(rows, r =>
@@ -1915,8 +1920,8 @@ public class ScheduleServiceTests : IDisposable
         save.ScheduleId = scheduleId;
         await svc.UpsertAsync(save);
 
-        using var read = CockpitTestHarness.Context(opts);
-        Assert.All(read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId).ToList(), r =>
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.All([.. read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId)], r =>
         {
             Assert.Equal(7, r.MaxJobs);
             Assert.Equal(3, r.AutoBookScanAhead);
@@ -1939,8 +1944,8 @@ public class ScheduleServiceTests : IDisposable
         save.PickupDepotId = null;
         await svc.UpsertAsync(save);
 
-        using var read = CockpitTestHarness.Context(opts);
-        Assert.All(read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId).ToList(),
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.All([.. read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId)],
             r => Assert.Equal(31, r.PickupDepotId));
     }
 
@@ -1952,18 +1957,18 @@ public class ScheduleServiceTests : IDisposable
         // operator removed stayed bookable. Only a referenced row is blanked,
         // so the Tuesday row carries a job.
         var (svc, opts, scheduleId) = await NewCollapsedScheduleAsync();
-        using (var plant = CockpitTestHarness.Context(opts))
+        await using (var plant = CockpitTestHarness.Context(opts))
             await PlantJobOnDayAsync(plant, scheduleId, dayOfWeek: 2);
 
         var drop = ValidRequest();
         drop.ScheduleId = scheduleId;
-        drop.DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-        };
+        drop.DayWindows =
+        [
+            new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" }
+        ];
         await svc.UpsertAsync(drop);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var dropped = read.TblBulkRunScheduleDays.Single(r => r.ScheduleId == scheduleId && r.DayOfWeek == 2);
         Assert.Null(dropped.StartTime);
         Assert.Null(dropped.EndTime);
@@ -1994,7 +1999,7 @@ public class ScheduleServiceTests : IDisposable
             JobNumber = "J-DROP", ClientId = 1, ClientCode = "C",
             BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
             FromAddress = "F", ToAddress = "T", RunOrder = 1,
-            ScheduleId = dayRowId,
+            ScheduleId = dayRowId
         });
         await ctx.SaveChangesAsync();
     }
@@ -2003,19 +2008,19 @@ public class ScheduleServiceTests : IDisposable
     public async Task UpsertAsync_deletes_an_unticked_day_row_nothing_references()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());   // Monday and Tuesday
 
             var drop = ValidRequest();                             // Monday only
             drop.ScheduleId = created.ScheduleId;
-            drop.DayWindows = new List<DayWindowUpsertRequest>
-            {
-                new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-            };
+            drop.DayWindows =
+            [
+                new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" }
+            ];
             await svc.UpsertAsync(drop);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var rows = read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == created.ScheduleId).ToList();
             var only = Assert.Single(rows);
             Assert.Equal((short)1, only.DayOfWeek);
@@ -2030,16 +2035,16 @@ public class ScheduleServiceTests : IDisposable
 
         var drop = ValidRequest();
         drop.ScheduleId = scheduleId;
-        drop.DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-        };
+        drop.DayWindows =
+        [
+            new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" }
+        ];
         await svc.UpsertAsync(drop);
 
-        using var read = CockpitTestHarness.Context(opts);
-        Assert.DoesNotContain(read.TblBulkRunScheduleDays.ToList(),
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.DoesNotContain([.. read.TblBulkRunScheduleDays],
             r => r.ScheduleId == scheduleId && r.DayOfWeek == 2);
-        Assert.Single(read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId).ToList());
+        Assert.Single([.. read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId)]);
     }
 
     [Fact]
@@ -2048,29 +2053,29 @@ public class ScheduleServiceTests : IDisposable
         // The zone rows have a NO ACTION foreign key on the day row, so the
         // delete only works because the save removes them in the same batch.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             var tuesday = seed.TblBulkRunScheduleDays
                 .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 2);
             seed.BulkZoneSchedules.Add(new BulkZoneSchedule
             {
-                ScheduleId = tuesday.BulkRunScheduleId, Zone = 9, Active = true,
+                ScheduleId = tuesday.BulkRunScheduleId, Zone = 9, Active = true
             });
             await seed.SaveChangesAsync();
 
             var drop = ValidRequest();
             drop.ScheduleId = created.ScheduleId;
-            drop.DayWindows = new List<DayWindowUpsertRequest>
-            {
-                new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-            };
+            drop.DayWindows =
+            [
+                new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" }
+            ];
             await svc.UpsertAsync(drop);
 
-            using var read = CockpitTestHarness.Context(opts);
-            Assert.DoesNotContain(read.TblBulkRunScheduleDays.ToList(),
+            await using var read = CockpitTestHarness.Context(opts);
+            Assert.DoesNotContain([.. read.TblBulkRunScheduleDays],
                 r => r.BulkRunScheduleId == tuesday.BulkRunScheduleId);
-            Assert.DoesNotContain(read.BulkZoneSchedules.ToList(),
+            Assert.DoesNotContain([.. read.BulkZoneSchedules],
                 z => z.ScheduleId == tuesday.BulkRunScheduleId);
         }
     }
@@ -2091,7 +2096,7 @@ public class ScheduleServiceTests : IDisposable
         NewScheduleWithDuplicateMondayAsync()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             var rows = seed.TblBulkRunScheduleDays.AsNoTracking()
@@ -2107,17 +2112,17 @@ public class ScheduleServiceTests : IDisposable
                 EndTime = new TimeSpan(20, 0, 0),
                 Region = monday.Region,
                 MaxJobs = 0,
-                CutoffHours = 0,
+                CutoffHours = 0
             };
             seed.TblBulkRunScheduleDays.Add(second);
             await seed.SaveChangesAsync();
             seed.BulkZoneSchedules.Add(new BulkZoneSchedule
             {
-                ScheduleId = second.BulkRunScheduleId, Zone = 9, Active = true,
+                ScheduleId = second.BulkRunScheduleId, Zone = 9, Active = true
             });
             seed.TblBulkScheduleLinehauls.Add(new TblBulkScheduleLinehaul
             {
-                BulkRunScheduleId = second.BulkRunScheduleId, Active = true, Name = "leg on second Monday",
+                BulkRunScheduleId = second.BulkRunScheduleId, Active = true, Name = "leg on second Monday"
             });
             await seed.SaveChangesAsync();
             return (svc, opts, created.ScheduleId, monday.BulkRunScheduleId,
@@ -2135,11 +2140,18 @@ public class ScheduleServiceTests : IDisposable
         // id of the row it kept.
         var save = ValidRequest();
         save.ScheduleId = scheduleId;
-        save.DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { Id = firstMonday, DayOfWeek = 1, StartTime = "09:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-            new() { Id = tuesday, DayOfWeek = 2, StartTime = "09:00", EndTime = "17:00", CutoffDay = 2, CutoffTime = "15:00" },
-        };
+        save.DayWindows =
+        [
+            new DayWindowUpsertRequest
+            {
+                Id = firstMonday, DayOfWeek = 1, StartTime = "09:00", EndTime = "17:00", CutoffDay = 1,
+                CutoffTime = "15:00"
+            },
+            new DayWindowUpsertRequest
+            {
+                Id = tuesday, DayOfWeek = 2, StartTime = "09:00", EndTime = "17:00", CutoffDay = 2, CutoffTime = "15:00"
+            }
+        ];
 
         // Before the guard this save returned normally and left the second
         // Monday blanked (StartTime/EndTime NULL) with its zone row and leg
@@ -2149,12 +2161,12 @@ public class ScheduleServiceTests : IDisposable
 
         // Nothing changed: the second Monday keeps its window, zone and leg,
         // and the first Monday did not take the new 09:00 start either.
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var second = read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == secondMonday);
         Assert.Equal(new TimeSpan(18, 0, 0), second.StartTime);
         Assert.Equal(new TimeSpan(20, 0, 0), second.EndTime);
-        Assert.Single(read.BulkZoneSchedules.Where(z => z.ScheduleId == secondMonday).ToList());
-        Assert.Single(read.TblBulkScheduleLinehauls.Where(l => l.BulkRunScheduleId == secondMonday).ToList());
+        Assert.Single([.. read.BulkZoneSchedules.Where(z => z.ScheduleId == secondMonday)]);
+        Assert.Single([.. read.TblBulkScheduleLinehauls.Where(l => l.BulkRunScheduleId == secondMonday)]);
         var first = read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == firstMonday);
         Assert.Equal(new TimeSpan(8, 0, 0), first.StartTime);
     }
@@ -2176,7 +2188,7 @@ public class ScheduleServiceTests : IDisposable
         NewScheduleWithFlagOnlyDuplicateMondayAsync()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var req = ValidRequest();
             req.AutoBook = true;
@@ -2200,7 +2212,7 @@ public class ScheduleServiceTests : IDisposable
                 BookPickup = monday.BookPickup,
                 PickupDepotId = monday.PickupDepotId,
                 AutoBook = false,
-                Description = "second Monday",
+                Description = "second Monday"
             };
             seed.TblBulkRunScheduleDays.Add(second);
             await seed.SaveChangesAsync();
@@ -2208,7 +2220,7 @@ public class ScheduleServiceTests : IDisposable
                          .Where(z => z.ScheduleId == monday.BulkRunScheduleId).ToList())
                 seed.BulkZoneSchedules.Add(new BulkZoneSchedule
                 {
-                    ScheduleId = second.BulkRunScheduleId, Zone = z.Zone, Active = z.Active,
+                    ScheduleId = second.BulkRunScheduleId, Zone = z.Zone, Active = z.Active
                 });
             await seed.SaveChangesAsync();
             return (svc, opts, created.ScheduleId, monday.BulkRunScheduleId, second.BulkRunScheduleId);
@@ -2224,10 +2236,10 @@ public class ScheduleServiceTests : IDisposable
         {
             SourceScheduleId = scheduleId,
             NewName = "Test Group (copy)",
-            ClientIds = new List<int>(),
+            ClientIds = []
         });
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var rows = read.TblBulkRunScheduleDays.AsNoTracking()
             .Where(r => r.ScheduleId == copy.ScheduleId).ToList();
         // One row per weekday, not three.
@@ -2239,7 +2251,7 @@ public class ScheduleServiceTests : IDisposable
         Assert.Equal(source.Description, copiedMonday.Description);
         // Its zones are copied once, not twice.
         Assert.Equal(
-            read.BulkZoneSchedules.Where(z => z.ScheduleId == firstMonday).Select(z => z.Zone).OrderBy(z => z).ToList(),
+            [.. read.BulkZoneSchedules.Where(z => z.ScheduleId == firstMonday).Select(z => z.Zone).OrderBy(z => z)],
             read.BulkZoneSchedules.Where(z => z.ScheduleId == copiedMonday.BulkRunScheduleId).Select(z => z.Zone).OrderBy(z => z).ToList());
     }
 
@@ -2251,8 +2263,8 @@ public class ScheduleServiceTests : IDisposable
         {
             SourceScheduleId = scheduleId,
             NewName = "Test Group (copy)",
-            ClientIds = new List<int>(),
-            IsDefault = true,
+            ClientIds = [],
+            IsDefault = true
         });
 
         // The modal's save: one window per weekday, each with the id it shows.
@@ -2260,14 +2272,17 @@ public class ScheduleServiceTests : IDisposable
         save.ScheduleId = copy.ScheduleId;
         save.Name = "Test Group (copy)";
         save.IsDefault = true;
-        save.DayWindows = copy.DayWindows.Select(w => new DayWindowUpsertRequest
-        {
-            Id = w.Id, DayOfWeek = w.DayOfWeek, StartTime = "07:00", EndTime = "12:00",
-            CutoffDay = (byte)w.DayOfWeek, CutoffTime = "06:00",
-        }).ToList();
+        save.DayWindows =
+        [
+            .. copy.DayWindows.Select(w => new DayWindowUpsertRequest
+            {
+                Id = w.Id, DayOfWeek = w.DayOfWeek, StartTime = "07:00", EndTime = "12:00",
+                CutoffDay = (byte)w.DayOfWeek, CutoffTime = "06:00"
+            })
+        ];
         await svc.UpsertAsync(save);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var rows = read.TblBulkRunScheduleDays.AsNoTracking()
             .Where(r => r.ScheduleId == copy.ScheduleId).ToList();
         Assert.Equal(2, rows.Count);
@@ -2282,18 +2297,18 @@ public class ScheduleServiceTests : IDisposable
         // the other from the copy without anyone choosing that.
         var (svc, opts, scheduleId, _, _, _) = await NewScheduleWithDuplicateMondayAsync();
         int headersBefore;
-        using (var before = CockpitTestHarness.Context(opts))
+        await using (var before = CockpitTestHarness.Context(opts))
             headersBefore = before.BulkRunScheduleHeaders.Count();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CopyAsync(new ScheduleCopyRequest
         {
             SourceScheduleId = scheduleId,
             NewName = "Test Group (copy)",
-            ClientIds = new List<int>(),
+            ClientIds = []
         }));
         Assert.Contains("more than one live day row for Monday", ex.Message);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         Assert.Equal(headersBefore, read.BulkRunScheduleHeaders.Count());
     }
 
@@ -2318,17 +2333,17 @@ public class ScheduleServiceTests : IDisposable
         // "Specific clients" option produced a header every client could book
         // that ALSO carried link rows. That is the stray-default shape.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
 
             var create = ValidRequest();
             create.IsDefault = false;
-            create.ClientCodes = new List<string> { "AAA" };
+            create.ClientCodes = ["AAA"];
             var created = await svc.UpsertAsync(create);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             var header = read.BulkRunScheduleHeaders.Single(h => h.ScheduleId == created.ScheduleId);
             Assert.False(header.IsDefault);
             Assert.False(created.IsDefault);
@@ -2343,7 +2358,7 @@ public class ScheduleServiceTests : IDisposable
         // it - must keep getting a default on create, and must not flip the
         // flag on a schedule it edits for some unrelated reason.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
@@ -2354,7 +2369,7 @@ public class ScheduleServiceTests : IDisposable
             var turnSpecific = ValidRequest();
             turnSpecific.ScheduleId = created.ScheduleId;
             turnSpecific.IsDefault = false;
-            turnSpecific.ClientCodes = new List<string> { "AAA" };
+            turnSpecific.ClientCodes = ["AAA"];
             await svc.UpsertAsync(turnSpecific);
 
             // Now an edit that says nothing about it. Renaming must not put
@@ -2362,7 +2377,7 @@ public class ScheduleServiceTests : IDisposable
             var rename = ValidRequest();
             rename.ScheduleId = created.ScheduleId;
             rename.Name = "Renamed Group";
-            rename.ClientCodes = new List<string> { "AAA" };
+            rename.ClientCodes = ["AAA"];
             var renamed = await svc.UpsertAsync(rename);
 
             Assert.False(renamed.IsDefault);
@@ -2379,27 +2394,27 @@ public class ScheduleServiceTests : IDisposable
         // client-specific schedule, whose link row is still on disk when the
         // check runs.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
 
             var create = ValidRequest();
             create.IsDefault = false;
-            create.ClientCodes = new List<string> { "AAA" };
+            create.ClientCodes = ["AAA"];
             var created = await svc.UpsertAsync(create);
 
             var strip = ValidRequest();
             strip.ScheduleId = created.ScheduleId;
             strip.IsDefault = false;
-            strip.ClientCodes = new List<string>();     // last chip removed
+            strip.ClientCodes = [];     // last chip removed
 
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => svc.UpsertAsync(strip));
             Assert.Contains("needs at least one client", ex.Message);
 
             // And the refusal left the schedule alone rather than half-saving.
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             Assert.Single(read.ScheduleClients.Where(c => c.ScheduleId == created.ScheduleId));
         }
     }
@@ -2414,13 +2429,13 @@ public class ScheduleServiceTests : IDisposable
         // chip, the type= filter moved it to "shared", and the modal's radio
         // pair selected "Specific clients" on a header that says otherwise.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
 
             var create = ValidRequest();
-            create.ClientCodes = new List<string> { "AAA" };   // default WITH a client
+            create.ClientCodes = ["AAA"];   // default WITH a client
             var created = await svc.UpsertAsync(create);
 
             // And a genuinely client-specific one, so the assertions cannot
@@ -2430,7 +2445,7 @@ public class ScheduleServiceTests : IDisposable
             var specific = ValidRequest();
             specific.Name = "Specific Group";
             specific.IsDefault = false;
-            specific.ClientCodes = new List<string> { "AAA" };
+            specific.ClientCodes = ["AAA"];
             var specificCreated = await svc.UpsertAsync(specific);
 
             var summaries = await svc.ListSummaryAsync(
@@ -2458,7 +2473,7 @@ public class ScheduleServiceTests : IDisposable
         // leave the unbookable state one click away. The same hole exists on
         // the full-replace endpoint, covered below.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             seed.TucClients.Add(new TucClient { UcclId = 42, UcclCode = "BBB", UcclName = "Client B" });
@@ -2466,7 +2481,7 @@ public class ScheduleServiceTests : IDisposable
 
             var create = ValidRequest();
             create.IsDefault = false;
-            create.ClientCodes = new List<string> { "AAA", "BBB" };
+            create.ClientCodes = ["AAA", "BBB"];
             var created = await svc.UpsertAsync(create);
 
             // Two configured, so removing one is fine.
@@ -2477,7 +2492,7 @@ public class ScheduleServiceTests : IDisposable
                 () => svc.DetachClientAsync(created.ScheduleId, 41));
             Assert.Contains("only client", ex.Message);
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             Assert.Single(read.ScheduleClients.Where(c => c.ScheduleId == created.ScheduleId));
         }
     }
@@ -2490,18 +2505,18 @@ public class ScheduleServiceTests : IDisposable
         // the thing that makes it bookable, so removing it is ordinary. A
         // guard written as "never remove the last client" would break this.
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
 
             var create = ValidRequest();
-            create.ClientCodes = new List<string> { "AAA" };   // default WITH a client
+            create.ClientCodes = ["AAA"];   // default WITH a client
             var created = await svc.UpsertAsync(create);
 
             Assert.Equal(1, await svc.DetachClientAsync(created.ScheduleId, 41));
 
-            using var read = CockpitTestHarness.Context(opts);
+            await using var read = CockpitTestHarness.Context(opts);
             Assert.Empty(read.ScheduleClients.Where(c => c.ScheduleId == created.ScheduleId));
             Assert.True(read.BulkRunScheduleHeaders.Single(h => h.ScheduleId == created.ScheduleId).IsDefault);
         }
@@ -2511,14 +2526,14 @@ public class ScheduleServiceTests : IDisposable
     public async Task ReplaceClientsAsync_refuses_to_empty_a_non_default_schedule()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             await seed.SaveChangesAsync();
 
             var create = ValidRequest();
             create.IsDefault = false;
-            create.ClientCodes = new List<string> { "AAA" };
+            create.ClientCodes = ["AAA"];
             var created = await svc.UpsertAsync(create);
 
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(
@@ -2542,7 +2557,7 @@ public class ScheduleServiceTests : IDisposable
         NewScheduleWithDifferentTuesdayZonesAsync()
     {
         var svc = NewSvcWithSeed(out var seed, out var opts);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             var tuesdayId = created.DayWindows.Single(d => d.DayOfWeek == 2).Id!.Value;
@@ -2558,9 +2573,12 @@ public class ScheduleServiceTests : IDisposable
         using var read = CockpitTestHarness.Context(opts);
         var dayId = read.TblBulkRunScheduleDays
             .Single(r => r.ScheduleId == scheduleId && r.DayOfWeek == dayOfWeek).BulkRunScheduleId;
-        return read.BulkZoneSchedules
-            .Where(z => z.ScheduleId == dayId && z.Active == true)
-            .Select(z => z.Zone).OrderBy(z => z).ToList();
+        return
+        [
+            .. read.BulkZoneSchedules
+                .Where(z => z.ScheduleId == dayId && z.Active == true)
+                .Select(z => z.Zone).OrderBy(z => z)
+        ];
     }
 
     [Fact]
@@ -2581,7 +2599,7 @@ public class ScheduleServiceTests : IDisposable
         // An inactive zone row gates nothing, so {1 active, 2 inactive} and
         // {1 active} are the same delivery coverage.
         var svc = NewSvcWithSeed(out var seed, out _);
-        using (seed)
+        await using (seed)
         {
             var created = await svc.UpsertAsync(ValidRequest());
             var tuesdayId = created.DayWindows.Single(d => d.DayOfWeek == 2).Id!.Value;
@@ -2648,7 +2666,7 @@ public class ScheduleServiceTests : IDisposable
         // Every other picker on the endpoint (overrides page, legacy modals)
         // still wants active accounts only, so the old behaviour is the default.
         var svc = NewSvcWithSeed(out var seed, out _);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A", UcclActive = true });
             seed.TucClients.Add(new TucClient { UcclId = 42, UcclCode = "BBB", UcclName = "Client B", UcclActive = false });
@@ -2656,7 +2674,7 @@ public class ScheduleServiceTests : IDisposable
 
             var hits = await svc.SearchClientsAsync(null, 50);
 
-            Assert.Equal(new[] { 41 }, hits.Select(h => h.Id));
+            Assert.Equal([41], hits.Select(h => h.Id));
         }
     }
 
@@ -2667,7 +2685,7 @@ public class ScheduleServiceTests : IDisposable
         // (seasonal clients). The schedule modal must be able to find it, and
         // the operator must be able to tell it is inactive.
         var svc = NewSvcWithSeed(out var seed, out _);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A", UcclActive = true });
             seed.TucClients.Add(new TucClient { UcclId = 42, UcclCode = "BBB", UcclName = "Client B", UcclActive = false });
@@ -2689,7 +2707,7 @@ public class ScheduleServiceTests : IDisposable
         // to come from the link table, not the row, or a schedule's 4th client
         // could never be searched for.
         var svc = NewSvcWithSeed(out var seed, out _);
-        using (seed)
+        await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "ACME", UcclName = "Acme Ltd" });
             seed.TucClients.Add(new TucClient { UcclId = 42, UcclCode = "BOLT", UcclName = "Bolt Co" });
@@ -2697,7 +2715,7 @@ public class ScheduleServiceTests : IDisposable
 
             var create = ValidRequest();
             create.IsDefault = false;
-            create.ClientCodes = new List<string> { "ACME" };
+            create.ClientCodes = ["ACME"];
             var created = await svc.UpsertAsync(create);
 
             Assert.Equal(new[] { created.ScheduleId }, await svc.ScheduleIdsLinkedToClientCodeAsync("cme"));

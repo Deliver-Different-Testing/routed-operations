@@ -1,7 +1,9 @@
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { truckPreviewTotals, type WizardState } from './wizardState';
+import { Group, Box, SimpleGrid, Text } from '@mantine/core';
 
+import classes from './TruckPreviewModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -38,80 +40,78 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
       loading={importing}
       loadingMessage="Importing jobs for this depot..."
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onBack} disabled={importing}>
               Back
             </Button>
             <Button variant="primary" onClick={onImport} disabled={importing}>
               Import {totals.importCount} job{totals.importCount === 1 ? '' : 's'}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="space-y-3">
-        <div className="grid grid-cols-3 gap-3">
-          <div className="border border-[color:var(--dd-outline-variant)] rounded p-3">
-            <div className="text-xs text-[color:var(--mantine-color-text)]">Truck jobs to import</div>
-            <div className="text-2xl font-semibold text-success" data-testid="truck-preview-count">
+      <Box className={classes.box1}>
+        <SimpleGrid cols={3} spacing="sm">
+          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box2}>
+            <Box fz="xs" className={classes.box3}>Truck jobs to import</Box>
+            <Box fw={600} c="green" className={classes.box4} data-testid="truck-preview-count">
               {totals.wouldImport}
-            </div>
-          </div>
+            </Box>
+          </Box>
           <div
-            className={`border rounded p-3 ${
-              totals.wouldReject > 0 ? 'border-warning/40 bg-warning/5' : 'border-[color:var(--dd-outline-variant)]'
-            }`}
+            className={`${classes.div1} ${ totals.wouldReject > 0 ? classes.div2 : classes.div3 }`}
           >
-            <div className="text-xs text-[color:var(--mantine-color-text)]">Would be rejected</div>
+            <Box fz="xs" className={classes.box3}>Would be rejected</Box>
             <div
-              className={`text-2xl font-semibold ${totals.wouldReject > 0 ? 'text-warning' : 'text-[color:var(--mantine-color-dimmed)]'}`}
+              className={`${classes.div4} ${totals.wouldReject > 0 ? classes.div5 : classes.div6}`}
               data-testid="truck-preview-rejected-count"
             >
               {totals.wouldReject}
             </div>
           </div>
-          <div className="border border-[color:var(--dd-outline-variant)] rounded p-3">
-            <div className="text-xs text-[color:var(--mantine-color-text)]">{customer ? 'Total price (Excl GST)' : 'Total price (rate + fuel)'}</div>
-            <div className="text-2xl font-semibold text-[color:var(--mantine-color-text)]" data-testid="truck-preview-total">
+          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box2}>
+            <Box fz="xs" className={classes.box3}>{customer ? 'Total price (Excl GST)' : 'Total price (rate + fuel)'}</Box>
+            <Box fw={600} className={classes.box5} data-testid="truck-preview-total">
               {money(totals.totalPrice)}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </SimpleGrid>
 
         {state.importError && (
-          <p
+          <Text
             data-testid="truck-preview-import-error"
             role="alert"
-            className="text-xs text-error border border-error/40 bg-error/[0.06] rounded px-2 py-1.5"
+            component="p" fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} className={classes.text1}
           >
             Import failed: {state.importError}
-          </p>
+          </Text>
         )}
 
         {other > 0 && (
-          <p className="text-xs text-[color:var(--mantine-color-text)]" data-testid="truck-preview-other">
+          <Text component="p" fz="xs" className={classes.box3} data-testid="truck-preview-other">
             {other} other job{other === 1 ? ' is' : 's are'} not on a truck speed and will be priced at import as usual.
-          </p>
+          </Text>
         )}
 
-        <div className="border border-[color:var(--dd-outline-variant)] rounded max-h-96 overflow-auto">
-          <table className="w-full text-xs">
-            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={384} className={classes.box6}>
+          <table className={classes.table1}>
+            <thead className={classes.thead1}>
               <tr>
-                <th className="text-left px-3 py-1.5">Job Number</th>
-                <th className="text-left px-3 py-1.5">Speed</th>
-                <th className="text-left px-3 py-1.5">From</th>
-                <th className="text-left px-3 py-1.5">To</th>
-                <th className="text-right px-3 py-1.5">Pallets</th>
-                {!customer && <th className="text-right px-3 py-1.5">Rate</th>}
-                {!customer && <th className="text-right px-3 py-1.5">Fuel</th>}
-                <th className="text-right px-3 py-1.5">{customer ? 'Price (Excl GST)' : 'Price'}</th>
-                {customer && <th className="text-right px-3 py-1.5">Price (Incl GST)</th>}
-                <th className="text-left px-3 py-1.5">Reason</th>
+                <th className={classes.th1}>Job Number</th>
+                <th className={classes.th1}>Speed</th>
+                <th className={classes.th1}>From</th>
+                <th className={classes.th1}>To</th>
+                <th className={classes.th2}>Pallets</th>
+                {!customer && <th className={classes.th2}>Rate</th>}
+                {!customer && <th className={classes.th2}>Fuel</th>}
+                <th className={classes.th2}>{customer ? 'Price (Excl GST)' : 'Price'}</th>
+                {customer && <th className={classes.th2}>Price (Incl GST)</th>}
+                <th className={classes.th1}>Reason</th>
               </tr>
             </thead>
             <tbody>
@@ -123,37 +123,37 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
                   data-testid="truck-preview-row"
                   data-rejected={r.wouldImport ? undefined : 'true'}
                   data-warning={amber ? 'amber' : undefined}
-                  className={`border-t border-[color:var(--dd-outline-variant)] ${!r.wouldImport || amber ? 'bg-warning/10' : ''}`}
+                  className={`${classes.tr1} ${!r.wouldImport || amber ? classes.tr2 : ''}`}
                 >
-                  <td className="px-3 py-1.5">{r.jobNumber ?? 'Assigned at import'}</td>
-                  <td className="px-3 py-1.5">{r.speedName ?? ''}</td>
-                  <td className="px-3 py-1.5">{r.fromSuburb ?? ''}</td>
-                  <td className="px-3 py-1.5">{r.toSuburb ?? ''}</td>
-                  <td className="px-3 py-1.5 text-right">{r.quantity ?? ''}</td>
-                  {!customer && <td className="px-3 py-1.5 text-right">{money(r.rate)}</td>}
-                  {!customer && <td className="px-3 py-1.5 text-right">{money(r.fuel)}</td>}
-                  <td className="px-3 py-1.5 text-right font-medium" data-testid="truck-preview-price">
+                  <td className={classes.td1}>{r.jobNumber ?? 'Assigned at import'}</td>
+                  <td className={classes.td1}>{r.speedName ?? ''}</td>
+                  <td className={classes.td1}>{r.fromSuburb ?? ''}</td>
+                  <td className={classes.td1}>{r.toSuburb ?? ''}</td>
+                  <td className={classes.td2}>{r.quantity ?? ''}</td>
+                  {!customer && <td className={classes.td2}>{money(r.rate)}</td>}
+                  {!customer && <td className={classes.td2}>{money(r.fuel)}</td>}
+                  <td className={classes.td3} data-testid="truck-preview-price">
                     {money(r.amount)}
                     {r.ratedManually && (
-                      <div className="font-normal text-[color:var(--mantine-color-text)]" data-testid="truck-preview-manual">
+                      <Box fw={400} className={classes.box3} data-testid="truck-preview-manual">
                         Rated manually
-                      </div>
+                      </Box>
                     )}
                     {customer && (r.priceLines?.length ?? 0) > 0 && (
-                      <div className="font-normal text-[color:var(--mantine-color-text)]" data-testid="truck-preview-lines">
+                      <Box fw={400} className={classes.box3} data-testid="truck-preview-lines">
                         {r.priceLines!.map((l, i) => (
                           <div key={i}>{l.label}: {money(l.amount)}</div>
                         ))}
-                      </div>
+                      </Box>
                     )}
                   </td>
                   {customer && (
-                    <td className="px-3 py-1.5 text-right" data-testid="truck-preview-price-incl">
+                    <td className={classes.td2} data-testid="truck-preview-price-incl">
                       {money(r.amountInclGst ?? null)}
                     </td>
                   )}
                   <td
-                    className={`px-3 py-1.5 ${r.wouldImport && !amber ? 'text-[color:var(--mantine-color-text)]' : 'text-warning font-medium'}`}
+                    className={`${classes.td4} ${r.wouldImport && !amber ? classes.td5 : classes.td6}`}
                     data-testid="truck-preview-reason"
                   >
                     {r.reason ?? r.warning ?? ''}
@@ -163,8 +163,8 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
               })}
             </tbody>
           </table>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Modal>
   );
 }

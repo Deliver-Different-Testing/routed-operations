@@ -3,7 +3,9 @@ import { Button } from '../common/Button';
 import { downloadCsv } from '../../lib/csvExport';
 import type { DepotBucket, WizardState } from './wizardState';
 import { sourceRowsCsv } from './sourceRowExport';
+import { Group, Box } from '@mantine/core';
 
+import classes from './UnmatchedRowsModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -76,7 +78,7 @@ export function UnmatchedRowsModal({ open, state, isUs, bucket, onClose }: Props
       title={title}
       size="4xl"
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onClose}>
             Close
           </Button>
@@ -89,49 +91,49 @@ export function UnmatchedRowsModal({ open, state, isUs, bucket, onClose }: Props
           >
             Export CSV
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-3">
-        <div className="text-xs text-[color:var(--mantine-color-text)]">
+      <Box className={classes.box1}>
+        <Box fz="xs" className={classes.box2}>
           These rows cannot be imported. Export CSV downloads them in your original
           file layout so you can correct them and import the file again.
-        </div>
-        <div className="max-h-[500px] overflow-auto border border-[color:var(--dd-outline-variant)] rounded">
-          <table className="w-full text-xs">
-            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+        </Box>
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box3}>
+          <table className={classes.table1}>
+            <thead className={classes.thead1}>
               <tr>
-                <th className="p-2 text-left">Row</th>
-                <th className="p-2 text-left">Name / Company</th>
-                <th className="p-2 text-left">Address</th>
-                <th className="p-2 text-left">{isUs ? 'City' : 'Suburb'}</th>
-                <th className="p-2 text-left">{codeLabel}</th>
-                <th className="p-2 text-left">Reason</th>
+                <th className={classes.th1}>Row</th>
+                <th className={classes.th1}>Name / Company</th>
+                <th className={classes.th1}>Address</th>
+                <th className={classes.th1}>{isUs ? 'City' : 'Suburb'}</th>
+                <th className={classes.th1}>{codeLabel}</th>
+                <th className={classes.th1}>Reason</th>
               </tr>
             </thead>
             <tbody>
               {rowIndexes.map((i) => (
-                <tr key={i} className="border-t border-[color:var(--dd-outline-variant)]">
+                <tr key={i} className={classes.tr1}>
                   {/* +2: header row plus 1-based numbering, matching the spreadsheet. */}
-                  <td className="p-2">{i + 2}</td>
-                  <td className="p-2">{cell(i, 'toCompany') || cell(i, 'toContact') || '-'}</td>
-                  <td className="p-2">{cell(i, 'toAddress') || '-'}</td>
-                  <td className="p-2">{cell(i, isUs ? 'toCity' : 'toSuburb') || '-'}</td>
-                  <td className="p-2 font-mono">{cell(i, codeField) || '-'}</td>
-                  <td className="p-2 text-warning">{reason(i)}</td>
+                  <td className={classes.td1}>{i + 2}</td>
+                  <td className={classes.td1}>{cell(i, 'toCompany') || cell(i, 'toContact') || '-'}</td>
+                  <td className={classes.td1}>{cell(i, 'toAddress') || '-'}</td>
+                  <td className={classes.td1}>{cell(i, isUs ? 'toCity' : 'toSuburb') || '-'}</td>
+                  <td className={classes.td2}>{cell(i, codeField) || '-'}</td>
+                  <td className={classes.td3}>{reason(i)}</td>
                 </tr>
               ))}
               {rowIndexes.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-[color:var(--mantine-color-dimmed)]">
+                  <td colSpan={6} className={classes.td4}>
                     No rows.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Modal>
   );
 }

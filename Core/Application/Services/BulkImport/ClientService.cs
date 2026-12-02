@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using DeliverDifferent.AccessControl;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Clients;
@@ -6,7 +5,6 @@ using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
 using RoutedOperations.Core.Application.Services.Routing;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain;
-using RoutedOperations.Core.Domain.Despatch;
 using RoutedOperations.Core.Domain.Models;
 using Serilog;
 
@@ -85,7 +83,7 @@ public class ClientService(
         client.Latitude = (decimal)hit.Lat;
         client.Longitude = (decimal)hit.Lng;
         await Context.SaveChangesAsync();
-        Serilog.Log.Information(
+        Log.Information(
             "Client site geocoded: clientId={ClientId} by={Actor} address={Address} "
             + "({PrevLat},{PrevLng}) -> ({Lat},{Lng})",
             clientId, actor, address, previousLat, previousLng, hit.Lat, hit.Lng);
@@ -278,7 +276,7 @@ public class ClientService(
 
     public async Task<SchedulesResponse> GetSchedulesByBookDate(int contactId, SchedulesByBookDateRequest request)
     {
-        SchedulesResponse response = new SchedulesResponse(request.MessageId);
+        var response = new SchedulesResponse(request.MessageId);
 
         // Convert UTC BookDate to tenant timezone
         if (request.BookDate.Kind == DateTimeKind.Utc)
@@ -365,7 +363,7 @@ public class ClientService(
 
     public async Task<JobNumberResponse> GetJobNumber(JobNumberRequest request)
     {
-        JobNumberResponse response = new JobNumberResponse(request.MessageId);
+        var response = new JobNumberResponse(request.MessageId);
 
         // Serialise concurrent GetJobNumber callers on the same JobNumberId so
         // two operators can't read the same value before either increments.
@@ -387,8 +385,8 @@ public class ClientService(
 
         // JobNumberIncrement is nullable in the schema; treat NULL as "start
         // from 1" instead of NRE.
-        int currentNumber = jobNumberUpdate.JobNumberIncrement ?? 0;
-        int nextNumber = currentNumber + 1;
+        var currentNumber = jobNumberUpdate.JobNumberIncrement ?? 0;
+        var nextNumber = currentNumber + 1;
         jobNumberUpdate.JobNumberIncrement = nextNumber;
 
         await Context.SaveChangesAsync();

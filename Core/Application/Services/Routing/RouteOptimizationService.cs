@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using RoutedOperations.Core.Application.Dtos.Route;
 using RoutedOperations.Infrastructure;
@@ -29,30 +28,34 @@ public class RouteOptimizationService(HttpClient httpClient, AppSettings appSett
     {
         PropertyNamingPolicy = null,
         PropertyNameCaseInsensitive = true,
-        WriteIndented = false,
+        WriteIndented = false
     };
 
     public async Task<List<LatLngDto>> OptimizeAsync(List<SavvyLocationDto> waypoints)
     {
         var response = await FetchAsync(waypoints);
-        if (response?.Message != "Success") return new List<LatLngDto>();
-        return response.OptimizedStops
-            .Select(s => new LatLngDto { Lat = s.RouteLocation.Latitude, Lng = s.RouteLocation.Longitude })
-            .ToList();
+        if (response?.Message != "Success") return [];
+        return
+        [
+            .. response.OptimizedStops
+                .Select(s => new LatLngDto { Lat = s.RouteLocation.Latitude, Lng = s.RouteLocation.Longitude })
+        ];
     }
 
     public async Task<List<LatLngDto>> OptimizeWithNamesAsync(List<SavvyLocationDto> waypoints)
     {
         var response = await FetchAsync(waypoints);
-        if (response?.Message != "Success") return new List<LatLngDto>();
-        return response.OptimizedStops
-            .Select(s => new LatLngDto
-            {
-                Name = s.Name,
-                Lat = s.RouteLocation.Latitude,
-                Lng = s.RouteLocation.Longitude
-            })
-            .ToList();
+        if (response?.Message != "Success") return [];
+        return
+        [
+            .. response.OptimizedStops
+                .Select(s => new LatLngDto
+                {
+                    Name = s.Name,
+                    Lat = s.RouteLocation.Latitude,
+                    Lng = s.RouteLocation.Longitude
+                })
+        ];
     }
 
     private async Task<RouteSavvyResponse?> FetchAsync(List<SavvyLocationDto> waypoints)

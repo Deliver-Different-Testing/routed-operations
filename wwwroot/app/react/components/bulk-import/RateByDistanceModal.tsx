@@ -2,7 +2,9 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
 import type { WizardState } from './wizardState';
+import { Group, Box, Text } from '@mantine/core';
 
+import classes from './RateByDistanceModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -44,40 +46,40 @@ export function RateByDistanceModal({
       title="Rate by Distance"
       size="xl"
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onBack} disabled={importing}>
               Back
             </Button>
             <Button variant="primary" onClick={onNext} disabled={importing}>
               {importing ? 'Importing...' : 'Next'}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="space-y-3">
-        <div className="text-xs text-[color:var(--mantine-color-text)]">
+      <Box className={classes.box1}>
+        <Box fz="xs" className={classes.box2}>
           Import Type:{' '}
-          <span className="font-semibold text-[color:var(--mantine-color-text)]">
+          <Text component="span" fw={600} className={classes.box2}>
             {state.importType === 'routed'
               ? auth.isUsTenant
                 ? 'Routed'
                 : 'Scheduled'
               : 'On-Demand'}
-          </span>
-        </div>
+          </Text>
+        </Box>
 
         {auth.isUsTenant && (
-          <div className="border border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] rounded p-3 text-xs text-[color:var(--mantine-color-text)]">
-            Rating origin: <span className="font-semibold">{originLabel}</span>. These rows will
+          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" fz="xs" className={classes.box3}>
+            Rating origin: <Text component="span" fw={600}>{originLabel}</Text>. These rows will
             rate by distance.
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }

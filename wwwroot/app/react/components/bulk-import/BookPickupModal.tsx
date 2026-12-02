@@ -10,7 +10,8 @@ import {
   type PickupJobToCreateDto,
 } from '../../services/bulkImportService';
 import type { WizardState } from './wizardState';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { NativeSelect, TextInput, Group, Box, Text, SimpleGrid } from '@mantine/core';
+import classes from './BookPickupModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -167,7 +168,7 @@ export function BookPickupModal({ open, state, onClose, onBooked }: Props) {
       loadingMessage="Booking the pickup..."
       footer={
         showForm ? (
-          <div className="flex justify-between items-center">
+          <Group gap={0} justify="space-between" wrap="nowrap">
             <Button variant="neutral" onClick={onClose} disabled={booking}>
               No pickup required
             </Button>
@@ -178,28 +179,28 @@ export function BookPickupModal({ open, state, onClose, onBooked }: Props) {
             >
               {booking ? 'Booking...' : 'Book pickup'}
             </Button>
-          </div>
+          </Group>
         ) : (
-          <div className="flex justify-end">
+          <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
             <Button variant="primary" onClick={handleFinish}>
               Finish
             </Button>
-          </div>
+          </Group>
         )
       }
     >
       {showForm ? (
-        <div className="space-y-4">
+        <Box className={classes.box1}>
           {!seed && (
-            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">No pickup data available.</p>
+            <Text component="p" fz="xs" className={classes.text1}>No pickup data available.</Text>
           )}
           {seed && (
             <>
               <div>
-                <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+                <label className={classes.label1}>
                   Vehicle Size
                 </label>
-                <NativeSelect value={vehicleSize} onChange={(e) => setVehicleSize(e.target.value)} size="sm" className="w-full">
+                <NativeSelect value={vehicleSize} onChange={(e) => setVehicleSize(e.target.value)} size="sm" w="100%">
                   <option value="">Select...</option>
                   {payload?.vehicleSizes?.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -209,10 +210,10 @@ export function BookPickupModal({ open, state, onClose, onBooked }: Props) {
                 </NativeSelect>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+                <label className={classes.label1}>
                   Number of Vehicles
                 </label>
-                <NativeSelect value={String(numberOfVehicle)} onChange={(e) => setNumberOfVehicle(Number(e.target.value) || 1)} size="sm" className="w-full">
+                <NativeSelect value={String(numberOfVehicle)} onChange={(e) => setNumberOfVehicle(Number(e.target.value) || 1)} size="sm" w="100%">
                   {payload?.numberOfVehicles?.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
@@ -221,28 +222,28 @@ export function BookPickupModal({ open, state, onClose, onBooked }: Props) {
                 </NativeSelect>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+                <label className={classes.label1}>
                   Pickup Date &amp; Time
                 </label>
-                <TextInput type="datetime-local" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} size="sm" className="w-full" />
+                <TextInput type="datetime-local" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} size="sm" w="100%" />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <SimpleGrid cols={2} spacing="sm">
                 <div>
-                  <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+                  <label className={classes.label1}>
                     Weight
                   </label>
-                  <TextInput type="number" value={weight} onChange={(e) => setWeight(e.target.value)} size="sm" className="w-full" />
+                  <TextInput type="number" value={weight} onChange={(e) => setWeight(e.target.value)} size="sm" w="100%" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+                  <label className={classes.label1}>
                     Quantity
                   </label>
-                  <TextInput type="number" value={quantity} min={1} onChange={(e) => setQuantity(Number(e.target.value) || 1)} size="sm" className="w-full" />
+                  <TextInput type="number" value={quantity} min={1} onChange={(e) => setQuantity(Number(e.target.value) || 1)} size="sm" w="100%" />
                 </div>
-              </div>
-              <div className="border border-[color:var(--dd-outline-variant)] rounded p-3 bg-[color:var(--dd-surface)]">
-                <div className="text-xs font-medium text-[color:var(--mantine-color-text)]">Estimated Rate</div>
-                <div className="text-lg font-semibold text-[color:var(--mantine-color-text)] mt-1">
+              </SimpleGrid>
+              <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box2}>
+                <Box fz="xs" fw={500} className={classes.box3}>Estimated Rate</Box>
+                <Box fz="lg" fw={600} mt={4} className={classes.box3}>
                   {rateLoading
                     ? 'Calculating...'
                     : amount != null
@@ -251,30 +252,30 @@ export function BookPickupModal({ open, state, onClose, onBooked }: Props) {
                           currency: currencyCode(isUsTenant),
                         })
                       : '-'}
-                </div>
-              </div>
+                </Box>
+              </Box>
               {error && (
-                <div className="border border-error/40 bg-error/5 rounded p-2 text-xs text-error whitespace-pre-line">
+                <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-red-light)" bdrs="sm" p={8} fz="xs" c="red" className={classes.box4}>
                   {error}
-                </div>
+                </Box>
               )}
             </>
           )}
-        </div>
+        </Box>
       ) : (
-        <div className="space-y-3">
-          <div className="border border-success/40 bg-success/5 rounded p-3 text-sm text-success">
+        <Box className={classes.box5}>
+          <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-green-light)" bdrs="sm" p="sm" fz="sm" c="green" className={classes.box6}>
             Pickup booked. Job IDs: {bookedJobIds!.join(', ') || 'none'}
-          </div>
+          </Box>
           {shortfall && (
-            <div
+            <Box
               data-testid="pickup-shortfall"
-              className="border border-warning/40 bg-warning/10 rounded p-3 text-xs text-[color:var(--mantine-color-text)] whitespace-pre-line"
+              bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-orange-light)" bdrs="sm" p="sm" fz="xs" className={classes.box7}
             >
               {shortfall}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
     </Modal>
   );

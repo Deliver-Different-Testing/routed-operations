@@ -218,7 +218,7 @@ public class AddressController(
                 formattedAddress = result.FormattedAddress,
                 postCode = result.PostCode,
                 suburb = result.Suburb,
-                countryCode = result.CountryCode,
+                countryCode = result.CountryCode
             });
         }
         catch (Exception e)
@@ -251,7 +251,7 @@ public class AddressController(
                 formattedAddress = result.FormattedAddress,
                 postCode = result.PostCode,
                 suburb = result.Suburb,
-                countryCode = result.CountryCode,
+                countryCode = result.CountryCode
             });
         }
         catch (Exception e)

@@ -46,7 +46,7 @@ public static class JobSources
     public static string Normalise(string? value) => value?.Trim().ToLowerInvariant() switch
     {
         Tuc => Tuc,
-        _ => Bulk,
+        _ => Bulk
     };
 }
 

@@ -14,7 +14,7 @@ internal sealed class FakeLabelTemplateResolver(
 {
     public async Task<LabelTemplateChoice?> ResolveAsync(int? clientId, int? speedId, bool isBulk)
     {
-        await using var ctx = factory.CreateDbContext();
+        await using var ctx = await factory.CreateDbContextAsync();
 
         int? client = null;
         if (clientId is not null && clientTemplates is not null

@@ -108,7 +108,6 @@
     <!-- Vite bundles the React SPA into wwwroot/dist/. wwwroot/app/react/ holds the source. -->
     <Folder Include="wwwroot\app\react\" />
     <Folder Include="wwwroot\dist\" />
-    <Folder Include="Migrations\" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,7 +5,9 @@ import { useAuth } from '../../context/AuthContext';
 import type { WizardState } from './wizardState';
 import { postcodeLabel, cityLabel } from '../../lib/tenantLabels';
 import { downloadCsv } from '../../lib/csvExport';
+import { Group, Box, SimpleGrid, Text } from '@mantine/core';
 
+import classes from './ImportSummaryModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -65,7 +67,7 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
       title={totals.failed > 0 ? 'Import Summary - some jobs skipped' : 'Import Summary'}
       size="3xl"
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           {failedRows.length > 0 ? (
             <Button
               variant="neutral"
@@ -81,56 +83,50 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
           <Button variant="primary" onClick={onClose}>
             Close
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="border border-success/40 bg-success/5 rounded p-3">
-            <div className="text-xs text-[color:var(--mantine-color-text)]">Imported</div>
-            <div className="text-2xl font-semibold text-success">{totals.imported}</div>
-          </div>
+      <Box className={classes.box1}>
+        <SimpleGrid cols={2} spacing="sm">
+          <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-green-light)" bdrs="sm" p="sm" className={classes.box2}>
+            <Box fz="xs" className={classes.box3}>Imported</Box>
+            <Box fw={600} c="green" className={classes.box4}>{totals.imported}</Box>
+          </Box>
           <div
-            className={`border rounded p-3 ${
-              totals.failed > 0
-                ? 'border-warning/40 bg-warning/5'
-                : 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)]'
-            }`}
+            className={`${classes.div1} ${ totals.failed > 0 ? classes.div2 : classes.div3 }`}
           >
-            <div className="text-xs text-[color:var(--mantine-color-text)]">Failed / Skipped</div>
+            <Box fz="xs" className={classes.box3}>Failed / Skipped</Box>
             <div
-              className={`text-2xl font-semibold ${
-                totals.failed > 0 ? 'text-warning' : 'text-[color:var(--mantine-color-dimmed)]'
-              }`}
+              className={`${classes.div4} ${ totals.failed > 0 ? classes.div5 : classes.div6 }`}
             >
               {totals.failed}
             </div>
           </div>
-        </div>
+        </SimpleGrid>
 
         {perDepot.length > 1 && (
-          <div className="border border-[color:var(--dd-outline-variant)] rounded">
-            <div className="text-xs font-medium text-[color:var(--mantine-color-text)] px-3 py-2 border-b border-[color:var(--dd-outline-variant)]">
+          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box5}>
+            <Box fz="xs" fw={500} px="sm" py={8} className={classes.box6}>
               Per-depot breakdown
-            </div>
-            <table className="w-full text-xs">
-              <thead className="bg-[color:var(--dd-surface)]">
+            </Box>
+            <table className={classes.table1}>
+              <thead className={classes.thead1}>
                 <tr>
-                  <th className="text-left px-3 py-1.5">Depot</th>
-                  <th className="text-right px-3 py-1.5">Imported</th>
-                  <th className="text-right px-3 py-1.5">Failed</th>
+                  <th className={classes.th1}>Depot</th>
+                  <th className={classes.th2}>Imported</th>
+                  <th className={classes.th2}>Failed</th>
                 </tr>
               </thead>
               <tbody>
                 {perDepot.map((r, i) => {
                   const bucket = state.depots.find((d) => d.depotId === r.depotId);
                   return (
-                    <tr key={`${r.depotId}-${i}`} className="border-t border-[color:var(--dd-outline-variant)]">
-                      <td className="px-3 py-1.5">
+                    <tr key={`${r.depotId}-${i}`} className={classes.tr1}>
+                      <td className={classes.td1}>
                         {bucket?.depotName ?? `Depot ${r.depotId}`}
                       </td>
-                      <td className="px-3 py-1.5 text-right text-success">{r.imported}</td>
-                      <td className="px-3 py-1.5 text-right text-warning">
+                      <td className={classes.td2}>{r.imported}</td>
+                      <td className={classes.td3}>
                         {r.failed > 0 ? r.failed : ''}
                       </td>
                     </tr>
@@ -138,34 +134,34 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
                 })}
               </tbody>
             </table>
-          </div>
+          </Box>
         )}
 
         {failedRows.length > 0 && (
-          <div className="border border-warning/40 bg-warning/5 rounded">
-            <div className="text-xs font-medium text-[color:var(--mantine-color-text)] px-3 py-2 border-b border-warning/40">
+          <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-orange-light)" bdrs="sm" className={classes.box7}>
+            <Box fz="xs" fw={500} px="sm" py={8} className={classes.box8}>
               Unimported jobs ({failedRows.length})
-            </div>
-            <div className="max-h-64 overflow-auto">
-              <table className="w-full text-xs">
-                <thead className="bg-warning/10 sticky top-0">
+            </Box>
+            <Box mah={256} className={classes.box9}>
+              <table className={classes.table1}>
+                <thead className={classes.thead2}>
                   <tr>
-                    <th className="text-left px-3 py-1.5">Job Number</th>
-                    <th className="text-left px-3 py-1.5">To Address</th>
-                    <th className="text-left px-3 py-1.5">To Suburb</th>
-                    <th className="text-left px-3 py-1.5">{postcodeLabel(isUs)}</th>
-                    {showReason && <th className="text-left px-3 py-1.5">Reason</th>}
+                    <th className={classes.th1}>Job Number</th>
+                    <th className={classes.th1}>To Address</th>
+                    <th className={classes.th1}>To Suburb</th>
+                    <th className={classes.th1}>{postcodeLabel(isUs)}</th>
+                    {showReason && <th className={classes.th1}>Reason</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {failedRows.map((j, i) => (
-                    <tr key={`${j.jobNumber ?? ''}-${i}`} className="border-t border-warning/20">
-                      <td className="px-3 py-1.5">{j.jobNumber ?? ''}</td>
-                      <td className="px-3 py-1.5">{j.toAddress ?? ''}</td>
-                      <td className="px-3 py-1.5">{j.toSuburb ?? j.toCity ?? ''}</td>
-                      <td className="px-3 py-1.5">{j.toPostCode ?? j.toZipCode ?? ''}</td>
+                    <tr key={`${j.jobNumber ?? ''}-${i}`} className={classes.tr2}>
+                      <td className={classes.td1}>{j.jobNumber ?? ''}</td>
+                      <td className={classes.td1}>{j.toAddress ?? ''}</td>
+                      <td className={classes.td1}>{j.toSuburb ?? j.toCity ?? ''}</td>
+                      <td className={classes.td1}>{j.toPostCode ?? j.toZipCode ?? ''}</td>
                       {showReason && (
-                        <td className="px-3 py-1.5 text-warning font-medium" data-testid="summary-reason">
+                        <td className={classes.td4} data-testid="summary-reason">
                           {j.errorMessage ?? ''}
                         </td>
                       )}
@@ -173,16 +169,16 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
                   ))}
                 </tbody>
               </table>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {failedRows.length === 0 && totals.failed === 0 && (
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+          <Text component="p" fz="xs" className={classes.text1}>
             All jobs imported successfully.
-          </p>
+          </Text>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }

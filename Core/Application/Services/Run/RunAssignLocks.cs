@@ -57,10 +57,11 @@ public static class RunAssignLocks
     /// <summary>Ids distinct and ascending, so two multi-job assigns cannot
     /// deadlock on order.</summary>
     private static List<(string Sql, object[] Args)> Commands(IEnumerable<int> bulkJobIds, string select, string table) =>
-        bulkJobIds.Distinct().OrderBy(i => i).Chunk(KeyBatchSize)
+    [
+        .. bulkJobIds.Distinct().OrderBy(i => i).Chunk(KeyBatchSize)
             .Select(batch => (
                 $"SELECT {select} FROM (VALUES {string.Join(",", batch.Select((_, i) => $"({{{i}}})"))}) AS v(Id) "
                 + $"INNER LOOP JOIN {table} AS t WITH (UPDLOCK, ROWLOCK, FORCESEEK) ON t.BulkJobID = v.Id",
                 batch.Cast<object>().ToArray()))
-            .ToList();
+    ];
 }

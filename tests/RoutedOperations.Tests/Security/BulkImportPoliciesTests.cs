@@ -72,6 +72,6 @@ public class BulkImportPoliciesTests
     {
         var claims = new List<(string, string)> { ("CurrentTenantID", "42"), ("Internal", "True"), ("UserGroupID", "1") };
         if (clientTypeId != null) claims.Add(("ClientTypeId", clientTypeId));
-        Assert.False(BulkImportPolicies.CanUse(User(claims.ToArray())));
+        Assert.False(BulkImportPolicies.CanUse(User([.. claims])));
     }
 }

@@ -1,0 +1,139 @@
+.box1 {
+
+}
+
+.box1 > * + * {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.box2 {
+  border-color: color-mix(in srgb, var(--mantine-color-green-filled) 40%, transparent);
+}
+
+.box3 {
+  color: var(--mantine-color-text);
+}
+
+.box4 {
+  font-size: rem(24px);
+}
+
+.box5 {
+  border-color: var(--dd-outline-variant);
+}
+
+.box6 {
+  color: var(--mantine-color-text);
+  border-bottom: 1px solid var(--dd-outline-variant);
+  border-color: var(--dd-outline-variant);
+}
+
+.table1 {
+  width: 100%;
+  font-size: rem(12px);
+}
+
+.thead1 {
+  background-color: var(--dd-surface);
+}
+
+.th1 {
+  text-align: left;
+  padding-inline: var(--mantine-spacing-sm);
+  padding-block: rem(6px);
+}
+
+.th2 {
+  text-align: right;
+  padding-inline: var(--mantine-spacing-sm);
+  padding-block: rem(6px);
+}
+
+.tr1 {
+  border-top: 1px solid var(--dd-outline-variant);
+  border-color: var(--dd-outline-variant);
+}
+
+.td1 {
+  padding-inline: var(--mantine-spacing-sm);
+  padding-block: rem(6px);
+}
+
+.td2 {
+  padding-inline: var(--mantine-spacing-sm);
+  padding-block: rem(6px);
+  text-align: right;
+  color: var(--mantine-color-green-text);
+}
+
+.td3 {
+  padding-inline: var(--mantine-spacing-sm);
+  padding-block: rem(6px);
+  text-align: right;
+  color: var(--mantine-color-orange-text);
+}
+
+.box7 {
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
+}
+
+.box8 {
+  color: var(--mantine-color-text);
+  border-bottom: 1px solid var(--dd-outline-variant);
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
+}
+
+.box9 {
+  overflow: auto;
+}
+
+.thead2 {
+  background-color: color-mix(in srgb, var(--mantine-color-orange-filled) 10%, transparent);
+  position: sticky;
+  top: 0;
+}
+
+.tr2 {
+  border-top: 1px solid var(--dd-outline-variant);
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 20%, transparent);
+}
+
+.td4 {
+  padding-inline: var(--mantine-spacing-sm);
+  padding-block: rem(6px);
+  color: var(--mantine-color-orange-text);
+  font-weight: 500;
+}
+
+.text1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.div1 {
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  padding: var(--mantine-spacing-sm);
+}
+
+.div2 {
+  background-color: color-mix(in srgb, var(--mantine-color-orange-filled) 5%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
+}
+
+.div3 {
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
+}
+
+.div4 {
+  font-size: rem(24px);
+  font-weight: 600;
+}
+
+.div5 {
+  color: var(--mantine-color-orange-text);
+}
+
+.div6 {
+  color: var(--mantine-color-dimmed);
+}

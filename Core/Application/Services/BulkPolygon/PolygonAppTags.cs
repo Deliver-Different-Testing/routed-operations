@@ -45,7 +45,7 @@ public static class PolygonAppTags
         var now = DateTime.UtcNow;
         context.BulkRunPolygonApps.AddRange(missing.Select(id => new BulkRunPolygonApp
         {
-            PolygonId = id, AppCode = app, CreatedUtc = now,
+            PolygonId = id, AppCode = app, CreatedUtc = now
         }));
         return missing;
     }

@@ -1,15 +1,8 @@
-using System.Collections.Generic;
-using System;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
 
-namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address
-{
-    public class ZipCodesResponse: BaseResponse
-    {
-        public ZipCodesResponse(Guid messageId) : base(messageId)
-        {
-        }
+namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 
-        public IEnumerable<ZipCodeDto> ZipCodes { get; set; }
-    }
+public class ZipCodesResponse(Guid messageId) : BaseResponse(messageId)
+{
+    public IEnumerable<ZipCodeDto> ZipCodes { get; set; }
 }

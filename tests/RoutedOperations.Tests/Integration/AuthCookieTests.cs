@@ -18,18 +18,14 @@ using System.Net;
 namespace RoutedOperations.Tests.Integration;
 
 [Collection("EnvVarMutating")]
-public class AuthCookieTests : IClassFixture<AuthCookieTests.SharedFactory>
+public class AuthCookieTests(AuthCookieTests.SharedFactory factory) : IClassFixture<AuthCookieTests.SharedFactory>
 {
-    private readonly SharedFactory _factory;
-
-    public AuthCookieTests(SharedFactory factory) => _factory = factory;
-
     [Fact]
     public async Task UnauthenticatedRoot_RedirectsToPublicPath()
     {
-        using var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = false,
+            AllowAutoRedirect = false
         });
 
         var res = await client.GetAsync("/");
@@ -47,9 +43,9 @@ public class AuthCookieTests : IClassFixture<AuthCookieTests.SharedFactory>
     [Fact]
     public async Task UnauthenticatedSpaFallbackPath_RedirectsToPublicPath()
     {
-        using var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = false,
+            AllowAutoRedirect = false
         });
 
         // /cockpit is not a mapped route; SPA fallback routes it to
@@ -63,9 +59,9 @@ public class AuthCookieTests : IClassFixture<AuthCookieTests.SharedFactory>
     [Fact]
     public async Task UnauthenticatedApiPath_RedirectsOrDenies()
     {
-        using var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = false,
+            AllowAutoRedirect = false
         });
 
         var res = await client.GetAsync("/api/foo");
@@ -81,7 +77,7 @@ public class AuthCookieTests : IClassFixture<AuthCookieTests.SharedFactory>
     [Fact]
     public async Task ForbiddenPage_IsAnonymouslyAccessible()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/Forbidden");
 
@@ -95,9 +91,9 @@ public class AuthCookieTests : IClassFixture<AuthCookieTests.SharedFactory>
     [Fact]
     public async Task UnauthenticatedRoot_RedirectLocationUsesPublicPathEnvVar()
     {
-        using var client = _factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
         {
-            AllowAutoRedirect = false,
+            AllowAutoRedirect = false
         });
 
         var res = await client.GetAsync("/");

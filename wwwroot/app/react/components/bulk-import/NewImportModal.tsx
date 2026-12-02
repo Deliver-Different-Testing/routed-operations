@@ -8,7 +8,8 @@ import { bulkImportService } from '../../services/bulkImportService';
 import { clientsService, type ClientDto } from '../../services/clientsService';
 import { ClientTypeahead } from './shared/ClientTypeahead';
 import type { WizardAction, WizardState } from './wizardState';
-import { NativeSelect, Radio } from '@mantine/core';
+import { NativeSelect, Radio, Group, Box, Text } from '@mantine/core';
+import classes from './NewImportModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -92,17 +93,17 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
       loading={uploading}
       loadingMessage="Uploading and parsing the file. This may take up to a minute for large batches."
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
           <Button variant="primary" disabled={!ready || uploading} onClick={handleUpload}>
             {uploading ? 'Uploading...' : 'Upload File'}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-4">
+      <Box className={classes.box1}>
         {isInternal ? (
           <ClientTypeahead
             value={state.client}
@@ -112,14 +113,14 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
           />
         ) : (
           <div>
-            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+            <label className={classes.label1}>
               Client
             </label>
             <NativeSelect value={state.client?.id ?? ''} disabled={uploading || clientsLoading || clientList.length === 0} autoFocus onChange={(e) => {
                 const id = Number(e.target.value);
                 const picked = clientList.find((c) => c.id === id) ?? null;
                 dispatch({ type: 'SET_CLIENT', client: picked });
-              }} aria-label="Client" size="sm" className="w-full">
+              }} aria-label="Client" size="sm" w="100%">
               <option value="">
                 {clientsLoading
                   ? 'Loading clients...'
@@ -137,7 +138,7 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
         )}
 
         <div>
-          <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+          <label className={classes.label1}>
             Import File
           </label>
           <FileUploadZone
@@ -157,7 +158,7 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
         */}
 
         <fieldset>
-          <legend className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+          <legend className={classes.label1}>
             Import Type
           </legend>
           <Radio.Group
@@ -165,29 +166,29 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
             value={state.importType}
             onChange={(v) => dispatch({ type: 'SET_IMPORT_TYPE', importType: v as 'routed' | 'onDemand' })}
           >
-            <div className="flex gap-2">
+            <Group gap={8} align="stretch" wrap="nowrap">
               <Radio
                 value="routed"
                 size="xs"
-                className="flex-1"
+                flex={1}
                 label={routedLabel}
                 description="Batch jobs onto runs for a scheduled delivery day."
               />
               <Radio
                 value="onDemand"
                 size="xs"
-                className="flex-1"
+                flex={1}
                 label="On-Demand"
                 description="Book jobs individually for immediate dispatch."
               />
-            </div>
+            </Group>
           </Radio.Group>
         </fieldset>
 
-        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+        <Text component="p" className={classes.text1}>
           Supported files: .csv, .xls, .xlsx (up to 20 MB, 10,000 rows).
-        </p>
-      </div>
+        </Text>
+      </Box>
     </Modal>
   );
 }

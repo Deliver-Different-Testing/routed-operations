@@ -16,12 +16,12 @@ public class TemplateCreateRequestValidatorTests
             Template = new TemplateCreateDto
             {
                 Name = "US import template",
-                Mappings = new[]
-                {
+                Mappings =
+                [
                     new TemplateMappingDto { UrgentField = "clientRef", ImportField = "Reference" },
-                    new TemplateMappingDto { UrgentField = "toAddress", ImportField = "Ship To Address" },
-                },
-            },
+                    new TemplateMappingDto { UrgentField = "toAddress", ImportField = "Ship To Address" }
+                ]
+            }
         };
         var result = _sut.TestValidate(req);
         result.ShouldNotHaveAnyValidationErrors();
@@ -43,8 +43,8 @@ public class TemplateCreateRequestValidatorTests
             Template = new TemplateCreateDto
             {
                 Name = string.Empty,
-                Mappings = new[] { new TemplateMappingDto { UrgentField = "a", ImportField = "b" } },
-            },
+                Mappings = [new TemplateMappingDto { UrgentField = "a", ImportField = "b" }]
+            }
         };
         var result = _sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor(x => x.Template.Name);
@@ -58,8 +58,8 @@ public class TemplateCreateRequestValidatorTests
             Template = new TemplateCreateDto
             {
                 Name = new string('x', 51),
-                Mappings = new[] { new TemplateMappingDto { UrgentField = "a", ImportField = "b" } },
-            },
+                Mappings = [new TemplateMappingDto { UrgentField = "a", ImportField = "b" }]
+            }
         };
         var result = _sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor(x => x.Template.Name);
@@ -73,8 +73,8 @@ public class TemplateCreateRequestValidatorTests
             Template = new TemplateCreateDto
             {
                 Name = "Template",
-                Mappings = Array.Empty<TemplateMappingDto>(),
-            },
+                Mappings = []
+            }
         };
         var result = _sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor(x => x.Template.Mappings);
@@ -88,8 +88,8 @@ public class TemplateCreateRequestValidatorTests
             Template = new TemplateCreateDto
             {
                 Name = "Template",
-                Mappings = new[] { new TemplateMappingDto { UrgentField = string.Empty, ImportField = "col" } },
-            },
+                Mappings = [new TemplateMappingDto { UrgentField = string.Empty, ImportField = "col" }]
+            }
         };
         var result = _sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Template.Mappings[0].UrgentField");
@@ -103,8 +103,8 @@ public class TemplateCreateRequestValidatorTests
             Template = new TemplateCreateDto
             {
                 Name = "Template",
-                Mappings = new[] { new TemplateMappingDto { UrgentField = "clientRef", ImportField = string.Empty } },
-            },
+                Mappings = [new TemplateMappingDto { UrgentField = "clientRef", ImportField = string.Empty }]
+            }
         };
         var result = _sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Template.Mappings[0].ImportField");

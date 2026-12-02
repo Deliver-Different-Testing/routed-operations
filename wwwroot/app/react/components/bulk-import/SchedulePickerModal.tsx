@@ -15,7 +15,8 @@ import {
   type WizardAction,
   type WizardState,
 } from './wizardState';
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Group, Box, Text } from '@mantine/core';
+import classes from './SchedulePickerModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -445,38 +446,38 @@ export function SchedulePickerModal({
       loading={importing || checkingPrices}
       loadingMessage={checkingPrices ? 'Checking truck prices...' : 'Importing jobs for this depot...'}
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onBack}>
               Back
             </Button>
             <Button variant="primary" onClick={handleNext} disabled={nextDisabled}>
               Next
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="space-y-4">
-        <div className="text-xs text-[color:var(--mantine-color-text)]">
+      <Box className={classes.box1}>
+        <Box fz="xs" className={classes.box2}>
           Import Type:{' '}
-          <span className="font-semibold text-[color:var(--mantine-color-text)]">
+          <Text component="span" fw={600} className={classes.box2}>
             {isRouted ? (isUs ? 'Routed' : 'Scheduled') : 'On-Demand'}
-          </span>
-        </div>
+          </Text>
+        </Box>
 
         <div>
-          <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1" htmlFor="sp-book-date">
+          <label className={classes.label1} htmlFor="sp-book-date">
             {bookDateLabel}
           </label>
-          <TextInput id="sp-book-date" type="date" value={dateFromFile ? '' : state.bookDate} min={minDate} max={maxDate} disabled={dateFromFile} onChange={(e) => dispatch({ type: 'SET_BOOK_DATE', date: e.target.value })} size="sm" className="w-full" />
+          <TextInput id="sp-book-date" type="date" value={dateFromFile ? '' : state.bookDate} min={minDate} max={maxDate} disabled={dateFromFile} onChange={(e) => dispatch({ type: 'SET_BOOK_DATE', date: e.target.value })} size="sm" w="100%" />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1" htmlFor="sp-speed">
+          <label className={classes.label1} htmlFor="sp-speed">
             {speedLabel}
           </label>
           <NativeSelect id="sp-speed" value={speedFromFile || state.speedId === 0 ? '' : String(state.speedId)} onChange={(e) => {
@@ -485,7 +486,7 @@ export function SchedulePickerModal({
               // Clear schedule when speed changes so the auto-select effect
               // can pick a fresh one from the new filtered list.
               dispatch({ type: 'SET_SCHEDULE_ID', scheduleId: null });
-            }} disabled={speedFromFile || (isRouted && speeds.length === 0)} size="sm" className="w-full">
+            }} disabled={speedFromFile || (isRouted && speeds.length === 0)} size="sm" w="100%">
             <option value="">
               {speedFromFile
                 ? 'From file'
@@ -508,43 +509,41 @@ export function SchedulePickerModal({
               seconds, which is not enough to read a list of clashing job
               numbers, let alone act on it. */}
           {state.importError && (
-            <p
+            <Text
               data-testid="sp-import-error"
               role="alert"
-              className="mt-2 text-xs text-error border border-error/40 bg-error/[0.06] rounded px-2 py-1.5"
+              component="p" mt={8} fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} className={classes.text1}
             >
               Import failed: {state.importError}
-            </p>
+            </Text>
           )}
           {state.truckPreviewError && (
-            <p
+            <Text
               data-testid="sp-truck-preview-error"
               role="alert"
-              className="mt-2 text-xs text-error border border-error/40 bg-error/[0.06] rounded px-2 py-1.5"
+              component="p" mt={8} fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} className={classes.text1}
             >
               Could not check truck prices, so nothing was imported: {state.truckPreviewError}
-            </p>
+            </Text>
           )}
           {/* Name the reason a service is missing. A silently shorter
               dropdown is the thing that sent the operator into the server's
               "Schedule cutoff exceeded." rejection in the first place. */}
           {clientHasNoSchedules && !isCoverageOnly && (
-            <p
+            <Text
               data-testid="sp-no-client-schedules"
               role="alert"
-              className="mt-1 text-xs text-danger"
+              component="p" mt={4} fz="xs" className={classes.text2}
             >
               {state.client?.name ?? 'This client'} has no schedules. Link the client to a
               schedule in Schedules NEW, ask an admin to make one a default, or import
               these jobs as On-Demand.
-            </p>
+            </Text>
           )}
           {cutoffNotice && !clientHasNoSchedules && (
             <p
               data-testid="sp-cutoff-notice"
-              className={`mt-1 text-xs ${
-                cutoffNotice.blocking ? 'text-danger' : 'text-[color:var(--mantine-color-text)]'
-              }`}
+              className={`${classes.p1} ${ cutoffNotice.blocking ? classes.p2 : classes.p3 }`}
             >
               {cutoffNotice.text}
             </p>
@@ -553,13 +552,13 @@ export function SchedulePickerModal({
 
         {isRouted && !isCoverageOnly && (
           <div>
-            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1" htmlFor="sp-schedule">
+            <label className={classes.label1} htmlFor="sp-schedule">
               Schedule
             </label>
             <NativeSelect id="sp-schedule" value={state.scheduleId == null ? '' : String(state.scheduleId)} onChange={(e) => {
                 const v = e.target.value;
                 dispatch({ type: 'SET_SCHEDULE_ID', scheduleId: v ? Number(v) : null });
-              }} disabled={state.speedId === 0 || filteredSchedules.length === 0} size="sm" className="w-full">
+              }} disabled={state.speedId === 0 || filteredSchedules.length === 0} size="sm" w="100%">
               <option value="">
                 {state.speedId === 0
                   ? 'Pick a speed first...'
@@ -577,7 +576,7 @@ export function SchedulePickerModal({
         )}
 
         <div>
-          <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1" htmlFor="sp-book-time">
+          <label className={classes.label1} htmlFor="sp-book-time">
             {bookTimeLabel}
           </label>
           <TextInput
@@ -588,26 +587,26 @@ export function SchedulePickerModal({
             onChange={(e) => dispatch({ type: 'SET_BOOK_TIME', time: e.target.value })}
             readOnly={isRouted && !isCoverageOnly}
             disabled={timeFromFile}
-            className="w-full"
+            w="100%"
           />
           {isRouted && !isCoverageOnly && (
-            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">
+            <Text component="p" mt={4} className={classes.text3}>
               Derived from the selected schedule's start time.
-            </p>
+            </Text>
           )}
           {isCoverageOnly && (
-            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">
+            <Text component="p" mt={4} className={classes.text3}>
               Rate-by-Distance bucket: pick the time you want this batch booked for.
-            </p>
+            </Text>
           )}
         </div>
 
         {truckInPlay(state, isUs) && (
-          <div className="border border-[color:var(--dd-outline-variant)] rounded p-3 space-y-2 bg-[color:var(--dd-surface)]" data-testid="truck-defaults">
-            <div className="text-xs font-medium text-[color:var(--mantine-color-text)]">
+          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box3} data-testid="truck-defaults">
+            <Box fz="xs" fw={500} className={classes.box2}>
               Truck job defaults (used when a row leaves the column empty)
-            </div>
-            <NativeSelect aria-label="Default pallet type" value={truckDefaults.palletType ?? ''} onChange={(e) => setTruckDefaults({ palletType: e.target.value || null })} size="xs" className="w-full">
+            </Box>
+            <NativeSelect aria-label="Default pallet type" value={truckDefaults.palletType ?? ''} onChange={(e) => setTruckDefaults({ palletType: e.target.value || null })} size="xs" w="100%">
               <option value="">Pallet type... (Optional)</option>
               {settings?.stockSizes?.map((s) => (
                 <option key={s.id} value={s.name}>
@@ -622,34 +621,34 @@ export function SchedulePickerModal({
               ['dangerousGoods', 'Dangerous goods'],
               ['dgDocument', 'DG documentation supplied'],
             ] as const).map(([key, label]) => (
-              <label key={key} className="flex items-center gap-2 text-xs">
+              <label key={key} className={classes.label2}>
                 <Checkbox checked={!!truckDefaults[key]} onChange={(e) => setTruckDefaults({ [key]: e.target.checked })} size="xs" />
                 {label}
               </label>
             ))}
-            <label className="flex items-center gap-2 text-xs">
+            <label className={classes.label2}>
               DG class
-              <TextInput type="number" min={1} max={9} aria-label="Default DG class" value={truckDefaults.dgClass ?? ''} onChange={(e) => setTruckDefaults({ dgClass: e.target.value ? Number(e.target.value) : null })} size="xs" className="w-16" />
+              <TextInput type="number" min={1} max={9} aria-label="Default DG class" value={truckDefaults.dgClass ?? ''} onChange={(e) => setTruckDefaults({ dgClass: e.target.value ? Number(e.target.value) : null })} size="xs" w={64} />
             </label>
-          </div>
+          </Box>
         )}
 
         {!isUs && isOnDemand && (
-          <div className="border border-[color:var(--dd-outline-variant)] rounded p-3 space-y-2 bg-[color:var(--dd-surface)]">
-            <div className="text-xs font-medium text-[color:var(--mantine-color-text)]">On-Demand Options</div>
-            <label className="flex items-center gap-2 text-xs">
+          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box3}>
+            <Box fz="xs" fw={500} className={classes.box2}>On-Demand Options</Box>
+            <label className={classes.label2}>
               <Checkbox checked={state.options.onHold} onChange={(e) => dispatch({ type: 'SET_ON_HOLD', value: e.target.checked })} size="xs" />
               On Hold
             </label>
             {!hideNationwideDoc && (
-              <label className="flex items-center gap-2 text-xs">
+              <label className={classes.label2}>
                 <Checkbox checked={state.options.nationwideDoc} onChange={(e) => dispatch({ type: 'SET_NATIONWIDE_DOC', value: e.target.checked })} size="xs" />
                 Nationwide Doc
               </label>
             )}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }

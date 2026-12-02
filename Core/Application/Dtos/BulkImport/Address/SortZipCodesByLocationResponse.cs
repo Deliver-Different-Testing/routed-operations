@@ -1,14 +1,8 @@
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
-using System.Collections.Generic;
-using System;
 
-namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address
+namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address;
+
+public class SortZipCodesByLocationResponse(Guid messageId) : BaseResponse(messageId)
 {
-    public class SortZipCodesByLocationResponse : BaseResponse
-    {
-        public SortZipCodesByLocationResponse(Guid messageId) : base(messageId)
-        {
-        }
-        public IEnumerable<LocationZipcodesDto> Locations { get; set; }
-    }
+    public IEnumerable<LocationZipcodesDto> Locations { get; set; }
 }

@@ -65,7 +65,7 @@ public class BulkPolygonCreateAtomicSqlServerTests
             new PolygonPointDto(0, 0, -36.850, 174.760),
             new PolygonPointDto(0, 1, -36.850, 174.761),
             new PolygonPointDto(0, 2, -36.851, 174.761),
-            new PolygonPointDto(0, 3, -36.851, 174.760),
+            new PolygonPointDto(0, 3, -36.851, 174.760)
         ]);
 
     [Fact]

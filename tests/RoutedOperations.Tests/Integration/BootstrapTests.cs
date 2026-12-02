@@ -12,12 +12,8 @@ using System.Net.Http.Headers;
 namespace RoutedOperations.Tests.Integration;
 
 [Collection("EnvVarMutating")]
-public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
+public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixture<BootstrapTests.SharedFactory>
 {
-    private readonly SharedFactory _factory;
-
-    public BootstrapTests(SharedFactory factory) => _factory = factory;
-
     // ─────────────────────────────────────────────────────────────────────
     // /health/live - liveness with Predicate=_ => false (no checks run)
     // ─────────────────────────────────────────────────────────────────────
@@ -25,7 +21,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task HealthLive_ReturnsOk_WithoutRunningChecks()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/health/live");
 
@@ -41,7 +37,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task Healthz_RespondsWithJson_EvenWhenUnhealthy()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/healthz");
 
@@ -71,7 +67,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [InlineData("DELETE")]
     public async Task Csrf_StateChanging_WithoutXhr_Returns400(string method)
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         using var req = new HttpRequestMessage(new HttpMethod(method), "/api/anything");
         using var res = await client.SendAsync(req);
@@ -84,7 +80,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task Csrf_StateChanging_WithXhr_PassesGuard()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "/api/does-not-exist");
         req.Headers.Add("X-Requested-With", "XMLHttpRequest");
@@ -101,7 +97,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     {
         // The middleware explicitly bypasses /healthz. POST /healthz is not
         // mapped (only GET is), so we should see 404/405 not 400.
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "/healthz");
         using var res = await client.SendAsync(req);
@@ -112,7 +108,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task Csrf_GetIsNeverBlocked()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/health/live");
 
@@ -128,7 +124,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task SecurityHeaders_LandOnResponses()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/health/live");
 
@@ -147,7 +143,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task SecurityHeaders_HstsAbsentInDevelopment()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/health/live");
 
@@ -165,7 +161,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task ForwardedHeaders_DoNotBreakPipeline()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
         using var req = new HttpRequestMessage(HttpMethod.Get, "/health/live");
         req.Headers.Add("X-Forwarded-For", "203.0.113.5");
         req.Headers.Add("X-Forwarded-Proto", "https");
@@ -186,7 +182,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     {
         // TestServer's default HttpClient does not auto-decompress, so the
         // Content-Encoding header on the response body is observable directly.
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         using var req = new HttpRequestMessage(HttpMethod.Get, "/healthz");
         req.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("gzip"));
@@ -206,7 +202,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task ResponseCompression_JsonWithBrHeader_ReturnsBrEncodedWhenAvailable()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         using var req = new HttpRequestMessage(HttpMethod.Get, "/healthz");
         req.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("br"));
@@ -229,7 +225,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task StaticFiles_DistBundle_ServedOr404()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/dist/app.js");
 
@@ -241,7 +237,7 @@ public class BootstrapTests : IClassFixture<BootstrapTests.SharedFactory>
     [Fact]
     public async Task StaticFiles_DistBundle_ServedWithJavaScriptContentType()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/dist/app.js");
 

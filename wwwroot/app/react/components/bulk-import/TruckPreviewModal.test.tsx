@@ -72,9 +72,7 @@ describe('TruckPreviewModal', () => {
 
     const [good, bad] = screen.getAllByTestId('truck-preview-row');
     expect(good).not.toHaveAttribute('data-rejected');
-    expect(good.className).not.toContain('bg-warning');
     expect(bad).toHaveAttribute('data-rejected', 'true');
-    expect(bad.className).toContain('bg-warning');
     expect(within(bad).getByTestId('truck-preview-reason')).toHaveTextContent('No truck rate for speed 52.');
     expect(within(bad).getByTestId('truck-preview-price').textContent).toBe('');
     expect(screen.getByTestId('truck-preview-rejected-count')).toHaveTextContent('1');
@@ -99,7 +97,7 @@ describe('TruckPreviewModal', () => {
     const r = screen.getByTestId('truck-preview-row');
     expect(within(r).getByTestId('truck-preview-reason')).toHaveTextContent('Weight was used');
     expect(r).not.toHaveAttribute('data-warning');
-    expect(r.className).not.toContain('bg-warning');
+    expect(r).not.toHaveAttribute('data-rejected');
   });
 
   // Steve ruling 4: amber, priced, still counted as an import.
@@ -110,7 +108,6 @@ describe('TruckPreviewModal', () => {
     const r = screen.getByTestId('truck-preview-row');
     expect(r).toHaveAttribute('data-warning', 'amber');
     expect(r).not.toHaveAttribute('data-rejected');
-    expect(r.className).toContain('bg-warning');
     expect(within(r).getByTestId('truck-preview-price').textContent).toContain('45');
     expect(screen.getByTestId('truck-preview-rejected-count')).toHaveTextContent('0');
     fireEvent.click(screen.getByRole('button', { name: 'Import 1 job' }));

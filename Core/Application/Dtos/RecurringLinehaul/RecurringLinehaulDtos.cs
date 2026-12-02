@@ -5,7 +5,6 @@
 //
 // Source of truth (do not diverge without updating both):
 //   C:\Gitlab\Configurator_Root\Configurator\Core\Application\Dtos\Tenant\TenantLinehaulDtos.cs
-using System.Collections.Generic;
 
 namespace RoutedOperations.Core.Application.Dtos.RecurringLinehaul;
 

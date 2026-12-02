@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.Zone;
 using RoutedOperations.Core.Domain;
@@ -91,13 +90,14 @@ public class ZoneLookupService(
                         .OrderBy(zg => zg.Key)
                         .Select(zg => new RatingZoneBucketDto(
                             zg.Key,
-                            zg.Select(z => z.PostCode.ToString("D4"))
-                              .Distinct()
-                              .OrderBy(p => p, StringComparer.Ordinal)
-                              .ToList(),
+                            [
+                                .. zg.Select(z => z.PostCode.ToString("D4"))
+                                    .Distinct()
+                                    .OrderBy(p => p, StringComparer.Ordinal)
+                            ],
                             // Polygon members of this zone (spec 3.2).
                             zonePolygons.TryGetValue((g.Key ?? 0, zg.Key), out var zps)
-                                ? zps : new List<RatingZonePolygonDto>()))
+                                ? zps : []))
                         .ToList();
                     var postcodeCount = zones.Sum(z => z.Postcodes.Count);
                     return new RatingZoneGroupDto(g.Key, groupName, ZoneName: null, postcodeCount, zones);
@@ -136,7 +136,7 @@ public class ZoneLookupService(
                     ZoneName = zn.ZoneName1 ?? string.Empty,
                     ZoneZipGroupId = zz.ZoneZipGroupId,
                     ZoneNumber = zz.ZoneNumber ?? 0,
-                    Zip = zz.Zip ?? string.Empty,
+                    Zip = zz.Zip ?? string.Empty
                 }))
                 .Where(x => !string.IsNullOrWhiteSpace(x.Zip))
                 .ToList();
@@ -155,13 +155,14 @@ public class ZoneLookupService(
                         .OrderBy(zg => zg.Key)
                         .Select(zg => new RatingZoneBucketDto(
                             zg.Key,
-                            zg.Select(x => x.Zip)
-                              .Distinct(StringComparer.OrdinalIgnoreCase)
-                              .OrderBy(z => z, StringComparer.Ordinal)
-                              .ToList(),
+                            [
+                                .. zg.Select(x => x.Zip)
+                                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                                    .OrderBy(z => z, StringComparer.Ordinal)
+                            ],
                             // Polygon members of this zone (spec 3.2).
                             zonePolygons.TryGetValue((g.Key.ZoneZipGroupId ?? 0, zg.Key), out var zps)
-                                ? zps : new List<RatingZonePolygonDto>()))
+                                ? zps : []))
                         .ToList();
                     var postcodeCount = zones.Sum(z => z.Postcodes.Count);
                     var groupName = g.Key.ZoneZipGroupId.HasValue

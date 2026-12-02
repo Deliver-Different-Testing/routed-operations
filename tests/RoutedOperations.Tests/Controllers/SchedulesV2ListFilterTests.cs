@@ -10,7 +10,7 @@ namespace RoutedOperations.Tests.Controllers;
 /// </summary>
 public class SchedulesV2ListFilterTests
 {
-    private static readonly HashSet<int> NoLinks = new();
+    private static readonly HashSet<int> NoLinks = [];
 
     [Fact]
     public void Search_still_matches_the_schedule_name()

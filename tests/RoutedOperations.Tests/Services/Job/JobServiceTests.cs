@@ -26,7 +26,7 @@ public class JobServiceTests
     {
         var opts = CockpitTestHarness.NewInMemoryOptions();
         seed = CockpitTestHarness.Context(opts);
-        return new JobService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+        return new JobService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted());
     }
 
     private static (JobService Svc, Core.Domain.DynamicDespatchDbContext Seed,
@@ -35,7 +35,7 @@ public class JobServiceTests
     {
         var (opts, conn) = CockpitTestHarness.NewSqliteOptions();
         var seed = CockpitTestHarness.Context(opts);
-        return (new JobService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted()), seed, conn, opts);
+        return (new JobService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted()), seed, conn, opts);
     }
 
     private static TblBulkJob NewJob(int id, DateTime date, int clientId = 1, int speed = 1,
@@ -46,7 +46,7 @@ public class JobServiceTests
             BulkJobId = id, JobNumber = jobNumber + id, BookDate = date,
             BookTime = date, JobStatus = 0, ClientId = clientId, ClientCode = "CLI",
             Speed = speed, FromAddress = "F", ToAddress = "T",
-            Done = done, Void = @void, ScheduleId = scheduleId, ParentId = parentId,
+            Done = done, Void = @void, ScheduleId = scheduleId, ParentId = parentId
         };
 
     [Fact]
@@ -121,7 +121,7 @@ public class JobServiceTests
         seed.TucClients.Add(new TucClient { UcclId = 1, MaxJobsPerRun = 20 });
         seed.TblBulkScheduleLinehauls.Add(new TblBulkScheduleLinehaul
         {
-            Id = 1, BulkRunScheduleId = 55, InsertToBulk = false,
+            Id = 1, BulkRunScheduleId = 55, InsertToBulk = false
         });
         var lh = NewJob(1, date, scheduleId: 55, jobNumber: "LH-");
         var normal = NewJob(2, date);
@@ -316,7 +316,7 @@ public class JobServiceTests
         {
             BulkJobId = 1, JobNumber = "J1", BookDate = DateTime.Today, BookTime = DateTime.Today,
             ClientId = 1, Notes = "n", TrackingEmail = "e", TrackingMobile = "m",
-            ProofOfDeliveryEmail = "pe", ProofOfDeliveryMobile = "pm",
+            ProofOfDeliveryEmail = "pe", ProofOfDeliveryMobile = "pm"
         });
         await seed.SaveChangesAsync();
 
@@ -564,9 +564,9 @@ public class JobServiceTests
 
         var res = await svc.BulkUpdateRouteDateAsync(new BulkUpdateRouteDateRequest
         {
-            JobIds = new List<int> { 1, 2, 999 },
+            JobIds = [1, 2, 999],
             NewDate = new DateTime(2026, 9, 1),
-            RunName = "R1",
+            RunName = "R1"
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));
@@ -582,9 +582,9 @@ public class JobServiceTests
 
         var res = await svc.BulkUpdateRouteDateAsync(new BulkUpdateRouteDateRequest
         {
-            JobIds = new List<int> { 999 },
+            JobIds = [999],
             NewDate = new DateTime(2026, 9, 1),
-            RunName = "R1",
+            RunName = "R1"
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));

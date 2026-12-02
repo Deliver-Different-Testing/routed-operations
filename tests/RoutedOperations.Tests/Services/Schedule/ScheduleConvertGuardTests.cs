@@ -1,5 +1,3 @@
-using RoutedOperations.Core.Application.Services.Schedule;
-using Xunit;
 using static RoutedOperations.Core.Application.Services.Schedule.ScheduleConvertGuard;
 
 namespace RoutedOperations.Tests.Services.Schedule;

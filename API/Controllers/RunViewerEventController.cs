@@ -119,7 +119,7 @@ public class RunViewerEventController(
             return BadRequest(new { message = "mobile is required." });
         try
         {
-            using var stream = file.OpenReadStream();
+            await using var stream = file.OpenReadStream();
             var key = await s3.UploadClientIntelPhotoAsync(mobile, stream, file.ContentType ?? "image/jpeg", description);
             return Ok(new { response = new { key } });
         }

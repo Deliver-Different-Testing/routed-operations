@@ -38,10 +38,9 @@ public class RoutesControllerTests
           {"Name":"a","Index":0,"RouteLocation":{"Latitude":1.0,"Longitude":2.0}}]}
         """);
 
-        var result = await ctl.Optimize(new List<SavvyLocationDto>
-        {
-            new() { Name = "a", Latitude = 1, Longitude = 2 },
-        });
+        var result = await ctl.Optimize([
+            new SavvyLocationDto { Name = "a", Latitude = 1, Longitude = 2 }
+        ]);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var routes = ok.Value!.GetType().GetProperty("routes")!.GetValue(ok.Value);
@@ -54,7 +53,7 @@ public class RoutesControllerTests
         var (ctl, handler) = NewCtl();
         handler.RespondJson(_ => true, """{"Message":"Failed","OptimizedStops":[]}""");
 
-        var result = await ctl.Optimize(new List<SavvyLocationDto>());
+        var result = await ctl.Optimize([]);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var routes = (System.Collections.IEnumerable)ok.Value!.GetType()
@@ -73,7 +72,7 @@ public class RoutesControllerTests
           {"Name":"a","Index":0,"RouteLocation":{"Latitude":1,"Longitude":2}}]}
         """);
 
-        var result = await ctl.OptimizeWithName(new List<SavvyLocationDto>());
+        var result = await ctl.OptimizeWithName([]);
 
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.NotNull(ok.Value!.GetType().GetProperty("routes"));
@@ -104,7 +103,7 @@ public class RoutesControllerTests
         var result = await ctl.HereSequenceTyped(new HereSequenceRequestTyped
         {
             Start = new HereSequenceStop { Name = "S", Lat = 1, Lng = 2 },
-            Destinations = new List<HereSequenceStop>(),
+            Destinations = []
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -125,7 +124,7 @@ public class RoutesControllerTests
 
         var result = await ctl.Polyline(new RoutePolylineRequest
         {
-            Stops = new List<HereSequenceStop>(),
+            Stops = []
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -142,16 +141,16 @@ public class RoutesControllerTests
         var (ctl, handler) = NewCtl();
         handler.Respond(_ => true, new HttpResponseMessage(HttpStatusCode.InternalServerError)
         {
-            Content = new StringContent(""),
+            Content = new StringContent("")
         });
 
         var result = await ctl.Polyline(new RoutePolylineRequest
         {
-            Stops = new List<HereSequenceStop>
-            {
-                new() { Name = "A", Lat = 1, Lng = 2 },
-                new() { Name = "B", Lat = 3, Lng = 4 },
-            },
+            Stops =
+            [
+                new HereSequenceStop { Name = "A", Lat = 1, Lng = 2 },
+                new HereSequenceStop { Name = "B", Lat = 3, Lng = 4 }
+            ]
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);

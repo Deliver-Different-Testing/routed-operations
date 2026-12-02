@@ -45,7 +45,7 @@ public class SessionController : ControllerBase
         return Ok(new
         {
             currentTenantId = int.TryParse(tenantIdClaim, out var tid) ? tid : (int?)null,
-            email = resolvedEmail,
+            email = resolvedEmail
         });
     }
 }

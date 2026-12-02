@@ -5,10 +5,9 @@
 // PreAssignRun / TransferRun / ReleaseRun / UnAssignRun via ExecuteSqlRawAsync)
 // short-circuit under InMemory but we assert the scope guard was reached
 // beforehand.
-using Microsoft.EntityFrameworkCore;
+
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
-using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
 using RoutedOperations.Core.Domain;
@@ -27,7 +26,7 @@ public class RouteViewerAssignmentServiceTests
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(scope);
         var guard = Substitute.For<INpScopeGuard>();
-        var sut = new RouteViewerAssignmentService(factory, resolver, guard, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+        var sut = new RouteViewerAssignmentService(factory, resolver, guard, Branches.BranchTestDoubles.Unrestricted(),
             NullLogger<RouteViewerAssignmentService>.Instance);
         return (sut, seed, resolver, guard);
     }
@@ -127,7 +126,7 @@ public class RouteViewerAssignmentServiceTests
     public async Task SearchCouriersAsync_LimitClampedToMax200()
     {
         var (sut, seed, _, _) = NewSvc(Admin());
-        for (int i = 1; i <= 5; i++)
+        for (var i = 1; i <= 5; i++)
             seed.TucCouriers.Add(new TucCourier { UccrId = i, UccrName = "N" + i, UccrSurname = "S", Code = "C" + i, Active = true });
         await seed.SaveChangesAsync();
 
@@ -187,9 +186,9 @@ public class RouteViewerAssignmentServiceTests
         var (sut, _, _, _) = NewSvc(Admin());
         var result = await sut.AssignAsync(new BulkAssignRequest
         {
-            JobIds = new List<int> { 1 },
+            JobIds = [1],
             TargetType = "Bogus",
-            TargetId = 5,
+            TargetId = 5
         });
         Assert.Equal(0, result.Succeeded);
         Assert.Equal(1, result.Failed);
@@ -205,9 +204,9 @@ public class RouteViewerAssignmentServiceTests
         var (sut, _, _, guard) = NewSvc(Admin());
         await Assert.ThrowsAnyAsync<Exception>(() => sut.AssignAsync(new BulkAssignRequest
         {
-            JobIds = new List<int> { 1 },
+            JobIds = [1],
             TargetType = "Agent",
-            TargetId = 42,
+            TargetId = 42
         }));
         await guard.Received(1).EnsureTucJobInScopeAsync(1);
     }
@@ -218,9 +217,9 @@ public class RouteViewerAssignmentServiceTests
         var (sut, _, _, _) = NewSvc(Admin());
         var result = await sut.AssignAsync(new BulkAssignRequest
         {
-            JobIds = new List<int> { 1, 2 },
+            JobIds = [1, 2],
             TargetType = "NetworkPartner",
-            TargetId = 9999,
+            TargetId = 9999
         });
         Assert.Equal(2, result.Failed);
         Assert.Contains(result.Errors, e => e.Contains("Network Partner"));
@@ -238,9 +237,9 @@ public class RouteViewerAssignmentServiceTests
 
         await Assert.ThrowsAnyAsync<Exception>(() => sut.AssignAsync(new BulkAssignRequest
         {
-            JobIds = new List<int> { 10 },
+            JobIds = [10],
             TargetType = "NetworkPartner",
-            TargetId = 55,
+            TargetId = 55
         }));
     }
 
@@ -252,9 +251,9 @@ public class RouteViewerAssignmentServiceTests
         var (sut, _, _, guard) = NewSvc(Admin());
         await Assert.ThrowsAnyAsync<Exception>(() => sut.AssignAsync(new BulkAssignRequest
         {
-            JobIds = new List<int> { 1, 2, 3 },
+            JobIds = [1, 2, 3],
             TargetType = "Agent",
-            TargetId = 5,
+            TargetId = 5
         }));
         await guard.Received(1).EnsureTucJobInScopeAsync(1);
         await guard.Received(1).EnsureTucJobInScopeAsync(2);
@@ -269,8 +268,8 @@ public class RouteViewerAssignmentServiceTests
         var (sut, _, _, _) = NewSvc(Admin());
         var result = await sut.UnassignAsync(new BulkUnassignRequest
         {
-            JobIds = new List<int> { 1 },
-            Target = "Nope",
+            JobIds = [1],
+            Target = "Nope"
         });
         Assert.Equal(1, result.Failed);
         Assert.Contains(result.Errors, e => e.Contains("Nope"));
@@ -284,8 +283,8 @@ public class RouteViewerAssignmentServiceTests
         var (sut, _, _, guard) = NewSvc(Admin());
         await Assert.ThrowsAnyAsync<Exception>(() => sut.UnassignAsync(new BulkUnassignRequest
         {
-            JobIds = new List<int> { 1, 2 },
-            Target = "Agent",
+            JobIds = [1, 2],
+            Target = "Agent"
         }));
         await guard.Received(1).EnsureTucJobInScopeAsync(1);
     }
@@ -297,8 +296,8 @@ public class RouteViewerAssignmentServiceTests
         var (sut, _, _, _) = NewSvc(Admin());
         await Assert.ThrowsAnyAsync<Exception>(() => sut.UnassignAsync(new BulkUnassignRequest
         {
-            JobIds = new List<int> { 1 },
-            Target = "NetworkPartner",
+            JobIds = [1],
+            Target = "NetworkPartner"
         }));
     }
 
@@ -308,8 +307,8 @@ public class RouteViewerAssignmentServiceTests
         var (sut, _, _, guard) = NewSvc(Admin());
         await Assert.ThrowsAnyAsync<Exception>(() => sut.UnassignAsync(new BulkUnassignRequest
         {
-            JobIds = new List<int> { 1, 2 },
-            Target = "Agent",
+            JobIds = [1, 2],
+            Target = "Agent"
         }));
         await guard.Received(1).EnsureTucJobInScopeAsync(1);
         await guard.Received(1).EnsureTucJobInScopeAsync(2);

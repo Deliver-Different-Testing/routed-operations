@@ -5,11 +5,9 @@
 // EventJobs. Long-term fix (backfill NpAgentId on tblBulkEvent) is a
 // Section Z decision.
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -37,8 +35,8 @@ public class RouteViewerEventService(
         var scope = await scopeResolver.ResolveAsync();
         if (!scope.IsAdmin)
         {
-            logger.LogWarning("EventList requested by NP session - short-circuit to empty (T.1).");
-            return new List<EventDto>();
+            logger.LogWarning("EventList requested by NP session - short-circuit to empty (T.1)");
+            return [];
         }
 
         // Tenant SP (3 params, verified 2026-08-07): ClientID, EventDate,
@@ -60,24 +58,27 @@ public class RouteViewerEventService(
             r => r.BulkJobID.HasValue && jobByBulk.TryGetValue(r.BulkJobID.Value, out var j) ? j : null,
             r => r.ClientID, r => r.CourierID);
 
-        return raw.Select(r => new EventDto
-        {
-            BulkEventId = r.BulkEventID,
-            BulkJobId = r.BulkJobID,
-            ClientId = r.ClientID,
-            CourierId = r.CourierID,
-            JobNumber = r.JobNumber,
-            CourierCode = r.CourierCode,
-            Notes = r.Notes,
-            Internal = r.Internal,
-            ClientCreated = r.ClientCreated,
-            ClientFollowup = r.ClientFollowup,
-            CreatedByName = r.Name,
-            EventDate = r.EventDate,
-            Created = r.Created,
-            ClosedDate = r.ClosedDate,
-            ClosedByName = r.ClosedByName,
-        }).ToList();
+        return
+        [
+            .. raw.Select(r => new EventDto
+            {
+                BulkEventId = r.BulkEventID,
+                BulkJobId = r.BulkJobID,
+                ClientId = r.ClientID,
+                CourierId = r.CourierID,
+                JobNumber = r.JobNumber,
+                CourierCode = r.CourierCode,
+                Notes = r.Notes,
+                Internal = r.Internal,
+                ClientCreated = r.ClientCreated,
+                ClientFollowup = r.ClientFollowup,
+                CreatedByName = r.Name,
+                EventDate = r.EventDate,
+                Created = r.Created,
+                ClosedDate = r.ClosedDate,
+                ClosedByName = r.ClosedByName
+            })
+        ];
     }
 
     // Best-effort event row shape - nullable everywhere so any missing
@@ -112,7 +113,7 @@ public class RouteViewerEventService(
     public async Task<List<EventJobDto>> GetEventJobsAsync(int? clientId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return new List<EventJobDto>();
+        if (!scope.IsAdmin) return [];
 
         // Tenant SP (1 param, verified): @ClientID only.
         var rows = await Context.Database.SqlQueryRaw<EventJobDto>(
@@ -230,15 +231,15 @@ public class RouteViewerEventService(
         // Uses SqlQuery with OUTPUT parameter binding via SqlParameter -
         // EF Core 8 SqlQueryRaw doesn't surface output params, so wrap
         // the call directly through the connection.
-        using var connection = Context.Database.GetDbConnection();
+        using var connection = GetCommandConnection();
         await connection.OpenAsync();
-        using var cmd = connection.CreateCommand();
+        await using var cmd = connection.CreateCommand();
         cmd.CommandText = "[RVW_stpCreateBulkEvent]";
         cmd.CommandType = System.Data.CommandType.StoredProcedure;
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@BulkJobID",
-            bulkJobId.HasValue ? (object)bulkJobId.Value : DBNull.Value));
+            bulkJobId.HasValue ? bulkJobId.Value : DBNull.Value));
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@CourierID",
-            request.CourierId.HasValue ? (object)request.CourierId.Value : DBNull.Value));
+            request.CourierId.HasValue ? request.CourierId.Value : DBNull.Value));
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@Notes", request.Notes ?? string.Empty));
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@Name", request.Name ?? string.Empty));
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@Internal", request.Internal));
@@ -247,12 +248,15 @@ public class RouteViewerEventService(
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@EventDate", request.EventDate.Date));
         var outParam = new Microsoft.Data.SqlClient.SqlParameter("@BulkEventID", System.Data.SqlDbType.Int)
         {
-            Direction = System.Data.ParameterDirection.Output,
+            Direction = System.Data.ParameterDirection.Output
         };
         cmd.Parameters.Add(outParam);
         await cmd.ExecuteNonQueryAsync();
         return outParam.Value is int id ? id : 0;
     }
+
+    // Test seam: tests override this to hand back a fake connection for the stored-proc call.
+    protected virtual System.Data.Common.DbConnection GetCommandConnection() => Context.Database.GetDbConnection();
 
     /// <summary>The tblBulkJob.BulkJobID an event attaches to.
     /// tblBulkEvent.BulkJobID has an FK to tblBulkJob, and Route Viewer

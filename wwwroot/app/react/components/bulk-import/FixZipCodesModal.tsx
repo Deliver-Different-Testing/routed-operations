@@ -6,7 +6,8 @@ import { addressService, type SuburbDto, type ZipCodeDto } from '../../services/
 import { bulkImportService, type SuburbAliasDto } from '../../services/bulkImportService';
 import type { WizardAction, WizardState } from './wizardState';
 import { buildExactSuburbMatcher, buildSuburbMatcher, findAlias, stripMarks } from './suburbAliases';
-import { NativeSelect } from '@mantine/core';
+import { NativeSelect, Group, Box, Text, SimpleGrid } from '@mantine/core';
+import classes from './FixZipCodesModal.module.css';
 // Adapt SuburbDto -> ZipCodeDto so the same UI can render either shape.
 // NZ tenants use the suburb name where US tenants use the zip string.
 function suburbToZipCodeDto(s: { id: number; name: string; city: string | null }): ZipCodeDto {
@@ -392,39 +393,39 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
       loading={loading}
       loadingMessage={isUs ? 'Loading zip code reference list...' : 'Loading suburb reference list...'}
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onBack}>
               Back
             </Button>
             <Button variant="primary" onClick={onNext}>
               Next
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="max-h-[60vh] overflow-y-auto">
+      <Box className={classes.box1}>
         {loading && (
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">Loading reference list...</p>
+          <Text component="p" fz="xs" ta="center" py="sm" className={classes.text1}>Loading reference list...</Text>
         )}
         {referenceListEmpty && (
-          <div className="text-sm text-warning bg-warning/10 border border-warning/30 rounded px-3 py-2 text-center">
+          <Box fz="sm" c="orange" bg="var(--mantine-color-orange-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} ta="center" className={classes.box2}>
             {isUs ? 'Zip code' : 'Suburb'} reference data unavailable -
             {isUs ? ' zip codes' : ' suburbs'} will not be validated.
-          </div>
+          </Box>
         )}
         {!loading && rememberedRows.length > 0 && (
-          <div className="space-y-1 mb-3" data-testid="remembered-fixes">
-            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">Remembered fixes for this client, applied automatically:</p>
+          <Box mb="sm" className={classes.box3} data-testid="remembered-fixes">
+            <Text component="p" fz="xs" className={classes.text1}>Remembered fixes for this client, applied automatically:</Text>
             {rememberedRows.map((bad) => (
-              <div
+              <Group
                 key={bad.storeKey}
                 data-testid={`remembered-fix-${bad.storeKey}`}
-                className="flex justify-between items-center text-sm border border-[color:var(--dd-outline-variant)] rounded px-2 py-1"
+                gap={0} justify="space-between" wrap="nowrap" fz="sm" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={4} className={classes.group1}
               >
                 <span>
                   {bad.display} {'->'} {bad.remembered?.suburbName}
@@ -435,22 +436,22 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
                     Forget
                   </Button>
                 )}
-              </div>
+              </Group>
             ))}
-          </div>
+          </Box>
         )}
-        {rememberError && <p className="text-xs text-warning mb-2">{rememberError}</p>}
+        {rememberError && <Text component="p" fz="xs" c="orange" mb={8}>{rememberError}</Text>}
         {!loading && !referenceListEmpty && toAsk.length === 0 && (
-          <div className="text-sm text-success bg-success/10 border border-success/30 rounded px-3 py-2 text-center">
+          <Box fz="sm" c="green" bg="var(--mantine-color-green-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} ta="center" className={classes.box4}>
             {isUs ? 'Zip Codes seems OK.' : 'Suburbs seems OK.'}
-          </div>
+          </Box>
         )}
         {!loading && toAsk.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+          <Box className={classes.box5}>
+            <Text component="p" fz="xs" className={classes.text1}>
               The following {isUs ? 'zip codes' : 'suburbs'} were not found in the reference list.
               Pick a valid replacement for each. Close matches are listed first.
-            </p>
+            </Text>
             {toAsk.map((bad) => {
               // Fuzzy suggestions rank against the raw display name (no
               // postcode suffix). For NZ that's the leading suburb name; for
@@ -461,10 +462,10 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
               const suggestedIds = new Set(suggested.map((k) => k.id));
               const rest = ordered.filter((k) => !suggestedIds.has(k.id));
               return (
-                <div key={bad.storeKey} className="grid grid-cols-2 gap-3 items-center">
-                  <div className="border border-warning/40 bg-warning/5 rounded px-2 py-1.5 text-sm text-[color:var(--mantine-color-text)]">
+                <SimpleGrid key={bad.storeKey} cols={2} spacing="sm" className={classes.simplegrid1}>
+                  <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-orange-light)" bdrs="sm" px={8} py={6} fz="sm" className={classes.box6}>
                     {bad.display}
-                  </div>
+                  </Box>
                   <NativeSelect value={
                       isUs
                         ? state.fixedZips[bad.storeKey] ?? ''
@@ -489,7 +490,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
                         suburbId: picked ? id : undefined,
                       });
                       if (picked) void remember(bad, id);
-                    }} size="sm" className="w-full">
+                    }} size="sm" w="100%">
                     <option value="">
                       Choose {isUs ? 'Zip Code' : 'Suburb'}...
                     </option>
@@ -514,12 +515,12 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
                       </optgroup>
                     )}
                   </NativeSelect>
-                </div>
+                </SimpleGrid>
               );
             })}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }

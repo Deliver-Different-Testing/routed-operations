@@ -21,7 +21,8 @@ import {
   type GeocodeAddressDto,
   type AddressDto,
 } from '../../services/addressService';
-import { NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
+import { NativeSelect, TextInput, UnstyledButton, Box, Text, SimpleGrid, Group } from '@mantine/core';
+import classes from './StaffImportModal.module.css';
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -588,13 +589,13 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
       size="4xl"
       footer={renderFooter()}
     >
-      <div className="space-y-3">
+      <Box className={classes.box1}>
         <StepWizard steps={stepLabels} current={stepIndex[state.step]} />
 
         {state.error && (
-          <div className="p-2 bg-error/10 border border-error/30 rounded text-xs text-error">
+          <Box p={8} bg="var(--mantine-color-red-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" c="red" className={classes.box2}>
             {state.error}
-          </div>
+          </Box>
         )}
 
         {state.step === 'upload' && renderUpload()}
@@ -603,7 +604,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
         {state.step === 'fixAddresses' && renderFixAddresses()}
         {state.step === 'confirm' && renderConfirm()}
         {state.step === 'result' && renderResult()}
-      </div>
+      </Box>
     </Modal>
   );
 
@@ -614,16 +615,16 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
 
   function renderUpload() {
     return (
-      <div className="space-y-2">
-        <div className="p-2 bg-warning/10 border border-warning/30 rounded text-xs text-[color:var(--mantine-color-text)]">
+      <Box className={classes.box3}>
+        <Box p={8} bg="var(--mantine-color-orange-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" className={classes.box4}>
           <strong>Staff Import Mode:</strong> This wizard reads data from the
           spreadsheet and inserts directly into the live job table (tucJob).
           Each row must contain a <code>ClientID</code> or{' '}
           <code>ClientCode</code> column. Job number auto-generates when
           blank or set to <code>AUTOGENERATE</code>.
-        </div>
+        </Box>
         <div>
-          <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+          <label className={classes.label1}>
             Import File
           </label>
           <FileUploadZone
@@ -634,49 +635,49 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             disabled={state.submitting}
           />
         </div>
-      </div>
+      </Box>
     );
   }
 
   function renderPreview() {
     return (
-      <div className="space-y-2">
-        <p className="text-xs text-[color:var(--mantine-color-text)]">
+      <Box className={classes.box3}>
+        <Text component="p" fz="xs" className={classes.text1}>
           Parsed {rowCount} row{rowCount === 1 ? '' : 's'}. Showing first{' '}
           {previewRows.length}.
-        </p>
+        </Text>
         {refusedCount > 0 && (
-          <div className="space-y-1">
-            <div
+          <Box className={classes.box5}>
+            <Box
               data-testid="staff-reference-notice"
-              className="p-2 bg-error/5 border border-error/30 rounded text-xs text-error"
+              p={8} bg="var(--mantine-color-red-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" c="red" className={classes.box2}
             >
               {refusedRowsNotice(refusedCount, rowCount)}
-            </div>
+            </Box>
             <RowErrorTable rows={state.referenceErrors} testId="staff-reference-errors" />
-          </div>
+          </Box>
         )}
         {state.referenceCheckFailed && (
-          <div
+          <Box
             data-testid="staff-reference-check-failed"
-            className="p-2 bg-warning/10 border border-warning/30 rounded text-xs text-[color:var(--mantine-color-text)]"
+            p={8} bg="var(--mantine-color-orange-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" className={classes.box4}
           >
             Could not check client references. They will be checked again when the file imports, and any refused row will be listed then.
-          </div>
+          </Box>
         )}
         {legacyFields.length > 0 && (
-          <div className="p-2 bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded text-[11px] text-[color:var(--mantine-color-text)]">
+          <Box p={8} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box6}>
             <strong>Legacy field names detected:</strong> {legacyFields.join(', ')}. These
             will be mapped on the server (e.g. <code>DeliveryDate</code> -&gt;{' '}
             <code>BookDate</code>, <code>ContactName</code> -&gt; <code>FromContact</code>).
-          </div>
+          </Box>
         )}
-        <div className="overflow-auto border border-[color:var(--dd-outline-variant)] rounded max-h-[420px]">
-          <table className="w-full text-[11px]">
-            <thead className="bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)] sticky top-0">
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box7}>
+          <table className={classes.table1}>
+            <thead className={classes.thead1}>
               <tr>
                 {previewHeaders.map((h) => (
-                  <th key={h} className="text-left px-2 py-1 whitespace-nowrap">
+                  <th key={h} className={classes.th1}>
                     {h}
                   </th>
                 ))}
@@ -684,9 +685,9 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             </thead>
             <tbody>
               {previewRows.map((r, i) => (
-                <tr key={i} className="border-t border-[color:var(--dd-outline-variant)]">
+                <tr key={i} className={classes.tr1}>
                   {previewHeaders.map((h) => (
-                    <td key={h} className="px-2 py-1 whitespace-nowrap">
+                    <td key={h} className={classes.td1}>
                       {String(r[h] ?? '')}
                     </td>
                   ))}
@@ -694,45 +695,45 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
+        </Box>
+      </Box>
     );
   }
 
   function renderFixSuburbs() {
     return (
-      <div className="max-h-[60vh] overflow-y-auto">
+      <Box className={classes.box8}>
         {suburbsLoading && (
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">
+          <Text component="p" fz="xs" ta="center" py="sm" className={classes.text2}>
             Loading suburbs reference list...
-          </p>
+          </Text>
         )}
         {!suburbsLoading && state.flaggedSuburbs.length === 0 && (
-          <div className="text-sm text-success bg-success/10 border border-success/30 rounded px-3 py-2 text-center">
+          <Box fz="sm" c="green" bg="var(--mantine-color-green-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} ta="center" className={classes.box9}>
             Suburbs seems OK.
-          </div>
+          </Box>
         )}
         {!suburbsLoading && state.flaggedSuburbs.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+          <Box className={classes.box3}>
+            <Text component="p" fz="xs" className={classes.text2}>
               The following suburbs were not found in the reference list. Pick a valid
               replacement for each - all rows containing the flagged value will be updated.
-            </p>
+            </Text>
             {state.flaggedSuburbs.map((flagged) => (
-              <div key={flagged.name} className="grid grid-cols-2 gap-3 items-center">
-                <div className="border border-warning/40 bg-warning/5 rounded px-2 py-1.5 text-sm text-[color:var(--mantine-color-text)]">
+              <SimpleGrid key={flagged.name} cols={2} spacing="sm" className={classes.simplegrid1}>
+                <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-orange-light)" bdrs="sm" px={8} py={6} fz="sm" className={classes.box10}>
                   {flagged.name}
                   {flagged.postCode && (
-                    <span className="text-[color:var(--mantine-color-dimmed)] ml-1">({flagged.postCode})</span>
+                    <Text component="span" ml={4} className={classes.text2}>({flagged.postCode})</Text>
                   )}
-                </div>
+                </Box>
                 <NativeSelect value={flagged.replace ?? ''} onChange={(e) =>
                     dispatch({
                       type: 'SET_SUBURB_FIX',
                       name: flagged.name,
                       replace: e.target.value,
                     })
-                  } size="sm" className="w-full">
+                  } size="sm" w="100%">
                   <option value="">Choose Suburb...</option>
                   {suburbs.map((s) => (
                     <option key={s.id} value={s.name}>
@@ -741,39 +742,39 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
                     </option>
                   ))}
                 </NativeSelect>
-              </div>
+              </SimpleGrid>
             ))}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 
   function renderFixAddresses() {
     return (
-      <div className="max-h-[70vh] overflow-y-auto">
+      <Box className={classes.box11}>
         {geocoding && (
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">Geocoding addresses...</p>
+          <Text component="p" fz="xs" ta="center" py="sm" className={classes.text2}>Geocoding addresses...</Text>
         )}
         {!geocoding && state.flaggedAddresses.length === 0 && (
-          <div className="text-sm text-success bg-success/10 border border-success/30 rounded px-3 py-2 text-center">
+          <Box fz="sm" c="green" bg="var(--mantine-color-green-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} ta="center" className={classes.box9}>
             Addresses seems OK.
-          </div>
+          </Box>
         )}
         {!geocoding && addressesUnfixed > 0 && (
-          <div className="text-xs text-warning bg-warning/10 border border-warning/30 rounded px-3 py-2 mb-2">
+          <Box fz="xs" c="orange" bg="var(--mantine-color-orange-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} mb={8} className={classes.box12}>
             {addressesUnfixed} address{addressesUnfixed === 1 ? '' : 'es'} still without
             coordinates. You may proceed - the row will be inserted with empty coordinates
             and can be geocoded later.
-          </div>
+          </Box>
         )}
         {!geocoding && state.flaggedAddresses.length > 0 && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1 max-h-[60vh] overflow-y-auto pr-2">
-              <p className="text-xs text-[color:var(--mantine-color-text)] mb-1">
+          <SimpleGrid cols={2} spacing="md">
+            <Box pr={8} className={classes.box13}>
+              <Text component="p" fz="xs" mb={4} className={classes.text1}>
                 {state.flaggedAddresses.length} flagged address
                 {state.flaggedAddresses.length === 1 ? '' : 'es'}. Click one to edit.
-              </p>
+              </Text>
               {state.flaggedAddresses.map((f, i) => {
                 const fixed = f.latitude && f.longitude;
                 return (
@@ -781,20 +782,14 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
                     key={i}
                     type="button"
                     onClick={() => dispatch({ type: 'SET_SELECTED_FLAGGED', idx: i })}
-                    className={`block w-full text-left text-xs border rounded px-2 py-1.5 ${
-                      state.selectedFlaggedIdx === i
-                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]'
-                        : fixed
-                          ? 'border-success/50 bg-success/5'
-                          : 'border-error/50 bg-error/5'
-                    }`}
+                    className={`${classes.el1} ${ state.selectedFlaggedIdx === i ? classes.el2 : fixed ? classes.el3 : classes.el4 }`}
                   >
                     {[f.address, f.suburb, f.postCode].filter(Boolean).join(', ')}
                   </UnstyledButton>
                 );
               })}
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box className={classes.box3}>
               {activeFlagged ? (
                 <StaffAddressEditor
                   address={activeFlagged}
@@ -814,26 +809,26 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
                   }}
                 />
               ) : (
-                <div className="border border-dashed border-[color:var(--dd-outline-variant)] rounded p-6 text-center text-xs text-[color:var(--mantine-color-dimmed)] h-full flex items-center justify-center">
+                <Group gap={0} justify="center" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={24} ta="center" fz="xs" h="100%" className={classes.group1}>
                   Select a flagged address to fix.
-                </div>
+                </Group>
               )}
-            </div>
-          </div>
+            </Box>
+          </SimpleGrid>
         )}
-      </div>
+      </Box>
     );
   }
 
   function renderConfirm() {
     return (
-      <div className="space-y-3">
-        <div className="p-3 bg-warning/10 border border-warning/30 rounded text-sm text-[color:var(--mantine-color-text)]">
+      <Box className={classes.box1}>
+        <Box p="sm" bg="var(--mantine-color-orange-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="sm" className={classes.box4}>
           <strong>Confirm Staff Import.</strong> {importableCount} row{importableCount === 1 ? '' : 's'} will
           be imported directly into the live job table (<code>tucJob</code>). This bypasses
           the normal wizard validation and cannot be undone. Are you sure you want to proceed?
-        </div>
-        <ul className="text-xs text-[color:var(--mantine-color-text)] list-disc pl-5">
+        </Box>
+        <ul className={classes.ul1}>
           <li>Total rows: {rowCount}</li>
           {refusedCount > 0 && <li>Rows that will be refused: {refusedCount}</li>}
           <li>
@@ -846,7 +841,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             {state.flaggedAddresses.length}
           </li>
         </ul>
-      </div>
+      </Box>
     );
   }
 
@@ -854,13 +849,9 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
     const r = state.result;
     if (!r) return null;
     return (
-      <div className="space-y-2">
+      <Box className={classes.box3}>
         <div
-          className={`p-2 rounded text-xs ${
-            r.failedCount === 0
-              ? 'bg-success/10 border border-success/30 text-success'
-              : 'bg-warning/10 border border-warning/30 text-[color:var(--mantine-color-text)]'
-          }`}
+          className={`${classes.div1} ${ r.failedCount === 0 ? classes.div2 : classes.div3 }`}
         >
           <strong>Import complete.</strong> {r.successCount} succeeded, {r.failedCount} failed.
         </div>
@@ -870,7 +861,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             rows={r.failedJobs.map((fj: FailedJobDto) => ({ ...fj, error: friendlyError(fj.error) }))}
           />
         )}
-      </div>
+      </Box>
     );
   }
 
@@ -878,7 +869,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
     // Distinct footer per step: Back / Cancel + step-specific primary action.
     if (state.step === 'upload') {
       return (
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>
@@ -889,16 +880,16 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
           >
             {state.submitting ? 'Parsing...' : 'Parse File'}
           </Button>
-        </div>
+        </Group>
       );
     }
     if (state.step === 'preview') {
       return (
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={() => dispatch({ type: 'SET_STEP', step: 'upload' })}>
               Back
             </Button>
@@ -909,17 +900,17 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             >
               Next
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       );
     }
     if (state.step === 'fixSuburbs') {
       return (
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={() => dispatch({ type: 'SET_STEP', step: 'preview' })}>
               Back
             </Button>
@@ -935,34 +926,34 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             >
               {suburbsUnfixed > 0 ? `Fix ${suburbsUnfixed} remaining` : 'Next'}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       );
     }
     if (state.step === 'fixAddresses') {
       return (
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={() => dispatch({ type: 'SET_STEP', step: 'fixSuburbs' })}>
               Back
             </Button>
             <Button variant="primary" onClick={() => dispatch({ type: 'SET_STEP', step: 'confirm' })}>
               Next
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       );
     }
     if (state.step === 'confirm') {
       return (
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={handleClose}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={() => dispatch({ type: 'SET_STEP', step: 'fixAddresses' })}>
               Back
             </Button>
@@ -973,17 +964,17 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             >
               {state.submitting ? 'Importing...' : `Import ${importableCount} Jobs`}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       );
     }
     // Result footer.
     return (
-      <div className="flex justify-end">
+      <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
         <Button variant="primary" onClick={handleClose}>
           Close
         </Button>
-      </div>
+      </Group>
     );
   }
 }
@@ -1039,19 +1030,19 @@ function StaffAddressEditor({ address, isUsTenant, googleMapsKey, onSave }: Edit
 
   if (!canRenderMap) {
     return (
-      <div className="border border-[color:var(--dd-outline-variant)] rounded p-3 space-y-2 bg-[color:var(--dd-surface)]">
-        <p className="text-[11px] text-warning">
+      <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box14}>
+        <Text component="p" c="orange" className={classes.text3}>
           {googleMapsKey
             ? 'Map failed to load. Enter coordinates manually.'
             : 'Google Maps API key not configured. Enter coordinates manually.'}
-        </p>
-        <label className="block text-xs">
+        </Text>
+        <label className={classes.label2}>
           Latitude
-          <TextInput type="text" value={manualLat} onChange={(e) => setManualLat(e.target.value)} size="xs" className="w-full mt-0.5" />
+          <TextInput type="text" value={manualLat} onChange={(e) => setManualLat(e.target.value)} size="xs" w="100%" mt={2} />
         </label>
-        <label className="block text-xs">
+        <label className={classes.label2}>
           Longitude
-          <TextInput type="text" value={manualLng} onChange={(e) => setManualLng(e.target.value)} size="xs" className="w-full mt-0.5" />
+          <TextInput type="text" value={manualLng} onChange={(e) => setManualLng(e.target.value)} size="xs" w="100%" mt={2} />
         </label>
         <Button
           variant="primary"
@@ -1065,7 +1056,7 @@ function StaffAddressEditor({ address, isUsTenant, googleMapsKey, onSave }: Edit
         >
           Save Coordinates
         </Button>
-      </div>
+      </Box>
     );
   }
 
@@ -1075,7 +1066,7 @@ function StaffAddressEditor({ address, isUsTenant, googleMapsKey, onSave }: Edit
   const lng = address.longitude ? Number(address.longitude) : null;
   const centre = { lat: lat ?? fallback.lat, lng: lng ?? fallback.lng };
   return (
-    <div className="h-64 rounded overflow-hidden border border-[color:var(--dd-outline-variant)]">
+    <Box h={256} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.box15}>
       <APIProvider apiKey={googleMapsKey}>
         <Map
           mapId="staff-import-fix-address"
@@ -1103,7 +1094,7 @@ function StaffAddressEditor({ address, isUsTenant, googleMapsKey, onSave }: Edit
           )}
         </Map>
       </APIProvider>
-    </div>
+    </Box>
   );
 }
 

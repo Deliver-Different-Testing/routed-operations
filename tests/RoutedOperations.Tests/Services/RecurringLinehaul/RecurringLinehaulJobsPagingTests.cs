@@ -16,8 +16,7 @@
 //     RecurringLinehaulJobsService.BuildStops. Re-check it there when touching
 //     that chain: inserting a ToList or AsEnumerable moves the paging back into
 //     memory and nothing below would fail.
-using Microsoft.EntityFrameworkCore;
-using RoutedOperations.Core.Application.Dtos.RecurringLinehaul;
+
 using RoutedOperations.Core.Application.Services.RecurringLinehaul;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -146,7 +145,7 @@ public class RecurringLinehaulJobsPagingTests
             seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 100 + i, JobNumber = $"B{i}", LinehaulRunId = 42, BookDate = same, BookTime = same });
             seed.TucJobs.Add(new TucJob { UcjbId = 200 + i, UcjbNumber = $"T{i}", LinehaulRunId = 42, UcjbDate = same, UcjbTime = same });
         }
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var seen = new List<string>();
         for (var p = 1; p <= 4; p++)
@@ -159,6 +158,8 @@ public class RecurringLinehaulJobsPagingTests
         Assert.Equal(18, seen.Distinct().Count());
     }
 
+    private static readonly string[] Expected = ["bulk9", "tuc1", "tuc2"];
+
     [Fact]
     public async Task TieBreakOrdersBySourceThenIdWithinOneTimestamp()
     {
@@ -167,13 +168,13 @@ public class RecurringLinehaulJobsPagingTests
         seed.TucJobs.Add(new TucJob { UcjbId = 2, UcjbNumber = "tuc2", LinehaulRunId = 42, UcjbDate = same, UcjbTime = same });
         seed.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "tuc1", LinehaulRunId = 42, UcjbDate = same, UcjbTime = same });
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 9, JobNumber = "bulk9", LinehaulRunId = 42, BookDate = same, BookTime = same });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.ListForLinehaulRunAsync(42);
 
         // "bulk" < "tuc" ordinally, then Id ascending inside a source.
         Assert.Equal(
-            new[] { "bulk9", "tuc1", "tuc2" },
+            Expected,
             res.Entries.Select(e => e.JobNumber).ToArray());
     }
 

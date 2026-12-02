@@ -237,7 +237,7 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
                 Amount = req.Amount,
                 CourierPercentage = req.CourierPercentage,
                 Active = true,
-                Created = DateTime.UtcNow,
+                Created = DateTime.UtcNow
             };
             Context.BulkZoneRates.Add(row);
             await Context.SaveChangesAsync();
@@ -333,22 +333,23 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             clientId,
             clientId == null ? "Default" : await ClientLabelAsync(clientId.Value),
             usingOwn,
-            rows
-                .Select(r => new PackageRateDto(
-                    r.Id, r.SetId,
-                    r.SetId != null && setNames.TryGetValue(r.SetId.Value, out var n) ? n : null,
-                    r.ClientId, r.Name, r.FromCubic, r.ToCubic, r.FromWeight, r.ToWeight, r.CubicRate))
-                .OrderBy(r => r.FromWeight ?? 0).ThenBy(r => r.FromCubic ?? 0)
-                .ToList());
+            [
+                .. rows
+                    .Select(r => new PackageRateDto(
+                        r.Id, r.SetId,
+                        r.SetId != null && setNames.TryGetValue(r.SetId.Value, out var n) ? n : null,
+                        r.ClientId, r.Name, r.FromCubic, r.ToCubic, r.FromWeight, r.ToWeight, r.CubicRate))
+                    .OrderBy(r => r.FromWeight ?? 0).ThenBy(r => r.FromCubic ?? 0)
+            ]);
     }
 
     public async Task<PackageRateDto> UpsertPackageRateAsync(PackageRateUpsertRequest req)
     {
         if (req.CubicRate < 0)
             throw new InvalidOperationException("A cubic rate cannot be negative.");
-        if (req.FromCubic.HasValue && req.ToCubic.HasValue && req.FromCubic > req.ToCubic)
+        if (req is { FromCubic: not null, ToCubic: not null } && req.FromCubic > req.ToCubic)
             throw new InvalidOperationException("The cubic band starts above where it ends.");
-        if (req.FromWeight.HasValue && req.ToWeight.HasValue && req.FromWeight > req.ToWeight)
+        if (req is { FromWeight: not null, ToWeight: not null } && req.FromWeight > req.ToWeight)
             throw new InvalidOperationException("The weight band starts above where it ends.");
 
         var row = req.Id.HasValue
@@ -390,10 +391,12 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             .Select(s => new { s.Id, s.PostCode, s.ClientId, s.Surcharge })
             .ToListAsync();
 
-        return rows
-            .Select(s => new SurchargeDto(s.Id, s.PostCode.ToString("D4"), s.PostCode, s.ClientId, s.Surcharge))
-            .OrderBy(s => s.Value)
-            .ToList();
+        return
+        [
+            .. rows
+                .Select(s => new SurchargeDto(s.Id, s.PostCode.ToString("D4"), s.PostCode, s.ClientId, s.Surcharge))
+                .OrderBy(s => s.Value)
+        ];
     }
 
     public async Task<SurchargeDto> UpsertSurchargeAsync(SurchargeUpsertRequest req)
@@ -457,14 +460,16 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         var mine = offered.Where(s => s.ClientId != null)
             .ToDictionary(s => s.SpeedId, s => s.Id);
 
-        return speeds
-            .Select(t => new OfferedSpeedDto(
-                t.UcjtId, t.UcjtName,
-                globally.Contains(t.UcjtId),
-                clientId == null ? globally.Contains(t.UcjtId) : mine.ContainsKey(t.UcjtId),
-                mine.TryGetValue(t.UcjtId, out var id) ? id : null))
-            .OrderBy(s => s.Name)
-            .ToList();
+        return
+        [
+            .. speeds
+                .Select(t => new OfferedSpeedDto(
+                    t.UcjtId, t.UcjtName,
+                    globally.Contains(t.UcjtId),
+                    clientId == null ? globally.Contains(t.UcjtId) : mine.ContainsKey(t.UcjtId),
+                    mine.TryGetValue(t.UcjtId, out var id) ? id : null))
+                .OrderBy(s => s.Name)
+        ];
     }
 
     public async Task<OfferedSpeedDto> SetSpeedOfferedAsync(int speedId, bool offered, int? clientId = null)
@@ -482,7 +487,7 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             {
                 SpeedId = speedId,
                 ClientId = clientId,
-                Created = DateTime.UtcNow,
+                Created = DateTime.UtcNow
             });
             await Context.SaveChangesAsync();
         }

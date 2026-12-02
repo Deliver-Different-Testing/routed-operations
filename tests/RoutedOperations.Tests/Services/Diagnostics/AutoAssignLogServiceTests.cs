@@ -28,7 +28,7 @@ public class AutoAssignLogServiceTests
             Outcome = outcome,
             Side = side,
             ResolvedRouteId = routeId,
-            TriggerSource = triggerSource,
+            TriggerSource = triggerSource
         };
 
     [Fact]
@@ -175,7 +175,7 @@ public class AutoAssignLogServiceTests
     {
         var svc = NewSvc(out var seed);
         var now = DateTime.UtcNow;
-        seed.Routes.Add(new Core.Domain.Despatch.Route
+        seed.Routes.Add(new Route
         {
             RouteId = 10, Name = "R-10", Area = "", CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
             Active = true
@@ -191,7 +191,7 @@ public class AutoAssignLogServiceTests
             ResolvedRouteId = 10, ResolvedCourierId = 20, ResolvedAgentId = 30,
             ResolvedNpAgentId = 30,
             Outcome = "AssignedToRoute", Side = "Pickup", TriggerSource = "src",
-            BookingKind = 4,
+            BookingKind = 4
         });
         await seed.SaveChangesAsync();
 
@@ -214,7 +214,7 @@ public class AutoAssignLogServiceTests
         {
             LogId = 1, CreatedAtUtc = now.AddMinutes(-1),
             BookingKind = 99,
-            Outcome = "X", Side = "Pickup", TriggerSource = "src",
+            Outcome = "X", Side = "Pickup", TriggerSource = "src"
         });
         await seed.SaveChangesAsync();
 
@@ -235,7 +235,7 @@ public class AutoAssignLogServiceTests
         {
             LogId = 1, CreatedAtUtc = now.AddMinutes(-1),
             BookingKind = 6,
-            Outcome = "X", Side = "Pickup", TriggerSource = "src",
+            Outcome = "X", Side = "Pickup", TriggerSource = "src"
         });
         await seed.SaveChangesAsync();
 
@@ -253,7 +253,7 @@ public class AutoAssignLogServiceTests
         {
             LogId = 1, CreatedAtUtc = now.AddMinutes(-1),
             BookingKind = null,
-            Outcome = "X", Side = "Pickup", TriggerSource = "src",
+            Outcome = "X", Side = "Pickup", TriggerSource = "src"
         });
         await seed.SaveChangesAsync();
 
@@ -276,7 +276,7 @@ public class AutoAssignLogServiceTests
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery
         {
             FromUtc = anchor.AddHours(5),
-            ToUtc = anchor.AddHours(15),
+            ToUtc = anchor.AddHours(15)
         });
 
         Assert.Single(page.Entries);

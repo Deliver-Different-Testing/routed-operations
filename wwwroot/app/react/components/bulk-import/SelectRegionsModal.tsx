@@ -11,7 +11,8 @@ import {
   type WizardState,
 } from './wizardState';
 import { UnmatchedRowsModal } from './UnmatchedRowsModal';
-import { Checkbox } from '@mantine/core';
+import { Checkbox, Group, Box, Text } from '@mantine/core';
+import classes from './SelectRegionsModal.module.css';
 /**
  * Extract the 5-digit base ZIP from a raw value. Handles ZIP+4 ("02110-1234"),
  * numeric zips ("2110" pads to "02110"), and returns "" for empty/invalid.
@@ -313,45 +314,45 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
       loading={loading}
       loadingMessage={isUs ? 'Loading regions and coverage data...' : 'Loading depots...'}
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onBack}>
               Back
             </Button>
             <Button variant="primary" onClick={onNext} disabled={nextDisabled}>
               Next
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="space-y-3">
+      <Box className={classes.box1}>
         {loading && (
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">
+          <Text component="p" fz="xs" ta="center" py="sm" className={classes.text1}>
             Loading {isUs ? 'regions' : 'depots'}...
-          </p>
+          </Text>
         )}
         {error && (
-          <div className="border border-error/40 bg-error/5 rounded p-3 text-xs text-error">
+          <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-red-light)" bdrs="sm" p="sm" fz="xs" c="red" className={classes.box2}>
             {error}
-          </div>
+          </Box>
         )}
         {!loading && !error && buckets.length === 0 && (
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">
+          <Text component="p" fz="xs" ta="center" py="sm" className={classes.text1}>
             No {isUs ? 'regions' : 'depots'} to display.
-          </p>
+          </Text>
         )}
         {!loading && !error && buckets.length > 0 && (
           <>
-            <div className="text-xs text-[color:var(--mantine-color-text)]">
+            <Box fz="xs" className={classes.box3}>
               {selectedCount} of {totalRows} rows selected across{' '}
               {buckets.filter(isSelected).length}{' '}
               {isUs ? 'regions' : 'depots'}.
-            </div>
-            <div className="space-y-2 max-h-[400px] overflow-y-auto">
+            </Box>
+            <Box className={classes.box4}>
               {buckets.map((b) => {
                 const isUnmatched = b.depotId === 0;
                 const isNoService = !!b.noService;
@@ -362,28 +363,28 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
                 // per-depot cursor cannot lose track of them.
                 const disabled = isUnmatched || isNoService || isDone;
                 const borderClass = isUnmatched || isNoService
-                  ? 'border-warning/50 bg-warning/5'
+                  ? classes.regionWarn
                   : isDone
-                    ? 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] opacity-60'
-                    : 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]';
+                    ? classes.regionDone
+                    : classes.regionActive;
                 // Matches legacy "(0 of N jobs imported)" format. The first
                 // number is the count already imported for this depot.
                 const bucketSize = b.jobIndexes.length;
                 const importedCount = importedByDepot.get(b.depotId) ?? 0;
                 return (
-                  <div key={key} className={`border ${borderClass} rounded p-3`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="flex items-center gap-2 text-sm font-medium">
+                  <div key={key} className={`${classes.div1} ${borderClass}`}>
+                    <Group gap={8} justify="space-between" wrap="nowrap">
+                      <label className={classes.label1}>
                         {isUnmatched || isNoService ? (
                           // Not importable, so no checkbox to fight with. The
                           // warning marks the row and View / export opens it.
-                          <span aria-hidden="true" className="text-warning font-bold w-[13px] text-center">
+                          <Text aria-hidden="true" component="span" c="orange" fw={700} ta="center" className={classes.text2}>
                             !
-                          </span>
+                          </Text>
                         ) : (
                           <Checkbox checked={checked} onChange={() => dispatch({ type: 'TOGGLE_REGION', region: key })} disabled={disabled} size="xs" />
                         )}
-                        <span className={isDone ? 'line-through' : undefined}>
+                        <span className={isDone ? classes.lineThrough : undefined}>
                           {b.depotName} ( {importedCount} of {bucketSize} jobs imported )
                         </span>
                       </label>
@@ -396,28 +397,28 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
                           View / export
                         </Button>
                       )}
-                    </div>
+                    </Group>
                     {isNoService && (
-                      <p className="text-[11px] text-warning mt-1 pl-6">
+                      <Text component="p" c="orange" mt={4} pl={24} className={classes.text3}>
                         This client has no service set up at this depot, so these rows
                         cannot be imported. Check the delivery addresses, or add a schedule
                         for this client at this depot.
-                      </p>
+                      </Text>
                     )}
                     {isUnmatched && (
-                      <p className="text-[11px] text-warning mt-1 pl-6">
+                      <Text component="p" c="orange" mt={4} pl={24} className={classes.text3}>
                         These rows have {isUs ? 'zip codes' : 'postcodes'} that do not match any{' '}
                         {isUs ? 'region' : 'depot'} and cannot be imported. Use View / export
                         to download them, fix the source data and re-upload.
-                      </p>
+                      </Text>
                     )}
                   </div>
                 );
               })}
-            </div>
+            </Box>
           </>
         )}
-      </div>
+      </Box>
       <UnmatchedRowsModal
         open={reviewDepotId != null}
         state={state}

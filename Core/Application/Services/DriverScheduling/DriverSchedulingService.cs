@@ -17,7 +17,6 @@
 // (reads the `TimeZone` auth claim); no need for a bespoke
 // TimeZoneService like CourierManager had.
 
-using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.DriverScheduling;
@@ -34,7 +33,7 @@ public class DriverSchedulingService(
     IHttpContextAccessor httpContextAccessor,
     IPhoneNormaliser phoneNormaliser,
     IHubUrlProvider hubUrlProvider,
-    Branches.IBranchScopeGuard? branchGuard = null)
+    IBranchScopeGuard? branchGuard = null)
     : BaseService(contextFactory)
 {
     // Branches B2c: narrow a courier query to the caller's branches in SQL. Unchanged when the caller is not branch limited.
@@ -109,8 +108,8 @@ public class DriverSchedulingService(
                                 Vehicle = v.Key ?? "Unassigned",
                                 Available = s.CourierScheduleResponses.Count(r =>
                                     r.StatusId == 1 && v.Any(x => x.UccrId == r.CourierId)),
-                                Total = v.Count(),
-                            }).ToList(),
+                                Total = v.Count()
+                            }).ToList()
                     }).ToList(),
                 TimeSlots = timeSlots
                     .Where(t => t.LocationId == l?.BulkRegionId)
@@ -124,8 +123,8 @@ public class DriverSchedulingService(
                         VehicleTypes = t.CourierScheduleTimeSlotVehicleTypes
                             .OrderBy(v => v.VehicleType.Name)
                             .Select(v => v.VehicleType.Name)
-                            .ToList(),
-                    }).ToList(),
+                            .ToList()
+                    }).ToList()
             })
             .ToList();
     }
@@ -171,10 +170,10 @@ public class DriverSchedulingService(
                             Id = r.TimeSlot.Id,
                             Location = r.TimeSlot.Location?.Name ?? "Unassigned",
                             BookDateTime = r.TimeSlot.BookDateTime,
-                            Wanted = r.TimeSlot.Wanted,
-                        },
+                            Wanted = r.TimeSlot.Wanted
+                        }
                     })
-                    .FirstOrDefault(),
+                    .FirstOrDefault()
             })
             .ToList();
     }
@@ -318,7 +317,7 @@ public class DriverSchedulingService(
                 Name = s.Name,
                 StartTime = TimeOnly.FromTimeSpan(s.StartTime),
                 EndTime = TimeOnly.FromTimeSpan(s.EndTime),
-                Wanted = s.Wanted,
+                Wanted = s.Wanted
             })
             .ToList();
 
@@ -391,7 +390,7 @@ public class DriverSchedulingService(
                 SendToMobile = phoneNormaliser.NormaliseForSms(
                     string.IsNullOrWhiteSpace(c.PersonalMobile) ? c.UccrMobile : c.PersonalMobile),
                 UcmmMessage = "The schedule for your location has been updated.  Please login to the Courier Portal to view and confirm your availability." + hubTail,
-                Subject = $"SMS to Courier: {c.Code}",
+                Subject = $"SMS to Courier: {c.Code}"
             })
             .ToList();
 
@@ -437,7 +436,7 @@ public class DriverSchedulingService(
                 Subject = $"SMS to Courier: {r.Courier.Code}",
                 UcmmMessage = $"Reminder: Schedule {schedule.BookDate.ToLongDateString()} ({schedule.Name?.Trim()}) is confirmed"
                     + (r.TimeSlot != null ? $" for {r.TimeSlot.BookDateTime.ToString("h:mm tt")}" : string.Empty)
-                    + $".  Please ensure you are on site and ready to go." + hubTail,
+                    + $".  Please ensure you are on site and ready to go." + hubTail
             })
             .ToList();
 
@@ -487,7 +486,7 @@ public class DriverSchedulingService(
             LocationId = s.LocationId,
             SiteId = s.SiteId,
             Name = s.Name,
-            Wanted = s.Wanted,
+            Wanted = s.Wanted
         }));
 
         if (timeSlots.Count > 0)
@@ -503,9 +502,9 @@ public class DriverSchedulingService(
                     .Select(v => new CourierScheduleTimeSlotVehicleType
                     {
                         Created = tenantTime,
-                        VehicleTypeId = v.VehicleTypeId,
+                        VehicleTypeId = v.VehicleTypeId
                     })
-                    .ToList(),
+                    .ToList()
             }));
         }
 
@@ -560,7 +559,7 @@ public class DriverSchedulingService(
             Wanted = request.Wanted,
             CourierScheduleTimeSlotVehicleTypes = vehicleTypes
                 .Select(v => new CourierScheduleTimeSlotVehicleType { Created = tenantTime, VehicleType = v })
-                .ToList(),
+                .ToList()
         };
 
         Context.CourierScheduleTimeSlots.Add(timeSlot);
@@ -575,7 +574,7 @@ public class DriverSchedulingService(
             VehicleTypes = timeSlot.CourierScheduleTimeSlotVehicleTypes
                 .OrderBy(v => v.VehicleType.Name)
                 .Select(v => v.VehicleType.Name)
-                .ToList(),
+                .ToList()
         };
     }
 
@@ -650,7 +649,7 @@ public class DriverSchedulingService(
                 SendToMobile = phoneNormaliser.NormaliseForSms(
                     string.IsNullOrWhiteSpace(r.Courier.PersonalMobile) ? r.Courier.UccrMobile : r.Courier.PersonalMobile),
                 Subject = $"SMS to Courier: {r.Courier.Code}",
-                UcmmMessage = $"Schedule: {bookDateTime.Date.ToLongDateString()} ({r.Schedule.Name?.Trim()}) time slot has been changed from {timeSlot.BookDateTime.ToShortTimeString()} to {bookDateTime.ToShortTimeString()}." + hubTail,
+                UcmmMessage = $"Schedule: {bookDateTime.Date.ToLongDateString()} ({r.Schedule.Name?.Trim()}) time slot has been changed from {timeSlot.BookDateTime.ToShortTimeString()} to {bookDateTime.ToShortTimeString()}." + hubTail
             })
             .ToList();
 
@@ -774,7 +773,7 @@ public class DriverSchedulingService(
                 Subject = $"SMS to Courier: {scheduleResponse.Courier.Code}",
                 UcmmMessage = $"Schedule: {scheduleResponse.Schedule.BookDate.Date.ToLongDateString()} ({scheduleResponse.Schedule.Name?.Trim()}) time slot has been changed"
                     + (scheduleResponse.TimeSlot == null ? string.Empty : $" from {scheduleResponse.TimeSlot.BookDateTime.ToShortTimeString()}")
-                    + $" to {timeSlot.BookDateTime.ToShortTimeString()}." + hubTail,
+                    + $" to {timeSlot.BookDateTime.ToShortTimeString()}." + hubTail
             });
         }
 
@@ -883,7 +882,7 @@ public class DriverSchedulingService(
                 UcmmAttempts = 0,
                 SendToMobile = phoneNormaliser.NormaliseForSms(mobile),
                 Subject = $"SMS to Courier: {r.Courier.Code}",
-                UcmmMessage = $"Schedule: {r.Schedule.BookDate.ToLongDateString()} ({r.Schedule.Name?.Trim()}) has been cancelled." + hubTail,
+                UcmmMessage = $"Schedule: {r.Schedule.BookDate.ToLongDateString()} ({r.Schedule.Name?.Trim()}) has been cancelled." + hubTail
             });
         }
 
@@ -915,7 +914,7 @@ public class DriverSchedulingService(
         NotificationSent = s.NotificationSent,
         StartTime = s.StartTime.ToTimeSpan(),
         EndTime = s.EndTime.ToTimeSpan(),
-        Wanted = s.Wanted,
+        Wanted = s.Wanted
     };
 
     private static TimeSlotVehicleDto MapTimeSlot(CourierScheduleTimeSlot t) => new()
@@ -927,7 +926,7 @@ public class DriverSchedulingService(
         VehicleTypes = t.CourierScheduleTimeSlotVehicleTypes
             .OrderBy(v => v.VehicleType.Name)
             .Select(v => v.VehicleType.Name)
-            .ToList(),
+            .ToList()
     };
 
     private static CourierDetailsDto MapToCourierDto(TucCourier c) => new()
@@ -939,6 +938,6 @@ public class DriverSchedulingService(
         Mobile = string.IsNullOrWhiteSpace(c.PersonalMobile) ? c.UccrMobile : c.PersonalMobile,
         VehicleType = c.UccrVehicle,
         Region = c.RegionId?.ToString(),
-        Active = c.Active,
+        Active = c.Active
     };
 }

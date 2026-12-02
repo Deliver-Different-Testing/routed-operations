@@ -53,9 +53,9 @@ public class TemplateService(
 
     public async Task<TemplateResponse> Create(int contactId, TemplateCreateRequest request)
     {
-        TemplateResponse response = new TemplateResponse(request.MessageId);
+        var response = new TemplateResponse(request.MessageId);
 
-        BulkImportTemplate template = new BulkImportTemplate()
+        var template = new BulkImportTemplate()
         {
             Created = DateTime.Now,
             ContactId = contactId,

@@ -24,7 +24,6 @@ const ALLOW = [
   [/^lib\/(polygonFilters|polygonLayers|jobStatusTint|runDropTarget)\.ts$/, 'map/pin colour data (polygon layers, status tints for map pins)'],
   [/^lib\/(labelPrint|printRowKey)\.ts$/, 'print HTML: runs outside the Mantine theme'],
   // Existing non-map literals pending cleanup by the phase 3-8 slices; shrink this list, never grow it.
-  [/^components\/bulk-import\/wizardState\.ts$/, 'legacy: wizard step/status colours (data, not styling)'],
   [/^components\/cockpit\/CockpitPage\.tsx$/, 'legacy: pending phase 6 cleanup'],
   [/^components\/polygon\/PolygonBulkHeader\.tsx$/, 'legacy: pending phase 8 cleanup'],
   [/^lib\/linehaulLegRules\.ts$/, 'legacy: leg colour rules pending cleanup'],

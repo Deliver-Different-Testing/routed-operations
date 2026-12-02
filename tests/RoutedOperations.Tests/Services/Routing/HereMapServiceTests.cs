@@ -41,7 +41,7 @@ public class HereMapServiceTests
         var (sut, handler) = NewSut();
         handler.Respond(_ => true, new HttpResponseMessage(HttpStatusCode.BadRequest)
         {
-            Content = new StringContent("bad"),
+            Content = new StringContent("bad")
         });
 
         var r = await sut.SequenceAsync(new HereMapSequenceRequest { RequestData = "" });
@@ -56,7 +56,7 @@ public class HereMapServiceTests
         var req = new HereSequenceRequestTyped
         {
             Start = new HereSequenceStop { Name = "S", Lat = 0, Lng = 0 },
-            Destinations = new List<HereSequenceStop>(),
+            Destinations = []
         };
 
         var r = await sut.SequenceTypedAsync(req);
@@ -72,7 +72,7 @@ public class HereMapServiceTests
         var req = new HereSequenceRequestTyped
         {
             Start = new HereSequenceStop { Name = "S", Lat = 0, Lng = 0 },
-            Destinations = new List<HereSequenceStop> { new() { Name = "A", Lat = 1, Lng = 1 } },
+            Destinations = [new HereSequenceStop { Name = "A", Lat = 1, Lng = 1 }]
         };
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => sut.SequenceTypedAsync(req));
@@ -99,11 +99,11 @@ public class HereMapServiceTests
         var req = new HereSequenceRequestTyped
         {
             Start = new HereSequenceStop { Name = "S", Lat = 0, Lng = 0 },
-            Destinations = new List<HereSequenceStop>
-            {
-                new() { Name = "A", Lat = 1, Lng = 1 },
-                new() { Name = "B", Lat = 2, Lng = 2 },
-            },
+            Destinations =
+            [
+                new HereSequenceStop { Name = "A", Lat = 1, Lng = 1 },
+                new HereSequenceStop { Name = "B", Lat = 2, Lng = 2 }
+            ]
         };
 
         var r = await sut.SequenceTypedAsync(req);
@@ -124,8 +124,8 @@ public class HereMapServiceTests
         var req = new HereSequenceRequestTyped
         {
             Start = new HereSequenceStop { Name = "HQ", Lat = 0, Lng = 0 },
-            Destinations = new List<HereSequenceStop> { new() { Name = "A", Lat = 1, Lng = 1 } },
-            ReturnToStart = true,
+            Destinations = [new HereSequenceStop { Name = "A", Lat = 1, Lng = 1 }],
+            ReturnToStart = true
         };
 
         var r = await sut.SequenceTypedAsync(req);
@@ -145,12 +145,12 @@ public class HereMapServiceTests
         var req = new HereSequenceRequestTyped
         {
             Start = new HereSequenceStop { Name = "S", Lat = 0, Lng = 0 },
-            Destinations = new List<HereSequenceStop>
-            {
-                new() { Name = "A", Lat = 1, Lng = 1 },
-                new() { Name = "B", Lat = 2, Lng = 2 },
-            },
-            FinishAtName = "B",
+            Destinations =
+            [
+                new HereSequenceStop { Name = "A", Lat = 1, Lng = 1 },
+                new HereSequenceStop { Name = "B", Lat = 2, Lng = 2 }
+            ],
+            FinishAtName = "B"
         };
 
         var r = await sut.SequenceTypedAsync(req);
@@ -165,12 +165,12 @@ public class HereMapServiceTests
         var (sut, handler) = NewSut();
         handler.Respond(_ => true, new HttpResponseMessage(HttpStatusCode.BadRequest)
         {
-            Content = new StringContent("bad"),
+            Content = new StringContent("bad")
         });
         var req = new HereSequenceRequestTyped
         {
             Start = new HereSequenceStop { Name = "S", Lat = 0, Lng = 0 },
-            Destinations = new List<HereSequenceStop> { new() { Name = "A", Lat = 1, Lng = 1 } },
+            Destinations = [new HereSequenceStop { Name = "A", Lat = 1, Lng = 1 }]
         };
 
         var r = await sut.SequenceTypedAsync(req);
@@ -186,7 +186,7 @@ public class HereMapServiceTests
         var req = new HereSequenceRequestTyped
         {
             Start = new HereSequenceStop { Name = "S", Lat = 0, Lng = 0 },
-            Destinations = new List<HereSequenceStop> { new() { Name = "A", Lat = 1, Lng = 1 } },
+            Destinations = [new HereSequenceStop { Name = "A", Lat = 1, Lng = 1 }]
         };
 
         var r = await sut.SequenceTypedAsync(req);
@@ -200,11 +200,10 @@ public class HereMapServiceTests
         var (sut, _) = NewSut(apiKey: string.Empty);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            sut.RoutePolylineAsync(new List<HereSequenceStop>
-            {
-                new() { Lat = 0, Lng = 0 },
-                new() { Lat = 1, Lng = 1 },
-            }));
+            sut.RoutePolylineAsync([
+                new HereSequenceStop { Lat = 0, Lng = 0 },
+                new HereSequenceStop { Lat = 1, Lng = 1 }
+            ]));
     }
 
     [Fact]
@@ -212,8 +211,8 @@ public class HereMapServiceTests
     {
         var (sut, _) = NewSut();
 
-        Assert.Null(await sut.RoutePolylineAsync(new List<HereSequenceStop>()));
-        Assert.Null(await sut.RoutePolylineAsync(new List<HereSequenceStop> { new() { Lat = 1, Lng = 1 } }));
+        Assert.Null(await sut.RoutePolylineAsync([]));
+        Assert.Null(await sut.RoutePolylineAsync([new HereSequenceStop { Lat = 1, Lng = 1 }]));
         Assert.Null(await sut.RoutePolylineAsync(null!));
     }
 
@@ -223,14 +222,13 @@ public class HereMapServiceTests
         var (sut, handler) = NewSut();
         handler.Respond(_ => true, new HttpResponseMessage(HttpStatusCode.BadGateway)
         {
-            Content = new StringContent("bad"),
+            Content = new StringContent("bad")
         });
 
-        var r = await sut.RoutePolylineAsync(new List<HereSequenceStop>
-        {
-            new() { Lat = 0, Lng = 0 },
-            new() { Lat = 1, Lng = 1 },
-        });
+        var r = await sut.RoutePolylineAsync([
+            new HereSequenceStop { Lat = 0, Lng = 0 },
+            new HereSequenceStop { Lat = 1, Lng = 1 }
+        ]);
 
         Assert.Null(r);
     }
@@ -241,11 +239,10 @@ public class HereMapServiceTests
         var (sut, handler) = NewSut();
         handler.RespondJson(_ => true, """{"routes":[{"sections":[]}]}""");
 
-        var r = await sut.RoutePolylineAsync(new List<HereSequenceStop>
-        {
-            new() { Lat = 0, Lng = 0 },
-            new() { Lat = 1, Lng = 1 },
-        });
+        var r = await sut.RoutePolylineAsync([
+            new HereSequenceStop { Lat = 0, Lng = 0 },
+            new HereSequenceStop { Lat = 1, Lng = 1 }
+        ]);
 
         Assert.Null(r);
     }
@@ -260,11 +257,10 @@ public class HereMapServiceTests
         handler.RespondJson(_ => true,
             $$"""{"routes":[{"sections":[{"polyline":"{{encoded}}"}]}]}""");
 
-        var r = await sut.RoutePolylineAsync(new List<HereSequenceStop>
-        {
-            new() { Lat = 52.5, Lng = 13.4 },
-            new() { Lat = 52.5, Lng = 13.5 },
-        });
+        var r = await sut.RoutePolylineAsync([
+            new HereSequenceStop { Lat = 52.5, Lng = 13.4 },
+            new HereSequenceStop { Lat = 52.5, Lng = 13.5 }
+        ]);
 
         Assert.NotNull(r);
         Assert.NotEmpty(r!);
@@ -276,11 +272,10 @@ public class HereMapServiceTests
         var (sut, handler) = NewSut();
         handler.RespondJson(_ => true, """{"routes":[{"sections":[{"polyline":""}]}]}""");
 
-        var r = await sut.RoutePolylineAsync(new List<HereSequenceStop>
-        {
-            new() { Lat = 0, Lng = 0 },
-            new() { Lat = 1, Lng = 1 },
-        });
+        var r = await sut.RoutePolylineAsync([
+            new HereSequenceStop { Lat = 0, Lng = 0 },
+            new HereSequenceStop { Lat = 1, Lng = 1 }
+        ]);
 
         // No decoded points -> total points 0 -> null
         Assert.Null(r);

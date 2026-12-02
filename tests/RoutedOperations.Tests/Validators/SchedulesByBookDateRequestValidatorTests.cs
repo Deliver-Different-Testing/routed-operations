@@ -11,8 +11,10 @@ public class SchedulesByBookDateRequestValidatorTests
     private static IHttpContextAccessor AccessorWith(params Claim[] claims)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var http = new DefaultHttpContext();
-        http.User = new ClaimsPrincipal(new ClaimsIdentity(claims));
+        var http = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims))
+        };
         accessor.HttpContext.Returns(http);
         return accessor;
     }
@@ -31,7 +33,7 @@ public class SchedulesByBookDateRequestValidatorTests
             ClientId = 1,
             BookDate = DateTime.SpecifyKind(tenantToday, DateTimeKind.Unspecified),
             SpeedId = 0,
-            DepotId = 0,
+            DepotId = 0
         };
 
         var result = sut.TestValidate(req);
@@ -52,7 +54,7 @@ public class SchedulesByBookDateRequestValidatorTests
             ClientId = 1,
             BookDate = DateTime.SpecifyKind(tenantYesterday, DateTimeKind.Unspecified),
             SpeedId = 0,
-            DepotId = 0,
+            DepotId = 0
         };
 
         var result = sut.TestValidate(req);
@@ -70,7 +72,7 @@ public class SchedulesByBookDateRequestValidatorTests
             ClientId = 1,
             BookDate = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(3), DateTimeKind.Unspecified),
             SpeedId = 0,
-            DepotId = 0,
+            DepotId = 0
         };
 
         var result = sut.TestValidate(req);
@@ -94,7 +96,7 @@ public class SchedulesByBookDateRequestValidatorTests
             ClientId = 1,
             BookDate = DateTime.SpecifyKind(DateTime.UtcNow.AddDays(1), DateTimeKind.Utc),
             SpeedId = 0,
-            DepotId = 0,
+            DepotId = 0
         };
 
         var result = sut.TestValidate(req);
@@ -112,7 +114,7 @@ public class SchedulesByBookDateRequestValidatorTests
             ClientId = 1,
             BookDate = DateTime.SpecifyKind(DateTime.UtcNow.AddDays(-5), DateTimeKind.Utc),
             SpeedId = 0,
-            DepotId = 0,
+            DepotId = 0
         };
 
         var result = sut.TestValidate(req);
@@ -131,7 +133,7 @@ public class SchedulesByBookDateRequestValidatorTests
             ClientId = 1,
             BookDate = DateTime.SpecifyKind(DateTime.UtcNow.Date.AddDays(1), DateTimeKind.Unspecified),
             SpeedId = 0,
-            DepotId = 0,
+            DepotId = 0
         };
 
         var result = sut.TestValidate(req);

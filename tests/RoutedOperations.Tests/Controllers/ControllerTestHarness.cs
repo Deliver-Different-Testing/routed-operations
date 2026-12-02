@@ -87,7 +87,7 @@ internal static class ControllerTestHarness
         {
             HttpContext = ctx,
             RouteData = new RouteData(),
-            ActionDescriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor(),
+            ActionDescriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor()
         };
     }
 

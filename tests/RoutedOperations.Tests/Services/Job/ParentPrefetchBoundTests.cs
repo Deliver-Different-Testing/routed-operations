@@ -30,7 +30,7 @@ public class ParentPrefetchBoundTests
 
     private sealed class SqlCapture : DbCommandInterceptor
     {
-        public List<string> Commands { get; } = new();
+        public List<string> Commands { get; } = [];
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
@@ -48,7 +48,7 @@ public class ParentPrefetchBoundTests
             BulkJobId = id, JobNumber = "J" + id, ClientId = 1, ClientCode = "CLI",
             BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
             FromAddress = "F", ToAddress = "T", ParentId = parentId, BulkRunId = runId,
-            Done = done,
+            Done = done
         };
 
     private static (DbContextOptions<DespatchContext> Opts, DbConnection Keeper, SqlCapture Sql) Seeded()
@@ -93,11 +93,11 @@ public class ParentPrefetchBoundTests
     public async Task Jobs_and_runs_lists_hide_the_same_parents_as_before()
     {
         var (opts, keeper, _) = Seeded();
-        using var _k = keeper;
+        await using var _k = keeper;
 
-        var jobs = await new JobService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted())
+        var jobs = await new JobService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted())
             .GetBulkJobsAsync(Day, null, null, null, null);
-        var runs = await new RunService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted())
+        var runs = await new RunService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted())
             .GetBulkRunsAsync(Day, null, null, null, null);
 
         // Parents 10, 20 and 30 never show, whichever day or state the child is in.
@@ -120,9 +120,9 @@ public class ParentPrefetchBoundTests
     public async Task Jobs_read_does_not_fetch_every_parent_id_in_the_table()
     {
         var (opts, keeper, sql) = Seeded();
-        using var _k = keeper;
+        await using var _k = keeper;
 
-        await new JobService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted()).GetBulkJobsAsync(Day, null, null, null, null);
+        await new JobService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted()).GetBulkJobsAsync(Day, null, null, null, null);
 
         Assert.DoesNotContain(sql.Commands, c => UnboundedParentPrefetch.IsMatch(c.Trim()));
     }
@@ -131,9 +131,9 @@ public class ParentPrefetchBoundTests
     public async Task Runs_read_does_not_fetch_every_parent_id_in_the_table()
     {
         var (opts, keeper, sql) = Seeded();
-        using var _k = keeper;
+        await using var _k = keeper;
 
-        await new RunService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted()).GetBulkRunsAsync(Day, null, null, null, null);
+        await new RunService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted()).GetBulkRunsAsync(Day, null, null, null, null);
 
         Assert.DoesNotContain(sql.Commands, c => UnboundedParentPrefetch.IsMatch(c.Trim()));
     }

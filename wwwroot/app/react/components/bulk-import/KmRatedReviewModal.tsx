@@ -12,7 +12,8 @@ import {
   sourceRowsCsv,
   type CsvCell,
 } from './sourceRowExport';
-import { Checkbox } from '@mantine/core';
+import { Checkbox, Group, Box, Text } from '@mantine/core';
+import classes from './KmRatedReviewModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -123,11 +124,11 @@ export function KmRatedReviewModal({
       loading={importing}
       loadingMessage="Booking selected km-rated jobs. This may take up to 10 minutes for large batches."
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel} disabled={importing}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button
               variant="neutral"
               size="sm"
@@ -147,40 +148,40 @@ export function KmRatedReviewModal({
             >
               {importing ? 'Uploading...' : `Upload selected (${selectedCount})`}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="space-y-3">
+      <Box className={classes.box1}>
         {/* US spec M2: a failed "Upload selected" keeps this dialog open, so the
             reason (e.g. "rolled back, no jobs were saved") must show here, not
             only in the 4-second toast. */}
         {state.importError && (
-          <p
+          <Text
             data-testid="km-import-error"
             role="alert"
-            className="text-xs text-error border border-error/40 bg-error/[0.06] rounded px-2 py-1.5"
+            component="p" fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} className={classes.text1}
           >
             Import failed: {state.importError}
-          </p>
+          </Text>
         )}
         {/* Say what already landed. The operator arrives here straight after
             a successful import and sees only the handful of rows that need a
             decision, which reads as "nothing imported" unless the rest is
             spelled out. Kevin 2026-10-29. */}
         {alreadyImported > 0 && (
-          <div
+          <Box
             data-testid="km-already-imported"
-            className="text-xs text-success border border-success/40 bg-success/[0.06] rounded px-2 py-1.5"
+            fz="xs" c="green" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} className={classes.box2}
           >
             {alreadyImported} of {alreadyImported + total} job
             {alreadyImported + total === 1 ? '' : 's'}
             {depotName ? ` for ${depotName}` : ''} imported successfully. The {total} below
             {total === 1 ? ' is' : ' are'} rated by distance and still need{total === 1 ? 's' : ''} your
             confirmation.
-          </div>
+          </Box>
         )}
-        <div className="text-xs text-[color:var(--mantine-color-text)]">
+        <Box fz="xs" className={classes.box3}>
           The rows below did not match a fixed-zone rate for this client. They will
           be booked at the km-rated price shown. Untick any rows you do not want
           to book; they will appear on the summary as unimported.
@@ -192,56 +193,54 @@ export function KmRatedReviewModal({
               appear on the summary as unimported.
             </span>
           )}
-        </div>
-        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+        </Box>
+        <Box className={classes.box4}>
           Export CSV downloads these rows in your original file layout with the
           Amount in column A. {KM_RATED_DISCLAIMER}
-        </div>
-        <div className="max-h-[500px] overflow-auto border border-[color:var(--dd-outline-variant)] rounded">
-          <table className="w-full text-xs">
-            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+        </Box>
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box5}>
+          <table className={classes.table1}>
+            <thead className={classes.thead1}>
               <tr>
-                <th className="p-2 text-left w-8">
+                <th className={classes.th1}>
                   <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Toggle all" size="xs" />
                 </th>
-                <th className="p-2 text-left">#</th>
-                <th className="p-2 text-left">Job Number</th>
-                <th className="p-2 text-left">To Address</th>
-                <th className="p-2 text-left">{isUs ? 'Zip' : 'Suburb'}</th>
-                <th className="p-2 text-right">Amount</th>
-                <th className="p-2 text-left">Error</th>
+                <th className={classes.th2}>#</th>
+                <th className={classes.th2}>Job Number</th>
+                <th className={classes.th2}>To Address</th>
+                <th className={classes.th2}>{isUs ? 'Zip' : 'Suburb'}</th>
+                <th className={classes.th3}>Amount</th>
+                <th className={classes.th2}>Error</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr
                   key={i}
-                  className={`border-t border-[color:var(--dd-outline-variant)] ${
-                    state.kmRatedSelected.has(i) ? '' : 'opacity-60'
-                  }`}
+                  className={`${classes.tr1} ${ state.kmRatedSelected.has(i) ? '' : classes.tr2 }`}
                 >
-                  <td className="p-2">
+                  <td className={classes.td1}>
                     <Checkbox checked={state.kmRatedSelected.has(i)} onChange={() => dispatch({ type: 'TOGGLE_KMRATED_ROW', index: i })} size="xs" />
                   </td>
-                  <td className="p-2">{i + 1}</td>
-                  <td className="p-2 font-mono">{r.jobNumber ?? '-'}</td>
-                  <td className="p-2">{r.toAddress ?? '-'}</td>
-                  <td className="p-2">{isUs ? r.toZipCode ?? '-' : r.toSuburb ?? '-'}</td>
-                  <td className="p-2 text-right">{fmtAmount(r.amount ?? null)}</td>
-                  <td className="p-2 text-error">{r.errorMessage ?? ''}</td>
+                  <td className={classes.td1}>{i + 1}</td>
+                  <td className={classes.td2}>{r.jobNumber ?? '-'}</td>
+                  <td className={classes.td1}>{r.toAddress ?? '-'}</td>
+                  <td className={classes.td1}>{isUs ? r.toZipCode ?? '-' : r.toSuburb ?? '-'}</td>
+                  <td className={classes.th3}>{fmtAmount(r.amount ?? null)}</td>
+                  <td className={classes.td3}>{r.errorMessage ?? ''}</td>
                 </tr>
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-4 text-center text-[color:var(--mantine-color-dimmed)]">
+                  <td colSpan={7} className={classes.td4}>
                     No km-rated rows to review.
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Modal>
   );
 }

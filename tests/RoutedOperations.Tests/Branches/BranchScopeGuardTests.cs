@@ -37,7 +37,7 @@ public class BranchScopeGuardTests
         return new BranchScopeGuard(resolver, Factory());
     }
 
-    private BranchScopeGuard SydneyGuard(bool defaultIsSydney = true) => Guard(BranchScope.Restricted([Sydney]));
+    private BranchScopeGuard SydneyGuard() => Guard(BranchScope.Restricted([Sydney]));
     private BranchScopeGuard MelbourneGuard() => Guard(BranchScope.Restricted([Melbourne]));
 
     private async Task Seed(params object[] rows)
@@ -90,7 +90,7 @@ public class BranchScopeGuardTests
         Assert.True(await guard.IsRunFullyVisibleAsync(9));
         Assert.False(guard.IsRestricted);
 
-        await factory.DidNotReceiveWithAnyArgs().CreateDbContextAsync();
+        await factory.DidNotReceiveWithAnyArgs().CreateDbContextAsync(TestContext.Current.CancellationToken);
     }
 
     // ---- a job by its own legs ----
@@ -457,7 +457,7 @@ public class BranchScopeGuardTests
             new(3, 10, null),      // not
             new(null, 20, null),   // no tucJob, Melbourne's client
             new(null, 10, 200),    // no tucJob, Melbourne's courier
-            new(null, 10, null),   // no tucJob, nothing of theirs
+            new(null, 10, null) // no tucJob, nothing of theirs
         };
 
         var kept = await MelbourneGuard().FilterJobRowsAsync(rows, r => r.JobId, r => r.ClientId, r => r.CourierId);
@@ -478,7 +478,7 @@ public class BranchScopeGuardTests
         Assert.Same(rows, await guard.FilterCourierRowsAsync(rows, r => r.CourierId));
         Assert.Same(rows, await guard.FilterClientRowsAsync(rows, r => r.ClientId));
         Assert.Same(rows, await guard.FilterRunRowsAsync(rows, _ => 1));
-        await factory.DidNotReceiveWithAnyArgs().CreateDbContextAsync();
+        await factory.DidNotReceiveWithAnyArgs().CreateDbContextAsync(TestContext.Current.CancellationToken);
     }
 
     [Fact]

@@ -13,7 +13,6 @@
 // with the P7 book flow.
 using Amazon.S3;
 using Amazon.S3.Model;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -38,14 +37,14 @@ public class S3PhotoReader(
         var patterns = new[]
         {
             $"DeliveryPhotos/{year:0000}/{month:00}/{jobId}-DeliveryPhoto-",
-            $"DeliverySignatures/{year:0000}/{month:00}/{jobId}-DS",
+            $"DeliverySignatures/{year:0000}/{month:00}/{jobId}-DS"
         };
         var nextMonth = month == 12 ? 1 : month + 1;
         var nextYear  = month == 12 ? year + 1 : year;
         var spillover = new[]
         {
             $"DeliveryPhotos/{nextYear:0000}/{nextMonth:00}/{jobId}-DeliveryPhoto-",
-            $"DeliverySignatures/{nextYear:0000}/{nextMonth:00}/{jobId}-DS",
+            $"DeliverySignatures/{nextYear:0000}/{nextMonth:00}/{jobId}-DS"
         };
 
         foreach (var prefix in patterns.Concat(spillover))
@@ -53,9 +52,9 @@ public class S3PhotoReader(
             var listResp = await s3Client.ListObjectsV2Async(new ListObjectsV2Request
             {
                 BucketName = Bucket,
-                Prefix = prefix,
+                Prefix = prefix
             });
-            foreach (var obj in listResp.S3Objects ?? new List<S3Object>())
+            foreach (var obj in listResp.S3Objects ?? [])
             {
                 try
                 {
@@ -89,7 +88,7 @@ public class S3PhotoReader(
         {
             ("DeliveryPhotos", "Delivery photo", deliveryReference),
             ("DeliverySignatures", "Signature", deliveryReference),
-            ("PickupPhotos", "Pickup photo", pickupReference),
+            ("PickupPhotos", "Pickup photo", pickupReference)
         };
 
         foreach (var (folder, kind, reference) in folders)
@@ -100,9 +99,9 @@ public class S3PhotoReader(
                 var listResp = await s3Client.ListObjectsV2Async(new ListObjectsV2Request
                 {
                     BucketName = Bucket,
-                    Prefix = $"{folder}/{m.Year:0000}/{m.Month:00}/{jobId}-",
+                    Prefix = $"{folder}/{m.Year:0000}/{m.Month:00}/{jobId}-"
                 });
-                var objects = listResp?.S3Objects ?? new List<S3Object>();
+                var objects = listResp?.S3Objects ?? [];
                 if (objects.Count == 0) continue;
 
                 foreach (var obj in objects)
@@ -149,7 +148,7 @@ public class S3PhotoReader(
             BucketName = Bucket,
             Key = key,
             ContentType = contentType,
-            InputStream = content,
+            InputStream = content
         };
         if (!string.IsNullOrEmpty(description)) put.Metadata.Add("Description", description);
         try
@@ -183,7 +182,7 @@ public class S3PhotoReader(
             BucketName = Bucket,
             Key = key,
             ContentType = contentType,
-            InputStream = content,
+            InputStream = content
         };
         if (!string.IsNullOrEmpty(description)) put.Metadata.Add("Description", description);
         try
@@ -209,7 +208,7 @@ public class S3PhotoReader(
             await s3Client.DeleteObjectAsync(new DeleteObjectRequest
             {
                 BucketName = Bucket,
-                Key = key,
+                Key = key
             });
             logger.LogInformation("S3 object deleted key={Key}", key);
         }
@@ -234,10 +233,10 @@ public class S3PhotoReader(
         var listResp = await s3Client.ListObjectsV2Async(new ListObjectsV2Request
         {
             BucketName = Bucket,
-            Prefix = prefix,
+            Prefix = prefix
         });
 
-        foreach (var obj in listResp.S3Objects ?? new List<S3Object>())
+        foreach (var obj in listResp.S3Objects ?? [])
         {
             try
             {
@@ -249,7 +248,7 @@ public class S3PhotoReader(
                 {
                     Key = obj.Key,
                     Photo = ms.ToArray(),
-                    Description = description,
+                    Description = description
                 });
             }
             catch (Exception ex)

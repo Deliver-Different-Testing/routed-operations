@@ -1,12 +1,9 @@
-﻿using System.IO;
-using System.Security.AccessControl;
-using System.Threading.Tasks;
+﻿using System.Security.AccessControl;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -16,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using DeliverDifferent.AccessControl;
 using RoutedOperations.Core.Application.Security;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Services.Job;
 using RoutedOperations.Core.Application.Services.Region;
@@ -210,13 +206,13 @@ var appSettings = new AppSettings
     ReportUsername = builder.Configuration["ReportUsername"] ?? string.Empty,
     ReportPassword = builder.Configuration["ReportPassword"] ?? string.Empty,
     ReportDomain = builder.Configuration["ReportDomain"] ?? string.Empty,
-    SslCertificate = builder.Configuration["SSL_CERTIFICATE"] ?? string.Empty,
+    SslCertificate = builder.Configuration["SSL_CERTIFICATE"] ?? string.Empty
 };
 builder.Services.AddSingleton(appSettings);
 
 if (string.IsNullOrEmpty(appSettings.DespatchWebBaseUrl))
 {
-    Log.Warning("DespatchWebBaseUrl not set - the Recurring Jobs tab (deep-link to DespatchWeb) and the Used-by-Schedules 'Open' links will be hidden.");
+    Log.Warning("DespatchWebBaseUrl not set - the Recurring Jobs tab (deep-link to DespatchWeb) and the Used-by-Schedules 'Open' links will be hidden");
 }
 else
 {
@@ -442,7 +438,7 @@ builder.Services.AddScoped<RoutedOperations.Core.Application.Services.RouteViewe
 // chain (env vars in prod, SSO / FallbackFactory in dev).
 builder.Services.AddDefaultAWSOptions(new Amazon.Extensions.NETCore.Setup.AWSOptions
 {
-    Region = Amazon.RegionEndpoint.APSoutheast2,
+    Region = Amazon.RegionEndpoint.APSoutheast2
 });
 builder.Services.AddAWSService<Amazon.S3.IAmazonS3>();
 builder.Services.AddAWSService<Amazon.SimpleEmail.IAmazonSimpleEmailService>();

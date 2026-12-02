@@ -14,10 +14,10 @@ public class TransferRouteRollupTests
 {
     private static TransferRouteRequest Req(bool booking = false, bool zips = false) => new()
     {
-        JobIds = new List<int> { 1 },
+        JobIds = [1],
         NewRouteId = 15,
         AlsoTransferRecurringBooking = booking,
-        AlsoTransferZipCodes = zips,
+        AlsoTransferZipCodes = zips
     };
 
     private static TransferFamilyRow Row(int anchor, string status, int rows = 1, int? root = null,
@@ -30,7 +30,7 @@ public class TransferRouteRollupTests
         Status = status,
         BookingRootUcbkID = bookingRoot,
         BookingRowsUpdated = bookingRows,
-        BookingStatus = bookingStatus,
+        BookingStatus = bookingStatus
     };
 
     [Theory]
@@ -53,11 +53,11 @@ public class TransferRouteRollupTests
         {
             Row(20857, "OK", rows: 1),
             Row(20866, "NoChange", rows: 0),
-            Row(99999, "NotFound", rows: 0, root: null),
+            Row(99999, "NotFound", rows: 0, root: null)
         };
         families[2].FamilyRoot = null;
 
-        var r = TransferRouteRollup.Build(families, Array.Empty<TransferZipRow>(), Req(), "Burbank to Lab");
+        var r = TransferRouteRollup.Build(families, [], Req(), "Burbank to Lab");
 
         Assert.Equal(2, r.Succeeded);
         Assert.Equal(1, r.Failed);
@@ -71,8 +71,8 @@ public class TransferRouteRollupTests
     [Fact]
     public void Build_UnknownStatus_IsAFailureNamingTheStatus()
     {
-        var r = TransferRouteRollup.Build(new[] { Row(1, "LinehaulLeg", rows: 0) },
-            Array.Empty<TransferZipRow>(), Req(), null);
+        var r = TransferRouteRollup.Build([Row(1, "LinehaulLeg", rows: 0)],
+            [], Req(), null);
 
         Assert.Equal(0, r.Succeeded);
         Assert.Equal(1, r.Failed);
@@ -88,10 +88,10 @@ public class TransferRouteRollupTests
         {
             Row(1, "OK", root: 10, bookingRoot: 500, bookingRows: 4, bookingStatus: "OK"),
             Row(2, "OK", root: 10, bookingRoot: 500, bookingRows: 4, bookingStatus: "OK"),
-            Row(3, "OK", root: 30, bookingRoot: 600, bookingRows: 0, bookingStatus: "NoChange"),
+            Row(3, "OK", root: 30, bookingRoot: 600, bookingRows: 0, bookingStatus: "NoChange")
         };
 
-        var r = TransferRouteRollup.Build(families, Array.Empty<TransferZipRow>(), Req(booking: true), null);
+        var r = TransferRouteRollup.Build(families, [], Req(booking: true), null);
 
         Assert.Equal(1, r.BookingsAffected);
         Assert.Equal(4, r.BookingRowsUpdated);
@@ -107,10 +107,10 @@ public class TransferRouteRollupTests
             new TransferZipRow { FromRouteId = 5, ZipPolygonId = 1, Zip = "92656", InsertedToDestination = true, DeletedFromSource = true },
             new TransferZipRow { FromRouteId = 7, ZipPolygonId = 2, Zip = " 92656 ", InsertedToDestination = false, DeletedFromSource = true },
             new TransferZipRow { FromRouteId = 5, ZipPolygonId = 3, Zip = "89501", InsertedToDestination = true, DeletedFromSource = false },
-            new TransferZipRow { FromRouteId = 5, ZipPolygonId = 4, Zip = "89502", InsertedToDestination = false, DeletedFromSource = false },
+            new TransferZipRow { FromRouteId = 5, ZipPolygonId = 4, Zip = "89502", InsertedToDestination = false, DeletedFromSource = false }
         };
 
-        var r = TransferRouteRollup.Build(new[] { Row(1, "OK") }, zips, Req(zips: true), null);
+        var r = TransferRouteRollup.Build([Row(1, "OK")], zips, Req(zips: true), null);
 
         Assert.Equal(2, r.ZipCodesMoved);
         Assert.Equal(new[] { "89501", "92656" }, r.ZipCodes);
@@ -121,7 +121,7 @@ public class TransferRouteRollupTests
     [Fact]
     public void Build_NoRows_IsAllZeroNotAnError()
     {
-        var r = TransferRouteRollup.Build(Array.Empty<TransferFamilyRow>(), Array.Empty<TransferZipRow>(), Req(), null);
+        var r = TransferRouteRollup.Build([], [], Req(), null);
 
         Assert.Equal(0, r.Succeeded);
         Assert.Equal(0, r.Failed);

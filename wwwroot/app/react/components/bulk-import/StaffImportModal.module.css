@@ -1,0 +1,209 @@
+.box1 {
+
+}
+
+.box1 > * + * {
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.box2 {
+  border-color: color-mix(in srgb, var(--mantine-color-red-filled) 30%, transparent);
+}
+
+.box3 {
+
+}
+
+.box3 > * + * {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.box4 {
+  color: var(--mantine-color-text);
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 30%, transparent);
+}
+
+.label1 {
+  display: block;
+  font-size: rem(12px);
+  font-weight: 500;
+  color: var(--mantine-color-text);
+  margin-bottom: rem(4px);
+}
+
+.text1 {
+  color: var(--mantine-color-text);
+}
+
+.box5 {
+
+}
+
+.box5 > * + * {
+  margin-top: rem(4px);
+}
+
+.box6 {
+  background-color: var(--mantine-primary-color-light);
+  font-size: rem(11px);
+  color: var(--mantine-color-text);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.box7 {
+  overflow: auto;
+  max-height: rem(420px);
+  border-color: var(--dd-outline-variant);
+}
+
+.table1 {
+  width: 100%;
+  font-size: rem(11px);
+}
+
+.thead1 {
+  background-color: var(--dd-surface);
+  color: var(--mantine-color-text);
+  position: sticky;
+  top: 0;
+}
+
+.th1 {
+  text-align: left;
+  padding-inline: var(--mantine-spacing-xs);
+  padding-block: rem(4px);
+  white-space: nowrap;
+}
+
+.tr1 {
+  border-top: 1px solid var(--dd-outline-variant);
+  border-color: var(--dd-outline-variant);
+}
+
+.td1 {
+  padding-inline: var(--mantine-spacing-xs);
+  padding-block: rem(4px);
+  white-space: nowrap;
+}
+
+.box8 {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.text2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.box9 {
+  border-color: color-mix(in srgb, var(--mantine-color-green-filled) 30%, transparent);
+}
+
+.simplegrid1 {
+  align-items: center;
+}
+
+.box10 {
+  color: var(--mantine-color-text);
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
+}
+
+.box11 {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.box12 {
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 30%, transparent);
+}
+
+.box13 {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.box13 > * + * {
+  margin-top: rem(4px);
+}
+
+.group1 {
+  border-style: dashed;
+  color: var(--mantine-color-dimmed);
+  border-color: var(--dd-outline-variant);
+}
+
+.ul1 {
+  font-size: rem(12px);
+  color: var(--mantine-color-text);
+  list-style-type: disc;
+  padding-left: var(--mantine-spacing-lg);
+}
+
+.box14 {
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
+}
+
+.box14 > * + * {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.text3 {
+  font-size: rem(11px);
+}
+
+.label2 {
+  display: block;
+  font-size: rem(12px);
+}
+
+.box15 {
+  overflow: hidden;
+  border-color: var(--dd-outline-variant);
+}
+
+.el1 {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: rem(12px);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: var(--mantine-spacing-xs);
+  padding-block: rem(6px);
+}
+
+.el2 {
+  background-color: var(--mantine-primary-color-light);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.el3 {
+  background-color: color-mix(in srgb, var(--mantine-color-green-filled) 5%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-green-filled) 50%, transparent);
+}
+
+.el4 {
+  background-color: color-mix(in srgb, var(--mantine-color-red-filled) 5%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-red-filled) 50%, transparent);
+}
+
+.div1 {
+  padding: var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-sm);
+  font-size: rem(12px);
+}
+
+.div2 {
+  background-color: color-mix(in srgb, var(--mantine-color-green-filled) 10%, transparent);
+  border: 1px solid var(--dd-outline-variant);
+  color: var(--mantine-color-green-text);
+  border-color: color-mix(in srgb, var(--mantine-color-green-filled) 30%, transparent);
+}
+
+.div3 {
+  background-color: color-mix(in srgb, var(--mantine-color-orange-filled) 10%, transparent);
+  border: 1px solid var(--dd-outline-variant);
+  color: var(--mantine-color-text);
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 30%, transparent);
+}

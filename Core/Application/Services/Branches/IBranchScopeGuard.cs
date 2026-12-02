@@ -71,12 +71,12 @@ public interface IBranchScopeGuard
     Task<IReadOnlySet<int>> VisibleRunIdsAsync(IReadOnlyCollection<int> runIds);
 
     /// <summary>Narrows a courier query to the caller's couriers IN SQL, so a paged or capped list (Take) is right. Unchanged when unrestricted.</summary>
-    Task<IQueryable<RoutedOperations.Core.Domain.Despatch.TucCourier>> WhereCourierVisibleAsync(
-        IQueryable<RoutedOperations.Core.Domain.Despatch.TucCourier> query);
+    Task<IQueryable<Domain.Despatch.TucCourier>> WhereCourierVisibleAsync(
+        IQueryable<Domain.Despatch.TucCourier> query);
 
     /// <summary>Narrows a client query to the caller's clients (and the house accounts) IN SQL, so a capped search is right. Unchanged when unrestricted.</summary>
-    Task<IQueryable<RoutedOperations.Core.Domain.Despatch.TucClient>> WhereClientVisibleAsync(
-        IQueryable<RoutedOperations.Core.Domain.Despatch.TucClient> query);
+    Task<IQueryable<Domain.Despatch.TucClient>> WhereClientVisibleAsync(
+        IQueryable<Domain.Despatch.TucClient> query);
 
     /// <summary>True when the run's courier is visible or every job on it is (the whole-run rule). True when unrestricted.</summary>
     Task<bool> IsRunFullyVisibleAsync(int runId);
