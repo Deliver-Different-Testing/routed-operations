@@ -8,6 +8,7 @@ import { navItems, type NavItem } from './navItems';
 import ShellSidebar from './sidebar/Sidebar';
 import logoUrl from '../../assets/favicon.svg';
 import type { NavItem as TreeItem, NavSection } from './sidebar/navTree';
+import styles from './Sidebar.module.css';
 
 // The side menu, built on the shared DFRNT shell sidebar (./sidebar): a header
 // naming the app, then icon sections that open to show their pages, with the
@@ -48,7 +49,7 @@ const SECTIONS: readonly MenuSection[] = [
 ];
 const CATCH_ALL_SECTION = 'tools';
 
-const icon = (name: RoIconName) => <RoIcon name={name} className="h-5 w-5 flex-none" />;
+const icon = (name: RoIconName) => <RoIcon name={name} className={styles.s1} />;
 
 interface SidebarProps {
   /** Rail mode: icon-only rows. The toggle lives in the app bar (AppLayout). */

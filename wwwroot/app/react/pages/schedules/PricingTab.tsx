@@ -11,8 +11,9 @@ import {
   type ZoneRateGrid,
 } from '../../services/pricingService';
 import { ClientPicker } from '../../components/common/ClientPicker';
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Box, Group, Text } from '@mantine/core';
 import { Button } from '../../components/common/Button';
+import styles from './PricingTab.module.css';
 
 type SubView = 'rates' | 'dimensions' | 'surcharges' | 'speeds';
 const SUB_VIEWS: { key: SubView; label: string }[] = [
@@ -72,10 +73,10 @@ export function PricingTab() {
   const group = boot?.groups.find((g) => g.id === groupId) ?? null;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <label className="text-[color:var(--mantine-color-dimmed)]">Zone group</label>
-        <NativeSelect className="max-w-[20rem]"
+    <Box className={styles.s1}>
+      <Group gap={8} fz="xs">
+        <label className={styles.s2}>Zone group</label>
+        <NativeSelect className={styles.s3}
           value={groupId ?? ''}
           data-testid="pricing-group"
           onChange={(e) => setGroupId(e.target.value ? Number(e.target.value) : null)}
@@ -87,16 +88,16 @@ export function PricingTab() {
             </option>
           ))}
         </NativeSelect>
-        <label className="text-[color:var(--mantine-color-dimmed)] ml-2">Client</label>
+        <label className={styles.s4}>Client</label>
         <ClientPicker
           value={clientId}
           defaultLabel="Default"
           testId="pricing-client"
           onChange={(id, label) => { setClientId(id); setClientLabel(label); }}
         />
-      </div>
+      </Group>
 
-      <div className="flex gap-0.5 rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-0.5 shadow-sm w-fit">
+      <Group gap={2} align="stretch" wrap="nowrap" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={2} w="fit-content" className={styles.s5}>
         {SUB_VIEWS.map((v) => (
           <Button variant="neutral" size="sm" active={view === v.key}
             key={v.key}
@@ -107,17 +108,17 @@ export function PricingTab() {
             {v.label}
           </Button>
         ))}
-      </div>
+      </Group>
 
       {view === 'rates' && (
         groupId == null
-          ? <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">Pick a zone group to see its rates.</p>
+          ? <Text component="p" fz="xs" fs="italic" className={styles.s2}>Pick a zone group to see its rates.</Text>
           : <ZoneRatesView groupId={groupId} clientId={clientId} groupHasDepot={group?.depotId != null} />
       )}
       {view === 'dimensions' && <DimensionsView clientId={clientId} />}
       {view === 'surcharges' && <SurchargesView clientId={clientId} />}
       {view === 'speeds' && <SpeedsView clientId={clientId} />}
-    </div>
+    </Box>
   );
 }
 
@@ -181,36 +182,36 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
     } catch (e) { toast.show((e as Error).message, 'error'); }
   };
 
-  if (loading) return <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">Loading rates...</p>;
+  if (loading) return <Text component="p" fz="xs" fs="italic" className={styles.s2}>Loading rates...</Text>;
   if (!grid) return null;
 
   if (grid.speeds.length === 0) {
     return (
-      <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
+      <Text component="p" fz="xs" fs="italic" className={styles.s2}>
         No prices on "{grid.postcodeGroupName}" yet.
         {!groupHasDepot && ' This group has no depot, and prices are still found by depot, so nothing can resolve to it until Phase 2 moves them onto the group.'}
-      </p>
+      </Text>
     );
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+    <Box className={styles.s6}>
+      <Group gap={8}>
+        <Text component="p" className={styles.s7}>
           {grid.postcodeGroupName}
-          {grid.depotName && <span className="text-[color:var(--mantine-color-dimmed)]"> - {grid.depotName}</span>}
-          {' '}- prices for <span className="font-medium">{grid.clientLabel}</span>
-        </p>
+          {grid.depotName && <Text component="span" className={styles.s2}> - {grid.depotName}</Text>}
+          {' '}- prices for <Text component="span" fw={500}>{grid.clientLabel}</Text>
+        </Text>
         {clientId != null && (
           <>
-            <span
+            <Text
               data-testid="pricing-override-chip"
-              className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]"
+              component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s8}
             >
               {grid.overriddenCellCount === 0
                 ? 'No prices of their own'
                 : `Differs from default: ${grid.overriddenCellCount} cell${grid.overriddenCellCount === 1 ? '' : 's'}`}
-            </span>
+            </Text>
             {grid.overriddenCellCount > 0 && (
               <Button variant="ghost" size="sm" type="button" onClick={resetAll}>
                 Reset all to default
@@ -218,23 +219,23 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
             )}
           </>
         )}
-      </div>
+      </Group>
 
       {grid.resolvedByDepot && (
-        <p className="text-[11px] text-[color:var(--mantine-color-orange-text)]">
+        <Text component="p" className={styles.s9}>
           These prices are still stored against the{' '}
           {grid.depotName ? `${grid.depotName} depot` : 'depot'} rather than against this zone
           group. Editing one moves it onto the group.
-        </p>
+        </Text>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
-        <table className="w-full text-xs" data-testid="pricing-grid">
-          <thead className="bg-[color:var(--dd-surface)]">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-              <th className="px-3 py-2 font-medium sticky left-0 bg-[color:var(--dd-surface)]">Zone</th>
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s10}>
+        <table className={styles.s11} data-testid="pricing-grid">
+          <thead className={styles.s12}>
+            <tr className={styles.s13}>
+              <th className={styles.s14}>Zone</th>
               {grid.speeds.map((s) => (
-                <th key={s.speedId} className="px-3 py-2 font-medium text-right whitespace-nowrap">
+                <th key={s.speedId} className={styles.s15}>
                   {s.name}
                 </th>
               ))}
@@ -242,14 +243,14 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
           </thead>
           <tbody>
             {grid.zones.map((zone) => (
-              <tr key={zone} className="border-t border-[color:var(--dd-outline-variant)]">
-                <td className="px-3 py-1.5 font-medium text-[color:var(--mantine-color-text)] sticky left-0 bg-[color:var(--dd-surface-container)]">
+              <tr key={zone} className={styles.s16}>
+                <td className={styles.s17}>
                   Zone {zone}
                 </td>
                 {grid.speeds.map((s) => {
                   const cell = cellAt.get(`${zone}-${s.speedId}`);
                   return (
-                    <td key={s.speedId} className="px-3 py-1.5 text-right">
+                    <td key={s.speedId} className={styles.s18}>
                       <RateInput
                         zone={zone}
                         speedId={s.speedId}
@@ -264,8 +265,8 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
                 })}
               </tr>
             ))}
-            <tr className="border-t-2 border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_60%,transparent)]">
-              <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)] sticky left-0 bg-[color:color-mix(in_srgb,var(--dd-surface)_60%,transparent)]">
+            <tr className={styles.s19}>
+              <td className={styles.s20}>
                 Courier %
               </td>
               {grid.speeds.map((s) => {
@@ -278,7 +279,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
                   .filter((v): v is number => v != null);
                 const distinct = [...new Set(inColumn)];
                 return (
-                  <td key={s.speedId} className="px-3 py-1.5 text-right tabular-nums text-[color:var(--mantine-color-dimmed)]">
+                  <td key={s.speedId} className={styles.s21}>
                     {distinct.length === 0 ? '-'
                       : distinct.length === 1 ? `${distinct[0]}%`
                         : <span title={distinct.join(', ')}>{distinct.length} values</span>}
@@ -288,15 +289,15 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
             </tr>
           </tbody>
         </table>
-      </div>
+      </Box>
 
       {clientId != null && (
-        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+        <Text component="p" fs="italic" className={styles.s7}>
           Grey is the default price this client inherits. Typing over it creates their own price;
           clearing the box removes it and the default applies again.
-        </p>
+        </Text>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -313,9 +314,9 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
   useEffect(() => { setDraft(money(cell?.amount)); }, [cell?.amount]);
   const inherited = showingClient && (cell?.inherited ?? true);
   return (
-    <span className="inline-flex items-center gap-1">
+    <Text component="span" display="inline-flex" className={styles.s22}>
       {showingClient && !inherited && cell?.amount != null && (
-        <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--mantine-primary-color-filled)]" title="This client's own price" />
+        <Text component="span" w={6} h={6} className={styles.s23} title="This client's own price" />
       )}
       <TextInput
         type="text"
@@ -328,9 +329,9 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
           if (draft === money(cell?.amount)) return;
           void onCommit(zone, speedId, draft);
         }}
-        placeholder="-" size="xs" className="w-20" styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(inherited ? { color: 'var(--mantine-color-dimmed)' } : { color: 'var(--mantine-color-text)', fontWeight: 500 }) } }}
+        placeholder="-" size="xs" w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(inherited ? { color: 'var(--mantine-color-dimmed)' } : { color: 'var(--mantine-color-text)', fontWeight: 500 }) } }}
       />
-    </span>
+    </Text>
   );
 }
 
@@ -367,49 +368,49 @@ function DimensionsView({ clientId }: { clientId: number | null }) {
     } catch (e) { toast.show((e as Error).message, 'error'); }
   };
 
-  if (loading) return <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">Loading bands...</p>;
+  if (loading) return <Text component="p" fz="xs" fs="italic" className={styles.s2}>Loading bands...</Text>;
   if (!data) return null;
 
   return (
-    <div className="space-y-2">
-      <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]" data-testid="dimensions-rule">
+    <Box className={styles.s6}>
+      <Text component="p" className={styles.s7} data-testid="dimensions-rule">
         {clientId == null
           ? 'The default bands. Every client without bands of its own uses these.'
           : data.usingOwnRows
             ? `${data.clientLabel} has its own bands and uses only these. The default bands do not apply to them at all.`
             : `${data.clientLabel} has no bands of its own, so the default bands below apply. Adding one here means only their own bands apply from then on, with no merge.`}
-      </p>
+      </Text>
 
-      <div className="overflow-x-auto rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
-        <table className="w-full text-xs">
-          <thead className="bg-[color:var(--dd-surface)]">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-              <th className="px-3 py-2 font-medium">Name</th>
-              <th className="px-3 py-2 font-medium">Set</th>
-              <th className="px-3 py-2 font-medium text-right">Cubic from</th>
-              <th className="px-3 py-2 font-medium text-right">Cubic to</th>
-              <th className="px-3 py-2 font-medium text-right">Weight from</th>
-              <th className="px-3 py-2 font-medium text-right">Weight to</th>
-              <th className="px-3 py-2 font-medium text-right">Cubic rate</th>
-              <th className="px-3 py-2 font-medium w-20" />
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s10}>
+        <table className={styles.s11}>
+          <thead className={styles.s12}>
+            <tr className={styles.s13}>
+              <th className={styles.s24}>Name</th>
+              <th className={styles.s24}>Set</th>
+              <th className={styles.s25}>Cubic from</th>
+              <th className={styles.s25}>Cubic to</th>
+              <th className={styles.s25}>Weight from</th>
+              <th className={styles.s25}>Weight to</th>
+              <th className={styles.s25}>Cubic rate</th>
+              <th className={styles.s26} />
             </tr>
           </thead>
           <tbody>
             {data.rows.length === 0 && (
-              <tr><td colSpan={8} className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)] italic">
+              <tr><td colSpan={8} className={styles.s27}>
                 No dimension bands.
               </td></tr>
             )}
             {data.rows.map((r) => (
-              <tr key={r.id} className="border-t border-[color:var(--dd-outline-variant)]">
-                <td className="px-3 py-1.5 text-[color:var(--mantine-color-text)]">{r.name ?? '-'}</td>
-                <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)]">{r.setName ?? '-'}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.fromCubic ?? '-'}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.toCubic ?? '-'}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.fromWeight ?? '-'}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{r.toWeight ?? '-'}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums font-medium">{r.cubicRate}</td>
-                <td className="px-3 py-1.5 text-right">
+              <tr key={r.id} className={styles.s16}>
+                <td className={styles.s28}>{r.name ?? '-'}</td>
+                <td className={styles.s29}>{r.setName ?? '-'}</td>
+                <td className={styles.s30}>{r.fromCubic ?? '-'}</td>
+                <td className={styles.s30}>{r.toCubic ?? '-'}</td>
+                <td className={styles.s30}>{r.fromWeight ?? '-'}</td>
+                <td className={styles.s30}>{r.toWeight ?? '-'}</td>
+                <td className={styles.s31}>{r.cubicRate}</td>
+                <td className={styles.s18}>
                   {(clientId == null || data.usingOwnRows) && (
                     <Button variant="ghost" size="sm" type="button" onClick={() => remove(r.id)}>
                       Delete
@@ -420,8 +421,8 @@ function DimensionsView({ clientId }: { clientId: number | null }) {
             ))}
           </tbody>
         </table>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -477,16 +478,16 @@ function SurchargesView({ clientId }: { clientId: number | null }) {
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <TextInput className="w-28"
+    <Box className={styles.s6}>
+      <Group gap={8}>
+        <TextInput w={112}
           type="text"
           value={newCode}
           onChange={(e) => setNewCode(e.target.value)}
           placeholder="Postcode"
           data-testid="surcharge-code"
         />
-        <TextInput className="w-28" classNames={{ input: 'text-right' }}
+        <TextInput w={112} styles={{ input: { textAlign: 'right' } }}
           type="text"
           value={newAmount}
           onChange={(e) => setNewAmount(e.target.value)}
@@ -501,31 +502,31 @@ function SurchargesView({ clientId }: { clientId: number | null }) {
         >
           {adding ? 'Saving...' : 'Add'}
         </Button>
-        <span className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+        <Text component="span" className={styles.s7}>
           {loading ? 'Loading...' : `${rows.length} surcharge${rows.length === 1 ? '' : 's'}`}
-        </span>
-      </div>
+        </Text>
+      </Group>
 
-      <div className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
-        <table className="w-full text-xs">
-          <thead className="bg-[color:var(--dd-surface)]">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-              <th className="px-3 py-2 font-medium">Postcode</th>
-              <th className="px-3 py-2 font-medium text-right">Surcharge</th>
-              <th className="px-3 py-2 font-medium w-20" />
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s32}>
+        <table className={styles.s11}>
+          <thead className={styles.s12}>
+            <tr className={styles.s13}>
+              <th className={styles.s24}>Postcode</th>
+              <th className={styles.s25}>Surcharge</th>
+              <th className={styles.s26} />
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={3} className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)] italic">
+              <tr><td colSpan={3} className={styles.s27}>
                 No surcharges.
               </td></tr>
             )}
             {rows.map((s) => (
-              <tr key={s.id} className="border-t border-[color:var(--dd-outline-variant)]">
-                <td className="px-3 py-1.5 font-mono text-[color:var(--mantine-color-text)]">{s.code}</td>
-                <td className="px-3 py-1.5 text-right tabular-nums">{money(s.surcharge)}</td>
-                <td className="px-3 py-1.5 text-right">
+              <tr key={s.id} className={styles.s16}>
+                <td className={styles.s33}>{s.code}</td>
+                <td className={styles.s30}>{money(s.surcharge)}</td>
+                <td className={styles.s18}>
                   <Button variant="ghost" size="sm" type="button" onClick={() => remove(s)}>
                     Delete
                   </Button>
@@ -534,8 +535,8 @@ function SurchargesView({ clientId }: { clientId: number | null }) {
             ))}
           </tbody>
         </table>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -573,33 +574,33 @@ function SpeedsView({ clientId }: { clientId: number | null }) {
   }, [rows, q]);
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+    <Box className={styles.s6}>
+      <Group gap={8} justify="space-between" wrap="nowrap">
+        <Text component="p" className={styles.s7}>
           {loading ? 'Loading...' : `${filtered.length} speed${filtered.length === 1 ? '' : 's'}`}
           {clientId != null && ' - ticked means offered on this client\'s scheduled jobs.'}
-        </p>
-        <TextInput className="w-48"
+        </Text>
+        <TextInput w={192}
           type="text"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search speeds..."
         />
-      </div>
+      </Group>
 
-      <div className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] max-h-[60vh] overflow-y-auto">
-        <table className="w-full text-xs">
-          <thead className="bg-[color:var(--dd-surface)] sticky top-0">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-              <th className="px-3 py-2 font-medium w-16">Offered</th>
-              <th className="px-3 py-2 font-medium">Speed</th>
-              {clientId != null && <th className="px-3 py-2 font-medium">Globally</th>}
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s34}>
+        <table className={styles.s11}>
+          <thead className={styles.s35}>
+            <tr className={styles.s13}>
+              <th className={styles.s36}>Offered</th>
+              <th className={styles.s24}>Speed</th>
+              {clientId != null && <th className={styles.s24}>Globally</th>}
             </tr>
           </thead>
           <tbody>
             {filtered.map((s) => (
-              <tr key={s.speedId} className="border-t border-[color:var(--dd-outline-variant)]">
-                <td className="px-3 py-1.5">
+              <tr key={s.speedId} className={styles.s16}>
+                <td className={styles.s37}>
                   <Checkbox
                     size="xs"
                     checked={s.offeredForClient}
@@ -609,9 +610,9 @@ function SpeedsView({ clientId }: { clientId: number | null }) {
                     onChange={(e) => toggle(s, e.target.checked)}
                   />
                 </td>
-                <td className="px-3 py-1.5 text-[color:var(--mantine-color-text)]">{s.name}</td>
+                <td className={styles.s28}>{s.name}</td>
                 {clientId != null && (
-                  <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)]">
+                  <td className={styles.s29}>
                     {s.offeredGlobally ? 'offered' : '-'}
                   </td>
                 )}
@@ -619,14 +620,14 @@ function SpeedsView({ clientId }: { clientId: number | null }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </Box>
 
       {clientId != null && (
-        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+        <Text component="p" fs="italic" className={styles.s7}>
           A client with any speeds of its own is offered exactly those, so the global column is
           context rather than a second answer.
-        </p>
+        </Text>
       )}
-    </div>
+    </Box>
   );
 }

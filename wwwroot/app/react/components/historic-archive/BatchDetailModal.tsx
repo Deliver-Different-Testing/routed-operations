@@ -33,6 +33,8 @@ import {
   type HistoricArchiveBatchDetail,
   type HistoricArchiveJob,
 } from '../../services/historicArchiveService';
+import { Box, Group, Text, SimpleGrid } from '@mantine/core';
+import styles from './BatchDetailModal.module.css';
 
 type Tab = 'jobs' | 'errors';
 
@@ -130,17 +132,17 @@ export function BatchDetailModal({ batch, open, onClose }: Props) {
 
   return (
     <Modal open={open} onClose={onClose} title={title} size="5xl">
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={styles.s1}>
         <BatchSummaryHeader batch={batch} />
 
-        <div className="flex gap-2 border-b border-[color:var(--dd-outline-variant)]">
+        <Group gap={8} align="stretch" wrap="nowrap" className={styles.s2}>
           <TabButton active={tab === 'jobs'} onClick={() => setTab('jobs')}>
-            Imported jobs {inserted > 0 && <span className="ml-1 text-[color:var(--mantine-color-text)]">({inserted})</span>}
+            Imported jobs {inserted > 0 && <Text component="span" ml={4} className={styles.s3}>({inserted})</Text>}
           </TabButton>
           <TabButton active={tab === 'errors'} onClick={() => setTab('errors')}>
-            Rejected rows {rejected > 0 && <span className="ml-1 text-warning">({rejected})</span>}
+            Rejected rows {rejected > 0 && <Text component="span" ml={4} c="orange">({rejected})</Text>}
           </TabButton>
-        </div>
+        </Group>
 
         {tab === 'jobs' && (
           <JobsTab
@@ -162,7 +164,7 @@ export function BatchDetailModal({ batch, open, onClose }: Props) {
             onDownload={downloadErrors}
           />
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }
@@ -180,11 +182,7 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`px-3 py-1.5 text-sm border-b-2 -mb-px transition-colors ${
-        active
-          ? 'border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)] font-medium'
-          : 'border-transparent text-[color:var(--mantine-color-text)] hover:text-[color:var(--mantine-color-text)]'
-      }`}
+      className={`${styles.tab} ${active ? styles.tabOn : ''}`}
     >
       {children}
     </button>
@@ -199,32 +197,32 @@ function BatchSummaryHeader({ batch }: { batch: HistoricArchiveBatch }) {
       ? `${batch.importedIdStart} - ${batch.importedIdEnd}`
       : '-';
   return (
-    <div className="grid gap-x-6 gap-y-1 md:grid-cols-2 text-xs">
+    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={0} fz="xs" className={styles.s4}>
       <div>
-        <span className="text-[color:var(--mantine-color-text)]">Uploaded at:</span>{' '}
-        <span className="font-medium">{when}</span>
+        <Text component="span" className={styles.s3}>Uploaded at:</Text>{' '}
+        <Text component="span" fw={500}>{when}</Text>
       </div>
       <div>
-        <span className="text-[color:var(--mantine-color-text)]">Uploaded by:</span>{' '}
-        <span className="font-medium">
+        <Text component="span" className={styles.s3}>Uploaded by:</Text>{' '}
+        <Text component="span" fw={500}>
           {batch.uploadedByName?.trim() || `#${batch.uploadedByContact}`}
-        </span>
+        </Text>
       </div>
       <div>
-        <span className="text-[color:var(--mantine-color-text)]">Client code(s):</span>{' '}
-        <span className="font-mono">{batch.clientCodes || '-'}</span>
+        <Text component="span" className={styles.s3}>Client code(s):</Text>{' '}
+        <Text component="span" className={styles.s5}>{batch.clientCodes || '-'}</Text>
       </div>
       <div>
-        <span className="text-[color:var(--mantine-color-text)]">ID range:</span>{' '}
-        <span className="font-mono">{idRange}</span>
+        <Text component="span" className={styles.s3}>ID range:</Text>{' '}
+        <Text component="span" className={styles.s5}>{idRange}</Text>
       </div>
       {batch.notes && (
-        <div className="md:col-span-2">
-          <span className="text-[color:var(--mantine-color-text)]">Notes:</span>{' '}
+        <Box className={styles.s6}>
+          <Text component="span" className={styles.s3}>Notes:</Text>{' '}
           <span>{batch.notes}</span>
-        </div>
+        </Box>
       )}
-    </div>
+    </SimpleGrid>
   );
 }
 
@@ -247,9 +245,9 @@ function JobsTab({
 }) {
   if (batch.insertedCount === 0) {
     return (
-      <div className="rounded border border-dashed border-[color:var(--dd-outline-variant)] p-6 text-center text-sm text-[color:var(--mantine-color-text)]">
+      <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={24} ta="center" fz="sm" className={styles.s3}>
         This batch imported no rows.
-      </div>
+      </Box>
     );
   }
 
@@ -259,12 +257,12 @@ function JobsTab({
   const canNext = offset + jobs.length < total;
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between text-xs text-[color:var(--mantine-color-text)]">
+    <Box className={styles.s7}>
+      <Group gap={0} justify="space-between" wrap="nowrap" fz="xs" className={styles.s3}>
         <span>
           Showing {from}-{to} of {total.toLocaleString()} imported rows.
         </span>
-        <div className="flex gap-2">
+        <Group gap={8} align="stretch" wrap="nowrap">
           <Button size="sm" variant="neutral" onClick={onReload} disabled={loading}>
             {loading ? 'Loading...' : 'Reload'}
           </Button>
@@ -284,56 +282,56 @@ function JobsTab({
           >
             Next
           </Button>
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       {loading && jobs.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[color:var(--mantine-color-text)]">Loading imported jobs...</p>
+        <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>Loading imported jobs...</Text>
       ) : jobs.length === 0 ? (
-        <p className="py-6 text-center text-sm text-[color:var(--mantine-color-text)]">No imported jobs to show.</p>
+        <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>No imported jobs to show.</Text>
       ) : (
-        <div className="max-h-[55vh] overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
-          <table className="w-full text-xs">
-            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+        <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s8}>
+          <table className={styles.s9}>
+            <thead className={styles.s10}>
               <tr>
-                <th className="px-2 py-1 text-left">Archive id</th>
-                <th className="px-2 py-1 text-left">Job number</th>
-                <th className="px-2 py-1 text-left">Client</th>
-                <th className="px-2 py-1 text-left">Date</th>
-                <th className="px-2 py-1 text-right">Amount</th>
-                <th className="px-2 py-1 text-right">Courier pay</th>
-                <th className="px-2 py-1 text-left">POD name</th>
-                <th className="px-2 py-1 text-left">Delivery</th>
-                <th className="px-2 py-1 text-left">Suburb / city</th>
-                <th className="px-2 py-1 text-left">Post code</th>
+                <th className={styles.s11}>Archive id</th>
+                <th className={styles.s11}>Job number</th>
+                <th className={styles.s11}>Client</th>
+                <th className={styles.s11}>Date</th>
+                <th className={styles.s12}>Amount</th>
+                <th className={styles.s12}>Courier pay</th>
+                <th className={styles.s11}>POD name</th>
+                <th className={styles.s11}>Delivery</th>
+                <th className={styles.s11}>Suburb / city</th>
+                <th className={styles.s11}>Post code</th>
               </tr>
             </thead>
             <tbody>
               {jobs.map((j) => (
-                <tr key={j.ucjbId} className="border-t border-[color:var(--dd-outline-variant)] align-top">
-                  <td className="px-2 py-1 font-mono">{j.ucjbId}</td>
-                  <td className="px-2 py-1 font-mono">{j.jobNumber ?? ''}</td>
-                  <td className="px-2 py-1 font-mono">{j.clientCode ?? ''}</td>
-                  <td className="px-2 py-1 whitespace-nowrap">{formatDate(j.jobDate)}</td>
-                  <td className="px-2 py-1 text-right">{fmtMoney(j.amount)}</td>
-                  <td className="px-2 py-1 text-right">{fmtMoney(j.courierPayment)}</td>
-                  <td className="px-2 py-1 max-w-[10rem] truncate" title={j.podName ?? ''}>
+                <tr key={j.ucjbId} className={styles.s13}>
+                  <td className={styles.s14}>{j.ucjbId}</td>
+                  <td className={styles.s14}>{j.jobNumber ?? ''}</td>
+                  <td className={styles.s14}>{j.clientCode ?? ''}</td>
+                  <td className={styles.s15}>{formatDate(j.jobDate)}</td>
+                  <td className={styles.s12}>{fmtMoney(j.amount)}</td>
+                  <td className={styles.s12}>{fmtMoney(j.courierPayment)}</td>
+                  <td className={styles.s16} title={j.podName ?? ''}>
                     {j.podName ?? ''}
                   </td>
-                  <td className="px-2 py-1 max-w-[14rem] truncate" title={j.deliveryCompany ?? ''}>
+                  <td className={styles.s17} title={j.deliveryCompany ?? ''}>
                     {j.deliveryCompany ?? ''}
                   </td>
-                  <td className="px-2 py-1 max-w-[10rem] truncate" title={j.deliveryCity ?? ''}>
+                  <td className={styles.s16} title={j.deliveryCity ?? ''}>
                     {j.deliveryCity ?? ''}
                   </td>
-                  <td className="px-2 py-1">{j.deliveryPostCode ?? ''}</td>
+                  <td className={styles.s18}>{j.deliveryPostCode ?? ''}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -350,14 +348,14 @@ function ErrorsTab({
 }) {
   if (expectedCount === 0) {
     return (
-      <div className="rounded border border-dashed border-[color:var(--dd-outline-variant)] p-6 text-center text-sm text-[color:var(--mantine-color-text)]">
+      <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={24} ta="center" fz="sm" className={styles.s3}>
         This batch had no rejected rows.
-      </div>
+      </Box>
     );
   }
 
   if (loading) {
-    return <p className="py-6 text-center text-sm text-[color:var(--mantine-color-text)]">Loading errors...</p>;
+    return <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>Loading errors...</Text>;
   }
 
   const errors = detail?.errors ?? [];
@@ -365,45 +363,45 @@ function ErrorsTab({
     // Batch was created before the Errors column existed (batch id 1
     // pre-2026-08-19), so the reasons weren't persisted.
     return (
-      <div className="rounded border border-dashed border-[color:var(--dd-outline-variant)] p-6 text-center text-sm text-[color:var(--mantine-color-text)]">
+      <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={24} ta="center" fz="sm" className={styles.s3}>
         <p>Row-level reasons were not persisted for this batch.</p>
-        <p className="mt-1 text-xs">
+        <Text component="p" mt={4} fz="xs">
           The reason column was added on 2026-08-19; batches uploaded before that
           only carry their rejected-count.
-        </p>
-      </div>
+        </Text>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-warning font-medium">{errors.length} rows rejected</span>
+    <Box className={styles.s7}>
+      <Group gap={0} justify="space-between" wrap="nowrap" fz="xs">
+        <Text component="span" c="orange" fw={500}>{errors.length} rows rejected</Text>
         <Button size="sm" variant="secondary" onClick={onDownload}>
           Download error CSV
         </Button>
-      </div>
-      <div className="max-h-[55vh] overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
-        <table className="w-full text-xs">
-          <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+      </Group>
+      <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s8}>
+        <table className={styles.s9}>
+          <thead className={styles.s10}>
             <tr>
-              <th className="px-2 py-1 text-left">Row</th>
-              <th className="px-2 py-1 text-left">Job number</th>
-              <th className="px-2 py-1 text-left">Reason</th>
+              <th className={styles.s11}>Row</th>
+              <th className={styles.s11}>Job number</th>
+              <th className={styles.s11}>Reason</th>
             </tr>
           </thead>
           <tbody>
             {errors.map((e) => (
-              <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className="border-t border-[color:var(--dd-outline-variant)]">
-                <td className="px-2 py-1">{e.rowIndex}</td>
-                <td className="px-2 py-1 font-mono">{e.jobNumber ?? ''}</td>
-                <td className="px-2 py-1">{e.message}</td>
+              <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className={styles.s19}>
+                <td className={styles.s18}>{e.rowIndex}</td>
+                <td className={styles.s14}>{e.jobNumber ?? ''}</td>
+                <td className={styles.s18}>{e.message}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 

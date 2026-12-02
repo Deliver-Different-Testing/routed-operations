@@ -4,9 +4,10 @@ import { ModalCloseButton } from '@/components/common/ModalCloseButton';
 import { bulkJobService, BulkJobListItem, BulkJobDetail, JobSource } from '@/services/bulkJobService';
 import { extractLinehaulError } from '@/services/linehaulService';
 import { rateScheduleService, ReportingSpeed } from '@/services/rateScheduleService';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { NativeSelect, TextInput, Group, Box, Stack, Text, SimpleGrid } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
+import styles from './MappedStopsDrilldown.module.css';
 
 // Mapped Stops drill-down (Recurring Routes spec 5). Right-side panel listing
 // the jobs on a linehaul run OR a recurring route; each row opens the
@@ -102,66 +103,66 @@ export function MappedStopsDrilldown({
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-3xl bg-[color:var(--dd-surface-container)] h-full shadow-xl flex flex-col">
-        <div className="px-6 py-4 border-b border-[color:var(--dd-outline-variant)] flex items-start justify-between">
+    <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap" pos="fixed" inset={0} className={styles.s1}>
+      <Box pos="absolute" inset={0} className={styles.s2} onClick={onClose} />
+      <Stack gap={0} pos="relative" w="100%" maw="48rem" h="100%" className={styles.s3}>
+        <Group gap={0} align="flex-start" justify="space-between" wrap="nowrap" px={24} py="md" className={styles.s4}>
           <div>
-            <h2 className="text-lg font-semibold text-[color:var(--mantine-color-text)]">Mapped Stops - {run.runName}</h2>
-            <p className="text-[12px] text-[color:var(--mantine-color-dimmed)] mt-0.5">{run.fromDepotName || '-'} to {run.toDepotName || '-'}</p>
+            <h2 className={styles.s5}>Mapped Stops - {run.runName}</h2>
+            <Text component="p" mt={2} className={styles.s6}>{run.fromDepotName || '-'} to {run.toDepotName || '-'}</Text>
           </div>
           <ModalCloseButton onClose={onClose} />
-        </div>
+        </Group>
 
-        <div className="px-6 py-3 border-b border-[color:var(--dd-outline-variant)]">
-          <TextInput className="w-full" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search job #..." />
-        </div>
+        <Box px={24} py="sm" className={styles.s4}>
+          <TextInput w="100%" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search job #..." />
+        </Box>
 
-        <div className="flex-1 overflow-y-auto">
-          {error && <div className="m-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+        <Box flex={1} className={styles.s7}>
+          {error && <Box m="md" bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s8}>{error}</Box>}
           {loading ? (
-            <div className="p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Loading jobs...</div>
+            <Box p={40} ta="center" fz="sm" className={styles.s9}>Loading jobs...</Box>
           ) : filtered.length === 0 ? (
-            <div className="p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">
+            <Box p={40} ta="center" fz="sm" className={styles.s9}>
               {(tab === 'route' ? search.trim() : appliedSearch.trim())
                 ? 'No jobs match your search.'
                 : 'No jobs mapped to this run yet.'}
-            </div>
+            </Box>
           ) : (
-            <table className="w-full text-xs">
-              <thead className="bg-[color:var(--dd-surface)] border-b border-[color:var(--dd-outline-variant)] sticky top-0">
-                <tr className="text-left text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)]">
-                  <th className="px-2 py-1.5">Job #</th>
-                  <th className="px-2 py-1.5">Pickup</th>
-                  <th className="px-2 py-1.5">Drop</th>
-                  <th className="px-2 py-1.5">Speed</th>
-                  <th className="px-2 py-1.5">Despatch</th>
-                  <th className="px-2 py-1.5">Status</th>
+            <table className={styles.s10}>
+              <thead className={styles.s11}>
+                <tr className={styles.s12}>
+                  <th className={styles.s13}>Job #</th>
+                  <th className={styles.s13}>Pickup</th>
+                  <th className={styles.s13}>Drop</th>
+                  <th className={styles.s13}>Speed</th>
+                  <th className={styles.s13}>Despatch</th>
+                  <th className={styles.s13}>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((j) => (
-                  <tr key={`${j.source}:${j.id}`} className="border-b border-[color:var(--dd-outline-variant)] last:border-b-0 hover:bg-[color:var(--dd-surface)] cursor-pointer" onClick={() => setSelectedJob({ id: j.id, source: j.source })}>
-                    <td className="px-2 py-1.5 font-medium text-[color:var(--mantine-primary-color-light-color)]">{j.jobNumber || '-'}</td>
-                    <td className="px-2 py-1.5 text-[color:var(--mantine-color-dimmed)]">{j.pickup || '-'}</td>
-                    <td className="px-2 py-1.5 text-[color:var(--mantine-color-dimmed)]">{j.drop || '-'}</td>
-                    <td className="px-2 py-1.5"><SpeedChip shortName={j.speedShortName} name={j.speedName} groupingName={j.speedGroupingName} /></td>
-                    <td className="px-2 py-1.5 text-[color:var(--mantine-color-dimmed)] text-[10px]">{[j.bookDate, j.bookTime].filter(Boolean).join(' ') || '-'}</td>
-                    <td className="px-2 py-1.5 text-[color:var(--mantine-color-dimmed)] text-[10px]">{j.statusName || '-'}</td>
+                  <tr key={`${j.source}:${j.id}`} className={styles.s14} onClick={() => setSelectedJob({ id: j.id, source: j.source })}>
+                    <td className={styles.s15}>{j.jobNumber || '-'}</td>
+                    <td className={styles.s16}>{j.pickup || '-'}</td>
+                    <td className={styles.s16}>{j.drop || '-'}</td>
+                    <td className={styles.s13}><SpeedChip shortName={j.speedShortName} name={j.speedName} groupingName={j.speedGroupingName} /></td>
+                    <td className={styles.s17}>{[j.bookDate, j.bookTime].filter(Boolean).join(' ') || '-'}</td>
+                    <td className={styles.s17}>{j.statusName || '-'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
-        </div>
+        </Box>
 
         {total !== null && total > 0 && (
-          <div className="px-6 py-3 border-t border-[color:var(--dd-outline-variant)] flex items-center justify-between text-xs text-[color:var(--mantine-color-dimmed)]">
+          <Group gap={0} justify="space-between" wrap="nowrap" px={24} py="sm" fz="xs" className={styles.s18}>
             <span>
               Showing {firstOnPage}-{lastOnPage} of {total}
               {appliedSearch.trim() ? ' matching' : ''}
             </span>
-            <div className="flex items-center gap-2">
+            <Group gap={8} wrap="nowrap">
               <Button variant="neutral" size="sm"
                 type="button"
                 disabled={page <= 1 || loading}
@@ -177,10 +178,10 @@ export function MappedStopsDrilldown({
               >
                 Next
               </Button>
-            </div>
-          </div>
+            </Group>
+          </Group>
         )}
-      </div>
+      </Stack>
 
       {selectedJob !== null && (
         <JobDetailModal
@@ -190,7 +191,7 @@ export function MappedStopsDrilldown({
           onSaved={applySaved}
         />
       )}
-    </div>
+    </Group>
   );
 }
 
@@ -274,25 +275,25 @@ function JobDetailModal({
         </>
       }
     >
-        <div className="space-y-4">
-          {err && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
+        <Box className={styles.s19}>
+          {err && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} fz="sm" className={styles.s8}>{err}</Box>}
           {loading || !detail ? (
-            <div className="py-8 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Loading...</div>
+            <Box py="xl" ta="center" fz="sm" className={styles.s9}>Loading...</Box>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              <SimpleGrid cols={2} spacing={0} fz="sm" className={styles.s20}>
                 <Field label="Customer" value={detail.customer} />
                 <Field label="Status" value={detail.statusName} />
                 <Field label="Pickup" value={detail.pickupAddress} />
                 <Field label="Drop" value={detail.dropAddress} />
                 <Field label="Despatch" value={[detail.bookDate, detail.bookTime].filter(Boolean).join(' ')} />
                 <Field label="Linehaul run" value={detail.linehaulRunName ?? '-'} />
-              </div>
+              </SimpleGrid>
 
               <div>
-                <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Speed (service level)</label>
+                <label className={styles.s21}>Speed (service level)</label>
                 {detail.speedEditable ? (
-                  <NativeSelect className="w-full" value={speedId} onChange={(e) => setSpeedId(Number(e.target.value))}>
+                  <NativeSelect w="100%" value={speedId} onChange={(e) => setSpeedId(Number(e.target.value))}>
                     {grouped.map(([groupName, items]) => (
                       <optgroup key={groupName} label={groupName}>
                         {items.map((s) => <option key={s.id} value={s.id}>{s.shortName} - {s.name}</option>)}
@@ -300,22 +301,22 @@ function JobDetailModal({
                     ))}
                   </NativeSelect>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <Group gap={8} wrap="nowrap">
                     <SpeedChip shortName={detail.speedShortName} name={detail.speedName} groupingName={detail.speedGroupingName} />
-                    <span className="text-[12px] text-[color:var(--mantine-color-dimmed)]">Locked - job is {detail.statusName.toLowerCase()}.</span>
-                  </div>
+                    <Text component="span" className={styles.s6}>Locked - job is {detail.statusName.toLowerCase()}.</Text>
+                  </Group>
                 )}
               </div>
 
               {detail.notes && (
                 <div>
-                  <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Notes</label>
-                  <p className="text-[13px] text-[color:var(--mantine-color-dimmed)] whitespace-pre-wrap">{detail.notes}</p>
+                  <label className={styles.s21}>Notes</label>
+                  <Text component="p" className={styles.s22}>{detail.notes}</Text>
                 </div>
               )}
             </>
           )}
-        </div>
+        </Box>
     </Modal>
   );
 }
@@ -323,8 +324,8 @@ function JobDetailModal({
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-0.5">{label}</div>
-      <div className="text-sm text-[color:var(--mantine-color-text)]">{value || '-'}</div>
+      <Box fz="xs" mb={2} className={styles.s9}>{label}</Box>
+      <Box fz="sm" className={styles.s23}>{value || '-'}</Box>
     </div>
   );
 }

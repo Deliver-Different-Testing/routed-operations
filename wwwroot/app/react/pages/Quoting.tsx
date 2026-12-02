@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
-import { FileInput, NativeSelect, Textarea, TextInput, UnstyledButton } from '@mantine/core';
+import { FileInput, NativeSelect, Textarea, TextInput, UnstyledButton, Stack, Group, Box, SimpleGrid, Text } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { Card } from '../components/common/Card';
@@ -11,6 +11,7 @@ import {
   type QuoteJobUploadRow,
   type QuoteSimulateResult,
 } from '../services/quoteService';
+import styles from './Quoting.module.css';
 
 const RATE_CARDS = [
   { key: 'standard', label: 'Standard' },
@@ -137,18 +138,18 @@ export default function Quoting() {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-auto">
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b text-xs" style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
+    <Stack gap={0} h="100%" className={styles.s1}>
+      <Group gap={8} wrap="nowrap" px="sm" py={6} fz="xs" className={styles.s2} style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
         <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>{sets.length} set{sets.length === 1 ? '' : 's'}</span>
-        <div className="flex-1" />
+        <Box flex={1} />
         <Button variant="neutral" size="sm" onClick={loadSets}>Refresh</Button>
-      </div>
+      </Group>
 
-      <div className="p-3 grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" p="sm">
         <Panel title="1. Upload shadow jobs">
-          <div className="p-3 space-y-3 text-xs">
-            <label className="block">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Quote set code</span>
+          <Box p="sm" fz="xs" className={styles.s3}>
+            <label className={styles.s4}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Quote set code</Text>
               <TextInput
                 type="text"
                 value={csvSetCode}
@@ -157,8 +158,8 @@ export default function Quoting() {
                 size="xs"
               />
             </label>
-            <label className="block">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>CSV file</span>
+            <label className={styles.s4}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>CSV file</Text>
               <FileInput
                 accept=".csv,text/csv"
                 value={null}
@@ -166,15 +167,15 @@ export default function Quoting() {
                 size="xs"
                 placeholder="Choose CSV file"
               />
-              <div className="mt-1 text-[10px]" style={{ color: 'var(--mantine-color-dimmed)' }}>
+              <Box mt={4} className={styles.s5} style={{ color: 'var(--mantine-color-dimmed)' }}>
                 Expected columns (header row): Customer, FromAddress, ToAddress, FromPostCode, ToPostCode, WeightKg, WindowStart, WindowEnd, IsPickup
-              </div>
+              </Box>
             </label>
             {csvText && (
-              <label className="block">
-                <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>
+              <label className={styles.s4}>
+                <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>
                   CSV preview ({parsedRows.length} row{parsedRows.length === 1 ? '' : 's'} parsed)
-                </span>
+                </Text>
                 <Textarea
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
@@ -183,7 +184,7 @@ export default function Quoting() {
                 />
               </label>
             )}
-            <div className="flex justify-end">
+            <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
               <Button
                 variant="secondary"
                 size="sm"
@@ -192,14 +193,14 @@ export default function Quoting() {
               >
                 {uploading ? 'Uploading...' : `Upload ${parsedRows.length} row(s)`}
               </Button>
-            </div>
-          </div>
+            </Group>
+          </Box>
         </Panel>
 
         <Panel title="2. Configure + simulate">
-          <div className="p-3 space-y-3 text-xs">
-            <label className="block">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Quote set</span>
+          <Box p="sm" fz="xs" className={styles.s3}>
+            <label className={styles.s4}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Quote set</Text>
               <NativeSelect
                 value={selectedSet ?? ''}
                 onChange={(e) => setSelectedSet(e.target.value || null)}
@@ -213,21 +214,21 @@ export default function Quoting() {
                 ))}
               </NativeSelect>
             </label>
-            <label className="block">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Rate card</span>
+            <label className={styles.s4}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Rate card</Text>
               <NativeSelect value={rateCard} onChange={(e) => setRateCard(e.target.value)} size="xs">
                 {RATE_CARDS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
               </NativeSelect>
             </label>
-            <label className="block">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Service level</span>
+            <label className={styles.s4}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Service level</Text>
               <NativeSelect value={serviceLevel} onChange={(e) => setServiceLevel(e.target.value)} size="xs">
                 {SERVICE_LEVELS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
               </NativeSelect>
             </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Max stops / run</span>
+            <SimpleGrid cols={2} spacing={8}>
+              <label className={styles.s4}>
+                <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Max stops / run</Text>
                 <TextInput
                   type="number"
                   min={1}
@@ -237,8 +238,8 @@ export default function Quoting() {
                   size="xs"
                 />
               </label>
-              <label className="block">
-                <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Target utilisation %</span>
+              <label className={styles.s4}>
+                <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Target utilisation %</Text>
                 <TextInput
                   type="number"
                   min={10}
@@ -248,8 +249,8 @@ export default function Quoting() {
                   size="xs"
                 />
               </label>
-            </div>
-            <div className="flex justify-end">
+            </SimpleGrid>
+            <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
               <Button
                 variant="secondary"
                 size="sm"
@@ -258,19 +259,19 @@ export default function Quoting() {
               >
                 {simulating ? 'Simulating...' : 'Simulate'}
               </Button>
-            </div>
-          </div>
+            </Group>
+          </Box>
         </Panel>
 
         <Panel title="3. Result" >
-          <div className="p-3 text-xs">
+          <Box p="sm" fz="xs">
             {!result && (
-              <div className="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>
+              <Box fs="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>
                 Upload a set and click Simulate to see cost + margin + recommended quote.
-              </div>
+              </Box>
             )}
             {result && (
-              <div className="grid grid-cols-2 gap-3">
+              <SimpleGrid cols={2} spacing="sm">
                 <Stat label="Jobs in set" value={String(result.jobCount)} />
                 <Stat label="Drivers required" value={String(result.driversRequired)} />
                 <Stat label="Avg shift (h)" value={result.avgShiftHours.toFixed(1)} />
@@ -279,32 +280,32 @@ export default function Quoting() {
                 <Stat label="Margin %" value={`${result.marginPct.toFixed(0)}%`} />
                 <Stat label="Total cost" value={`$${result.totalCost.toFixed(2)}`} />
                 <Stat label="Recommended quote" value={`$${result.recommendedQuote.toFixed(2)}`} highlight />
-              </div>
+              </SimpleGrid>
             )}
-          </div>
+          </Box>
         </Panel>
 
         <Panel title="Existing quote sets">
-          <div className="p-3 text-xs">
+          <Box p="sm" fz="xs">
             {sets.length === 0 && (
-              <div className="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>No quote sets yet.</div>
+              <Box fs="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>No quote sets yet.</Box>
             )}
-            <ul className="divide-y divide-[color:var(--dd-outline-variant)]">
+            <ul className={styles.s6}>
               {sets.map((s) => (
-                <li key={s.quoteSetCode} className="flex items-center gap-2 py-1.5">
+                <li key={s.quoteSetCode} className={styles.s7}>
                   <UnstyledButton
                     type="button"
                     onClick={() => setSelectedSet(s.quoteSetCode)}
-                    className={`flex-1 text-left px-2 py-0.5 rounded ${selectedSet === s.quoteSetCode ? 'font-medium' : ''}`}
+                    className={`${styles.setBtn} ${selectedSet === s.quoteSetCode ? styles.setBtnOn : ''}`}
                     style={selectedSet === s.quoteSetCode ? { background: 'var(--mantine-primary-color-light)' } : undefined}
                   >
                     <div>{s.quoteSetCode}</div>
-                    <div className="text-[10px]" style={{ color: 'var(--mantine-color-dimmed)' }}>
+                    <Box className={styles.s5} style={{ color: 'var(--mantine-color-dimmed)' }}>
                       {s.jobCount} job{s.jobCount === 1 ? '' : 's'}
                       {s.lastUploadedUtc && ` - uploaded ${new Date(s.lastUploadedUtc).toLocaleString('en-GB', {
                         day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
                       })}`}
-                    </div>
+                    </Box>
                   </UnstyledButton>
                   <Button variant="danger" size="sm" onClick={() => doDelete(s.quoteSetCode)}>
                     Delete
@@ -312,40 +313,40 @@ export default function Quoting() {
                 </li>
               ))}
             </ul>
-          </div>
+          </Box>
         </Panel>
-      </div>
+      </SimpleGrid>
 
-      <div className="px-3 py-2">
+      <Box px="sm" py={8}>
         <Card>
-          <div className="text-[11px]" style={{ color: 'var(--mantine-color-dimmed)' }}>
+          <Box className={styles.s8} style={{ color: 'var(--mantine-color-dimmed)' }}>
             Quote data is stored in shadow tables (<code>tblQuoteJob</code>, <code>tblQuoteRun</code>) and never
             promotes to <code>tblBulkJob</code> or <code>tucJob</code>. Simulation is a first-pass estimator; real
             HERE distance-matrix pricing arrives with the Dynamic mode planner.
-          </div>
+          </Box>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Stack>
   );
 }
 
 
 function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div
-      className="p-2 rounded border"
+    <Box
+      p={8} bdrs="sm" bd="1px solid var(--dd-outline-variant)"
       style={highlight
         ? { borderColor: 'var(--mantine-primary-color-filled)', background: 'var(--mantine-primary-color-light)' }
         : { borderColor: 'var(--dd-outline-variant)' }}
     >
-      <div className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--mantine-color-dimmed)' }}>{label}</div>
-      <div
-        className="text-sm font-semibold"
+      <Box tt="uppercase" className={styles.s9} style={{ color: 'var(--mantine-color-dimmed)' }}>{label}</Box>
+      <Box
+        fz="sm" fw={600}
         style={{ color: highlight ? 'var(--mantine-primary-color-light-color)' : 'var(--mantine-color-text)' }}
       >
         {value}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 

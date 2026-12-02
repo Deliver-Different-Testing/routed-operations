@@ -1,0 +1,27 @@
+.s1 {
+  font-size:11px;
+  color:var(--mantine-color-dimmed);
+}
+
+.s2 {
+  overflow:hidden;
+}
+
+.s3 {
+  background:var(--dd-surface);
+  font-size:11px;
+  color:var(--mantine-color-dimmed);
+  border-bottom:1px solid var(--dd-outline-variant);
+}
+
+.s4 {
+  color:var(--mantine-color-orange-text);
+}
+
+.s5 {
+  color:var(--mantine-primary-color-light-color);
+}
+
+.s6 {
+  background:var(--dd-surface);
+}

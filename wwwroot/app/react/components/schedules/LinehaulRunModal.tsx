@@ -12,7 +12,8 @@ import {
 } from '../../services/linehaulService';
 import type { DepotLookupItem, LinehaulRunLookup, LookupItem } from '../../services/scheduleService';
 import { depotOptions, hasInactiveDepot, INACTIVE_DEPOT_MESSAGE } from '../../lib/depotOptions';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { NativeSelect, TextInput, Group, Box, SimpleGrid, Text } from '@mantine/core';
+import styles from './LinehaulRunModal.module.css';
 
 interface Props {
   open: boolean;
@@ -175,25 +176,25 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
       title="Linehaul Runs"
       loading={busy}
       footer={
-        <div className="flex justify-between">
+        <Group gap={0} align="stretch" justify="space-between" wrap="nowrap">
           <div>
             {isEditing && (
               <Button variant="danger" size="sm" onClick={remove} disabled={busy}>Delete</Button>
             )}
           </div>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onClose} disabled={busy}>Close</Button>
             <Button variant="secondary" data-primary="true" onClick={save} disabled={busy}>
               {isEditing ? 'Save' : 'Add'}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="space-y-3 text-sm">
-        <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
+      <Box fz="sm" className={styles.s1}>
+        <Box display="grid" className={styles.s2}>
           <div>
-            <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">Existing runs</div>
+            <Box fw={600} mb={2} className={styles.s3}>Existing runs</Box>
             <NativeSelect
               value={selectedId ?? ''}
               onChange={(e) => {
@@ -209,9 +210,9 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
           <div>
             <Button variant="neutral" size="sm" onClick={startNew} disabled={busy}>+ New</Button>
           </div>
-        </div>
+        </Box>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
           <Field label="Run Name" required>
             <TextInput
               value={form.runName ?? ''}
@@ -231,9 +232,9 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
               {couriers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </NativeSelect>
           </Field>
-        </div>
+        </SimpleGrid>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
           <Field label="From Depot" required>
             <NativeSelect
               value={form.fromDepotId || ''}
@@ -252,9 +253,9 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
               {depotOptions(depots, form.toDepotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
             </NativeSelect>
           </Field>
-        </div>
+        </SimpleGrid>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
           <Field label="Start Time">
             <TextInput
               type="time"
@@ -269,14 +270,14 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
               onChange={(e) => setForm((f) => ({ ...f, despatchTime: e.target.value || null }))}
             />
           </Field>
-        </div>
+        </SimpleGrid>
 
-        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+        <Box fs="italic" className={styles.s3}>
           Advanced fields (default agent / network partner, speed, mode, master booking)
           are managed on the Recurring Routes &gt; Linehaul tab. Values on this run are
           preserved when you save.
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Modal>
   );
 }
@@ -285,9 +286,9 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">
-        {label}{required && <span className="text-red-600"> *</span>}
-      </div>
+      <Box fw={600} mb={2} className={styles.s3}>
+        {label}{required && <Text component="span" className={styles.s4}> *</Text>}
+      </Box>
       {children}
     </div>
   );

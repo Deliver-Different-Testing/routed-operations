@@ -11,8 +11,9 @@ import { RowActionsMenu } from '../../components/tenant/RowActionsMenu';
 import { ScheduleEditModal } from '../../components/schedules/ScheduleEditModal';
 import { ScheduleCopyModal } from '../../components/schedules/ScheduleCopyModal';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
-import { Checkbox, TextInput, UnstyledButton } from '@mantine/core';
+import { Checkbox, TextInput, UnstyledButton, Group, Text } from '@mantine/core';
 import { Button } from '../../components/common/Button';
+import styles from './SchedulesTab.module.css';
 
 // One row per schedule GROUP (all tblBulkRunSchedule rows sharing Name +
 // LegacyClientId). Day-of-week chip strip shows which days have windows
@@ -22,22 +23,20 @@ const DAY_LABELS_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 
 function DayChips({ activeDays }: { activeDays: Set<number> }) {
   return (
-    <div className="flex gap-0.5">
+    <Group gap={2} align="stretch" wrap="nowrap">
       {DAY_LABELS_SHORT.map((d, i) => {
         const active = activeDays.has(i + 1);
         return (
           <span
             key={i}
-            className={`inline-flex items-center justify-center w-5 h-5 rounded text-[10px] font-semibold ${
-              active ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]' : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)]'
-            }`}
+            className={`${styles.dayBox} ${active ? styles.pillOn : styles.pillOff}`}
             title={active ? 'Active' : 'Inactive'}
           >
             {d}
           </span>
         );
       })}
-    </div>
+    </Group>
   );
 }
 
@@ -187,37 +186,37 @@ export function SchedulesTab() {
         const linked = g.linkedClientCodes ?? [];
         const extra = Math.max(0, (g.clientCount ?? 0) - linked.length);
         return (
-          <span className="font-medium text-[color:var(--mantine-color-text)]">
+          <Text component="span" fw={500} className={styles.s1}>
             {g.name}
             {linked.length > 0 && (
-              <span className="ml-2 inline-flex flex-wrap items-center gap-1 align-middle">
+              <Text component="span" ml={8} display="inline-flex" className={styles.s2}>
                 {linked.map((code) => (
-                  <span
+                  <Text
                     key={code}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)]"
+                    component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s3}
                     title={`Client bound to this schedule: ${code}`}
                   >
                     {code}
-                  </span>
+                  </Text>
                 ))}
                 {extra > 0 && (
-                  <span
-                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-neutral-200 text-[color:var(--mantine-color-text)]"
+                  <Text
+                    component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s4}
                     title={`${extra} more client${extra === 1 ? '' : 's'} bound (open the edit modal to see the full list)`}
                   >
                     +{extra} more
-                  </span>
+                  </Text>
                 )}
-              </span>
+              </Text>
             )}
-          </span>
+          </Text>
         );
       },
     },
     { key: 'region', label: 'Destination', sortable: true, sortValue: (g) => g.regionName ?? '',
-      render: (g) => <span className="text-[color:var(--mantine-color-dimmed)]">{g.regionName ?? '-'}</span> },
+      render: (g) => <Text component="span" className={styles.s5}>{g.regionName ?? '-'}</Text> },
     { key: 'speed', label: 'Speed', sortable: true, sortValue: (g) => g.speedName ?? '',
-      render: (g) => <span className="text-[color:var(--mantine-color-dimmed)]">{g.speedName ?? '-'}</span> },
+      render: (g) => <Text component="span" className={styles.s5}>{g.speedName ?? '-'}</Text> },
     { key: 'days', label: 'Mon-Sun', sortable: true,
       // Sort by count of active days as a reasonable proxy - operators
       // grouping "which schedules run daily" find that useful.
@@ -225,16 +224,16 @@ export function SchedulesTab() {
       render: (g) => <DayChips activeDays={new Set(g.activeDays)} /> },
     { key: 'clients', label: 'Clients', sortable: true, align: 'right',
       sortValue: (g) => g.clientCount,
-      render: (g) => <span className="text-[color:var(--mantine-color-text)] font-semibold">{g.clientCount}</span> },
+      render: (g) => <Text component="span" fw={600} className={styles.s1}>{g.clientCount}</Text> },
     { key: 'postcodes', label: 'Postcodes', sortable: true, align: 'right',
       sortValue: (g) => g.postcodeCount,
-      render: (g) => <span className="text-[color:var(--mantine-color-text)] font-semibold">{g.postcodeCount}</span> },
+      render: (g) => <Text component="span" fw={600} className={styles.s1}>{g.postcodeCount}</Text> },
     { key: 'polygons', label: 'Polygons', sortable: true, align: 'right',
       sortValue: (g) => g.polygonCount,
-      render: (g) => <span className="text-[color:var(--mantine-color-text)] font-semibold">{g.polygonCount}</span> },
+      render: (g) => <Text component="span" fw={600} className={styles.s1}>{g.polygonCount}</Text> },
     { key: 'zones', label: 'Zones', sortable: true, align: 'right',
       sortValue: (g) => g.activeZonesCount,
-      render: (g) => <span className="text-[color:var(--mantine-color-text)] font-semibold">{g.activeZonesCount}</span> },
+      render: (g) => <Text component="span" fw={600} className={styles.s1}>{g.activeZonesCount}</Text> },
     { key: 'autoBook', label: 'Auto Book', sortable: true,
       sortValue: (g) => g.autoBook ? 1 : 0,
       render: (g) => (
@@ -242,9 +241,7 @@ export function SchedulesTab() {
           type="button"
           title="Toggle Auto Book"
           onClick={(e) => { e.stopPropagation(); void toggleAutoBook(g); }}
-          className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium hover:opacity-80 ${
-            g.autoBook ? 'bg-green-100 text-green-800' : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)]'
-          }`}
+          className={`${styles.pill} ${styles.pillBtn} ${g.autoBook ? styles.pillGreen : styles.pillOff}`}
         >
           {g.autoBook ? 'On' : 'Off'}
         </UnstyledButton>
@@ -253,9 +250,7 @@ export function SchedulesTab() {
     { key: 'linehaul', label: 'Linehaul', sortable: true,
       sortValue: (g) => g.hasActiveLinehaul ? 1 : 0,
       render: (g) => (
-        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-          g.hasActiveLinehaul ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]' : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)]'
-        }`}>
+        <span className={`${styles.pill} ${g.hasActiveLinehaul ? styles.pillOn : styles.pillOff}`}>
           {g.hasActiveLinehaul ? 'Yes' : 'No'}
         </span>
       ),
@@ -276,18 +271,18 @@ export function SchedulesTab() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2 gap-2">
-        <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+      <Group gap={8} justify="space-between" wrap="nowrap" mb={8}>
+        <Text component="p" fz="xs" className={styles.s5}>
           {loading ? 'Loading...' : `${filtered.length} schedule group${filtered.length === 1 ? '' : 's'}${q.trim() ? ` (filtered from ${groups.length})` : ' configured'}`}
           {clientCodeFilter !== undefined && (
-            <span className="ml-2 text-[color:var(--mantine-color-dimmed)]">Client: <span className="font-semibold text-[color:var(--mantine-color-dimmed)]">{clientCodeFilter}</span></span>
+            <Text component="span" ml={8} className={styles.s5}>Client: <Text component="span" fw={600} className={styles.s5}>{clientCodeFilter}</Text></Text>
           )}
           {clientCodeFilter === undefined && includeClientSpecific && (
-            <span className="ml-2 text-[color:var(--mantine-color-dimmed)]">Scope: <span className="font-semibold text-[color:var(--mantine-color-dimmed)]">client-specific only</span></span>
+            <Text component="span" ml={8} className={styles.s5}>Scope: <Text component="span" fw={600} className={styles.s5}>client-specific only</Text></Text>
           )}
-        </p>
-        <div className="flex items-center gap-2">
-          <TextInput className="w-28"
+        </Text>
+        <Group gap={8} wrap="nowrap">
+          <TextInput w={112}
             type="text"
             value={clientInput}
             onChange={(e) => setClientInput(e.target.value)}
@@ -308,7 +303,7 @@ export function SchedulesTab() {
           )}
           {clientCodeFilter === undefined && (
             <label
-              className="flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)] cursor-pointer select-none"
+              className={styles.s6}
               title="Tick to switch the browse to per-client (legacy override) schedules only. Off = default schedules only. Type a client code above to see what a specific client actually resolves to."
             >
               <Checkbox
@@ -319,7 +314,7 @@ export function SchedulesTab() {
               Client-specific only
             </label>
           )}
-          <TextInput className="w-56"
+          <TextInput w={224}
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -330,8 +325,8 @@ export function SchedulesTab() {
           >
             + Add Schedule
           </Button>
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       <DataTable
         rows={filtered}

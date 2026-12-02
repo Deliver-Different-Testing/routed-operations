@@ -3,6 +3,7 @@
 // inline so the page needs no icon package. Decorative only: every icon is
 // aria-hidden and the card's own text is its accessible name.
 import type { ReactNode } from 'react';
+import styles from './RoIcon.module.css';
 
 export type RoIconName =
   | 'route' | 'plane' | 'scan' | 'print' | 'headset'
@@ -33,7 +34,7 @@ const PATHS: Record<RoIconName, ReactNode> = {
   alert: (<path d="M12 9v4M12 17h.01M10.24 3.957 2.257 17.125A2 2 0 0 0 3.986 20h16.028a2 2 0 0 0 1.729-2.875L13.76 3.957a2 2 0 0 0-3.52 0z" />),
 };
 
-export function RoIcon({ name, className = 'h-9 w-9' }: { name: RoIconName; className?: string }) {
+export function RoIcon({ name, className = styles.icon }: { name: RoIconName; className?: string }) {
   return (
     <svg
       aria-hidden="true"

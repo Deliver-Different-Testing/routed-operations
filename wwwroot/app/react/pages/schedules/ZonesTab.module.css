@@ -1,0 +1,45 @@
+.s1 {
+  color:var(--mantine-color-dimmed);
+}
+
+.s2 {
+  font-family:var(--mantine-font-family-monospace);
+  color:var(--mantine-color-text);
+}
+
+.s3 {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:14px;
+  padding-top:6px;
+  padding-bottom:6px;
+}
+
+.s4 {
+  font-size:11px;
+  color:var(--mantine-color-dimmed);
+}
+
+.s5 {
+  color:var(--mantine-color-red-text);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.pillOn {
+  background: var(--mantine-color-orange-light);
+  color: var(--mantine-color-orange-text);
+}
+
+.pillOff {
+  background: var(--dd-surface);
+  color: var(--mantine-color-dimmed);
+}

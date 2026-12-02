@@ -5,6 +5,8 @@ import { territoryService } from '../../services/territoryService';
 import { recurringRouteService } from '../../services/recurringRouteService';
 import { parseWktPolygon } from '../../lib/wktPolygon';
 import { useToast } from '../../context/ToastContext';
+import { Box, Text } from '@mantine/core';
+import styles from './ScheduleCoverageMap.module.css';
 
 interface LatLng { lat: number; lng: number; }
 
@@ -282,21 +284,21 @@ export function ScheduleCoverageMap({
 
   if (!googleMapsKey) {
     return (
-      <div className="p-3 text-[11px] text-[color:var(--mantine-color-dimmed)] italic border border-[color:var(--dd-outline-variant)] rounded-lg">
+      <Box p="sm" fs="italic" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={styles.s1}>
         Google Maps API key is not set (GoogleMapsKey env var).
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="rounded-lg border border-[color:var(--dd-outline-variant)] overflow-hidden">
-      <div className="px-3 py-1.5 bg-[color:var(--dd-surface)] border-b border-[color:var(--dd-outline-variant)] text-[11px] text-[color:var(--mantine-color-dimmed)]">
-        <span className="text-[color:var(--mantine-color-orange-text)] font-medium">Orange</span> = bound (coverage polygons + individual postcodes).{' '}
-        <span className="text-[color:var(--mantine-primary-color-light-color)] font-medium">Blue</span> = zone-derived postcodes + available coverage polygons.
+    <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s2}>
+      <Box px="sm" py={6} className={styles.s3}>
+        <Text component="span" fw={500} className={styles.s4}>Orange</Text> = bound (coverage polygons + individual postcodes).{' '}
+        <Text component="span" fw={500} className={styles.s5}>Blue</Text> = zone-derived postcodes + available coverage polygons.
         Click a blue coverage polygon to bind; unbind via the × on the checkbox list. Draw / edit shapes in Polygon Builder.
-      </div>
-      <div ref={containerRef} className="w-full bg-[color:var(--dd-surface)]" style={{ height: '360px' }} />
-    </div>
+      </Box>
+      <Box ref={containerRef} w="100%" className={styles.s6} style={{ height: '360px' }} />
+    </Box>
   );
 }
 

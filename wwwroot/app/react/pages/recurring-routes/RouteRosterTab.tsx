@@ -11,8 +11,9 @@ import {
 } from '@/services/recurringRouteService';
 import { useSharedTargets } from './SharedTargetsContext';
 import { ROUTE_ROSTER_DOW_LABELS as DOW_LABELS } from '@/lib/routeRosterDow';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { NativeSelect, TextInput, Box, Group, Text, SimpleGrid } from '@mantine/core';
 import { Button } from '../../components/common/Button';
+import styles from './RouteRosterTab.module.css';
 
 // Route Roster tab (Recurring Routes spec 4). Per-route weekly DOW pattern +
 // date overrides + 14-day preview. Ported from Configurator's inline RosterTab.
@@ -71,11 +72,11 @@ export function RouteRosterTab() {
   useEffect(() => { refresh(); }, [refresh]);
 
   if (bootLoading) {
-    return <div className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Loading routes...</div>;
+    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading routes...</Box>;
   }
 
   if (activeRoutes.length === 0) {
-    return <div className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">No active routes. Activate one on the Routes tab first.</div>;
+    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>No active routes. Activate one on the Routes tab first.</Box>;
   }
 
   const route = activeRoutes.find((r) => r.routeId === selectedRouteId) ?? activeRoutes[0];
@@ -101,21 +102,21 @@ export function RouteRosterTab() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-2">
-        <span className="text-[11px] text-[color:var(--mantine-color-dimmed)]">Route:</span>
-        <NativeSelect className="min-w-[240px]" value={selectedRouteId ?? ''} onChange={(e) => setSelectedRouteId(parseInt(e.target.value, 10))}>
+    <Box className={styles.s2}>
+      <Group gap={8} wrap="nowrap">
+        <Text component="span" className={styles.s3}>Route:</Text>
+        <NativeSelect className={styles.s4} value={selectedRouteId ?? ''} onChange={(e) => setSelectedRouteId(parseInt(e.target.value, 10))}>
           {activeRoutes.map((r) => <option key={r.routeId} value={r.routeId}>{r.name}</option>)}
         </NativeSelect>
-      </div>
+      </Group>
 
-      {err && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{err}</div>}
-      {loading && <div className="text-sm text-[color:var(--mantine-color-dimmed)]">Loading roster...</div>}
+      {err && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s5}>{err}</Box>}
+      {loading && <Box fz="sm" className={styles.s6}>Loading roster...</Box>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="space-y-5">
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+        <Box className={styles.s2}>
           <Card title="Default Weekly Pattern" subtitle="Courier / Agent / NP rostered on each day of week. Leave blank to fall back to the route's default.">
-            <div className="space-y-1.5">
+            <Box className={styles.s7}>
               {[1, 2, 3, 4, 5, 6, 0].map((dow) => (
                 <WeeklyDayRow
                   key={dow}
@@ -126,7 +127,7 @@ export function RouteRosterTab() {
                   onSet={(v) => setDow(dow, v)}
                 />
               ))}
-            </div>
+            </Box>
           </Card>
 
           <DateOverrides
@@ -135,23 +136,23 @@ export function RouteRosterTab() {
             targets={targets}
             onChanged={refresh}
           />
-        </div>
+        </Box>
 
         <div>
           <Card title="14-Day Preview" subtitle="Who's rostered for this route over the next 14 days. Date overrides > weekly pattern > default.">
             <FourteenDayPreview route={route} entries={entries} />
           </Card>
-          <div className="mt-4 rounded-xl border border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] p-4 text-[12.5px] text-[color:var(--mantine-color-text)]">
-            <div className="font-semibold mb-1">How this is used downstream</div>
-            The same precedence logic (date override, then DOW pattern, then default) runs in <code className="bg-[color:var(--dd-surface-container)] px-1.5 py-0.5 rounded text-[11.5px] font-mono">uspPrebookSet</code> each night.
-            For <strong>Courier</strong> assignments the picked courier is written to <code className="bg-[color:var(--dd-surface-container)] px-1.5 py-0.5 rounded text-[11.5px] font-mono">tucJob.ucjbCourierID</code> for every materialised recurring job, and RunViewer displays each day's run with that courier.
-            <div className="mt-2 text-[12px]">
+          <Box mt="md" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p="md" className={styles.s8}>
+            <Box fw={600} mb={4}>How this is used downstream</Box>
+            The same precedence logic (date override, then DOW pattern, then default) runs in <code className={styles.s9}>uspPrebookSet</code> each night.
+            For <strong>Courier</strong> assignments the picked courier is written to <code className={styles.s9}>tucJob.ucjbCourierID</code> for every materialised recurring job, and RunViewer displays each day's run with that courier.
+            <Box mt={8} className={styles.s10}>
               <strong>Agent / NP</strong> assignments are recorded here for configuration, but are <strong>not yet materialised into jobs</strong> - prebook still resolves a courier only. Use a Courier target for any day that must dispatch today.
-            </div>
-          </div>
+            </Box>
+          </Box>
         </div>
-      </div>
-    </div>
+      </SimpleGrid>
+    </Box>
   );
 }
 
@@ -174,19 +175,19 @@ function WeeklyDayRow({
     currentType && entry?.targetId ? { type: currentType, id: entry.targetId } : null;
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="w-10 text-[12.5px] font-medium text-[color:var(--mantine-color-text)]">{DOW_LABELS[dow]}</div>
-      <div className="flex-1 flex items-center justify-between border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-2">
+    <Group gap="sm" wrap="nowrap">
+      <Box w={40} fw={500} className={styles.s11}>{DOW_LABELS[dow]}</Box>
+      <Group gap={0} justify="space-between" wrap="nowrap" flex={1} bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} >
         {entry?.targetName ? (
-          <span className="text-sm text-[color:var(--mantine-color-text)] flex items-center gap-1.5">
+          <Text component="span" fz="sm" display="flex" className={styles.s12}>
             {entry.targetName}
             {typeName(entry.targetType) && <TargetTypeChip type={typeName(entry.targetType)!} />}
-          </span>
+          </Text>
         ) : (
-          <span className="text-sm text-[color:var(--mantine-color-dimmed)]">- Use default ({route.defaultTargetName || '-'}) -</span>
+          <Text component="span" fz="sm" className={styles.s6}>- Use default ({route.defaultTargetName || '-'}) -</Text>
         )}
         <Button type="submit" variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
-      </div>
+      </Group>
       {editing && (
         <RosterPickerModal
           title={`${DOW_LABELS[dow]} assignment`}
@@ -196,7 +197,7 @@ function WeeklyDayRow({
           onSave={(v) => { setEditing(false); onSet(v); }}
         />
       )}
-    </div>
+    </Group>
   );
 }
 
@@ -233,42 +234,42 @@ function DateOverrides({
 
   return (
     <Card title="Date Overrides" subtitle="Specific-date assignments. Wins over the weekly pattern when both exist for the same date.">
-      <div className="space-y-2 mb-4">
+      <Box mb="md" className={styles.s13}>
         {overrides.length === 0
-          ? <div className="text-[12px] text-[color:var(--mantine-color-dimmed)] py-2">No date overrides yet.</div>
+          ? <Box py={8} className={styles.s14}>No date overrides yet.</Box>
           : overrides.map((o) => {
               const d = o.rosterDate ? new Date(o.rosterDate) : null;
               return (
-                <div key={o.routeRosterId} className="flex items-center justify-between bg-orange-50 border border-orange-200 px-3 py-2 rounded-lg">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[13px] font-medium text-[color:var(--mantine-color-text)]">
+                <Group key={o.routeRosterId} gap={0} justify="space-between" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} bdrs="sm" className={styles.s15}>
+                  <Group gap={6} wrap="nowrap">
+                    <Text component="span" fw={500} className={styles.s16}>
                       {d ? d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : '-'}
-                    </span>
-                    <span className="text-[13px] text-[color:var(--mantine-color-text)] ml-2">{'→'} {o.targetName || '-'}</span>
+                    </Text>
+                    <Text component="span" ml={8} className={styles.s16}>{'→'} {o.targetName || '-'}</Text>
                     {typeName(o.targetType) && <TargetTypeChip type={typeName(o.targetType)!} />}
-                  </div>
+                  </Group>
                   <Button type="submit" variant="ghost" size="sm" onClick={() => remove(o.routeRosterId)}>Remove</Button>
-                </div>
+                </Group>
               );
             })}
-      </div>
-      <div className="pt-3 border-t border-[color:var(--dd-outline-variant)] space-y-2">
-        <div className="flex gap-2">
-          <div className="w-44">
-            <label className="block text-[12px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Date</label>
+      </Box>
+      <Box pt="sm" className={styles.s17}>
+        <Group gap={8} align="stretch" wrap="nowrap">
+          <Box w={176}>
+            <label className={styles.s18}>Date</label>
             <TextInput type="date" value={date} onChange={(e) => setDate(e.currentTarget.value)} />
-          </div>
-          <div className="flex-1">
-            <label className="block text-[12px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Assignment</label>
+          </Box>
+          <Box flex={1}>
+            <label className={styles.s18}>Assignment</label>
             <AssignTargetPicker targets={targets} value={target} onChange={setTarget} />
-          </div>
-        </div>
-        <div className="flex justify-end">
+          </Box>
+        </Group>
+        <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="primary" size="md" onClick={add} disabled={!date || !target}>
             Add Override
           </Button>
-        </div>
-      </div>
+        </Group>
+      </Box>
     </Card>
   );
 }
@@ -296,40 +297,40 @@ function FourteenDayPreview({
   });
 
   return (
-    <div className="space-y-1">
+    <Box className={styles.s19}>
       {days.map((p, i) => {
-        const tone = p.source === 'override' ? 'bg-orange-50' : i === 0 ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-slate-50';
+        const tone = p.source === 'override' ? styles.previewOverride : i === 0 ? styles.previewToday : styles.previewIdle;
         const badgeTone = p.source === 'override'
-          ? 'bg-orange-100 text-orange-800'
-          : p.source === 'pattern' ? 'bg-slate-100 text-slate-700' : 'bg-slate-50 text-slate-500';
+          ? styles.badgeOverride
+          : p.source === 'pattern' ? styles.badgePattern : styles.badgeDefault;
         return (
-          <div key={i} className={`flex items-center justify-between px-3 py-2 rounded-lg text-[13px] ${tone}`}>
-            <div className="flex items-center gap-3">
-              <div className="w-20 text-[color:var(--mantine-color-dimmed)]">
+          <div key={i} data-testid="preview-row" className={`${styles.previewRow} ${tone}`}>
+            <Group gap="sm" wrap="nowrap">
+              <Box w={80} className={styles.s6}>
                 {p.date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}
-              </div>
-              {i === 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">Today</span>}
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="text-[color:var(--mantine-color-text)]">{p.name}</div>
+              </Box>
+              {i === 0 && <Text component="span" display="inline-flex" px={8} py={2} fw={500} className={styles.s20}>Today</Text>}
+            </Group>
+            <Group gap={8} wrap="nowrap">
+              <Box className={styles.s21}>{p.name}</Box>
               {p.type && <TargetTypeChip type={p.type} />}
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${badgeTone}`}>{p.source}</span>
-            </div>
+              <span className={`${styles.badge} ${badgeTone}`}>{p.source}</span>
+            </Group>
           </div>
         );
       })}
-    </div>
+    </Box>
   );
 }
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="bg-[color:var(--dd-surface-container)] rounded-xl border border-[color:var(--dd-outline-variant)] p-5">
-      <div className="mb-3">
-        <h3 className="text-base font-semibold text-[color:var(--mantine-color-text)]">{title}</h3>
-        {subtitle && <p className="text-[12px] text-[color:var(--mantine-color-dimmed)] mt-0.5">{subtitle}</p>}
-      </div>
+    <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p="lg" className={styles.s22}>
+      <Box mb="sm">
+        <h3 className={styles.s23}>{title}</h3>
+        {subtitle && <Text component="p" mt={2} className={styles.s14}>{subtitle}</Text>}
+      </Box>
       {children}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { useMantineTheme } from '@mantine/core';
+import { useMantineTheme, Text, Box } from '@mantine/core';
 import { heroBackground } from '../styles/heroBackground';
 import { useAuth } from '../context/AuthContext';
 import { useVisibleFeatures } from '../hooks/queries/useVisibleFeatures';
@@ -10,6 +10,7 @@ import { isPartnerDeniedPath } from '../lib/partnerAccess';
 import { postcodePluralLabel } from '../lib/tenantLabels';
 import { tenantHour, tenantLongDate } from '../lib/tenantDate';
 import { RoIcon, type RoIconName } from '../components/common/RoIcon';
+import styles from './Dashboard.module.css';
 
 // The Routed Operations home page: one card per page, grouped by what the
 // person is there to do, each with an icon and one plain line saying what
@@ -101,21 +102,21 @@ function LeadCard({ card }: { card: HomeCard }) {
     <Link
       to={card.to}
       style={{ background: heroBackground(shell.appBar), color: scrim.text }}
-      className="flex items-start gap-3.5 rounded-2xl p-[22px] transition hover:-translate-y-0.5 hover:shadow-md min-[860px]:col-span-2"
+      className={styles.s1}
     >
-      <span style={{ background: scrim.fillStrong }} className="grid h-16 w-16 flex-none place-items-center rounded-[14px]">
+      <Text style={{ background: scrim.fillStrong }} component="span" display="grid" h={64} w={64} flex="none" className={styles.s2}>
         <RoIcon name={card.icon} />
-      </span>
-      <span className="block">
-        <span className="mb-[3px] mt-0.5 block text-xl font-semibold">{card.title}</span>
-        <span style={{ color: scrim.bodyText }} className="block text-[14.5px] font-light">{card.blurb}</span>
-        <span
+      </Text>
+      <Text component="span" display="block">
+        <Text component="span" mt={2} display="block" fz="xl" fw={600} className={styles.s3}>{card.title}</Text>
+        <Text style={{ color: scrim.bodyText }} component="span" display="block" fw={300} className={styles.s4}>{card.blurb}</Text>
+        <Text
           style={{ background: 'var(--mantine-primary-color-filled)', color: 'var(--mantine-primary-color-contrast)' }}
-          className="mt-3 inline-block rounded-lg px-3.5 py-2 text-sm font-semibold"
+          component="span" mt="sm" display="inline-block" bdrs="sm" px={14} py={8} fz="sm" fw={600}
         >
           {card.lead?.cta}
-        </span>
-      </span>
+        </Text>
+      </Text>
     </Link>
   );
 }
@@ -125,18 +126,18 @@ function PageCard({ card }: { card: HomeCard }) {
     <Link
       to={card.to}
       style={{ background: 'var(--dd-surface-container)', color: 'var(--mantine-color-text)' }}
-      className="group relative flex items-start gap-3.5 rounded-2xl px-[18px] pb-4 pt-[18px] transition hover:-translate-y-0.5 hover:shadow-md"
+      className={styles.s5}
     >
-      <span style={{ background: 'var(--mantine-primary-color-light)', color: 'var(--mantine-primary-color-light-color)' }} className="grid h-14 w-14 flex-none place-items-center rounded-[14px]">
+      <Text style={{ background: 'var(--mantine-primary-color-light)', color: 'var(--mantine-primary-color-light-color)' }} component="span" display="grid" h={56} w={56} flex="none" className={styles.s2}>
         <RoIcon name={card.icon} />
-      </span>
-      <span className="block">
-        <span className="mb-[3px] mt-0.5 block text-base font-semibold">{card.title}</span>
-        <span className="block text-[13.5px] font-light">{card.blurb}</span>
-      </span>
-      <span style={{ color: 'var(--mantine-primary-color-light-color)' }} className="absolute right-3.5 top-3.5 opacity-0 transition-opacity group-hover:opacity-100">
-        <RoIcon name="arrow" className="h-5 w-5" />
-      </span>
+      </Text>
+      <Text component="span" display="block">
+        <Text component="span" mt={2} display="block" fz="md" fw={600} className={styles.s3}>{card.title}</Text>
+        <Text component="span" display="block" fw={300} className={styles.s6}>{card.blurb}</Text>
+      </Text>
+      <Text style={{ color: 'var(--mantine-primary-color-light-color)' }} component="span" pos="absolute" right={14} top={14} className={styles.s7}>
+        <RoIcon name="arrow" className={styles.s8} />
+      </Text>
     </Link>
   );
 }
@@ -171,7 +172,7 @@ const COUNTS: readonly Count[] = [
  *  that is still loading or could not be loaded shows a dash, never a zero. */
 function TodayStrip({ summary }: { summary: TodaySummary | null }) {
   return (
-    <section aria-label="Today" style={{ background: 'var(--dd-surface-container)' }} className="mb-7 grid grid-cols-2 overflow-hidden rounded-2xl min-[860px]:grid-cols-5">
+    <section aria-label="Today" style={{ background: 'var(--dd-surface-container)' }} className={styles.s9}>
       {COUNTS.map((count) => {
         const value = summary ? count.pick(summary) : null;
         const tone = value ? TONE[count.tone] : TONE.plain;
@@ -179,13 +180,13 @@ function TodayStrip({ summary }: { summary: TodaySummary | null }) {
           <Link
             key={count.label}
             to="/route-viewer"
-            style={{ borderColor: 'var(--dd-outline-variant)' }} className="flex items-center gap-3.5 border-t px-5 py-[18px] transition hover:bg-[var(--dd-surface)] min-[860px]:border-l min-[860px]:border-t-0 min-[860px]:first:border-l-0"
+            style={{ borderColor: 'var(--dd-outline-variant)' }} className={styles.s10}
           >
-            <span style={{ color: 'var(--mantine-primary-color-light-color)' }} className="flex-none"><RoIcon name={count.icon} /></span>
-            <span className="block">
-              <span style={{ color: tone }} className="block text-[26px] font-bold leading-[1.1]">{value ?? '-'}</span>
-              <span className="block text-[13px] font-light">{count.label}</span>
-            </span>
+            <Text style={{ color: 'var(--mantine-primary-color-light-color)' }} component="span" flex="none"><RoIcon name={count.icon} /></Text>
+            <Text component="span" display="block">
+              <Text style={{ color: tone }} component="span" display="block" fw={700} className={styles.s11}>{value ?? '-'}</Text>
+              <Text component="span" display="block" fw={300} className={styles.s12}>{count.label}</Text>
+            </Text>
           </Link>
         );
       })}
@@ -218,36 +219,36 @@ export default function Dashboard() {
   const greeting = `Good ${partOfDay(tenantHour(now, tenantClock))}${firstName ? `, ${firstName}` : ''}`;
 
   return (
-    <div style={{ background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }} className="h-full overflow-auto px-7 pb-12 pt-7 text-sm">
-      <div className="max-w-[1240px]">
-        <h1 className="mb-1 text-[30px] font-bold leading-[1.15] tracking-[-0.01em]">{greeting}</h1>
-        <p className="mb-[22px] text-[15px] font-light">
+    <Box style={{ background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }} h="100%" px={28} pb={48} pt={28} fz="sm" className={styles.s13}>
+      <Box className={styles.s14}>
+        <h1 className={styles.s15}>{greeting}</h1>
+        <Text component="p" fw={300} className={styles.s16}>
           <span>{tenantLongDate(now, tenantClock)}</span>. Here is where today stands.
-        </p>
+        </Text>
 
         {today.status !== 'off' && <TodayStrip summary={today.summary} />}
 
         {groups.length === 0 && (
-          <p style={{ background: 'var(--dd-surface-container)' }} className="rounded-2xl p-5 text-sm">
+          <Text style={{ background: 'var(--dd-surface-container)' }} component="p" bdrs="var(--mantine-radius-card)" p="lg" fz="sm">
             None of the Routed Operations pages are switched on for you yet.
             Ask your administrator to switch on the pages you need in Access Control.
-          </p>
+          </Text>
         )}
 
         {groups.map((group) => (
-          <section key={group.title} className="mb-7">
-            <h2 className="mb-2.5 flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[0.08em]">
+          <section key={group.title} className={styles.s17}>
+            <h2 className={styles.s18}>
               {group.title}
-              <span className="text-[13px] font-light normal-case tracking-normal">{group.hint}</span>
+              <Text component="span" fw={300} className={styles.s19}>{group.hint}</Text>
             </h2>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
+            <Box display="grid" className={styles.s20}>
               {group.cards.map((card) =>
                 card.lead ? <LeadCard key={card.to} card={card} /> : <PageCard key={card.to} card={card} />,
               )}
-            </div>
+            </Box>
           </section>
         ))}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

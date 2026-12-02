@@ -9,7 +9,8 @@ import {
   LinehaulRosterRow,
 } from '@/services/linehaulService';
 import { useSharedTargets } from './SharedTargetsContext';
-import { Checkbox, NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text } from '@mantine/core';
+import styles from './LinehaulRosterTab.module.css';
 
 // Linehaul Roster tab (Recurring Routes spec 4 + Fixes 6). Run x Day target grid
 // backed by Dispatch_LinehaulRunRoster. Each cell can be a Courier, Agent, or
@@ -81,7 +82,7 @@ export function LinehaulRosterTab() {
   };
 
   if (loading) {
-    return <div className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Loading roster...</div>;
+    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading roster...</Box>;
   }
 
   const editRow = editing ? grid?.rows.find((r) => r.runId === editing.runId) ?? null : null;
@@ -93,52 +94,50 @@ export function LinehaulRosterTab() {
         : null);
 
   return (
-    <div className="space-y-4">
-      {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+    <Box className={styles.s2}>
+      {error && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s3}>{error}</Box>}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <TextInput className="w-48" value={runSearch} onChange={(e) => setRunSearch(e.target.value)} placeholder="Search runs..." />
+      <Group gap={8}>
+        <TextInput w={192} value={runSearch} onChange={(e) => setRunSearch(e.target.value)} placeholder="Search runs..." />
         <NativeSelect value={driverFilter} onChange={(e) => setDriverFilter(Number(e.target.value))}>
           <option value={0}>All drivers</option>
           {grid?.couriers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </NativeSelect>
-        <label className="flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)]">
+        <label className={styles.s4}>
           <Checkbox size="xs" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} />
           Active runs only
         </label>
-      </div>
+      </Group>
 
-      <div className="bg-[color:var(--dd-surface-container)] rounded-xl border border-[color:var(--dd-outline-variant)] overflow-x-auto">
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s5}>
         {(grid?.rows.length ?? 0) === 0 ? (
-          <div className="p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">
+          <Box p={40} ta="center" fz="sm" className={styles.s6}>
             No linehaul runs yet - create one on the <strong>Linehaul</strong> tab first.
-          </div>
+          </Box>
         ) : rows.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">No runs match the current filters.</div>
+          <Box p={40} ta="center" fz="sm" className={styles.s6}>No runs match the current filters.</Box>
         ) : (
-          <table className="w-full text-xs min-w-[900px]">
-            <thead className="bg-[color:var(--dd-surface)] border-b border-[color:var(--dd-outline-variant)]">
-              <tr className="text-left text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)]">
-                <th className="px-2 py-1.5 min-w-[160px]">Run</th>
-                {DAYS.map((d) => <th key={d.dow} className="px-1.5 py-1.5 text-center min-w-[100px]">{d.label}</th>)}
+          <table className={styles.s7}>
+            <thead className={styles.s8}>
+              <tr className={styles.s9}>
+                <th className={styles.s10}>Run</th>
+                {DAYS.map((d) => <th key={d.dow} className={styles.s11}>{d.label}</th>)}
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.runId} className="border-b border-[color:var(--dd-outline-variant)] last:border-b-0">
-                  <td className="px-2 py-1.5 align-top">
-                    <div className="font-medium text-[color:var(--mantine-color-text)]">{row.runName}</div>
-                    <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{row.fromDepotName || '-'} {'→'} {row.toDepotName || '-'}</div>
+                <tr key={row.runId} className={styles.s12}>
+                  <td className={styles.s13}>
+                    <Box fw={500} className={styles.s14}>{row.runName}</Box>
+                    <Box className={styles.s15}>{row.fromDepotName || '-'} {'→'} {row.toDepotName || '-'}</Box>
                   </td>
                   {DAYS.map((d) => {
                     const cell = row.cells.find((c) => c.dayOfWeek === d.dow) ?? null;
                     return (
-                      <td key={d.dow} className="px-1 py-1 text-center border-l border-[color:color-mix(in_srgb,var(--dd-outline-variant)_50%,transparent)]">
+                      <td key={d.dow} className={styles.s16}>
                         <UnstyledButton
                           onClick={() => setEditing({ runId: row.runId, dow: d.dow })}
-                          className={`w-full rounded px-1.5 py-1 text-[11px] transition-colors flex items-center justify-center gap-1 ${
-                            cell?.targetName ? 'text-[color:var(--mantine-color-text)] hover:bg-[color:var(--mantine-primary-color-light)]' : 'text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--dd-surface)]'
-                          }`}
+                          className={`${styles.cellBtn} ${cell?.targetName ? styles.cellBtnSet : styles.cellBtnEmpty}`}
                           title="Click to assign a Courier / Agent / NP"
                         >
                           {cell?.targetName ? (
@@ -147,7 +146,7 @@ export function LinehaulRosterTab() {
                               {cell.targetType && <TargetTypeChip type={cell.targetType} />}
                             </>
                           ) : '- ·'}
-                          <span className="text-[color:var(--mantine-color-dimmed)] text-[10px]">{'▾'}</span>
+                          <Text component="span" className={styles.s17}>{'▾'}</Text>
                         </UnstyledButton>
                       </td>
                     );
@@ -157,7 +156,7 @@ export function LinehaulRosterTab() {
             </tbody>
           </table>
         )}
-      </div>
+      </Box>
 
       {editing && editRow && (
         <RosterPickerModal
@@ -169,10 +168,10 @@ export function LinehaulRosterTab() {
         />
       )}
 
-      <p className="text-[12px] text-[color:var(--mantine-color-dimmed)]">
+      <Text component="p" className={styles.s18}>
         Recurring weekly roster. Editing a cell does not change the run's own default target - set that on the Linehaul tab.
         Date-specific overrides arrive in a later update.
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }

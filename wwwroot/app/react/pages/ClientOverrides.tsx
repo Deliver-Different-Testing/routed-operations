@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Anchor, Badge, Group, Paper, ScrollArea, Table, Text, TextInput, Title, UnstyledButton } from '@mantine/core';
+import { Anchor, Badge, Group, Paper, ScrollArea, Table, Text, TextInput, Title, UnstyledButton, Box } from '@mantine/core';
 import { scheduleService, type LookupItem } from '../services/scheduleService';
 import { schedulesV2Service, type ClientOverrideRef } from '../services/schedulesV2Service';
 import { ScheduleDetailModal, type OverrideEditContext } from '../components/schedules-new/ScheduleDetailModal';
@@ -183,14 +183,14 @@ export default function ClientOverrides() {
   const rows = overridesQuery.data ?? [];
 
   return (
-    <div className="p-6 max-w-4xl">
-      <div className="mb-4">
+    <Box p={24} maw="56rem">
+      <Box mb="md">
         <Title order={1} fz="lg" fw={600}>Client overrides</Title>
         <Text fz="xs" c="dimmed" mt={2}>
           Pick a client to see every schedule they have a delta on.
           Click a row to open the schedule and edit the delta.
         </Text>
-      </div>
+      </Box>
 
       <Paper withBorder radius="md" p="md" mb="lg">
         <SingleClientPicker selected={selectedClient} onSelect={setSelectedClient} />
@@ -273,6 +273,6 @@ export default function ClientOverrides() {
         scheduleId={attachScheduleId}
         onClose={() => setAttachScheduleId(null)}
       />
-    </div>
+    </Box>
   );
 }
