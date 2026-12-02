@@ -1,3 +1,4 @@
+import classes from './ImportTypePill.module.css';
 interface Props {
   type: string | null | undefined;
   size?: 'sm' | 'md';
@@ -15,18 +16,18 @@ interface Props {
 export function ImportTypePill({ type, size = 'md', isUsTenant = false }: Props) {
   const normalised = (type ?? '').toLowerCase();
   let label = 'Unknown';
-  let colour = 'bg-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]';
+  let colour = classes.unknown;
   if (normalised === 'ondemand' || normalised === 'on-demand') {
     label = 'On-Demand';
-    colour = 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-primary-color-filled)]';
+    colour = classes.onDemand;
   } else if (normalised === 'routed') {
     label = isUsTenant ? 'Routed' : 'Scheduled';
-    colour = 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)] border border-[color:var(--dd-outline-variant)]';
+    colour = classes.routed;
   }
-  const sizing = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs';
+  const sizing = size === 'sm' ? classes.sm : classes.md;
   return (
     <span
-      className={`inline-block rounded-full font-medium tracking-wide ${sizing} ${colour}`}
+      className={`${classes.pill} ${sizing} ${colour}`}
     >
       {label}
     </span>

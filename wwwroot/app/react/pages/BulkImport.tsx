@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActionIcon, Checkbox, TextInput, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Checkbox, TextInput, UnstyledButton, Stack, Group, Text, Box } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -11,6 +11,7 @@ import { BulkCompleteModal } from '../components/bulk-import/BulkCompleteModal';
 import { ImportTypePill } from '../components/bulk-import/shared/ImportTypePill';
 import { currencyCode, postcodeLabel, cityLabel } from '../lib/tenantLabels';
 
+import classes from './BulkImport.module.css';
 type Filter = 'all' | 'routed' | 'onDemand';
 type SortKey =
   | 'jobNumber'
@@ -277,22 +278,22 @@ export default function BulkImportPage() {
   }, [rows]);
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-[color:var(--dd-surface)]">
-      <header className="flex items-center justify-between px-4 py-3 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] shadow-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-[color:var(--mantine-primary-color-filled)] flex items-center justify-center text-[color:var(--mantine-primary-color-contrast)] font-bold text-sm">
+    <Stack gap={0} h="100%" className={classes.stack1}>
+      <header className={classes.header1}>
+        <Group gap={8} wrap="nowrap">
+          <Group gap={0} justify="center" wrap="nowrap" w={32} h={32} bdrs="sm" fw={700} fz="sm" className={classes.group1}>
             D
-          </div>
-          <span className="text-sm font-semibold text-[color:var(--mantine-color-text)] tracking-wide">DFRNT</span>
-        </div>
+          </Group>
+          <Text component="span" fz="sm" fw={600} className={classes.text1}>DFRNT</Text>
+        </Group>
         <Button variant="neutral" size="sm" onClick={() => load()} disabled={loading}>
           {loading ? 'Refreshing...' : 'Refresh'}
         </Button>
       </header>
 
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
+      <Group gap={0} justify="space-between" wrap="nowrap" px="md" py="sm" className={classes.group2}>
         <div />
-        <div className="flex gap-2">
+        <Group gap={8} align="stretch" wrap="nowrap">
           {selectedCount > 0 && (
             <Button
               variant="danger"
@@ -330,12 +331,12 @@ export default function BulkImportPage() {
           <Button variant="primary" size="md" onClick={() => setWizardOpen(true)}>
             New Import
           </Button>
-        </div>
-      </div>
+        </Group>
+      </Group>
 
-      <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
-        <span className="text-xs font-medium text-[color:var(--mantine-color-text)]">Filter by Job Type:</span>
-        <div className="flex gap-1">
+      <Group gap="sm" px="md" py="sm" className={classes.group2}>
+        <Text component="span" fz="xs" fw={500} className={classes.text2}>Filter by Job Type:</Text>
+        <Group gap={4} align="stretch" wrap="nowrap">
           <Button
             variant="neutral"
             size="sm"
@@ -360,8 +361,8 @@ export default function BulkImportPage() {
           >
             On-Demand ({counts.onDemand})
           </Button>
-        </div>
-        <div className="flex-1 min-w-[220px]" />
+        </Group>
+        <Box flex={1} className={classes.box1} />
         <TextInput
           type="text"
           size="xs"
@@ -371,14 +372,14 @@ export default function BulkImportPage() {
           placeholder="Search by job number, address, company, etc."
           aria-label="Search imports"
         />
-      </div>
+      </Group>
 
-      <main className="flex-1 overflow-auto px-4 py-3">
-        <div className="bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-[color:var(--dd-surface)] text-xs uppercase tracking-wide text-[color:var(--mantine-color-text)]">
+      <main className={classes.main1}>
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box2}>
+          <table className={classes.table1}>
+            <thead className={classes.thead1}>
               <tr>
-                <th className="text-center px-3 py-2 w-10">
+                <th className={classes.th1}>
                   <Checkbox aria-label={allDeletableSelected ? 'Unselect all' : 'Select all deletable rows'} title={allDeletableSelected ? 'Unselect all' : 'Select all deletable rows'} checked={allDeletableSelected} ref={(el) => {
                       if (el) el.indeterminate = someDeletableSelected;
                     }} disabled={deletableFiltered.length === 0} onChange={toggleSelectAll} size="xs" />
@@ -394,16 +395,16 @@ export default function BulkImportPage() {
                 <SortableTh label="Qty" k="quantity" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} align="right" />
                 <SortableTh label="Amount" k="amount" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} align="right" />
                 <SortableTh label="Type" k="type" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th className="text-center px-3 py-2 w-16">Delete</th>
+                <th className={classes.th2}>Delete</th>
               </tr>
             </thead>
             <tbody>
               {loading && pageRows.length === 0 && (
                 <>
                   {Array.from({ length: 8 }).map((_, i) => (
-                    <tr key={`sk-${i}`} className="animate-pulse border-t border-[color:var(--dd-outline-variant)]">
-                      <td colSpan={13} className="px-3 py-3">
-                        <div className="h-3 bg-[color:var(--dd-outline-variant)] rounded" />
+                    <tr key={`sk-${i}`} className={classes.tr1}>
+                      <td colSpan={13} className={classes.td1}>
+                        <Box h={12} bdrs="sm" className={classes.box3} />
                       </td>
                     </tr>
                   ))}
@@ -411,7 +412,7 @@ export default function BulkImportPage() {
               )}
               {!loading && pageRows.length === 0 && (
                 <tr>
-                  <td colSpan={13} className="px-3 py-6 text-center text-sm text-[color:var(--mantine-color-dimmed)]">
+                  <td colSpan={13} className={classes.td2}>
                     {rows.length === 0
                       ? 'No imports yet. Click New Import to get started.'
                       : 'No imports match the current filter.'}
@@ -427,47 +428,45 @@ export default function BulkImportPage() {
                 // brand-cyan tint. `/[0.05]` reads as ~#f3fcfd against white -
                 // enough contrast to segment rows on wide tables without
                 // washing out text. Selected takes precedence and darkens.
-                const rowClass = isSelected
-                  ? 'bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:var(--mantine-primary-color-light)]'
-                  : 'even:bg-[color:var(--dd-surface-container)] odd:bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:var(--mantine-primary-color-light)]';
+                const rowClass = isSelected ? classes.rowSelected : classes.rowZebra;
                 return (
                 <tr
                   key={key}
-                  className={`border-t border-[color:var(--dd-outline-variant)] transition-colors ${rowClass}`}
+                  className={`${classes.tr2} ${rowClass}`}
                 >
-                  <td className="px-3 py-2 text-center">
+                  <td className={classes.td3}>
                     <Checkbox checked={isSelected} disabled={!r.canDelete || bulkDeleting} onChange={() => toggleRowSelected(r)} aria-label={`Select job ${r.jobNumber ?? r.id}`} size="xs" />
                   </td>
-                  <td className="px-3 py-2 font-medium text-[color:var(--mantine-color-text)] uppercase">
+                  <td className={classes.td4}>
                     {r.jobNumber ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)] whitespace-nowrap">
+                  <td className={classes.td5}>
                     {formatDate(r.bookDate)}
                   </td>
-                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)]">{r.clientCode ?? '-'}</td>
-                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)]">{r.speed ?? '-'}</td>
-                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)] truncate max-w-[200px]" title={r.fromAddress ?? ''}>
+                  <td className={classes.td6}>{r.clientCode ?? '-'}</td>
+                  <td className={classes.td6}>{r.speed ?? '-'}</td>
+                  <td className={classes.td7} title={r.fromAddress ?? ''}>
                     {r.fromAddress ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)] truncate max-w-[200px]" title={r.toAddress ?? ''}>
+                  <td className={classes.td7} title={r.toAddress ?? ''}>
                     {r.toAddress ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)]">
+                  <td className={classes.td6}>
                     {(isUsTenant ? r.toCity : r.toSuburb) ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)]">
+                  <td className={classes.td6}>
                     {(isUsTenant ? r.toZipCode : r.toPostCode) ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-right text-[color:var(--mantine-color-text)]">
+                  <td className={classes.td8}>
                     {r.quantity ?? 0}
                   </td>
-                  <td className="px-3 py-2 text-right text-[color:var(--mantine-color-text)]">
+                  <td className={classes.td8}>
                     {formatAmount(r.amount, isUsTenant)}
                   </td>
-                  <td className="px-3 py-2">
+                  <td className={classes.td9}>
                     <ImportTypePill type={r.type} isUsTenant={isUsTenant} />
                   </td>
-                  <td className="px-3 py-2 text-center">
+                  <td className={classes.td3}>
                     <ActionIcon
                       type="button"
                       variant="subtle"
@@ -495,15 +494,15 @@ export default function BulkImportPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </Box>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between mt-3 text-xs text-[color:var(--mantine-color-text)]">
+          <Group gap={0} justify="space-between" wrap="nowrap" mt="sm" fz="xs" className={classes.text2}>
             <div>
               Showing {pageStart + 1}-{Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
               {filtered.length}
             </div>
-            <div className="flex items-center gap-1">
+            <Group gap={4} wrap="nowrap">
               <Button
                 variant="neutral"
                 size="sm"
@@ -512,9 +511,9 @@ export default function BulkImportPage() {
               >
                 Prev
               </Button>
-              <span className="px-2">
+              <Text component="span" px={8}>
                 Page {page} of {totalPages}
-              </span>
+              </Text>
               <Button
                 variant="neutral"
                 size="sm"
@@ -523,8 +522,8 @@ export default function BulkImportPage() {
               >
                 Next
               </Button>
-            </div>
-          </div>
+            </Group>
+          </Group>
         )}
       </main>
 
@@ -557,7 +556,7 @@ export default function BulkImportPage() {
           load();
         }}
       />
-    </div>
+    </Stack>
   );
 }
 
@@ -577,19 +576,18 @@ interface SortableThProps {
 }
 function SortableTh({ label, k, sortKey, sortDir, onSort, align = 'left' }: SortableThProps) {
   const active = k === sortKey;
-  const alignClass = align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left';
   const chevron = active ? (sortDir === 'asc' ? '▲' : '▼') : '';
   return (
-    <th className={`${alignClass} px-3 py-2 cursor-pointer select-none hover:text-[color:var(--mantine-primary-color-light-color)]`}>
+    <Box component="th" ta={align} className={classes.th3}>
       <UnstyledButton
         type="button"
         onClick={() => onSort(k)}
-        className={`${alignClass === 'text-right' ? 'ml-auto flex flex-row-reverse' : 'flex'} items-center gap-1 uppercase tracking-wide text-xs font-semibold ${active ? 'text-[color:var(--mantine-primary-color-light-color)]' : 'text-[color:var(--mantine-color-text)]'}`}
+        className={`${classes.sortBtn} ${align === 'right' ? classes.sortBtnEnd : ''} ${active ? classes.sortActive : classes.sortIdle}`}
       >
         <span>{label}</span>
         {active && <span aria-hidden="true">{chevron}</span>}
       </UnstyledButton>
-    </th>
+    </Box>
   );
 }
 
@@ -661,8 +659,7 @@ function TrashIcon() {
       stroke="currentColor"
       strokeWidth="1.6"
       strokeLinecap="round"
-      strokeLinejoin="round"
-      className="w-4 h-4"
+      strokeLinejoin="round" className={classes.svg1}
       aria-hidden="true"
     >
       <polyline points="3 6 5 6 21 6" />

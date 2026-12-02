@@ -10,7 +10,8 @@ import {
 } from '../../services/bulkImportService';
 import { clientsService, type ClientDto } from '../../services/clientsService';
 import { ClientTypeahead } from './shared/ClientTypeahead';
-import { Anchor, Checkbox, NativeSelect, Radio, Textarea } from '@mantine/core';
+import { Anchor, Checkbox, NativeSelect, Radio, Textarea, Group, Box, SimpleGrid, Text } from '@mantine/core';
+import classes from './BulkCompleteModal.module.css';
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -200,11 +201,11 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
       loading={searching || completing}
       loadingMessage={completing ? 'Completing selected jobs...' : 'Searching for jobs...'}
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onClose}>
             Close
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             {hasSearched && (
               <Button variant="neutral" onClick={resetSearch} disabled={completing}>
                 Clear Results
@@ -220,14 +221,14 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                 {completing ? 'Completing...' : `Complete Selected (${selected.size})`}
               </Button>
             )}
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
+      <Box className={classes.box1}>
+        <SimpleGrid cols={2} spacing="sm">
           <div>
-            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">Client</label>
+            <label className={classes.label1}>Client</label>
             {isInternal ? (
               <ClientTypeahead
                 value={client}
@@ -239,7 +240,7 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                   const id = Number(e.target.value);
                   const picked = clientList.find((c) => c.id === id) ?? null;
                   setClient(picked);
-                }} size="sm" className="w-full">
+                }} size="sm" w="100%">
                 <option value="">
                   {clientsLoading ? 'Loading clients...' : 'Select a client'}
                 </option>
@@ -252,56 +253,56 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">Job Type</label>
+            <label className={classes.label1}>Job Type</label>
             <Radio.Group value={jobType} onChange={(v) => setJobType(v as typeof jobType)} name="bulk-complete-jobtype">
-              <div className="flex gap-4">
+              <Group gap="md" align="stretch" wrap="nowrap">
                 <Radio value="routed" size="xs" label="Routed / Scheduled" disabled={hasSearched} />
                 <Radio value="ondemand" size="xs" label="On-Demand" disabled={hasSearched} />
-              </div>
+              </Group>
             </Radio.Group>
           </div>
-        </div>
+        </SimpleGrid>
 
         {!hasSearched && (
           <div>
-            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
+            <label className={classes.label1}>
               Job Numbers ({parsedJobs.length} parsed)
             </label>
             <Textarea value={jobNumbersText} onChange={(e) => setJobNumbersText(e.target.value)} rows={8} placeholder={
                 'One per line. Optional CSV: JobNumber, YYYY-MM-DD, CourierCode\nExample:\n167022889\n168672574DEL, 2026-07-20\n168672576DEL, 2026-07-20, ACME01'
-              } disabled={searching} size="sm" className="w-full" />
-            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">
+              } disabled={searching} size="sm" w="100%" />
+            <Text component="p" mt={4} className={classes.text1}>
               Paste job numbers from a spreadsheet or dispatch note. Comma-separated tokens on the
               same line narrow the match by book date and (optionally) courier code.
-            </p>
+            </Text>
           </div>
         )}
 
         {hasSearched && (
-          <div className="space-y-3">
+          <Box className={classes.box2}>
             {found.length > 0 && (
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-[color:var(--mantine-color-text)]">
+                <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
+                  <Text component="span" fz="xs" fw={500} className={classes.text2}>
                     Matched Jobs ({found.length})
-                  </span>
+                  </Text>
                   <Anchor component="button" type="button" size="xs" onClick={toggleAll}>
                     {selected.size > 0 && selected.size === found.filter((j) => j.canComplete).length
                       ? 'Un-tick all'
                       : 'Tick all completable'}
                   </Anchor>
-                </div>
-                <div className="border border-[color:var(--dd-outline-variant)] rounded overflow-hidden">
-                  <table className="w-full text-xs">
-                    <thead className="bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)]">
+                </Group>
+                <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box3}>
+                  <table className={classes.table1}>
+                    <thead className={classes.thead1}>
                       <tr>
-                        <th className="px-2 py-1.5 text-left w-8"></th>
-                        <th className="px-2 py-1.5 text-left">Job #</th>
-                        <th className="px-2 py-1.5 text-left">Book Date</th>
-                        <th className="px-2 py-1.5 text-left">From</th>
-                        <th className="px-2 py-1.5 text-left">To</th>
-                        <th className="px-2 py-1.5 text-left">Courier</th>
-                        <th className="px-2 py-1.5 text-left">Status</th>
+                        <th className={classes.th1}></th>
+                        <th className={classes.th2}>Job #</th>
+                        <th className={classes.th2}>Book Date</th>
+                        <th className={classes.th2}>From</th>
+                        <th className={classes.th2}>To</th>
+                        <th className={classes.th2}>Courier</th>
+                        <th className={classes.th2}>Status</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -310,25 +311,25 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                         return (
                           <tr
                             key={j.id}
-                            className={`border-t border-[color:var(--dd-outline-variant)] ${disabledRow ? 'bg-[color:color-mix(in_srgb,var(--dd-surface)_50%,transparent)] text-[color:var(--mantine-color-dimmed)]' : ''}`}
+                            className={`${classes.tr1} ${disabledRow ? classes.tr2 : ''}`}
                           >
-                            <td className="px-2 py-1.5">
+                            <td className={classes.td1}>
                               <Checkbox checked={selected.has(j.id)} disabled={disabledRow} onChange={() => toggle(j.id)} size="xs" />
                             </td>
-                            <td className="px-2 py-1.5 font-mono">{j.jobNumber ?? '-'}</td>
-                            <td className="px-2 py-1.5">
+                            <td className={classes.td2}>{j.jobNumber ?? '-'}</td>
+                            <td className={classes.td1}>
                               {j.bookDate ? new Date(j.bookDate).toLocaleDateString() : '-'}
                             </td>
-                            <td className="px-2 py-1.5">
+                            <td className={classes.td1}>
                               {j.fromAddress ?? '-'}
                               {j.fromSuburb ? `, ${j.fromSuburb}` : ''}
                             </td>
-                            <td className="px-2 py-1.5">
+                            <td className={classes.td1}>
                               {j.toAddress ?? '-'}
                               {j.toSuburb ? `, ${j.toSuburb}` : ''}
                             </td>
-                            <td className="px-2 py-1.5">{j.courierCode ?? '-'}</td>
-                            <td className="px-2 py-1.5">
+                            <td className={classes.td1}>{j.courierCode ?? '-'}</td>
+                            <td className={classes.td1}>
                               {j.void ? 'Void' : j.done ? 'Done' : j.status ?? '-'}
                             </td>
                           </tr>
@@ -336,27 +337,27 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </Box>
               </div>
             )}
             {notFound.length > 0 && (
-              <div className="border border-warning/40 bg-warning/5 rounded p-3">
-                <p className="text-xs font-medium text-warning mb-1">
+              <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-orange-light)" bdrs="sm" p="sm" className={classes.box4}>
+                <Text component="p" fz="xs" fw={500} c="orange" mb={4}>
                   Not found ({notFound.length})
-                </p>
-                <p className="text-[11px] text-[color:var(--mantine-color-text)] break-all">
+                </Text>
+                <Text component="p" className={classes.text3}>
                   {notFound.join(', ')}
-                </p>
-              </div>
+                </Text>
+              </Box>
             )}
             {found.length === 0 && notFound.length === 0 && (
-              <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-4">
+              <Text component="p" fz="xs" ta="center" py="md" className={classes.text4}>
                 No results.
-              </p>
+              </Text>
             )}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }

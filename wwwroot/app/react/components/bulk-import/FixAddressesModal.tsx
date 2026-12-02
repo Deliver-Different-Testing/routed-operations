@@ -10,7 +10,8 @@ import {
   type GeocodeAddressDto,
 } from '../../services/addressService';
 import type { WizardAction, WizardState } from './wizardState';
-import { TextInput, UnstyledButton } from '@mantine/core';
+import { TextInput, UnstyledButton, Group, Box, Text, SimpleGrid } from '@mantine/core';
+import classes from './FixAddressesModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -269,41 +270,41 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
       loading={loading}
       loadingMessage="Geocoding destination addresses. This may take a moment for large batches."
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onBack}>
               Back
             </Button>
             <Button variant="primary" onClick={onNext}>
               Next
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="max-h-[70vh] overflow-y-auto">
+      <Box className={classes.box1}>
         {!loading && suggestions.length > 0 && (
-          <div className="mb-3 border border-warning/40 bg-warning/5 rounded p-2 space-y-1">
-            <p className="text-xs text-[color:var(--mantine-color-text)]">
+          <Box mb="sm" bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-orange-light)" bdrs="sm" p={8} className={classes.box2}>
+            <Text component="p" fz="xs" className={classes.text1}>
               The map suggests a different value for {suggestions.length} cell
               {suggestions.length === 1 ? '' : 's'}. A sheet postcode with no depot uses the
               map's when the map's has one, unless you keep it; anything else changes only if you accept it.
-            </p>
+            </Text>
             {suggestions.map(([key, sg]) => (
-              <div
+              <Group
                 key={key}
                 data-testid={`geocode-suggestion-${key.replace(':', '-')}`}
-                className="flex items-center justify-between gap-2 text-xs"
+                gap={8} justify="space-between" wrap="nowrap" fz="xs"
               >
                 {/* +2: header row plus 1-based numbering, matching the spreadsheet. */}
                 <span>
                   Row {sg.rowIndex + 2}: {sg.kind === 'postCode' ? 'postcode' : 'suburb'} - sheet says{' '}
                   {sg.sheet || '(blank)'}, map says {sg.map}
                 </span>
-                <span className="flex gap-1 shrink-0">
+                <Text component="span" display="flex" className={classes.text2}>
                   <Button
                     size="sm"
                     variant={sg.decision === 'accept' ? 'primary' : 'neutral'}
@@ -320,26 +321,26 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                   >
                     Keep sheet
                   </Button>
-                </span>
-              </div>
+                </Text>
+              </Group>
             ))}
-          </div>
+          </Box>
         )}
         {loading && (
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">Geocoding addresses...</p>
+          <Text component="p" fz="xs" ta="center" py="sm" className={classes.text3}>Geocoding addresses...</Text>
         )}
         {!loading && flagged.length === 0 && (
-          <div className="text-sm text-success bg-success/10 border border-success/30 rounded px-3 py-2 text-center">
+          <Box fz="sm" c="green" bg="var(--mantine-color-green-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} ta="center" className={classes.box3}>
             Addresses seems OK.
-          </div>
+          </Box>
         )}
         {!loading && flagged.length > 0 && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1 max-h-[60vh] overflow-y-auto pr-2">
-              <p className="text-xs text-[color:var(--mantine-color-text)] mb-1">
+          <SimpleGrid cols={2} spacing="md">
+            <Box pr={8} className={classes.box4}>
+              <Text component="p" fz="xs" mb={4} className={classes.text1}>
                 {flagged.length} flagged address{flagged.length === 1 ? '' : 'es'}. Click one to
                 edit.
-              </p>
+              </Text>
               {flagged.map((f) => {
                 const fixed =
                   f.direction === 'from'
@@ -356,26 +357,20 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                       setSelected({ rowIndex: f.rowIndex, direction: f.direction });
                       setSearchAddress(formatAddress(f));
                     }}
-                    className={`block w-full text-left text-xs border rounded px-2 py-1.5 ${
-                      isSelected
-                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]'
-                        : fixed
-                          ? 'border-success/50 bg-success/5'
-                          : 'border-error/50 bg-error/5'
-                    }`}
+                    className={`${classes.el2} ${ isSelected ? classes.el3 : fixed ? classes.el4 : classes.el5 }`}
                   >
-                    <span className="inline-block mr-1.5 px-1.5 py-0.5 text-[10px] rounded bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)] uppercase tracking-wide">
+                    <Text component="span" display="inline-block" mr={6} px={6} py={2} bdrs="sm" tt="uppercase" className={classes.text4}>
                       {dirLabel}
-                    </span>
+                    </Text>
                     {formatAddress(f)}
                   </UnstyledButton>
                 );
               })}
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box className={classes.box5}>
               {active ? (
                 <>
-                  <label className="block text-xs font-medium text-[color:var(--mantine-color-text)]">
+                  <label className={classes.label1}>
                     Search Address
                   </label>
                   <PlacesAutocompleteInput
@@ -397,20 +392,20 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                     address={searchAddress}
                     onMove={saveCoords}
                   />
-                  <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+                  <Text component="p" className={classes.text5}>
                     Pick a suggestion, right-click the map, or drag the marker to update the pin.
                     Coordinates save automatically.
-                  </p>
+                  </Text>
                 </>
               ) : (
-                <div className="border border-dashed border-[color:var(--dd-outline-variant)] rounded p-6 text-center text-xs text-[color:var(--mantine-color-dimmed)] h-full flex items-center justify-center">
+                <Group gap={0} justify="center" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={24} ta="center" fz="xs" h="100%" className={classes.group1}>
                   Select a flagged address to fix.
-                </div>
+                </Group>
               )}
-            </div>
-          </div>
+            </Box>
+          </SimpleGrid>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }
@@ -468,19 +463,19 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
 
   if (!canRenderMap) {
     return (
-      <div className="border border-[color:var(--dd-outline-variant)] rounded p-3 space-y-2 bg-[color:var(--dd-surface)]">
-        <p className="text-[11px] text-warning">
+      <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box6}>
+        <Text component="p" c="orange" className={classes.text6}>
           {apiKey
             ? 'Map failed to load. Enter coordinates manually.'
             : 'Google Maps API key not configured. Enter coordinates manually.'}
-        </p>
-        <label className="block text-xs">
+        </Text>
+        <label className={classes.label2}>
           Latitude
-          <TextInput type="text" value={manualLat} onChange={(e) => setManualLat(e.target.value)} size="xs" className="w-full mt-0.5" />
+          <TextInput type="text" value={manualLat} onChange={(e) => setManualLat(e.target.value)} size="xs" w="100%" mt={2} />
         </label>
-        <label className="block text-xs">
+        <label className={classes.label2}>
           Longitude
-          <TextInput type="text" value={manualLng} onChange={(e) => setManualLng(e.target.value)} size="xs" className="w-full mt-0.5" />
+          <TextInput type="text" value={manualLng} onChange={(e) => setManualLng(e.target.value)} size="xs" w="100%" mt={2} />
         </label>
         <Button
           variant="primary"
@@ -494,7 +489,7 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
         >
           Save Coordinates
         </Button>
-      </div>
+      </Box>
     );
   }
 
@@ -502,7 +497,7 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
   const fallback = tenantMapCentre(isUsTenant);
   const centre = { lat: lat ?? fallback.lat, lng: lng ?? fallback.lng };
   return (
-    <div className="h-64 rounded overflow-hidden border border-[color:var(--dd-outline-variant)]">
+    <Box h={256} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.box7}>
       <APIProvider apiKey={apiKey}>
         <Map
           mapId="bulk-import-fix-address"
@@ -531,9 +526,9 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
         </Map>
       </APIProvider>
       {address && (
-        <div className="px-2 py-1 text-[10px] text-[color:var(--mantine-color-dimmed)] truncate">Searching: {address}</div>
+        <Box px={8} py={4} className={classes.box8}>Searching: {address}</Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -690,14 +685,14 @@ function PlacesAutocompleteInput({
   };
 
   return (
-    <div ref={containerRef} className="relative">
+    <Box ref={containerRef} pos="relative">
       <TextInput type="text" value={value} placeholder={placeholder ?? 'Type a corrected address...'} onChange={(e) => {
           onChange(e.target.value);
           setOpen(true);
-        }} onFocus={() => setOpen(true)} size="sm" className="w-full" />
+        }} onFocus={() => setOpen(true)} size="sm" w="100%" />
       {open && suggestions.length > 0 && (
         <ul
-          className="absolute z-30 mt-1 w-full bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg max-h-56 overflow-auto"
+          className={classes.suggestions}
           role="listbox"
         >
           {suggestions.map((s) => (
@@ -707,8 +702,7 @@ function PlacesAutocompleteInput({
               onMouseDown={(e) => {
                 e.preventDefault();
                 pick(s.place_id, s.description);
-              }}
-              className="px-3 py-2 text-xs cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)]"
+              }} className={classes.el1}
             >
               {s.description}
             </li>
@@ -716,10 +710,10 @@ function PlacesAutocompleteInput({
         </ul>
       )}
       {!apiKey && (
-        <p className="text-[10px] text-warning mt-1">
+        <Text component="p" c="orange" mt={4} className={classes.text7}>
           Places search unavailable (no Google Maps key configured).
-        </p>
+        </Text>
       )}
-    </div>
+    </Box>
   );
 }

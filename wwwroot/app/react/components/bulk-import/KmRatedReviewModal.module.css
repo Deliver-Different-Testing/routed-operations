@@ -1,0 +1,88 @@
+.box1 {
+
+}
+
+.box1 > * + * {
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.text1 {
+  background-color: color-mix(in srgb, var(--mantine-color-red-filled) 6%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-red-filled) 40%, transparent);
+}
+
+.box2 {
+  background-color: color-mix(in srgb, var(--mantine-color-green-filled) 6%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-green-filled) 40%, transparent);
+}
+
+.box3 {
+  color: var(--mantine-color-text);
+}
+
+.box4 {
+  font-size: rem(11px);
+  color: var(--mantine-color-dimmed);
+}
+
+.box5 {
+  max-height: rem(500px);
+  overflow: auto;
+  border-color: var(--dd-outline-variant);
+}
+
+.table1 {
+  width: 100%;
+  font-size: rem(12px);
+}
+
+.thead1 {
+  background-color: var(--dd-surface);
+  position: sticky;
+  top: 0;
+}
+
+.th1 {
+  padding: var(--mantine-spacing-xs);
+  text-align: left;
+  width: var(--mantine-spacing-xl);
+}
+
+.th2 {
+  padding: var(--mantine-spacing-xs);
+  text-align: left;
+}
+
+.th3 {
+  padding: var(--mantine-spacing-xs);
+  text-align: right;
+}
+
+.td1 {
+  padding: var(--mantine-spacing-xs);
+}
+
+.td2 {
+  padding: var(--mantine-spacing-xs);
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.td3 {
+  padding: var(--mantine-spacing-xs);
+  color: var(--mantine-color-red-text);
+}
+
+.td4 {
+  padding: var(--mantine-spacing-md);
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
+
+.tr1 {
+  border-top: 1px solid var(--dd-outline-variant);
+  border-color: var(--dd-outline-variant);
+}
+
+.tr2 {
+  opacity: 0.6;
+}

@@ -24,7 +24,8 @@ import {
   type WizardAction,
   type WizardState,
 } from './wizardState';
-import { ActionIcon, Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, TextInput, Group, Box, SimpleGrid, Text } from '@mantine/core';
+import classes from './MapColumnsModal.module.css';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -246,11 +247,11 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
       loading={loading}
       loadingMessage="Loading client settings, regions, and templates..."
       footer={
-        <div className="flex justify-between items-center">
+        <Group gap={0} justify="space-between" wrap="nowrap">
           <Button variant="ghost" onClick={onCancel}>
             Cancel
           </Button>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onBack}>
               Back
             </Button>
@@ -261,50 +262,48 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
             >
               {checkingReferences ? 'Checking...' : 'Next'}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="max-h-[70vh] overflow-y-auto">
-        <div className="grid grid-cols-[2fr,1fr] gap-4">
+      <Box className={classes.box1}>
+        <Box display="grid" className={classes.box2}>
           <div>
-            <div className="grid grid-cols-2 gap-2 mb-2 text-xs font-semibold text-[color:var(--mantine-color-text)]">
+            <SimpleGrid cols={2} spacing={8} mb={8} fz="xs" fw={600} className={classes.simplegrid1}>
               <div>Required Columns</div>
               <div>Customer Columns</div>
-            </div>
-            <div className="space-y-1.5">
+            </SimpleGrid>
+            <Box className={classes.box3}>
               {visibleFields.map((f) => {
                 const mapped = state.mapping[f.key] || '';
                 const value = mapped ? currentRow[mapped] : '';
                 const hasValue = mapped && value != null && value !== '';
                 return (
-                  <div key={f.key} className="grid grid-cols-2 gap-2 items-center">
-                    <div className="border border-[color:var(--dd-outline-variant)] rounded px-2 py-1.5 bg-[color:var(--dd-surface)]">
-                      <div className="text-xs font-medium text-[color:var(--mantine-color-text)] flex items-center gap-1">
-                        <span className="text-[color:var(--mantine-primary-color-light-color)]">&gt;</span>
+                  <SimpleGrid key={f.key} cols={2} spacing={8} className={classes.simplegrid2}>
+                    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} className={classes.box4}>
+                      <Group gap={4} wrap="nowrap" fz="xs" fw={500} className={classes.simplegrid1}>
+                        <Text component="span" className={classes.text1}>&gt;</Text>
                         {f.label}
-                        {f.required && <span className="text-error text-[10px]">*</span>}
-                      </div>
-                      <div className="text-[10px] mt-0.5">
+                        {f.required && <Text component="span" c="red" className={classes.text2}>*</Text>}
+                      </Group>
+                      <Box mt={2} className={classes.text2}>
                         {!mapped ? (
-                          <span className="text-[color:var(--mantine-color-dimmed)]">Please select a field</span>
+                          <Text component="span" className={classes.text3}>Please select a field</Text>
                         ) : hasValue ? (
-                          <span className="text-success">Data Seems OK</span>
+                          <Text component="span" c="green">Data Seems OK</Text>
                         ) : f.required ? (
-                          <span className="text-error font-semibold">Invalid</span>
+                          <Text component="span" c="red" fw={600}>Invalid</Text>
                         ) : (
-                          <span className="text-warning">Field selected but empty</span>
+                          <Text component="span" c="orange">Field selected but empty</Text>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                     <div
-                      className={`border rounded px-2 py-1.5 ${
-                        mapped ? 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]' : 'border-warning/50 bg-warning/5'
-                      }`}
+                      className={`${classes.div1} ${ mapped ? classes.div2 : classes.div3 }`}
                     >
                       <NativeSelect value={mapped} onChange={(e) =>
                           dispatch({ type: 'PATCH_MAPPING', field: f.key, column: e.target.value })
-                        } aria-label={`Map ${f.label}`} size="xs" className="w-full">
+                        } aria-label={`Map ${f.label}`} size="xs" w="100%">
                         <option value="">
                           Choose Field... {f.required ? '' : '( Optional )'}
                         </option>
@@ -314,15 +313,15 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                           </option>
                         ))}
                       </NativeSelect>
-                      <div className="text-[10px] mt-0.5 text-[color:var(--mantine-color-dimmed)] truncate">
+                      <Box mt={2} className={classes.box5}>
                         {mapped ? String(value) : ' '}
-                      </div>
+                      </Box>
                     </div>
-                  </div>
+                  </SimpleGrid>
                 );
               })}
-            </div>
-            <div className="mt-3 flex items-center justify-center gap-2 text-xs text-[color:var(--mantine-color-text)]">
+            </Box>
+            <Group gap={8} justify="center" wrap="nowrap" mt="sm" fz="xs" className={classes.simplegrid1}>
               <ActionIcon
                 variant="subtle"
                 size="sm"
@@ -358,10 +357,10 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               >
                 &gt;&gt;
               </ActionIcon>
-            </div>
+            </Group>
           </div>
 
-          <div className="border-2 border-error/30 rounded p-3 space-y-2.5 bg-error/[0.02]">
+          <Box bdrs="sm" p="sm" className={classes.box6}>
             {/*
               Override From Contact - the value is the display name
               ("FirstName Surname") which NewImportWizard.buildJobs stamps
@@ -377,7 +376,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   type: 'SET_OPTIONS',
                   options: { overrideFromContact: e.target.value },
                 })
-              } disabled={loading || !settings} size="xs" className="w-full">
+              } disabled={loading || !settings} size="xs" w="100%">
               <option value="">Override From Contact... (Optional)</option>
               {settings?.contacts?.map((c, i) => {
                 const name = `${c.firstName ?? ''} ${c.surname ?? ''}`.trim();
@@ -401,7 +400,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   type: 'SET_OPTIONS',
                   options: { overrideDimensions: e.target.value },
                 })
-              } disabled={loading || !settings} size="xs" className="w-full">
+              } disabled={loading || !settings} size="xs" w="100%">
               <option value="">Override Dimensions... (Optional)</option>
               {settings?.stockSizes?.map((s, i) => {
                 const encoded = [
@@ -420,7 +419,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
             </NativeSelect>
 
             {truckEligible && (
-              <label className="flex items-center gap-2 text-xs">
+              <label className={classes.label1}>
                 <Checkbox data-testid="truck-jobs-toggle" checked={truckActive} disabled={truckActive && !state.options.truckJobs} onChange={(e) =>
                     dispatch({ type: 'SET_OPTIONS', options: { truckJobs: e.target.checked } })
                   } size="xs" />
@@ -431,7 +430,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
             {isUsTenant && (
               <NativeSelect value={state.options.stopType} onChange={(e) =>
                   dispatch({ type: 'SET_OPTIONS', options: { stopType: e.target.value } })
-                } size="xs" className="w-full">
+                } size="xs" w="100%">
                 <option value="mapped">Stop Type - use mapped column</option>
                 <option value="pickup">Stop Type - all rows are Pickup</option>
                 <option value="dropoff">Stop Type - all rows are Dropoff</option>
@@ -440,7 +439,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
 
             {isUsTenant && state.importType === 'routed' && (
               <>
-                <label className="flex items-center gap-2 text-xs">
+                <label className={classes.label1}>
                   <Checkbox checked={state.options.routeStartsFromClientSite} onChange={(e) =>
                       dispatch({
                         type: 'SET_OPTIONS',
@@ -457,7 +456,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                           originLocation: e.target.value ? Number(e.target.value) : null,
                         },
                       })
-                    } size="xs" className="w-full">
+                    } size="xs" w="100%">
                     <option value="">Origin Location... (Optional)</option>
                     {regions.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -478,7 +477,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               is stamped onto options so the "Save as template" section
               hides for the currently-loaded template.
             */}
-            <div className="flex items-center gap-1">
+            <Group gap={4} wrap="nowrap">
               <NativeSelect value={state.options.templateId ?? ''} onChange={(e) => {
                   const raw = e.target.value;
                   // Empty selection clears the currently-applied template
@@ -515,7 +514,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   }
                   dispatch({ type: 'APPLY_TEMPLATE', templateId: id, mapping });
                   toast.show(`Applied template "${tpl.name}".`, 'success');
-                }} disabled={loading} aria-label="Select a saved column-mapping template" size="xs" className="flex-1">
+                }} disabled={loading} aria-label="Select a saved column-mapping template" size="xs" flex={1}>
                 <option value="">Select Template... (Optional)</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -566,7 +565,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   Delete
                 </Button>
               )}
-            </div>
+            </Group>
 
             {/*
               Autogenerate Job Number - when ticked, buildJobs stamps
@@ -576,7 +575,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               already drops the Job Number required badge when this flag
               is on (see wizardState.ts:165-173).
             */}
-            <label className="flex items-center gap-2 text-xs">
+            <label className={classes.label1}>
               <Checkbox checked={state.options.autogenerateJobNumber} onChange={(e) =>
                   dispatch({
                     type: 'SET_OPTIONS',
@@ -592,7 +591,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               already reads request.ImportAsCompleted end-to-end (see
               BulkImportJobFactory.cs:142-149,951-952).
             */}
-            <label className="flex items-center gap-2 text-xs">
+            <label className={classes.label1}>
               <Checkbox checked={state.options.importAsCompleted} onChange={(e) =>
                   dispatch({
                     type: 'SET_OPTIONS',
@@ -610,8 +609,8 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               BulkImportHyper homeView.html:saveAsTemplate checkbox.
             */}
             {state.options.templateId == null && (
-              <div className="space-y-1">
-                <label className="flex items-center gap-2 text-xs">
+              <Box className={classes.box7}>
+                <label className={classes.label1}>
                   <Checkbox checked={state.options.saveAsTemplate} onChange={(e) =>
                       dispatch({
                         type: 'SET_OPTIONS',
@@ -626,37 +625,37 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                         type: 'SET_OPTIONS',
                         options: { templateName: e.target.value },
                       })
-                    } placeholder="Template name" aria-label="Template name" maxLength={100} size="xs" className="w-full" />
+                    } placeholder="Template name" aria-label="Template name" maxLength={100} size="xs" w="100%" />
                 )}
-              </div>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {loading && (
-          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-3 text-center">
+          <Text component="p" mt="sm" ta="center" className={classes.text4}>
             Loading client settings...
-          </p>
+          </Text>
         )}
         {blockingLines.length > 0 && (
-          <div className="mt-3 p-2 bg-error/5 border border-error/30 rounded text-xs text-error">
+          <Box mt="sm" p={8} bg="var(--mantine-color-red-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" c="red" className={classes.box8}>
             {blockingLines.map((line) => (
               <div key={line}>{line}</div>
             ))}
-          </div>
+          </Box>
         )}
         {referenceErrors.length > 0 && (
-          <div
+          <Box
             data-testid="map-reference-errors"
-            className="mt-3 p-2 bg-error/5 border border-error/30 rounded text-xs text-error whitespace-pre-line"
+            mt="sm" p={8} bg="var(--mantine-color-red-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" c="red" className={classes.box9}
           >
-            <div className="font-medium">This client would refuse these records. Fix the file and upload it again, or map a different column.</div>
+            <Box fw={500}>This client would refuse these records. Fix the file and upload it again, or map a different column.</Box>
             {referenceErrorLines(referenceErrors).map((line) => (
               <div key={line}>{line}</div>
             ))}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }
