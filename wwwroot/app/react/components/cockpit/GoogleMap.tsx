@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton, Box } from '@mantine/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkJob, Run } from '../../types';
 import { Panel } from '../common/Panel';
@@ -8,6 +8,7 @@ import { tenantMapCentre } from '../../lib/mapDefaults';
 import { routeService } from '../../services/routeService';
 import type { MapContextTarget } from './MapContextMenu';
 import { diffPins, routeKey, routeStops, type Pin } from './mapPinDiff';
+import classes from './GoogleMap.module.css';
 
 interface Props {
   jobs: BulkJob[];
@@ -334,15 +335,15 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
       : 'Google Maps SDK still loading...';
     return (
       <Panel title="Map">
-        <div className="h-full w-full grid place-items-center bg-[color:var(--mantine-color-default-hover)]">
-          <div className="text-center text-[color:var(--mantine-color-dimmed)]">
-            <div className="text-sm">Map unavailable</div>
-            <div className="mt-2 text-xs">{reason}</div>
-            <div className="mt-2 text-xs">
+        <Box h="100%" w="100%" display="grid" className={classes.c1}>
+          <Box ta="center" className={classes.c2}>
+            <Box fz="sm">Map unavailable</Box>
+            <Box mt={8} fz="xs">{reason}</Box>
+            <Box mt={8} fz="xs">
               {selectedRun ? `Would render run "${selectedRun.name}"` : `${jobs.length} jobs to plot`}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
       </Panel>
     );
   }
@@ -364,15 +365,15 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
         </Button>
       }
     >
-      <div ref={mapContainerRef} className="h-full w-full" />
+      <Box ref={mapContainerRef} h="100%" w="100%" />
       {mapMenu && (
         <ul
-          className="fixed z-50 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs min-w-40"
+          className={classes.c3}
           style={{ top: mapMenu.clientY, left: mapMenu.clientX }}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
         >
-          <li className="px-3 py-2 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] font-medium text-[color:var(--mantine-color-text)] text-[10px] text-[color:var(--mantine-color-dimmed)]">
+          <li className={classes.c4}>
             {mapMenu.lat.toFixed(5)}, {mapMenu.lng.toFixed(5)}
           </li>
           <li>
@@ -385,7 +386,7 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
                 }
                 setMapMenu(null);
               }}
-              className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-text)]"
+              w="100%" ta="left" px="sm" py={6} className={classes.c5}
             >
               Centre here
             </UnstyledButton>

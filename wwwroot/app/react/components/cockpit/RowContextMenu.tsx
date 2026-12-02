@@ -1,5 +1,6 @@
 import { Menu } from '@mantine/core';
 import { useEffect } from 'react';
+import classes from './RowContextMenu.module.css';
 
 export interface ContextMenuItem {
   label: string;
@@ -60,17 +61,17 @@ export function RowContextMenu({ clientX, clientY, title, items, onClose }: Prop
         />
       </Menu.Target>
       <Menu.Dropdown
-        className="min-w-52 text-xs"
+        className={classes.c1}
         onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
       >
-        {title && <Menu.Label className="font-medium">{title}</Menu.Label>}
+        {title && <Menu.Label className={classes.c2}>{title}</Menu.Label>}
         {items.map((item, i) => (
           <div key={i}>
             <Menu.Item
               disabled={item.disabled}
               onClick={() => { item.onClick(); onClose(); }}
               data-danger={item.danger ? 'true' : undefined}
-              className={item.danger ? 'text-error' : undefined}
+              className={item.danger ? classes.c3 : undefined}
             >
               {item.label}
             </Menu.Item>

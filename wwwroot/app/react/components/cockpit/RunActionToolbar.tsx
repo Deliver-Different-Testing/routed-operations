@@ -1,4 +1,6 @@
 import { Button } from '../common/Button';
+import { Group, Text, Box } from '@mantine/core';
+import classes from './RunActionToolbar.module.css';
 
 interface Props {
   selectedRunCount: number;
@@ -29,11 +31,11 @@ export function RunActionToolbar({
 }: Props) {
   if (selectedRunCount === 0) return null;
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 bg-[color:var(--mantine-color-grape-light)] border-b border-[color:var(--mantine-color-grape-filled)] text-xs">
-      <span className="font-medium text-[color:var(--mantine-color-text)]">
+    <Group gap={8} wrap="nowrap" px="sm" py={6} fz="xs" className={classes.c1}>
+      <Text component="span" fw={500} className={classes.c2}>
         {selectedRunCount} run{selectedRunCount === 1 ? '' : 's'} selected
-      </span>
-      <div className="flex-1" />
+      </Text>
+      <Box flex={1} />
       <Button
         variant="neutral"
         size="sm"
@@ -63,6 +65,6 @@ export function RunActionToolbar({
       </Button>
       <Button variant="danger" size="sm" onClick={onDeleteAll}>Delete all</Button>
       <Button variant="ghost" size="sm" onClick={onClearSelection}>Clear</Button>
-    </div>
+    </Group>
   );
 }

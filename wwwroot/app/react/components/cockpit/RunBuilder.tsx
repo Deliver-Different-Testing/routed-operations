@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton, Box, SimpleGrid, Text, Stack } from '@mantine/core';
 import type { Run, RunJob } from '../../types';
 import { Panel } from '../common/Panel';
 import { Button } from '../common/Button';
@@ -7,6 +7,7 @@ import { RowContextMenu, type ContextMenuItem } from './RowContextMenu';
 import { runBuilderTotals } from '../../lib/runFinancials';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
+import classes from './RunBuilder.module.css';
 
 interface Props {
   run: Run | null;
@@ -98,9 +99,9 @@ export function RunBuilder({
   if (!run) {
     return (
       <Panel title="Run builder">
-        <div className="p-4 text-sm text-[color:var(--mantine-color-dimmed)]">
+        <Box p="md" fz="sm" className={classes.c1}>
           Select a run to see the jobs assigned to it.
-        </div>
+        </Box>
       </Panel>
     );
   }
@@ -127,11 +128,11 @@ export function RunBuilder({
   const courierPctClass =
     totals && totals.courierPct != null
       ? totals.courierPct > 75
-        ? 'text-error'
+        ? classes.pctError
         : totals.courierPct > 65
-        ? 'text-warning'
-        : 'text-success'
-      : 'text-[color:var(--mantine-color-dimmed)]';
+        ? classes.pctWarn
+        : classes.pctOk
+      : classes.pctMuted;
 
   return (
     <Panel
@@ -154,7 +155,7 @@ export function RunBuilder({
     >
       {/* Calculator strip (legacy runBuilder.tpl:18-41) */}
       {totals && !run.isVoidRun && (
-        <div className="grid grid-cols-9 gap-1 px-2 py-1 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] text-[11px]">
+        <SimpleGrid cols={9} spacing={4} px={8} py={4} className={classes.c2}>
           <Stat label="Mins" value={String(run.mins ?? 0)} />
           <Stat label="Kms" value={(run.kms ?? 0).toFixed(1)} />
           <Stat label="Drops" value={String(run.jobs.length)} />
@@ -168,24 +169,24 @@ export function RunBuilder({
           />
           <Stat label="Rate" value="$25.00" />
           <Stat label="Payout" value={`$${totals.payout.toFixed(0)}`} />
-        </div>
+        </SimpleGrid>
       )}
 
-      <table className="w-full text-xs">
-        <thead className="bg-[color:var(--mantine-color-default-hover)] sticky top-0">
-          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-            {canReorder && <th className="px-1 py-1 w-6" title="Drag rows to re-order"></th>}
-            <th className="px-1 py-1 w-6"></th>
-            <th className="px-1 py-1 w-8">#</th>
-            <th className="px-1 py-1">Client</th>
-            <th className="px-1 py-1">Job #</th>
-            <th className="px-1 py-1">Time</th>
-            <th className="px-1 py-1">To</th>
-            <th className="px-1 py-1">Suburb</th>
-            <th className="px-1 py-1">{zipLabel}</th>
-            <th className="px-1 py-1">Courier</th>
-            <th className="px-1 py-1">Speed</th>
-            <th className="px-1 py-1 w-12"></th>
+      <table className={classes.c3}>
+        <thead className={classes.c4}>
+          <tr className={classes.c5}>
+            {canReorder && <th className={classes.c6} title="Drag rows to re-order"></th>}
+            <th className={classes.c6}></th>
+            <th className={classes.c7}>#</th>
+            <th className={classes.c8}>Client</th>
+            <th className={classes.c8}>Job #</th>
+            <th className={classes.c8}>Time</th>
+            <th className={classes.c8}>To</th>
+            <th className={classes.c8}>Suburb</th>
+            <th className={classes.c8}>{zipLabel}</th>
+            <th className={classes.c8}>Courier</th>
+            <th className={classes.c8}>Speed</th>
+            <th className={classes.c9}></th>
           </tr>
         </thead>
         <tbody>
@@ -196,11 +197,11 @@ export function RunBuilder({
             return (
               <tr
                 key={j.bulkJobId}
-                className={`cursor-pointer border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--mantine-color-default-hover)] ${
-                  missingGps ? 'text-error' : ''
-                } ${selectedJobId === j.bulkJobId ? 'bg-[color:var(--mantine-primary-color-light)]' : ''} ${
-                  isDragging ? 'opacity-40' : ''
-                } ${isDropTarget ? 'ring-2 ring-[color:var(--mantine-primary-color-filled)]' : ''}`}
+                className={`${classes.c14} ${
+                  missingGps ? classes.c10 : ''
+                } ${selectedJobId === j.bulkJobId ? classes.c11 : ''} ${
+                  isDragging ? classes.c12 : ''
+                } ${isDropTarget ? classes.c13 : ''}`}
                 onClick={() => onSelectJob?.(j.bulkJobId)}
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -225,7 +226,7 @@ export function RunBuilder({
               >
                 {canReorder && (
                   <td
-                    className="px-1 py-1 text-center text-[color:var(--mantine-color-dimmed)] cursor-grab active:cursor-grabbing select-none"
+                    className={classes.c15}
                     draggable
                     onDragStart={(e) => {
                       setDragJobId(j.bulkJobId);
@@ -241,27 +242,27 @@ export function RunBuilder({
                     ::
                   </td>
                 )}
-                <td className="px-1 py-1">
-                  {j.isStart && <span title="Start point" className="text-[color:var(--mantine-primary-color-light-color)]">▶</span>}
-                  {j.isEnd && <span title="End point" className="text-[color:var(--mantine-color-orange-text)]">⚑</span>}
+                <td className={classes.c8}>
+                  {j.isStart && <Text title="Start point" component="span" className={classes.c16}>▶</Text>}
+                  {j.isEnd && <Text title="End point" component="span" className={classes.c17}>⚑</Text>}
                 </td>
-                <td className="px-1 py-1">{j.builderIndex ?? '-'}</td>
-                <td className="px-1 py-1">{j.clientCode ?? ''}</td>
-                <td className="px-1 py-1 font-medium">
+                <td className={classes.c8}>{j.builderIndex ?? '-'}</td>
+                <td className={classes.c8}>{j.clientCode ?? ''}</td>
+                <td className={classes.c18}>
                   {j.jobNumber}
-                  {missingGps && <span title="Missing GPS coordinates" className="ml-1">!</span>}
+                  {missingGps && <Text title="Missing GPS coordinates" component="span" ml={4}>!</Text>}
                 </td>
-                <td className="px-1 py-1">{formatTime(j.bookTime)}</td>
-                <td className="px-1 py-1 truncate max-w-32">{j.toAddress ?? ''}</td>
-                <td className="px-1 py-1">{j.toSuburb ?? ''}</td>
-                <td className="px-1 py-1">{j.toPostCode ?? ''}</td>
-                <td className="px-1 py-1 truncate max-w-24">{j.courierName ?? ''}</td>
-                <td className="px-1 py-1 truncate max-w-24">{j.speedName ?? ''}</td>
-                <td className="px-1 py-1">
+                <td className={classes.c8}>{formatTime(j.bookTime)}</td>
+                <td className={classes.c19}>{j.toAddress ?? ''}</td>
+                <td className={classes.c8}>{j.toSuburb ?? ''}</td>
+                <td className={classes.c8}>{j.toPostCode ?? ''}</td>
+                <td className={classes.c20}>{j.courierName ?? ''}</td>
+                <td className={classes.c20}>{j.speedName ?? ''}</td>
+                <td className={classes.c8}>
                   <UnstyledButton
                     type="button"
                     onClick={() => onRemoveJob(j.bulkJobId)}
-                    className="text-xs text-error hover:underline"
+                    fz="xs" c="red" className={classes.c21}
                     title="Remove from run"
                   >
                     Remove
@@ -272,7 +273,7 @@ export function RunBuilder({
           })}
           {run.jobs.length === 0 && (
             <tr>
-              <td colSpan={canReorder ? 12 : 11} className="px-2 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
+              <td colSpan={canReorder ? 12 : 11} className={classes.c22}>
                 Run is empty. Select jobs in the Jobs pane and use the "+ job(s)" button on this run.
               </td>
             </tr>
@@ -292,10 +293,10 @@ export function RunBuilder({
 
 function Stat({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
   return (
-    <div className="flex flex-col items-center">
-      <span className="text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide text-[9px]">{label}</span>
-      <span className={`font-semibold ${valueClass ?? 'text-[color:var(--mantine-color-text)]'}`}>{value}</span>
-    </div>
+    <Stack gap={0} align="center">
+      <Text component="span" tt="uppercase" className={classes.c23}>{label}</Text>
+      <span className={`${classes.c25} ${valueClass ?? classes.c24}`}>{value}</span>
+    </Stack>
   );
 }
 

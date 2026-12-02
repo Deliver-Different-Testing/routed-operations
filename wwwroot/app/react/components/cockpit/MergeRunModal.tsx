@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { NativeSelect } from '@mantine/core';
+import { NativeSelect, Group, Box } from '@mantine/core';
 import type { Run } from '../../types';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import classes from './MergeRunModal.module.css';
 
 interface Props {
   open: boolean;
@@ -32,7 +33,7 @@ export function MergeRunModal({ open, source, candidates, onClose, onConfirm }: 
       onClose={onClose}
       title={`Merge "${source.name}" (${source.jobs.length} jobs) into...`}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button
             variant="secondary"
@@ -42,20 +43,20 @@ export function MergeRunModal({ open, source, candidates, onClose, onConfirm }: 
           >
             Merge
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={classes.c1}>
         {candidates.length === 0 ? (
-          <div className="text-warning">
+          <Box c="orange">
             No valid merge target - every other run is either locked or the same run.
             Unlock a run first, then try again.
-          </div>
+          </Box>
         ) : (
           <>
-            <div className="text-[color:var(--mantine-color-dimmed)] text-xs">
+            <Box fz="xs" className={classes.c2}>
               Choose the destination run. Jobs move over, the source run is deleted.
-            </div>
+            </Box>
             <NativeSelect
               value={targetId ?? ''}
               onChange={(e) => setTargetId(e.currentTarget.value ? Number(e.currentTarget.value) : null)}
@@ -67,7 +68,7 @@ export function MergeRunModal({ open, source, candidates, onClose, onConfirm }: 
             />
           </>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }

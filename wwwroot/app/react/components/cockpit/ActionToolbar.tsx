@@ -1,4 +1,6 @@
 import { Button } from '../common/Button';
+import { Group, Text, Box } from '@mantine/core';
+import classes from './ActionToolbar.module.css';
 
 interface Props {
   selectedJobCount: number;
@@ -24,11 +26,11 @@ export function ActionToolbar({
 }: Props) {
   if (selectedJobCount === 0) return null;
   return (
-    <div className="flex items-center gap-2 px-3 py-2 bg-[color:var(--mantine-primary-color-light)] border-b border-[color:var(--mantine-primary-color-filled)] text-xs">
-      <span className="font-medium text-[color:var(--mantine-color-text)]">
+    <Group gap={8} wrap="nowrap" px="sm" py={8} fz="xs" className={classes.c1}>
+      <Text component="span" fw={500} className={classes.c2}>
         {selectedJobCount} job{selectedJobCount === 1 ? '' : 's'} selected
-      </span>
-      <div className="flex-1" />
+      </Text>
+      <Box flex={1} />
       <Button variant="danger" size="sm" onClick={onVoid}>Void</Button>
       <Button variant="neutral" size="sm" onClick={onUnvoid}>Un-void</Button>
       <Button variant="secondary" size="sm" onClick={onBulkMoveDate}>Bulk move date...</Button>
@@ -41,6 +43,6 @@ export function ActionToolbar({
         Send selected to Live
       </Button>
       <Button variant="ghost" size="sm" onClick={onClearSelection}>Clear</Button>
-    </div>
+    </Group>
   );
 }

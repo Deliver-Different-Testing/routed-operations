@@ -1,0 +1,22 @@
+.c1 {
+  min-width: 14rem;
+  font-size: 0.75rem; line-height: 1rem;
+}
+
+.c2 {
+  font-weight: 500;
+}
+
+.c3 {
+  color: var(--mantine-color-red-text);
+}
+
+.c4 {
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.c5 {
+  font-style: italic;
+}
+

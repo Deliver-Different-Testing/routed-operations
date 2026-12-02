@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { TextInput } from '@mantine/core';
+import { TextInput, Box } from '@mantine/core';
 import type { Courier } from '../../types';
+import classes from './CourierCombobox.module.css';
 
 interface Props {
   value: number | null;
@@ -94,7 +95,7 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
   const displayValue = open ? query : selectedLabel;
 
   return (
-    <div ref={containerRef} className="relative min-w-24">
+    <Box ref={containerRef} pos="relative" miw={96}>
       <TextInput
         ref={inputRef}
         size="xs"
@@ -129,7 +130,7 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
       {open && (
         <ul
           role="listbox"
-          className="z-50 max-h-64 overflow-auto bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs"
+          className={classes.c1}
           style={{ position: 'fixed', ...(pos ? { top: pos.top, left: pos.left, minWidth: pos.minWidth } : {}) }}
           onMouseDown={(e) => e.preventDefault()}
         >
@@ -137,14 +138,14 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
             role="option"
             aria-selected={value == null}
             onMouseDown={(e) => { e.preventDefault(); commit(null); }}
-            className={`px-2 py-1 cursor-pointer italic text-[color:var(--mantine-color-dimmed)] ${
-              hi === 0 ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:var(--mantine-primary-color-light)]'
+            className={`${classes.c4} ${
+              hi === 0 ? classes.c2 : classes.c3
             }`}
           >
             - unassign
           </li>
           {filtered.length === 0 && (
-            <li className="px-2 py-1 text-[color:var(--mantine-color-dimmed)]">No matching couriers.</li>
+            <li className={classes.c5}>No matching couriers.</li>
           )}
           {filtered.map((c, idx) => (
             <li
@@ -152,10 +153,10 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
               role="option"
               aria-selected={value === c.courierId}
               onMouseDown={(e) => { e.preventDefault(); commit(c.courierId); }}
-              className={`px-2 py-1 cursor-pointer ${
-                hi === idx + 1 ? 'bg-[color:var(--mantine-primary-color-light)]'
-                  : value === c.courierId ? 'bg-[color:var(--mantine-primary-color-light)]'
-                  : 'hover:bg-[color:var(--mantine-primary-color-light)]'
+              className={`${classes.c6} ${
+                hi === idx + 1 ? classes.c2
+                  : value === c.courierId ? classes.c2
+                  : classes.c3
               }`}
             >
               {c.displayName}
@@ -163,6 +164,6 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
           ))}
         </ul>
       )}
-    </div>
+    </Box>
   );
 }

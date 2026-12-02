@@ -1,7 +1,8 @@
-import { TextInput, UnstyledButton } from '@mantine/core';
+import { TextInput, UnstyledButton, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import type { Fleet } from '../../types';
 import { Panel } from '../common/Panel';
+import classes from './FleetsPanel.module.css';
 
 interface Props {
   fleets: Fleet[];
@@ -50,30 +51,30 @@ export function FleetsPanel({ fleets, search, onSetSearch }: Props) {
           value={search}
           onChange={(e) => onSetSearch(e.currentTarget.value)}
           placeholder="Filter..."
-          className="w-24"
+          w={96}
         />
       }
     >
-      <ul className="divide-y divide-[color:var(--dd-outline-variant)]">
+      <ul className={classes.c1}>
         {filtered.map((f) => {
           const isCollapsed = collapsed.has(f.fleet);
           return (
-            <li key={f.fleet} className="px-3 py-2">
+            <li key={f.fleet} className={classes.c2}>
               <UnstyledButton
                 type="button"
                 onClick={() => toggle(f.fleet)}
-                className="w-full text-left flex items-center justify-between text-sm text-[color:var(--mantine-color-text)] font-medium hover:text-[color:var(--mantine-primary-color-light-color)]"
+                w="100%" ta="left" display="flex" fz="sm" fw={500} className={classes.c3}
               >
                 <span>
-                  <span className="inline-block w-3 text-[color:var(--mantine-color-dimmed)]">{isCollapsed ? '+' : '-'}</span>
+                  <Text component="span" display="inline-block" w={12} className={classes.c4}>{isCollapsed ? '+' : '-'}</Text>
                   {f.fleet}
                 </span>
-                <span className="text-xs text-[color:var(--mantine-color-dimmed)] font-normal">
+                <Text component="span" fz="xs" fw={400} className={classes.c4}>
                   {f.couriers.length}
-                </span>
+                </Text>
               </UnstyledButton>
               {!isCollapsed && (
-                <ul className="mt-1 text-xs text-[color:var(--mantine-color-dimmed)] space-y-0.5">
+                <ul className={classes.c5}>
                   {f.couriers.map((c) => (
                     <li
                       key={c.courierId}
@@ -82,7 +83,7 @@ export function FleetsPanel({ fleets, search, onSetSearch }: Props) {
                         e.dataTransfer.setData('application/x-courier-id', String(c.courierId));
                         e.dataTransfer.effectAllowed = 'copy';
                       }}
-                      className="cursor-move hover:bg-[color:var(--mantine-color-default-hover)] px-1 rounded"
+                      className={classes.c6}
                       title="Drag onto a run in the Runs list to assign this courier"
                     >
                       {c.displayName}
@@ -94,7 +95,7 @@ export function FleetsPanel({ fleets, search, onSetSearch }: Props) {
           );
         })}
         {filtered.length === 0 && (
-          <li className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
+          <li className={classes.c7}>
             {search.trim() ? 'No fleets match the filter.' : 'No active couriers.'}
           </li>
         )}

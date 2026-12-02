@@ -1,4 +1,4 @@
-import { Checkbox, TextInput } from '@mantine/core';
+import { Checkbox, TextInput, Group, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import type { BulkJob } from '../../types';
 import { Panel } from '../common/Panel';
@@ -9,6 +9,7 @@ import { sortIndicator, nextSortDirection } from '../../lib/sortLists';
 import { exportJobsToCsv } from '../../lib/csvExport';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
+import classes from './JobsList.module.css';
 
 interface Props {
   jobs: BulkJob[];
@@ -76,7 +77,7 @@ export function JobsList({
     <Panel
       title={`Jobs (${jobs.length}) - ${selectedJobIds.length} selected`}
       actions={
-        <div className="flex gap-1 items-center">
+        <Group gap={4} wrap="nowrap">
           <TextInput
             type="text"
             size="xs"
@@ -84,7 +85,7 @@ export function JobsList({
             value={search}
             onChange={(e) => onSetSearch(e.currentTarget.value)}
             placeholder="Filter..."
-            className="w-24"
+            w={96}
           />
           <Button
             variant="neutral"
@@ -104,13 +105,13 @@ export function JobsList({
           >
             CSV
           </Button>
-        </div>
+        </Group>
       }
     >
-      <table className="w-full text-xs">
-        <thead className="bg-[color:var(--mantine-color-default-hover)] sticky top-0">
-          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-            <th className="px-2 py-1 w-8">
+      <table className={classes.c1}>
+        <thead className={classes.c2}>
+          <tr className={classes.c3}>
+            <th className={classes.c4}>
               <Checkbox
                 size="xs"
                 aria-label="Select all"
@@ -122,7 +123,7 @@ export function JobsList({
               <th
                 key={c.field}
                 onClick={() => onSetSort(nextSortDirection(sort, c.field))}
-                className="px-2 py-1 cursor-pointer hover:bg-[color:var(--mantine-color-default-hover)] select-none"
+                className={classes.c5}
                 title="Click to sort. Click again to reverse."
               >
                 {c.label}{sortIndicator(sort, c.field)}
@@ -148,14 +149,14 @@ export function JobsList({
                 e.stopPropagation();
                 setCtx({ x: e.clientX, y: e.clientY, job: j });
               }}
-              className={`cursor-move border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--mantine-color-default-hover)] ${
-                selectedJobId === j.bulkJobId ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
-              } ${missingGps ? 'text-error' : ''}`}
+              className={`${classes.c8} ${
+                selectedJobId === j.bulkJobId ? classes.c6 : ''
+              } ${missingGps ? classes.c7 : ''}`}
               title={missingGps
                 ? 'Job is missing GPS coordinates - right-click and Fix GPS'
                 : 'Drag onto a run - right-click for more'}
             >
-              <td className="px-2 py-1" onClick={(e) => e.stopPropagation()}>
+              <td className={classes.c9} onClick={(e) => e.stopPropagation()}>
                 <Checkbox
                   size="xs"
                   aria-label={`Select job ${j.jobNumber ?? j.bulkJobId}`}
@@ -163,25 +164,25 @@ export function JobsList({
                   onChange={() => onToggleMultiselect(j.bulkJobId)}
                 />
               </td>
-              <td className="px-2 py-1">{j.clientCode}</td>
-              <td className="px-2 py-1 font-medium">
+              <td className={classes.c9}>{j.clientCode}</td>
+              <td className={classes.c10}>
                 {j.jobNumber}
-                {missingGps && <span title="Missing GPS coordinates" className="ml-1">!</span>}
+                {missingGps && <Text title="Missing GPS coordinates" component="span" ml={4}>!</Text>}
               </td>
-              <td className="px-2 py-1">{j.bookDate ? formatDate(j.bookDate) : ''}</td>
-              <td className="px-2 py-1">{j.bookTime ? formatTime(j.bookTime) : ''}</td>
-              <td className="px-2 py-1 truncate max-w-32" title={j.toAddress ?? ''}>{j.toAddress ?? ''}</td>
-              <td className="px-2 py-1">{j.toSuburb}</td>
-              <td className="px-2 py-1">{j.toPostCode}</td>
-              <td className="px-2 py-1 truncate max-w-24" title={j.courierName ?? ''}>{j.courierName ?? ''}</td>
-              <td className="px-2 py-1">{j.speedName ?? j.speed}</td>
-              <td className="px-2 py-1">{j.runName ?? ''}</td>
+              <td className={classes.c9}>{j.bookDate ? formatDate(j.bookDate) : ''}</td>
+              <td className={classes.c9}>{j.bookTime ? formatTime(j.bookTime) : ''}</td>
+              <td className={classes.c11} title={j.toAddress ?? ''}>{j.toAddress ?? ''}</td>
+              <td className={classes.c9}>{j.toSuburb}</td>
+              <td className={classes.c9}>{j.toPostCode}</td>
+              <td className={classes.c12} title={j.courierName ?? ''}>{j.courierName ?? ''}</td>
+              <td className={classes.c9}>{j.speedName ?? j.speed}</td>
+              <td className={classes.c9}>{j.runName ?? ''}</td>
             </tr>
           );
           })}
           {jobs.length === 0 && (
             <tr>
-              <td colSpan={columns.length + 1} className="px-2 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
+              <td colSpan={columns.length + 1} className={classes.c13}>
                 No jobs match the current filters.
               </td>
             </tr>

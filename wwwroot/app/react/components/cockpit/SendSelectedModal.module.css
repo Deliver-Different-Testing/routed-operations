@@ -1,0 +1,28 @@
+.c1 {
+
+  > * + * {
+    margin-top: 0.75rem;
+  }
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c3 {
+  display: block;
+}
+
+.c4 {
+  border-width: 1px;
+  border-style: solid;
+  width: 100%;
+  border-color: var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: 0.75rem;
+  padding-block: 0.375rem;
+  font-size: 0.875rem; line-height: 1.25rem;
+  background-color: var(--dd-surface-container);
+  color: var(--mantine-color-text);
+}
+

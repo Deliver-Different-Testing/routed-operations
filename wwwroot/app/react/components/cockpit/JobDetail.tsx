@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ActionIcon, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton, Stack, Box, Group, SimpleGrid, Text } from '@mantine/core';
 import type { BulkJob, Speed } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
 import { jobService } from '../../services/jobService';
+import classes from './JobDetail.module.css';
 
 interface Props {
   job: BulkJob | null;
@@ -72,12 +73,12 @@ export function JobDetail(props: Props) {
 
   if (!job) {
     return (
-      <div className="h-full flex flex-col bg-white">
-        <div className="bg-slate-600 text-white px-3 py-2 text-sm font-medium">
+      <Stack gap={0} h="100%" bg="var(--dd-surface-container)">
+        <Box c="white" px="sm" py={8} fz="sm" fw={500} className={classes.c1}>
           Detail for Job
-        </div>
-        <div className="p-4 text-sm text-[color:var(--mantine-color-dimmed)]">Select a job to see its details.</div>
-      </div>
+        </Box>
+        <Box p="md" fz="sm" className={classes.c2}>Select a job to see its details.</Box>
+      </Stack>
     );
   }
 
@@ -91,25 +92,25 @@ export function JobDetail(props: Props) {
   };
 
   return (
-    <div className="h-full flex flex-col bg-white overflow-hidden">
+    <Stack gap={0} h="100%" bg="var(--dd-surface-container)" className={classes.c3}>
       {/* Dark header */}
-      <div className="bg-slate-600 text-white flex items-center gap-2 px-3 py-2 flex-shrink-0">
-        <div className="text-sm font-medium flex-1 truncate">
+      <Group gap={8} wrap="nowrap" c="white" px="sm" py={8} className={classes.c4}>
+        <Box fz="sm" fw={500} flex={1} className={classes.c5}>
           Detail for Job {job.jobNumber ?? job.bulkJobId}
-        </div>
+        </Box>
         {onOpenGpsFix && (
           <IconButton title="Fix GPS" onClick={() => onOpenGpsFix(job)}><MapPinIcon /></IconButton>
         )}
         <IconButton title="Print" onClick={onPrint ? () => onPrint(job) : undefined}><PrinterIcon /></IconButton>
         <IconButton title="Send"><SendIcon /></IconButton>
         <IconButton title="More"><KebabIcon /></IconButton>
-      </div>
+      </Group>
 
-      <div className="flex-1 overflow-auto">
+      <Box flex={1} className={classes.c6}>
         {/* Metric tiles - a mix of editable values (Pricing, Ready) and
             readonly context values (Schedule / Cubic). Run lives in the
             Courier card beside Run Order. */}
-        <div className="grid grid-cols-2 border-b border-[color:var(--dd-outline-variant)]">
+        <SimpleGrid cols={2} spacing={0} className={classes.c7}>
           <MetricCell label="Pricing">
             <EditableCell value={job.amount != null ? String(job.amount) : ''} onSave={(v) => save('Amount', v)} />
           </MetricCell>
@@ -134,11 +135,11 @@ export function JobDetail(props: Props) {
           <MetricCell label="Cubic">
             {job.jobCubicM3 ? `${Number(job.jobCubicM3).toFixed(3)} m3` : '-'}
           </MetricCell>
-        </div>
+        </SimpleGrid>
 
         {/* Pickup + Delivery cards */}
-        <div className="grid grid-cols-2 gap-2 p-2">
-          <div className="min-w-0" onContextMenu={(e) => openAddrMenu(e, 'FromAddress')}>
+        <SimpleGrid cols={2} spacing={8} p={8}>
+          <Box miw={0} onContextMenu={(e) => openAddrMenu(e, 'FromAddress')}>
             <AddressCard side="pickup" title="Pickup">
               <AddressBlock
                 address={<EditableCell value={job.fromAddress ?? ''} onSave={(v) => save('FromAddress', v)} multiline />}
@@ -152,14 +153,14 @@ export function JobDetail(props: Props) {
                 <EditableCell value={job.fromPostCode?.toString() ?? ''} onSave={(v) => save('FromPostCode', v)} />
               </AddressRow>
               <AddressRow label="GPS">
-                <span className={job.pickUpLatitude ? '' : 'text-error'}>
+                <span className={job.pickUpLatitude ? '' : classes.c8}>
                   {job.pickUpLatitude ? `${job.pickUpLatitude}, ${job.pickUpLongitude}` : 'missing'}
                 </span>
               </AddressRow>
             </AddressCard>
-          </div>
+          </Box>
 
-          <div className="min-w-0" onContextMenu={(e) => openAddrMenu(e, 'ToAddress')}>
+          <Box miw={0} onContextMenu={(e) => openAddrMenu(e, 'ToAddress')}>
             <AddressCard side="delivery" title="Delivery">
               <AddressBlock
                 address={<EditableCell value={job.toAddress ?? ''} onSave={(v) => save('ToAddress', v)} multiline />}
@@ -176,24 +177,24 @@ export function JobDetail(props: Props) {
                 <EditableCell value={job.toPostCode?.toString() ?? ''} onSave={(v) => save('ToPostCode', v)} />
               </AddressRow>
               <AddressRow label="GPS">
-                <span className={job.deliveryLatitude ? '' : 'text-error'}>
+                <span className={job.deliveryLatitude ? '' : classes.c8}>
                   {job.deliveryLatitude ? `${job.deliveryLatitude}, ${job.deliveryLongitude}` : 'missing'}
                 </span>
               </AddressRow>
             </AddressCard>
-          </div>
-        </div>
+          </Box>
+        </SimpleGrid>
 
         {/* Route Builder has one notes stream, so one full-width card
             (it used to be shown twice as Pickup + Delivery Notes). */}
-        <div className="px-2 pb-2">
+        <Box px={8} pb={8}>
           <NotesCard title="Notes">
             <EditableCell value={job.notes ?? ''} onSave={(v) => save('Notes', v)} multiline />
           </NotesCard>
-        </div>
+        </Box>
 
         {/* Info strip: Package / Job / Tracking + POD / Courier */}
-        <div className="grid grid-cols-2 gap-2 px-2 pb-2">
+        <SimpleGrid cols={2} spacing={8} px={8} pb={8}>
           <InfoCard title="Package">
             <InfoRow label="Size"><EditableCell value={String(job.size ?? '')} onSave={(v) => save('Size', v)} /></InfoRow>
             <InfoRow label="Items"><EditableCell value={String(job.qty ?? '')} onSave={(v) => save('Qty', v)} /></InfoRow>
@@ -231,31 +232,31 @@ export function JobDetail(props: Props) {
             <InfoRow label="Run">{job.runName ?? '-'}</InfoRow>
             <InfoRow label="Run Order">{job.runOrder != null ? String(job.runOrder) : '-'}</InfoRow>
           </InfoCard>
-        </div>
-      </div>
+        </SimpleGrid>
+      </Box>
 
       {addrMenu && onOpenGpsFix && (
         <ul
-          className="fixed z-50 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs min-w-40"
+          className={classes.c9}
           style={{ top: addrMenu.y, left: addrMenu.x }}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
         >
-          <li className="px-3 py-2 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] font-medium text-[color:var(--mantine-color-text)]">
+          <li className={classes.c10}>
             {addrMenu.leg === 'FromAddress' ? 'Pickup address' : 'Delivery address'}
           </li>
           <li>
             <UnstyledButton
               type="button"
               onClick={() => { onOpenGpsFix(job, addrMenu.leg); setAddrMenu(null); }}
-              className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-text)]"
+              w="100%" ta="left" px="sm" py={6} className={classes.c11}
             >
               Update GPS...
             </UnstyledButton>
           </li>
         </ul>
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -270,7 +271,7 @@ function IconButton({ title, onClick, children }: { title: string; onClick?: () 
       title={title}
       aria-label={title}
       onClick={onClick}
-      className="text-white hover:bg-white/10"
+      c="white" className={classes.c12}
     >
       {children}
     </ActionIcon>
@@ -341,10 +342,10 @@ function ArrowDownIcon() {
 
 function MetricCell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 px-3 py-2 border-r border-b border-[color:var(--dd-outline-variant)] even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0 text-center">
-      <div className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</div>
-      <div className="text-sm text-[color:var(--mantine-color-text)] mt-1 truncate">{children}</div>
-    </div>
+    <Box miw={0} px="sm" py={8} ta="center" className={`${classes.c13} [&:nth-last-child(-n+2)]:border-b-0`}>
+      <Box tt="uppercase" className={classes.c14}>{label}</Box>
+      <Box fz="sm" mt={4} className={classes.c15}>{children}</Box>
+    </Box>
   );
 }
 
@@ -352,61 +353,61 @@ function AddressCard({ side, title, children }: { side: 'pickup' | 'delivery'; t
   const headerBg = side === 'pickup' ? 'bg-blue-500' : 'bg-green-500';
   const Arrow = side === 'pickup' ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <div className="min-w-0 border border-[color:var(--dd-outline-variant)] rounded overflow-hidden bg-white">
-      <div className={`${headerBg} text-white flex items-center gap-2 px-3 py-1.5 font-medium uppercase tracking-wide text-xs`}>
+    <Box miw={0} bd="1px solid var(--dd-outline-variant)" bdrs="sm" bg="var(--dd-surface-container)" className={classes.c16}>
+      <div className={`${headerBg} ${classes.c17}`}>
         <Arrow /> {title}
       </div>
       {children}
-    </div>
+    </Box>
   );
 }
 function AddressBlock({ address, addressSub }: { address: React.ReactNode; addressSub: React.ReactNode }) {
   return (
-    <div className="px-3 py-2 border-b border-[color:var(--dd-outline-variant)]">
-      <div className="text-sm text-[color:var(--mantine-color-text)] break-words">{address}</div>
-      <div className="text-xs text-[color:var(--mantine-color-dimmed)] mt-0.5 break-words">{addressSub}</div>
-    </div>
+    <Box px="sm" py={8} className={classes.c7}>
+      <Box fz="sm" className={classes.c18}>{address}</Box>
+      <Box fz="xs" mt={2} className={classes.c19}>{addressSub}</Box>
+    </Box>
   );
 }
 function AddressRow({ label, children, icon }: { label: string; children: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <div className="px-3 py-2 border-b border-[color:var(--dd-outline-variant)] last:border-b-0">
-      <div className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+    <Box px="sm" py={8} className={classes.c20}>
+      <Group gap={4} wrap="nowrap" tt="uppercase" className={classes.c14}>
         {icon}
         {label}
-      </div>
-      <div className="text-sm text-[color:var(--mantine-color-text)] mt-0.5 break-words">{children}</div>
-    </div>
+      </Group>
+      <Box fz="sm" mt={2} className={classes.c18}>{children}</Box>
+    </Box>
   );
 }
 function NotesCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border border-[color:var(--dd-outline-variant)] rounded bg-white">
-      <div className="px-3 py-1.5 border-b border-[color:var(--dd-outline-variant)] text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-medium">
+    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" bg="var(--dd-surface-container)" className={classes.c21}>
+      <Box px="sm" py={6} tt="uppercase" fw={500} className={classes.c22}>
         {title}
-      </div>
-      <div className="px-3 py-2 text-sm text-[color:var(--mantine-color-text)] break-words">
+      </Box>
+      <Box px="sm" py={8} fz="sm" className={classes.c18}>
         {children}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 border border-[color:var(--dd-outline-variant)] rounded bg-white">
-      <div className="px-3 py-1.5 border-b border-[color:var(--dd-outline-variant)] text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide bg-[color:var(--mantine-color-default-hover)]">
+    <Box miw={0} bd="1px solid var(--dd-outline-variant)" bdrs="sm" bg="var(--dd-surface-container)" className={classes.c21}>
+      <Box px="sm" py={6} fw={600} tt="uppercase" className={classes.c23}>
         {title}
-      </div>
-      <div className="divide-y divide-[color:var(--dd-outline-variant)]">{children}</div>
-    </div>
+      </Box>
+      <Box className={classes.c24}>{children}</Box>
+    </Box>
   );
 }
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
-      <span className="shrink-0 text-[11px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</span>
-      <span className="min-w-0 text-[color:var(--mantine-color-text)] text-right break-words">{children}</span>
-    </div>
+    <Group gap={8} justify="space-between" wrap="nowrap" px="sm" py={6} fz="sm">
+      <Text component="span" tt="uppercase" className={classes.c25}>{label}</Text>
+      <Text component="span" miw={0} ta="right" className={classes.c18}>{children}</Text>
+    </Group>
   );
 }
 
@@ -439,13 +440,13 @@ function EditableCell({
   };
   if (!editing) {
     return (
-      <span
+      <Text
         onClick={() => { setDraft(value); setEditing(true); }}
-        className="cursor-pointer border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)] inline-block max-w-full break-words"
+        component="span" display="inline-block" maw="100%" className={classes.c26}
         title={value ? `${value} (click to edit)` : 'Click to edit'}
       >
-        {value || <em className="text-[color:var(--mantine-color-dimmed)]">-</em>}
-      </span>
+        {value || <em className={classes.c2}>-</em>}
+      </Text>
     );
   }
   if (multiline) {
@@ -458,7 +459,7 @@ function EditableCell({
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) commit();
         }}
         rows={2}
-        className="w-full"
+        w="100%"
       />
     );
   }
@@ -471,7 +472,7 @@ function EditableCell({
         if (e.key === 'Enter') commit();
         if (e.key === 'Escape') setEditing(false);
       }}
-      className="w-full"
+      w="100%"
     />
   );
 }
