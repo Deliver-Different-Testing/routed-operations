@@ -663,7 +663,7 @@ public class AddressService(
                     [
                         .. x
                             .Select(p => p.PostCode.ToString().PadLeft(4, '0'))
-                            .OrderBy(p => p, StringComparer.Ordinal)
+                            .OrderBy(p => p)
                     ]
                 })
         ];
@@ -764,7 +764,7 @@ public class AddressService(
                             .Select(p => p.ToString().PadLeft(4, '0'))
                     ]
                 })
-                .OrderBy(X => X.Name, StringComparer.Ordinal)
+                .OrderBy(X => X.Name)
         ];
 
         response.Success = true;

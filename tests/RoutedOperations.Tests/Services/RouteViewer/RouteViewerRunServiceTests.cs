@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
+using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
 using RoutedOperations.Core.Domain;
@@ -28,7 +29,7 @@ public class RouteViewerRunServiceTests
         var accessorX = accessor ?? Substitute.For<IHttpContextAccessor>();
         accessorX.HttpContext.Returns(new DefaultHttpContext());
         var sut = new RouteViewerRunService(factory, resolver,
-            guard ?? Substitute.For<INpScopeGuard>(), Branches.BranchTestDoubles.Unrestricted(), tz, accessorX,
+            guard ?? Substitute.For<INpScopeGuard>(), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), tz, accessorX,
             NullLogger<RouteViewerRunService>.Instance);
         return (sut, resolver);
     }
@@ -169,12 +170,11 @@ public class RouteViewerRunServiceTests
     public async Task GetBulkRunListAsync_ReadsTimeZoneClaimFromHttpContext()
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext
+        var ctx = new DefaultHttpContext();
+        ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([
-                new Claim("TimeZone", "Pacific/Auckland")
-            ]))
-        };
+            new Claim("TimeZone", "Pacific/Auckland"),
+        }));
         accessor.HttpContext.Returns(ctx);
         var (sut, _) = NewSvc(new NpScope(true, null), accessor);
 
@@ -197,7 +197,7 @@ public class RouteViewerRunServiceTests
             ID = "-3",
             Name = "Route 3",
             OriginLatitude = 39.529600000m,
-            OriginLongitude = -119.813800000m
+            OriginLongitude = -119.813800000m,
         }, isMissing: false);
 
         Assert.Equal(-3, dto.Id);
@@ -212,7 +212,7 @@ public class RouteViewerRunServiceTests
         {
             ID = "1234",
             OriginLatitude = null,
-            OriginLongitude = null
+            OriginLongitude = null,
         }, isMissing: false);
 
         Assert.Equal(1234, dto.Id);

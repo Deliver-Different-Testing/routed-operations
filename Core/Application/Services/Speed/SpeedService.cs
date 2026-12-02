@@ -41,7 +41,7 @@ public class SpeedService(
         [
             .. speeds
                 .Select(x => new SpeedDto { Id = x.Speed, Label = x.UcjtName ?? string.Empty })
-                .OrderBy(x => x.Label, StringComparer.Ordinal)
+                .OrderBy(x => x.Label)
         ];
     }
 

@@ -47,7 +47,7 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
                 g.Id, g.Name, g.DepotId,
                 g.DepotId != null && depotNames.TryGetValue(g.DepotId.Value, out var d) ? d : null,
                 g.ClientId))
-            .OrderBy(g => g.Name, StringComparer.Ordinal)
+            .OrderBy(g => g.Name)
             .ToList();
 
         var speeds = await Context.TucJobTypes.AsNoTracking()
@@ -115,7 +115,7 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         var speeds = speedIds
             .Select(id => new RateSpeedColumnDto(
                 id, speedNames.TryGetValue(id, out var n) && !string.IsNullOrWhiteSpace(n) ? n : $"Speed #{id}"))
-            .OrderBy(s => s.Name, StringComparer.Ordinal)
+            .OrderBy(s => s.Name)
             .ToList();
 
         var cells = new List<RateCellDto>();
@@ -468,7 +468,7 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
                     globally.Contains(t.UcjtId),
                     clientId == null ? globally.Contains(t.UcjtId) : mine.ContainsKey(t.UcjtId),
                     mine.TryGetValue(t.UcjtId, out var id) ? id : null))
-                .OrderBy(s => s.Name, StringComparer.Ordinal)
+                .OrderBy(s => s.Name)
         ];
     }
 

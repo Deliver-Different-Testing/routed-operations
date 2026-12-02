@@ -101,7 +101,7 @@ public class ScheduleOverrideService(
                         updatedUtc,
                         updatedBy);
                 })
-                .OrderBy(d => d.ClientCode ?? "~", StringComparer.Ordinal)
+                .OrderBy(d => d.ClientCode ?? "~")
         ];
     }
 
@@ -134,7 +134,7 @@ public class ScheduleOverrideService(
                 .Select(g =>
                 {
                     var header = scheduleLookup[g.Key];
-                    var scopes = g.Select(r => r.Scope).Distinct().OrderBy(s => s, StringComparer.Ordinal).ToArray();
+                    var scopes = g.Select(r => r.Scope).Distinct().OrderBy(s => s).ToArray();
                     var updatedUtc = g.Max(r => r.UpdatedUtc ?? r.CreatedUtc);
                     return new ClientOverrideRefDto(
                         g.Key,

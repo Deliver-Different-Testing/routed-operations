@@ -6,6 +6,7 @@
 // NpLabelScopeException -> 403, matching every other RunViewer
 // controller. This one was missing the translation, so the two bulk
 // flows that already guarded NP users surfaced a 500 instead.
+using DeliverDifferent.AlertLabel.Data.Services;
 using Microsoft.AspNetCore.Authorization;
 using DeliverDifferent.AccessControl.Authorization;
 using Microsoft.AspNetCore.Mvc;

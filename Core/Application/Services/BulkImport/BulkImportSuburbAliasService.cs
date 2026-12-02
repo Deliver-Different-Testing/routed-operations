@@ -15,9 +15,9 @@ namespace RoutedOperations.Core.Application.Services.BulkImport;
 public partial class BulkImportServiceV2
 {
     private async Task<bool> MayUseClientAliases(int contactId, int clientId) =>
-        scope.IsStaff
+        _scope.IsStaff
             ? await Context.TucClients.AnyAsync(c => c.UcclId == clientId)
-            : await scope.CanActForClientAsync(Context, contactId, clientId);
+            : await _scope.CanActForClientAsync(Context, contactId, clientId);
 
     public async Task<SuburbAliasesResponse> GetSuburbAliases(int contactId, int clientId, Guid messageId)
     {
@@ -25,7 +25,7 @@ public partial class BulkImportServiceV2
         if (!await MayUseClientAliases(contactId, clientId))
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
 
-        var rows = (await BulkSuburbAliases.LoadAsync(Context, [clientId]))
+        var rows = (await BulkSuburbAliases.LoadAsync(Context, new[] { clientId }))
             .OrderBy(a => a.ClientId == null ? 1 : 0)
             .ThenBy(a => a.SuburbAliasId)
             .ToList();
@@ -55,7 +55,7 @@ public partial class BulkImportServiceV2
             .Where(a => a.ClientId == request.ClientId && a.RawSuburb == rawSuburb && a.RawPostCode == rawPostCode)
             .ToListAsync();
         Context.TblBulkSuburbAliases.RemoveRange(existing);
-        var user = httpContextAccessor.HttpContext?.User;
+        var user = _httpContextAccessor.HttpContext?.User;
         var row = new TblBulkSuburbAlias
         {
             ClientId = request.ClientId,
@@ -63,7 +63,7 @@ public partial class BulkImportServiceV2
             RawPostCode = rawPostCode,
             SuburbId = request.SuburbId,
             CreatedBy = Truncate(user?.FindFirstValue(ClaimTypes.Email) ?? user?.FindFirstValue(ClaimTypes.Name) ?? contactId.ToString(), 100),
-            Created = DateTime.UtcNow
+            Created = DateTime.UtcNow,
         };
         Context.TblBulkSuburbAliases.Add(row);
         try
@@ -86,7 +86,7 @@ public partial class BulkImportServiceV2
         }
         Log.Information($"({request.MessageId})({contactId}) Remembered suburb fix for client {request.ClientId}: '{rawSuburb}' {rawPostCode ?? "-"} -> suburb {row.SuburbId}");
 
-        response.Alias = (await ToDtos([row])).Single();
+        response.Alias = (await ToDtos(new List<TblBulkSuburbAlias> { row })).Single();
         response.Success = true;
         return response;
     }
@@ -97,7 +97,7 @@ public partial class BulkImportServiceV2
         var row = await Context.TblBulkSuburbAliases.FirstOrDefaultAsync(a => a.SuburbAliasId == request.Id);
         var allowed = row != null && (row.ClientId.HasValue
             ? await MayUseClientAliases(contactId, row.ClientId.Value)
-            : scope.IsStaff);
+            : _scope.IsStaff);
         if (!allowed)
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Suburb fix not found.");
 
@@ -115,19 +115,16 @@ public partial class BulkImportServiceV2
             .Where(s => ids.Contains(s.UcsuId))
             .Select(s => new { s.UcsuId, s.UcsuName, s.PostCode })
             .ToDictionaryAsync(s => s.UcsuId);
-        return
-        [
-            .. rows.Select(r => new SuburbAliasDto
-            {
-                Id = r.SuburbAliasId,
-                ClientId = r.ClientId,
-                RawSuburb = r.RawSuburb,
-                RawPostCode = r.RawPostCode,
-                SuburbId = r.SuburbId,
-                SuburbName = suburbs.GetValueOrDefault(r.SuburbId)?.UcsuName?.Trim(),
-                PostCode = suburbs.GetValueOrDefault(r.SuburbId)?.PostCode?.Trim()
-            })
-        ];
+        return rows.Select(r => new SuburbAliasDto
+        {
+            Id = r.SuburbAliasId,
+            ClientId = r.ClientId,
+            RawSuburb = r.RawSuburb,
+            RawPostCode = r.RawPostCode,
+            SuburbId = r.SuburbId,
+            SuburbName = suburbs.GetValueOrDefault(r.SuburbId)?.UcsuName?.Trim(),
+            PostCode = suburbs.GetValueOrDefault(r.SuburbId)?.PostCode?.Trim(),
+        }).ToList();
     }
 
     private static string Truncate(string value, int max) =>
@@ -148,7 +145,7 @@ public partial class BulkImportServiceV2
         Dictionary<int, List<TblBulkSuburbAlias>> cache, Dictionary<int, string> names)
     {
         if (cache.TryGetValue(clientId, out var rows)) return rows;
-        rows = await BulkSuburbAliases.LoadAsync(Context, [clientId]);
+        rows = await BulkSuburbAliases.LoadAsync(Context, new[] { clientId });
         cache[clientId] = rows;
         var missing = rows.Select(a => a.SuburbId).Where(id => !names.ContainsKey(id)).Distinct().ToList();
         if (missing.Count > 0)

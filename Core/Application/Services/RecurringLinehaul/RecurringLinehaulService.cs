@@ -278,7 +278,7 @@ public class RecurringLinehaulService(
                         WeekDay = days.Count > 0 ? string.Join(", ", days) : null
                     };
                 })
-                .OrderBy(d => d.Name, StringComparer.Ordinal)
+                .OrderBy(d => d.Name)
         ];
     }
 

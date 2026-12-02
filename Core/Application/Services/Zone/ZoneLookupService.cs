@@ -49,7 +49,7 @@ public class ZoneLookupService(
             .ToDictionary(
                 grp => grp.Key,
                 grp => grp.Select(x => new RatingZonePolygonDto(x.PolygonId, x.Name, x.ColorHex))
-                          .OrderBy(x => x.Name, StringComparer.Ordinal)
+                          .OrderBy(x => x.Name)
                           .ToList());
     }
 

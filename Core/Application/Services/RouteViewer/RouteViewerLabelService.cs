@@ -19,6 +19,8 @@
 // paths working when env var RunViewerLabelProxyUrl is set. Label PDF
 // endpoints no longer need that env var.
 
+using DeliverDifferent.AlertLabel.Data.Models;
+using DeliverDifferent.AlertLabel.Data.Services;
 using System.Net.Http.Headers;
 using System.Text;
 using Dapper;

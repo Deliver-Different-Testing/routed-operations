@@ -77,7 +77,7 @@ public class DriverSchedulingService(
         return schedules
             .Select(s => s.Location)
             .Distinct()
-            .OrderBy(l => l?.Name ?? "Unassigned", StringComparer.Ordinal)
+            .OrderBy(l => l?.Name ?? "Unassigned")
             .Select(l => new LocationSummaryDto
             {
                 Location = l?.Name ?? "Unassigned",
@@ -121,7 +121,7 @@ public class DriverSchedulingService(
                         BookDateTime = t.BookDateTime,
                         Wanted = t.Wanted,
                         VehicleTypes = t.CourierScheduleTimeSlotVehicleTypes
-                            .OrderBy(v => v.VehicleType.Name, StringComparer.Ordinal)
+                            .OrderBy(v => v.VehicleType.Name)
                             .Select(v => v.VehicleType.Name)
                             .ToList()
                     }).ToList()
@@ -572,7 +572,7 @@ public class DriverSchedulingService(
             BookDateTime = timeSlot.BookDateTime,
             Wanted = timeSlot.Wanted,
             VehicleTypes = timeSlot.CourierScheduleTimeSlotVehicleTypes
-                .OrderBy(v => v.VehicleType.Name, StringComparer.Ordinal)
+                .OrderBy(v => v.VehicleType.Name)
                 .Select(v => v.VehicleType.Name)
                 .ToList()
         };
@@ -924,7 +924,7 @@ public class DriverSchedulingService(
         BookDateTime = t.BookDateTime,
         Wanted = t.Wanted,
         VehicleTypes = t.CourierScheduleTimeSlotVehicleTypes
-            .OrderBy(v => v.VehicleType.Name, StringComparer.Ordinal)
+            .OrderBy(v => v.VehicleType.Name)
             .Select(v => v.VehicleType.Name)
             .ToList()
     };

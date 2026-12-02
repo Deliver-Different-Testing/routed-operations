@@ -164,7 +164,7 @@ public class RecurringRouteService(
                     .Select(s => scheduleMap.GetValueOrDefault(s.BulkRunScheduleId))
                     .Where(x => x is not null)
                     .Select(x => x!)
-                    .OrderBy(x => x.Name, StringComparer.Ordinal)
+                    .OrderBy(x => x.Name)
                     .ToList();
                 var primary = schedules.FirstOrDefault();
                 return new RouteDto(
@@ -181,13 +181,13 @@ public class RecurringRouteService(
                     r.Active,
                     [
                         .. r.ZipPolygons
-                            .OrderBy(z => z.Zip, StringComparer.Ordinal)
+                            .OrderBy(z => z.Zip)
                             .Select(z => new RouteZipcodeDto(z.ZipPolygonId, z.Zip ?? string.Empty))
                     ],
                     [
                         .. r.BulkRunPolygons
                             .Where(p => p.Active)
-                            .OrderBy(p => p.Name, StringComparer.Ordinal)
+                            .OrderBy(p => p.Name)
                             .Select(p => new RouteBulkPolygonDto(
                                 p.PolygonId, p.Name ?? string.Empty,
                                 p.CentroidLatitude, p.CentroidLongitude))
@@ -1026,7 +1026,7 @@ public class RecurringRouteService(
             .GroupBy(x => x.ScheduleId)
             .ToDictionary(
                 g => g.Key,
-                g => g.Select(x => x.UcclCode.Trim()).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList());
+                g => g.Select(x => x.UcclCode.Trim()).Distinct().OrderBy(c => c).ToList());
 
         return
         [
@@ -1048,7 +1048,7 @@ public class RecurringRouteService(
                         rep.IsActive,
                         clientCodesByHeader.GetValueOrDefault(g.Key, []));
                 })
-                .OrderBy(s => s.Name, StringComparer.Ordinal)
+                .OrderBy(s => s.Name)
                 .ThenBy(s => s.HeaderId)
         ];
     }

@@ -105,7 +105,7 @@ public class PricingServiceTests
         var opts = Seed();
         var grid = await Svc(opts).GetZoneRatesAsync(62, clientId: 9196);
 
-        var cell = grid.Cells.Single(c => global::c is { Zone: 1, SpeedId: 112 });
+        var cell = grid.Cells.Single(c => c.Zone == 1 && c.SpeedId == 112);
         Assert.Equal(12.50m, cell.Amount);
         Assert.True(cell.Inherited);
         Assert.Equal(0, grid.OverriddenCellCount);
@@ -123,7 +123,7 @@ public class PricingServiceTests
         }
 
         var grid = await Svc(opts).GetZoneRatesAsync(62, clientId: 9196);
-        var cell = grid.Cells.Single(c => global::c is { Zone: 1, SpeedId: 112 });
+        var cell = grid.Cells.Single(c => c.Zone == 1 && c.SpeedId == 112);
         Assert.Equal(9.95m, cell.Amount);
         Assert.False(cell.Inherited);
         Assert.Equal(12.50m, cell.DefaultAmount);
@@ -131,7 +131,7 @@ public class PricingServiceTests
 
         // The default sheet is untouched by the client's row.
         var asDefault = await Svc(opts).GetZoneRatesAsync(62);
-        Assert.Equal(12.50m, asDefault.Cells.Single(c => global::c is { Zone: 1, SpeedId: 112 }).Amount);
+        Assert.Equal(12.50m, asDefault.Cells.Single(c => c.Zone == 1 && c.SpeedId == 112).Amount);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class PricingServiceTests
         }
 
         var grid = await Svc(opts).GetZoneRatesAsync(62, clientId: 9196);
-        var cell = grid.Cells.Single(c => global::c is { Zone: 1, SpeedId: 112 });
+        var cell = grid.Cells.Single(c => c.Zone == 1 && c.SpeedId == 112);
         Assert.Equal(12.50m, cell.Amount);
         Assert.True(cell.Inherited);
     }

@@ -215,11 +215,11 @@ public class TerritoryService(
             .Where(z => zoneByCode.ContainsKey(z.Zip))
             .Select(z => new ZoneMapShapeDto(
                 zoneByCode[z.Zip], z.Zip, z.ZipPolygonId, z.Latitude, z.Longitude, z.Wkt))
-            .OrderBy(z => z.Zone).ThenBy(z => z.Code, StringComparer.Ordinal)
+            .OrderBy(z => z.Zone).ThenBy(z => z.Code)
             .ToList();
 
         var withShape = found.Select(z => z.Zip).ToHashSet();
-        var missing = codes.Where(c => !withShape.Contains(c)).OrderBy(c => c, StringComparer.Ordinal).ToList();
+        var missing = codes.Where(c => !withShape.Contains(c)).OrderBy(c => c).ToList();
 
         return new ZoneMapDto(
             postcodeGroupId, group.Name, group.DepotId, depot?.Name,
@@ -309,7 +309,7 @@ public class TerritoryService(
                         grp.Select(x => x.Label).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l)),
                         grp.Count(),
                         [
-                            .. grp.OrderBy(x => x.Zip, StringComparer.Ordinal)
+                            .. grp.OrderBy(x => x.Zip)
                                 .Select(x => new PostcodeGroupMemberDto(
                                     x.ZoneZipId,
                                     x.Zip,
@@ -367,7 +367,7 @@ public class TerritoryService(
                 grp.Any(x => x.PostcodeGroupId == id),
                 grp.Any(x => x.PickupPostcodeGroupId == id),
                 grp.Count()))
-            .OrderBy(s => s.Name, StringComparer.Ordinal)
+            .OrderBy(s => s.Name)
             .ToList();
 
         // Membership, not ownership. A shape is a member of a zone inside this
@@ -813,7 +813,7 @@ public class TerritoryService(
             var names = string.Join(", ", usedBy
                 .GroupBy(s => s.ScheduleId)
                 .Select(s => s.Select(x => x.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? $"#{s.Key}")
-                .OrderBy(n => n, StringComparer.Ordinal)
+                .OrderBy(n => n)
                 .Take(maxNames));
             var more = count > maxNames ? $" and {count - maxNames} more" : "";
             throw new InvalidOperationException(
@@ -979,7 +979,7 @@ public class TerritoryService(
                 grp.Key.ToString("D4"),
                 grp.First().Zone,
                 grp.Select(x => x.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))))
-            .OrderBy(x => x.Code, StringComparer.Ordinal)
+            .OrderBy(x => x.Code)
             .ToList();
 
         var blocked = elsewhere.Select(x => int.Parse(x.Code)).ToHashSet();

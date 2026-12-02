@@ -56,7 +56,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 .Distinct()
                 .Select(id => new LinehaulDepotOptionDto(
                     id, depotNames.TryGetValue(id, out var n) ? n : $"#{id}"))
-                .OrderBy(d => d.Name, StringComparer.Ordinal)
+                .OrderBy(d => d.Name)
         ];
     }
 
@@ -127,7 +127,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 .Where(x => x.SpeedId != null)
                 .Select(x => x.SpeedId!.Value)
                 .Distinct()
-                .OrderBy(id => speedNames.TryGetValue(id, out var n) ? n : $"#{id}", StringComparer.Ordinal)
+                .OrderBy(id => speedNames.TryGetValue(id, out var n) ? n : $"#{id}")
                 .ToList();
 
             var scheduleRates = mine.Where(x => x.ScheduleId != null).ToList();
@@ -153,7 +153,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                             : $"#{x.ScheduleId}")
                         .Where(n => !string.IsNullOrWhiteSpace(n))
                         .Distinct()
-                        .OrderBy(n => n, StringComparer.Ordinal)
+                        .OrderBy(n => n)
                         .Take(4)
                 ]));
             continue;
@@ -176,8 +176,8 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
 
         return
         [
-            .. result.OrderBy(r => r.FromDepotName, StringComparer.Ordinal).ThenBy(r => r.ToDepotName, StringComparer.Ordinal)
-                .ThenBy(r => r.RunName, StringComparer.Ordinal)
+            .. result.OrderBy(r => r.FromDepotName).ThenBy(r => r.ToDepotName)
+                .ThenBy(r => r.RunName)
         ];
     }
 
@@ -229,7 +229,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                     x.Amount,
                     x.AmountPercentage,
                     x.Active))
-                .OrderBy(x => x.ScheduleName, StringComparer.Ordinal)
+                .OrderBy(x => x.ScheduleName)
         ];
     }
 

@@ -11,6 +11,8 @@
 // IAlertLabelService is substituted and the request it receives is captured,
 // so these run on the EF InMemory store with no SQL Server.
 
+using DeliverDifferent.AlertLabel.Data.Services;
+using DeliverDifferent.AlertLabel.Data.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;

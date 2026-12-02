@@ -411,7 +411,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 // (int.MinValue) to match SQL Server's default ASC NULLS FIRST -
                 // legacy operators expect unassigned rows above ordered ones.
                 .OrderBy(x => x.Dto.BookTime)
-                .ThenBy(x => x.Dto.PrefixRunName, StringComparer.Ordinal)
+                .ThenBy(x => x.Dto.PrefixRunName)
                 .ThenBy(x => x.Dto.RunOrder ?? int.MinValue)
                 .Select(x =>
                 {

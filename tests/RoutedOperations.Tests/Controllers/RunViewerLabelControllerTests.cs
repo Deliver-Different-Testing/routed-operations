@@ -5,6 +5,8 @@
 // label package substituted, so the controller sees the exceptions the
 // package would raise.
 
+using DeliverDifferent.AlertLabel.Data.Services;
+using DeliverDifferent.AlertLabel.Data.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;

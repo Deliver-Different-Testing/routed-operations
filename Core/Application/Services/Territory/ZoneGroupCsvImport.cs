@@ -172,7 +172,7 @@ public static class ZoneGroupCsvImport
 
         foreach (var split in current.GroupBy(c => c.Code)
                      .Where(g => g.Select(c => c.Zone).Distinct().Count() > 1)
-                     .OrderBy(g => g.Key, StringComparer.Ordinal))
+                     .OrderBy(g => g.Key))
         {
             var zones = string.Join(" and ", split.Select(c => c.Zone).Distinct().OrderBy(z => z));
             errors.Add($"{split.Key} is in zones {zones} of this group already. The file has one zone "
@@ -221,7 +221,7 @@ public static class ZoneGroupCsvImport
         }
 
         var removed = current.Where(c => !inFile.Contains(c.Code))
-            .OrderBy(c => c.Zone).ThenBy(c => c.Code, StringComparer.Ordinal)
+            .OrderBy(c => c.Zone).ThenBy(c => c.Code)
             .Select(c => new RemovedRow(c.Id, c.Code, c.Zone))
             .ToList();
 

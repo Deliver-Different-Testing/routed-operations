@@ -89,7 +89,7 @@ public class BulkPolygonService(
                 grp => grp.Select(x => new BulkPolygonZoneMembershipDto(
                         x.Id, x.PostcodeGroupId, x.GroupName, x.DepotId ?? 0,
                         x.DepotName ?? $"#{x.DepotId}", x.Zone))
-                    .OrderBy(x => x.DepotName, StringComparer.Ordinal).ThenBy(x => x.Zone)
+                    .OrderBy(x => x.DepotName).ThenBy(x => x.Zone)
                     .ToList());
 
         var query = Context.BulkRunPolygons
@@ -678,7 +678,7 @@ public class BulkPolygonService(
             .Select(x => new BulkPolygonZoneMembershipDto(
                 x.Id, x.PostcodeGroupId, x.GroupName, x.DepotId ?? 0,
                 x.DepotName ?? $"#{x.DepotId}", x.Zone))
-            .OrderBy(x => x.DepotName, StringComparer.Ordinal).ThenBy(x => x.Zone)
+            .OrderBy(x => x.DepotName).ThenBy(x => x.Zone)
         ];
     }
 
