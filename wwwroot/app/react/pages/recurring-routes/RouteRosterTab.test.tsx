@@ -141,10 +141,7 @@ describe('RouteRosterTab', () => {
     renderTab();
     expect(await screen.findByText('Today')).toBeInTheDocument();
     // 14 preview rows visible
-    const previewRows = document.querySelectorAll('.rounded-lg');
-    // (14 preview rows exist alongside other rounded-lg containers; just
-    // assert at least one exists with the 'default' badge)
-    expect(previewRows.length).toBeGreaterThan(14);
+    expect(screen.getAllByTestId('preview-row')).toHaveLength(14);
   });
 
   it('reports the roster fetch error via the error banner', async () => {
