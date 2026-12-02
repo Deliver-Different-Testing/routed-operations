@@ -2,7 +2,7 @@ import { useMemo, useState, type CSSProperties, type ReactElement, type ReactNod
 import {
   Avatar, Badge, Box, Group, Image, NavLink, Stack, Text, Tooltip, UnstyledButton, useMantineTheme,
 } from '@mantine/core';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { activeLeafId, flattenItems, isGroup, locateLeaf, navTrail, type NavItem, type NavSection } from './navTree';
 import type { sideMenuColors } from '../../../styles/mantineTheme';
@@ -58,7 +58,6 @@ export default function Sidebar({
   const theme = useMantineTheme();
   const shell: ShellColors = shellProp ?? theme.other.sideMenu;
   const location = useLocation();
-  const navigate = useNavigate();
 
   const activeId = useMemo(() => activeLeafId(sections, location.pathname), [sections, location.pathname]);
   const activeLocation = useMemo(() => locateLeaf(sections, activeId), [sections, activeId]);
@@ -115,10 +114,6 @@ export default function Sidebar({
 
   // No expand bookkeeping: the pathname change adds the destination's section
   // and group above.
-  const go = (id: string) => {
-    navigate(id);
-    onNavigate?.();
-  };
 
   // Direct-link sections expand nothing, so they don't count as open here.
   const expandedSections = sections.filter((s) => openSections.includes(s.id) && !isDirectLink(s));
@@ -166,20 +161,27 @@ export default function Sidebar({
   /** A navigable leaf. Indent is 48px under a section, 64px under a group. */
   const renderLeaf = (item: NavItem, indent: number) => {
     const active = item.id === activeId;
-    return (
+    const common = {
+      active,
+      label: item.label,
+      rightSection: item.badge ? countBadge(item.badge) : undefined,
+      fz: 'sm',
+      py: 10,
+      pl: indent,
+      pr: 16,
+      style: rowStyle(active),
+    } as const;
+    // A real link (href, middle-click, aria-current) rather than a button that navigates.
+    return item.disabled ? (
+      <NavLink key={item.id} component="button" disabled {...common} />
+    ) : (
       <NavLink
         key={item.id}
-        component="button"
-        onClick={() => !item.disabled && go(item.id)}
-        disabled={item.disabled}
-        active={active}
-        label={item.label}
-        rightSection={item.badge ? countBadge(item.badge) : undefined}
-        fz="sm"
-        py={10}
-        pl={indent}
-        pr={16}
-        style={rowStyle(active)}
+        component={Link}
+        to={item.id}
+        onClick={onNavigate}
+        aria-current={active ? 'page' : undefined}
+        {...common}
       />
     );
   };
@@ -264,11 +266,14 @@ export default function Sidebar({
             <Box key={section.id} mb={8}>
               {withRailTooltip(section.id, section.label, (
                 <NavLink
-                  component="button"
+                  // A direct-link section is a real link; any other header toggles its children.
+                  {...((directLink
+                    ? { component: Link, to: section.items[0].id, 'aria-current': sectionHighlighted ? 'page' : undefined }
+                    : { component: 'button' }) as Record<string, unknown>)}
                   className={collapsed ? classes.navLinkRail : undefined}
                   onClick={() => {
                     if (directLink) {
-                      go(section.items[0].id);
+                      onNavigate?.();
                     } else if (collapsed) {
                       // The rail can't show children: open this section and leave rail mode.
                       openSection(section.id);
@@ -279,6 +284,7 @@ export default function Sidebar({
                   }}
                   aria-label={collapsed ? section.label : undefined}
                   aria-expanded={directLink || collapsed ? undefined : sectionExpanded}
+                  aria-controls={directLink || collapsed ? undefined : `${section.id}-panel`}
                   active={sectionHighlighted}
                   leftSection={section.icon}
                   label={collapsed ? undefined : section.label}
@@ -302,7 +308,7 @@ export default function Sidebar({
               ))}
 
               {!collapsed && !directLink && sectionExpanded && (
-                <Stack gap={4} mt={4}>
+                <Stack id={`${section.id}-panel`} gap={4} mt={4}>
                   {section.items.map((item) => {
                     if (!isGroup(item)) return renderLeaf(item, 48);
 

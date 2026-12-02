@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Avatar, Box, CloseButton, Group, Paper, Text, TextInput, UnstyledButton, useMantineTheme } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useGlobalSearch } from '../../context/GlobalSearchContext';
 import { routeViewerService } from '../../services/routeViewerService';
@@ -18,6 +19,9 @@ import { tenantZoneLabel } from '../../lib/tenantDate';
  * and jumps the cockpit to the picked job by navigating to
  * `/route-viewer?jobNumber=...` which the RunViewer page's deep-link
  * chain resolves.
+ *
+ * The bar takes the tenant's Branding primary (theme.other.shell), else Ink,
+ * with content colours from theme.other.scrim so it reads on any primary.
  */
 // Path → display name mapping. Kept in sync with the sidebar labels
 // in components/Layout/Sidebar.tsx. Deep paths under /route-viewer/*
@@ -55,8 +59,57 @@ function resolvePageName(pathname: string): string {
   return '';
 }
 
+/** The dropdown under the search box: a floating, hairline-bordered panel. */
+function ResultsPanel({ children }: { children: ReactNode }) {
+  return (
+    <Paper
+      withBorder
+      shadow="md"
+      radius="sm"
+      pos="absolute"
+      left={0}
+      right={0}
+      top="100%"
+      mt={4}
+      mah={320}
+      style={{ overflowY: 'auto', zIndex: 30, borderColor: 'var(--dd-outline-variant)' }}
+    >
+      {children}
+    </Paper>
+  );
+}
+
+/** One result row. mousedown (not click) so it fires before the input's blur closes the list. */
+function ResultRow({ onPick, title, detail }: { onPick: () => void; title: ReactNode; detail: string }) {
+  return (
+    <UnstyledButton
+      type="button"
+      w="100%"
+      px="sm"
+      py={6}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        onPick();
+      }}
+      style={{ display: 'block', textAlign: 'left', borderTop: '1px solid var(--dd-outline-variant)' }}
+    >
+      <Text fz="xs" fw={500}>{title}</Text>
+      <Text fz={10} c="dimmed">{detail}</Text>
+    </UnstyledButton>
+  );
+}
+
+const jobTitle = (hit: { jobNumber?: string | null; bulkJobId: number; clientCode?: string | null }) => (
+  <>
+    {hit.jobNumber ?? `Job #${hit.bulkJobId}`}
+    {hit.clientCode && <Text span fz="xs" c="dimmed" ml="xs" fw={400}>{hit.clientCode}</Text>}
+  </>
+);
+
 export function Header() {
   const user = useAuth();
+  const theme = useMantineTheme();
+  const { shell, scrim } = theme.other;
   const location = useLocation();
   const navigate = useNavigate();
   const { query, setQuery, results, jumpToJob } = useGlobalSearch();
@@ -110,143 +163,115 @@ export function Header() {
   };
 
   const showSearch = (onRoutes || onRouteViewer) && pageAccess === 'allowed';
+  const searchValue = onRoutes ? query : rvQuery;
+  const clearSearch = () => (onRoutes ? setQuery('') : setRvQuery(''));
 
   return (
-    <header className="h-14 bg-dfrnt-ink text-white flex items-center gap-4 px-7">
+    <Box
+      component="header"
+      h={56}
+      px={28}
+      display="flex"
+      c={scrim.text}
+      bg={shell.appBar}
+      style={{ alignItems: 'center', gap: 16, flexShrink: 0 }}
+    >
       {/* Left: current page / menu name. Populated from the pathname so
           it matches the highlighted sidebar entry. Empty on unknown
           routes so the search still centers cleanly. */}
-      <div className="text-sm font-semibold min-w-0 truncate">
+      <Text fz="sm" fw={600} miw={0} truncate c="inherit">
         {pageName}
-      </div>
-      {showSearch && (
-        <div className="flex-1 flex justify-center">
-          <div className="relative w-full max-w-md">
-            <input
-              type="text"
-              value={onRoutes ? query : rvQuery}
+      </Text>
+      {showSearch ? (
+        <Box flex={1} display="flex" style={{ justifyContent: 'center' }}>
+          <Box pos="relative" w="100%" maw={448}>
+            <TextInput
+              size="xs"
+              value={searchValue}
               onChange={(e) => (onRoutes ? setQuery(e.target.value) : setRvQuery(e.target.value))}
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 150)}
-              placeholder={
-                onRoutes
-                  ? 'Search jobs (job #, ref, client, suburb, run name)...'
-                  : 'Search jobs (job #)...'
-              }
-              className="w-full border border-border rounded-lg px-3 py-1 text-xs bg-surface-white text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-cyan/30 focus:border-brand-cyan"
+              placeholder={onRoutes ? 'Search jobs (job #, ref, client, suburb, run name)...' : 'Search jobs (job #)...'}
               title="Search across every job in the current view. Click a result to jump to it."
+              rightSection={searchValue ? <CloseButton size="xs" aria-label="Clear search" onClick={clearSearch} /> : null}
             />
-            {(onRoutes ? query : rvQuery) && (
-              <button
-                type="button"
-                onClick={() => (onRoutes ? setQuery('') : setRvQuery(''))}
-                aria-label="Clear search"
-                className="absolute right-1.5 top-1 text-text-muted hover:text-text-primary text-xs px-1"
-              >
-                X
-              </button>
-            )}
             {focused && onRoutes && query.trim() && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-surface-white border border-border rounded-lg shadow-lg max-h-80 overflow-y-auto z-30">
+              <ResultsPanel>
                 {results.length === 0 ? (
-                  <div className="px-3 py-2 text-xs text-text-muted italic">
-                    No matches in the current view.
-                  </div>
+                  <Text px="sm" py={8} fz="xs" c="dimmed" fs="italic">No matches in the current view.</Text>
                 ) : (
                   <>
-                    <div className="px-3 py-1 text-[10px] uppercase tracking-wide text-text-muted bg-surface-cream border-b border-border-light">
+                    <Text px="sm" py={4} fz={10} tt="uppercase" c="dimmed" bg="var(--dd-surface-container, transparent)">
                       {results.length} match{results.length === 1 ? '' : 'es'}{results.length >= 25 ? ' (first 25)' : ''}
-                    </div>
-                    <ul className="divide-y divide-border-light">
-                      {results.map((hit) => (
-                        <li key={hit.bulkJobId}>
-                          <button
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              jumpToJob(hit.bulkJobId);
-                              setQuery('');
-                              setFocused(false);
-                            }}
-                            className="w-full text-left px-3 py-1.5 hover:bg-brand-cyan/10 text-xs"
-                          >
-                            <div className="font-medium text-text-primary">
-                              {hit.jobNumber ?? `Job #${hit.bulkJobId}`}
-                              {hit.clientCode && (
-                                <span className="ml-2 text-text-muted font-normal">{hit.clientCode}</span>
-                              )}
-                            </div>
-                            <div className="text-[10px] text-text-muted">
-                              {[hit.toSuburb, hit.toPostCode, hit.runName ? `Run: ${hit.runName}` : null]
-                                .filter(Boolean)
-                                .join(' - ')}
-                            </div>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                    </Text>
+                    {results.map((hit) => (
+                      <ResultRow
+                        key={hit.bulkJobId}
+                        title={jobTitle(hit)}
+                        detail={[hit.toSuburb, hit.toPostCode, hit.runName ? `Run: ${hit.runName}` : null]
+                          .filter(Boolean)
+                          .join(' - ')}
+                        onPick={() => {
+                          jumpToJob(hit.bulkJobId);
+                          setQuery('');
+                          setFocused(false);
+                        }}
+                      />
+                    ))}
                   </>
                 )}
-              </div>
+              </ResultsPanel>
             )}
             {focused && onRouteViewer && rvQuery.trim() && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-surface-white border border-border rounded-lg shadow-lg max-h-80 overflow-y-auto z-30">
-                {rvSearching && (
-                  <div className="px-3 py-2 text-xs text-text-muted italic">Searching...</div>
-                )}
+              <ResultsPanel>
+                {rvSearching && <Text px="sm" py={8} fz="xs" c="dimmed" fs="italic">Searching...</Text>}
                 {!rvSearching && rvHits.length === 0 && (
-                  <div className="px-3 py-2 text-xs text-text-muted italic">No matches.</div>
+                  <Text px="sm" py={8} fz="xs" c="dimmed" fs="italic">No matches.</Text>
                 )}
-                <ul className="divide-y divide-border-light">
-                  {rvHits.map((hit) => (
-                    <li key={hit.bulkJobId}>
-                      <button
-                        type="button"
-                        onMouseDown={(e) => { e.preventDefault(); jumpToRvJob(hit); }}
-                        className="w-full text-left px-3 py-1.5 hover:bg-brand-cyan/10 text-xs"
-                      >
-                        <div className="font-medium text-text-primary">
-                          {hit.jobNumber ?? `Job #${hit.bulkJobId}`}
-                          {hit.clientCode && (
-                            <span className="ml-2 text-text-muted font-normal">{hit.clientCode}</span>
-                          )}
-                        </div>
-                        <div className="text-[10px] text-text-muted">
-                          {[hit.toSuburb, hit.toAddress].filter(Boolean).join(' - ')}
-                        </div>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                {rvHits.map((hit) => (
+                  <ResultRow
+                    key={hit.bulkJobId}
+                    title={jobTitle(hit)}
+                    detail={[hit.toSuburb, hit.toAddress].filter(Boolean).join(' - ')}
+                    onPick={() => jumpToRvJob(hit)}
+                  />
+                ))}
+              </ResultsPanel>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
+      ) : (
+        <Box flex={1} />
       )}
-      {!showSearch && <div className="flex-1" />}
       {/* Right: tenant identity + user name. Tenant moved here from the
           left 2026-08-08 so the freed left slot can host the page
           title, which saves a vertical row on every screen. */}
       {/* Mock layout 2026-11-30: tenant chip, the tenant's zone in words,
           then the person as an avatar (full name on hover). */}
-      <div className="flex items-center gap-3.5 text-[13px] font-light whitespace-nowrap">
-        <span className="rounded-full bg-white/10 px-2.5 py-1">
+      <Group gap={14} wrap="nowrap" fz={13} fw={300} style={{ whiteSpace: 'nowrap' }}>
+        <Box component="span" px={10} py={4} bg={scrim.fill} style={{ borderRadius: 999 }}>
           {user.currentTenantId ? `Tenant ${user.currentTenantId}` : 'Not signed in'}
-        </span>
+        </Box>
         {user.timeZone && (
           <span title={user.timeZone}>{tenantZoneLabel({ isUsTenant: user.isUsTenant, timeZone: user.timeZone })}</span>
         )}
         {(user.fullName || user.email) && (
-          <span
-            className="grid h-[30px] w-[30px] place-items-center rounded-full bg-dfrnt-cyan text-xs font-bold text-dfrnt-ink"
+          <Avatar
+            size={30}
+            radius="xl"
+            color={shell.inkContent ? 'ink' : 'brand'}
+            variant="filled"
+            autoContrast
+            fz="xs"
+            fw={700}
             title={user.fullName ?? user.email ?? undefined}
             aria-label={user.fullName ?? user.email ?? undefined}
             role="img"
           >
             {initialsOf(user.fullName, user.email)}
-          </span>
+          </Avatar>
         )}
-      </div>
-    </header>
+      </Group>
+    </Box>
   );
 }

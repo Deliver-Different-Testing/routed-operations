@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom';
+import { Box } from '@mantine/core';
 import FeatureRoute from './FeatureRoute';
 import { navItems } from './navItems';
 import { routeGates } from '../../lib/accessSwitches';
@@ -11,16 +12,16 @@ export function AppLayout() {
   // menu chain, read from the same tree the Sidebar renders.
   const requiredKeys = routeGates(location.pathname, navItems);
   return (
-    <div className="h-screen flex bg-surface-light">
+    <Box h="100vh" display="flex" bg="var(--mantine-color-body)">
       <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+      <Box flex={1} miw={0} display="flex" style={{ flexDirection: 'column' }}>
         <Header />
-        <main className="flex-1 min-h-0 overflow-hidden">
+        <Box component="main" flex={1} mih={0} style={{ overflow: 'hidden' }}>
           <FeatureRoute requiredKeys={requiredKeys}>
             <Outlet />
           </FeatureRoute>
-        </main>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }
