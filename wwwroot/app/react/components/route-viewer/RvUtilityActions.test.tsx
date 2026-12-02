@@ -177,9 +177,8 @@ describe('RvUtilityActions', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: /Print/ }));
     expect(await screen.findByText('Run Allocation')).toBeInTheDocument();
-    // Click backdrop (the fixed inset-0 div)
-    const backdrops = document.querySelectorAll('.fixed.inset-0.z-40');
-    await user.click(backdrops[0]);
+    // Click backdrop (the full-screen click-away layer)
+    await user.click(screen.getAllByTestId('menu-backdrop')[0]);
     expect(screen.queryByText('Run Allocation')).toBeNull();
   });
 });

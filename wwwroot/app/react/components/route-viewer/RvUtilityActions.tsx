@@ -11,6 +11,8 @@ import {
   DEFAULT_LAYOUT,
   type CockpitLayout,
 } from '../../lib/layouts';
+import { Box, Group } from '@mantine/core';
+import classes from './RvUtilityActions.module.css';
 
 // Right-side utility cluster for the Route Viewer top bar. Print
 // dropdown, Top Up shortcut, Layout Save/Reset menu. Meant to be
@@ -115,76 +117,76 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
   return (
     <>
       {!hideTenantActions && (
-      <div className="relative -mt-1">
+      <Box pos="relative" mt={-4}>
         <Button variant="neutral" size="sm" onClick={() => setPrintOpen((v) => !v)}>Print ▾</Button>
         {printOpen && (
           <>
-            <div className="fixed inset-0 z-40" onClick={() => setPrintOpen(false)} />
-            <div className="absolute right-0 top-full mt-1 z-50 bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-color-default-border)] rounded shadow-lg min-w-[10rem]">
+            <Box pos="fixed" inset={0} data-testid="menu-backdrop" className={classes.c1} onClick={() => setPrintOpen(false)} />
+            <Box pos="absolute" right={0} mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c2}>
               {PRINT_OPTIONS.map(([kind, label]) => (
                 <button
                   key={kind}
                   type="button"
                   onClick={() => pickPrintOption(kind)}
-                  className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)]"
+                  className={classes.c3}
                 >
                   {label}
                 </button>
               ))}
-            </div>
+            </Box>
           </>
         )}
-      </div>
+      </Box>
       )}
       {!hideTenantActions && (
         <Button variant="neutral" size="sm" onClick={onTopUp}>Top Up</Button>
       )}
-      <div className="relative -mt-1">
+      <Box pos="relative" mt={-4}>
         <Button variant="neutral" size="sm" onClick={() => setLayoutOpen((v) => !v)}>Layout ▾</Button>
         {layoutOpen && (
           <>
-            <div className="fixed inset-0 z-40" onClick={() => setLayoutOpen(false)} />
-            <div className="absolute right-0 top-full mt-1 z-50 bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-color-default-border)] rounded shadow-lg min-w-[14rem]">
+            <Box pos="fixed" inset={0} data-testid="menu-backdrop" className={classes.c1} onClick={() => setLayoutOpen(false)} />
+            <Box pos="absolute" right={0} mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c4}>
               <button
                 type="button"
                 onClick={saveCurrent}
-                className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)] border-b border-[color:var(--mantine-color-default-border)] font-medium"
+                className={classes.c5}
               >
                 + Save current layout...
               </button>
               <button
                 type="button"
                 onClick={() => { onApplyLayout(DEFAULT_LAYOUT); setLayoutOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)] border-b border-[color:var(--mantine-color-default-border)]"
+                className={classes.c6}
               >
                 Reset to default
               </button>
               {layouts.length === 0 && (
-                <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)]">No saved layouts.</div>
+                <Box px="sm" py={8} fz="xs" className={classes.c7}>No saved layouts.</Box>
               )}
               {layouts.map((l) => (
-                <div key={l.name} className="flex items-center border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">
+                <Group key={l.name} gap={0} wrap="nowrap" className={classes.c8}>
                   <button
                     type="button"
                     onClick={() => { onApplyLayout(l); setLayoutOpen(false); }}
-                    className="flex-1 text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)]"
+                    className={classes.c9}
                   >
                     {l.name}
                   </button>
                   <button
                     type="button"
                     onClick={() => removeLayout(l.name)}
-                    className="px-2 text-xs text-[color:var(--mantine-color-dimmed)] hover:text-error"
+                    className={classes.c10}
                     title="Delete"
                   >
                     ×
                   </button>
-                </div>
+                </Group>
               ))}
-            </div>
+            </Box>
           </>
         )}
-      </div>
+      </Box>
       <LabelsSortPickerModal
         open={labelsModalOpen}
         onClose={() => setLabelsModalOpen(false)}

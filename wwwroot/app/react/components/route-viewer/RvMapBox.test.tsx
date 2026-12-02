@@ -192,7 +192,7 @@ describe('RvMapBox', () => {
     renderMap({ runJobs: [mkJob()], selectedJobId: 1 });
     // The loading text may or may not disappear synchronously; just ensure
     // the container div is present.
-    expect(document.querySelector('div.w-full.h-full')).toBeInTheDocument();
+    expect(screen.getByTestId('rv-map-container')).toBeInTheDocument();
   });
 
   it('Track checkbox is disabled when no job is selected', () => {

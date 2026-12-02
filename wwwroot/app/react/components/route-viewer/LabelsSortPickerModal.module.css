@@ -1,0 +1,12 @@
+.c1 {
+  display: flex;
+  gap: 0.5rem;
+  flex-direction: column;
+}
+
+.c2 {
+  font-size: 0.75rem; line-height: 1rem;
+  color: var(--mantine-color-dimmed);
+  margin-bottom: 0.25rem;
+}
+

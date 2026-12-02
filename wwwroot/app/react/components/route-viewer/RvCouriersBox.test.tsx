@@ -177,7 +177,7 @@ describe('RvCouriersBox - Couriers view (after drill-down)', () => {
     renderBox();
     await drillInto('FleetA');
     await screen.findByText('LIT');
-    expect(document.querySelector('.bg-\\[color\\:var\\(--mantine-primary-color-light\\)\\]')).toBeInTheDocument();
+    expect(document.querySelector('[data-light-load="true"]')).toBeInTheDocument();
   });
 
   it('shows green dot when isAvailable and slate when offline', async () => {
@@ -190,8 +190,8 @@ describe('RvCouriersBox - Couriers view (after drill-down)', () => {
     renderBox();
     await drillInto('FleetA');
     await screen.findByText('ON');
-    expect(document.querySelector('.bg-emerald-500')).toBeInTheDocument();
-    expect(document.querySelector('.bg-slate-300')).toBeInTheDocument();
+    expect(screen.getByTitle('Available')).toBeInTheDocument();
+    expect(screen.getByTitle('Offline')).toBeInTheDocument();
   });
 
   it('fires onPick with the full courier row when a courier is clicked', async () => {
@@ -222,7 +222,7 @@ describe('RvCouriersBox - Couriers view (after drill-down)', () => {
     // has no cursor-pointer.
     const rows = document.querySelectorAll('tbody tr');
     const withCursor = Array.from(rows).some((r) =>
-      r.className.includes('cursor-pointer'),
+      r.hasAttribute('data-clickable'),
     );
     expect(withCursor).toBe(false);
   });

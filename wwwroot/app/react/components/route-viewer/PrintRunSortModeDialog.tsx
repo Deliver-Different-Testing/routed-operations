@@ -1,5 +1,7 @@
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import { Stack, Text, Group } from '@mantine/core';
+import classes from './PrintRunSortModeDialog.module.css';
 
 // Small sort-mode picker shown when the operator clicks the Print Run
 // button on the Run Jobs toolbar (Route Viewer). Mirrors the legacy
@@ -33,11 +35,11 @@ export function PrintRunSortModeDialog({ onPick, onCancel, submitting }: Props) 
       title="Sort Mode"
       size="sm"
     >
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-[color:var(--mantine-color-dimmed)]">
+      <Stack gap="sm">
+        <Text component="p" fz="sm" className={classes.c1}>
           Pick how the printed labels should be sorted.
-        </p>
-        <div className="flex gap-2 justify-center">
+        </Text>
+        <Group gap={8} align="stretch" justify="center" wrap="nowrap">
           {OPTIONS.map((o) => (
             <Button
               key={o.mode}
@@ -48,8 +50,8 @@ export function PrintRunSortModeDialog({ onPick, onCancel, submitting }: Props) 
               {o.label}
             </Button>
           ))}
-        </div>
-      </div>
+        </Group>
+      </Stack>
     </Modal>
   );
 }

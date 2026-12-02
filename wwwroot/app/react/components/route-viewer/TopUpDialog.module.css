@@ -1,0 +1,38 @@
+.c1 {
+  background-color: var(--mantine-color-orange-0);
+  border-color: var(--mantine-color-orange-2);
+  color: var(--mantine-color-orange-9);
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c3 {
+  grid-column: span 2 / span 2;
+}
+
+.c4 {
+  overflow: auto;
+  border-color: var(--mantine-color-default-border);
+}
+
+.c5 {
+  background-color: var(--mantine-primary-color-light);
+}
+
+.c6 {
+
+  &:hover {
+    background-color: var(--dd-surface-container);
+  }
+}
+
+.c7 {
+  width: 100%;
+  text-align: left;
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  font-size: 0.75rem; line-height: 1rem;
+}
+

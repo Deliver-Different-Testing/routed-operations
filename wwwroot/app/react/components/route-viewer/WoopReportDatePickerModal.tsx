@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TextInput } from '@mantine/core';
+import { TextInput, Group, Stack, Text } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 
@@ -41,13 +41,13 @@ export function WoopReportDatePickerModal({ open, onClose, onDownload, defaultDa
       title="Woop Run Number Report"
       size="sm"
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={handleDownload} disabled={invalid}>Download</Button>
-        </div>
+        </Group>
       }
     >
-      <div className="flex flex-col gap-3">
+      <Stack gap="sm">
         <TextInput
           size="sm"
           type="date"
@@ -63,9 +63,9 @@ export function WoopReportDatePickerModal({ open, onClose, onDownload, defaultDa
           onChange={(e) => setToDate(e.currentTarget.value)}
         />
         {invalid && fromDate && toDate && (
-          <p className="text-xs text-error">From date must be on or before To date.</p>
+          <Text component="p" fz="xs" c="red">From date must be on or before To date.</Text>
         )}
-      </div>
+      </Stack>
     </Modal>
   );
 }

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Radio, TextInput } from '@mantine/core';
+import { Radio, TextInput, Group, Text, Box } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { routeViewerService } from '../../services/routeViewerService';
 import { formatAssignmentToast, type AssignmentOutcome } from '../../lib/assignmentToast';
 import { ApiError } from '../../services/api';
+import classes from './AssignRouteDialog.module.css';
 
 // Route Viewer Assign Route dialog (master Section 13.1 + P6). Unified
 // 3-way picker: Courier / Agent / Network Partner. NP users see courier
@@ -208,28 +209,28 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
       title={courierAction?.title ?? (user.isNetworkPartner ? 'Assign courier' : 'Assign route')}
       size="md"
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={submit} disabled={!picked || submitting}>
             {submitting
               ? (courierAction ? 'Saving...' : 'Assigning...')
               : (courierAction?.submitLabel ?? 'Assign')}
           </Button>
-        </div>
+        </Group>
       }
     >
       {availableBuckets.length > 1 && (
-        <div className="flex gap-2 mb-2 text-sm">
+        <Group gap={8} align="stretch" wrap="nowrap" mb={8} fz="sm">
           {availableBuckets.map((b) => (
             <Radio
               key={b}
               size="sm"
-              label={<span className="capitalize">{b === 'np' ? 'Network Partner' : b}</span>}
+              label={<Text component="span" tt="capitalize">{b === 'np' ? 'Network Partner' : b}</Text>}
               checked={bucket === b}
               onChange={() => { setBucket(b); setPicked(null); }}
             />
           ))}
-        </div>
+        </Group>
       )}
 
       <TextInput
@@ -241,29 +242,29 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
         autoFocus
       />
 
-      <div className="max-h-72 overflow-auto border border-[color:var(--mantine-color-default-border)] rounded">
-        {loading && <div className="p-2 text-xs text-[color:var(--mantine-color-dimmed)]">Searching...</div>}
+      <Box mah={288} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c1}>
+        {loading && <Box p={8} fz="xs" className={classes.c2}>Searching...</Box>}
         {!loading && rows.length === 0 && (
-          <div className="p-2 text-xs text-[color:var(--mantine-color-dimmed)]">
+          <Box p={8} fz="xs" className={classes.c2}>
             No matches - type to search.
-          </div>
+          </Box>
         )}
         {rows.map((r) => (
           <button
             key={r.id}
             type="button"
             onClick={() => setPicked(r)}
-            className={`w-full text-left px-2 py-1.5 text-sm border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
-              picked?.id === r.id ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:var(--dd-surface-container)]'
+            className={`${classes.c5} ${
+              picked?.id === r.id ? classes.c3 : classes.c4
             }`}
           >
-            <div className="font-medium">{r.label}</div>
-            {r.subtitle && <div className="text-xs text-[color:var(--mantine-color-dimmed)]">{r.subtitle}</div>}
+            <Box fw={500}>{r.label}</Box>
+            {r.subtitle && <Box fz="xs" className={classes.c2}>{r.subtitle}</Box>}
           </button>
         ))}
-      </div>
+      </Box>
 
-      {error && <div className="mt-2 text-xs text-error">{error}</div>}
+      {error && <Box mt={8} fz="xs" c="red">{error}</Box>}
     </Modal>
   );
 }

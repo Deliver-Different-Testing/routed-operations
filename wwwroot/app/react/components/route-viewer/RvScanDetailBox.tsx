@@ -3,6 +3,8 @@ import { routeViewerService } from '../../services/routeViewerService';
 import { tenantTime } from '../../lib/tenantDate';
 import { useAuth } from '../../context/AuthContext';
 import { RvBox } from './RvBox';
+import { Box, Group, Text } from '@mantine/core';
+import classes from './RvScanDetailBox.module.css';
 
 // Scan detail box (master Section 7.13.1). Renders Time / Scan / Location /
 // Courier columns for the currently selected job. Loads via
@@ -62,18 +64,18 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
   return (
     <RvBox title="Scan Detail">
       {!hasSelection && (
-        <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)]">
+        <Box p="sm" fz="xs" className={classes.c1}>
           Select a job to see its scan history.
-        </div>
+        </Box>
       )}
       {hasSelection && (
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)] uppercase text-[10px]">
-              <th className="px-2 py-1">Time</th>
-              <th className="px-2 py-1">Scan</th>
-              <th className="px-2 py-1">Location</th>
-              <th className="px-2 py-1">Courier</th>
+        <table className={classes.c2}>
+          <thead className={classes.c3}>
+            <tr className={classes.c4}>
+              <th className={classes.c5}>Time</th>
+              <th className={classes.c5}>Scan</th>
+              <th className={classes.c5}>Location</th>
+              <th className={classes.c5}>Courier</th>
             </tr>
           </thead>
           <tbody>
@@ -87,61 +89,61 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
               const courier = s.courier ?? s.courierName ?? '-';
               const scanText = s.scanDetail ?? s.scanType ?? '-';
               return (
-                <tr key={s.scanId ?? i} className="border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] align-top">
-                  <td className="px-2 py-1 font-mono whitespace-nowrap">
+                <tr key={s.scanId ?? i} className={classes.c6}>
+                  <td className={classes.c7}>
                     {s.scanDateTime ? tenantTime(s.scanDateTime, tzOpts) : (s.time ?? '-')}
                   </td>
-                  <td className="px-2 py-1">
-                    <div className="flex items-center gap-1 flex-wrap">
+                  <td className={classes.c5}>
+                    <Group gap={4}>
                       <span>{scanText}</span>
                       {leg && (
-                        <span
+                        <Text
                           data-testid="rv-scan-leg-badge"
-                          className="inline-block bg-[color:var(--mantine-primary-color-filled)] text-white text-[10px] px-1 rounded uppercase"
+                          component="span" display="inline-block" c="white" px={4} bdrs="sm" tt="uppercase" className={classes.c8}
                         >
                           {leg}
-                        </span>
+                        </Text>
                       )}
                       {items.map((label, idx) => (
-                        <span
+                        <Text
                           key={`${label}-${idx}`}
                           data-testid="rv-scan-item-chip"
-                          className="inline-block bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)] text-[10px] px-1 rounded border border-[color:var(--mantine-color-default-border)]"
+                          component="span" display="inline-block" px={4} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.c9}
                         >
                           {label}
-                        </span>
+                        </Text>
                       ))}
-                    </div>
+                    </Group>
                     {(tote || run) && (
-                      <div
+                      <Box
                         data-testid="rv-scan-toterun"
-                        className="mt-0.5 text-[10px] text-[color:var(--mantine-color-dimmed)]"
+                        mt={2} className={classes.c10}
                       >
                         {tote && <span>Tote {tote}</span>}
                         {tote && run && <span> &middot; </span>}
                         {run && <span>Run {run}</span>}
-                      </div>
+                      </Box>
                     )}
                   </td>
-                  <td className="px-2 py-1 max-w-[180px] truncate" title={location ?? undefined}>
+                  <td className={classes.c11} title={location ?? undefined}>
                     {location ?? '-'}
                   </td>
-                  <td className="px-2 py-1 whitespace-nowrap">
+                  <td className={classes.c12}>
                     <div>
                       {courier}
                       {s.isNpAgent && (
-                        <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">
+                        <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c13}>
                           NP
-                        </span>
+                        </Text>
                       )}
                     </div>
                     {role && (
-                      <div
+                      <Box
                         data-testid="rv-scan-role"
-                        className="text-[10px] text-[color:var(--mantine-color-dimmed)]"
+                        className={classes.c10}
                       >
                         {role}
-                      </div>
+                      </Box>
                     )}
                   </td>
                 </tr>
@@ -149,14 +151,14 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
             })}
             {rows.length === 0 && !query.isLoading && (
               <tr>
-                <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={4}>
+                <td className={classes.c14} colSpan={4}>
                   No scans for this job yet.
                 </td>
               </tr>
             )}
             {query.isLoading && (
               <tr>
-                <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={4}>
+                <td className={classes.c14} colSpan={4}>
                   Loading...
                 </td>
               </tr>

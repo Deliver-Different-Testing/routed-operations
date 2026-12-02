@@ -11,6 +11,8 @@ import { CreateEventDialog } from './CreateEventDialog';
 import { TopUpDialog } from './TopUpDialog';
 import { CreateIntelDialog } from './CreateIntelDialog';
 import { MoveBackToRunBuilderDialog } from './MoveBackToRunBuilderDialog';
+import { Box, Text } from '@mantine/core';
+import classes from './RvJobContextMenu.module.css';
 
 // Route Viewer job-list right-click menu (master Section 7.10
 // jobListMenu). Fires against the CURRENTLY SELECTED set (one or many
@@ -216,17 +218,18 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
     <>
       <div
         ref={menuRef}
-        className={`fixed z-50 bg-[color:var(--mantine-color-body)] border border-[color:var(--mantine-color-default-border)] rounded-md shadow-lg py-1 text-sm min-w-[18rem] ${
-          anyDialogOpen ? 'hidden' : ''
+        data-testid="rv-job-context-menu"
+        className={`${classes.c2} ${
+          anyDialogOpen ? classes.c1 : ''
         }`}
         style={{ left: x, top: y }}
       >
-        <div className="px-3 py-1 text-[10px] uppercase text-[color:var(--mantine-color-dimmed)] border-b border-[color:var(--mantine-color-default-border)]">
+        <Box px="sm" py={4} tt="uppercase" className={classes.c3}>
           {isBulk ? `${jobs.length} jobs selected` : primary.jobNumber ?? `Job #${primary.bulkJobId}`}
           {running && (
-            <span className="ml-2 text-[color:var(--mantine-primary-color-light-color)]">Running... {progress.done}/{progress.total}</span>
+            <Text component="span" ml={8} className={classes.c4}>Running... {progress.done}/{progress.total}</Text>
           )}
-        </div>
+        </Box>
 
         {!user.isNetworkPartner && (
           <>
@@ -242,7 +245,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
               Move back to RunBuilder
             </MenuItem>
 
-            <div className="border-t border-[color:var(--mantine-color-default-border)] my-1" />
+            <Box my={4} className={classes.c5} />
             <MenuItem onClick={doPickup} disabled={running}>Pickup</MenuItem>
             <MenuItem onClick={doMissing} disabled={running}>Missing</MenuItem>
             <MenuItem onClick={doComplete} disabled={running}>Complete</MenuItem>
@@ -253,7 +256,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
             <MenuItem onClick={doRelease} disabled={running}>Release</MenuItem>
             <MenuItem onClick={doVoid} disabled={running}>Void</MenuItem>
 
-            <div className="border-t border-[color:var(--mantine-color-default-border)] my-1" />
+            <Box my={4} className={classes.c5} />
             <MenuItem onClick={() => { setBookMode('redelivery'); setBookRedeliveryOpen(true); }} disabled={running || isBulk} title={singleOnlyTitle}>
               Book Direct Redelivery
             </MenuItem>
@@ -272,7 +275,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
           </MenuItem>
         )}
 
-        <div className="border-t border-[color:var(--mantine-color-default-border)] my-1" />
+        <Box my={4} className={classes.c5} />
         <MenuItem onClick={() => setEventOpen(true)} disabled={running}>
           Create Job Event
         </MenuItem>
@@ -406,14 +409,14 @@ function MenuItem({
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
       title={title}
-      className={`w-full text-left px-3 py-1.5 ${
+      className={`${classes.c8} ${
         disabled
-          ? 'text-[color:var(--mantine-color-dimmed)] cursor-not-allowed'
-          : 'text-[color:var(--mantine-color-text)] hover:bg-[color:var(--mantine-primary-color-light)] cursor-pointer'
+          ? classes.c6
+          : classes.c7
       }`}
     >
       {children}
     </button>
   );
-  return title ? <span className="block" title={title}>{button}</span> : button;
+  return title ? <Text component="span" display="block" title={title}>{button}</Text> : button;
 }

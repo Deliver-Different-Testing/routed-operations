@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Checkbox } from '@mantine/core';
+import { Checkbox, Group, Box } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
@@ -7,6 +7,7 @@ import { decideRvMapView } from '../../lib/rvMapView';
 import { flagLayerCouriers, mapPollInterval, runDriverMarker } from '../../lib/runDriverMarker';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
+import classes from './RvMapBox.module.css';
 
 // Route Viewer map surface (master Section 7.12). Renders pins for:
 //   - the currently drilled run (delivery pins in green, pickup blue,
@@ -510,7 +511,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
     <RvBox
       title="Map"
       actions={
-        <div className="flex items-center gap-2 text-[10px]">
+        <Group gap={8} wrap="nowrap" className={classes.c1}>
           <Checkbox
             size="xs"
             label="All Couriers"
@@ -537,23 +538,23 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
           <button
             type="button"
             onClick={onClearRoutes}
-            className="px-2 py-0.5 border border-[color:var(--mantine-color-default-border)] rounded hover:bg-[color:var(--dd-surface-container)]"
+            className={classes.c2}
             title="Clear couriers + tracked courier + open info windows"
           >
             Clear
           </button>
-        </div>
+        </Group>
       }
     >
       {!apiKey && (
-        <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">
+        <Box p="md" fz="xs" className={classes.c3}>
           Google Maps API key not configured for this tenant.
-        </div>
+        </Box>
       )}
       {apiKey && !mapReady && (
-        <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">Loading map SDK...</div>
+        <Box p="md" fz="xs" className={classes.c3}>Loading map SDK...</Box>
       )}
-      <div ref={containerRef} className="w-full h-full min-h-[240px]" />
+      <Box ref={containerRef} data-testid="rv-map-container" w="100%" h="100%" className={classes.c4} />
     </RvBox>
   );
 }

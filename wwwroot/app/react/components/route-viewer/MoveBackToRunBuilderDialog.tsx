@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Group, Box, SimpleGrid } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
+import classes from './MoveBackToRunBuilderDialog.module.css';
 
 // Route Viewer "Move back to RunBuilder" dialog. Port of the legacy
 // moveToRunBuilder.html md-dialog (RunViewer_Claude tpls). Replaces the
@@ -75,19 +76,19 @@ export function MoveBackToRunBuilderDialog({ jobs, runDate, onClose, onSuccess, 
       loading={submitting}
       loadingMessage="Sending jobs back to RunBuilder..."
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={submit} disabled={!canSubmit}>
             {submitting ? 'Moving...' : 'Move to RunBuilder'}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-3">
+      <Box fz="xs" mb="sm" className={classes.c1}>
         Enter new booking details for {jobLabel}. Original(s) will be cancelled unless you tick Keep.
-      </div>
+      </Box>
 
-      <div className="grid grid-cols-1 gap-3 text-sm">
+      <SimpleGrid cols={1} spacing="sm" fz="sm">
         <NativeSelect
           size="sm"
           label="Speed"
@@ -119,9 +120,9 @@ export function MoveBackToRunBuilderDialog({ jobs, runDate, onClose, onSuccess, 
           label="Keep Job(s)"
           description="Copy the jobs to RunBuilder without cancelling the originals."
         />
-      </div>
+      </SimpleGrid>
 
-      {error && <div className="mt-3 text-xs text-error">{error}</div>}
+      {error && <Box mt="sm" fz="xs" c="red">{error}</Box>}
     </Modal>
   );
 }

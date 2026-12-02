@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { routeViewerService } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
+import classes from './RvOverviewBox.module.css';
 
 // Region roll-up box (master Section 7.14). One row per region with
 // REGION / TOTAL / SORT SCAN / RUN SCAN / PICKED UP / TODO columns. Row
@@ -56,15 +57,15 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
 
   return (
     <RvBox title="Overview">
-      <table className="w-full text-xs">
-        <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-          <tr className="text-left text-[color:var(--mantine-color-dimmed)] uppercase text-[10px]">
-            <th className="px-2 py-1">Region</th>
-            <th className="px-2 py-1">Total</th>
-            <th className="px-2 py-1">Sort Scan</th>
-            <th className="px-2 py-1">Run Scan</th>
-            <th className="px-2 py-1">Picked Up</th>
-            <th className="px-2 py-1 text-[color:var(--mantine-color-orange-text)]">Todo</th>
+      <table className={classes.c1}>
+        <thead className={classes.c2}>
+          <tr className={classes.c3}>
+            <th className={classes.c4}>Region</th>
+            <th className={classes.c4}>Total</th>
+            <th className={classes.c4}>Sort Scan</th>
+            <th className={classes.c4}>Run Scan</th>
+            <th className={classes.c4}>Picked Up</th>
+            <th className={classes.c5}>Todo</th>
           </tr>
         </thead>
         <tbody>
@@ -73,36 +74,36 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
             // (green / orange / red) at Percent% width, giving each
             // region a mini progress bar. Match that by absolute-
             // positioning a coloured strip behind the cells.
-            const barColour = r.class === 'green' ? 'bg-emerald-200'
-              : r.class === 'orange' ? 'bg-amber-200'
-              : r.class === 'red' ? 'bg-red-200'
-              : 'bg-transparent';
+            const barColour = r.class === 'green' ? classes.k1
+              : r.class === 'orange' ? classes.k2
+              : r.class === 'red' ? classes.k3
+              : classes.k4;
             return (
               <tr
                 key={r.regionId}
-                className={`relative border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
-                  onRegionPick ? 'cursor-pointer hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]' : ''
+                className={`${classes.c7} ${
+                  onRegionPick ? classes.c6 : ''
                 }`}
                 onClick={onRegionPick ? () => onRegionPick(r.regionId) : undefined}
               >
-                <td className="px-2 py-1 font-medium relative">
+                <td className={classes.c8}>
                   <div
-                    className={`absolute inset-y-0 left-0 ${barColour} opacity-60 -z-10 pointer-events-none`}
+                    className={`${classes.c9} ${barColour} ${classes.c10}`}
                     style={{ width: `${Math.max(0, Math.min(100, Number(r.percent) || 0))}%` }}
                   />
                   {r.region ?? '-'}
                 </td>
-                <td className="px-2 py-1">{r.total}</td>
-                <td className="px-2 py-1">{r.sortScan}</td>
-                <td className="px-2 py-1">{r.runScan}</td>
-                <td className="px-2 py-1">{r.pickedUp}</td>
-                <td className="px-2 py-1 text-[color:var(--mantine-color-orange-text)] font-medium">{r.toDo}</td>
+                <td className={classes.c4}>{r.total}</td>
+                <td className={classes.c4}>{r.sortScan}</td>
+                <td className={classes.c4}>{r.runScan}</td>
+                <td className={classes.c4}>{r.pickedUp}</td>
+                <td className={classes.c11}>{r.toDo}</td>
               </tr>
             );
           })}
           {rows.length === 0 && !query.isLoading && (
             <tr>
-              <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={6}>
+              <td className={classes.c12} colSpan={6}>
                 No regions with jobs for this date.
               </td>
             </tr>

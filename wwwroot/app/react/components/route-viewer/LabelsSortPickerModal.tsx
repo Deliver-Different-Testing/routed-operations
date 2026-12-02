@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Radio } from '@mantine/core';
+import { Radio, Group } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import classes from './LabelsSortPickerModal.module.css';
 
 // Legacy labelsForm.tpl (RunViewer AngularJS) fired three
 // buttons that each set `labelsSortMode` before calling
@@ -42,14 +43,14 @@ export function LabelsSortPickerModal({ open, onClose, onPrint, initialSortMode 
       title="Print Labels"
       size="sm"
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={handlePrint}>Print</Button>
-        </div>
+        </Group>
       }
     >
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Sort mode</legend>
+      <fieldset className={classes.c1}>
+        <legend className={classes.c2}>Sort mode</legend>
         {OPTIONS.map((opt) => (
           <Radio
             key={opt.value}

@@ -1,0 +1,86 @@
+.c1 {
+  color: var(--mantine-color-text);
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c3 {
+
+  > * + * {
+    margin-top: 0.25rem;
+  }
+}
+
+.c4 {
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--dd-surface-container);
+}
+
+.c5 {
+  border-color: var(--mantine-color-default-border);
+  overflow: auto;
+}
+
+.c6 {
+  width: 100%;
+  font-size: 0.75rem; line-height: 1rem;
+  border-collapse: collapse;
+}
+
+.c7 {
+  background-color: var(--dd-surface-container);
+  position: sticky;
+  top: 0;
+}
+
+.c8 {
+  text-align: left;
+  color: var(--mantine-color-dimmed);
+}
+
+.c9 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  font-weight: 500;
+}
+
+.c10 {
+  padding-inline: 0.5rem;
+  padding-block: 0.5rem;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
+
+.c11 {
+  border-top-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+}
+
+.c12 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  white-space: nowrap;
+}
+
+.c13 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+}
+
+.c14 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  color: var(--mantine-color-red-text);
+  white-space: nowrap;
+}
+
+.c15 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  color: var(--mantine-color-green-text);
+  white-space: nowrap;
+}
+

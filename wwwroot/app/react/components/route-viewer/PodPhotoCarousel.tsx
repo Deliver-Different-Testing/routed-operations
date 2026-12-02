@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ActionIcon } from '@mantine/core';
+import { ActionIcon, Box, Group, Text } from '@mantine/core';
 import { routeViewerService } from '../../services/routeViewerService';
+import classes from './PodPhotoCarousel.module.css';
 
 // POD photo carousel for the Route Viewer Detail pane. Fetches
 // `List<byte[]>` from GET /api/runviewer/jobs/pod-photos which
@@ -67,12 +68,12 @@ export function PodPhotoCarousel({ bulkJobId, jobId }: Props) {
 
   return (
     <>
-      <div className="border border-[color:var(--mantine-color-default-border)] rounded bg-[color:var(--mantine-color-body)] mx-2 mb-2">
-        <div className="px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-medium flex items-center gap-2">
+      <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" mx={8} mb={8} className={classes.c1}>
+        <Group gap={8} wrap="nowrap" px="sm" py={6} tt="uppercase" fw={500} className={classes.c2}>
           <span>POD Photos</span>
-          <span className="text-[color:var(--mantine-color-text)]">{idx + 1} / {photos.length}</span>
-          {slide.label && <span className="normal-case text-[color:var(--mantine-color-text)]">{slide.label}</span>}
-          <div className="ml-auto flex items-center gap-1">
+          <Text component="span" className={classes.c3}>{idx + 1} / {photos.length}</Text>
+          {slide.label && <Text component="span" className={classes.c4}>{slide.label}</Text>}
+          <Group gap={4} wrap="nowrap" ml="auto">
             {photos.length > 1 && (
               <>
                 <ActionIcon variant="default" size="sm"
@@ -91,30 +92,30 @@ export function PodPhotoCarousel({ bulkJobId, jobId }: Props) {
                 </ActionIcon>
               </>
             )}
-          </div>
-        </div>
-        <div className="p-3 flex items-center justify-center bg-[color:color-mix(in_srgb,var(--dd-surface-container)_40%,transparent)]">
+          </Group>
+        </Group>
+        <Group gap={0} justify="center" wrap="nowrap" p="sm" className={classes.c5}>
           <img
             src={`data:image/jpeg;base64,${current}`}
             alt={`POD photo ${idx + 1}`}
-            className="max-h-64 cursor-zoom-in rounded border border-[color:var(--mantine-color-default-border)]"
+            className={classes.c6}
             onClick={() => setLightbox(true)}
             title="Click to enlarge"
           />
-        </div>
-      </div>
+        </Group>
+      </Box>
 
       {lightbox && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6 cursor-zoom-out"
+        <Group
+          gap={0} justify="center" wrap="nowrap" pos="fixed" inset={0} p={24} className={classes.c7}
           onClick={() => setLightbox(false)}
         >
           <img
             src={`data:image/jpeg;base64,${current}`}
             alt={`POD photo ${idx + 1} full size`}
-            className="max-h-full max-w-full object-contain"
+            className={classes.c8}
           />
-        </div>
+        </Group>
       )}
     </>
   );

@@ -1,0 +1,49 @@
+.c1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c2 {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.c3 {
+
+  > * + * {
+    margin-top: 0.5rem;
+  }
+}
+
+.c4 {
+  background-color: var(--mantine-color-red-1);
+  color: var(--mantine-color-red-8);
+}
+
+.c5 {
+
+  > * + * {
+    margin-top: 0.125rem;
+  }
+}
+
+.c6 {
+  color: var(--mantine-color-text);
+  white-space: pre-wrap;
+}
+
+.c7 {
+
+  > * + * {
+    margin-top: 0.25rem;
+  }
+}
+
+.c8 {
+  border-width: 1px;
+  border-style: solid;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--mantine-radius-sm);
+  border-color: var(--mantine-color-default-border);
+  object-fit: cover;
+}
+

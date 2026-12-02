@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Checkbox, Radio, TextInput, Textarea } from '@mantine/core';
+import { Checkbox, Radio, TextInput, Textarea, Group, Box, SimpleGrid } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { request } from '../../services/api';
+import classes from './CreateEventDialog.module.css';
 
 // Route Viewer Create Event dialog (master Section 7.16). Auto-opens
 // after Book Direct Redelivery / Return to Base / Top Up per Section S.2
@@ -120,23 +121,23 @@ export function CreateEventDialog({
       loading={submitting}
       loadingMessage="Saving event..."
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={submit} disabled={!notes || !yourName || submitting}>
             {submitting ? 'Saving...' : 'Save'}
           </Button>
-        </div>
+        </Group>
       }
     >
       {chainedFromBooking && (
-        <div className="mb-2 text-xs bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-[color:var(--mantine-color-text)]">
+        <Box mb={8} fz="xs" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={4} className={classes.c1}>
           Booking succeeded - log the event so the customer service thread stays complete.
-        </div>
+        </Box>
       )}
 
-      <div className="grid grid-cols-2 gap-2 text-sm">
+      <SimpleGrid cols={2} spacing={8} fz="sm">
         <div>
-          <div className="text-xs text-[color:var(--mantine-color-dimmed)]">{isMulti ? 'Jobs' : 'Job number'}</div>
+          <Box fz="xs" className={classes.c2}>{isMulti ? 'Jobs' : 'Job number'}</Box>
           <div>
             {isMulti
               ? `${allTargets.length} jobs selected${pending.length < allTargets.length ? ` (${pending.length} left)` : ''}`
@@ -144,20 +145,20 @@ export function CreateEventDialog({
           </div>
         </div>
         <div>
-          <div className="text-xs text-[color:var(--mantine-color-dimmed)]">Courier code</div>
+          <Box fz="xs" className={classes.c2}>Courier code</Box>
           <div>{courierCode ?? '-'}</div>
         </div>
 
-        <div className="col-span-2">
-          <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Follow-up owner</div>
-          <div className="flex gap-3">
+        <Box className={classes.c3}>
+          <Box fz="xs" mb={4} className={classes.c2}>Follow-up owner</Box>
+          <Group gap="sm" align="stretch" wrap="nowrap">
             <Radio size="sm" label="Team" checked={!followupClient} onChange={() => setFollowupClient(false)} />
             <Radio size="sm" label="Client" checked={followupClient} onChange={() => setFollowupClient(true)} />
-          </div>
-        </div>
+          </Group>
+        </Box>
 
         <TextInput
-          className="col-span-2"
+          className={classes.c3}
           size="sm"
           label="Your name *"
           value={yourName}
@@ -182,16 +183,16 @@ export function CreateEventDialog({
         )}
 
         <Textarea
-          className="col-span-2"
+          className={classes.c3}
           size="sm"
           label="Notes *"
           value={notes}
           onChange={(e) => setNotes(e.currentTarget.value)}
           rows={4}
         />
-      </div>
+      </SimpleGrid>
 
-      {error && <div className="mt-2 text-xs text-error">{error}</div>}
+      {error && <Box mt={8} fz="xs" c="red">{error}</Box>}
     </Modal>
   );
 }

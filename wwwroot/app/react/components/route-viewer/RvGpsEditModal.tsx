@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { TextInput } from '@mantine/core';
+import { TextInput, Group, Box, SimpleGrid } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
 import { useToast } from '../../context/ToastContext';
+import classes from './RvGpsEditModal.module.css';
 
 // Route Viewer GPS coordinate repair modal. Shows a Google Maps
 // surface with a draggable marker over the currently-selected leg's
@@ -136,34 +137,34 @@ export function RvGpsEditModal({ job, leg, onClose, onSaved }: Props) {
       loading={saving}
       loadingMessage="Saving..."
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={save} disabled={saving || lat == null || lng == null}>
             {saving ? 'Saving...' : 'Save'}
           </Button>
-        </div>
+        </Group>
       }
     >
       {!apiKey && (
-        <div className="mb-2 text-xs text-error">
+        <Box mb={8} fz="xs" c="red">
           Google Maps API key not configured for this tenant.
-        </div>
+        </Box>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm mb-2">
-        <Field label="Address" value={address} onChange={setAddress} className="md:col-span-3" />
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={8} fz="sm" mb={8}>
+        <Field label="Address" value={address} onChange={setAddress} className={classes.c1} />
         <Field label="Suburb" value={suburb} onChange={setSuburb} />
         <Field label="Post code" value={postCode} onChange={setPostCode} />
-        <div className="flex items-center text-[color:var(--mantine-color-dimmed)] text-xs">
+        <Group gap={0} wrap="nowrap" fz="xs" className={classes.c2}>
           <span>Drag marker or right-click map to update lat/lng</span>
-        </div>
+        </Group>
         <Field label="Latitude" value={lat != null ? lat.toString() : ''} onChange={(v) => setLat(parseFloat(v) || null)} />
         <Field label="Longitude" value={lng != null ? lng.toString() : ''} onChange={(v) => setLng(parseFloat(v) || null)} />
-      </div>
+      </SimpleGrid>
 
-      <div ref={containerRef} className="w-full border border-[color:var(--mantine-color-default-border)] rounded" style={{ height: 420 }} />
+      <Box ref={containerRef} w="100%" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c3} style={{ height: 420 }} />
 
-      {error && <div className="mt-2 text-xs text-error">{error}</div>}
+      {error && <Box mt={8} fz="xs" c="red">{error}</Box>}
     </Modal>
   );
 }

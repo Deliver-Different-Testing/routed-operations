@@ -153,7 +153,7 @@ describe('RvRunList', () => {
         onViewModeChange={vi.fn()}
       />,
     );
-    expect(container.querySelector('.bg-green-100')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="run-status"]')).toHaveTextContent('READY');
   });
 
   it('renders VelocityDot for each velocity color', () => {
@@ -165,8 +165,8 @@ describe('RvRunList', () => {
       mkRun({ id: 5, name: 'v', velocity: null }),
     ];
     renderList({ runs });
-    expect(document.querySelector('.bg-orange-500')).toBeInTheDocument();
-    expect(document.querySelector('.bg-green-500')).toBeInTheDocument();
+    expect(screen.getByTitle('Orange velocity')).toBeInTheDocument();
+    expect(screen.getByTitle('Green velocity')).toBeInTheDocument();
   });
 
   it('shows selected row background', () => {
@@ -179,7 +179,7 @@ describe('RvRunList', () => {
         onViewModeChange={vi.fn()}
       />,
     );
-    expect(container.querySelector('.bg-\\[color\\:var\\(--mantine-primary-color-light\\)\\]')).toBeInTheDocument();
+    expect(container.querySelector('[data-selected-bg="true"]')).toBeInTheDocument();
   });
 
   it('calls onDropRunJobs with parsed jobIds + fromRunId when a rv-run-jobs payload is dropped', () => {
@@ -265,7 +265,7 @@ describe('RvRunList', () => {
           onViewModeChange={vi.fn()}
         />,
       );
-      expect(container.querySelectorAll('tr.bg-\\[color\\:var\\(--mantine-primary-color-light\\)\\]')).toHaveLength(1);
+      expect(container.querySelectorAll('tr[data-selected-bg="true"]')).toHaveLength(1);
     });
 
     it('hands a courier drop the row it landed on, so the from-courier is that half', () => {

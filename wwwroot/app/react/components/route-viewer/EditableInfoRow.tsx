@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { TextInput, Textarea } from '@mantine/core';
+import { TextInput, Textarea, Group, Text, Box } from '@mantine/core';
+import classes from './EditableInfoRow.module.css';
 
 // Shared click-to-edit primitives for the Route Viewer Detail surface.
 // Home (RvJobDetail) hosts the compact table layout; Mobile hosts the
@@ -27,12 +28,12 @@ import { TextInput, Textarea } from '@mantine/core';
 
 export function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
-    <div className="flex items-center justify-between px-3 py-1.5 text-sm">
-      <span className="text-[11px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</span>
-      <span className="text-[color:var(--mantine-color-text)]">
-        {value || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
-      </span>
-    </div>
+    <Group gap={0} justify="space-between" wrap="nowrap" px="sm" py={6} fz="sm">
+      <Text component="span" tt="uppercase" className={classes.c1}>{label}</Text>
+      <Text component="span" className={classes.c2}>
+        {value || <Text component="span" className={classes.c3}>-</Text>}
+      </Text>
+    </Group>
   );
 }
 
@@ -62,8 +63,8 @@ export function EditableInfoRow({
   if (readOnly) return <InfoRow label={label} value={value} />;
 
   return (
-    <div className="flex items-center justify-between px-3 py-1.5 text-sm">
-      <span className="text-[11px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</span>
+    <Group gap={0} justify="space-between" wrap="nowrap" px="sm" py={6} fz="sm">
+      <Text component="span" tt="uppercase" className={classes.c1}>{label}</Text>
       {editing ? (
         <TextInput
           autoFocus
@@ -78,15 +79,15 @@ export function EditableInfoRow({
           styles={{ root: { width: 128 }, input: { textAlign: 'right', height: 24, minHeight: 24 } }}
         />
       ) : (
-        <span
-          className="text-[color:var(--mantine-color-text)] cursor-pointer border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)]"
+        <Text
+          component="span" className={classes.c4}
           title="Click to edit"
           onClick={() => { setDraft(value ?? ''); setEditing(true); }}
         >
-          {value || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
-        </span>
+          {value || <Text component="span" className={classes.c3}>-</Text>}
+        </Text>
       )}
-    </div>
+    </Group>
   );
 }
 
@@ -158,33 +159,33 @@ export function EditableRow({
 
   if (readOnly) {
     return (
-      <div
-        className="flex items-baseline gap-2"
+      <Group
+        gap={8} align="baseline" wrap="nowrap"
         title={readOnlyReason}
       >
-        <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{label}</div>
-        <div className="flex-1 text-[color:var(--mantine-color-text)]">
-          {displayValue || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
-        </div>
-      </div>
+        <Box w={80} fz="xs" className={classes.c5}>{label}</Box>
+        <Box flex={1} className={classes.c2}>
+          {displayValue || <Text component="span" className={classes.c3}>-</Text>}
+        </Box>
+      </Group>
     );
   }
 
   if (!editing) {
     return (
-      <div className="flex items-baseline gap-2">
-        <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{label}</div>
+      <Group gap={8} align="baseline" wrap="nowrap">
+        <Box w={80} fz="xs" className={classes.c5}>{label}</Box>
         <button
           type="button"
           onClick={() => { setDraft(editValue); setEditing(true); }}
           aria-label={`Edit ${label}`}
-          className="flex-1 text-left text-[color:var(--mantine-color-text)] min-h-[36px] py-1 px-1 -mx-1 rounded hover:bg-black/5 active:bg-[color:var(--mantine-primary-color-light)] border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)]"
+          className={classes.c6}
           title={`Tap to edit ${label}`}
         >
-          {displayValue || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
-          <span className="sr-only"> (current value: {shown})</span>
+          {displayValue || <Text component="span" className={classes.c3}>-</Text>}
+          <Text component="span" className={classes.c7}> (current value: {shown})</Text>
         </button>
-      </div>
+      </Group>
     );
   }
 
@@ -192,11 +193,11 @@ export function EditableRow({
   // element they render differs.
   if (kind === 'textarea') {
     return (
-      <div className="flex items-baseline gap-2">
-        <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{label}</div>
+      <Group gap={8} align="baseline" wrap="nowrap">
+        <Box w={80} fz="xs" className={classes.c5}>{label}</Box>
         <Textarea
           autoFocus
-          className="flex-1"
+          flex={1}
           size="sm"
           value={draft}
           onChange={(e) => setDraft(e.currentTarget.value)}
@@ -208,17 +209,17 @@ export function EditableRow({
           aria-label={`Edit ${label}`}
           styles={{ input: { minHeight: 72 } }}
         />
-      </div>
+      </Group>
     );
   }
 
   const inputType = kind === 'date' ? 'date' : kind === 'number' ? 'number' : 'text';
   return (
-    <div className="flex items-baseline gap-2">
-      <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{label}</div>
+    <Group gap={8} align="baseline" wrap="nowrap">
+      <Box w={80} fz="xs" className={classes.c5}>{label}</Box>
       <TextInput
         autoFocus
-        className="flex-1"
+        flex={1}
         size="sm"
         type={inputType}
         value={draft}
@@ -231,6 +232,6 @@ export function EditableRow({
         aria-label={`Edit ${label}`}
         inputMode={kind === 'number' ? 'numeric' : undefined}
       />
-    </div>
+    </Group>
   );
 }

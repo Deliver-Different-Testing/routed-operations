@@ -19,6 +19,8 @@ import { Button } from '../common/Button';
 // paths keep working (RunViewer.tsx + RvRunList.test.tsx today). Imported
 // locally too because this file uses ViewMode in its own type annotations.
 import type { ViewMode } from '../../lib/runViewerViewMode';
+import { Text, Stack, Group, Box } from '@mantine/core';
+import classes from './RvRunList.module.css';
 export type { ViewMode };
 
 // #311 / #326: a run split across couriers is several rows with one run id,
@@ -86,25 +88,25 @@ function VelocityDot({ velocity }: { velocity: string | null | undefined }) {
   const v = (velocity ?? '').toLowerCase();
   if (v === 'red') {
     return (
-      <svg width="14" height="14" viewBox="0 0 24 24" className="text-red-500 fill-current" aria-label="Red velocity">
+      <svg width="14" height="14" viewBox="0 0 24 24" className={classes.c1} aria-label="Red velocity">
         <path d="M12 2 L22 20 L2 20 Z" />
       </svg>
     );
   }
   if (v === 'orange') {
-    return <span className="inline-block w-3 h-3 rounded-full bg-orange-500" title="Orange velocity" />;
+    return <Text component="span" display="inline-block" w={12} h={12} className={classes.c2} title="Orange velocity" />;
   }
   if (v === 'green') {
-    return <span className="inline-block w-3 h-3 rounded-full bg-green-500" title="Green velocity" />;
+    return <Text component="span" display="inline-block" w={12} h={12} className={classes.c3} title="Green velocity" />;
   }
   if (v === 'done') {
     return (
-      <svg width="14" height="14" viewBox="0 0 24 24" className="text-[color:var(--mantine-color-dimmed)] fill-current" aria-label="Done">
+      <svg width="14" height="14" viewBox="0 0 24 24" className={classes.c4} aria-label="Done">
         <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
       </svg>
     );
   }
-  return <span className="text-[color:var(--mantine-color-dimmed)]">-</span>;
+  return <Text component="span" className={classes.c5}>-</Text>;
 }
 
 function firstSuburb(s: string | null | undefined): string | null {
@@ -123,10 +125,10 @@ function statusClass(status: string | null | undefined): string {
   // pending, red = void / cancelled. Keep the mapping in one place so a
   // future palette change is a single-file edit.
   const s = (status ?? '').toUpperCase();
-  if (['READY', 'D', 'A', 'P', 'C', 'ASC'].includes(s)) return 'bg-green-100 text-green-800';
-  if (['N'].includes(s)) return 'bg-blue-100 text-blue-800';
-  if (['V'].includes(s)) return 'bg-red-100 text-red-700';
-  return 'bg-amber-100 text-amber-800';
+  if (['READY', 'D', 'A', 'P', 'C', 'ASC'].includes(s)) return classes.k1;
+  if (['N'].includes(s)) return classes.k2;
+  if (['V'].includes(s)) return classes.k3;
+  return classes.k4;
 }
 
 export function RvRunList({
@@ -195,9 +197,9 @@ export function RvRunList({
   const sortArrow = (key: SortKey) => (sortKey === key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '');
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-1 px-2 py-1 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
-        <span className="text-xs font-medium text-[color:var(--mantine-color-dimmed)] mr-2">View:</span>
+    <Stack gap={0} h="100%">
+      <Group gap={4} wrap="nowrap" px={8} py={4} className={classes.c6}>
+        <Text component="span" fz="xs" fw={500} mr={8} className={classes.c5}>View:</Text>
         {(['Inbound', 'Outbound', 'Combined'] as ViewMode[]).map((m) => (
           <Button
             key={m}
@@ -209,15 +211,15 @@ export function RvRunList({
             {m}
           </Button>
         ))}
-        <span className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
+        <Text component="span" ml="auto" fz="xs" className={classes.c5}>
           {isLoading ? 'Loading...' : `${sorted.length} run${sorted.length === 1 ? '' : 's'}`}
-        </span>
-      </div>
+        </Text>
+      </Group>
 
-      <div className="flex-1 overflow-auto">
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
+      <Box flex={1} className={classes.c7}>
+        <table className={classes.c8}>
+          <thead className={classes.c9}>
+            <tr className={classes.c10}>
               <Th onClick={() => toggleSort('Name')}>Run{sortArrow('Name')}</Th>
               <Th>From</Th>
               <Th onClick={() => toggleSort('area')}>To{sortArrow('area')}</Th>
@@ -289,56 +291,57 @@ export function RvRunList({
                     }
                   } : undefined}
                   style={tint ? { backgroundColor: tint + '33' /* 20% alpha */, borderLeft: `4px solid ${tint}` } : undefined}
-                  className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
-                    dropHover ? 'bg-emerald-100 outline outline-2 outline-emerald-400' : ''
+                  data-selected-bg={!dropHover && !tint && selected ? 'true' : undefined}
+                  className={`${classes.c15} ${
+                    dropHover ? classes.c11 : ''
                   } ${
-                    !dropHover && (tint ? '' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]')
-                  } ${run.isMissing && !tint ? 'border-l-4 border-l-amber-400' : ''}`}
+                    !dropHover && (tint ? '' : selected ? classes.c12 : classes.c13)
+                  } ${run.isMissing && !tint ? classes.c14 : ''}`}
                   title={run.suburbs ?? undefined}
                 >
-                  <td className="px-2 py-1 font-medium">
+                  <td className={classes.c16}>
                     {run.name ?? '-'}
                     {run.preAssigned === 1 && (
-                      <span className="ml-1 inline-block bg-[color:var(--mantine-color-grape-filled)] text-white text-[10px] px-1 rounded">P</span>
+                      <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c17}>P</Text>
                     )}
                   </td>
-                  <td className="px-2 py-1 max-w-[10rem] truncate" title={fromValue || undefined}>
-                    {fromValue || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
+                  <td className={classes.c18} title={fromValue || undefined}>
+                    {fromValue || <Text component="span" className={classes.c5}>-</Text>}
                   </td>
-                  <td className="px-2 py-1 max-w-[10rem] truncate" title={toValue || undefined}>
-                    {toValue || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
+                  <td className={classes.c18} title={toValue || undefined}>
+                    {toValue || <Text component="span" className={classes.c5}>-</Text>}
                   </td>
                   {/* Jobs cell stacks total on top of incomplete
                       (matches legacy runList.tpl:52-54 <br/>). */}
-                  <td className="px-2 py-1 leading-tight">
+                  <td className={classes.c19}>
                     <div>{jobs.top}</div>
-                    <div className="text-[color:var(--mantine-color-dimmed)]">{jobs.bottom}</div>
+                    <Box className={classes.c5}>{jobs.bottom}</Box>
                   </td>
-                  <td className="px-2 py-1">
-                    <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium ${statusClass(run.status)}`}>
+                  <td className={classes.c20}>
+                    <span data-testid="run-status" className={`${classes.c21} ${statusClass(run.status)}`}>
                       {run.status ?? '-'}
                     </span>
                   </td>
-                  <td className="px-2 py-1">
+                  <td className={classes.c20}>
                     <VelocityDot velocity={run.velocity} />
                   </td>
-                  <td className="px-2 py-1">
-                    {run.agentName || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
+                  <td className={classes.c20}>
+                    {run.agentName || <Text component="span" className={classes.c5}>-</Text>}
                     {run.isNpAgent && (
-                      <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">NP</span>
+                      <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c22}>NP</Text>
                     )}
                   </td>
-                  <td className="px-2 py-1">
+                  <td className={classes.c20}>
                     {run.courierName?.trim() ? (
                       <>
                         {run.courierName}
-                        {run.courierCode && <span className="text-[color:var(--mantine-color-dimmed)]">:{run.courierCode}</span>}
+                        {run.courierCode && <Text component="span" className={classes.c5}>:{run.courierCode}</Text>}
                         {run.courierPercentageFormatted && (
-                          <span className="ml-1 text-[color:var(--mantine-color-dimmed)]">({run.courierPercentageFormatted})</span>
+                          <Text component="span" ml={4} className={classes.c5}>({run.courierPercentageFormatted})</Text>
                         )}
                       </>
                     ) : (
-                      <span className="text-[color:var(--mantine-color-dimmed)]">-</span>
+                      <Text component="span" className={classes.c5}>-</Text>
                     )}
                   </td>
                 </tr>
@@ -346,22 +349,22 @@ export function RvRunList({
             })}
             {sorted.length === 0 && !isLoading && (
               <tr>
-                <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={8}>
+                <td className={classes.c23} colSpan={8}>
                   No runs for this date + filter combination.
                 </td>
               </tr>
             )}
           </tbody>
         </table>
-      </div>
-    </div>
+      </Box>
+    </Stack>
   );
 }
 
 function Th({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
   return (
     <th
-      className={`px-2 py-1 font-medium ${onClick ? 'cursor-pointer select-none hover:text-[color:var(--mantine-color-text)]' : ''}`}
+      className={`${classes.c16} ${onClick ? classes.c24 : ''}`}
       onClick={onClick}
     >
       {children}
