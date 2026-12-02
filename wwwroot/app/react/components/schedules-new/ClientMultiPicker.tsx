@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DropdownPortal } from '../common/DropdownPortal';
 import { scheduleService } from '../../services/scheduleService';
-import { Checkbox, TextInput, UnstyledButton } from '@mantine/core';
+import { Checkbox, TextInput, UnstyledButton, Text, Box, Group } from '@mantine/core';
 import { Button } from '../common/Button';
+import classes from './ClientMultiPicker.module.css';
 
 // Async-loaded multi-select client picker for the Schedules NEW page.
 // Powers the "View as" filter (multi-client union) + the Attach
@@ -129,22 +130,22 @@ export function ClientMultiPicker({
   const options = q.data ?? [];
 
   return (
-    <div ref={wrapperRef} className={`relative ${triggerWidth}`}>
+    <div ref={wrapperRef} className={`${classes.box1} ${triggerWidth}`}>
       <UnstyledButton
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={disabled}
         aria-describedby={describedBy}
         className={
-          (disabled ? 'opacity-50 cursor-not-allowed ' : '') + (compact
-            ? 'w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)] text-left focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]'
-            : 'w-full flex items-center justify-between pl-3 pr-2 py-1.5 text-sm border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)] text-left focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]')
+          (disabled ? classes.unstyledbutton1 + ' ' : '') + (compact
+            ? classes.unstyledbutton2
+            : classes.unstyledbutton3)
         }
       >
-        <span className={selected.length === 0 ? 'text-[color:var(--mantine-color-dimmed)]' : 'text-[color:var(--mantine-color-text)]'}>
+        <span className={selected.length === 0 ? classes.text1 : classes.text2}>
           {triggerLabel}
         </span>
-        <span className="text-[color:var(--mantine-color-dimmed)] text-xs">▼</span>
+        <Text component="span" fz="xs" className={classes.text1}>▼</Text>
       </UnstyledButton>
 
       <DropdownPortal
@@ -156,28 +157,28 @@ export function ClientMultiPicker({
       >
         <>
           {panelTitle && (
-            <div className="shrink-0 px-3 pt-3 pb-2 text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+            <Box px="sm" pt="sm" pb={8} fz="xs" tt="uppercase" className={classes.box2}>
               {panelTitle}
-            </div>
+            </Box>
           )}
-          <div className="shrink-0 p-2 border-b border-[color:var(--dd-outline-variant)]">
-            <TextInput className="w-full"
+          <Box p={8} className={classes.box3}>
+            <TextInput w="100%"
               type="search"
               autoFocus
               placeholder="Search clients..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-          </div>
+          </Box>
 
           {/* flex-1 min-h-0 rather than a fixed max-h: the portal caps
               the panel to the space actually available. */}
-          <div className="flex-1 min-h-0 overflow-y-auto">
+          <Box flex={1} mih={0} className={classes.box4}>
             {q.isLoading && (
-              <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)] text-center">Loading...</div>
+              <Box p="sm" fz="xs" ta="center" className={classes.text1}>Loading...</Box>
             )}
             {!q.isLoading && options.length === 0 && (
-              <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)] text-center">No clients match.</div>
+              <Box p="sm" fz="xs" ta="center" className={classes.text1}>No clients match.</Box>
             )}
             {options.map((c) => {
               const hint = hintsById?.get(c.id);
@@ -186,8 +187,8 @@ export function ClientMultiPicker({
               return (
                 <label
                   key={c.id}
-                  className={`flex items-center gap-2 px-3 py-2 text-sm border-b border-[color:var(--dd-outline-variant)] last:border-b-0 ${
-                    isDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[color:var(--dd-surface)] cursor-pointer'
+                  className={`${classes.label1} ${
+                    isDisabled ? classes.unstyledbutton1 : classes.label2
                   }`}
                 >
                   <Checkbox
@@ -196,20 +197,20 @@ export function ClientMultiPicker({
                     disabled={isDisabled}
                     onChange={() => !isDisabled && toggle(c.id)}
                   />
-                  <span className="flex-1 text-[color:var(--mantine-color-text)]">{c.name}</span>
+                  <Text component="span" flex={1} className={classes.text2}>{c.name}</Text>
                   {hint?.hint && (
-                    <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{hint.hint}</span>
+                    <Text component="span" className={classes.text3}>{hint.hint}</Text>
                   )}
                 </label>
               );
             })}
-          </div>
+          </Box>
 
-          <div className="shrink-0 flex items-center justify-between px-3 py-2 border-t border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] text-xs">
-            <span className="text-[color:var(--mantine-color-dimmed)]">
+          <Group gap={0} justify="space-between" wrap="nowrap" px="sm" py={8} fz="xs" className={classes.group1}>
+            <Text component="span" className={classes.text1}>
               {selected.length === 0 ? 'Nothing selected' : `${selected.length} selected`}
-            </span>
-            <div className="flex gap-2">
+            </Text>
+            <Group gap={8} align="stretch" wrap="nowrap">
               {selected.length > 0 && (
                 <Button variant="ghost" size="sm"
                   type="button"
@@ -224,8 +225,8 @@ export function ClientMultiPicker({
               >
                 Done
               </Button>
-            </div>
-          </div>
+            </Group>
+          </Group>
         </>
       </DropdownPortal>
     </div>

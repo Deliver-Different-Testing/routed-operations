@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { territoryService } from '../../services/territoryService';
 import { postcodeLabel, postcodePluralLabel } from '../../lib/tenantLabels';
-import { ActionIcon, TextInput, Textarea } from '@mantine/core';
+import { ActionIcon, TextInput, Textarea, Group, Box, Text } from '@mantine/core';
 import { Button } from '../common/Button';
+import classes from './PostcodeLookupInput.module.css';
 
 // Individual postcodes input + chip row for schedule modals.
 //
@@ -173,8 +174,8 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-2">
-        <TextInput className="flex-1"
+      <Group gap={8} wrap="nowrap" mb={8}>
+        <TextInput flex={1}
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -206,19 +207,19 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
         >
           {pasteOpen ? 'Cancel paste' : '+ paste'}
         </Button>
-      </div>
+      </Group>
       {pasteOpen && (
-        <div className="mb-2">
-          <Textarea className="w-full" classNames={{ input: 'font-mono' }}
+        <Box mb={8}>
+          <Textarea w="100%" classNames={{ input: 'font-mono' }}
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
             placeholder={isUs ? '64030, 65201\n63501 64429' : '1010, 1011\n3010 3011'}
           />
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+          <Group gap={0} justify="space-between" wrap="nowrap" mt={4}>
+            <Text component="p" className={classes.text1}>
               Commas, spaces, semicolons or new lines. Duplicates are dropped.
               {isUs && ` Short entries are read as ${digitCount}-digit zips.`}
-            </p>
+            </Text>
             <Button variant="neutral" size="sm"
               type="button"
               onClick={applyPaste}
@@ -226,64 +227,64 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
             >
               Add {pluralLower}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Box>
       )}
       {pasteResult && (
-        <div className="rounded border border-[color:var(--dd-outline-variant)] p-2 mb-2 text-[11px] space-y-1">
+        <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={8} mb={8} className={classes.box1}>
           <div>
             Bound: {pasteResult.added.length === 0 ? 'none' : list(pasteResult.added)}
           </div>
           {pasteResult.alreadyBound.length > 0 && (
-            <div className="text-[color:var(--mantine-color-dimmed)]">
+            <Box className={classes.box2}>
               Already bound: {list(pasteResult.alreadyBound)}
-            </div>
+            </Box>
           )}
           {pasteResult.padded.length > 0 && (
-            <div className="text-[color:var(--mantine-color-dimmed)]">
+            <Box className={classes.box2}>
               Read as {digitCount} digits: {list(pasteResult.padded)}
-            </div>
+            </Box>
           )}
           {pasteResult.unknown.length > 0 && (
-            <div className="text-warning">
+            <Box c="orange">
               <div>
                 In no zone on this tenant, so not bound: {list(pasteResult.unknown)}.
                 A {singularLower} in no zone can never be offered, because the depot
                 is resolved from its zone before any coverage test runs.
               </div>
-              <Button className="mt-1" variant="neutral" size="sm"
+              <Button className={classes.button1} variant="neutral" size="sm"
                 type="button"
                 onClick={addUnknownAnyway}
               >
                 Add anyway
               </Button>
-            </div>
+            </Box>
           )}
           {pasteResult.ignored.length > 0 && (
-            <div className="text-warning">
+            <Box c="orange">
               Not a {singularLower}, so skipped: {pasteResult.ignored.join(', ')}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
       {error && (
-        <div className="text-[11px] text-error mb-2">{error}</div>
+        <Box c="red" mb={8} className={classes.box3}>{error}</Box>
       )}
       {lookupQuery.isError && (
-        <div className="text-[11px] text-warning mb-2">
+        <Box c="orange" mb={8} className={classes.box3}>
           Could not load {pluralLower} lookup ({(lookupQuery.error as Error).message}). Validation is off; entries are accepted as-is.
-        </div>
+        </Box>
       )}
       {sorted.length === 0 && !error && (
-        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+        <Box fs="italic" className={classes.text1}>
           No individual {pluralLower} bound.
-        </div>
+        </Box>
       )}
-      <div className="flex flex-wrap gap-1">
+      <Group gap={4} align="stretch">
         {sorted.map((p) => (
-          <span
+          <Text
             key={p}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] font-mono"
+            component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.text2}
           >
             {pad(p, isUs)}
             <ActionIcon variant="subtle" color="gray" size="xs"
@@ -293,9 +294,9 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
             >
               x
             </ActionIcon>
-          </span>
+          </Text>
         ))}
-      </div>
+      </Group>
     </div>
   );
 }

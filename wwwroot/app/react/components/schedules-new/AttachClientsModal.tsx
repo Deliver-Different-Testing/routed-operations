@@ -5,8 +5,9 @@ import { scheduleService } from '../../services/scheduleService';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
-import { Checkbox, TextInput } from '@mantine/core';
+import { Checkbox, TextInput, Group, Text, Box } from '@mantine/core';
 import { Button } from '../common/Button';
+import classes from './AttachClientsModal.module.css';
 
 // Attach Clients modal - Steve's mockup (screenshot 10 in Kevin's
 // 2026-09-14 review). Opened from the "attach clients" action icon
@@ -127,13 +128,13 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
       loading={detailQuery.isLoading || attachMut.isPending}
       loadingMessage={attachMut.isPending ? 'Attaching...' : 'Loading schedule...'}
       footer={
-        <div className="flex items-center justify-between w-full">
-          <span className="text-xs text-[color:var(--mantine-color-dimmed)]">
+        <Group gap={0} justify="space-between" wrap="nowrap" w="100%">
+          <Text component="span" fz="xs" className={classes.text1}>
             {error
-              ? <span className="text-error">{error}</span>
+              ? <Text component="span" c="red">{error}</Text>
               : selected.length === 0 ? 'Nothing selected' : `${selected.length} to attach`}
-          </span>
-          <div className="flex gap-2">
+          </Text>
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" size="sm"
               type="button"
               onClick={onClose}
@@ -147,35 +148,35 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
             >
               {attachMut.isPending ? 'Attaching...' : 'Attach'}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
       {subtitle && (
-        <p className="text-xs text-[color:var(--mantine-color-dimmed)] mb-3">{subtitle}</p>
+        <Text component="p" fz="xs" mb="sm" className={classes.text1}>{subtitle}</Text>
       )}
 
-      <div className="mb-2">
-        <TextInput className="w-full"
+      <Box mb={8}>
+        <TextInput w="100%"
           type="search"
           autoFocus
           placeholder="Search clients by name or code..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-      </div>
+      </Box>
 
-      <div className="max-h-96 overflow-y-auto border border-[color:var(--dd-outline-variant)] rounded">
+      <Box mah={384} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box1}>
         {clientsQuery.isLoading && (
-          <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)] text-center">Loading clients...</div>
+          <Box p="md" fz="xs" ta="center" className={classes.text1}>Loading clients...</Box>
         )}
         {clientsQuery.isError && (
-          <div className="p-4 text-xs text-error text-center">
+          <Box p="md" fz="xs" c="red" ta="center">
             Failed to load clients: {(clientsQuery.error as Error).message}
-          </div>
+          </Box>
         )}
         {options.length === 0 && !clientsQuery.isLoading && (
-          <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)] text-center">No clients match.</div>
+          <Box p="md" fz="xs" ta="center" className={classes.text1}>No clients match.</Box>
         )}
         {options.map((c) => {
           const isAttached = attachedIds.has(c.id);
@@ -185,8 +186,8 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
           return (
             <label
               key={c.id}
-              className={`flex items-center gap-3 px-3 py-2 text-sm border-b border-[color:var(--dd-outline-variant)] last:border-b-0 ${
-                isDisabled ? 'opacity-60 cursor-not-allowed' : 'hover:bg-[color:var(--dd-surface)] cursor-pointer'
+              className={`${classes.label1} ${
+                isDisabled ? classes.label2 : classes.label3
               }`}
             >
               <Checkbox
@@ -195,17 +196,17 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
                 disabled={isDisabled}
                 onChange={() => toggle(c.id)}
               />
-              <span className="flex-1 font-medium text-[color:var(--mantine-color-text)]">{c.name}</span>
+              <Text component="span" flex={1} fw={500} className={classes.text2}>{c.name}</Text>
               {isAttached && (
-                <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] italic">already attached</span>
+                <Text component="span" fs="italic" className={classes.text3}>already attached</Text>
               )}
               {overrideOf && (
-                <span className="text-[10px] text-warning italic">has own override {overrideOf}</span>
+                <Text component="span" c="orange" fs="italic" className={classes.text4}>has own override {overrideOf}</Text>
               )}
             </label>
           );
         })}
-      </div>
+      </Box>
     </Modal>
   );
 }

@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { DropdownPortal } from '../common/DropdownPortal';
-import { Checkbox, TextInput, UnstyledButton } from '@mantine/core';
+import { Checkbox, TextInput, UnstyledButton, Text, Box, Group } from '@mantine/core';
 import { Button } from '../common/Button';
+import classes from './DepotMultiPicker.module.css';
 
 // Multi-select depot picker for the Schedules NEW list filter.
 // Same pattern as ClientMultiPicker (trigger button + dropdown panel
@@ -65,16 +66,16 @@ export function DepotMultiPicker({
   }, [selected, placeholder]);
 
   return (
-    <div ref={wrapperRef} className={`relative ${triggerWidth}`}>
+    <div ref={wrapperRef} className={`${classes.box1} ${triggerWidth}`}>
       <UnstyledButton
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)] text-left focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
+        w="100%" display="flex" pl={8} pr={4} py={4} fz="xs" bd="1px solid var(--dd-outline-variant)" bdrs="sm" ta="left" className={classes.unstyledbutton1}
       >
-        <span className={selected.length === 0 ? 'text-[color:var(--mantine-color-dimmed)]' : 'text-[color:var(--mantine-color-text)]'}>
+        <span className={selected.length === 0 ? classes.text1 : classes.text2}>
           {triggerLabel}
         </span>
-        <span className="text-[color:var(--mantine-color-dimmed)] text-xs">▼</span>
+        <Text component="span" fz="xs" className={classes.text1}>▼</Text>
       </UnstyledButton>
 
       <DropdownPortal
@@ -86,54 +87,54 @@ export function DepotMultiPicker({
       >
         <>
           {panelTitle && (
-            <div className="shrink-0 px-3 pt-3 pb-2 text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+            <Box px="sm" pt="sm" pb={8} fz="xs" tt="uppercase" className={classes.box2}>
               {panelTitle}
-            </div>
+            </Box>
           )}
-          <div className="shrink-0 p-2 border-b border-[color:var(--dd-outline-variant)]">
-            <TextInput className="w-full"
+          <Box p={8} className={classes.box3}>
+            <TextInput w="100%"
               type="search"
               autoFocus
               placeholder="Search depots..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
-          </div>
+          </Box>
 
           {/* flex-1 min-h-0 rather than a fixed max-h: the portal caps the
               panel's height to the available space, so the list has to be
               the part that shrinks. */}
-          <div className="flex-1 min-h-0 overflow-y-auto">
+          <Box flex={1} mih={0} className={classes.box4}>
             {filtered.length === 0 && (
-              <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)] text-center">
+              <Box p="sm" fz="xs" ta="center" className={classes.text1}>
                 {options.length === 0 ? 'No depots defined.' : 'No depots match.'}
-              </div>
+              </Box>
             )}
             {filtered.map((name) => {
               const isChecked = selectedSet.has(name);
               return (
                 <label
                   key={name}
-                  className="flex items-center gap-2 px-3 py-2 text-sm border-b border-[color:var(--dd-outline-variant)] last:border-b-0 hover:bg-[color:var(--dd-surface)] cursor-pointer"
+                  className={classes.label1}
                 >
                   <Checkbox
                     size="xs"
                     checked={isChecked}
                     onChange={() => toggle(name)}
                   />
-                  <span className="flex-1 text-[color:var(--mantine-color-text)]">
-                    {name}{inactive?.has(name) && <span className="text-[color:var(--mantine-color-dimmed)]"> (inactive)</span>}
-                  </span>
+                  <Text component="span" flex={1} className={classes.text2}>
+                    {name}{inactive?.has(name) && <Text component="span" className={classes.text1}> (inactive)</Text>}
+                  </Text>
                 </label>
               );
             })}
-          </div>
+          </Box>
 
-          <div className="shrink-0 flex items-center justify-between px-3 py-2 border-t border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] text-xs">
-            <span className="text-[color:var(--mantine-color-dimmed)]">
+          <Group gap={0} justify="space-between" wrap="nowrap" px="sm" py={8} fz="xs" className={classes.group1}>
+            <Text component="span" className={classes.text1}>
               {selected.length === 0 ? 'Nothing selected' : `${selected.length} selected`}
-            </span>
-            <div className="flex gap-2">
+            </Text>
+            <Group gap={8} align="stretch" wrap="nowrap">
               {selected.length > 0 && (
                 <Button variant="ghost" size="sm"
                   type="button"
@@ -148,8 +149,8 @@ export function DepotMultiPicker({
               >
                 Done
               </Button>
-            </div>
-          </div>
+            </Group>
+          </Group>
         </>
       </DropdownPortal>
     </div>

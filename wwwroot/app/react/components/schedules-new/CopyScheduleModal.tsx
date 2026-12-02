@@ -5,8 +5,9 @@ import { schedulesV2Service } from '../../services/schedulesV2Service';
 import type { ScheduleGroupSummary } from '../../services/scheduleService';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
-import { Checkbox, TextInput } from '@mantine/core';
+import { Checkbox, TextInput, Group, Text, Box } from '@mantine/core';
 import { Button } from '../common/Button';
+import classes from './CopyScheduleModal.module.css';
 
 // Copy Schedule modal. Replaces the previous window.prompt() flow that
 // only surfaced a bare "new name" input. This modal shows the source
@@ -71,8 +72,8 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
       loading={copyMut.isPending}
       loadingMessage="Copying schedule..."
       footer={
-        <div className="flex items-center justify-end gap-2 w-full">
-          {error && <span className="text-xs text-error mr-auto">{error}</span>}
+        <Group gap={8} justify="flex-end" wrap="nowrap" w="100%">
+          {error && <Text component="span" fz="xs" c="red" mr="auto">{error}</Text>}
           <Button variant="neutral" size="sm"
             type="button"
             onClick={onClose}
@@ -86,26 +87,26 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
           >
             Copy
           </Button>
-        </div>
+        </Group>
       }
     >
       {source && (
-        <div className="space-y-4">
-          <section className="border border-[color:var(--dd-outline-variant)] rounded p-3 bg-[color:var(--dd-surface)]">
-            <div className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mb-1">Source</div>
-            <div className="text-sm text-[color:var(--mantine-color-text)] font-medium">
+        <Box className={classes.box1}>
+          <section className={classes.section1}>
+            <Box fz="xs" tt="uppercase" mb={4} className={classes.box2}>Source</Box>
+            <Box fz="sm" fw={500} className={classes.box3}>
               {source.name ?? `Schedule #${source.scheduleId}`}
-            </div>
-            <div className="text-xs text-[color:var(--mantine-color-dimmed)] mt-0.5">
+            </Box>
+            <Box fz="xs" mt={2} className={classes.box4}>
               #{source.scheduleId}
               {source.regionName && <> · destination {source.regionName}</>}
               {source.clientCount > 0 && <> · {source.clientCount} client{source.clientCount === 1 ? '' : 's'}</>}
-            </div>
+            </Box>
           </section>
 
-          <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">New name</span>
-            <TextInput className="mt-1 w-full"
+          <label className={classes.label1}>
+            <Text component="span" fz="xs" tt="uppercase" className={classes.box2}>New name</Text>
+            <TextInput mt={4} w="100%"
               type="text"
               autoFocus
               value={newName}
@@ -114,34 +115,34 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
             />
           </label>
 
-          <label className="flex items-center gap-2 text-sm">
+          <label className={classes.label2}>
             <Checkbox
               size="xs"
               checked={copyClientLinks}
               disabled={source.clientCount === 0}
               onChange={(e) => setCopyClientLinks(e.target.checked)}
             />
-            <span className={source.clientCount === 0 ? 'text-[color:var(--mantine-color-dimmed)]' : 'text-[color:var(--mantine-color-text)]'}>
+            <span className={source.clientCount === 0 ? classes.box4 : classes.box3}>
               Also link the source's {source.clientCount} client{source.clientCount === 1 ? '' : 's'}
             </span>
           </label>
 
-          <label className="flex items-center gap-2 text-sm">
+          <label className={classes.label2}>
             <Checkbox
               size="xs"
               checked={activate}
               onChange={(e) => setActivate(e.target.checked)}
             />
-            <span className="text-[color:var(--mantine-color-text)]">Activate the copy now</span>
+            <Text component="span" className={classes.box3}>Activate the copy now</Text>
           </label>
 
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
+          <Text component="p" fz="xs" fs="italic" className={classes.box4}>
             The copy inherits the source's day windows, linehauls, zones, delivery route, display
             name and booking settings. It is created for specific clients, not as a default, so
             nobody can book it until you link a client or set it to all clients. It also starts
             inactive unless you tick Activate, so it cannot be booked while you check it.
-          </p>
-        </div>
+          </Text>
+        </Box>
       )}
     </Modal>
   );

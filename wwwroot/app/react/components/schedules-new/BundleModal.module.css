@@ -1,0 +1,221 @@
+.box1 > * + * {
+  margin-top: 1rem;
+}
+
+.text1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.box2 > * + * {
+  margin-top: 0.5rem;
+}
+
+.group1 {
+  flex-shrink: 0;
+}
+
+.section1 {
+  grid-column: span 3 / span 3;
+}
+
+.group2 {
+  min-height: 2rem;
+}
+
+.el1 {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  color: var(--mantine-color-text);
+}
+
+.el2 {
+  width: 100%;
+  font-size: var(--mantine-font-size-sm);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.el3 {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  background-color: var(--dd-surface);
+}
+
+.headCell1 {
+  text-align: left;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-weight: 500;
+}
+
+.headCell2 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+
+.row1 {
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.unstyledbutton1 {
+  color: var(--mantine-color-text);
+}
+.unstyledbutton1:hover {
+  color: var(--mantine-primary-color-light-color);
+}
+
+.cell1 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.cell2 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  text-align: right;
+}
+
+.cell3 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  font-style: italic;
+}
+
+.text2 {
+  font-size: 0.6875rem;
+  color: var(--mantine-color-dimmed);
+}
+
+.section2 {
+  grid-column: span 2 / span 2;
+}
+
+.group3 {
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 30%, transparent);
+  background-color: var(--mantine-color-orange-light);
+}
+
+.list1 {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+}
+.list1 > * + * {
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: var(--dd-outline-variant);
+}
+
+.item1 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.text3 {
+  font-size: 0.625rem;
+  background-color: var(--mantine-color-text);
+  color: var(--mantine-color-body);
+}
+
+.box3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.box4 {
+  font-size: 0.6875rem;
+}
+
+.box5 {
+  color: var(--mantine-color-orange-filled);
+}
+
+.text4 {
+  width: 1rem;
+  height: 1rem;
+  border-radius: var(--mantine-radius-sm);
+  font-size: 0.5625rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.text5 {
+  background-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.text6 {
+  background-color: transparent;
+  color: var(--mantine-color-dimmed);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.list2 {
+  flex: 1 1 0%;
+  min-height: 0rem;
+  overflow: auto;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.item2 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  color: var(--mantine-color-dimmed);
+}
+
+.unstyledbutton2:hover {
+  background-color: var(--dd-surface);
+}
+.unstyledbutton2 {
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.text7 {
+  overflow-wrap: break-word;
+}
+
+.text8 {
+  color: var(--mantine-color-dimmed);
+  flex-shrink: 0;
+}
+
+.unstyledbutton3 {
+  color: var(--mantine-color-dimmed);
+}
+.unstyledbutton3:hover {
+  background-color: var(--dd-surface);
+}

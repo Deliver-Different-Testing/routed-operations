@@ -14,8 +14,9 @@ import { useAuth } from '../../context/AuthContext';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
 import { PostcodeLookupInput } from './PostcodeLookupInput';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
-import { Checkbox, NativeSelect, Radio, TextInput, Textarea } from '@mantine/core';
+import { Checkbox, NativeSelect, Radio, TextInput, Textarea, Group, Box, SimpleGrid, Text, Stack } from '@mantine/core';
 import { Button } from '../common/Button';
+import classes from './NewScheduleModal.module.css';
 
 // New Schedule modal - covers Steve's mockup "New Schedule" creator.
 // Uses ChainBuilder (this session's MVP of Dane's visual leg builder)
@@ -426,7 +427,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
       loading={createMut.isPending}
       loadingMessage="Creating schedule..."
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm"
             type="button"
             onClick={resetAndClose}
@@ -440,19 +441,19 @@ export function NewScheduleModal({ open, onClose }: Props) {
           >
             Create schedule
           </Button>
-        </div>
+        </Group>
       }
     >
       {error && (
-        <div className="mb-3 text-xs text-error border border-error/30 bg-error-bg/40 rounded px-3 py-2">
+        <Box mb="sm" fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} className={classes.box1}>
           {error}
-        </div>
+        </Box>
       )}
 
-      <div className="grid grid-cols-2 gap-6">
-        <label className="block">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Name</span>
-          <TextInput className="mt-1 w-full"
+      <SimpleGrid cols={2} spacing={24}>
+        <label className={classes.label1}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>Name</Text>
+          <TextInput mt={4} w="100%"
             type="text"
             autoFocus
             value={name}
@@ -460,43 +461,43 @@ export function NewScheduleModal({ open, onClose }: Props) {
             placeholder="AKL > CHCH Pre 10am Medical"
           />
         </label>
-        <div className="flex flex-col gap-2 mt-6">
+        <Stack gap={8} mt={24}>
           {/* F21: Active flag - independent of Book immediately. Active
               gates whether the schedule can be booked at all; Book
               immediately gates book-now vs stage-into-bulk. Defaults:
               active=true (bookable), autoBook=false (stages by default). */}
-          <label className="flex items-center gap-3">
+          <label className={classes.label2}>
             <Checkbox
               size="xs"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
               data-testid="new-schedule-is-active-checkbox"
             />
-            <span className="text-sm">
+            <Text component="span" fz="sm">
               Active
-              <span className="ml-2 text-xs text-[color:var(--mantine-color-dimmed)]">
+              <Text component="span" ml={8} fz="xs" className={classes.text2}>
                 schedule is bookable at all
-              </span>
-            </span>
+              </Text>
+            </Text>
           </label>
-          <label className="flex items-center gap-3">
+          <label className={classes.label2}>
             <Checkbox
               size="xs"
               checked={autoBook}
               onChange={(e) => setAutoBook(e.target.checked)}
             />
-            <span className="text-sm">
+            <Text component="span" fz="sm">
               Book immediately
-              <span className="ml-2 text-xs text-[color:var(--mantine-color-dimmed)]">
+              <Text component="span" ml={8} fz="xs" className={classes.text2}>
                 job creates now instead of staging into bulk
-              </span>
-            </span>
+              </Text>
+            </Text>
           </label>
-        </div>
+        </Stack>
 
-        <fieldset className="col-span-2 flex items-center gap-4 mt-2">
-          <legend className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mr-2">Booking mode</legend>
-          <label className="flex items-center gap-2 cursor-pointer text-sm">
+        <fieldset className={classes.el1}>
+          <legend className={classes.el2}>Booking mode</legend>
+          <label className={classes.label3}>
             <Radio
               size="xs"
               name="booking-mode"
@@ -505,9 +506,9 @@ export function NewScheduleModal({ open, onClose }: Props) {
               onChange={() => setBookingMode('fixed')}
             />
             <span>Fixed Time</span>
-            <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">single despatch time</span>
+            <Text component="span" className={classes.text3}>single despatch time</Text>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer text-sm">
+          <label className={classes.label3}>
             <Radio
               size="xs"
               name="booking-mode"
@@ -516,18 +517,18 @@ export function NewScheduleModal({ open, onClose }: Props) {
               onChange={() => setBookingMode('window')}
             />
             <span>Window</span>
-            <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">book anywhere in start/end range</span>
+            <Text component="span" className={classes.text3}>book anywhere in start/end range</Text>
           </label>
         </fieldset>
 
-        <label className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+        <label className={classes.label4}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>
             Description
-            <span className="text-[color:var(--mantine-color-dimmed)] normal-case ml-2">
+            <Text component="span" ml={8} className={classes.text4}>
               ({description.length}/500)
-            </span>
-          </span>
-          <Textarea className="mt-1 w-full"
+            </Text>
+          </Text>
+          <Textarea mt={4} w="100%"
             value={description}
             maxLength={500}
             onChange={(e) => setDescription(e.target.value)}
@@ -537,14 +538,14 @@ export function NewScheduleModal({ open, onClose }: Props) {
 
         {/* F13: client-facing display copy shown on the booking / job
             pages. Blank -> NULL on save (falls back to Name). */}
-        <label className="block">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+        <label className={classes.label1}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>
             Display name
-            <span className="ml-2 text-[color:var(--mantine-color-dimmed)] normal-case">
+            <Text component="span" ml={8} className={classes.text4}>
               (client-facing; blank = use Name)
-            </span>
-          </span>
-          <TextInput className="mt-1 w-full"
+            </Text>
+          </Text>
+          <TextInput mt={4} w="100%"
             type="text"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
@@ -552,14 +553,14 @@ export function NewScheduleModal({ open, onClose }: Props) {
             data-testid="new-schedule-display-name-input"
           />
         </label>
-        <label className="block">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+        <label className={classes.label1}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>
             Display description
-            <span className="ml-2 text-[color:var(--mantine-color-dimmed)] normal-case">
+            <Text component="span" ml={8} className={classes.text4}>
               (client-facing subtitle)
-            </span>
-          </span>
-          <TextInput className="mt-1 w-full"
+            </Text>
+          </Text>
+          <TextInput mt={4} w="100%"
             type="text"
             value={displayDescription}
             onChange={(e) => setDisplayDescription(e.target.value)}
@@ -568,9 +569,9 @@ export function NewScheduleModal({ open, onClose }: Props) {
           />
         </label>
 
-        <div className="col-span-2">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Delivery route</span>
-          <div className="mt-1">
+        <Box className={classes.box2}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>Delivery route</Text>
+          <Box mt={4}>
             <ChainBuilder
               legs={legs}
               onChange={setLegs}
@@ -593,14 +594,14 @@ export function NewScheduleModal({ open, onClose }: Props) {
               onDropOffLocationIdChange={setDropOffLocationId}
               pricing={{ clientIds: clientMode === 'specific' ? clientIds : [], scheduleId: null }}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Operating days + cut-off</span>
+        <Box display="block" className={classes.box2}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>Operating days + cut-off</Text>
           {/* F2 (Marcus, 16 Nov release): the same Copy Monday button as the
               detail modal's Operating days tab, plus Tick Mon to Fri. */}
-          <div className="mt-1 flex justify-end gap-2">
+          <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap" mt={4}>
             <Button variant="neutral" size="sm"
               type="button"
               onClick={() => setDays(tickMonToFri)}
@@ -621,17 +622,17 @@ export function NewScheduleModal({ open, onClose }: Props) {
             >
               Copy Monday to other days
             </Button>
-          </div>
-          <div className="mt-1 grid grid-cols-7 gap-2">
+          </Group>
+          <SimpleGrid cols={7} spacing={8} mt={4}>
             {days.map((d, i) => (
               <div
                 key={DAYS[i].n}
                 data-testid={`new-schedule-day-${DAYS[i].n}`}
-                className={`border rounded p-2 text-center ${
-                  d.enabled ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)]'
+                className={`${classes.box3} ${
+                  d.enabled ? classes.box4 : classes.box5
                 }`}
               >
-                <label className="flex items-center gap-1 text-xs font-medium justify-center">
+                <label className={classes.label5}>
                   <Checkbox
                     size="xs"
                     checked={d.enabled}
@@ -640,14 +641,14 @@ export function NewScheduleModal({ open, onClose }: Props) {
                   {DAYS[i].label}
                 </label>
                 {d.enabled && (
-                  <div className="mt-1 space-y-1">
-                    <span className="block text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mt-1">Window</span>
-                    <TextInput className="w-full"
+                  <Box mt={4} className={classes.box6}>
+                    <Text component="span" display="block" tt="uppercase" mt={4} className={classes.text5}>Window</Text>
+                    <TextInput w="100%"
                       type="time"
                       value={d.startTime}
                       onChange={(e) => patchDay(i, { startTime: e.target.value })}
                     />
-                    <TextInput className="w-full"
+                    <TextInput w="100%"
                       type="time"
                       value={d.endTime}
                       onChange={(e) => patchDay(i, { endTime: e.target.value })}
@@ -656,8 +657,8 @@ export function NewScheduleModal({ open, onClose }: Props) {
                         Labelled + matched to the Window inputs' shape so
                         operators know they're editing the cut-off day+time,
                         not a second window pair. */}
-                    <span className="block text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mt-1">Cut-off</span>
-                    <NativeSelect className="w-full"
+                    <Text component="span" display="block" tt="uppercase" mt={4} className={classes.text5}>Cut-off</Text>
+                    <NativeSelect w="100%"
                       value={d.cutoffDay ?? ''}
                       onChange={(e) => patchDay(i, {
                         cutoffDay: e.target.value === '' ? null : Number(e.target.value),
@@ -669,7 +670,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
                         <option key={day.n} value={day.n}>{day.label}</option>
                       ))}
                     </NativeSelect>
-                    <TextInput className="w-full"
+                    <TextInput w="100%"
                       type="time"
                       value={d.cutoffTime ?? ''}
                       onChange={(e) => patchDay(i, {
@@ -677,15 +678,15 @@ export function NewScheduleModal({ open, onClose }: Props) {
                       })}
                       title="Cut-off time"
                     />
-                  </div>
+                  </Box>
                 )}
               </div>
             ))}
-          </div>
-        </div>
+          </SimpleGrid>
+        </Box>
 
-        <div className="col-span-2 block">
-          <Button className="w-full" variant="neutral" size="sm"
+        <Box display="block" className={classes.box2}>
+          <Button className={classes.button1} variant="neutral" size="sm"
             type="button"
             onClick={() => setAdvancedOpen((v) => !v)}
           >
@@ -693,10 +694,10 @@ export function NewScheduleModal({ open, onClose }: Props) {
             <span>{advancedOpen ? '−' : '+'}</span>
           </Button>
           {advancedOpen && (
-            <div className="mt-3 grid grid-cols-2 gap-3 border border-[color:var(--dd-outline-variant)] rounded p-3 bg-[color:var(--dd-surface)]">
-              <label className="block text-xs">
+            <SimpleGrid cols={2} spacing="sm" mt="sm" bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box5}>
+              <label className={classes.label6}>
                 Schedule speed (parent)
-                <NativeSelect className="mt-1 w-full"
+                <NativeSelect mt={4} w="100%"
                   value={parentSpeedId ?? ''}
                   onChange={(e) => setParentSpeedId(e.target.value ? Number(e.target.value) : null)}
                 >
@@ -706,9 +707,9 @@ export function NewScheduleModal({ open, onClose }: Props) {
                   ))}
                 </NativeSelect>
               </label>
-              <label className="block text-xs">
+              <label className={classes.label6}>
                 Delivery state
-                <NativeSelect className="mt-1 w-full"
+                <NativeSelect mt={4} w="100%"
                   value={deliveryState ?? ''}
                   onChange={(e) => setDeliveryState(e.target.value ? Number(e.target.value) : null)}
                 >
@@ -721,25 +722,25 @@ export function NewScheduleModal({ open, onClose }: Props) {
               {/* F22. Moved to the Collection card, same as the detail
                   modal. The trace stays so the field does not read as
                   deleted to anyone who has been setting it here. */}
-              <div className="block text-xs" data-testid="advanced-drop-off-moved">
+              <Box display="block" fz="xs" data-testid="advanced-drop-off-moved">
                 Drop-off location (schedule)
-                <p className="mt-1 text-[color:var(--mantine-color-dimmed)]">
+                <Text component="p" mt={4} className={classes.text2}>
                   Set on the Collection card.
                   {dropOffLocationId != null && (
                     <>
                       {' '}Currently{' '}
-                      <span className="text-[color:var(--mantine-color-text)]">
+                      <Text component="span" className={classes.text6}>
                         {(lookupsQuery.data?.dropOffLocations ?? [])
                           .find((d) => d.id === dropOffLocationId)?.name
                           ?? `#${dropOffLocationId}`}
-                      </span>.
+                      </Text>.
                     </>
                   )}
-                </p>
-              </div>
-              <label className="block text-xs">
+                </Text>
+              </Box>
+              <label className={classes.label6}>
                 Collection zone group
-                <NativeSelect className="mt-1 w-full"
+                <NativeSelect mt={4} w="100%"
                   value={pickupPostcodeGroupId ?? ''}
                   onChange={(e) => setPickupPostcodeGroupId(e.target.value ? Number(e.target.value) : null)}
                 >
@@ -751,11 +752,11 @@ export function NewScheduleModal({ open, onClose }: Props) {
                     ))}
                 </NativeSelect>
               </label>
-              <label className="col-span-2 flex items-center gap-2 text-xs opacity-60">
+              <label className={classes.label7}>
                 <Checkbox size="xs" checked={derived.bookPickup} disabled />
                 Book collection job (derived: set by adding a Collection leg to the route)
               </label>
-              <label className="col-span-2 flex items-center gap-2 text-xs">
+              <label className={classes.label8}>
                 <Checkbox
                   size="xs"
                   checked={applyPickupCutoff}
@@ -765,9 +766,9 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 Apply pickup cutoff (collection is set N minutes before the run start time)
               </label>
               {applyPickupCutoff && (
-                <label className="block text-xs">
+                <label className={classes.label6}>
                   Pickup cutoff (minutes before start time)
-                  <TextInput className="mt-1 w-full"
+                  <TextInput mt={4} w="100%"
                     type="number"
                     min={0}
                     value={pickupCutoff ?? ''}
@@ -776,44 +777,44 @@ export function NewScheduleModal({ open, onClose }: Props) {
                   />
                 </label>
               )}
-            </div>
+            </SimpleGrid>
           )}
-        </div>
+        </Box>
 
-        <div className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+        <Box display="block" className={classes.box2}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>
             Individual postcodes
-            <span className="text-[color:var(--mantine-color-dimmed)] normal-case ml-2">
+            <Text component="span" ml={8} className={classes.text4}>
               (on top of the delivery zone group)
-            </span>
-          </span>
-          <div className="mt-1">
+            </Text>
+          </Text>
+          <Box mt={4}>
             <PostcodeLookupInput
               selected={postcodeIds}
               onChange={setPostcodeIds}
               enabled={open}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+        <Box display="block" className={classes.box2}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>
             Coverage polygons
-            <span className="text-[color:var(--mantine-color-dimmed)] normal-case ml-2">
+            <Text component="span" ml={8} className={classes.text4}>
               (bind polygons drawn in Polygon Builder; click the map or the list)
-            </span>
-          </span>
-          <div className="mt-1 grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-3">
+            </Text>
+          </Text>
+          <SimpleGrid cols={1} spacing="sm" mt={4} className={classes.simplegrid1}>
             <div>
               {polygonsQuery.isLoading && (
-                <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)] italic border border-[color:var(--dd-outline-variant)] rounded-lg">
+                <Box p="sm" fz="xs" fs="italic" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box7}>
                   Loading polygons...
-                </div>
+                </Box>
               )}
               {polygonsQuery.isError && !polygonsQuery.isLoading && (
-                <div className="p-3 text-xs text-error border border-error/30 rounded-lg">
+                <Box p="sm" fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box8}>
                   Failed to load polygons: {(polygonsQuery.error as Error).message}
-                </div>
+                </Box>
               )}
               {!polygonsQuery.isLoading && !polygonsQuery.isError && (
                 <ScheduleCoverageMap
@@ -831,19 +832,19 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 />
               )}
             </div>
-            <div className="max-h-[360px] overflow-y-auto border border-[color:var(--dd-outline-variant)] rounded">
+            <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box9}>
               {polygonsQuery.data && schedulePolygons.length === 0 && (
-                <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)] italic">
+                <Box p="sm" fz="xs" fs="italic" className={classes.text2}>
                   No polygons available to Schedules. Draw one, or tick Schedules on one, in Polygon Builder.
-                </div>
+                </Box>
               )}
               {polygonsQuery.data && schedulePolygons.map((p) => {
                 const checked = polygonIds.includes(p.polygonId);
                 return (
                   <label
                     key={p.polygonId}
-                    className={`flex items-center gap-2 px-2 py-1 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 cursor-pointer hover:bg-[color:var(--dd-surface)] ${
-                      checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
+                    className={`${classes.label9} ${
+                      checked ? classes.label10 : ''
                     }`}
                   >
                     <Checkbox
@@ -851,21 +852,21 @@ export function NewScheduleModal({ open, onClose }: Props) {
                       checked={checked}
                       onChange={() => togglePolygon(p.polygonId)}
                     />
-                    <span className="text-xs font-medium flex-1">{p.name}</span>
-                    <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
+                    <Text component="span" fz="xs" fw={500} flex={1}>{p.name}</Text>
+                    <Text component="span" className={classes.text3}>
                       {p.attachedRouteCount} route{p.attachedRouteCount === 1 ? '' : 's'}
-                    </span>
+                    </Text>
                   </label>
                 );
               })}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </SimpleGrid>
+        </Box>
 
-        <div className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Clients</span>
-          <div className="mt-1 space-y-2">
-            <label className="flex items-center gap-2 text-sm">
+        <Box display="block" className={classes.box2}>
+          <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>Clients</Text>
+          <Box mt={4} className={classes.box10}>
+            <label className={classes.label11}>
               <Radio
                 size="xs"
                 checked={clientMode === 'all'}
@@ -873,7 +874,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               />
               All clients
             </label>
-            <label className="flex items-center gap-2 text-sm">
+            <label className={classes.label11}>
               <Radio
                 size="xs"
                 checked={clientMode === 'specific'}
@@ -882,7 +883,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               Specific clients
             </label>
             {clientMode === 'specific' && (
-              <div className="pl-6">
+              <Box pl={24}>
                 <ClientMultiPicker
                   selected={clientIds}
                   onChange={setClientIds}
@@ -890,17 +891,17 @@ export function NewScheduleModal({ open, onClose }: Props) {
                   triggerWidth="w-full"
                   includeInactive
                 />
-              </div>
+              </Box>
             )}
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </SimpleGrid>
 
-      <p className="mt-4 text-xs text-[color:var(--mantine-color-dimmed)] italic">
+      <Text component="p" mt="md" fz="xs" fs="italic" className={classes.text2}>
         Save picks up the first Collection leg's pickup depot, every Linehaul
         leg (with its per-leg speed override + amount + % of delivery zone
         rate + charging flags), and the Delivery leg's region + speed + zone group + zones.
-      </p>
+      </Text>
     </Modal>
   );
 }

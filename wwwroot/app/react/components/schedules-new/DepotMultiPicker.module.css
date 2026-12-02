@@ -1,0 +1,68 @@
+.box1 {
+  position: relative;
+}
+
+.unstyledbutton1 {
+  align-items: center;
+  justify-content: space-between;
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface-container);
+}
+.unstyledbutton1:focus {
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}
+
+.text1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.text2 {
+  color: var(--mantine-color-text);
+}
+
+.box2 {
+  flex-shrink: 0;
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+
+.box3 {
+  flex-shrink: 0;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.box4 {
+  overflow-y: auto;
+}
+
+.label1 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-size: var(--mantine-font-size-sm);
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-color: var(--dd-outline-variant);
+  cursor: pointer;
+}
+.label1:last-child {
+  border-bottom-width: 0;
+}
+.label1:hover {
+  background-color: var(--dd-surface);
+}
+
+.group1 {
+  flex-shrink: 0;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface);
+}
