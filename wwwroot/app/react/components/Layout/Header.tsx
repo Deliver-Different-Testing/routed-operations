@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ActionIcon, Avatar, Box, CloseButton, Group, Paper, Text, TextInput, Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
+import { ActionIcon, Box, CloseButton, Group, Paper, Text, TextInput, Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
 import { ChevronRight, PanelLeft } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { ThemeMenu } from './ThemeMenu';
@@ -47,14 +47,6 @@ const PAGE_NAMES: Array<[string, string]> = [
   ['/route-viewer/linehaul', 'Linehaul'],
   ['/route-viewer', 'Route Viewer'], // must come AFTER the /route-viewer/* children
 ];
-
-/** Two letters for the avatar: first and last name, else the email. */
-export function initialsOf(fullName: string | null, email: string | null): string {
-  const parts = (fullName ?? '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (email ?? '').slice(0, 1).toUpperCase();
-}
 
 /** Breadcrumb: the owning menu group, then the page. Pages outside a group are a single crumb. */
 export function crumbsFor(pathname: string): string[] {
@@ -304,30 +296,14 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
       {/* Right: tenant identity + user name. Tenant moved here from the
           left 2026-08-08 so the freed left slot can host the page
           title, which saves a vertical row on every screen. */}
-      {/* Mock layout 2026-11-30: tenant chip, the tenant's zone in words,
-          then the person as an avatar (full name on hover). */}
+      {/* Tenant chip and the tenant's zone in words, then the theme menu. The signed-in
+          person sits at the foot of the side menu, as in DFRNT CRM. */}
       <Group gap={14} wrap="nowrap" fz={13} fw={300} style={{ whiteSpace: 'nowrap' }}>
         <Box component="span" px={10} py={4} bg={scrim.fill} style={{ borderRadius: 999 }}>
           {user.currentTenantId ? `Tenant ${user.currentTenantId}` : 'Not signed in'}
         </Box>
         {user.timeZone && (
           <span title={user.timeZone}>{tenantZoneLabel({ isUsTenant: user.isUsTenant, timeZone: user.timeZone })}</span>
-        )}
-        {(user.fullName || user.email) && (
-          <Avatar
-            size={30}
-            radius="xl"
-            color={shell.inkContent ? 'ink' : 'brand'}
-            variant="filled"
-            autoContrast
-            fz="xs"
-            fw={700}
-            title={user.fullName ?? user.email ?? undefined}
-            aria-label={user.fullName ?? user.email ?? undefined}
-            role="img"
-          >
-            {initialsOf(user.fullName, user.email)}
-          </Avatar>
         )}
         <ThemeMenu />
       </Group>

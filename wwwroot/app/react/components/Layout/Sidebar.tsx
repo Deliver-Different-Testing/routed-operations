@@ -115,6 +115,9 @@ export function Sidebar({ collapsed = false, onExpand, onNavigate }: SidebarProp
       : result;
   }, [visibleItems, home]);
 
+  const person = auth.fullName || auth.email
+    ? { name: auth.fullName ?? auth.email ?? '', email: auth.fullName ? auth.email ?? undefined : undefined }
+    : undefined;
   return (
     <ShellSidebar
       sections={sections}
@@ -123,6 +126,7 @@ export function Sidebar({ collapsed = false, onExpand, onNavigate }: SidebarProp
       onNavigate={onNavigate}
       title="Routed Operations"
       logoSrc={logoUrl}
+      user={person}
       subtitle="Deliver DFRNT"
     />
   );

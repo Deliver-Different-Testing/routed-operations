@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server';
-import { Header, initialsOf } from './Header';
+import { Header } from './Header';
 import { renderWithProviders } from '@/test/renderWithProviders';
 
 describe('Header', () => {
@@ -63,22 +63,14 @@ describe('Header', () => {
     expect(screen.getByRole('menuitem', { name: 'System' })).toBeInTheDocument();
   });
 
-  it('renders the tenant + user identity strip', () => {
+  it('renders the tenant chip and zone, leaving the person to the side menu', () => {
     renderWithProviders(<Header />, { initialRoute: '/dashboard' });
     expect(screen.getByText(/Tenant 42/)).toBeInTheDocument();
-    // The zone in words, not the IANA id; the person as initials named by
-    // their full name.
+    // The zone in words, not the IANA id.
     expect(screen.getByText('New Zealand time')).toBeInTheDocument();
     expect(screen.queryByText('Pacific/Auckland')).not.toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Kevin Tester' })).toHaveTextContent('KT');
-  });
-
-  it('makes avatar initials from the first and last name, else the email', () => {
-    expect(initialsOf('Kerran Tetley', null)).toBe('KT');
-    expect(initialsOf('Mary Ann Smith', null)).toBe('MS');
-    expect(initialsOf('Rosa', null)).toBe('RO');
-    expect(initialsOf(null, 'kevin@example.com')).toBe('K');
-    expect(initialsOf('  ', null)).toBe('');
+    expect(screen.queryByText('Kevin Tester')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Kevin Tester' })).not.toBeInTheDocument();
   });
 
   it('does NOT render the search box on non-cockpit routes', () => {

@@ -41,6 +41,17 @@ describe('Sidebar', () => {
     expect(screen.getByText('Deliver DFRNT')).toBeInTheDocument();
   });
 
+  it('shows who is signed in at the foot of the menu', () => {
+    (window as any).__APP_USER__ = {
+      ...(window as any).__APP_USER__,
+      fullName: 'Kevin Tester',
+      email: 'kevin@example.com',
+    };
+    renderWithProviders(<Sidebar />);
+    expect(screen.getByText('Kevin Tester')).toBeInTheDocument();
+    expect(screen.getByText('kevin@example.com')).toBeInTheDocument();
+  });
+
   it('shows Dashboard as a link and the pages in three sections', () => {
     renderWithProviders(<Sidebar />);
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('href', '/dashboard');
