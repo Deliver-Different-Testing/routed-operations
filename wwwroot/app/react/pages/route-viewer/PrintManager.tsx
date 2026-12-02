@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
@@ -17,6 +17,7 @@ import type { ListSort } from '../../components/cockpit/CockpitState';
 import { nextSortDirection, sortIndicator } from '../../lib/sortLists';
 import { buildPrintManagerLabelPayloads, labelFailureText } from '../../lib/labelPrint';
 import { decodePrintRowKey, isOnDemandKey, printRowKey, type PrintRowKey } from '../../lib/printRowKey';
+import classes from './PrintManager.module.css';
 
 // Print Manager page (master Section 11). Wires to the dedicated
 // Print list endpoint (`GET /runviewer/jobs/print-list` -> wraps
@@ -39,18 +40,18 @@ type PrintColumn = {
 
 const COLUMNS: PrintColumn[] = [
   { label: 'Client',  field: 'clientCode', get: (j) => j.clientCode },
-  { label: 'Job #',   field: 'jobNumber',  get: (j) => j.jobNumber, className: 'font-mono' },
+  { label: 'Job #',   field: 'jobNumber',  get: (j) => j.jobNumber, className: classes.k1 },
   { label: 'D Date',  field: 'bookDate',   get: (j) => j.bookDate },
   { label: 'R Time',  field: 'bookTime',   get: (j) => j.bookTime },
   { label: 'Speed',   field: 'speed',      get: (j) => j.speed ?? j.speedName },
   { label: 'Qty',     field: 'qty',        get: (j) => j.qty, align: 'center' },
-  { label: 'RefA',    field: 'refA',       get: (j) => j.refA, className: 'max-w-[16ch] truncate' },
-  { label: 'RefB',    field: 'refB',       get: (j) => j.refB, className: 'max-w-[16ch] truncate' },
-  { label: 'OurRef',  field: 'ourRef',     get: (j) => j.ourRef, className: 'max-w-[16ch] truncate' },
-  { label: 'Mobile',  field: 'mobile',     get: (j) => j.proofOfDeliveryMobile ?? j.deliverToPhone, className: 'max-w-[14ch] truncate' },
-  { label: 'Email',   field: 'email',      get: (j) => j.trackingEmail ?? j.proofOfDeliveryEmail, className: 'max-w-[24ch] truncate' },
-  { label: 'To',      field: 'toAddress',  get: (j) => j.toAddress, className: 'max-w-[16rem] truncate' },
-  { label: 'Notes',   field: 'notes',      get: (j) => j.notes, className: 'max-w-[24ch] truncate' },
+  { label: 'RefA',    field: 'refA',       get: (j) => j.refA, className: classes.k2 },
+  { label: 'RefB',    field: 'refB',       get: (j) => j.refB, className: classes.k2 },
+  { label: 'OurRef',  field: 'ourRef',     get: (j) => j.ourRef, className: classes.k2 },
+  { label: 'Mobile',  field: 'mobile',     get: (j) => j.proofOfDeliveryMobile ?? j.deliverToPhone, className: classes.k3 },
+  { label: 'Email',   field: 'email',      get: (j) => j.trackingEmail ?? j.proofOfDeliveryEmail, className: classes.k4 },
+  { label: 'To',      field: 'toAddress',  get: (j) => j.toAddress, className: classes.k5 },
+  { label: 'Notes',   field: 'notes',      get: (j) => j.notes, className: classes.k4 },
 ];
 
 // Substring-match every visible column's stringified value against the
@@ -294,8 +295,8 @@ export default function PrintManager() {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+    <Stack gap={0} h="100%" className={classes.c1}>
+      <Group gap={8} px="sm" py={6} className={classes.c2}>
         <TextInput
           type="date"
           size="xs"
@@ -341,24 +342,24 @@ export default function PrintManager() {
         <Button variant="neutral" size="sm" onClick={cancelSelected} disabled={selectedBulkIds.length === 0 || submitting}>
           Cancel ({selectedBulkIds.length})
         </Button>
-        <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
+        <Box ml="auto" fz="xs" className={classes.c3}>
           {q.isLoading ? 'Loading...' : `${visible.length} jobs`}
-        </div>
-      </div>
+        </Box>
+      </Group>
 
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-        <div className="flex-[3] min-w-0 flex flex-col overflow-hidden border-r border-[color:var(--mantine-color-default-border)]">
+      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c1}>
+        <Stack gap={0} miw={0} className={classes.c4}>
           {/* Overview - fixed height (~160px), scrolls internally if
               region list overflows. Below it Print list takes flex-1. */}
-          <div className="h-40 flex-shrink-0 border-b border-[color:var(--mantine-color-default-border)] overflow-hidden">
+          <Box h={160} className={classes.c5}>
             <RvOverviewBox runDate={runDate} />
-          </div>
-          <div className="flex-1 min-h-0 overflow-auto">
+          </Box>
+          <Box flex={1} mih={0} className={classes.c6}>
         <RvBox title="Print list">
-          <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-              <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-                <th className="px-2 py-1 w-6">
+          <table className={classes.c7}>
+            <thead className={classes.c8}>
+              <tr className={classes.c9}>
+                <th className={classes.c10}>
                   <Checkbox
                     size="xs"
                     checked={selectedIds.length > 0 && selectedIds.length === visible.length}
@@ -371,18 +372,18 @@ export default function PrintManager() {
                     cell. Given the current 13-column shape it's cleaner
                     as a dedicated leading column so widths don't shift
                     when a chevron appears mid-row. */}
-                <th className="px-1 py-1 w-6"></th>
+                <th className={classes.c11}></th>
                 {COLUMNS.map((c) => (
                   <th
                     key={c.field}
                     onClick={() => { setColumnSort(nextSortDirection(columnSort, c.field)); }}
-                    className={`px-2 py-1 cursor-pointer select-none hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] ${c.align === 'center' ? 'text-center' : ''}`}
+                    className={`${classes.c13} ${c.align === 'center' ? classes.c12 : ''}`}
                     title="Click to sort. Click again to reverse."
                   >
                     {c.label}{sortIndicator(columnSort, c.field)}
                   </th>
                 ))}
-                <th className="px-2 py-1 w-16"></th>
+                <th className={classes.c14}></th>
               </tr>
             </thead>
             <tbody>
@@ -399,11 +400,11 @@ export default function PrintManager() {
                   <Fragment key={key}>
                     <tr
                       onClick={() => { toggle(key); if (!isOnDemand) setFocusedJobId(r.bulkJobId); }}
-                      className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
-                        focused ? 'bg-[color:var(--mantine-primary-color-light)]' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
+                      className={`${classes.c17} ${
+                        focused ? classes.c15 : selected ? classes.c15 : classes.c16
                       }`}
                     >
-                      <td className="px-2 py-1">
+                      <td className={classes.c18}>
                         <Checkbox
                           size="xs"
                           checked={selected}
@@ -411,12 +412,12 @@ export default function PrintManager() {
                           onClick={(e) => e.stopPropagation()}
                         />
                       </td>
-                      <td className="px-1 py-1 text-center">
+                      <td className={classes.c19}>
                         {isMultiBox && (
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); void toggleExpand(r.bulkJobId); }}
-                            className="w-4 h-4 inline-flex items-center justify-center text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]"
+                            className={classes.c20}
                             aria-label={isExpanded ? 'Collapse multi-box' : 'Expand multi-box'}
                             aria-expanded={isExpanded}
                             title={isExpanded ? 'Collapse children' : 'Expand children'}
@@ -425,7 +426,7 @@ export default function PrintManager() {
                             <svg
                               width="10" height="10" viewBox="0 0 24 24" fill="none"
                               stroke="currentColor" strokeWidth="3"
-                              className={`transition-transform duration-150 ${isExpanded ? 'rotate-90' : ''}`}
+                              className={`${classes.c22} ${isExpanded ? classes.c21 : ''}`}
                             >
                               <polyline points="9 6 15 12 9 18" />
                             </svg>
@@ -443,14 +444,14 @@ export default function PrintManager() {
                         return (
                           <td
                             key={c.field}
-                            className={`px-2 py-1 ${c.className ?? ''} ${c.align === 'center' ? 'text-center' : ''}`}
+                            className={`${classes.c18} ${c.className ?? ''} ${c.align === 'center' ? classes.c12 : ''}`}
                             title={raw != null && raw !== '' ? String(raw) : undefined}
                           >
                             {display}
                           </td>
                         );
                       })}
-                      <td className="px-2 py-1">
+                      <td className={classes.c18}>
                         {!isOnDemand && (
                           <button
                             type="button"
@@ -458,7 +459,7 @@ export default function PrintManager() {
                               e.stopPropagation();
                               setEditItemsFor({ bulkJobId: r.bulkJobId, qty: r.qty ?? 1 });
                             }}
-                            className="text-[10px] px-2 py-0.5 rounded border border-[color:var(--mantine-color-default-border)] hover:bg-[color:var(--mantine-primary-color-light)]"
+                            className={classes.c23}
                           >
                             Edit qty
                           </button>
@@ -473,10 +474,10 @@ export default function PrintManager() {
                         key={`c-${r.bulkJobId}-${child.jobNumber ?? ''}-${childIdx}`}
                         data-child-of={r.bulkJobId}
                         onClick={() => setFocusedJobId(child.bulkJobId)}
-                        className="cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--dd-surface-container)_40%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_70%,transparent)] text-[color:var(--mantine-color-dimmed)]"
+                        className={classes.c24}
                       >
-                        <td className="px-2 py-1"></td>
-                        <td className="px-1 py-1"></td>
+                        <td className={classes.c18}></td>
+                        <td className={classes.c25}></td>
                         {COLUMNS.map((c, idx) => {
                           const raw = c.get(child);
                           const display =
@@ -488,14 +489,14 @@ export default function PrintManager() {
                           return (
                             <td
                               key={c.field}
-                              className={`px-2 py-1 ${c.className ?? ''} ${c.align === 'center' ? 'text-center' : ''} ${idx === 0 ? 'pl-6' : ''}`}
+                              className={`${classes.c18} ${c.className ?? ''} ${c.align === 'center' ? classes.c12 : ''} ${idx === 0 ? classes.c26 : ''}`}
                               title={raw != null && raw !== '' ? String(raw) : undefined}
                             >
                               {display}
                             </td>
                           );
                         })}
-                        <td className="px-2 py-1"></td>
+                        <td className={classes.c18}></td>
                       </tr>
                     ))}
                   </Fragment>
@@ -503,7 +504,7 @@ export default function PrintManager() {
               })}
               {visible.length === 0 && !q.isLoading && (
                 <tr>
-                  <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={COLUMNS.length + 3}>
+                  <td className={classes.c27} colSpan={COLUMNS.length + 3}>
                     No print-eligible jobs for this date.
                   </td>
                 </tr>
@@ -511,26 +512,26 @@ export default function PrintManager() {
             </tbody>
           </table>
         </RvBox>
-          </div>
-        </div>
+          </Box>
+        </Stack>
 
         {/* Right column - JobDetail on top, ScanDetail below. Matches
             legacy `print/tpls/jobDetail.tpl` + `scanList.tpl` right-pane
             layout. Operator drills into a print row to see the full job
             record + scan history without leaving the Print Manager. */}
-        <div className="flex-[2] min-w-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-auto border-b border-[color:var(--mantine-color-default-border)]">
+        <Stack gap={0} miw={0} className={classes.c28}>
+          <Box flex={1} mih={0} className={classes.c29}>
             <RvJobDetail
               bulkJobId={focusedJobId}
               initialJob={null}
               onPickSibling={() => { /* PrintManager doesn't cross-navigate */ }}
             />
-          </div>
-          <div className="h-64 overflow-auto">
+          </Box>
+          <Box h={256} className={classes.c6}>
             <RvScanDetailBox selectedJobId={focusedJobId} />
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Stack>
+      </Group>
 
       <Modal
         open={!!editItemsFor}
@@ -538,22 +539,22 @@ export default function PrintManager() {
         title="Edit item quantity"
         size="sm"
         footer={
-          <div className="flex justify-end gap-2">
+          <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
             <Button variant="neutral" size="sm" onClick={() => setEditItemsFor(null)} disabled={submitting}>
               Cancel
             </Button>
             <Button variant="primary" size="sm" onClick={saveEditItems} disabled={submitting}>
               {submitting ? 'Saving...' : 'Save'}
             </Button>
-          </div>
+          </Group>
         }
       >
         {editItemsFor && (
           <>
-            <p className="text-xs text-[color:var(--mantine-color-dimmed)] mb-3">
+            <Text component="p" fz="xs" mb="sm" className={classes.c3}>
               Bulk job #{editItemsFor.bulkJobId}. Changing qty regenerates item barcodes and
               recalculates the price via WS_stpBulkJob_Update downstream.
-            </p>
+            </Text>
             <TextInput
               type="number"
               size="sm"
@@ -567,6 +568,6 @@ export default function PrintManager() {
         )}
       </Modal>
 
-    </div>
+    </Stack>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../../test/renderWithProviders';
-import { FragmentRow, chipTint, legTint, stageTint } from './ScanManager';
+import { FragmentRow, chipTint, legTint, stageTint, tintTone } from './ScanManager';
 
 // #897: Scan Manager routed chips all rendered grey. RVW_stpScanJobsRouted
 // (Legs JSON State) and RVW_stpScanManagerItemProgress (State) emit
@@ -18,11 +18,11 @@ import { FragmentRow, chipTint, legTint, stageTint } from './ScanManager';
 // legacy udispatch.less .status.A). The proc emits that Stage when the
 // current leg is pending, so a pending chip on the current leg is blue too.
 
-const GREEN = 'bg-emerald-100';
-const AMBER = 'bg-amber-100';
-const RED = 'bg-red-100';
-const GREY = 'bg-[color:var(--mantine-color-gray-light)]';
-const AWAITING_BLUE = 'bg-blue-200 text-blue-900';
+const GREEN = 'green';
+const AMBER = 'amber';
+const RED = 'red';
+const GREY = 'grey';
+const AWAITING_BLUE = 'awaiting';
 
 describe('legTint maps the states the procs really emit', () => {
   it.each([
@@ -32,12 +32,12 @@ describe('legTint maps the states the procs really emit', () => {
     ['packed', AMBER],
     ['pending', GREY],
   ])('%s -> %s', (state, tone) => {
-    expect(legTint(state)).toContain(tone);
+    expect(tintTone(legTint(state))).toBe(tone);
   });
 
   it('falls back to grey for an empty or unknown state', () => {
-    expect(legTint(null)).toContain(GREY);
-    expect(legTint('something-new')).toContain(GREY);
+    expect(tintTone(legTint(null))).toBe(GREY);
+    expect(tintTone(legTint('something-new'))).toBe(GREY);
   });
 });
 
@@ -52,24 +52,24 @@ describe('stageTint maps the Stage texts the proc really emits', () => {
     ['Awaiting LHP pickup', AWAITING_BLUE],
     ['Awaiting DEL pickup', AWAITING_BLUE],
   ])('%s -> %s', (stage, tone) => {
-    expect(stageTint(stage)).toContain(tone);
+    expect(tintTone(stageTint(stage))).toBe(tone);
   });
 
   it('keeps short / missing wording red', () => {
-    expect(stageTint('Item -3 short (LH1)')).toContain(RED);
+    expect(tintTone(stageTint('Item -3 short (LH1)'))).toBe(RED);
   });
 });
 
 describe('chipTint: a pending chip on the current leg is Awaiting blue', () => {
   it('pending + current -> the Accepted job blue', () => {
-    expect(chipTint('pending', true)).toBe(AWAITING_BLUE);
+    expect(tintTone(chipTint('pending', true))).toBe(AWAITING_BLUE);
   });
 
   it('pending on a later leg stays grey; other states keep their tone when current', () => {
-    expect(chipTint('pending', false)).toContain(GREY);
-    expect(chipTint('completed', true)).toContain(GREEN);
-    expect(chipTint('picked', true)).toContain(AMBER);
-    expect(chipTint('exception', true)).toContain(RED);
+    expect(tintTone(chipTint('pending', false))).toBe(GREY);
+    expect(tintTone(chipTint('completed', true))).toBe(GREEN);
+    expect(tintTone(chipTint('picked', true))).toBe(AMBER);
+    expect(tintTone(chipTint('exception', true))).toBe(RED);
   });
 });
 
@@ -98,12 +98,12 @@ describe('routed row leg chips', () => {
     // Chips carry a "<Leg>: <state>" title; select on that so the test
     // does not depend on markup added by the fix.
     const chip = (label: string) => screen.getByTitle(new RegExp(`^${label}: `));
-    expect(chip('LH2').className).toContain('ring-[color:var(--mantine-primary-color-filled)]');
-    expect(chip('LH2').className).toContain(AMBER);
-    expect(chip('LHP').className).not.toContain('ring-[color:var(--mantine-primary-color-filled)]');
-    expect(chip('LHP').className).toContain(GREEN);
-    expect(chip('DEL').className).not.toContain('ring-[color:var(--mantine-primary-color-filled)]');
-    expect(chip('DEL').className).toContain(GREY);
+    expect(chip('LH2')).toHaveAttribute('data-current', 'true');
+    expect(chip('LH2')).toHaveAttribute('data-tone', AMBER);
+    expect(chip('LHP')).not.toHaveAttribute('data-current');
+    expect(chip('LHP')).toHaveAttribute('data-tone', GREEN);
+    expect(chip('DEL')).not.toHaveAttribute('data-current');
+    expect(chip('DEL')).toHaveAttribute('data-tone', GREY);
   });
 
   it('an Awaiting row shows the stage pill and the current leg chip in Awaiting blue', () => {
@@ -125,10 +125,9 @@ describe('routed row leg chips', () => {
         />
       </tbody></table>,
     );
-    expect(screen.getByText('Awaiting LHP pickup').className).toContain(AWAITING_BLUE);
+    expect(screen.getByText('Awaiting LHP pickup')).toHaveAttribute('data-tone', AWAITING_BLUE);
     const chip = (label: string) => screen.getByTitle(new RegExp(`^${label}: `));
-    expect(chip('LHP').className).toContain(AWAITING_BLUE);
-    expect(chip('DEL').className).toContain(GREY);
-    expect(chip('DEL').className).not.toContain('bg-blue-200');
+    expect(chip('LHP')).toHaveAttribute('data-tone', AWAITING_BLUE);
+    expect(chip('DEL')).toHaveAttribute('data-tone', GREY);
   });
 });

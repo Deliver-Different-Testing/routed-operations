@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { Checkbox, Radio, TextInput } from '@mantine/core';
+import { Checkbox, Radio, TextInput, Group, Text, Stack, Box } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -16,6 +16,7 @@ import { CreateEventDialog } from '../../components/route-viewer/CreateEventDial
 import { nextSortDirection, sortIndicator } from '../../lib/sortLists';
 import { RowContextMenu, type ContextMenuItem } from '../../components/cockpit/RowContextMenu';
 import type { ListSort } from '../../components/cockpit/CockpitState';
+import classes from './CustomerServices.module.css';
 
 // Customer Services page (master Section 12). Two panes:
 //   - left: event grid filtered by date + client-internal + follow-up
@@ -105,10 +106,10 @@ function Pager({ page, pageCount, onChange }: { page: number; pageCount: number;
   if (page + win < pageCount - 1) push('gap');
   if (pageCount > 1 && pages[pages.length - 1] !== pageCount) push(pageCount);
   return (
-    <div className="flex items-center justify-center gap-1 px-2 py-1.5 border-t border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] text-xs">
+    <Group gap={4} justify="center" wrap="nowrap" px={8} py={6} fz="xs" className={classes.c1}>
       <Button variant="neutral" size="sm" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</Button>
       {pages.map((p, i) => p === 'gap' ? (
-        <span key={`gap-${i}`} className="px-1 text-[color:var(--mantine-color-dimmed)]">...</span>
+        <Text key={`gap-${i}`} component="span" px={4} className={classes.c2}>...</Text>
       ) : (
         <Button
           key={p}
@@ -122,7 +123,7 @@ function Pager({ page, pageCount, onChange }: { page: number; pageCount: number;
         </Button>
       ))}
       <Button variant="neutral" size="sm" onClick={() => onChange(page + 1)} disabled={page >= pageCount} aria-label="Next page">›</Button>
-    </div>
+    </Group>
   );
 }
 
@@ -325,8 +326,8 @@ export default function CustomerServices() {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+    <Stack gap={0} h="100%" className={classes.c3}>
+      <Group gap={8} px="sm" py={6} className={classes.c4}>
         <TextInput
           type="date"
           size="xs"
@@ -342,7 +343,7 @@ export default function CustomerServices() {
           onChange={(e) => setIncludeClosed(e.target.checked)}
         />
         {!user.isNetworkPartner && (
-          <div className="flex items-center gap-2 text-xs text-[color:var(--mantine-color-dimmed)]">
+          <Group gap={8} wrap="nowrap" fz="xs" className={classes.c2}>
             <span>Follow-up:</span>
             {(['All', 'Team', 'Client'] as Followup[]).map((f) => (
               <Radio
@@ -354,7 +355,7 @@ export default function CustomerServices() {
                 onChange={() => setFollowup(f)}
               />
             ))}
-          </div>
+          </Group>
         )}
         {!user.isNetworkPartner && (
           <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
@@ -367,7 +368,7 @@ export default function CustomerServices() {
             Kept inline (not in Header) so it sits beside the CS-only
             toolbar controls, and so the dropdown positions relative to
             the input rather than the global header. */}
-        <div className="relative">
+        <Box pos="relative">
           <TextInput
             size="xs"
             value={jobQuery}
@@ -383,20 +384,20 @@ export default function CustomerServices() {
               type="button"
               onClick={() => { setJobQuery(''); setJobHits([]); }}
               aria-label="Clear job search"
-              className="absolute right-1 top-0.5 text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] text-xs px-1"
+              className={classes.c5}
             >
               X
             </button>
           )}
           {jobSearchFocused && jobQuery.trim() && (
-            <div className="absolute left-0 top-full mt-1 bg-[color:var(--mantine-color-body)] border border-[color:var(--mantine-color-default-border)] rounded shadow-lg w-80 max-h-80 overflow-y-auto z-40">
+            <Box pos="absolute" left={0} mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" w={320} mah={320} className={classes.c6}>
               {jobSearching && (
-                <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)] italic">Searching...</div>
+                <Box px="sm" py={8} fz="xs" fs="italic" className={classes.c2}>Searching...</Box>
               )}
               {!jobSearching && jobHits.length === 0 && (
-                <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)] italic">No results</div>
+                <Box px="sm" py={8} fz="xs" fs="italic" className={classes.c2}>No results</Box>
               )}
-              <ul className="divide-y divide-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">
+              <ul className={classes.c7}>
                 {jobHits.slice(0, 8).map((hit) => (
                   <li key={hit.bulkJobId}>
                     <button
@@ -411,28 +412,28 @@ export default function CustomerServices() {
                         setJobHits([]);
                         setJobSearchFocused(false);
                       }}
-                      className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-primary-color-light)] text-xs"
+                      className={classes.c8}
                     >
-                      <div className="font-medium text-[color:var(--mantine-color-text)]">
+                      <Box fw={500} className={classes.c9}>
                         {hit.jobNumber ?? `Job #${hit.bulkJobId}`}
                         {hit.clientCode && (
-                          <span className="ml-2 text-[color:var(--mantine-color-dimmed)] font-normal">{hit.clientCode}</span>
+                          <Text component="span" ml={8} fw={400} className={classes.c2}>{hit.clientCode}</Text>
                         )}
-                      </div>
-                      <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
+                      </Box>
+                      <Box className={classes.c10}>
                         {[hit.toSuburb, hit.toAddress].filter(Boolean).join(' - ')}
-                      </div>
+                      </Box>
                     </button>
                   </li>
                 ))}
               </ul>
-            </div>
+            </Box>
           )}
-        </div>
-        <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
+        </Box>
+        <Box ml="auto" fz="xs" className={classes.c2}>
           {q.isLoading ? 'Loading...' : `${filtered.length} event${filtered.length === 1 ? '' : 's'}`}
-        </div>
-      </div>
+        </Box>
+      </Group>
 
       {createOpen && (
         <CreateEventDialog
@@ -445,16 +446,16 @@ export default function CustomerServices() {
         />
       )}
 
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-        <div className="w-1/2 overflow-auto border-r border-[color:var(--mantine-color-default-border)] flex flex-col">
+      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c3}>
+        <Stack gap={0} w="50%" className={classes.c11}>
           <RvBox title="Events">
-            <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-                <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
+            <table className={classes.c12}>
+              <thead className={classes.c13}>
+                <tr className={classes.c14}>
                   {visibleColumns.map((c) => (
                     <th
                       key={c.field}
-                      className="px-2 py-1 cursor-pointer select-none hover:text-[color:var(--mantine-color-text)]"
+                      className={classes.c15}
                       onClick={onHeaderClick(c.field)}
                       role="columnheader"
                       aria-sort={
@@ -467,7 +468,7 @@ export default function CustomerServices() {
                       {c.label}{sortIndicator(sort, c.field)}
                     </th>
                   ))}
-                  <th className="px-2 py-1 w-8" aria-label="Actions"></th>
+                  <th className={classes.c16} aria-label="Actions"></th>
                 </tr>
               </thead>
               <tbody>
@@ -493,39 +494,39 @@ export default function CustomerServices() {
                         e.stopPropagation();
                         setCtx({ x: e.clientX, y: e.clientY, event: r });
                       }}
-                      className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
-                        active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
+                      className={`${classes.c19} ${
+                        active ? classes.c17 : classes.c18
                       }`}
                     >
-                      <td className="px-2 py-1 font-mono">{tenantDateTime(r.created, tzOpts)}</td>
-                      <td className="px-2 py-1 font-mono">{r.bulkEventId}</td>
-                      <td className="px-2 py-1 font-mono">{r.jobNumber ?? '-'}</td>
-                      <td className="px-2 py-1">{r.courierCode ?? '-'}</td>
-                      <td className="px-2 py-1">{r.createdByName ?? '-'}</td>
-                      <td className="px-2 py-1">
-                        {r.internal && <span className="inline-block px-1 rounded bg-blue-100 text-blue-800 text-[10px] mr-0.5">TEAM</span>}
-                        {r.clientFollowup && <span className="inline-block px-1 rounded bg-emerald-100 text-emerald-800 text-[10px]">CLIENT</span>}
+                      <td className={classes.c20}>{tenantDateTime(r.created, tzOpts)}</td>
+                      <td className={classes.c20}>{r.bulkEventId}</td>
+                      <td className={classes.c20}>{r.jobNumber ?? '-'}</td>
+                      <td className={classes.c21}>{r.courierCode ?? '-'}</td>
+                      <td className={classes.c21}>{r.createdByName ?? '-'}</td>
+                      <td className={classes.c21}>
+                        {r.internal && <Text component="span" display="inline-block" px={4} bdrs="sm" mr={2} className={classes.c22}>TEAM</Text>}
+                        {r.clientFollowup && <Text component="span" display="inline-block" px={4} bdrs="sm" className={classes.c23}>CLIENT</Text>}
                       </td>
                       {showClientVisibleCol && (
-                        <td className="px-2 py-1 text-center">
+                        <td className={classes.c24}>
                           {!r.internal && (
-                            <span
+                            <Text
                               aria-label="Client visible"
                               title="Client visible"
-                              className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500 text-white text-[10px]"
+                              component="span" display="inline-flex" w={16} h={16} c="white" className={classes.c25}
                             >
                               ✓
-                            </span>
+                            </Text>
                           )}
                         </td>
                       )}
-                      <td className="px-2 py-1 text-[color:var(--mantine-color-dimmed)]">
+                      <td className={classes.c26}>
                         {r.closedDate ? `${tenantDateTime(r.closedDate, tzOpts)} (${r.closedByName ?? '?'})` : '-'}
                       </td>
-                      <td className="px-2 py-1 truncate max-w-[16rem]" title={r.notes ?? undefined}>
+                      <td className={classes.c27} title={r.notes ?? undefined}>
                         {r.notes ?? '-'}
                       </td>
-                      <td className="px-2 py-1 text-center">
+                      <td className={classes.c24}>
                         {canCopyLink && (
                           <button
                             type="button"
@@ -535,7 +536,7 @@ export default function CustomerServices() {
                               e.stopPropagation();
                               copyDirectLink(r);
                             }}
-                            className="text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-primary-color-light-color)] p-0.5 rounded focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
+                            className={classes.c28}
                           >
                             {/* clipboard-copy SVG (16x16) - inline to
                                 avoid an icon-pack dependency for one glyph. */}
@@ -562,23 +563,23 @@ export default function CustomerServices() {
                 })}
                 {sorted.length === 0 && !q.isLoading && (
                   <tr>
-                    <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={colCount + 1}>
+                    <td className={classes.c29} colSpan={colCount + 1}>
                       No events for this date / filter.
                     </td>
                   </tr>
                 )}
                 {q.isLoading && (
                   <tr>
-                    <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={colCount + 1}>Loading...</td>
+                    <td className={classes.c29} colSpan={colCount + 1}>Loading...</td>
                   </tr>
                 )}
               </tbody>
             </table>
           </RvBox>
           <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
-        </div>
+        </Stack>
 
-        <div className="flex-1 overflow-hidden flex flex-col">
+        <Stack gap={0} flex={1} className={classes.c3}>
           {selectedEventId != null && (
             <EventActions
               eventId={selectedEventId}
@@ -587,36 +588,36 @@ export default function CustomerServices() {
               onDone={() => q.refetch()}
             />
           )}
-          <div className="flex-1 min-h-0 overflow-auto flex flex-col">
-            <div className="flex-shrink-0">
+          <Stack gap={0} flex={1} mih={0} className={classes.c30}>
+            <Box className={classes.c31}>
               <RvJobDetail
                 bulkJobId={selectedJobId}
                 initialJob={null}
                 onPickSibling={() => { /* CS doesn't cross-navigate; ignore */ }}
               />
-            </div>
+            </Box>
             {/* Delivery-address map (legacy csView.html:120-122). Uses
                 the public Google Maps embed URL - no API key needed for
                 the basic q=<address>&output=embed variant. Only renders
                 when we have both a job snapshot and a delivery address. */}
             {selectedJob?.toAddress && (
-              <div className="flex-shrink-0 border-t border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] p-2">
-                <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Delivery location</div>
+              <Box p={8} className={classes.c32}>
+                <Box fz="xs" mb={4} className={classes.c2}>Delivery location</Box>
                 <iframe
                   title="Delivery location map"
                   data-testid="cs-delivery-map"
                   src={`https://maps.google.com/maps?q=${encodeURIComponent(
                     [selectedJob.toAddress, selectedJob.toSuburb].filter(Boolean).join(', '),
                   )}&output=embed`}
-                  className="w-full h-64 border border-[color:var(--mantine-color-default-border)] rounded"
+                  className={classes.c33}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
-              </div>
+              </Box>
             )}
-          </div>
-        </div>
-      </div>
+          </Stack>
+        </Stack>
+      </Group>
 
       {/* Right-click context menu (legacy eventListMenu). Only exposes
           Close Event today; the legacy menu also had an editable-name
@@ -644,16 +645,16 @@ export default function CustomerServices() {
         title="Copy this link"
         size="lg"
         footer={
-          <div className="flex justify-end">
+          <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
             <Button variant="neutral" size="sm" onClick={() => setClipboardFallback(null)}>
               Close
             </Button>
-          </div>
+          </Group>
         }
       >
-        <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-2">
+        <Box fz="xs" mb={8} className={classes.c2}>
           Clipboard access is unavailable. Select the URL below and copy it manually.
-        </div>
+        </Box>
         <TextInput
           size="xs"
           readOnly
@@ -662,7 +663,7 @@ export default function CustomerServices() {
           styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
         />
       </Modal>
-    </div>
+    </Stack>
   );
 }
 
@@ -716,15 +717,15 @@ function CloseEventModal({
       title="Close Event"
       size="sm"
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onClose} disabled={submitting}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={submit} disabled={submitting || !closerName.trim()}>
             {submitting ? 'Closing...' : 'Close'}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="flex flex-col gap-2 text-xs">
+      <Stack gap={8} fz="xs">
         <TextInput
           size="xs"
           label="Event ID"
@@ -740,7 +741,7 @@ function CloseEventModal({
           disabled={submitting}
           aria-label="Closer name"
         />
-      </div>
+      </Stack>
     </Modal>
   );
 }
@@ -791,15 +792,15 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
   };
 
   return (
-    <div className="border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] px-3 py-2 flex-shrink-0 flex flex-wrap items-center gap-2">
-      <span className="text-xs text-[color:var(--mantine-color-dimmed)]">Event #{eventId}:</span>
+    <Group gap={8} px="sm" py={8} className={classes.c34}>
+      <Text component="span" fz="xs" className={classes.c2}>Event #{eventId}:</Text>
       <TextInput
         size="xs"
         value={reply}
         onChange={(e) => setReply(e.target.value)}
         placeholder="Add reply / note..."
         disabled={submitting || isClosed}
-        className="flex-1 min-w-[12rem]"
+        flex={1} className={classes.c35}
       />
       <Button variant="primary" size="sm" onClick={submitReply} disabled={submitting || !reply.trim() || isClosed}>
         Reply
@@ -813,7 +814,7 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
           aria-label="Track it"
           title="Open the courier tracking page for this job"
           onClick={() => window.open(trackingLink, '_blank')}
-          className="inline-flex items-center gap-1 border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 text-[11px] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-primary-color-light-color)] hover:border-[color:var(--mantine-primary-color-filled)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
+          className={classes.c36}
         >
           {/* Globe icon (legacy fa-globe). Inline SVG so we don't pull
               in an icon-pack dependency for this one glyph. */}
@@ -836,7 +837,7 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
           Track it
         </button>
       )}
-      {error && <span className="text-[10px] text-error">{error}</span>}
-    </div>
+      {error && <Text component="span" c="red" className={classes.c37}>{error}</Text>}
+    </Group>
   );
 }

@@ -48,7 +48,6 @@ const ROUTED_ROWS = [
   },
 ];
 
-const AWAITING_BLUE = /bg-blue-200 text-blue-900/;
 
 const ITEM_PROGRESS_9004 = [
   ['LHP', 'pending', true], ['LH1', 'pending', false], ['DEL', 'pending', false],
@@ -86,30 +85,30 @@ test.describe('Scan Manager routed chips (#897)', () => {
     await expect(row('ZZ9001')).toBeVisible();
 
     // Leg chip colours per state.
-    await expect(legChip('ZZ9001', 'LHP')).toHaveClass(/bg-emerald-100/);
-    await expect(legChip('ZZ9001', 'LH2')).toHaveClass(/bg-amber-100/);
-    await expect(legChip('ZZ9001', 'LH3')).toHaveClass(/bg-slate-100/);
-    await expect(legChip('ZZ9002', 'LH1')).toHaveClass(/bg-red-100/);
-    await expect(legChip('ZZ9003', 'LH1')).toHaveClass(/bg-amber-100/);
+    await expect(legChip('ZZ9001', 'LHP')).toHaveAttribute('data-tone', 'green');
+    await expect(legChip('ZZ9001', 'LH2')).toHaveAttribute('data-tone', 'amber');
+    await expect(legChip('ZZ9001', 'LH3')).toHaveAttribute('data-tone', 'grey');
+    await expect(legChip('ZZ9002', 'LH1')).toHaveAttribute('data-tone', 'red');
+    await expect(legChip('ZZ9003', 'LH1')).toHaveAttribute('data-tone', 'amber');
 
     // Current leg ring: only on the CurrentLeg chip.
-    await expect(legChip('ZZ9001', 'LH2')).toHaveClass(/ring-brand-cyan/);
-    await expect(legChip('ZZ9001', 'LH1')).not.toHaveClass(/ring-brand-cyan/);
-    await expect(legChip('ZZ9001', 'DEL')).not.toHaveClass(/ring-brand-cyan/);
+    await expect(legChip('ZZ9001', 'LH2')).toHaveAttribute('data-current', 'true');
+    await expect(legChip('ZZ9001', 'LH1')).not.toHaveAttribute('data-current');
+    await expect(legChip('ZZ9001', 'DEL')).not.toHaveAttribute('data-current');
 
     // Stage pills follow the CurrentLeg's state.
-    await expect(stage('ZZ9001')).toHaveClass(/bg-amber-100/);
-    await expect(stage('ZZ9002')).toHaveClass(/bg-red-100/);
-    await expect(stage('ZZ9003')).toHaveClass(/bg-amber-100/);
-    await expect(stage('ZZ9004')).toHaveClass(AWAITING_BLUE);
+    await expect(stage('ZZ9001')).toHaveAttribute('data-tone', 'amber');
+    await expect(stage('ZZ9002')).toHaveAttribute('data-tone', 'red');
+    await expect(stage('ZZ9003')).toHaveAttribute('data-tone', 'amber');
+    await expect(stage('ZZ9004')).toHaveAttribute('data-tone', 'awaiting');
 
     // Item chips in the expanded panel use the same state colours.
     await row('ZZ9001').getByRole('button', { name: 'Expand' }).click();
     const itemChip = (leg: string) => page.locator('tr', { has: page.getByRole('cell', { name: 'ZZ9001-1', exact: true }) }).getByTitle(new RegExp(`^${leg}: `));
-    await expect(itemChip('LHP')).toHaveClass(/bg-emerald-100/);
-    await expect(itemChip('LH2')).toHaveClass(/bg-amber-100/);
-    await expect(itemChip('LH2')).toHaveClass(/ring-brand-cyan/);
-    await expect(itemChip('DEL')).toHaveClass(/bg-slate-100/);
+    await expect(itemChip('LHP')).toHaveAttribute('data-tone', 'green');
+    await expect(itemChip('LH2')).toHaveAttribute('data-tone', 'amber');
+    await expect(itemChip('LH2')).toHaveAttribute('data-current', 'true');
+    await expect(itemChip('DEL')).toHaveAttribute('data-tone', 'grey');
   });
 
   test('Awaiting: the current pending leg chip and item chip are Accepted blue, later legs stay grey', async ({ page }) => {
@@ -118,14 +117,14 @@ test.describe('Scan Manager routed chips (#897)', () => {
 
     const row = page.locator('tr', { has: page.getByRole('cell', { name: 'ZZ9004', exact: true }) });
     const legChip = (leg: string) => row.getByTitle(new RegExp(`^${leg}: `));
-    await expect(row.getByTestId('sm-stage-swatch')).toHaveClass(AWAITING_BLUE);
-    await expect(legChip('LHP')).toHaveClass(AWAITING_BLUE);
-    await expect(legChip('LH1')).toHaveClass(/bg-slate-100/);
-    await expect(legChip('DEL')).toHaveClass(/bg-slate-100/);
+    await expect(row.getByTestId('sm-stage-swatch')).toHaveAttribute('data-tone', 'awaiting');
+    await expect(legChip('LHP')).toHaveAttribute('data-tone', 'awaiting');
+    await expect(legChip('LH1')).toHaveAttribute('data-tone', 'grey');
+    await expect(legChip('DEL')).toHaveAttribute('data-tone', 'grey');
 
     await row.getByRole('button', { name: 'Expand' }).click();
     const itemChip = (leg: string) => page.locator('tr', { has: page.getByRole('cell', { name: 'ZZ9004-1', exact: true }) }).getByTitle(new RegExp(`^${leg}: `));
-    await expect(itemChip('LHP')).toHaveClass(AWAITING_BLUE);
-    await expect(itemChip('LH1')).toHaveClass(/bg-slate-100/);
+    await expect(itemChip('LHP')).toHaveAttribute('data-tone', 'awaiting');
+    await expect(itemChip('LH1')).toHaveAttribute('data-tone', 'grey');
   });
 });

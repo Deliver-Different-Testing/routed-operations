@@ -1,0 +1,35 @@
+.c1 {
+  overflow: auto;
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c3 {
+  color: var(--mantine-color-dimmed);
+  white-space: pre-wrap;
+}
+
+.c4 {
+  font-size: 0.875rem; line-height: 1.25rem;
+  color: var(--mantine-color-dimmed);
+  font-family: var(--mantine-font-family-monospace);
+
+  > * + * {
+    margin-top: 0.25rem;
+  }
+}
+
+.c5 {
+  font-size: 0.75rem; line-height: 1rem;
+}
+
+.c6 {
+  color: var(--mantine-color-dimmed);
+
+  > * + * {
+    margin-top: 0.25rem;
+  }
+}
+

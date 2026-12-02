@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { TextInput } from '@mantine/core';
+import { TextInput, Stack, Group, Box, Text } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -16,6 +16,7 @@ import { RowContextMenu, type ContextMenuItem } from '../../components/cockpit/R
 import { nextSortDirection, sortIndicator } from '../../lib/sortLists';
 import type { ListSort } from '../../components/cockpit/CockpitState';
 import type { BulkJob, SiblingJob } from '../../services/routeViewerService';
+import classes from './Linehaul.module.css';
 
 // Linehaul page (master Section 9). Cross-city trunk-move runs with
 // pallet counts, scanned/expected item reconciliation, and a load
@@ -499,8 +500,8 @@ export default function Linehaul() {
   }, [clientIds, clients]);
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+    <Stack gap={0} h="100%" className={classes.c1}>
+      <Group gap={8} px="sm" py={6} className={classes.c2}>
         <TextInput
           type="date"
           size="xs"
@@ -564,7 +565,7 @@ export default function Linehaul() {
             const params = new URLSearchParams({ bookDate: runDate });
             window.open(`/api/runviewer/labels/linehaul-manifest?${params}`, '_blank');
           }}
-          className="text-xs px-3 py-1 rounded bg-[color:var(--dd-surface-container)] border border-[color:var(--mantine-color-default-border)] hover:bg-[color:var(--mantine-primary-color-light)]"
+          className={classes.c3}
         >
           Export manifest CSV
         </button>
@@ -594,7 +595,7 @@ export default function Linehaul() {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
           }}
-          className="text-xs px-3 py-1 rounded bg-[color:var(--dd-surface-container)] border border-[color:var(--mantine-color-default-border)] hover:bg-[color:var(--mantine-primary-color-light)]"
+          className={classes.c3}
         >
           Download Linehaul Report
         </button>
@@ -609,64 +610,64 @@ export default function Linehaul() {
               speedIds: speedIds.join(',') || undefined,
             });
           }}
-          className="text-xs px-3 py-1 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border border-[color:var(--mantine-primary-color-filled)] hover:bg-[color:var(--mantine-primary-color-light)]"
+          className={classes.c4}
         >
           Print labels (Mode 6)
         </button>
         </>
         )}
-        <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
+        <Box ml="auto" fz="xs" className={classes.c5}>
           {runsQ.isLoading
             ? 'Loading...'
             : `${sortedRuns.length} runs, ${totals.jobs} jobs, ${totals.scanned}/${totals.expected} scanned`}
-        </div>
-      </div>
+        </Box>
+      </Group>
 
-      <div className="flex-1 min-h-0 flex overflow-hidden">
-      <div className="flex-[3] min-w-0 flex flex-col overflow-hidden border-r border-[color:var(--mantine-color-default-border)]">
+      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c1}>
+      <Stack gap={0} miw={0} className={classes.c6}>
         {!user.isNetworkPartner && (
-          <div className="h-40 flex-shrink-0 border-b border-[color:var(--mantine-color-default-border)] overflow-hidden">
+          <Box h={160} className={classes.c7}>
           <RvBox title="Linehaul Region Overview">
-            <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-                <tr className="text-left text-[color:var(--mantine-color-dimmed)] uppercase text-[10px]">
-                  <th className="px-2 py-1">Region</th>
-                  <th className="px-2 py-1">Total</th>
-                  <th className="px-2 py-1">Sort Scan</th>
-                  <th className="px-2 py-1">Run Scan</th>
-                  <th className="px-2 py-1">Picked Up</th>
-                  <th className="px-2 py-1">Pallet</th>
-                  <th className="px-2 py-1 text-[color:var(--mantine-color-orange-text)]">Todo</th>
+            <table className={classes.c8}>
+              <thead className={classes.c9}>
+                <tr className={classes.c10}>
+                  <th className={classes.c11}>Region</th>
+                  <th className={classes.c11}>Total</th>
+                  <th className={classes.c11}>Sort Scan</th>
+                  <th className={classes.c11}>Run Scan</th>
+                  <th className={classes.c11}>Picked Up</th>
+                  <th className={classes.c11}>Pallet</th>
+                  <th className={classes.c12}>Todo</th>
                 </tr>
               </thead>
               <tbody>
                 {(overviewQ.data ?? []).map((r) => {
-                  const bar = r.class === 'green' ? 'bg-emerald-200'
-                    : r.class === 'orange' ? 'bg-amber-200'
-                    : r.class === 'red' ? 'bg-red-200'
-                    : 'bg-transparent';
+                  const bar = r.class === 'green' ? classes.k1
+                    : r.class === 'orange' ? classes.k2
+                    : r.class === 'red' ? classes.k3
+                    : classes.k4;
                   const pct = Math.max(0, Math.min(100, Number(r.percent) || 0));
                   return (
-                    <tr key={r.regionId} className="relative border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">
-                      <td className="px-2 py-1 font-medium relative">
+                    <tr key={r.regionId} className={classes.c13}>
+                      <td className={classes.c14}>
                         <div
-                          className={`absolute inset-y-0 left-0 ${bar} opacity-60 -z-10 pointer-events-none`}
+                          className={`${classes.c15} ${bar} ${classes.c16}`}
                           style={{ width: `${pct}%` }}
                         />
                         {r.region ?? '-'}
                       </td>
-                      <td className="px-2 py-1">{r.total}</td>
-                      <td className="px-2 py-1">{r.sortScan}</td>
-                      <td className="px-2 py-1">{r.runScan}</td>
-                      <td className="px-2 py-1">{r.pickedUp}</td>
-                      <td className="px-2 py-1">{r.pallet ?? '-'}</td>
-                      <td className="px-2 py-1 text-[color:var(--mantine-color-orange-text)] font-medium">{r.toDo}</td>
+                      <td className={classes.c11}>{r.total}</td>
+                      <td className={classes.c11}>{r.sortScan}</td>
+                      <td className={classes.c11}>{r.runScan}</td>
+                      <td className={classes.c11}>{r.pickedUp}</td>
+                      <td className={classes.c11}>{r.pallet ?? '-'}</td>
+                      <td className={classes.c17}>{r.toDo}</td>
                     </tr>
                   );
                 })}
                 {(overviewQ.data ?? []).length === 0 && !overviewQ.isLoading && (
                   <tr>
-                    <td className="px-3 py-3 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={7}>
+                    <td className={classes.c18} colSpan={7}>
                       No linehaul regions with jobs for this date.
                     </td>
                   </tr>
@@ -674,14 +675,14 @@ export default function Linehaul() {
               </tbody>
             </table>
           </RvBox>
-          </div>
+          </Box>
         )}
-        <div className="flex-1 min-h-0 overflow-auto">
+        <Box flex={1} mih={0} className={classes.c19}>
         <RvBox title="Linehaul Runs">
-          <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-              <tr className="text-left text-[color:var(--mantine-color-dimmed)] select-none">
-                <th className="px-2 py-1 w-6"></th>
+          <table className={classes.c8}>
+            <thead className={classes.c9}>
+              <tr className={classes.c20}>
+                <th className={classes.c21}></th>
                 <SortableTh label="Run" field="name" sort={runSort} onClick={onRunHeader('name')} />
                 <SortableTh label="From" field="fromDepot" sort={runSort} onClick={onRunHeader('fromDepot')} />
                 <SortableTh label="To" field="toDepot" sort={runSort} onClick={onRunHeader('toDepot')} />
@@ -691,7 +692,7 @@ export default function Linehaul() {
                 <SortableTh label="Load" field="percent" sort={runSort} onClick={onRunHeader('percent')} width="w-24" />
                 <SortableTh label="Courier" field="courier" sort={runSort} onClick={onRunHeader('courier')} />
                 <SortableTh label="Agent" field="agent" sort={runSort} onClick={onRunHeader('agent')} />
-                <th className="px-2 py-1 text-[color:var(--mantine-color-dimmed)] select-none">Actions</th>
+                <th className={classes.c22}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -717,7 +718,7 @@ export default function Linehaul() {
               ))}
               {sortedRuns.length === 0 && !runsQ.isLoading && (
                 <tr>
-                  <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={11}>
+                  <td className={classes.c23} colSpan={11}>
                     No linehaul runs for this date.
                   </td>
                 </tr>
@@ -725,8 +726,8 @@ export default function Linehaul() {
             </tbody>
           </table>
         </RvBox>
-        </div>
-      </div>
+        </Box>
+      </Stack>
 
         {/* Right column - JobDetail + ScanList when a linehaul job is
             focused. Matches legacy `linehaul/tpls/jobDetail.tpl` +
@@ -738,8 +739,8 @@ export default function Linehaul() {
             tblBulkJob row and share bulkJobId=0) can still render via
             the sibling.job snapshot. Real-tblBulkJob siblings fall
             back to the focusedJobId path so future refetches work. */}
-        <div className="flex-[2] min-w-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-auto border-b border-[color:var(--mantine-color-default-border)]">
+        <Stack gap={0} miw={0} className={classes.c24}>
+          <Box flex={1} mih={0} className={classes.c25}>
             <RvJobDetail
               bulkJobId={siblingOverride?.bulkJobId ?? focusedJobId}
               initialJob={siblingOverride?.job ?? null}
@@ -758,16 +759,16 @@ export default function Linehaul() {
                 setSelectedJobId(sib.jobId);
               }}
             />
-          </div>
-          <div className="h-64 overflow-auto">
+          </Box>
+          <Box h={256} className={classes.c19}>
             <RvScanDetailBox
               selectedJobId={siblingOverride ? null : focusedJobId}
               jobNumber={siblingOverride?.jobNumber ?? null}
               runDate={runDate}
             />
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Stack>
+      </Group>
 
       {/* Right-click ctx menu shared by run rows + expanded job rows.
           Opens AssignRouteDialog scoped to the picked run (and job when
@@ -802,7 +803,7 @@ export default function Linehaul() {
           }}
         />
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -900,10 +901,10 @@ function SortableTh({
   align?: 'left' | 'center';
   width?: string;
 }) {
-  const alignClass = align === 'center' ? 'text-center' : '';
+  const alignClass = align === 'center' ? classes.k5 : '';
   return (
     <th
-      className={`px-2 py-1 cursor-pointer hover:text-[color:var(--mantine-color-text)] ${alignClass} ${width ?? ''}`.trim()}
+      className={`${classes.c26} ${alignClass} ${width ?? ''}`.trim()}
       onClick={onClick}
       role="columnheader"
       aria-sort={
@@ -939,10 +940,10 @@ function LinehaulRow({
   speedIds: string[];
   onOpenContextMenu: (target: LinehaulCtxTarget, x: number, y: number) => void;
 }) {
-  const bar = row.class === 'green' ? 'bg-emerald-400'
-    : row.class === 'orange' ? 'bg-amber-400'
-    : row.class === 'red' ? 'bg-red-400'
-    : 'bg-[color:var(--mantine-color-gray-4)]';
+  const bar = row.class === 'green' ? classes.k6
+    : row.class === 'orange' ? classes.k7
+    : row.class === 'red' ? classes.k8
+    : classes.k9;
   const pct = Math.max(0, Math.min(100, Number(row.percent) || 0));
 
   // Depot-based lookup; SP requires both depotId AND name so if either
@@ -1010,7 +1011,7 @@ function LinehaulRow({
   return (
     <>
       <tr
-        className="border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]"
+        className={classes.c27}
         onContextMenu={(e) => {
           // stopPropagation prevents ancestor / body-level listeners
           // from swallowing the event before React's synthetic dispatch.
@@ -1024,49 +1025,49 @@ function LinehaulRow({
           );
         }}
       >
-        <td className="px-2 py-1 text-center">
+        <td className={classes.c28}>
           <button
             type="button"
             onClick={onToggle}
-            className="w-4 h-4 flex items-center justify-center text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]"
+            className={classes.c29}
             aria-label={expanded ? 'Collapse' : 'Expand'}
           >
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
-                 className={`transition-transform duration-150 ${expanded ? 'rotate-90' : ''}`}>
+                 className={`${classes.c31} ${expanded ? classes.c30 : ''}`}>
               <polyline points="9 6 15 12 9 18" />
             </svg>
           </button>
         </td>
-        <td className="px-2 py-1 font-medium">
+        <td className={classes.c32}>
           {row.name ?? '-'}
           {row.masterJobNumber && (
-            <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">Master: {row.masterJobNumber}</div>
+            <Box className={classes.c33}>Master: {row.masterJobNumber}</Box>
           )}
         </td>
-        <td className="px-2 py-1">{row.fromDepot ?? '-'}</td>
-        <td className="px-2 py-1">{row.toDepot ?? '-'}</td>
-        <td className="px-2 py-1 text-center">{row.jobs}</td>
-        <td className="px-2 py-1 text-center">{row.scannedItems}/{row.expectedItems}</td>
-        <td className="px-2 py-1">{row.pallet ?? '-'}</td>
-        <td className="px-2 py-1">
-          <div className="relative h-3 rounded bg-[color:var(--dd-surface-container)] overflow-hidden">
-            <div className={`absolute inset-y-0 left-0 ${bar}`} style={{ width: `${pct}%` }} />
-            <div className="absolute inset-0 flex items-center justify-center text-[9px] text-[color:var(--mantine-color-text)] font-medium">
+        <td className={classes.c11}>{row.fromDepot ?? '-'}</td>
+        <td className={classes.c11}>{row.toDepot ?? '-'}</td>
+        <td className={classes.c28}>{row.jobs}</td>
+        <td className={classes.c28}>{row.scannedItems}/{row.expectedItems}</td>
+        <td className={classes.c11}>{row.pallet ?? '-'}</td>
+        <td className={classes.c11}>
+          <Box pos="relative" h={12} bdrs="sm" className={classes.c34}>
+            <div className={`${classes.c15} ${bar}`} style={{ width: `${pct}%` }} />
+            <Group gap={0} justify="center" wrap="nowrap" pos="absolute" inset={0} fw={500} className={classes.c35}>
               {pct.toFixed(0)}%
-            </div>
-          </div>
+            </Group>
+          </Box>
         </td>
-        <td className="px-2 py-1">
+        <td className={classes.c11}>
           {row.courierName ?? '-'}
-          {row.courierCode && <span className="text-[color:var(--mantine-color-dimmed)]">:{row.courierCode}</span>}
+          {row.courierCode && <Text component="span" className={classes.c5}>:{row.courierCode}</Text>}
         </td>
-        <td className="px-2 py-1">
+        <td className={classes.c11}>
           {row.agentName ?? '-'}
           {row.isNpAgent && (
-            <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">NP</span>
+            <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c36}>NP</Text>
           )}
         </td>
-        <td className="px-2 py-1">
+        <td className={classes.c11}>
           <button
             type="button"
             disabled={row.toDepotId == null || !row.name}
@@ -1083,7 +1084,7 @@ function LinehaulRow({
                 speedIds: speedIds.join(',') || undefined,
               });
             }}
-            className="text-[11px] px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border border-[color:var(--mantine-primary-color-filled)] hover:bg-[color:var(--mantine-primary-color-light)] disabled:opacity-40 disabled:cursor-not-allowed"
+            className={classes.c37}
           >
             Labels
           </button>
@@ -1091,30 +1092,30 @@ function LinehaulRow({
       </tr>
       {expanded && (
         <tr>
-          <td colSpan={11} className="px-3 py-2 bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] border-b border-[color:var(--mantine-color-default-border)]">
+          <td colSpan={11} className={classes.c38}>
             {!canLoad && masters.length === 0 && !masterQ.isLoading && (
-              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">No depot lookup keys for this run.</div>
+              <Box className={classes.c39}>No depot lookup keys for this run.</Box>
             )}
             {((canLoad && jobsQ.isLoading) || masterQ.isLoading) && (
-              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">Loading run jobs...</div>
+              <Box className={classes.c39}>Loading run jobs...</Box>
             )}
             {canLoad && !jobsQ.isLoading && !masterQ.isLoading && !masterQ.isError && jobs.length === 0 && masters.length === 0 && (
-              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">No jobs on this run yet.</div>
+              <Box className={classes.c39}>No jobs on this run yet.</Box>
             )}
             {masterQ.isError && (
-              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">Master job could not load.</div>
+              <Box className={classes.c39}>Master job could not load.</Box>
             )}
             {(jobs.length > 0 || masters.length > 0) && (
-              <table className="w-full text-[11px]">
+              <table className={classes.c40}>
                 <thead>
-                  <tr className="text-left text-[color:var(--mantine-color-dimmed)] select-none">
+                  <tr className={classes.c20}>
                     <SortableTh label="Client" field="clientCode" sort={jobSort} onClick={onJobHeader('clientCode')} />
                     <SortableTh label="Job #" field="jobNumber" sort={jobSort} onClick={onJobHeader('jobNumber')} />
                     <SortableTh label="To" field="toAddress" sort={jobSort} onClick={onJobHeader('toAddress')} />
                     <SortableTh label="Pallet" field="pallet" sort={jobSort} onClick={onJobHeader('pallet')} />
                     <SortableTh label="Items" field="items" sort={jobSort} onClick={onJobHeader('items')} align="center" />
                     <SortableTh label="Picked" field="pickedUp" sort={jobSort} onClick={onJobHeader('pickedUp')} />
-                    <th className="px-1 py-0.5">Scanned</th>
+                    <th className={classes.c41}>Scanned</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1138,22 +1139,23 @@ function LinehaulRow({
                           e.clientY,
                         );
                       }}
-                      className={`cursor-pointer border-t border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_40%,transparent)] font-medium ${
-                        selectedJobId === m.jobId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
+                      data-selected={selectedJobId === m.jobId ? 'true' : undefined}
+                      className={`${classes.c44} ${
+                        selectedJobId === m.jobId ? classes.c42 : classes.c43
                       }`}
                     >
-                      <td className="px-1 py-0.5">{m.clientCode ?? '-'}</td>
-                      <td className="px-1 py-0.5 font-mono">
+                      <td className={classes.c41}>{m.clientCode ?? '-'}</td>
+                      <td className={classes.c45}>
                         {m.jobNumber ?? '-'}
-                        <span className="ml-1 inline-block bg-[color:var(--mantine-primary-color-filled)] text-white text-[10px] px-1 rounded font-sans">Master</span>
+                        <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c46}>Master</Text>
                       </td>
-                      <td className="px-1 py-0.5 truncate max-w-[16rem]" title={m.toAddress ?? undefined}>
+                      <td className={classes.c47} title={m.toAddress ?? undefined}>
                         {m.toAddress ?? '-'}
                       </td>
-                      <td className="px-1 py-0.5">-</td>
-                      <td className="px-1 py-0.5 text-center">{m.qty ?? '-'}</td>
-                      <td className="px-1 py-0.5">-</td>
-                      <td className="px-1 py-0.5">-</td>
+                      <td className={classes.c41}>-</td>
+                      <td className={classes.c48}>{m.qty ?? '-'}</td>
+                      <td className={classes.c41}>-</td>
+                      <td className={classes.c41}>-</td>
                     </tr>
                   ))}
                   {sortedJobs.map((j) => (
@@ -1175,26 +1177,26 @@ function LinehaulRow({
                           e.clientY,
                         );
                       }}
-                      className={`cursor-pointer border-t border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_40%,transparent)] ${
-                        selectedJobId === j.jobId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
+                      className={`${classes.c50} ${
+                        selectedJobId === j.jobId ? classes.c42 : classes.c49
                       }`}
                     >
-                      <td className="px-1 py-0.5">{j.clientCode ?? '-'}</td>
-                      <td className="px-1 py-0.5 font-mono">{j.jobNumber ?? '-'}</td>
-                      <td className="px-1 py-0.5 truncate max-w-[16rem]" title={j.toAddress ?? undefined}>
+                      <td className={classes.c41}>{j.clientCode ?? '-'}</td>
+                      <td className={classes.c45}>{j.jobNumber ?? '-'}</td>
+                      <td className={classes.c47} title={j.toAddress ?? undefined}>
                         {j.toAddress ?? '-'}
                       </td>
-                      <td className="px-1 py-0.5">{j.pallet ?? '-'}</td>
-                      <td className="px-1 py-0.5 text-center">{j.qty ?? '-'}</td>
-                      <td className="px-1 py-0.5">{j.pickedUp ?? '-'}</td>
-                      <td className="px-1 py-0.5">
+                      <td className={classes.c41}>{j.pallet ?? '-'}</td>
+                      <td className={classes.c48}>{j.qty ?? '-'}</td>
+                      <td className={classes.c41}>{j.pickedUp ?? '-'}</td>
+                      <td className={classes.c41}>
                         <ScanHistoryChips raw={j.scanHistory} />
                       </td>
                     </tr>
                   ))}
                   {sortedJobs.length === 0 && masters.length === 0 && (
                     <tr>
-                      <td className="px-1 py-2 text-[color:var(--mantine-color-dimmed)] italic" colSpan={7}>
+                      <td className={classes.c51} colSpan={7}>
                         No jobs match the current filters.
                       </td>
                     </tr>
@@ -1218,16 +1220,16 @@ function LinehaulRow({
 // history so the column never appears blank.
 function ScanHistoryChips({ raw }: { raw: string | null | undefined }) {
   const entries = useMemo(() => parseScanHistory(raw), [raw]);
-  if (entries.length === 0) return <span className="text-[color:var(--mantine-color-dimmed)]">-</span>;
+  if (entries.length === 0) return <Text component="span" className={classes.c5}>-</Text>;
   return (
-    <div className="flex flex-wrap gap-0.5" data-testid="scan-history-chips">
+    <Group gap={2} align="stretch" data-testid="scan-history-chips">
       {entries.map((e, i) => {
         const tone = scanChipTone(e.ScanType);
         const cls = tone === 'green'
-          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          ? classes.k10
           : tone === 'red'
-            ? 'bg-red-100 text-red-800 border-red-200'
-            : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)] border-[color:var(--mantine-color-default-border)]';
+            ? classes.k11
+            : classes.k12;
         const title = `${e.ScanType ?? ''}${e.Courier ? ` - ${e.Courier}` : ''}${
           e.ScanDateTime ? ` (${e.ScanDateTime})` : ''
         }`;
@@ -1236,12 +1238,12 @@ function ScanHistoryChips({ raw }: { raw: string | null | undefined }) {
             key={`${e.ScanType}-${i}`}
             title={title}
             data-scan-tone={tone}
-            className={`inline-block px-1 py-0 rounded border text-[9px] ${cls}`}
+            className={`${classes.c52} ${cls}`}
           >
             {e.ScanType ?? '?'}
           </span>
         );
       })}
-    </div>
+    </Group>
   );
 }
