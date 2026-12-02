@@ -399,6 +399,18 @@ public class MessageCentreService(
                         row.FailureReason = ex.Ambiguous ? MessageCentreRules.AmbiguousCallReason : Trim(ex.Message, 500);
                     }
                     await Context.SaveChangesAsync();
+                    if (row.FailureReason != null)
+                    {
+                        // Not a created call: say so, rather than counting a failed booking as sent.
+                        result.Skipped.Add(new SkippedJobDto
+                        {
+                            JobNumber = job.JobNumber,
+                            Reason = row.FailureReason == MessageCentreRules.AmbiguousCallReason
+                                ? "The call may or may not have been booked. Check before retrying."
+                                : $"The call could not be booked: {row.FailureReason}",
+                        });
+                        continue;
+                    }
                 }
                 else
                 {
@@ -426,6 +438,13 @@ public class MessageCentreService(
                         var reason = queueOutcome == 3
                             ? $"A {channelName.ToLowerInvariant()} for this delivery was already queued."
                             : $"The {channelName.ToLowerInvariant()} could not be queued. Try again.";
+                        if (queueOutcome != 3)
+                        {
+                            // Nothing reached the Outbox: mark the row Failed, or it would read as Scheduled
+                            // for ever and block every retry ("already waiting to go").
+                            row.FailureReason = "Could not be queued. Try again.";
+                            await Context.SaveChangesAsync();
+                        }
                         result.Skipped.Add(new SkippedJobDto { JobNumber = job.JobNumber, Reason = reason });
                         continue;
                     }

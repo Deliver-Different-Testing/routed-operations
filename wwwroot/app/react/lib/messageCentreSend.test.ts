@@ -6,6 +6,7 @@ import {
   hasActiveJobs,
   isRetryableSkip,
   isTerminalStatus,
+  newRequestId,
   retryableJobNumbers,
   statusSummary,
   whenText,
@@ -80,5 +81,17 @@ describe('whenText', () => {
   it('reads the tenant wall clock as a day and 12-hour time', () => {
     expect(whenText('2026-12-03T18:00')).toBe('Thursday 3 December at 6:00 pm');
     expect(whenText('2026-12-03T00:05')).toBe('Thursday 3 December at 12:05 am');
+  });
+});
+
+describe('newRequestId', () => {
+  it('returns a guid-shaped id when crypto.randomUUID is unavailable', () => {
+    const real = globalThis.crypto.randomUUID;
+    Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
+    try {
+      expect(newRequestId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
+    } finally {
+      Object.defineProperty(globalThis.crypto, 'randomUUID', { value: real, configurable: true });
+    }
   });
 });

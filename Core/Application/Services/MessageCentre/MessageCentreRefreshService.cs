@@ -164,7 +164,7 @@ public class MessageCentreRefreshService(
     {
         var now = DateTime.UtcNow;
         await Context.RoMessageCentreNotifications
-            .Where(n => n.Id == id && n.CancelledUtc == null && (n.Outcome == null || n.Outcome == ""))
+            .Where(n => n.Id == id && n.CancelledUtc == null && n.OutcomeUtc == null && (n.Outcome == null || n.Outcome == ""))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(n => n.Outcome, outcome)
                 .SetProperty(n => n.OutcomeBy, by)

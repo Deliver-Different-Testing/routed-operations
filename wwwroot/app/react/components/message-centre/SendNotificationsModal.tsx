@@ -9,7 +9,7 @@ import type {
   SendNotificationsResult,
 } from '../../services/messageCentreService';
 import { previewTemplate, schedulePresets, smsLength, spokenDate, wouldSkip } from '../../lib/messageCentre';
-import { channelCounts, confirmTitle, countsPhrase, retryableJobNumbers, whenText } from '../../lib/messageCentreSend';
+import { channelCounts, confirmTitle, countsPhrase, newRequestId, retryableJobNumbers, whenText } from '../../lib/messageCentreSend';
 
 // "Send notifications" dialog. Shape follows the brief's example: who it goes
 // to (the selected jobs or every job in the current view), which channels,
@@ -67,7 +67,7 @@ export function SendNotificationsModal({
   // Fresh dialog each time it opens: selected jobs if any, else the view.
   useEffect(() => {
     if (!open) return;
-    requestId.current = crypto.randomUUID();
+    requestId.current = newRequestId();
     setStep('edit');
     setError(null);
     setResult(null);
@@ -117,7 +117,7 @@ export function SendNotificationsModal({
       setResult(r);
       setLastSent({ req, numbers });
       setStep('result');
-      requestId.current = crypto.randomUUID(); // anything sent next is a new send
+      requestId.current = newRequestId(); // anything sent next is a new send
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send.'); // stay open; the same id is reused on retry
     } finally {
@@ -155,7 +155,7 @@ export function SendNotificationsModal({
 
   const close = () => { if (!submitting) onClose(); };
   const backToEdit = () => {
-    requestId.current = crypto.randomUUID(); // the content may change, so it is not the same send any more
+    requestId.current = newRequestId(); // the content may change, so it is not the same send any more
     setError(null);
     setStep('edit');
   };

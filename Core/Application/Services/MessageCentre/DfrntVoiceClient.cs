@@ -72,6 +72,10 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
                     throw new VoiceBookingException(MessageCentreRules.AmbiguousCallReason, null, ambiguous: true);
                 return booked;
             }
+            // A 5xx (gateway timeout, bad gateway) can come back after Voice already booked the call, so it is
+            // as uncertain as a timeout: a plain failure would count as an attempt and the retry would dial twice.
+            if ((int)res.StatusCode >= 500)
+                throw new VoiceBookingException(MessageCentreRules.AmbiguousCallReason, null, ambiguous: true);
             var error = await ReadError(res);
             throw new VoiceBookingException(error ?? $"DFRNT Voice refused the call (HTTP {(int)res.StatusCode}).");
         }
