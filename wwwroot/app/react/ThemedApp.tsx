@@ -3,9 +3,18 @@ import { Center, Loader, MantineProvider } from '@mantine/core';
 import { useColorMode } from './hooks/useColorMode';
 import { usePrefersMoreContrast } from './hooks/usePrefersMoreContrast';
 import { parseAppearanceSettings, toThemeAppearance, type AppearanceSettings } from './styles/appearance';
+import { TailwindBridge } from './styles/TailwindBridge';
 import { createDfrntTheme, dfrntCssVariablesResolver, getSidebarColors } from './styles/mantineTheme';
 
 type TenantId = number | string;
+
+/**
+ * Pinned to light while screens are still Tailwind: they carry no dark styles, so a dark
+ * (or "system" resolving to dark) preference would put light text on white cards. Flip to true
+ * and add the toggle (useColorMode().setPreference) once the shell and pages have migrated
+ * (docs/plans/mantine-brand-migration.md, open question 3).
+ */
+const DARK_MODE_READY = false;
 
 /**
  * Themes the app from the tenant's Branding (tblSetting.AppearanceDefaultsJson) on top of the built-in
@@ -68,7 +77,12 @@ export default function ThemedApp({
   }, [appearance.primary]);
 
   return (
-    <MantineProvider theme={theme} forceColorScheme={mode} cssVariablesResolver={dfrntCssVariablesResolver}>
+    <MantineProvider
+      theme={theme}
+      forceColorScheme={DARK_MODE_READY ? mode : 'light'}
+      cssVariablesResolver={dfrntCssVariablesResolver}
+    >
+      <TailwindBridge />
       {waiting ? (
         <Center mih="100vh" w="100%">
           <Loader color="gray" aria-label="Loading" />

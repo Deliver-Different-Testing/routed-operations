@@ -8,7 +8,8 @@ export default {
       colors: {
         brand: {
           dark: '#14152D',
-          cyan: '#43C7F4',
+          // Follows the tenant's Branding primary (set by TailwindBridge); DFRNT cyan until it loads.
+          cyan: 'rgb(var(--c-primary, 67 199 244) / <alpha-value>)',
           purple: '#606DB4',
           orange: '#F2994A',
         },
@@ -31,11 +32,11 @@ export default {
         dfrnt: {
           ink: '#0d0c2c',
           'ink-2': '#141233', // sidebar
-          cyan: '#3bc7f4',
+          cyan: 'rgb(var(--c-primary, 59 199 244) / <alpha-value>)',
           grey: '#f4f2f1',
           line: '#e6e3e1',
-          'cyan-text': '#1590c0',
-          'cyan-20': '#d8f4fd',
+          'cyan-text': 'rgb(var(--c-primary-text, 21 144 192) / <alpha-value>)',
+          'cyan-20': 'rgb(var(--c-primary-tint, 216 244 253) / <alpha-value>)',
           green: '#13b964',
           orange: '#fe811a',
           red: '#dc3246',
