@@ -72,7 +72,7 @@ export function RateByDistanceModal({
         </div>
 
         {auth.isUsTenant && (
-          <div className="border border-brand-cyan/40 bg-brand-cyan/5 rounded p-3 text-xs text-text-primary">
+          <div className="border border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] rounded p-3 text-xs text-text-primary">
             Rating origin: <span className="font-semibold">{originLabel}</span>. These rows will
             rate by distance.
           </div>

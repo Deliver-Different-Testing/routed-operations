@@ -358,7 +358,7 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                     }}
                     className={`block w-full text-left text-xs border rounded px-2 py-1.5 ${
                       isSelected
-                        ? 'border-brand-cyan bg-brand-cyan/10'
+                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]'
                         : fixed
                           ? 'border-success/50 bg-success/5'
                           : 'border-error/50 bg-error/5'
@@ -725,7 +725,7 @@ function PlacesAutocompleteInput({
                 e.preventDefault();
                 pick(s.place_id, s.description);
               }}
-              className="px-3 py-2 text-xs cursor-pointer hover:bg-brand-cyan/10"
+              className="px-3 py-2 text-xs cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)]"
             >
               {s.description}
             </li>

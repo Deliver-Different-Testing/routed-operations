@@ -365,7 +365,7 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
                   ? 'border-warning/50 bg-warning/5'
                   : isDone
                     ? 'border-border bg-surface-cream opacity-60'
-                    : 'border-brand-cyan/40 bg-brand-cyan/5';
+                    : 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]';
                 // Matches legacy "(0 of N jobs imported)" format. The first
                 // number is the count already imported for this depot.
                 const bucketSize = b.jobIndexes.length;

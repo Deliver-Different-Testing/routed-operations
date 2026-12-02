@@ -18,7 +18,7 @@ export function ImportTypePill({ type, size = 'md', isUsTenant = false }: Props)
   let colour = 'bg-border text-text-muted';
   if (normalised === 'ondemand' || normalised === 'on-demand') {
     label = 'On-Demand';
-    colour = 'bg-brand-cyan/15 text-brand-dark border border-brand-cyan/40';
+    colour = 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-primary-color-filled)]';
   } else if (normalised === 'routed') {
     label = isUsTenant ? 'Routed' : 'Scheduled';
     colour = 'bg-surface-cream text-text-secondary border border-border';

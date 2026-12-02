@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { TextInput } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -279,7 +280,7 @@ export default function BulkImportPage() {
     <div className="h-full flex flex-col overflow-hidden bg-surface-cream">
       <header className="flex items-center justify-between px-4 py-3 border-b border-border-light bg-surface-white shadow-sm">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-brand-cyan flex items-center justify-center text-brand-dark font-bold text-sm">
+          <div className="w-8 h-8 rounded bg-[color:var(--mantine-primary-color-filled)] flex items-center justify-center text-[color:var(--mantine-primary-color-contrast)] font-bold text-sm">
             D
           </div>
           <span className="text-sm font-semibold text-text-primary tracking-wide">DFRNT</span>
@@ -361,12 +362,13 @@ export default function BulkImportPage() {
           </Button>
         </div>
         <div className="flex-1 min-w-[220px]" />
-        <input
+        <TextInput
           type="text"
+          size="xs"
+          miw={280}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => setSearch(e.currentTarget.value)}
           placeholder="Search by job number, address, company, etc."
-          className="text-sm border border-border rounded px-3 py-1.5 min-w-[280px] focus:outline-none focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan"
           aria-label="Search imports"
         />
       </div>
@@ -387,7 +389,7 @@ export default function BulkImportPage() {
                     }}
                     disabled={deletableFiltered.length === 0}
                     onChange={toggleSelectAll}
-                    className="cursor-pointer accent-brand-cyan"
+                    className="cursor-pointer accent-[color:var(--mantine-primary-color-filled)]"
                   />
                 </th>
                 <SortableTh label="Job Number" k="jobNumber" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
@@ -435,8 +437,8 @@ export default function BulkImportPage() {
                 // enough contrast to segment rows on wide tables without
                 // washing out text. Selected takes precedence and darkens.
                 const rowClass = isSelected
-                  ? 'bg-brand-cyan/15 hover:bg-brand-cyan/20'
-                  : 'even:bg-surface-white odd:bg-brand-cyan/[0.05] hover:bg-brand-cyan/10';
+                  ? 'bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:var(--mantine-primary-color-light)]'
+                  : 'even:bg-surface-white odd:bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:var(--mantine-primary-color-light)]';
                 return (
                 <tr
                   key={key}
@@ -449,7 +451,7 @@ export default function BulkImportPage() {
                       disabled={!r.canDelete || bulkDeleting}
                       onChange={() => toggleRowSelected(r)}
                       aria-label={`Select job ${r.jobNumber ?? r.id}`}
-                      className="cursor-pointer accent-brand-cyan disabled:cursor-not-allowed disabled:opacity-30"
+                      className="cursor-pointer accent-[color:var(--mantine-primary-color-filled)] disabled:cursor-not-allowed disabled:opacity-30"
                     />
                   </td>
                   <td className="px-3 py-2 font-medium text-text-primary uppercase">
@@ -592,11 +594,11 @@ function SortableTh({ label, k, sortKey, sortDir, onSort, align = 'left' }: Sort
   const alignClass = align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left';
   const chevron = active ? (sortDir === 'asc' ? '▲' : '▼') : '';
   return (
-    <th className={`${alignClass} px-3 py-2 cursor-pointer select-none hover:text-brand-cyan`}>
+    <th className={`${alignClass} px-3 py-2 cursor-pointer select-none hover:text-[color:var(--mantine-primary-color-light-color)]`}>
       <button
         type="button"
         onClick={() => onSort(k)}
-        className={`${alignClass === 'text-right' ? 'ml-auto flex flex-row-reverse' : 'flex'} items-center gap-1 uppercase tracking-wide text-xs font-semibold ${active ? 'text-brand-cyan' : 'text-text-secondary'}`}
+        className={`${alignClass === 'text-right' ? 'ml-auto flex flex-row-reverse' : 'flex'} items-center gap-1 uppercase tracking-wide text-xs font-semibold ${active ? 'text-[color:var(--mantine-primary-color-light-color)]' : 'text-text-secondary'}`}
       >
         <span>{label}</span>
         {active && <span aria-hidden="true">{chevron}</span>}

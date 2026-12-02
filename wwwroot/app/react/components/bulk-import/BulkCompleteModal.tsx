@@ -259,7 +259,7 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
           <div>
             <label className="block text-xs font-medium text-text-secondary mb-1">Job Type</label>
             <div className="flex gap-2">
-              <label className={`flex-1 border rounded px-2 py-1.5 text-xs cursor-pointer text-center ${jobType === 'routed' ? 'border-brand-cyan bg-brand-cyan/10' : 'border-border'}`}>
+              <label className={`flex-1 border rounded px-2 py-1.5 text-xs cursor-pointer text-center ${jobType === 'routed' ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-border'}`}>
                 <input
                   type="radio"
                   name="bulk-complete-jobtype"
@@ -270,7 +270,7 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                 />
                 Routed / Scheduled
               </label>
-              <label className={`flex-1 border rounded px-2 py-1.5 text-xs cursor-pointer text-center ${jobType === 'ondemand' ? 'border-brand-cyan bg-brand-cyan/10' : 'border-border'}`}>
+              <label className={`flex-1 border rounded px-2 py-1.5 text-xs cursor-pointer text-center ${jobType === 'ondemand' ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-border'}`}>
                 <input
                   type="radio"
                   name="bulk-complete-jobtype"
@@ -318,7 +318,7 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                   <button
                     type="button"
                     onClick={toggleAll}
-                    className="text-[11px] text-brand-cyan hover:underline"
+                    className="text-[11px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
                   >
                     {selected.size > 0 && selected.size === found.filter((j) => j.canComplete).length
                       ? 'Un-tick all'

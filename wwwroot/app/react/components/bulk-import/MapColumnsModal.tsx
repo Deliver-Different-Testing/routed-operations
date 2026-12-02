@@ -281,7 +281,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   <div key={f.key} className="grid grid-cols-2 gap-2 items-center">
                     <div className="border border-border rounded px-2 py-1.5 bg-surface-cream">
                       <div className="text-xs font-medium text-text-primary flex items-center gap-1">
-                        <span className="text-brand-cyan">&gt;</span>
+                        <span className="text-[color:var(--mantine-primary-color-light-color)]">&gt;</span>
                         {f.label}
                         {f.required && <span className="text-error text-[10px]">*</span>}
                       </div>
@@ -332,7 +332,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                 type="button"
                 aria-label="Jump back 10 rows"
                 onClick={() => setPreviewIdx((i) => Math.max(0, i - 10))}
-                className="px-1.5 hover:text-brand-cyan"
+                className="px-1.5 hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 &lt;&lt;
               </button>
@@ -340,7 +340,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                 type="button"
                 aria-label="Previous row"
                 onClick={() => setPreviewIdx((i) => Math.max(0, i - 1))}
-                className="px-1.5 hover:text-brand-cyan"
+                className="px-1.5 hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 &lt;
               </button>
@@ -351,7 +351,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                 type="button"
                 aria-label="Next row"
                 onClick={() => setPreviewIdx((i) => Math.min(parsedRows.length - 1, i + 1))}
-                className="px-1.5 hover:text-brand-cyan"
+                className="px-1.5 hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 &gt;
               </button>
@@ -359,7 +359,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                 type="button"
                 aria-label="Jump forward 10 rows"
                 onClick={() => setPreviewIdx((i) => Math.min(parsedRows.length - 1, i + 10))}
-                className="px-1.5 hover:text-brand-cyan"
+                className="px-1.5 hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 &gt;&gt;
               </button>

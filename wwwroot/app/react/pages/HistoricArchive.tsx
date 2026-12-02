@@ -19,6 +19,7 @@
 //   HERE geocoding fallback. Operator maps every column manually.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { NativeSelect, Textarea } from '@mantine/core';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/common/Button';
@@ -421,7 +422,7 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
                   return (
                     <tr
                       key={b.id}
-                      className="border-t border-border align-top cursor-pointer hover:bg-brand-cyan/5"
+                      className="border-t border-border align-top cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)]"
                       onClick={() => onSelect(b)}
                       title="Click to see imported jobs / rejection reasons"
                     >
@@ -567,12 +568,12 @@ function MapAndPreview({
                   {header}
                 </span>
                 <span className="text-text-secondary">-&gt;</span>
-                <select
+                <NativeSelect
                   value={current}
-                  onChange={(e) => setMapping({ ...mapping, [header]: e.target.value })}
-                  className={`flex-1 rounded border px-2 py-1 text-sm ${
-                    isRequired ? 'border-warning' : 'border-border'
-                  }`}
+                  onChange={(e) => setMapping({ ...mapping, [header]: e.currentTarget.value })}
+                  size="xs"
+                  style={{ flex: 1 }}
+                  error={isRequired ? true : undefined}
                 >
                   <option value="">(skip)</option>
                   {groupedFields.map(({ group, fields }) => (
@@ -585,7 +586,7 @@ function MapAndPreview({
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
             );
           })}
@@ -610,7 +611,7 @@ function MapAndPreview({
                     <th key={h} className="px-2 py-1 text-left align-bottom">
                       <div className="font-mono">{h}</div>
                       {target && (
-                        <div className="text-[10px] font-normal text-brand-cyan">
+                        <div className="text-[10px] font-normal text-[color:var(--mantine-primary-color-light-color)]">
                           -&gt; {labelForCanonicalField(target)}
                         </div>
                       )}
@@ -640,11 +641,11 @@ function MapAndPreview({
         <div className="p-3">
         <label className="mb-3 flex flex-col gap-1 text-sm">
           <span className="text-text-secondary">Batch notes (optional)</span>
-          <textarea
+          <Textarea
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => setNotes(e.currentTarget.value)}
             rows={2}
-            className="rounded border border-border px-2 py-1 text-sm"
+            size="xs"
             placeholder='e.g. "OTG legacy 2024 export, Q4 batch"'
           />
         </label>

@@ -124,7 +124,7 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
                 const picked = clientList.find((c) => c.id === id) ?? null;
                 dispatch({ type: 'SET_CLIENT', client: picked });
               }}
-              className="w-full rounded border border-border px-3 py-2 text-sm focus:outline-none focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan disabled:bg-surface-cream disabled:cursor-not-allowed"
+              className="w-full rounded border border-border px-3 py-2 text-sm focus:outline-none focus:border-[color:var(--mantine-primary-color-filled)] focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:bg-surface-cream disabled:cursor-not-allowed"
               aria-label="Client"
             >
               <option value="">
@@ -171,8 +171,8 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
             <label
               className={`flex-1 border rounded px-3 py-2 text-sm cursor-pointer transition-all ${
                 state.importType === 'routed'
-                  ? 'border-brand-cyan bg-brand-cyan/10 text-text-primary'
-                  : 'border-border hover:border-brand-cyan/50 text-text-secondary'
+                  ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-text-primary'
+                  : 'border-border hover:border-[color:var(--mantine-primary-color-filled)] text-text-secondary'
               }`}
             >
               <input
@@ -190,8 +190,8 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
             <label
               className={`flex-1 border rounded px-3 py-2 text-sm cursor-pointer transition-all ${
                 state.importType === 'onDemand'
-                  ? 'border-brand-cyan bg-brand-cyan/10 text-text-primary'
-                  : 'border-border hover:border-brand-cyan/50 text-text-secondary'
+                  ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-text-primary'
+                  : 'border-border hover:border-[color:var(--mantine-primary-color-filled)] text-text-secondary'
               }`}
             >
               <input

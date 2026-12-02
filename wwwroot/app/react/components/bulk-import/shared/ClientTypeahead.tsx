@@ -102,7 +102,7 @@ export function ClientTypeahead({
           if (!open) setOpen(true);
           setQuery(e.target.value);
         }}
-        className="w-full rounded border border-border px-3 py-2 text-sm focus:outline-none focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan disabled:bg-surface-cream disabled:cursor-not-allowed"
+        className="w-full rounded border border-border px-3 py-2 text-sm focus:outline-none focus:border-[color:var(--mantine-primary-color-filled)] focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:bg-surface-cream disabled:cursor-not-allowed"
         aria-autocomplete="list"
         aria-expanded={open}
         aria-haspopup="listbox"
@@ -130,7 +130,7 @@ export function ClientTypeahead({
           )}
           {isSearching && (
             <div className="px-3 py-2 text-xs text-text-muted flex items-center gap-2">
-              <span className="w-3 h-3 border-2 border-brand-cyan/30 border-t-brand-cyan rounded-full animate-spin" />
+              <span className="w-3 h-3 border-2 border-[color:var(--mantine-primary-color-filled)] border-t-[color:var(--mantine-primary-color-filled)] rounded-full animate-spin" />
               Searching...
             </div>
           )}
@@ -153,8 +153,8 @@ export function ClientTypeahead({
                   setQuery('');
                   setOpen(false);
                 }}
-                className={`px-3 py-2 text-sm cursor-pointer hover:bg-brand-cyan/10 ${
-                  value?.id === c.id ? 'bg-brand-cyan/15' : ''
+                className={`px-3 py-2 text-sm cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)] ${
+                  value?.id === c.id ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
                 }`}
               >
                 <span className="font-medium text-text-primary">{c.code}</span>

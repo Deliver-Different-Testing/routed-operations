@@ -665,7 +665,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
           </div>
         )}
         {legacyFields.length > 0 && (
-          <div className="p-2 bg-brand-cyan/10 border border-brand-cyan/30 rounded text-[11px] text-text-primary">
+          <div className="p-2 bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded text-[11px] text-text-primary">
             <strong>Legacy field names detected:</strong> {legacyFields.join(', ')}. These
             will be mapped on the server (e.g. <code>DeliveryDate</code> -&gt;{' '}
             <code>BookDate</code>, <code>ContactName</code> -&gt; <code>FromContact</code>).
@@ -787,7 +787,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
                     onClick={() => dispatch({ type: 'SET_SELECTED_FLAGGED', idx: i })}
                     className={`block w-full text-left text-xs border rounded px-2 py-1.5 ${
                       state.selectedFlaggedIdx === i
-                        ? 'border-brand-cyan bg-brand-cyan/10'
+                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]'
                         : fixed
                           ? 'border-success/50 bg-success/5'
                           : 'border-error/50 bg-error/5'
