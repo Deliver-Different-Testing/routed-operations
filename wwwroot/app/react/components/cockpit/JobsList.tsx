@@ -1,3 +1,4 @@
+import { Checkbox, TextInput } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import type { BulkJob } from '../../types';
 import { Panel } from '../common/Panel';
@@ -76,12 +77,14 @@ export function JobsList({
       title={`Jobs (${jobs.length}) - ${selectedJobIds.length} selected`}
       actions={
         <div className="flex gap-1 items-center">
-          <input
+          <TextInput
             type="text"
+            size="xs"
+            styles={{ input: { height: 24, minHeight: 24 } }}
             value={search}
-            onChange={(e) => onSetSearch(e.target.value)}
+            onChange={(e) => onSetSearch(e.currentTarget.value)}
             placeholder="Filter..."
-            className="border border-border rounded px-2 py-0.5 text-xs w-24"
+            className="w-24"
           />
           <Button
             variant="neutral"
@@ -105,11 +108,11 @@ export function JobsList({
       }
     >
       <table className="w-full text-xs">
-        <thead className="bg-surface-cream sticky top-0">
-          <tr className="text-left text-text-muted">
+        <thead className="bg-[color:var(--mantine-color-default-hover)] sticky top-0">
+          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
             <th className="px-2 py-1 w-8">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 aria-label="Select all"
                 checked={allSelected}
                 onChange={onToggleAllMultiselect}
@@ -119,7 +122,7 @@ export function JobsList({
               <th
                 key={c.field}
                 onClick={() => onSetSort(nextSortDirection(sort, c.field))}
-                className="px-2 py-1 cursor-pointer hover:bg-surface-light select-none"
+                className="px-2 py-1 cursor-pointer hover:bg-[color:var(--mantine-color-default-hover)] select-none"
                 title="Click to sort. Click again to reverse."
               >
                 {c.label}{sortIndicator(sort, c.field)}
@@ -144,16 +147,16 @@ export function JobsList({
                 e.stopPropagation();
                 setCtx({ x: e.clientX, y: e.clientY, job: j });
               }}
-              className={`cursor-move border-t border-border-light hover:bg-surface-cream ${
-                selectedJobId === j.bulkJobId ? 'bg-brand-cyan/20' : ''
+              className={`cursor-move border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--mantine-color-default-hover)] ${
+                selectedJobId === j.bulkJobId ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
               } ${missingGps ? 'text-error' : ''}`}
               title={missingGps
                 ? 'Job is missing GPS coordinates - right-click and Fix GPS'
                 : 'Drag onto a run - right-click for more'}
             >
               <td className="px-2 py-1" onClick={(e) => e.stopPropagation()}>
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   aria-label={`Select job ${j.jobNumber ?? j.bulkJobId}`}
                   checked={selectedSet.has(j.bulkJobId)}
                   onChange={() => onToggleMultiselect(j.bulkJobId)}
@@ -177,7 +180,7 @@ export function JobsList({
           })}
           {jobs.length === 0 && (
             <tr>
-              <td colSpan={columns.length + 1} className="px-2 py-4 text-center text-text-muted">
+              <td colSpan={columns.length + 1} className="px-2 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
                 No jobs match the current filters.
               </td>
             </tr>

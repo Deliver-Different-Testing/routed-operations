@@ -18,7 +18,7 @@ import {
   type ZoneGroupImportPreview,
 } from '../../services/territoryService';
 import { messageWithRef } from '../../services/api';
-
+import { Anchor, Checkbox, NativeSelect, Textarea, UnstyledButton } from '@mantine/core';
 /** One bucket of a paste result. Renders nothing when the bucket is empty, so
  *  the breakdown only ever shows what actually happened. */
 function PasteLine({ label, items, tone }: {
@@ -29,7 +29,7 @@ function PasteLine({ label, items, tone }: {
   if (items.length === 0) return null;
   const colour = tone === 'ok' ? 'text-green-700'
     : tone === 'warn' ? 'text-amber-700'
-    : 'text-text-muted';
+    : 'text-[color:var(--mantine-color-dimmed)]';
   return (
     <p className={colour}>
       <span className="font-semibold">{label} ({items.length}):</span>{' '}
@@ -284,14 +284,14 @@ export function PostcodeGroupDetailModal({
             ) : (
               <StatusBadge label="Default (every client)" kind="default" />
             )}
-            <span className="text-text-muted">
-              {depotSingular}: <span className="text-text-primary">{g.depotName ?? 'any'}</span>
+            <span className="text-[color:var(--mantine-color-dimmed)]">
+              {depotSingular}: <span className="text-[color:var(--mantine-color-text)]">{g.depotName ?? 'any'}</span>
             </span>
-            <span className="text-text-muted">·</span>
-            <span className="text-text-muted">Group #{g.id}</span>
+            <span className="text-[color:var(--mantine-color-dimmed)]">·</span>
+            <span className="text-[color:var(--mantine-color-dimmed)]">Group #{g.id}</span>
           </div>
 
-          <p className="text-[11px] text-text-muted">
+          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
             {scope === 'client'
               ? `Only ${g.clientCode ?? 'this client'} is offered schedules through this group. The restriction is applied by the application, not by the database.`
               : 'Every client may be offered schedules through this group.'}
@@ -300,7 +300,7 @@ export function PostcodeGroupDetailModal({
           </p>
 
           {orphaned && (
-            <div className="rounded border border-warning/40 bg-warning-bg/30 px-3 py-2 text-xs text-text-primary">
+            <div className="rounded border border-warning/40 bg-warning-bg/30 px-3 py-2 text-xs text-[color:var(--mantine-color-text)]">
               No schedule references this group and no polygon is bound to it.
               It holds {g.postcodeCount} {memberWord}{g.postcodeCount === 1 ? '' : 's'} that
               currently {g.postcodeCount === 1 ? 'affects' : 'affect'} nothing.
@@ -332,31 +332,33 @@ export function PostcodeGroupDetailModal({
               to paste more into it (spec 11.8). */}
           <section>
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h4 className="text-sm font-semibold text-text-primary">
-                Zones <span className="font-normal text-text-muted">- {detail.zones.length}</span>
+              <h4 className="text-sm font-semibold text-[color:var(--mantine-color-text)]">
+                Zones <span className="font-normal text-[color:var(--mantine-color-dimmed)]">- {detail.zones.length}</span>
               </h4>
               {/* n-d: Upload CSV also shows on an empty group, the one an
                   operator fills from a sheet. Export and the suburb toggle
                   need members to show. */}
               <div className="flex items-center gap-3">
                 {hasMembers && (
-                <button
+                <Anchor
+                  component="button"
+                  size="xs"
                   type="button"
                   data-testid="pg-export-csv"
-                  className="text-xs text-brand hover:underline"
                   onClick={exportCsv}
                 >
                   Export CSV
-                </button>
+                </Anchor>
                 )}
-                <button
+                <Anchor
+                  component="button"
+                  size="xs"
                   type="button"
-                  className="text-xs text-brand hover:underline"
                   title="Upload an edited export of this group. You see what changes before anything is saved."
                   onClick={() => uploadInputRef.current?.click()}
                 >
                   Upload CSV
-                </button>
+                </Anchor>
                 <input
                   ref={uploadInputRef}
                   type="file"
@@ -366,13 +368,8 @@ export function PostcodeGroupDetailModal({
                   onChange={(e) => { void uploadCsv(e.target.files?.[0]); e.target.value = ''; }}
                 />
                 {hasMembers && (
-                <label className="flex items-center gap-1.5 text-xs text-text-muted cursor-pointer">
-                  <input
-                    type="checkbox"
-                    data-testid="pg-show-suburbs"
-                    checked={showSuburbs}
-                    onChange={(e) => setShowSuburbs(e.target.checked)}
-                  />
+                <label className="flex items-center gap-1.5 text-xs text-[color:var(--mantine-color-dimmed)] cursor-pointer">
+                  <Checkbox data-testid="pg-show-suburbs" checked={showSuburbs} onChange={(e) => setShowSuburbs(e.target.checked)} size="xs" />
                   Show suburb names
                 </label>
                 )}
@@ -394,14 +391,14 @@ export function PostcodeGroupDetailModal({
               />
             )}
             {detail.zones.length === 0 ? (
-              <p className="text-xs text-text-muted italic">
+              <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
                 No {memberWord}s in this group yet. Add them on the Zones tab.
               </p>
             ) : (
-              <div className="max-h-72 overflow-y-auto border border-border rounded">
+              <div className="max-h-72 overflow-y-auto border border-[color:var(--dd-outline-variant)] rounded">
                 <table className="w-full text-xs">
-                  <thead className="bg-surface-cream sticky top-0">
-                    <tr className="text-left text-text-muted">
+                  <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+                    <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                       <th className="px-3 py-1.5 font-semibold">Zone</th>
                       <th className="px-3 py-1.5 font-semibold">Label</th>
                       <th className="px-3 py-1.5 font-semibold text-right">{memberWord}s</th>
@@ -414,45 +411,46 @@ export function PostcodeGroupDetailModal({
                       return (
                         <Fragment key={z.zone}>
                           <tr
-                            className="border-t border-border-light"
+                            className="border-t border-[color:var(--dd-outline-variant)]"
                             onMouseEnter={() => setHoverZone(z.zone)}
                             onMouseLeave={() => setHoverZone((cur) => cur === z.zone ? null : cur)}
                           >
-                            <td className="px-3 py-1.5 font-medium text-text-primary">
-                              <button
+                            <td className="px-3 py-1.5 font-medium text-[color:var(--mantine-color-text)]">
+                              <UnstyledButton
                                 type="button"
                                 data-testid={`pg-zone-toggle-${z.zone}`}
                                 className="flex items-center gap-1 hover:underline"
                                 onClick={() => toggleZone(z.zone)}
                                 aria-expanded={open}
                               >
-                                <span aria-hidden className="text-text-muted">{open ? '-' : '+'}</span>
+                                <span aria-hidden className="text-[color:var(--mantine-color-dimmed)]">{open ? '-' : '+'}</span>
                                 {z.zone}
-                              </button>
+                              </UnstyledButton>
                             </td>
-                            <td className="px-3 py-1.5 text-text-secondary">
-                              {z.label ?? <span className="italic text-text-muted">unnamed</span>}
+                            <td className="px-3 py-1.5 text-[color:var(--mantine-color-text)]">
+                              {z.label ?? <span className="italic text-[color:var(--mantine-color-dimmed)]">unnamed</span>}
                             </td>
-                            <td className="px-3 py-1.5 text-right text-text-primary">{z.memberCount}</td>
+                            <td className="px-3 py-1.5 text-right text-[color:var(--mantine-color-text)]">{z.memberCount}</td>
                             <td className="px-3 py-1.5 text-right">
                               {!user.isUsTenant && (
-                                <button
+                                <Anchor
+                                  component="button"
+                                  size="xs"
                                   type="button"
                                   data-testid={`pg-paste-open-${z.zone}`}
-                                  className="text-brand hover:underline"
                                   onClick={() => openPaste(z.zone)}
                                 >
                                   + {memberWord}s
-                                </button>
+                                </Anchor>
                               )}
                             </td>
                           </tr>
 
                           {open && (
-                            <tr className="border-t border-border-light bg-surface-cream/40">
+                            <tr className="border-t border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)]">
                               <td colSpan={4} className="px-3 py-2">
                                 {z.members.length === 0 ? (
-                                  <p className="text-xs text-text-muted italic">
+                                  <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
                                     No {memberWord}s in this zone.
                                   </p>
                                 ) : (
@@ -463,26 +461,19 @@ export function PostcodeGroupDetailModal({
                                     {z.members.map((m) => (
                                       <span
                                         key={m.id}
-                                        className="inline-flex items-baseline gap-1 rounded border border-border bg-surface px-1.5 py-0.5"
+                                        className="inline-flex items-baseline gap-1 rounded border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] px-1.5 py-0.5"
                                       >
-                                        <span className="font-mono text-text-primary">{m.code}</span>
+                                        <span className="font-mono text-[color:var(--mantine-color-text)]">{m.code}</span>
                                         {showSuburbs && m.suburb && (
-                                          <span className="text-text-muted">{m.suburb}</span>
+                                          <span className="text-[color:var(--mantine-color-dimmed)]">{m.suburb}</span>
                                         )}
                                         {/* Z4: NZ only. US zips live in ZoneZip and keep their own editor. */}
                                         {!user.isUsTenant && detail.zones.length > 1 && (
-                                          <select
-                                            data-testid={`pg-move-${m.id}`}
-                                            aria-label={`Zone for ${m.code}`}
-                                            className="ml-1 rounded border border-border bg-surface text-[11px]"
-                                            value={z.zone}
-                                            disabled={movingId != null}
-                                            onChange={(e) => movePostcode(m.id, m.code, z.zone, Number(e.target.value))}
-                                          >
+                                          <NativeSelect data-testid={`pg-move-${m.id}`} aria-label={`Zone for ${m.code}`} value={z.zone} disabled={movingId != null} onChange={(e) => movePostcode(m.id, m.code, z.zone, Number(e.target.value))} size="sm" className="ml-1">
                                             {detail.zones.map((o) => (
                                               <option key={o.zone} value={o.zone}>Zone {o.zone}</option>
                                             ))}
-                                          </select>
+                                          </NativeSelect>
                                         )}
                                       </span>
                                     ))}
@@ -491,14 +482,7 @@ export function PostcodeGroupDetailModal({
 
                                 {pasteZone === z.zone && (
                                   <div className="mt-2 space-y-2" data-testid={`pg-paste-box-${z.zone}`}>
-                                    <textarea
-                                      className="w-full rounded border border-border px-2 py-1 text-xs font-mono"
-                                      rows={3}
-                                      value={pasteText}
-                                      onChange={(e) => setPasteText(e.target.value)}
-                                      placeholder={`Paste ${memberWord}s, separated by commas, spaces or new lines`}
-                                      aria-label={`Paste ${memberWord}s into zone ${z.zone}`}
-                                    />
+                                    <Textarea rows={3} value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder={`Paste ${memberWord}s, separated by commas, spaces or new lines`} aria-label={`Paste ${memberWord}s into zone ${z.zone}`} size="xs" className="w-full" />
                                     <div className="flex items-center gap-2">
                                       <Button
                                         size="sm"
@@ -566,40 +550,40 @@ export function PostcodeGroupDetailModal({
           {/* Schedules */}
           <section>
             <div className="flex items-center justify-between gap-2 mb-1">
-              <h4 className="text-sm font-semibold text-text-primary">
+              <h4 className="text-sm font-semibold text-[color:var(--mantine-color-text)]">
                 {side === 'delivery' ? 'Delivery schedules'
                   : side === 'pickup' ? 'Pickup schedules'
                   : 'Schedules using this group'}
-                <span className="font-normal text-text-muted"> - {shownSchedules.length}</span>
+                <span className="font-normal text-[color:var(--mantine-color-dimmed)]"> - {shownSchedules.length}</span>
               </h4>
               <div className="flex gap-1 text-[11px]">
                 {(['all', 'delivery', 'pickup'] as const).map((s) => (
-                  <button
+                  <UnstyledButton
                     key={s}
                     type="button"
                     onClick={() => setSide(s)}
                     className={`px-2 py-0.5 rounded-full border ${
                       side === s
-                        ? 'border-brand-cyan bg-brand-cyan/15 text-text-primary font-medium'
-                        : 'border-border text-text-muted hover:bg-surface-light'
+                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] font-medium'
+                        : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--dd-surface)]'
                     }`}
                   >
                     {s === 'all' ? 'Both sides' : s === 'delivery' ? 'Delivery' : 'Pickup'}
-                  </button>
+                  </UnstyledButton>
                 ))}
               </div>
             </div>
             {shownSchedules.length === 0 ? (
-              <p className="text-xs text-text-muted italic">
+              <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
                 {totalSchedules === 0
                   ? 'No schedule references this group on either side.'
                   : `No schedule uses this group for ${side === 'delivery' ? 'delivery' : 'pickup'}.`}
               </p>
             ) : (
-              <div className="max-h-64 overflow-y-auto border border-border rounded">
+              <div className="max-h-64 overflow-y-auto border border-[color:var(--dd-outline-variant)] rounded">
                 <table className="w-full text-xs">
-                  <thead className="bg-surface-cream sticky top-0">
-                    <tr className="text-left text-text-muted">
+                  <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+                    <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                       <th className="px-3 py-1.5 font-semibold">Schedule</th>
                       <th className="px-3 py-1.5 font-semibold">Used for</th>
                       <th className="px-3 py-1.5 font-semibold text-right">Day rows</th>
@@ -610,13 +594,13 @@ export function PostcodeGroupDetailModal({
                       <tr
                         key={s.scheduleId}
                         data-testid={`pg-schedule-${s.scheduleId}`}
-                        className={`border-t border-border-light${onOpenSchedule ? ' cursor-pointer hover:bg-surface-light' : ''}`}
+                        className={`border-t border-[color:var(--dd-outline-variant)]${onOpenSchedule ? ' cursor-pointer hover:bg-[color:var(--dd-surface)]' : ''}`}
                         onClick={onOpenSchedule ? () => { onClose(); onOpenSchedule(s.scheduleId); } : undefined}
                         title={onOpenSchedule ? 'Open this schedule' : undefined}
                       >
                         <td className="px-3 py-1.5">
-                          <span className={`font-medium text-text-primary${onOpenSchedule ? ' hover:underline' : ''}`}>{s.name}</span>
-                          <span className="text-text-muted ml-1">#{s.scheduleId}</span>
+                          <span className={`font-medium text-[color:var(--mantine-color-text)]${onOpenSchedule ? ' hover:underline' : ''}`}>{s.name}</span>
+                          <span className="text-[color:var(--mantine-color-dimmed)] ml-1">#{s.scheduleId}</span>
                         </td>
                         <td className="px-3 py-1.5">
                           <div className="flex gap-1">
@@ -624,7 +608,7 @@ export function PostcodeGroupDetailModal({
                             {s.usedForPickup && <StatusBadge label="Pickup" kind="info" />}
                           </div>
                         </td>
-                        <td className="px-3 py-1.5 text-right text-text-primary">{s.dayCount}</td>
+                        <td className="px-3 py-1.5 text-right text-[color:var(--mantine-color-text)]">{s.dayCount}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -637,7 +621,7 @@ export function PostcodeGroupDetailModal({
               drawer is a single column at this width, and the hover
               highlight makes the pairing obvious without a side-by-side. */}
           <section>
-            <h4 className="text-sm font-semibold text-text-primary mb-1">Map</h4>
+            <h4 className="text-sm font-semibold text-[color:var(--mantine-color-text)] mb-1">Map</h4>
             <ZoneGroupMapPanel
               key={mapVersion}
               postcodeGroupId={groupId}
@@ -650,12 +634,12 @@ export function PostcodeGroupDetailModal({
               way a postcode is, so the zone it joined is shown on the chip.
               The same shape may sit in another zone of another group. */}
           <section>
-            <h4 className="text-sm font-semibold text-text-primary mb-1">
+            <h4 className="text-sm font-semibold text-[color:var(--mantine-color-text)] mb-1">
               Polygons in this group{' '}
-              <span className="font-normal text-text-muted">- {detail.polygons.length}</span>
+              <span className="font-normal text-[color:var(--mantine-color-dimmed)]">- {detail.polygons.length}</span>
             </h4>
             {detail.polygons.length === 0 ? (
-              <p className="text-xs text-text-muted italic">
+              <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
                 No shapes in any zone of this group. Polygon coverage is only consulted
                 when a {memberWord} resolves to no zone, and only while polygon zone
                 resolution is switched on.
@@ -666,10 +650,10 @@ export function PostcodeGroupDetailModal({
                   <span
                     key={p.membershipId ?? p.polygonId}
                     data-testid={`pg-polygon-${p.polygonId}`}
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-border bg-surface-light text-xs text-text-primary"
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] text-xs text-[color:var(--mantine-color-text)]"
                   >
                     {p.zone != null && (
-                      <span className="font-semibold text-text-muted">Zone {p.zone}</span>
+                      <span className="font-semibold text-[color:var(--mantine-color-dimmed)]">Zone {p.zone}</span>
                     )}
                     {p.name}
                   </span>
@@ -693,25 +677,25 @@ function Stat({ label, value, active, onClick }: {
 }) {
   const body = (
     <>
-      <div className="text-[11px] uppercase tracking-wide text-text-muted">{label}</div>
-      <div className="text-lg font-semibold text-text-primary">{value}</div>
+      <div className="text-[11px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</div>
+      <div className="text-lg font-semibold text-[color:var(--mantine-color-text)]">{value}</div>
     </>
   );
   if (!onClick) {
-    return <div className="border border-border rounded px-3 py-2">{body}</div>;
+    return <div className="border border-[color:var(--dd-outline-variant)] rounded px-3 py-2">{body}</div>;
   }
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onClick}
       aria-pressed={active}
       className={`text-left border rounded px-3 py-2 transition-colors ${
         active
-          ? 'border-brand-cyan bg-brand-cyan/10'
-          : 'border-border hover:bg-surface-light'
+          ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]'
+          : 'border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]'
       }`}
     >
       {body}
-    </button>
+    </UnstyledButton>
   );
 }

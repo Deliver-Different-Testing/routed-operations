@@ -14,6 +14,8 @@ import { useAuth } from '../../context/AuthContext';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
 import { PostcodeLookupInput } from './PostcodeLookupInput';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
+import { Checkbox, NativeSelect, Radio, TextInput, Textarea } from '@mantine/core';
+import { Button } from '../common/Button';
 
 // New Schedule modal - covers Steve's mockup "New Schedule" creator.
 // Uses ChainBuilder (this session's MVP of Dane's visual leg builder)
@@ -425,21 +427,19 @@ export function NewScheduleModal({ open, onClose }: Props) {
       loadingMessage="Creating schedule..."
       footer={
         <div className="flex justify-end gap-2">
-          <button
+          <Button variant="neutral" size="sm"
             type="button"
             onClick={resetAndClose}
-            className="px-4 py-2 text-sm rounded border border-border hover:bg-surface-light"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="primary" size="sm"
             type="button"
             onClick={submit}
             disabled={createMut.isPending}
-            className="px-4 py-2 text-sm rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
           >
             Create schedule
-          </button>
+          </Button>
         </div>
       }
     >
@@ -451,13 +451,12 @@ export function NewScheduleModal({ open, onClose }: Props) {
 
       <div className="grid grid-cols-2 gap-6">
         <label className="block">
-          <span className="text-xs uppercase tracking-wide text-text-muted">Name</span>
-          <input
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Name</span>
+          <TextInput className="mt-1 w-full"
             type="text"
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
             placeholder="AKL > CHCH Pre 10am Medical"
           />
         </label>
@@ -467,30 +466,28 @@ export function NewScheduleModal({ open, onClose }: Props) {
               immediately gates book-now vs stage-into-bulk. Defaults:
               active=true (bookable), autoBook=false (stages by default). */}
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="xs"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="accent-brand-cyan"
               data-testid="new-schedule-is-active-checkbox"
             />
             <span className="text-sm">
               Active
-              <span className="ml-2 text-xs text-text-muted">
+              <span className="ml-2 text-xs text-[color:var(--mantine-color-dimmed)]">
                 schedule is bookable at all
               </span>
             </span>
           </label>
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="xs"
               checked={autoBook}
               onChange={(e) => setAutoBook(e.target.checked)}
-              className="accent-brand-cyan"
             />
             <span className="text-sm">
               Book immediately
-              <span className="ml-2 text-xs text-text-muted">
+              <span className="ml-2 text-xs text-[color:var(--mantine-color-dimmed)]">
                 job creates now instead of staging into bulk
               </span>
             </span>
@@ -498,45 +495,42 @@ export function NewScheduleModal({ open, onClose }: Props) {
         </div>
 
         <fieldset className="col-span-2 flex items-center gap-4 mt-2">
-          <legend className="text-xs uppercase tracking-wide text-text-muted mr-2">Booking mode</legend>
+          <legend className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mr-2">Booking mode</legend>
           <label className="flex items-center gap-2 cursor-pointer text-sm">
-            <input
-              type="radio"
+            <Radio
+              size="xs"
               name="booking-mode"
               value="fixed"
               checked={bookingMode === 'fixed'}
               onChange={() => setBookingMode('fixed')}
-              className="accent-brand-cyan"
             />
             <span>Fixed Time</span>
-            <span className="text-[10px] text-text-muted">single despatch time</span>
+            <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">single despatch time</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer text-sm">
-            <input
-              type="radio"
+            <Radio
+              size="xs"
               name="booking-mode"
               value="window"
               checked={bookingMode === 'window'}
               onChange={() => setBookingMode('window')}
-              className="accent-brand-cyan"
             />
             <span>Window</span>
-            <span className="text-[10px] text-text-muted">book anywhere in start/end range</span>
+            <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">book anywhere in start/end range</span>
           </label>
         </fieldset>
 
         <label className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-text-muted">
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
             Description
-            <span className="text-text-muted normal-case ml-2">
+            <span className="text-[color:var(--mantine-color-dimmed)] normal-case ml-2">
               ({description.length}/500)
             </span>
           </span>
-          <textarea
+          <Textarea className="mt-1 w-full"
             value={description}
             maxLength={500}
             onChange={(e) => setDescription(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40 h-16 resize-y"
             placeholder="Book by 3 pm. Next business day service to Christchurch."
           />
         </label>
@@ -544,40 +538,38 @@ export function NewScheduleModal({ open, onClose }: Props) {
         {/* F13: client-facing display copy shown on the booking / job
             pages. Blank -> NULL on save (falls back to Name). */}
         <label className="block">
-          <span className="text-xs uppercase tracking-wide text-text-muted">
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
             Display name
-            <span className="ml-2 text-text-muted normal-case">
+            <span className="ml-2 text-[color:var(--mantine-color-dimmed)] normal-case">
               (client-facing; blank = use Name)
             </span>
           </span>
-          <input
+          <TextInput className="mt-1 w-full"
             type="text"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
             placeholder="Next Business Day"
             data-testid="new-schedule-display-name-input"
           />
         </label>
         <label className="block">
-          <span className="text-xs uppercase tracking-wide text-text-muted">
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
             Display description
-            <span className="ml-2 text-text-muted normal-case">
+            <span className="ml-2 text-[color:var(--mantine-color-dimmed)] normal-case">
               (client-facing subtitle)
             </span>
           </span>
-          <input
+          <TextInput className="mt-1 w-full"
             type="text"
             value={displayDescription}
             onChange={(e) => setDisplayDescription(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
             placeholder="Order by 3pm, delivered next business day"
             data-testid="new-schedule-display-description-input"
           />
         </label>
 
         <div className="col-span-2">
-          <span className="text-xs uppercase tracking-wide text-text-muted">Delivery route</span>
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Delivery route</span>
           <div className="mt-1">
             <ChainBuilder
               legs={legs}
@@ -605,32 +597,30 @@ export function NewScheduleModal({ open, onClose }: Props) {
         </div>
 
         <div className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-text-muted">Operating days + cut-off</span>
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Operating days + cut-off</span>
           {/* F2 (Marcus, 16 Nov release): the same Copy Monday button as the
               detail modal's Operating days tab, plus Tick Mon to Fri. */}
           <div className="mt-1 flex justify-end gap-2">
-            <button
+            <Button variant="neutral" size="sm"
               type="button"
               onClick={() => setDays(tickMonToFri)}
               disabled={days.slice(0, 5).every((d) => d.enabled)}
               title="Tick Monday to Friday. Saturday and Sunday are left as they are."
-              className="px-2 py-1 text-xs rounded border border-border hover:bg-surface-light disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="new-schedule-tick-mon-fri"
             >
               Tick Mon to Fri
-            </button>
-            <button
+            </Button>
+            <Button variant="neutral" size="sm"
               type="button"
               onClick={() => setDays(copyMondayToOtherDays)}
               disabled={!days[0]?.enabled || !days.some((d, i) => i > 0 && d.enabled)}
               title={days[0]?.enabled
                 ? 'Copy Monday\'s cut-off, collection and delivery onto the other ticked days. The cut-off day moves with each day.'
                 : 'Tick Monday first'}
-              className="px-2 py-1 text-xs rounded border border-border hover:bg-surface-light disabled:opacity-50 disabled:cursor-not-allowed"
               data-testid="new-schedule-copy-monday"
             >
               Copy Monday to other days
-            </button>
+            </Button>
           </div>
           <div className="mt-1 grid grid-cols-7 gap-2">
             {days.map((d, i) => (
@@ -638,58 +628,53 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 key={DAYS[i].n}
                 data-testid={`new-schedule-day-${DAYS[i].n}`}
                 className={`border rounded p-2 text-center ${
-                  d.enabled ? 'border-brand-cyan bg-brand-cyan/5' : 'border-border bg-surface-light'
+                  d.enabled ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)]'
                 }`}
               >
                 <label className="flex items-center gap-1 text-xs font-medium justify-center">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={d.enabled}
                     onChange={() => toggleDay(i)}
-                    className="accent-brand-cyan"
                   />
                   {DAYS[i].label}
                 </label>
                 {d.enabled && (
                   <div className="mt-1 space-y-1">
-                    <span className="block text-[10px] uppercase tracking-wide text-text-muted mt-1">Window</span>
-                    <input
+                    <span className="block text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mt-1">Window</span>
+                    <TextInput className="w-full"
                       type="time"
                       value={d.startTime}
                       onChange={(e) => patchDay(i, { startTime: e.target.value })}
-                      className="w-full text-xs border border-border rounded px-1"
                     />
-                    <input
+                    <TextInput className="w-full"
                       type="time"
                       value={d.endTime}
                       onChange={(e) => patchDay(i, { endTime: e.target.value })}
-                      className="w-full text-xs border border-border rounded px-1"
                     />
                     {/* F11 Phase C (2026-09-24): absolute cutoff pair.
                         Labelled + matched to the Window inputs' shape so
                         operators know they're editing the cut-off day+time,
                         not a second window pair. */}
-                    <span className="block text-[10px] uppercase tracking-wide text-text-muted mt-1">Cut-off</span>
-                    <select
+                    <span className="block text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mt-1">Cut-off</span>
+                    <NativeSelect className="w-full"
                       value={d.cutoffDay ?? ''}
                       onChange={(e) => patchDay(i, {
                         cutoffDay: e.target.value === '' ? null : Number(e.target.value),
                       })}
-                      className="w-full text-xs border border-border rounded px-1"
                       title="Cut-off day"
                     >
                       <option value="">- day -</option>
                       {DAYS.map((day) => (
                         <option key={day.n} value={day.n}>{day.label}</option>
                       ))}
-                    </select>
-                    <input
+                    </NativeSelect>
+                    <TextInput className="w-full"
                       type="time"
                       value={d.cutoffTime ?? ''}
                       onChange={(e) => patchDay(i, {
                         cutoffTime: e.target.value === '' ? null : e.target.value,
                       })}
-                      className="w-full text-xs border border-border rounded px-1"
                       title="Cut-off time"
                     />
                   </div>
@@ -700,53 +685,50 @@ export function NewScheduleModal({ open, onClose }: Props) {
         </div>
 
         <div className="col-span-2 block">
-          <button
+          <Button className="w-full" variant="neutral" size="sm"
             type="button"
             onClick={() => setAdvancedOpen((v) => !v)}
-            className="w-full flex items-center justify-between px-3 py-2 rounded border border-border hover:bg-surface-light text-xs uppercase tracking-wide text-text-muted"
           >
             <span>Advanced (schedule speed, cutoffs, delivery state, drop-off, collection group)</span>
             <span>{advancedOpen ? '−' : '+'}</span>
-          </button>
+          </Button>
           {advancedOpen && (
-            <div className="mt-3 grid grid-cols-2 gap-3 border border-border rounded p-3 bg-surface-light">
+            <div className="mt-3 grid grid-cols-2 gap-3 border border-[color:var(--dd-outline-variant)] rounded p-3 bg-[color:var(--dd-surface)]">
               <label className="block text-xs">
                 Schedule speed (parent)
-                <select
+                <NativeSelect className="mt-1 w-full"
                   value={parentSpeedId ?? ''}
                   onChange={(e) => setParentSpeedId(e.target.value ? Number(e.target.value) : null)}
-                  className="mt-1 w-full px-2 py-1 border border-border rounded"
                 >
                   <option value="">- inherit -</option>
                   {(lookupsQuery.data?.speeds ?? []).map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               <label className="block text-xs">
                 Delivery state
-                <select
+                <NativeSelect className="mt-1 w-full"
                   value={deliveryState ?? ''}
                   onChange={(e) => setDeliveryState(e.target.value ? Number(e.target.value) : null)}
-                  className="mt-1 w-full px-2 py-1 border border-border rounded"
                 >
                   <option value="">- default -</option>
                   {(lookupsQuery.data?.deliveryStates ?? []).map((s) => (
                     <option key={s.id} value={s.id}>{s.label}</option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
               {/* F22. Moved to the Collection card, same as the detail
                   modal. The trace stays so the field does not read as
                   deleted to anyone who has been setting it here. */}
               <div className="block text-xs" data-testid="advanced-drop-off-moved">
                 Drop-off location (schedule)
-                <p className="mt-1 text-text-muted">
+                <p className="mt-1 text-[color:var(--mantine-color-dimmed)]">
                   Set on the Collection card.
                   {dropOffLocationId != null && (
                     <>
                       {' '}Currently{' '}
-                      <span className="text-text-primary">
+                      <span className="text-[color:var(--mantine-color-text)]">
                         {(lookupsQuery.data?.dropOffLocations ?? [])
                           .find((d) => d.id === dropOffLocationId)?.name
                           ?? `#${dropOffLocationId}`}
@@ -757,10 +739,9 @@ export function NewScheduleModal({ open, onClose }: Props) {
               </div>
               <label className="block text-xs">
                 Collection zone group
-                <select
+                <NativeSelect className="mt-1 w-full"
                   value={pickupPostcodeGroupId ?? ''}
                   onChange={(e) => setPickupPostcodeGroupId(e.target.value ? Number(e.target.value) : null)}
-                  className="mt-1 w-full px-2 py-1 border border-border rounded"
                 >
                   <option value="">- default pickup group -</option>
                   {(lookupsQuery.data?.postcodeGroups ?? [])
@@ -768,18 +749,17 @@ export function NewScheduleModal({ open, onClose }: Props) {
                     .map((g) => (
                       <option key={g.id} value={g.id}>{g.name}</option>
                     ))}
-                </select>
+                </NativeSelect>
               </label>
               <label className="col-span-2 flex items-center gap-2 text-xs opacity-60">
-                <input type="checkbox" checked={derived.bookPickup} disabled className="accent-brand-cyan" />
+                <Checkbox size="xs" checked={derived.bookPickup} disabled />
                 Book collection job (derived: set by adding a Collection leg to the route)
               </label>
               <label className="col-span-2 flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   checked={applyPickupCutoff}
                   onChange={(e) => setApplyPickupCutoff(e.target.checked)}
-                  className="accent-brand-cyan"
                 />
                 {/* N5: applied as minutes by the booking procs, not hours. */}
                 Apply pickup cutoff (collection is set N minutes before the run start time)
@@ -787,12 +767,11 @@ export function NewScheduleModal({ open, onClose }: Props) {
               {applyPickupCutoff && (
                 <label className="block text-xs">
                   Pickup cutoff (minutes before start time)
-                  <input
+                  <TextInput className="mt-1 w-full"
                     type="number"
                     min={0}
                     value={pickupCutoff ?? ''}
                     onChange={(e) => setPickupCutoff(e.target.value === '' ? null : Number(e.target.value))}
-                    className="mt-1 w-full px-2 py-1 border border-border rounded"
                     placeholder="e.g. 4"
                   />
                 </label>
@@ -802,9 +781,9 @@ export function NewScheduleModal({ open, onClose }: Props) {
         </div>
 
         <div className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-text-muted">
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
             Individual postcodes
-            <span className="text-text-muted normal-case ml-2">
+            <span className="text-[color:var(--mantine-color-dimmed)] normal-case ml-2">
               (on top of the delivery zone group)
             </span>
           </span>
@@ -818,16 +797,16 @@ export function NewScheduleModal({ open, onClose }: Props) {
         </div>
 
         <div className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-text-muted">
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
             Coverage polygons
-            <span className="text-text-muted normal-case ml-2">
+            <span className="text-[color:var(--mantine-color-dimmed)] normal-case ml-2">
               (bind polygons drawn in Polygon Builder; click the map or the list)
             </span>
           </span>
           <div className="mt-1 grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-3">
             <div>
               {polygonsQuery.isLoading && (
-                <div className="p-3 text-xs text-text-muted italic border border-border rounded-lg">
+                <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)] italic border border-[color:var(--dd-outline-variant)] rounded-lg">
                   Loading polygons...
                 </div>
               )}
@@ -852,9 +831,9 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 />
               )}
             </div>
-            <div className="max-h-[360px] overflow-y-auto border border-border rounded">
+            <div className="max-h-[360px] overflow-y-auto border border-[color:var(--dd-outline-variant)] rounded">
               {polygonsQuery.data && schedulePolygons.length === 0 && (
-                <div className="p-3 text-xs text-text-muted italic">
+                <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)] italic">
                   No polygons available to Schedules. Draw one, or tick Schedules on one, in Polygon Builder.
                 </div>
               )}
@@ -863,18 +842,17 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 return (
                   <label
                     key={p.polygonId}
-                    className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-light ${
-                      checked ? 'bg-brand-cyan/10' : ''
+                    className={`flex items-center gap-2 px-2 py-1 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 cursor-pointer hover:bg-[color:var(--dd-surface)] ${
+                      checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
                     }`}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="xs"
                       checked={checked}
                       onChange={() => togglePolygon(p.polygonId)}
-                      className="accent-brand-cyan"
                     />
                     <span className="text-xs font-medium flex-1">{p.name}</span>
-                    <span className="text-[10px] text-text-muted">
+                    <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
                       {p.attachedRouteCount} route{p.attachedRouteCount === 1 ? '' : 's'}
                     </span>
                   </label>
@@ -885,23 +863,21 @@ export function NewScheduleModal({ open, onClose }: Props) {
         </div>
 
         <div className="col-span-2 block">
-          <span className="text-xs uppercase tracking-wide text-text-muted">Clients</span>
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Clients</span>
           <div className="mt-1 space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
+              <Radio
+                size="xs"
                 checked={clientMode === 'all'}
                 onChange={() => setClientMode('all')}
-                className="accent-brand-cyan"
               />
               All clients
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
+              <Radio
+                size="xs"
                 checked={clientMode === 'specific'}
                 onChange={() => setClientMode('specific')}
-                className="accent-brand-cyan"
               />
               Specific clients
             </label>
@@ -920,7 +896,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
         </div>
       </div>
 
-      <p className="mt-4 text-xs text-text-muted italic">
+      <p className="mt-4 text-xs text-[color:var(--mantine-color-dimmed)] italic">
         Save picks up the first Collection leg's pickup depot, every Linehaul
         leg (with its per-leg speed override + amount + % of delivery zone
         rate + charging flags), and the Delivery leg's region + speed + zone group + zones.

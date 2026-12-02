@@ -1,5 +1,7 @@
+import { Checkbox } from '@mantine/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels';
+import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';
+import { RvResizeHandle } from '../route-viewer/RvResizeHandle';
 import { useCockpitState } from './CockpitState';
 import type { CockpitPatch } from './cockpitPatch';
 import { Button } from '../common/Button';
@@ -1662,7 +1664,7 @@ export function CockpitPage() {
       const modal = document.querySelector<HTMLElement>('[data-modal-open="true"]');
       if (!modal) return;
       const primaryBtn = modal.querySelector<HTMLButtonElement>('button[data-primary="true"]')
-        ?? modal.querySelector<HTMLButtonElement>('button.bg-brand-purple, button.bg-brand-cyan, button.bg-error');
+        ?? modal.querySelector<HTMLButtonElement>('button.bg-error');
       primaryBtn?.click();
     },
     // Arrow keys map through to the shared navigateSelection helper defined
@@ -1715,8 +1717,8 @@ export function CockpitPage() {
       {/* Build mode indicator + Build Runs button. Mode button opens the
           config modal to tweak settings; Build Runs opens the same modal and
           confirms it triggers the actual build against the selected jobs. */}
-      <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-cream border-b border-border-light text-xs">
-        <span className="text-text-muted">Build mode:</span>
+      <div className="flex items-center gap-2 px-3 py-1.5 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] text-xs">
+        <span className="text-[color:var(--mantine-color-dimmed)]">Build mode:</span>
         <Button
           variant="primary"
           size="sm"
@@ -1738,7 +1740,7 @@ export function CockpitPage() {
           Build Runs
         </Button>
         {state.selectedJobIds.length > 0 && (
-          <span className="text-text-muted ml-2">
+          <span className="text-[color:var(--mantine-color-dimmed)] ml-2">
             ({state.selectedJobIds.length} job{state.selectedJobIds.length === 1 ? '' : 's'} selected)
           </span>
         )}
@@ -1746,15 +1748,14 @@ export function CockpitPage() {
         {/* Auto route: when off, Build Runs skips HERE optimisation and just
             partitions/sorts by postcode or time. Operators use "Optimise" per
             run instead. Legacy routeSetting.autoRoute (homeControl.js:435). */}
-        <label className="inline-flex items-center gap-1 text-[10px] text-text-muted select-none mr-2"
-               title="When off, Build Runs skips HERE optimisation - useful for slow HERE responses or offline dev">
-          <input
-            type="checkbox"
-            checked={autoRoute}
-            onChange={(e) => setAutoRoute(e.target.checked)}
-          />
-          Auto route
-        </label>
+        <Checkbox
+          size="xs"
+          className="mr-2 select-none"
+          title="When off, Build Runs skips HERE optimisation - useful for slow HERE responses or offline dev"
+          label="Auto route"
+          checked={autoRoute}
+          onChange={(e) => setAutoRoute(e.currentTarget.checked)}
+        />
         <FilterPresetsMenu
           presets={filterPresets}
           onSave={handleSaveFilterPreset}
@@ -1800,7 +1801,7 @@ export function CockpitPage() {
                 />
                 </div>
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={45} minSize={20}>
                 <div className="h-full" onMouseDownCapture={() => setActivePane('jobs')}>
                 <JobsList
@@ -1820,7 +1821,7 @@ export function CockpitPage() {
                 />
                 </div>
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={30} minSize={15}>
                 <JobDetail
                   job={selectedJob}
@@ -1833,7 +1834,7 @@ export function CockpitPage() {
             </PanelGroup>
           </Panel>
 
-          <PanelResizeHandle className="w-1" />
+          <RvResizeHandle direction="horizontal" />
 
           <Panel defaultSize={26} minSize={15}>
             <PanelGroup direction="vertical" ref={runVerticalRef}>
@@ -1876,7 +1877,7 @@ export function CockpitPage() {
                 />
                 </div>
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={50} minSize={20}>
                 <RunBuilder
                   run={selectedRun}
@@ -1894,7 +1895,7 @@ export function CockpitPage() {
             </PanelGroup>
           </Panel>
 
-          <PanelResizeHandle className="w-1" />
+          <RvResizeHandle direction="horizontal" />
 
           <Panel defaultSize={14} minSize={10}>
             <FleetsPanel
@@ -1904,7 +1905,7 @@ export function CockpitPage() {
             />
           </Panel>
 
-          <PanelResizeHandle className="w-1" />
+          <RvResizeHandle direction="horizontal" />
 
           <Panel defaultSize={32} minSize={20}>
             <GoogleMap
@@ -2068,9 +2069,9 @@ function BusyOverlay({ label }: { label: string }) {
       aria-live="polite"
       className="absolute inset-0 z-40 flex items-center justify-center bg-white/50"
     >
-      <div className="flex flex-col items-center gap-2 rounded-lg bg-surface-white px-6 py-4 shadow-lg border border-border-light">
-        <div className="w-10 h-10 border-4 border-brand-cyan/30 border-t-brand-cyan rounded-full animate-spin" />
-        <p className="text-sm text-text-primary">{label}</p>
+      <div className="flex flex-col items-center gap-2 rounded-lg bg-[color:var(--dd-surface-container)] px-6 py-4 shadow-lg border border-[color:var(--dd-outline-variant)]">
+        <div className="w-10 h-10 border-4 border-[color:var(--mantine-primary-color-filled)] border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm text-[color:var(--mantine-color-text)]">{label}</p>
       </div>
     </div>
   );

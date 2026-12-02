@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
+import { FileInput, NativeSelect, Textarea, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { Card } from '../components/common/Card';
@@ -121,8 +122,7 @@ export default function Quoting() {
     }
   };
 
-  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const onFileChange = async (file: File | null) => {
     if (!file) return;
     try {
       const text = await file.text();
@@ -133,15 +133,13 @@ export default function Quoting() {
       }
     } catch (err) {
       toast.show((err as Error).message, 'error');
-    } finally {
-      e.target.value = '';
     }
   };
 
   return (
     <div className="h-full flex flex-col overflow-auto">
-      <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-white border-b border-border text-xs">
-        <span className="text-text-muted">{sets.length} set{sets.length === 1 ? '' : 's'}</span>
+      <div className="flex items-center gap-2 px-3 py-1.5 border-b text-xs" style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
+        <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>{sets.length} set{sets.length === 1 ? '' : 's'}</span>
         <div className="flex-1" />
         <Button variant="neutral" size="sm" onClick={loadSets}>Refresh</Button>
       </div>
@@ -150,37 +148,38 @@ export default function Quoting() {
         <Panel title="1. Upload shadow jobs">
           <div className="p-3 space-y-3 text-xs">
             <label className="block">
-              <span className="block text-text-secondary mb-1">Quote set code</span>
-              <input
+              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Quote set code</span>
+              <TextInput
                 type="text"
                 value={csvSetCode}
                 onChange={(e) => setCsvSetCode(e.target.value)}
                 placeholder="e.g. Acme-Q4-2026"
-                className={INPUT_CLASS}
+                size="xs"
               />
             </label>
             <label className="block">
-              <span className="block text-text-secondary mb-1">CSV file</span>
-              <input
-                type="file"
+              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>CSV file</span>
+              <FileInput
                 accept=".csv,text/csv"
+                value={null}
                 onChange={onFileChange}
-                className="block text-xs"
+                size="xs"
+                placeholder="Choose CSV file"
               />
-              <div className="mt-1 text-[10px] text-text-muted">
+              <div className="mt-1 text-[10px]" style={{ color: 'var(--mantine-color-dimmed)' }}>
                 Expected columns (header row): Customer, FromAddress, ToAddress, FromPostCode, ToPostCode, WeightKg, WindowStart, WindowEnd, IsPickup
               </div>
             </label>
             {csvText && (
               <label className="block">
-                <span className="block text-text-secondary mb-1">
+                <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>
                   CSV preview ({parsedRows.length} row{parsedRows.length === 1 ? '' : 's'} parsed)
                 </span>
-                <textarea
+                <Textarea
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
                   rows={6}
-                  className={INPUT_CLASS + ' font-mono text-[10px]'}
+                  styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)', fontSize: 10 } }}
                 />
               </label>
             )}
@@ -200,11 +199,11 @@ export default function Quoting() {
         <Panel title="2. Configure + simulate">
           <div className="p-3 space-y-3 text-xs">
             <label className="block">
-              <span className="block text-text-secondary mb-1">Quote set</span>
-              <select
+              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Quote set</span>
+              <NativeSelect
                 value={selectedSet ?? ''}
                 onChange={(e) => setSelectedSet(e.target.value || null)}
-                className={INPUT_CLASS}
+                size="xs"
               >
                 <option value="">- pick a set -</option>
                 {sets.map((s) => (
@@ -212,41 +211,41 @@ export default function Quoting() {
                     {s.quoteSetCode} ({s.jobCount} jobs)
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="block">
-              <span className="block text-text-secondary mb-1">Rate card</span>
-              <select value={rateCard} onChange={(e) => setRateCard(e.target.value)} className={INPUT_CLASS}>
+              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Rate card</span>
+              <NativeSelect value={rateCard} onChange={(e) => setRateCard(e.target.value)} size="xs">
                 {RATE_CARDS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-              </select>
+              </NativeSelect>
             </label>
             <label className="block">
-              <span className="block text-text-secondary mb-1">Service level</span>
-              <select value={serviceLevel} onChange={(e) => setServiceLevel(e.target.value)} className={INPUT_CLASS}>
+              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Service level</span>
+              <NativeSelect value={serviceLevel} onChange={(e) => setServiceLevel(e.target.value)} size="xs">
                 {SERVICE_LEVELS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-              </select>
+              </NativeSelect>
             </label>
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
-                <span className="block text-text-secondary mb-1">Max stops / run</span>
-                <input
+                <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Max stops / run</span>
+                <TextInput
                   type="number"
                   min={1}
                   max={200}
                   value={maxStops}
                   onChange={(e) => setMaxStops(Math.max(1, Number(e.target.value)))}
-                  className={INPUT_CLASS}
+                  size="xs"
                 />
               </label>
               <label className="block">
-                <span className="block text-text-secondary mb-1">Target utilisation %</span>
-                <input
+                <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Target utilisation %</span>
+                <TextInput
                   type="number"
                   min={10}
                   max={100}
                   value={utilPct}
                   onChange={(e) => setUtilPct(Math.max(10, Math.min(100, Number(e.target.value))))}
-                  className={INPUT_CLASS}
+                  size="xs"
                 />
               </label>
             </div>
@@ -266,7 +265,7 @@ export default function Quoting() {
         <Panel title="3. Result" >
           <div className="p-3 text-xs">
             {!result && (
-              <div className="text-text-muted italic">
+              <div className="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>
                 Upload a set and click Simulate to see cost + margin + recommended quote.
               </div>
             )}
@@ -288,26 +287,25 @@ export default function Quoting() {
         <Panel title="Existing quote sets">
           <div className="p-3 text-xs">
             {sets.length === 0 && (
-              <div className="text-text-muted italic">No quote sets yet.</div>
+              <div className="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>No quote sets yet.</div>
             )}
-            <ul className="divide-y divide-border-light">
+            <ul className="divide-y divide-[color:var(--dd-outline-variant)]">
               {sets.map((s) => (
                 <li key={s.quoteSetCode} className="flex items-center gap-2 py-1.5">
-                  <button
+                  <UnstyledButton
                     type="button"
                     onClick={() => setSelectedSet(s.quoteSetCode)}
-                    className={`flex-1 text-left px-2 py-0.5 rounded ${
-                      selectedSet === s.quoteSetCode ? 'bg-brand-cyan/10 font-medium' : 'hover:bg-surface-cream'
-                    }`}
+                    className={`flex-1 text-left px-2 py-0.5 rounded ${selectedSet === s.quoteSetCode ? 'font-medium' : ''}`}
+                    style={selectedSet === s.quoteSetCode ? { background: 'var(--mantine-primary-color-light)' } : undefined}
                   >
                     <div>{s.quoteSetCode}</div>
-                    <div className="text-[10px] text-text-muted">
+                    <div className="text-[10px]" style={{ color: 'var(--mantine-color-dimmed)' }}>
                       {s.jobCount} job{s.jobCount === 1 ? '' : 's'}
                       {s.lastUploadedUtc && ` - uploaded ${new Date(s.lastUploadedUtc).toLocaleString('en-GB', {
                         day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
                       })}`}
                     </div>
-                  </button>
+                  </UnstyledButton>
                   <Button variant="danger" size="sm" onClick={() => doDelete(s.quoteSetCode)}>
                     Delete
                   </Button>
@@ -320,7 +318,7 @@ export default function Quoting() {
 
       <div className="px-3 py-2">
         <Card>
-          <div className="text-[11px] text-text-muted">
+          <div className="text-[11px]" style={{ color: 'var(--mantine-color-dimmed)' }}>
             Quote data is stored in shadow tables (<code>tblQuoteJob</code>, <code>tblQuoteRun</code>) and never
             promotes to <code>tblBulkJob</code> or <code>tucJob</code>. Simulation is a first-pass estimator; real
             HERE distance-matrix pricing arrives with the Dynamic mode planner.
@@ -331,13 +329,20 @@ export default function Quoting() {
   );
 }
 
-const INPUT_CLASS = 'w-full border border-border rounded-lg px-3 py-1.5 text-sm bg-surface-white text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-cyan/30 focus:border-brand-cyan';
 
 function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className={`p-2 rounded border ${highlight ? 'border-brand-cyan bg-brand-cyan/10' : 'border-border-light'}`}>
-      <div className="text-[10px] uppercase tracking-wide text-text-muted">{label}</div>
-      <div className={`text-sm font-semibold ${highlight ? 'text-brand-cyan' : 'text-text-primary'}`}>
+    <div
+      className="p-2 rounded border"
+      style={highlight
+        ? { borderColor: 'var(--mantine-primary-color-filled)', background: 'var(--mantine-primary-color-light)' }
+        : { borderColor: 'var(--dd-outline-variant)' }}
+    >
+      <div className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--mantine-color-dimmed)' }}>{label}</div>
+      <div
+        className="text-sm font-semibold"
+        style={{ color: highlight ? 'var(--mantine-primary-color-light-color)' : 'var(--mantine-color-text)' }}
+      >
         {value}
       </div>
     </div>

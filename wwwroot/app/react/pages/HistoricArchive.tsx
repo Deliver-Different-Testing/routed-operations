@@ -19,6 +19,7 @@
 //   HERE geocoding fallback. Operator maps every column manually.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { NativeSelect, Textarea } from '@mantine/core';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/common/Button';
@@ -85,7 +86,7 @@ export default function HistoricArchive() {
     return (
       <div className="p-6">
         <Panel title="Historic Archive Upload">
-          <p className="text-sm text-text-secondary">
+          <p className="text-sm text-[color:var(--mantine-color-text)]">
             This tool is only available for internal staff.
           </p>
         </Panel>
@@ -193,7 +194,7 @@ export default function HistoricArchive() {
           Header.tsx PAGE_NAMES). This strip carries only the tagline +
           the step-contextual action button. */}
       <div className="flex items-center justify-between">
-        <p className="text-text-secondary text-xs">
+        <p className="text-[color:var(--mantine-color-text)] text-xs">
           Loads legacy job history into <code>tucJobArchive</code>. Rows land as
           completed historical jobs and are never selected by any billing / BCTI /
           settlement process.
@@ -244,7 +245,7 @@ export default function HistoricArchive() {
               fileName={file?.name ?? null}
               fileSize={file?.size ?? null}
             />
-            <p className="mt-3 text-xs text-text-secondary">
+            <p className="mt-3 text-xs text-[color:var(--mantine-color-text)]">
               Accepted: <code>.csv</code>, <code>.xls</code>, <code>.xlsx</code>. The file is
               parsed server-side; no rows are written until you confirm on step 3.
             </p>
@@ -291,9 +292,9 @@ export default function HistoricArchive() {
                     Download error CSV
                   </Button>
                 </div>
-                <div className="max-h-64 overflow-auto rounded border border-border">
+                <div className="max-h-64 overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
                   <table className="w-full text-xs">
-                    <thead className="bg-surface-cream sticky top-0">
+                    <thead className="bg-[color:var(--dd-surface)] sticky top-0">
                       <tr>
                         <th className="px-2 py-1 text-left">Row</th>
                         <th className="px-2 py-1 text-left">Job number</th>
@@ -302,7 +303,7 @@ export default function HistoricArchive() {
                     </thead>
                     <tbody>
                       {commitResult.errors.map((e) => (
-                        <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className="border-t border-border">
+                        <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className="border-t border-[color:var(--dd-outline-variant)]">
                           <td className="px-2 py-1">{e.rowIndex}</td>
                           <td className="px-2 py-1">{e.jobNumber ?? ''}</td>
                           <td className="px-2 py-1">{e.message}</td>
@@ -330,9 +331,9 @@ export default function HistoricArchive() {
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded border border-border bg-surface-white px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wide text-text-secondary">{label}</div>
-      <div className="text-base font-semibold text-text-primary">{value}</div>
+    <div className="rounded border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] px-3 py-2">
+      <div className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-text)]">{label}</div>
+      <div className="text-base font-semibold text-[color:var(--mantine-color-text)]">{value}</div>
     </div>
   );
 }
@@ -368,7 +369,7 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
             <Stat label="Rows rejected" value={summary.totalRejected.toLocaleString()} />
           </div>
           {summary.latest && (
-            <p className="mt-3 text-xs text-text-secondary">
+            <p className="mt-3 text-xs text-[color:var(--mantine-color-text)]">
               Latest import: <span className="font-medium">{formatDateTime(summary.latest)}</span>
             </p>
           )}
@@ -378,7 +379,7 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
       <Panel title="Import history">
         <div className="p-3">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-xs text-text-secondary">
+          <p className="text-xs text-[color:var(--mantine-color-text)]">
             Every historic archive upload the tenant has run. Most recent first.
           </p>
           <Button size="sm" variant="neutral" onClick={onRefresh} disabled={loading}>
@@ -387,9 +388,9 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
         </div>
 
         {loading && batches.length === 0 ? (
-          <p className="py-6 text-center text-sm text-text-secondary">Loading import history...</p>
+          <p className="py-6 text-center text-sm text-[color:var(--mantine-color-text)]">Loading import history...</p>
         ) : batches.length === 0 ? (
-          <div className="rounded border border-dashed border-border p-6 text-center text-sm text-text-secondary">
+          <div className="rounded border border-dashed border-[color:var(--dd-outline-variant)] p-6 text-center text-sm text-[color:var(--mantine-color-text)]">
             <p>No historic archive imports for this tenant yet.</p>
             <div className="mt-3">
               <Button variant="primary" onClick={onNewUpload}>
@@ -398,9 +399,9 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
             </div>
           </div>
         ) : (
-          <div className="max-h-[60vh] overflow-auto rounded border border-border">
+          <div className="max-h-[60vh] overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
             <table className="w-full text-xs">
-              <thead className="bg-surface-cream sticky top-0">
+              <thead className="bg-[color:var(--dd-surface)] sticky top-0">
                 <tr>
                   <th className="px-2 py-1 text-left">Batch</th>
                   <th className="px-2 py-1 text-left">Uploaded at</th>
@@ -421,7 +422,7 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
                   return (
                     <tr
                       key={b.id}
-                      className="border-t border-border align-top cursor-pointer hover:bg-brand-cyan/5"
+                      className="border-t border-[color:var(--dd-outline-variant)] align-top cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)]"
                       onClick={() => onSelect(b)}
                       title="Click to see imported jobs / rejection reasons"
                     >
@@ -429,11 +430,11 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
                       <td className="px-2 py-1 whitespace-nowrap">{formatDateTime(b.uploadedAt)}</td>
                       <td className="px-2 py-1" title={`Contact id ${b.uploadedByContact}`}>
                         {b.uploadedByName?.trim() || (
-                          <span className="text-text-secondary">#{b.uploadedByContact}</span>
+                          <span className="text-[color:var(--mantine-color-text)]">#{b.uploadedByContact}</span>
                         )}
                       </td>
                       <td className="px-2 py-1 font-mono" title={b.clientCodes ?? ''}>
-                        {b.clientCodes || <span className="text-text-secondary">-</span>}
+                        {b.clientCodes || <span className="text-[color:var(--mantine-color-text)]">-</span>}
                       </td>
                       <td className="px-2 py-1 max-w-[16rem] truncate" title={b.fileName}>
                         {b.fileName}
@@ -552,7 +553,7 @@ function MapAndPreview({
     <div className="space-y-3">
       <Panel title="Step 2. Map columns">
         <div className="p-3">
-        <p className="mb-3 text-xs text-text-secondary">
+        <p className="mb-3 text-xs text-[color:var(--mantine-color-text)]">
           Match each spreadsheet column to a canonical archive field. Fields marked
           <span className="text-warning font-medium"> required </span>
           must be mapped before you can import.
@@ -563,16 +564,16 @@ function MapAndPreview({
             const isRequired = requiredSet.has(current);
             return (
               <label key={header} className="flex items-center gap-2 text-sm">
-                <span className="w-48 truncate font-mono text-xs text-text-primary" title={header}>
+                <span className="w-48 truncate font-mono text-xs text-[color:var(--mantine-color-text)]" title={header}>
                   {header}
                 </span>
-                <span className="text-text-secondary">-&gt;</span>
-                <select
+                <span className="text-[color:var(--mantine-color-text)]">-&gt;</span>
+                <NativeSelect
                   value={current}
-                  onChange={(e) => setMapping({ ...mapping, [header]: e.target.value })}
-                  className={`flex-1 rounded border px-2 py-1 text-sm ${
-                    isRequired ? 'border-warning' : 'border-border'
-                  }`}
+                  onChange={(e) => setMapping({ ...mapping, [header]: e.currentTarget.value })}
+                  size="xs"
+                  style={{ flex: 1 }}
+                  error={isRequired ? true : undefined}
                 >
                   <option value="">(skip)</option>
                   {groupedFields.map(({ group, fields }) => (
@@ -585,7 +586,7 @@ function MapAndPreview({
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
             );
           })}
@@ -600,9 +601,9 @@ function MapAndPreview({
 
       <Panel title="Preview (first 10 rows)">
         <div className="p-3">
-        <div className="max-h-72 overflow-auto rounded border border-border">
+        <div className="max-h-72 overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
           <table className="w-full text-xs">
-            <thead className="bg-surface-cream sticky top-0">
+            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
               <tr>
                 {parsed.headers.map((h) => {
                   const target = mapping[h];
@@ -610,7 +611,7 @@ function MapAndPreview({
                     <th key={h} className="px-2 py-1 text-left align-bottom">
                       <div className="font-mono">{h}</div>
                       {target && (
-                        <div className="text-[10px] font-normal text-brand-cyan">
+                        <div className="text-[10px] font-normal text-[color:var(--mantine-primary-color-light-color)]">
                           -&gt; {labelForCanonicalField(target)}
                         </div>
                       )}
@@ -621,7 +622,7 @@ function MapAndPreview({
             </thead>
             <tbody>
               {preview.map((row, i) => (
-                <tr key={i} className="border-t border-border">
+                <tr key={i} className="border-t border-[color:var(--dd-outline-variant)]">
                   {parsed.headers.map((h) => (
                     <td key={h} className="px-2 py-1">{row[h] ?? ''}</td>
                   ))}
@@ -630,7 +631,7 @@ function MapAndPreview({
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[10px] text-text-secondary">
+        <p className="mt-2 text-[10px] text-[color:var(--mantine-color-text)]">
           Showing {preview.length} of {parsed.rows.length} rows.
         </p>
         </div>
@@ -639,12 +640,12 @@ function MapAndPreview({
       <Panel title="Step 3. Confirm and commit">
         <div className="p-3">
         <label className="mb-3 flex flex-col gap-1 text-sm">
-          <span className="text-text-secondary">Batch notes (optional)</span>
-          <textarea
+          <span className="text-[color:var(--mantine-color-text)]">Batch notes (optional)</span>
+          <Textarea
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => setNotes(e.currentTarget.value)}
             rows={2}
-            className="rounded border border-border px-2 py-1 text-sm"
+            size="xs"
             placeholder='e.g. "OTG legacy 2024 export, Q4 batch"'
           />
         </label>

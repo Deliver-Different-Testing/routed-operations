@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Checkbox } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
@@ -510,42 +511,33 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
       title="Map"
       actions={
         <div className="flex items-center gap-2 text-[10px]">
-          <label className="flex items-center gap-1 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={allCouriers}
-              onChange={(e) => setAllCouriers(e.target.checked)}
-              className="accent-brand-cyan"
-            />
-            All Couriers
-          </label>
-          <label className="flex items-center gap-1 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={allRuns}
-              onChange={(e) => onToggleAllRuns(e.target.checked)}
-              className="accent-brand-cyan"
-              title="Show pins from every run (busy days can render 500+ pins - use sparingly)"
-            />
-            All Runs
-          </label>
-          <label className="flex items-center gap-1 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={trackCourier}
-              onChange={(e) => setTrackCourier(e.target.checked)}
-              disabled={selectedJobId == null}
-              className="accent-brand-cyan"
-              title={selectedJobId == null
-                ? 'Select a job to track its courier'
-                : 'Poll the selected job courier GPS every 15s'}
-            />
-            Track
-          </label>
+          <Checkbox
+            size="xs"
+            label="All Couriers"
+            checked={allCouriers}
+            onChange={(e) => setAllCouriers(e.target.checked)}
+          />
+          <Checkbox
+            size="xs"
+            label="All Runs"
+            checked={allRuns}
+            onChange={(e) => onToggleAllRuns(e.target.checked)}
+            title="Show pins from every run (busy days can render 500+ pins - use sparingly)"
+          />
+          <Checkbox
+            size="xs"
+            label="Track"
+            checked={trackCourier}
+            onChange={(e) => setTrackCourier(e.target.checked)}
+            disabled={selectedJobId == null}
+            title={selectedJobId == null
+              ? 'Select a job to track its courier'
+              : 'Poll the selected job courier GPS every 15s'}
+          />
           <button
             type="button"
             onClick={onClearRoutes}
-            className="px-2 py-0.5 border border-border rounded hover:bg-surface-cream"
+            className="px-2 py-0.5 border border-[color:var(--mantine-color-default-border)] rounded hover:bg-[color:var(--dd-surface-container)]"
             title="Clear couriers + tracked courier + open info windows"
           >
             Clear
@@ -554,12 +546,12 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
       }
     >
       {!apiKey && (
-        <div className="p-4 text-xs text-text-muted">
+        <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">
           Google Maps API key not configured for this tenant.
         </div>
       )}
       {apiKey && !mapReady && (
-        <div className="p-4 text-xs text-text-muted">Loading map SDK...</div>
+        <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">Loading map SDK...</div>
       )}
       <div ref={containerRef} className="w-full h-full min-h-[240px]" />
     </RvBox>

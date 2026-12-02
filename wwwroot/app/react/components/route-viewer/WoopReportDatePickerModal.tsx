@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TextInput } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 
@@ -47,24 +48,20 @@ export function WoopReportDatePickerModal({ open, onClose, onDownload, defaultDa
       }
     >
       <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-xs text-text-muted">From date</span>
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="border border-border rounded px-2 py-1 text-sm"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-xs text-text-muted">To date</span>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            className="border border-border rounded px-2 py-1 text-sm"
-          />
-        </label>
+        <TextInput
+          size="sm"
+          type="date"
+          label="From date"
+          value={fromDate}
+          onChange={(e) => setFromDate(e.currentTarget.value)}
+        />
+        <TextInput
+          size="sm"
+          type="date"
+          label="To date"
+          value={toDate}
+          onChange={(e) => setToDate(e.currentTarget.value)}
+        />
         {invalid && fromDate && toDate && (
           <p className="text-xs text-error">From date must be on or before To date.</p>
         )}

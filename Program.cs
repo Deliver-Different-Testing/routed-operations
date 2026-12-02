@@ -338,6 +338,7 @@ builder.Services.AddScoped<HdJobSyncService>();
 builder.Services.AddScoped<VoidJobService>();
 builder.Services.AddScoped<BulkRegionService>();
 builder.Services.AddScoped<SpeedService>();
+builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Branding.TenantAppearanceService>();
 builder.Services.AddScoped<VehicleSizeService>();
 builder.Services.AddScoped<CourierService>();
 builder.Services.AddScoped<RouteOptimizationService>();

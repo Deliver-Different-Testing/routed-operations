@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { TextInput } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -153,14 +154,14 @@ export function RvGpsEditModal({ job, leg, onClose, onSaved }: Props) {
         <Field label="Address" value={address} onChange={setAddress} className="md:col-span-3" />
         <Field label="Suburb" value={suburb} onChange={setSuburb} />
         <Field label="Post code" value={postCode} onChange={setPostCode} />
-        <div className="flex items-center text-text-muted text-xs">
+        <div className="flex items-center text-[color:var(--mantine-color-dimmed)] text-xs">
           <span>Drag marker or right-click map to update lat/lng</span>
         </div>
         <Field label="Latitude" value={lat != null ? lat.toString() : ''} onChange={(v) => setLat(parseFloat(v) || null)} />
         <Field label="Longitude" value={lng != null ? lng.toString() : ''} onChange={(v) => setLng(parseFloat(v) || null)} />
       </div>
 
-      <div ref={containerRef} className="w-full border border-border rounded" style={{ height: 420 }} />
+      <div ref={containerRef} className="w-full border border-[color:var(--mantine-color-default-border)] rounded" style={{ height: 420 }} />
 
       {error && <div className="mt-2 text-xs text-error">{error}</div>}
     </Modal>
@@ -173,14 +174,12 @@ function Field({
   label: string; value: string; onChange: (v: string) => void; className?: string;
 }) {
   return (
-    <label className={`flex flex-col gap-0.5 ${className ?? ''}`}>
-      <span className="text-xs text-text-muted">{label}</span>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="border border-border rounded px-2 py-1 text-sm"
-      />
-    </label>
+    <TextInput
+      className={className}
+      size="sm"
+      label={label}
+      value={value}
+      onChange={(e) => onChange(e.currentTarget.value)}
+    />
   );
 }

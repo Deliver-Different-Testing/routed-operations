@@ -34,7 +34,6 @@ describe('Panel', () => {
     const { container } = render(<Panel className="w-64">x</Panel>);
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain('w-64');
-    expect(root.className).toContain('bg-surface-white');
-    expect(root.className).toContain('flex-col');
+    expect(root).toHaveAttribute('data-with-border', 'true');
   });
 });

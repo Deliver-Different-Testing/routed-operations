@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { NativeSelect, TextInput, Textarea } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -97,70 +98,61 @@ export function TopUpDialog({ jobId, jobNumber, onClose, onBooked }: Props) {
 
       <div className="grid grid-cols-2 gap-2 text-sm">
         <div>
-          <div className="text-xs text-text-muted">Job number</div>
+          <div className="text-xs text-[color:var(--mantine-color-dimmed)]">Job number</div>
           <div>{jobNumber ?? `#${jobId}`}</div>
         </div>
 
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-text-muted">Charge</span>
-          <select
-            value={charge}
-            onChange={(e) => setCharge(e.target.value as Charge)}
-            className="border border-border rounded px-2 py-1"
-          >
-            <option value="UCLTO">Top Up</option>
-            <option value="UCLOC">On-Cost</option>
-          </select>
-        </label>
+        <NativeSelect
+          size="sm"
+          label="Charge"
+          value={charge}
+          onChange={(e) => setCharge(e.currentTarget.value as Charge)}
+          data={[
+            { value: 'UCLTO', label: 'Top Up' },
+            { value: 'UCLOC', label: 'On-Cost' },
+          ]}
+        />
 
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-text-muted">Amount ($)</span>
-          <input
-            type="number"
-            min={1}
-            max={200}
-            step="0.5"
-            value={amount}
-            onChange={(e) => setAmount(Number(e.target.value))}
-            className={`border rounded px-2 py-1 ${inRange ? 'border-border' : 'border-error'}`}
-          />
-          {!inRange && (
-            <span className="text-[10px] text-error">Must be between 1 and 200</span>
-          )}
-        </label>
+        <TextInput
+          size="sm"
+          type="number"
+          label="Amount ($)"
+          min={1}
+          max={200}
+          step="0.5"
+          value={amount}
+          onChange={(e) => setAmount(Number(e.currentTarget.value))}
+          error={inRange ? undefined : 'Must be between 1 and 200'}
+        />
 
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-text-muted">Top up service</span>
-          <select
-            value={serviceId}
-            onChange={(e) => setServiceId(e.target.value ? Number(e.target.value) : '')}
-            className="border border-border rounded px-2 py-1"
-          >
-            <option value="">-- pick --</option>
-            {servicesQ.data?.map((s) => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
-        </label>
+        <NativeSelect
+          size="sm"
+          label="Top up service"
+          value={serviceId}
+          onChange={(e) => setServiceId(e.currentTarget.value ? Number(e.currentTarget.value) : '')}
+          data={[
+            { value: '', label: '-- pick --' },
+            ...(servicesQ.data ?? []).map((s) => ({ value: String(s.id), label: s.label })),
+          ]}
+        />
 
-        <label className="flex flex-col gap-0.5 col-span-2">
-          <span className="text-xs text-text-muted">Courier</span>
-          <input
-            type="text"
+        <div className="col-span-2">
+          <TextInput
+            size="sm"
+            label="Courier"
             placeholder="Type 2+ chars..."
             value={courierQuery}
-            onChange={(e) => { setCourierQuery(e.target.value); setCourierId(null); }}
-            className="border border-border rounded px-2 py-1"
+            onChange={(e) => { setCourierQuery(e.currentTarget.value); setCourierId(null); }}
           />
           {courierQ.data && courierQ.data.length > 0 && (
-            <div className="max-h-32 overflow-auto border border-border rounded mt-1">
+            <div className="max-h-32 overflow-auto border border-[color:var(--mantine-color-default-border)] rounded mt-1">
               {courierQ.data.map((c) => (
                 <button
                   key={c.courierId}
                   type="button"
                   onClick={() => { setCourierId(c.courierId); setCourierQuery(`${c.name} (${c.code})`); }}
                   className={`w-full text-left px-2 py-1 text-xs ${
-                    courierId === c.courierId ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream'
+                    courierId === c.courierId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:var(--dd-surface-container)]'
                   }`}
                 >
                   {c.name} ({c.code})
@@ -168,27 +160,24 @@ export function TopUpDialog({ jobId, jobNumber, onClose, onBooked }: Props) {
               ))}
             </div>
           )}
-        </label>
+        </div>
 
-        <label className="flex flex-col gap-0.5 col-span-2">
-          <span className="text-xs text-text-muted">Your name</span>
-          <input
-            type="text"
-            value={yourName}
-            onChange={(e) => setYourName(e.target.value)}
-            className="border border-border rounded px-2 py-1"
-          />
-        </label>
+        <TextInput
+          className="col-span-2"
+          size="sm"
+          label="Your name"
+          value={yourName}
+          onChange={(e) => setYourName(e.currentTarget.value)}
+        />
 
-        <label className="flex flex-col gap-0.5 col-span-2">
-          <span className="text-xs text-text-muted">Notes</span>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={2}
-            className="border border-border rounded px-2 py-1"
-          />
-        </label>
+        <Textarea
+          className="col-span-2"
+          size="sm"
+          label="Notes"
+          value={notes}
+          onChange={(e) => setNotes(e.currentTarget.value)}
+          rows={2}
+        />
       </div>
 
       {error && <div className="mt-2 text-xs text-error">{error}</div>}

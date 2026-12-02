@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { UnstyledButton } from '@mantine/core';
 import type { Run, RunJob } from '../../types';
 import { Panel } from '../common/Panel';
 import { Button } from '../common/Button';
@@ -97,7 +98,7 @@ export function RunBuilder({
   if (!run) {
     return (
       <Panel title="Run builder">
-        <div className="p-4 text-sm text-text-muted">
+        <div className="p-4 text-sm text-[color:var(--mantine-color-dimmed)]">
           Select a run to see the jobs assigned to it.
         </div>
       </Panel>
@@ -130,7 +131,7 @@ export function RunBuilder({
         : totals.courierPct > 65
         ? 'text-warning'
         : 'text-success'
-      : 'text-text-muted';
+      : 'text-[color:var(--mantine-color-dimmed)]';
 
   return (
     <Panel
@@ -153,7 +154,7 @@ export function RunBuilder({
     >
       {/* Calculator strip (legacy runBuilder.tpl:18-41) */}
       {totals && !run.isVoidRun && (
-        <div className="grid grid-cols-9 gap-1 px-2 py-1 bg-surface-cream border-b border-border-light text-[11px]">
+        <div className="grid grid-cols-9 gap-1 px-2 py-1 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] text-[11px]">
           <Stat label="Mins" value={String(run.mins ?? 0)} />
           <Stat label="Kms" value={(run.kms ?? 0).toFixed(1)} />
           <Stat label="Drops" value={String(run.jobs.length)} />
@@ -171,8 +172,8 @@ export function RunBuilder({
       )}
 
       <table className="w-full text-xs">
-        <thead className="bg-surface-cream sticky top-0">
-          <tr className="text-left text-text-muted">
+        <thead className="bg-[color:var(--mantine-color-default-hover)] sticky top-0">
+          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
             {canReorder && <th className="px-1 py-1 w-6" title="Drag rows to re-order"></th>}
             <th className="px-1 py-1 w-6"></th>
             <th className="px-1 py-1 w-8">#</th>
@@ -195,11 +196,11 @@ export function RunBuilder({
             return (
               <tr
                 key={j.bulkJobId}
-                className={`cursor-pointer border-t border-border-light hover:bg-surface-cream ${
+                className={`cursor-pointer border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--mantine-color-default-hover)] ${
                   missingGps ? 'text-error' : ''
-                } ${selectedJobId === j.bulkJobId ? 'bg-brand-cyan/20' : ''} ${
+                } ${selectedJobId === j.bulkJobId ? 'bg-[color:var(--mantine-primary-color-light)]' : ''} ${
                   isDragging ? 'opacity-40' : ''
-                } ${isDropTarget ? 'ring-2 ring-brand-cyan' : ''}`}
+                } ${isDropTarget ? 'ring-2 ring-[color:var(--mantine-primary-color-filled)]' : ''}`}
                 onClick={() => onSelectJob?.(j.bulkJobId)}
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -224,7 +225,7 @@ export function RunBuilder({
               >
                 {canReorder && (
                   <td
-                    className="px-1 py-1 text-center text-text-muted cursor-grab active:cursor-grabbing select-none"
+                    className="px-1 py-1 text-center text-[color:var(--mantine-color-dimmed)] cursor-grab active:cursor-grabbing select-none"
                     draggable
                     onDragStart={(e) => {
                       setDragJobId(j.bulkJobId);
@@ -241,8 +242,8 @@ export function RunBuilder({
                   </td>
                 )}
                 <td className="px-1 py-1">
-                  {j.isStart && <span title="Start point" className="text-brand-cyan">▶</span>}
-                  {j.isEnd && <span title="End point" className="text-brand-orange">⚑</span>}
+                  {j.isStart && <span title="Start point" className="text-[color:var(--mantine-primary-color-light-color)]">▶</span>}
+                  {j.isEnd && <span title="End point" className="text-[color:var(--mantine-color-orange-text)]">⚑</span>}
                 </td>
                 <td className="px-1 py-1">{j.builderIndex ?? '-'}</td>
                 <td className="px-1 py-1">{j.clientCode ?? ''}</td>
@@ -257,21 +258,21 @@ export function RunBuilder({
                 <td className="px-1 py-1 truncate max-w-24">{j.courierName ?? ''}</td>
                 <td className="px-1 py-1 truncate max-w-24">{j.speedName ?? ''}</td>
                 <td className="px-1 py-1">
-                  <button
+                  <UnstyledButton
                     type="button"
                     onClick={() => onRemoveJob(j.bulkJobId)}
                     className="text-xs text-error hover:underline"
                     title="Remove from run"
                   >
                     Remove
-                  </button>
+                  </UnstyledButton>
                 </td>
               </tr>
             );
           })}
           {run.jobs.length === 0 && (
             <tr>
-              <td colSpan={canReorder ? 12 : 11} className="px-2 py-4 text-center text-text-muted">
+              <td colSpan={canReorder ? 12 : 11} className="px-2 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
                 Run is empty. Select jobs in the Jobs pane and use the "+ job(s)" button on this run.
               </td>
             </tr>
@@ -292,8 +293,8 @@ export function RunBuilder({
 function Stat({ label, value, valueClass }: { label: string; value: string; valueClass?: string }) {
   return (
     <div className="flex flex-col items-center">
-      <span className="text-text-muted uppercase tracking-wide text-[9px]">{label}</span>
-      <span className={`font-semibold ${valueClass ?? 'text-text-primary'}`}>{value}</span>
+      <span className="text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide text-[9px]">{label}</span>
+      <span className={`font-semibold ${valueClass ?? 'text-[color:var(--mantine-color-text)]'}`}>{value}</span>
     </div>
   );
 }

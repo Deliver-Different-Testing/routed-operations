@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
+import { Checkbox, Radio, TextInput } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -104,10 +105,10 @@ function Pager({ page, pageCount, onChange }: { page: number; pageCount: number;
   if (page + win < pageCount - 1) push('gap');
   if (pageCount > 1 && pages[pages.length - 1] !== pageCount) push(pageCount);
   return (
-    <div className="flex items-center justify-center gap-1 px-2 py-1.5 border-t border-border bg-surface-white text-xs">
+    <div className="flex items-center justify-center gap-1 px-2 py-1.5 border-t border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] text-xs">
       <Button variant="neutral" size="sm" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</Button>
       {pages.map((p, i) => p === 'gap' ? (
-        <span key={`gap-${i}`} className="px-1 text-text-muted">...</span>
+        <span key={`gap-${i}`} className="px-1 text-[color:var(--mantine-color-dimmed)]">...</span>
       ) : (
         <Button
           key={p}
@@ -325,39 +326,33 @@ export default function CustomerServices() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-border bg-surface-white">
-        <label className="flex items-center gap-1 text-xs text-text-secondary">
-          <span>Date</span>
-          <input
-            type="date"
-            value={runDate}
-            onChange={(e) => setRunDate(e.target.value)}
-            className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white"
-          />
-        </label>
-        <label className="flex items-center gap-1 text-xs text-text-muted">
-          <input
-            type="checkbox"
-            checked={includeClosed}
-            onChange={(e) => setIncludeClosed(e.target.checked)}
-            className="accent-brand-cyan"
-          />
-          Include closed
-        </label>
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+        <TextInput
+          type="date"
+          size="xs"
+          label="Date"
+          value={runDate}
+          onChange={(e) => setRunDate(e.target.value)}
+          styles={{ root: { display: 'flex', alignItems: 'center', gap: 4 }, label: { color: 'var(--mantine-color-dimmed)' } }}
+        />
+        <Checkbox
+          size="xs"
+          label="Include closed"
+          checked={includeClosed}
+          onChange={(e) => setIncludeClosed(e.target.checked)}
+        />
         {!user.isNetworkPartner && (
-          <div className="flex items-center gap-2 text-xs text-text-muted">
+          <div className="flex items-center gap-2 text-xs text-[color:var(--mantine-color-dimmed)]">
             <span>Follow-up:</span>
             {(['All', 'Team', 'Client'] as Followup[]).map((f) => (
-              <label key={f} className="flex items-center gap-1 cursor-pointer">
-                <input
-                  type="radio"
-                  name="cs-followup"
-                  checked={followup === f}
-                  onChange={() => setFollowup(f)}
-                  className="accent-brand-cyan"
-                />
-                {f}
-              </label>
+              <Radio
+                key={f}
+                size="xs"
+                name="cs-followup"
+                label={f}
+                checked={followup === f}
+                onChange={() => setFollowup(f)}
+              />
             ))}
           </div>
         )}
@@ -373,35 +368,35 @@ export default function CustomerServices() {
             toolbar controls, and so the dropdown positions relative to
             the input rather than the global header. */}
         <div className="relative">
-          <input
-            type="text"
+          <TextInput
+            size="xs"
             value={jobQuery}
             onChange={(e) => setJobQuery(e.target.value)}
             onFocus={() => setJobSearchFocused(true)}
             onBlur={() => setTimeout(() => setJobSearchFocused(false), 150)}
             placeholder="Search jobs..."
             aria-label="Search jobs"
-            className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white w-52"
+            w={208}
           />
           {jobQuery && (
             <button
               type="button"
               onClick={() => { setJobQuery(''); setJobHits([]); }}
               aria-label="Clear job search"
-              className="absolute right-1 top-0.5 text-text-muted hover:text-text-primary text-xs px-1"
+              className="absolute right-1 top-0.5 text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] text-xs px-1"
             >
               X
             </button>
           )}
           {jobSearchFocused && jobQuery.trim() && (
-            <div className="absolute left-0 top-full mt-1 bg-surface-white border border-border rounded shadow-lg w-80 max-h-80 overflow-y-auto z-40">
+            <div className="absolute left-0 top-full mt-1 bg-[color:var(--mantine-color-body)] border border-[color:var(--mantine-color-default-border)] rounded shadow-lg w-80 max-h-80 overflow-y-auto z-40">
               {jobSearching && (
-                <div className="px-3 py-2 text-xs text-text-muted italic">Searching...</div>
+                <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)] italic">Searching...</div>
               )}
               {!jobSearching && jobHits.length === 0 && (
-                <div className="px-3 py-2 text-xs text-text-muted italic">No results</div>
+                <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)] italic">No results</div>
               )}
-              <ul className="divide-y divide-border/50">
+              <ul className="divide-y divide-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">
                 {jobHits.slice(0, 8).map((hit) => (
                   <li key={hit.bulkJobId}>
                     <button
@@ -416,15 +411,15 @@ export default function CustomerServices() {
                         setJobHits([]);
                         setJobSearchFocused(false);
                       }}
-                      className="w-full text-left px-3 py-1.5 hover:bg-brand-cyan/10 text-xs"
+                      className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-primary-color-light)] text-xs"
                     >
-                      <div className="font-medium text-text-primary">
+                      <div className="font-medium text-[color:var(--mantine-color-text)]">
                         {hit.jobNumber ?? `Job #${hit.bulkJobId}`}
                         {hit.clientCode && (
-                          <span className="ml-2 text-text-muted font-normal">{hit.clientCode}</span>
+                          <span className="ml-2 text-[color:var(--mantine-color-dimmed)] font-normal">{hit.clientCode}</span>
                         )}
                       </div>
-                      <div className="text-[10px] text-text-muted">
+                      <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
                         {[hit.toSuburb, hit.toAddress].filter(Boolean).join(' - ')}
                       </div>
                     </button>
@@ -434,7 +429,7 @@ export default function CustomerServices() {
             </div>
           )}
         </div>
-        <div className="ml-auto text-xs text-text-muted">
+        <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
           {q.isLoading ? 'Loading...' : `${filtered.length} event${filtered.length === 1 ? '' : 's'}`}
         </div>
       </div>
@@ -451,15 +446,15 @@ export default function CustomerServices() {
       )}
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        <div className="w-1/2 overflow-auto border-r border-border flex flex-col">
+        <div className="w-1/2 overflow-auto border-r border-[color:var(--mantine-color-default-border)] flex flex-col">
           <RvBox title="Events">
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-surface-white border-b border-border">
-                <tr className="text-left text-text-muted">
+              <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+                <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                   {visibleColumns.map((c) => (
                     <th
                       key={c.field}
-                      className="px-2 py-1 cursor-pointer select-none hover:text-text-primary"
+                      className="px-2 py-1 cursor-pointer select-none hover:text-[color:var(--mantine-color-text)]"
                       onClick={onHeaderClick(c.field)}
                       role="columnheader"
                       aria-sort={
@@ -498,8 +493,8 @@ export default function CustomerServices() {
                         e.stopPropagation();
                         setCtx({ x: e.clientX, y: e.clientY, event: r });
                       }}
-                      className={`cursor-pointer border-b border-border/50 ${
-                        active ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+                      className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
+                        active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
                       }`}
                     >
                       <td className="px-2 py-1 font-mono">{tenantDateTime(r.created, tzOpts)}</td>
@@ -524,7 +519,7 @@ export default function CustomerServices() {
                           )}
                         </td>
                       )}
-                      <td className="px-2 py-1 text-text-muted">
+                      <td className="px-2 py-1 text-[color:var(--mantine-color-dimmed)]">
                         {r.closedDate ? `${tenantDateTime(r.closedDate, tzOpts)} (${r.closedByName ?? '?'})` : '-'}
                       </td>
                       <td className="px-2 py-1 truncate max-w-[16rem]" title={r.notes ?? undefined}>
@@ -540,7 +535,7 @@ export default function CustomerServices() {
                               e.stopPropagation();
                               copyDirectLink(r);
                             }}
-                            className="text-text-muted hover:text-brand-cyan p-0.5 rounded focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+                            className="text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-primary-color-light-color)] p-0.5 rounded focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
                           >
                             {/* clipboard-copy SVG (16x16) - inline to
                                 avoid an icon-pack dependency for one glyph. */}
@@ -567,14 +562,14 @@ export default function CustomerServices() {
                 })}
                 {sorted.length === 0 && !q.isLoading && (
                   <tr>
-                    <td className="px-3 py-6 text-center text-text-muted" colSpan={colCount + 1}>
+                    <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={colCount + 1}>
                       No events for this date / filter.
                     </td>
                   </tr>
                 )}
                 {q.isLoading && (
                   <tr>
-                    <td className="px-3 py-6 text-center text-text-muted" colSpan={colCount + 1}>Loading...</td>
+                    <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={colCount + 1}>Loading...</td>
                   </tr>
                 )}
               </tbody>
@@ -605,15 +600,15 @@ export default function CustomerServices() {
                 the basic q=<address>&output=embed variant. Only renders
                 when we have both a job snapshot and a delivery address. */}
             {selectedJob?.toAddress && (
-              <div className="flex-shrink-0 border-t border-border bg-surface-white p-2">
-                <div className="text-xs text-text-muted mb-1">Delivery location</div>
+              <div className="flex-shrink-0 border-t border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] p-2">
+                <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Delivery location</div>
                 <iframe
                   title="Delivery location map"
                   data-testid="cs-delivery-map"
                   src={`https://maps.google.com/maps?q=${encodeURIComponent(
                     [selectedJob.toAddress, selectedJob.toSuburb].filter(Boolean).join(', '),
                   )}&output=embed`}
-                  className="w-full h-64 border border-border rounded"
+                  className="w-full h-64 border border-[color:var(--mantine-color-default-border)] rounded"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
@@ -643,34 +638,30 @@ export default function CustomerServices() {
         />
       )}
 
-      {clipboardFallback && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-          onClick={() => setClipboardFallback(null)}
-        >
-          <div
-            className="bg-surface-white rounded shadow-lg p-4 max-w-lg w-[90%]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="text-sm font-medium mb-2">Copy this link</div>
-            <div className="text-xs text-text-muted mb-2">
-              Clipboard access is unavailable. Select the URL below and copy it manually.
-            </div>
-            <input
-              type="text"
-              readOnly
-              value={clipboardFallback}
-              onFocus={(e) => e.currentTarget.select()}
-              className="w-full border border-border rounded px-2 py-1 text-xs bg-surface-white font-mono"
-            />
-            <div className="flex justify-end mt-2">
-              <Button variant="neutral" size="sm" onClick={() => setClipboardFallback(null)}>
-                Close
-              </Button>
-            </div>
+      <Modal
+        open={!!clipboardFallback}
+        onClose={() => setClipboardFallback(null)}
+        title="Copy this link"
+        size="lg"
+        footer={
+          <div className="flex justify-end">
+            <Button variant="neutral" size="sm" onClick={() => setClipboardFallback(null)}>
+              Close
+            </Button>
           </div>
+        }
+      >
+        <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-2">
+          Clipboard access is unavailable. Select the URL below and copy it manually.
         </div>
-      )}
+        <TextInput
+          size="xs"
+          readOnly
+          value={clipboardFallback ?? ''}
+          onFocus={(e) => e.currentTarget.select()}
+          styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+        />
+      </Modal>
     </div>
   );
 }
@@ -734,26 +725,21 @@ function CloseEventModal({
       }
     >
       <div className="flex flex-col gap-2 text-xs">
-        <label className="flex flex-col gap-1">
-          <span className="text-text-muted">Event ID</span>
-          <input
-            type="text"
-            readOnly
-            value={event.bulkEventId}
-            className="border border-border rounded px-2 py-1 bg-slate-50 font-mono text-text-primary"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-text-muted">Closer name</span>
-          <input
-            type="text"
-            value={closerName}
-            onChange={(e) => setCloserName(e.target.value)}
-            disabled={submitting}
-            aria-label="Closer name"
-            className="border border-border rounded px-2 py-1 bg-surface-white text-text-primary"
-          />
-        </label>
+        <TextInput
+          size="xs"
+          label="Event ID"
+          readOnly
+          value={event.bulkEventId}
+          styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)', background: 'var(--dd-surface-container)' } }}
+        />
+        <TextInput
+          size="xs"
+          label="Closer name"
+          value={closerName}
+          onChange={(e) => setCloserName(e.target.value)}
+          disabled={submitting}
+          aria-label="Closer name"
+        />
       </div>
     </Modal>
   );
@@ -805,15 +791,15 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
   };
 
   return (
-    <div className="border-b border-border bg-surface-white px-3 py-2 flex-shrink-0 flex flex-wrap items-center gap-2">
-      <span className="text-xs text-text-muted">Event #{eventId}:</span>
-      <input
-        type="text"
+    <div className="border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] px-3 py-2 flex-shrink-0 flex flex-wrap items-center gap-2">
+      <span className="text-xs text-[color:var(--mantine-color-dimmed)]">Event #{eventId}:</span>
+      <TextInput
+        size="xs"
         value={reply}
         onChange={(e) => setReply(e.target.value)}
         placeholder="Add reply / note..."
         disabled={submitting || isClosed}
-        className="flex-1 min-w-[12rem] border border-border rounded px-2 py-1 text-xs bg-surface-white disabled:bg-slate-50"
+        className="flex-1 min-w-[12rem]"
       />
       <Button variant="primary" size="sm" onClick={submitReply} disabled={submitting || !reply.trim() || isClosed}>
         Reply
@@ -827,7 +813,7 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
           aria-label="Track it"
           title="Open the courier tracking page for this job"
           onClick={() => window.open(trackingLink, '_blank')}
-          className="inline-flex items-center gap-1 border border-border rounded px-2 py-1 text-[11px] text-text-secondary hover:text-brand-cyan hover:border-brand-cyan/60 focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+          className="inline-flex items-center gap-1 border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 text-[11px] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-primary-color-light-color)] hover:border-[color:var(--mantine-primary-color-filled)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
         >
           {/* Globe icon (legacy fa-globe). Inline SVG so we don't pull
               in an icon-pack dependency for this one glyph. */}

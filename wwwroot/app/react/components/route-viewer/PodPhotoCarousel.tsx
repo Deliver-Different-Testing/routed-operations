@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ActionIcon } from '@mantine/core';
 import { routeViewerService } from '../../services/routeViewerService';
 
 // POD photo carousel for the Route Viewer Detail pane. Fetches
@@ -66,39 +67,37 @@ export function PodPhotoCarousel({ bulkJobId, jobId }: Props) {
 
   return (
     <>
-      <div className="border border-border rounded bg-white mx-2 mb-2">
-        <div className="px-3 py-1.5 border-b border-border text-[10px] uppercase tracking-wide text-text-muted font-medium flex items-center gap-2">
+      <div className="border border-[color:var(--mantine-color-default-border)] rounded bg-[color:var(--mantine-color-body)] mx-2 mb-2">
+        <div className="px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-medium flex items-center gap-2">
           <span>POD Photos</span>
-          <span className="text-text-primary">{idx + 1} / {photos.length}</span>
-          {slide.label && <span className="normal-case text-text-primary">{slide.label}</span>}
+          <span className="text-[color:var(--mantine-color-text)]">{idx + 1} / {photos.length}</span>
+          {slide.label && <span className="normal-case text-[color:var(--mantine-color-text)]">{slide.label}</span>}
           <div className="ml-auto flex items-center gap-1">
             {photos.length > 1 && (
               <>
-                <button
+                <ActionIcon variant="default" size="sm"
                   type="button"
                   onClick={prev}
-                  className="px-2 py-0.5 text-xs border border-border rounded hover:bg-surface-cream"
                   title="Previous"
                 >
                   ◀
-                </button>
-                <button
+                </ActionIcon>
+                <ActionIcon variant="default" size="sm"
                   type="button"
                   onClick={next}
-                  className="px-2 py-0.5 text-xs border border-border rounded hover:bg-surface-cream"
                   title="Next"
                 >
                   ▶
-                </button>
+                </ActionIcon>
               </>
             )}
           </div>
         </div>
-        <div className="p-3 flex items-center justify-center bg-surface-cream/40">
+        <div className="p-3 flex items-center justify-center bg-[color:color-mix(in_srgb,var(--dd-surface-container)_40%,transparent)]">
           <img
             src={`data:image/jpeg;base64,${current}`}
             alt={`POD photo ${idx + 1}`}
-            className="max-h-64 cursor-zoom-in rounded border border-border"
+            className="max-h-64 cursor-zoom-in rounded border border-[color:var(--mantine-color-default-border)]"
             onClick={() => setLightbox(true)}
             title="Click to enlarge"
           />

@@ -75,9 +75,9 @@ describe('TimeField', () => {
     expect(screen.getByText('24h')).toBeInTheDocument();
   });
 
-  it('keeps the pr-7 padding class so the native disclosure arrow does not overlap digits', () => {
+  it('renders native selects so the value is always a listed option', () => {
     render(<TimeField value="09:00" onChange={() => {}} />);
-    expect((screen.getByLabelText('Hour') as HTMLSelectElement).className).toContain('pr-7');
-    expect((screen.getByLabelText('Minute') as HTMLSelectElement).className).toContain('pr-7');
+    expect(screen.getByLabelText('Hour').tagName).toBe('SELECT');
+    expect(screen.getByLabelText('Minute').tagName).toBe('SELECT');
   });
 });

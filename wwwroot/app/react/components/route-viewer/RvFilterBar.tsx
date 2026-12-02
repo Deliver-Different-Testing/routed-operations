@@ -5,6 +5,7 @@ import { routeViewerService } from '../../services/routeViewerService';
 import { regionFilterOptions } from '../../lib/regionOptions';
 import { MultiSelect } from '../common/MultiSelect';
 import { SingleSelect } from '../common/SingleSelect';
+import { Checkbox, TextInput } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Route Viewer Home pickDate filter row. Matches the Routes cockpit
@@ -58,16 +59,15 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-border bg-surface-white">
-      <label className="flex items-center gap-1 text-xs text-text-secondary">
-        <span>Date</span>
-        <input
-          type="date"
-          value={value.runDate}
-          onChange={(e) => onChange({ ...value, runDate: e.target.value })}
-          className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white"
-        />
-      </label>
+    <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+      <TextInput
+        size="xs"
+        type="date"
+        label="Date"
+        styles={{ root: { display: 'flex', alignItems: 'center', gap: 4 }, label: { margin: 0 } }}
+        value={value.runDate}
+        onChange={(e) => onChange({ ...value, runDate: e.currentTarget.value })}
+      />
 
       {!user.isNetworkPartner && (
         <>
@@ -91,15 +91,12 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
             })}
             clearLabel="All regions"
           />
-          <label className="flex items-center gap-1 text-xs text-text-muted">
-            <input
-              type="checkbox"
-              checked={value.activeRegionsOnly}
-              onChange={(e) => onChange({ ...value, activeRegionsOnly: e.target.checked })}
-              className="accent-brand-cyan"
-            />
-            Active regions only
-          </label>
+          <Checkbox
+            size="xs"
+            label="Active regions only"
+            checked={value.activeRegionsOnly}
+            onChange={(e) => onChange({ ...value, activeRegionsOnly: e.currentTarget.checked })}
+          />
         </>
       )}
 
@@ -127,19 +124,16 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
       )}
 
       {!user.isNetworkPartner && (
-        <label className="flex items-center gap-1 text-xs text-text-muted">
-          <input
-            type="checkbox"
-            checked={value.availableCouriersOnly}
-            onChange={(e) => onChange({ ...value, availableCouriersOnly: e.target.checked })}
-            className="accent-brand-cyan"
-          />
-          Available Couriers Only
-        </label>
+        <Checkbox
+          size="xs"
+          label="Available Couriers Only"
+          checked={value.availableCouriersOnly}
+          onChange={(e) => onChange({ ...value, availableCouriersOnly: e.currentTarget.checked })}
+        />
       )}
 
       <div className="ml-auto flex items-center gap-2">
-        {isLoading && <span className="text-xs text-text-muted">Loading lookups...</span>}
+        {isLoading && <span className="text-xs text-[color:var(--mantine-color-dimmed)]">Loading lookups...</span>}
         <Button
           variant="primary"
           size="sm"

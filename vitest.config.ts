@@ -16,7 +16,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./wwwroot/app/react/test/setup.ts'],
-    include: ['wwwroot/app/react/**/*.{test,spec}.{ts,tsx}'],
+    include: ['wwwroot/app/react/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.mjs'],
     exclude: ['node_modules/**', 'wwwroot/dist/**'],
     // CI shared runners are ~10x slower than local dev machines under
     // load (jsdom + msw + React Query + coverage instrumentation stack

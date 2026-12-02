@@ -177,7 +177,7 @@ describe('RvCouriersBox - Couriers view (after drill-down)', () => {
     renderBox();
     await drillInto('FleetA');
     await screen.findByText('LIT');
-    expect(document.querySelector('.bg-brand-cyan\\/5')).toBeInTheDocument();
+    expect(document.querySelector('.bg-\\[color\\:var\\(--mantine-primary-color-light\\)\\]')).toBeInTheDocument();
   });
 
   it('shows green dot when isAvailable and slate when offline', async () => {

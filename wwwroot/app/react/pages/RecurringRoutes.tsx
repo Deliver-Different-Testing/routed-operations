@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { Button, Text } from '@mantine/core';
 import { useAuth } from '@/context/AuthContext';
+import { TabStrip } from '@/components/common/TabStrip';
 import ScheduledRoutes from './ScheduledRoutes';
 import { LinehaulTab } from './recurring-routes/LinehaulTab';
 import { RouteRosterTab } from './recurring-routes/RouteRosterTab';
@@ -47,41 +49,34 @@ export default function RecurringRoutes() {
       {/* Page title lives in the top-of-app Header (see components/Layout/
           Header.tsx PAGE_NAMES). Keep the tagline; drop the inline h1 so
           the title isn't duplicated. */}
-      <p className="text-text-secondary text-xs">
+      <Text fz="xs" c="dimmed">
         Named routes covering a cluster of zip codes, rostered to a courier, agent, or NP per day.
         The roster feeds nightly prebook job creation and surfaces in RunViewer.
-      </p>
+      </Text>
 
-      <div className="flex gap-0.5 rounded-xl border border-border bg-white p-0.5 shadow-sm w-fit">
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => activate(key)}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-              activeTab === key
-                ? 'bg-[#0d0c2c] text-white shadow-sm'
-                : 'text-text-secondary hover:bg-slate-50'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <TabStrip tabs={TABS} active={activeTab} onChange={activate}>
         {recurringJobsUrl && (
-          <button
+          <Button
+            type="button"
+            size="compact-sm"
+            fw={600}
+            variant="subtle"
+            color="gray"
             onClick={() => window.open(recurringJobsUrl, '_blank', 'noopener,noreferrer')}
             title="Opens the Recurring Jobs view in DespatchWeb (new tab)"
-            className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold text-text-secondary hover:bg-slate-50 transition-all"
+            rightSection={(
+              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+            )}
           >
             Recurring Jobs
-            <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" />
-              <line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
-          </button>
+          </Button>
         )}
-      </div>
+      </TabStrip>
 
       {/* Every visited tab stays mounted (CSS hidden when inactive) so
           switching back doesn't re-fetch. Un-visited tabs stay un-mounted

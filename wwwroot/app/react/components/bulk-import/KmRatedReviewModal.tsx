@@ -12,7 +12,7 @@ import {
   sourceRowsCsv,
   type CsvCell,
 } from './sourceRowExport';
-
+import { Checkbox } from '@mantine/core';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -180,7 +180,7 @@ export function KmRatedReviewModal({
             confirmation.
           </div>
         )}
-        <div className="text-xs text-text-secondary">
+        <div className="text-xs text-[color:var(--mantine-color-text)]">
           The rows below did not match a fixed-zone rate for this client. They will
           be booked at the km-rated price shown. Untick any rows you do not want
           to book; they will appear on the summary as unimported.
@@ -193,21 +193,16 @@ export function KmRatedReviewModal({
             </span>
           )}
         </div>
-        <div className="text-[11px] text-text-muted">
+        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
           Export CSV downloads these rows in your original file layout with the
           Amount in column A. {KM_RATED_DISCLAIMER}
         </div>
-        <div className="max-h-[500px] overflow-auto border border-border rounded">
+        <div className="max-h-[500px] overflow-auto border border-[color:var(--dd-outline-variant)] rounded">
           <table className="w-full text-xs">
-            <thead className="bg-surface-cream sticky top-0">
+            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
               <tr>
                 <th className="p-2 text-left w-8">
-                  <input
-                    type="checkbox"
-                    checked={allSelected}
-                    onChange={toggleAll}
-                    aria-label="Toggle all"
-                  />
+                  <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Toggle all" size="xs" />
                 </th>
                 <th className="p-2 text-left">#</th>
                 <th className="p-2 text-left">Job Number</th>
@@ -221,16 +216,12 @@ export function KmRatedReviewModal({
               {rows.map((r, i) => (
                 <tr
                   key={i}
-                  className={`border-t border-border-light ${
+                  className={`border-t border-[color:var(--dd-outline-variant)] ${
                     state.kmRatedSelected.has(i) ? '' : 'opacity-60'
                   }`}
                 >
                   <td className="p-2">
-                    <input
-                      type="checkbox"
-                      checked={state.kmRatedSelected.has(i)}
-                      onChange={() => dispatch({ type: 'TOGGLE_KMRATED_ROW', index: i })}
-                    />
+                    <Checkbox checked={state.kmRatedSelected.has(i)} onChange={() => dispatch({ type: 'TOGGLE_KMRATED_ROW', index: i })} size="xs" />
                   </td>
                   <td className="p-2">{i + 1}</td>
                   <td className="p-2 font-mono">{r.jobNumber ?? '-'}</td>
@@ -242,7 +233,7 @@ export function KmRatedReviewModal({
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="p-4 text-center text-text-muted">
+                  <td colSpan={7} className="p-4 text-center text-[color:var(--mantine-color-dimmed)]">
                     No km-rated rows to review.
                   </td>
                 </tr>

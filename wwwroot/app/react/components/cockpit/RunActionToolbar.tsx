@@ -29,8 +29,8 @@ export function RunActionToolbar({
 }: Props) {
   if (selectedRunCount === 0) return null;
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 bg-brand-purple/10 border-b border-brand-purple/30 text-xs">
-      <span className="font-medium text-brand-dark">
+    <div className="flex items-center gap-2 px-3 py-1.5 bg-[color:var(--mantine-color-grape-light)] border-b border-[color:var(--mantine-color-grape-filled)] text-xs">
+      <span className="font-medium text-[color:var(--mantine-color-text)]">
         {selectedRunCount} run{selectedRunCount === 1 ? '' : 's'} selected
       </span>
       <div className="flex-1" />

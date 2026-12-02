@@ -93,13 +93,13 @@ export function UnmatchedRowsModal({ open, state, isUs, bucket, onClose }: Props
       }
     >
       <div className="space-y-3">
-        <div className="text-xs text-text-secondary">
+        <div className="text-xs text-[color:var(--mantine-color-text)]">
           These rows cannot be imported. Export CSV downloads them in your original
           file layout so you can correct them and import the file again.
         </div>
-        <div className="max-h-[500px] overflow-auto border border-border rounded">
+        <div className="max-h-[500px] overflow-auto border border-[color:var(--dd-outline-variant)] rounded">
           <table className="w-full text-xs">
-            <thead className="bg-surface-cream sticky top-0">
+            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
               <tr>
                 <th className="p-2 text-left">Row</th>
                 <th className="p-2 text-left">Name / Company</th>
@@ -111,7 +111,7 @@ export function UnmatchedRowsModal({ open, state, isUs, bucket, onClose }: Props
             </thead>
             <tbody>
               {rowIndexes.map((i) => (
-                <tr key={i} className="border-t border-border-light">
+                <tr key={i} className="border-t border-[color:var(--dd-outline-variant)]">
                   {/* +2: header row plus 1-based numbering, matching the spreadsheet. */}
                   <td className="p-2">{i + 2}</td>
                   <td className="p-2">{cell(i, 'toCompany') || cell(i, 'toContact') || '-'}</td>
@@ -123,7 +123,7 @@ export function UnmatchedRowsModal({ open, state, isUs, bucket, onClose }: Props
               ))}
               {rowIndexes.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-text-muted">
+                  <td colSpan={6} className="p-4 text-center text-[color:var(--mantine-color-dimmed)]">
                     No rows.
                   </td>
                 </tr>

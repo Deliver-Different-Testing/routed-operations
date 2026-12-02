@@ -1,6 +1,7 @@
 import { POLYGON_APPS, type PolygonAppCode } from '../../services/bulkPolygonService';
 import { APP_META, everyHasApp, someHaveApp } from '../../lib/polygonFilters';
 import { DropdownCheckRow, FilterDropdown } from './FilterDropdown';
+import { Anchor } from '@mantine/core';
 
 interface BulkHeaderProps {
   /** Polygons that pass the filter (what "Select all" ticks). */
@@ -26,22 +27,22 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
   if (total === 0) {
     return (
       <div className="flex items-center justify-end" data-testid="pb-bulk-header">
-        <button type="button" onClick={onSelectAll} disabled={matchingIds.length === 0}
-          className="text-[10px] font-semibold text-brand-cyan hover:underline disabled:opacity-40 disabled:no-underline">
+        <Anchor component="button" type="button" size="xs" fw={600} onClick={onSelectAll} disabled={matchingIds.length === 0}
+          className="disabled:opacity-40">
           Select all {matchingIds.length}
-        </button>
+        </Anchor>
       </div>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-1 py-1 rounded bg-brand-cyan/10" data-testid="pb-bulk-header">
+    <div className="flex flex-wrap items-center gap-1.5 px-1 py-1 rounded bg-[color:var(--mantine-primary-color-light)]" data-testid="pb-bulk-header">
       <span className="font-semibold text-[11px]">
         {hiddenCount > 0 ? `${total} selected (${hiddenCount} hidden by filters)` : `${total} selected`}
       </span>
       {/* With every ticked row hidden there is nothing Used by could act on. */}
       {selected.length > 0 && (
         <>
-          <span aria-hidden="true" className="text-text-muted">·</span>
+          <span aria-hidden="true" className="text-[color:var(--mantine-color-dimmed)]">·</span>
           <FilterDropdown caption="Used by" value={busy ? 'Saving…' : 'Set…'} width={220} testId="pb-bulk-usedby">
             {() => (
               <>
@@ -58,11 +59,10 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
           </FilterDropdown>
         </>
       )}
-      <span aria-hidden="true" className="text-text-muted">·</span>
-      <button type="button" onClick={onClearSelection}
-        className="text-[10px] font-semibold text-brand-purple hover:underline">
+      <span aria-hidden="true" className="text-[color:var(--mantine-color-dimmed)]">·</span>
+      <Anchor component="button" type="button" size="xs" fw={600} c="grape" onClick={onClearSelection}>
         Clear
-      </button>
+      </Anchor>
     </div>
   );
 }
@@ -71,7 +71,7 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
 export function PolygonMapLegend() {
   return (
     <div data-testid="pb-map-legend"
-      className="absolute left-3 bottom-6 z-10 rounded-lg border border-border bg-surface-white/95 shadow px-2.5 py-1.5 text-[10px] text-text-secondary space-y-0.5 pointer-events-none">
+      className="absolute left-3 bottom-6 z-10 rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface-container)_95%,transparent)] shadow px-2.5 py-1.5 text-[10px] text-[color:var(--mantine-color-text)] space-y-0.5 pointer-events-none">
       <div className="flex items-center gap-1.5">
         <span className="inline-block w-4 h-2.5 rounded-sm border-2" style={{ borderColor: '#3bc7f4', background: 'rgba(59,199,244,0.2)' }} />
         Matches filter

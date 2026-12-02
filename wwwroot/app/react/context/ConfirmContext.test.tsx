@@ -92,7 +92,7 @@ describe('ConfirmContext', () => {
       promise = result.current('Click outside?');
     });
     await screen.findByText('Click outside?');
-    const backdrop = document.querySelector('[data-modal-open="true"]') as HTMLElement;
+    const backdrop = document.querySelector('.mantine-Modal-overlay') as HTMLElement;
     expect(backdrop).not.toBeNull();
     const user = userEvent.setup();
     await user.click(backdrop);
@@ -109,7 +109,8 @@ describe('ConfirmContext', () => {
       });
     });
     const primary = await screen.findByRole('button', { name: 'Delete' });
-    expect(primary.className).toContain('border-error');
+    expect(primary).toHaveAttribute('data-variant', 'outline');
+    expect(primary.getAttribute('style')).toContain('--mantine-color-red-');
   });
 
   it('confirm without danger renders the primary button in the secondary variant', async () => {
@@ -118,7 +119,7 @@ describe('ConfirmContext', () => {
       result.current({ message: 'Save?', confirmLabel: 'Save' });
     });
     const primary = await screen.findByRole('button', { name: 'Save' });
-    expect(primary.className).not.toContain('border-error');
+    expect(primary).not.toHaveAttribute('data-variant', 'outline');
   });
 
   it('confirm honours a custom title', async () => {
@@ -161,7 +162,7 @@ describe('ConfirmContext', () => {
       promise = result.current('Backdrop close?');
     });
     await screen.findByText('Backdrop close?');
-    const backdrop = document.querySelector('[data-modal-open="true"]') as HTMLElement;
+    const backdrop = document.querySelector('.mantine-Modal-overlay') as HTMLElement;
     const user = userEvent.setup();
     await user.click(backdrop);
     await expect(promise).resolves.toBeUndefined();

@@ -3,7 +3,7 @@ import { Button } from '../common/Button';
 import { useToast } from '../../context/ToastContext';
 import { territoryService, type ZoneGroupImportPreview } from '../../services/territoryService';
 import { ApiError, messageWithRef } from '../../services/api';
-
+import { Checkbox } from '@mantine/core';
 interface Props {
   groupId: number;
   /** 'postcode' on NZ, 'zip' on US. */
@@ -80,8 +80,8 @@ export function ZoneGroupImportPanel({ groupId, memberWord, csv, fileName, previ
   };
 
   return (
-    <div data-testid="pg-import-panel" className="rounded border border-border bg-surface-cream/40 px-3 py-2 mb-2 text-xs space-y-1.5">
-      <p className="font-semibold text-text-primary">Upload {fileName}</p>
+    <div data-testid="pg-import-panel" className="rounded border border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)] px-3 py-2 mb-2 text-xs space-y-1.5">
+      <p className="font-semibold text-[color:var(--mantine-color-text)]">Upload {fileName}</p>
 
       {hasErrors ? (
         <div data-testid="pg-import-errors" className="text-red-700 space-y-0.5">
@@ -105,7 +105,7 @@ export function ZoneGroupImportPanel({ groupId, memberWord, csv, fileName, previ
             </p>
           )}
           {preview.removed.length > 0 && (
-            <p className="text-text-primary">
+            <p className="text-[color:var(--mantine-color-text)]">
               <span className="font-semibold">Not in the file ({preview.removed.length}):</span>{' '}
               <span className="font-mono">{preview.removed.map((r) => r.code).join(', ')}</span>
             </p>
@@ -117,20 +117,15 @@ export function ZoneGroupImportPanel({ groupId, memberWord, csv, fileName, previ
               {' '}- not used anywhere on this tenant yet. They will still be added; check the spelling.
             </p>
           )}
-          <p className="text-text-muted">Unchanged: {preview.unchanged}</p>
+          <p className="text-[color:var(--mantine-color-dimmed)]">Unchanged: {preview.unchanged}</p>
           {preview.removed.length > 0 && (
-            <label className="flex items-center gap-1.5 cursor-pointer text-text-primary">
-              <input
-                type="checkbox"
-                data-testid="pg-import-remove"
-                checked={removeMissing}
-                onChange={(e) => setRemoveMissing(e.target.checked)}
-              />
+            <label className="flex items-center gap-1.5 cursor-pointer text-[color:var(--mantine-color-text)]">
+              <Checkbox data-testid="pg-import-remove" checked={removeMissing} onChange={(e) => setRemoveMissing(e.target.checked)} size="xs" />
               Also remove the {plural(preview.removed.length, memberWord)} not in the file
             </label>
           )}
           {changes === 0 && (
-            <p className="text-text-muted italic">Nothing to change.</p>
+            <p className="text-[color:var(--mantine-color-dimmed)] italic">Nothing to change.</p>
           )}
         </div>
       )}

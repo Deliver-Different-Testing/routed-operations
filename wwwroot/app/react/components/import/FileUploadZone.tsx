@@ -1,4 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { Loader, Stack, Text } from '@mantine/core';
+import { Dropzone } from '@mantine/dropzone';
+import { useToast } from '../../context/ToastContext';
 
 /**
  * FileUploadZone - drop zone + click-to-browse for BulkImport.
@@ -26,6 +28,19 @@ interface Props {
   disabled?: boolean;
 }
 
+const ACCEPT = {
+  'text/csv': ['.csv'],
+  'application/vnd.ms-excel': ['.xls', '.csv'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+  'application/vnd.ms-excel.sheet.macroEnabled.12': ['.xlsm'],
+};
+
+const formatSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+};
+
 export default function FileUploadZone({
   onFileSelected,
   isLoading = false,
@@ -33,95 +48,45 @@ export default function FileUploadZone({
   fileSize = null,
   disabled = false,
 }: Props) {
-  const [isDragOver, setIsDragOver] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const handleFile = useCallback((file: File) => {
-    onFileSelected(file);
-  }, [onFileSelected]);
-
-  const onDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    if (disabled || isLoading) return;
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  }, [handleFile, disabled, isLoading]);
-
-  const formatSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / 1048576).toFixed(1)} MB`;
-  };
-
+  const toast = useToast();
   const inert = disabled || isLoading;
 
   return (
-    <div
-      onDrop={onDrop}
-      onDragOver={(e) => { e.preventDefault(); if (!inert) setIsDragOver(true); }}
-      onDragLeave={() => setIsDragOver(false)}
-      onClick={() => !inert && inputRef.current?.click()}
-      role="button"
-      tabIndex={inert ? -1 : 0}
-      onKeyDown={(e) => {
-        if (inert) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          inputRef.current?.click();
-        }
-      }}
-      className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-all ${
-        inert ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-      } ${
-        isDragOver
-          ? 'border-brand-cyan bg-brand-cyan/5'
-          : 'border-border hover:border-brand-cyan/60 hover:bg-surface-cream/60'
-      }`}
+    <Dropzone
+      onDrop={(files) => { if (files[0]) onFileSelected(files[0]); }}
+      onReject={() => toast.show('Unsupported file type. Use .csv, .xlsx or .xlsm.', 'warning')}
+      accept={ACCEPT}
+      multiple={false}
+      disabled={inert}
       aria-label="Upload file drop zone"
       aria-disabled={inert}
+      radius="md"
+      p="xl"
+      ta="center"
+      styles={{ root: { opacity: inert ? 0.6 : 1, cursor: inert ? 'not-allowed' : 'pointer' } }}
     >
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".csv,text/csv,.xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (f) handleFile(f);
-        }}
-        className="hidden"
-        disabled={inert}
-      />
-
       {isLoading ? (
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-9 h-9 border-4 border-brand-cyan/30 border-t-brand-cyan rounded-full animate-spin" />
-          <p className="text-text-secondary font-medium text-sm">Parsing file...</p>
-        </div>
+        <Stack align="center" gap="sm">
+          <Loader size="md" />
+          <Text fw={500} fz="sm" c="dimmed">Parsing file...</Text>
+        </Stack>
       ) : fileName ? (
-        <div className="flex flex-col items-center gap-2">
+        <Stack align="center" gap={8}>
           <FileIcon />
           <div>
-            <p className="font-semibold text-text-primary text-sm">{fileName}</p>
-            {typeof fileSize === 'number' && (
-              <p className="text-xs text-text-secondary">{formatSize(fileSize)}</p>
-            )}
+            <Text fw={600} fz="sm">{fileName}</Text>
+            {typeof fileSize === 'number' && <Text fz="xs" c="dimmed">{formatSize(fileSize)}</Text>}
           </div>
-          <p className="text-[11px] text-text-muted">Click or drop to replace</p>
-        </div>
+          <Text fz={11} c="dimmed">Click or drop to replace</Text>
+        </Stack>
       ) : (
-        <div className="flex flex-col items-center gap-2">
+        <Stack align="center" gap={8}>
           <UploadIcon />
-          <p className="font-semibold text-text-primary text-sm">
-            Drop your file here or click to browse
-          </p>
-          <p className="text-xs text-text-secondary">
-            Supports .csv, .xlsx, .xlsm (up to 20 MB, 10,000 rows)
-          </p>
-        </div>
+          <Text fw={600} fz="sm">Drop your file here or click to browse</Text>
+          <Text fz="xs" c="dimmed">Supports .csv, .xlsx, .xlsm (up to 20 MB, 10,000 rows)</Text>
+        </Stack>
       )}
-    </div>
+    </Dropzone>
   );
 }
 
@@ -135,7 +100,7 @@ function UploadIcon() {
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="w-9 h-9 text-brand-cyan"
+      width={36} height={36} style={{ color: 'var(--mantine-primary-color-filled)' }}
       aria-hidden="true"
     >
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -155,7 +120,7 @@ function FileIcon() {
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="w-8 h-8 text-success"
+      width={32} height={32} style={{ color: 'var(--mantine-color-green-filled)' }}
       aria-hidden="true"
     >
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />

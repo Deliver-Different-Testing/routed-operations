@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { territoryService } from '../../services/territoryService';
 import { postcodeLabel, postcodePluralLabel } from '../../lib/tenantLabels';
+import { ActionIcon, TextInput, Textarea } from '@mantine/core';
+import { Button } from '../common/Button';
 
 // Individual postcodes input + chip row for schedule modals.
 //
@@ -172,7 +174,7 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <input
+        <TextInput className="flex-1"
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -189,61 +191,56 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
           }}
           placeholder={`Add ${singularLower}...`}
           disabled={!enabled || lookupQuery.isLoading}
-          className="flex-1 px-3 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40 disabled:bg-surface-light disabled:cursor-not-allowed"
         />
-        <button
+        <Button variant="neutral" size="sm"
           type="button"
           onClick={attemptAdd}
           disabled={!enabled || lookupQuery.isLoading || input.trim().length === 0}
-          className="px-3 py-1.5 text-sm rounded border border-border hover:bg-surface-light disabled:opacity-40 disabled:cursor-not-allowed"
         >
           Add
-        </button>
-        <button
+        </Button>
+        <Button variant="neutral" size="sm"
           type="button"
           onClick={() => { setPasteOpen((v) => !v); setPasteResult(null); }}
           disabled={!enabled || lookupQuery.isLoading}
-          className="px-3 py-1.5 text-sm rounded border border-border hover:bg-surface-light disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {pasteOpen ? 'Cancel paste' : '+ paste'}
-        </button>
+        </Button>
       </div>
       {pasteOpen && (
         <div className="mb-2">
-          <textarea
+          <Textarea className="w-full" classNames={{ input: 'font-mono' }}
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
             placeholder={isUs ? '64030, 65201\n63501 64429' : '1010, 1011\n3010 3011'}
-            className="w-full h-24 px-3 py-1.5 text-sm font-mono border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
           />
           <div className="flex items-center justify-between mt-1">
-            <p className="text-[11px] text-text-muted">
+            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
               Commas, spaces, semicolons or new lines. Duplicates are dropped.
               {isUs && ` Short entries are read as ${digitCount}-digit zips.`}
             </p>
-            <button
+            <Button variant="neutral" size="sm"
               type="button"
               onClick={applyPaste}
               disabled={pasteText.trim().length === 0}
-              className="px-3 py-1.5 text-sm rounded border border-border hover:bg-surface-light disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Add {pluralLower}
-            </button>
+            </Button>
           </div>
         </div>
       )}
       {pasteResult && (
-        <div className="rounded border border-border p-2 mb-2 text-[11px] space-y-1">
+        <div className="rounded border border-[color:var(--dd-outline-variant)] p-2 mb-2 text-[11px] space-y-1">
           <div>
             Bound: {pasteResult.added.length === 0 ? 'none' : list(pasteResult.added)}
           </div>
           {pasteResult.alreadyBound.length > 0 && (
-            <div className="text-text-muted">
+            <div className="text-[color:var(--mantine-color-dimmed)]">
               Already bound: {list(pasteResult.alreadyBound)}
             </div>
           )}
           {pasteResult.padded.length > 0 && (
-            <div className="text-text-muted">
+            <div className="text-[color:var(--mantine-color-dimmed)]">
               Read as {digitCount} digits: {list(pasteResult.padded)}
             </div>
           )}
@@ -254,13 +251,12 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
                 A {singularLower} in no zone can never be offered, because the depot
                 is resolved from its zone before any coverage test runs.
               </div>
-              <button
+              <Button className="mt-1" variant="neutral" size="sm"
                 type="button"
                 onClick={addUnknownAnyway}
-                className="mt-1 px-2 py-0.5 rounded border border-border hover:bg-surface-light"
               >
                 Add anyway
-              </button>
+              </Button>
             </div>
           )}
           {pasteResult.ignored.length > 0 && (
@@ -279,7 +275,7 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
         </div>
       )}
       {sorted.length === 0 && !error && (
-        <div className="text-[11px] text-text-muted italic">
+        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
           No individual {pluralLower} bound.
         </div>
       )}
@@ -287,17 +283,16 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
         {sorted.map((p) => (
           <span
             key={p}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan font-mono"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] font-mono"
           >
             {pad(p, isUs)}
-            <button
+            <ActionIcon variant="subtle" color="gray" size="xs"
               type="button"
               onClick={() => remove(p)}
-              className="ml-1 hover:opacity-70"
               title="Remove"
             >
               x
-            </button>
+            </ActionIcon>
           </span>
         ))}
       </div>

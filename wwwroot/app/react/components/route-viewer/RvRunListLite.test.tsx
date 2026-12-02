@@ -168,7 +168,7 @@ describe('RvRunListLite', () => {
       runs: [mkRun({ id: 9, hasReturns: true })],
       selectedIds: ['9||0'],
     });
-    expect(document.querySelector('.bg-brand-cyan\\/20')).toBeInTheDocument();
+    expect(document.querySelector('.bg-\\[color\\:var\\(--mantine-primary-color-light\\)\\]')).toBeInTheDocument();
   });
 
   it('calls onSelect with the row key and modifier flags on click', () => {
@@ -232,7 +232,7 @@ describe('RvRunListLite', () => {
     expect(row!.getAttribute('style')).toContain('border-left');
     // And the default brand-cyan/20 class must NOT be applied when a
     // tint takes over, otherwise the two colours would blend.
-    expect(row!.className).not.toContain('bg-brand-cyan/20');
+    expect(row!.className).not.toContain('bg-[color:var(--mantine-primary-color-light)]');
   });
 
   it('does NOT tint a row that is not in selectedIds even when runColorMap has an entry', () => {
@@ -264,6 +264,6 @@ describe('RvRunListLite', () => {
     const rows = screen.getAllByText('RUN41').map((el) => el.closest('tr')!);
     fireEvent.click(rows[1]);
     expect(onSelect).toHaveBeenCalledWith(runRowKey(b), expect.any(Object));
-    expect(document.querySelectorAll('tbody tr.bg-brand-cyan\\/20')).toHaveLength(1);
+    expect(document.querySelectorAll('tbody tr.bg-\\[color\\:var\\(--mantine-primary-color-light\\)\\]')).toHaveLength(1);
   });
 });

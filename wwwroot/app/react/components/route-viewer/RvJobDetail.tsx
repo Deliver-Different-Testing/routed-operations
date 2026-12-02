@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ActionIcon, Button, Textarea } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
 import { useAuth } from '../../context/AuthContext';
@@ -122,7 +123,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
     const q = `${selectedCourier.code} ${selectedCourier.name}`.trim();
     const src = `https://maps.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;
     return (
-      <div data-testid="courier-map-overlay" className="h-full w-full bg-white">
+      <div data-testid="courier-map-overlay" className="h-full w-full bg-[color:var(--mantine-color-body)]">
         <iframe
           title={`Map for courier ${selectedCourier.code}`}
           src={src}
@@ -137,12 +138,12 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
 
   if (bulkJobId == null && initialJob == null) {
     return (
-      <div className="p-4 text-xs text-text-muted">
+      <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">
         Select a job from the middle pane to see its detail.
       </div>
     );
   }
-  if (!skipQuery && jobQ.isLoading) return <div className="p-4 text-xs text-text-muted">Loading job...</div>;
+  if (!skipQuery && jobQ.isLoading) return <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">Loading job...</div>;
   if (!skipQuery && jobQ.error) return <div className="p-4 text-xs text-error">Failed: {(jobQ.error as Error).message}</div>;
   if (!job) return null;
 
@@ -170,7 +171,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
     : '-';
 
   return (
-    <div className="h-full flex flex-col bg-white overflow-hidden">
+    <div className="h-full flex flex-col bg-[color:var(--mantine-color-body)] overflow-hidden">
       {/* 1. Dark header. */}
       <div className="bg-slate-600 text-white flex items-center gap-2 px-3 py-2 flex-shrink-0">
         <div className="text-sm font-medium flex-1 truncate">
@@ -204,14 +205,16 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
 
       <div className="flex-1 overflow-auto">
         {/* 2. Transfer Route button row */}
-        <div className="flex justify-end px-3 py-2 border-b border-border">
-          <button
-            type="button"
+        <div className="flex justify-end px-3 py-2 border-b border-[color:var(--mantine-color-default-border)]">
+          <Button
+            size="compact-xs"
+            color="blue"
+            tt="uppercase"
+            leftSection={<TruckIcon />}
             onClick={() => onTransferRoute?.(job)}
-            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium bg-blue-500 text-white rounded uppercase tracking-wide hover:bg-blue-600"
           >
-            <TruckIcon /> Transfer Route
-          </button>
+            Transfer Route
+          </Button>
         </div>
 
         {/* 3. Related-jobs tab strip - keyed on tucJob.ucjbID so LH
@@ -224,7 +227,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         />
 
         {/* 4. Metric tiles */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 border-b border-border">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 border-b border-[color:var(--mantine-color-default-border)]">
           {!user.isNetworkPartner && (
             <MetricCell
               label="Pricing"
@@ -357,7 +360,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             <InfoRow label="Type" value={job.agentType} />
             {job.isNpAgent && (
               <div className="pt-1">
-                <span className="bg-brand-orange text-white text-[10px] px-1.5 py-0.5 rounded">NP</span>
+                <span className="bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1.5 py-0.5 rounded">NP</span>
               </div>
             )}
           </InfoCard>
@@ -388,15 +391,17 @@ function IconButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <ActionIcon
+      variant="subtle"
+      color="gray"
+      c="white"
+      size="md"
       title={title}
       aria-label={ariaLabel ?? title}
       onClick={onClick}
-      className="w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 text-white"
     >
       {children}
-    </button>
+    </ActionIcon>
   );
 }
 
@@ -529,7 +534,7 @@ function SiblingTabs({
   }, [siblings, currentJobId]);
 
   return (
-    <div className="flex items-center gap-4 px-3 border-b border-border overflow-x-auto">
+    <div className="flex items-center gap-4 px-3 border-b border-[color:var(--mantine-color-default-border)] overflow-x-auto">
       {tabs.map((t) => {
         const active = t.jobId === currentJobId;
         return (
@@ -541,7 +546,7 @@ function SiblingTabs({
             className={`py-2 text-sm whitespace-nowrap transition-colors ${
               active
                 ? 'text-blue-500 border-b-2 border-blue-500 font-medium cursor-default'
-                : 'text-text-muted hover:text-text-primary cursor-pointer'
+                : 'text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] cursor-pointer'
             }`}
           >
             {t.tabLabel || t.jobNumber || `#${t.jobId}`}
@@ -556,9 +561,9 @@ function SiblingTabs({
 
 function MetricCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-3 py-2 border-r border-border last:border-r-0 text-center">
-      <div className="text-[10px] uppercase tracking-wide text-text-muted">{label}</div>
-      <div className="text-sm text-text-primary mt-1 truncate">{value}</div>
+    <div className="px-3 py-2 border-r border-[color:var(--mantine-color-default-border)] last:border-r-0 text-center">
+      <div className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</div>
+      <div className="text-sm text-[color:var(--mantine-color-text)] mt-1 truncate">{value}</div>
     </div>
   );
 }
@@ -591,21 +596,21 @@ function AddressCard({
 }) {
   const headerBg = side === 'pickup' ? 'bg-blue-500' : 'bg-green-500';
   const Arrow = side === 'pickup' ? ArrowUpIcon : ArrowDownIcon;
-  const borderCls = missingCoord ? 'border-2 border-error' : 'border border-border';
+  const borderCls = missingCoord ? 'border-2 border-error' : 'border border-[color:var(--mantine-color-default-border)]';
   return (
     <div
       data-testid={`address-card-${side}`}
       data-missing-coord={missingCoord ? 'true' : 'false'}
-      className={`${borderCls} rounded overflow-hidden bg-white`}
+      className={`${borderCls} rounded overflow-hidden bg-[color:var(--mantine-color-body)]`}
     >
       <div className={`${headerBg} text-white flex items-center gap-2 px-3 py-1.5 font-medium uppercase tracking-wide text-xs`}>
         <Arrow /> {title}
       </div>
 
       {/* Address block */}
-      <div className="px-3 py-2 border-b border-border">
-        <div className="text-sm text-text-primary">{address}</div>
-        {addressSub && <div className="text-xs text-text-muted mt-0.5">{addressSub}</div>}
+      <div className="px-3 py-2 border-b border-[color:var(--mantine-color-default-border)]">
+        <div className="text-sm text-[color:var(--mantine-color-text)]">{address}</div>
+        {addressSub && <div className="text-xs text-[color:var(--mantine-color-dimmed)] mt-0.5">{addressSub}</div>}
       </div>
 
       <AddressRow label="Company" value={company} />
@@ -628,13 +633,13 @@ function AddressRow({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="px-3 py-2 border-b border-border last:border-b-0">
-      <div className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-text-muted">
+    <div className="px-3 py-2 border-b border-[color:var(--mantine-color-default-border)] last:border-b-0">
+      <div className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
         {icon}
         {label}
       </div>
-      <div className="text-sm text-text-primary mt-0.5">
-        {value || <span className="text-text-muted">-</span>}
+      <div className="text-sm text-[color:var(--mantine-color-text)] mt-0.5">
+        {value || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
       </div>
     </div>
   );
@@ -644,12 +649,12 @@ function AddressRow({
 
 function NotesCard({ title, text }: { title: string; text: string | null | undefined }) {
   return (
-    <div className="border border-border rounded bg-white">
-      <div className="px-3 py-1.5 border-b border-border text-[10px] uppercase tracking-wide text-text-muted font-medium">
+    <div className="border border-[color:var(--mantine-color-default-border)] rounded bg-[color:var(--mantine-color-body)]">
+      <div className="px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-medium">
         {title}
       </div>
-      <div className="px-3 py-2 text-sm text-text-primary whitespace-pre-wrap">
-        {text || <span className="text-text-muted">-</span>}
+      <div className="px-3 py-2 text-sm text-[color:var(--mantine-color-text)] whitespace-pre-wrap">
+        {text || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
       </div>
     </div>
   );
@@ -659,11 +664,11 @@ function NotesCard({ title, text }: { title: string; text: string | null | undef
 
 function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border border-border rounded bg-white">
-      <div className="px-3 py-1.5 border-b border-border text-[11px] font-semibold text-text-muted uppercase tracking-wide bg-surface-cream/60">
+    <div className="border border-[color:var(--mantine-color-default-border)] rounded bg-[color:var(--mantine-color-body)]">
+      <div className="px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]">
         {title}
       </div>
-      <div className="divide-y divide-border/50">{children}</div>
+      <div className="divide-y divide-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">{children}</div>
     </div>
   );
 }
@@ -692,36 +697,36 @@ function EditableNotesCard({
   };
 
   return (
-    <div className="border border-border rounded bg-white">
-      <div className="px-3 py-1.5 border-b border-border text-[10px] uppercase tracking-wide text-text-muted font-medium flex items-center gap-2">
+    <div className="border border-[color:var(--mantine-color-default-border)] rounded bg-[color:var(--mantine-color-body)]">
+      <div className="px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-medium flex items-center gap-2">
         <span>{title}</span>
         {!editing && !readOnly && (
           <button
             type="button"
             onClick={() => { setDraft(text ?? ''); setEditing(true); }}
-            className="ml-auto text-[10px] text-brand-cyan hover:underline"
+            className="ml-auto text-[10px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
           >
             edit
           </button>
         )}
       </div>
-      <div className="px-3 py-2 text-sm text-text-primary">
+      <div className="px-3 py-2 text-sm text-[color:var(--mantine-color-text)]">
         {editing ? (
-          <textarea
+          <Textarea
             autoFocus
+            size="sm"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => setDraft(e.currentTarget.value)}
             onBlur={commit}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) commit();
               if (e.key === 'Escape') { setEditing(false); setDraft(text ?? ''); }
             }}
             rows={3}
-            className="w-full border border-brand-cyan rounded px-2 py-1 text-sm"
           />
         ) : (
           <div className="whitespace-pre-wrap">
-            {text || <span className="text-text-muted">-</span>}
+            {text || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
           </div>
         )}
       </div>

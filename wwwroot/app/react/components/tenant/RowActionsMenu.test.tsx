@@ -37,11 +37,11 @@ describe('RowActionsMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 
-  it('applies the danger class to danger actions', () => {
+  it('colours danger actions red', () => {
     const actions: RowAction[] = [{ label: 'Delete', onClick: vi.fn(), danger: true }];
     render(<RowActionsMenu actions={actions} />);
     fireEvent.click(screen.getByRole('button', { name: 'Row actions' }));
-    expect(screen.getByRole('menuitem', { name: 'Delete' }).className).toContain('text-red-600');
+    expect(screen.getByRole('menuitem', { name: 'Delete' }).getAttribute('style')).toContain('--mantine-color-red-');
   });
 
   it('invokes the action handler and closes the menu when picked', () => {

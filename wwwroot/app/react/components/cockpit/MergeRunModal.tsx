@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { NativeSelect } from '@mantine/core';
 import type { Run } from '../../types';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -52,21 +53,18 @@ export function MergeRunModal({ open, source, candidates, onClose, onConfirm }: 
           </div>
         ) : (
           <>
-            <div className="text-text-muted text-xs">
+            <div className="text-[color:var(--mantine-color-dimmed)] text-xs">
               Choose the destination run. Jobs move over, the source run is deleted.
             </div>
-            <select
+            <NativeSelect
               value={targetId ?? ''}
-              onChange={(e) => setTargetId(e.target.value ? Number(e.target.value) : null)}
-              className="w-full border border-border rounded-lg px-3 py-1.5 text-sm"
+              onChange={(e) => setTargetId(e.currentTarget.value ? Number(e.currentTarget.value) : null)}
               autoFocus
-            >
-              {candidates.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name} ({r.jobs.length} jobs{r.courierName ? `, ${r.courierName}` : ''})
-                </option>
-              ))}
-            </select>
+              data={candidates.map((r) => ({
+                value: String(r.id),
+                label: `${r.name} (${r.jobs.length} jobs${r.courierName ? `, ${r.courierName}` : ''})`,
+              }))}
+            />
           </>
         )}
       </div>

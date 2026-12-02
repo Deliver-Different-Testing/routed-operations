@@ -272,7 +272,7 @@ export function RvRunContextMenu({
     <>
       <div
         ref={menuRef}
-        className={`fixed z-50 bg-surface-white border border-border rounded-md shadow-lg py-1 text-sm min-w-[14rem] ${
+        className={`fixed z-50 bg-[color:var(--mantine-color-body)] border border-[color:var(--mantine-color-default-border)] rounded-md shadow-lg py-1 text-sm min-w-[14rem] ${
           assignOpen || transferOpen || pickOpen ? 'hidden' : ''
         }`}
         style={{ left: x, top: y }}
@@ -323,13 +323,13 @@ export function RvRunContextMenu({
           Validate Route
         </MenuItem>
 
-        <div className="border-t border-border my-1" />
-        <div className="px-3 py-1 text-[10px] uppercase text-text-muted">Unassign</div>
+        <div className="border-t border-[color:var(--mantine-color-default-border)] my-1" />
+        <div className="px-3 py-1 text-[10px] uppercase text-[color:var(--mantine-color-dimmed)]">Unassign</div>
         <MenuItem onClick={() => doUnassign('courier')} disabled={!rowCourierCode}>Courier</MenuItem>
         {!user.isNetworkPartner && <MenuItem onClick={() => doUnassign('agent')}>Agent</MenuItem>}
         {!user.isNetworkPartner && <MenuItem onClick={() => doUnassign('np')}>Network Partner</MenuItem>}
 
-        <div className="border-t border-border my-1" />
+        <div className="border-t border-[color:var(--mantine-color-default-border)] my-1" />
         <MenuItem onClick={() => { onClose(); toast.show('Create Courier Event pending (P4b).'); }}>
           Create Courier Event
         </MenuItem>
@@ -404,8 +404,8 @@ function MenuItem({
       disabled={disabled}
       className={`w-full text-left px-3 py-1.5 ${
         disabled
-          ? 'text-text-muted cursor-not-allowed'
-          : 'text-text-primary hover:bg-brand-cyan/10 cursor-pointer'
+          ? 'text-[color:var(--mantine-color-dimmed)] cursor-not-allowed'
+          : 'text-[color:var(--mantine-color-text)] hover:bg-[color:var(--mantine-primary-color-light)] cursor-pointer'
       }`}
     >
       {children}

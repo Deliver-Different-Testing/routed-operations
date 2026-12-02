@@ -1,9 +1,11 @@
+import { Checkbox, TextInput } from '@mantine/core';
 import { Fragment, useMemo, useState } from 'react';
 import type { BulkJob, Courier, Run } from '../../types';
 import { CourierCombobox } from './CourierCombobox';
 import { Panel } from '../common/Panel';
 import { StatusBadge } from '../common/StatusBadge';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 import type { ListSort } from './CockpitState';
 import { RowContextMenu, type ContextMenuItem } from './RowContextMenu';
 import { nextSortDirection, sortIndicator } from '../../lib/sortLists';
@@ -88,7 +90,7 @@ export function RunList({
   // filtered by selection) so palette index N here is the same colour on
   // the map. The currently-focused `selectedRunId` is excluded from the
   // palette (matches GoogleMap: sequenced orange wins for that run's pins)
-  // and continues to render with `bg-brand-cyan/10` below.
+  // and continues to render with `bg-[color:var(--mantine-primary-color-light)]` below.
   const multiRunColourByRunId = new Map<number, string>();
   if (selectedRunIds.length > 1) {
     let colourIdx = 0;
@@ -192,12 +194,14 @@ export function RunList({
       title={`Runs (${runs.length}) - ${selectedRunIds.length} selected`}
       actions={
         <div className="flex gap-1 items-center">
-          <input
+          <TextInput
             type="text"
+            size="xs"
+            styles={{ input: { height: 24, minHeight: 24 } }}
             value={search}
-            onChange={(e) => onSetSearch(e.target.value)}
+            onChange={(e) => onSetSearch(e.currentTarget.value)}
             placeholder="Filter..."
-            className="border border-border rounded px-2 py-0.5 text-xs w-24"
+            className="w-24"
           />
           {/* Prebook button hidden pending real spec. Legacy sendTo('prebook')
               POSTed to a dead endpoint; the existing Status=2 staging path is
@@ -227,16 +231,17 @@ export function RunList({
         </div>
       }
     >
-      <div className="p-2 border-b border-border-light bg-surface-cream flex gap-2">
-        <input
+      <div className="p-2 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--mantine-color-default-hover)] flex gap-2">
+        <TextInput
           type="text"
+          size="xs"
           value={newRunName}
-          onChange={(e) => setNewRunName(e.target.value)}
+          onChange={(e) => setNewRunName(e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') submitCreateRun();
           }}
           placeholder={`New run name... (blank = auto-named "${nextRunAutoName()}")`}
-          className="flex-1 border border-border rounded px-2 py-1 text-xs"
+          className="flex-1"
         />
         <Button
           variant="primary"
@@ -249,11 +254,11 @@ export function RunList({
       </div>
 
       <table className="w-full text-xs">
-        <thead className="bg-surface-cream sticky top-0">
-          <tr className="text-left text-text-muted">
+        <thead className="bg-[color:var(--mantine-color-default-hover)] sticky top-0">
+          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
             <th className="px-2 py-1 w-8">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 aria-label="Select all runs"
                 checked={allSelected}
                 onChange={onToggleAllRunMultiselect}
@@ -264,7 +269,7 @@ export function RunList({
                 key={c.field}
                 onClick={() => c.field !== 'area' && onSetSort(nextSortDirection(sort, c.field))}
                 className={`px-2 py-1 select-none ${c.width ?? ''} ${
-                  c.field !== 'area' ? 'cursor-pointer hover:bg-surface-light' : ''
+                  c.field !== 'area' ? 'cursor-pointer hover:bg-[color:var(--mantine-color-default-hover)]' : ''
                 }`}
                 title={c.field !== 'area' ? 'Click to sort' : ''}
               >
@@ -278,8 +283,8 @@ export function RunList({
           {/* Section headers only render when both groups have members - a
               single-group day should not waste the operator's screen space. */}
           {hasBothGroups && (
-            <tr className="bg-surface-cream">
-              <td colSpan={columns.length + 2} className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-text-muted font-semibold">
+            <tr className="bg-[color:var(--mantine-color-default-hover)]">
+              <td colSpan={columns.length + 2} className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-semibold">
                 Ready ({unlockedRuns.length})
               </td>
             </tr>
@@ -303,10 +308,10 @@ export function RunList({
               onDragOver={r.isVoidRun ? undefined : (e) => handleDragOver(e, r.id)}
               onDragLeave={r.isVoidRun ? undefined : handleDragLeave}
               onDrop={r.isVoidRun ? undefined : (e) => handleDrop(e, r.id)}
-              className={`cursor-pointer border-t border-border-light hover:bg-surface-cream ${
-                selectedRunId === r.id ? 'bg-brand-cyan/10' : ''
-              } ${dropTargetId === r.id ? 'ring-2 ring-brand-cyan bg-brand-cyan/20' : ''} ${
-                r.isVoidRun ? 'bg-error/5 text-text-muted' : ''
+              className={`cursor-pointer border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--mantine-color-default-hover)] ${
+                selectedRunId === r.id ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
+              } ${dropTargetId === r.id ? 'ring-2 ring-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : ''} ${
+                r.isVoidRun ? 'bg-error/5 text-[color:var(--mantine-color-dimmed)]' : ''
               }`}
               // L2.P3.1 Inline tint from the multi-run palette. Kept out of
               // the className string above because Tailwind can't compile an
@@ -324,8 +329,8 @@ export function RunList({
                   : 'Right-click for more actions'}
             >
               <td className="px-2 py-1" onClick={(e) => e.stopPropagation()}>
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   aria-label={`Select run ${r.name}`}
                   checked={selectedRunSet.has(r.id)}
                   onChange={() => onToggleRunMultiselect(r.id)}
@@ -333,17 +338,19 @@ export function RunList({
               </td>
               <td className="px-2 py-1 font-medium">
                 {renamingId === r.id ? (
-                  <input
+                  <TextInput
                     autoFocus
+                    size="xs"
+                    styles={{ input: { height: 22, minHeight: 22, paddingInline: 4 } }}
                     value={renameValue}
-                    onChange={(e) => setRenameValue(e.target.value)}
+                    onChange={(e) => setRenameValue(e.currentTarget.value)}
                     onBlur={commitRename}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') commitRename();
                       if (e.key === 'Escape') { setRenamingId(null); setRenameValue(''); }
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    className="text-xs px-1 py-0 border border-brand-cyan rounded w-full"
+                    className="w-full"
                   />
                 ) : (
                   <span className="inline-flex items-center gap-1">
@@ -358,13 +365,13 @@ export function RunList({
                         spell out the meaning; icons stay compact. */}
                     {r.routingMode === 1 && (
                       <span
-                        className="text-[9px] px-1 rounded bg-brand-purple/15 text-brand-purple font-semibold"
+                        className="text-[9px] px-1 rounded bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)] font-semibold"
                         title="Circuit route (A-A): returns to depot"
                       >A-A</span>
                     )}
                     {r.routingMode === 2 && (
                       <span
-                        className="text-[9px] px-1 rounded bg-brand-purple/15 text-brand-purple font-semibold"
+                        className="text-[9px] px-1 rounded bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)] font-semibold"
                         title={`Finish at nominated stop${r.finishAtBulkJobId ? ` (job #${r.finishAtBulkJobId})` : ''}`}
                       >FA</span>
                     )}
@@ -377,7 +384,7 @@ export function RunList({
                   </span>
                 )}
               </td>
-              <td className="px-2 py-1 truncate max-w-40 text-text-muted">{runAreas(r, allJobs)}</td>
+              <td className="px-2 py-1 truncate max-w-40 text-[color:var(--mantine-color-dimmed)]">{runAreas(r, allJobs)}</td>
               <td className="px-2 py-1">{r.jobs.length}</td>
               <td className="px-2 py-1">{r.mins ?? 0}</td>
               <td className="px-2 py-1">{r.kms?.toFixed(1) ?? '0.0'}</td>
@@ -385,7 +392,7 @@ export function RunList({
                 r.courierPercentage != null && r.courierPercentage * 100 > 75 ? 'text-error font-medium'
                   : r.courierPercentage != null && r.courierPercentage * 100 > 65 ? 'text-warning font-medium'
                   : r.courierPercentage != null ? 'text-success font-medium'
-                  : 'text-text-muted'
+                  : 'text-[color:var(--mantine-color-dimmed)]'
               }`}>
                 {r.courierPercentage != null ? `${(r.courierPercentage * 100).toFixed(0)}%` : '-'}
               </td>
@@ -400,7 +407,7 @@ export function RunList({
                 onClick={(e) => e.stopPropagation()}
               >
                 {r.isVoidRun ? (
-                  <span className="text-[10px] text-text-muted italic">no courier</span>
+                  <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] italic">no courier</span>
                 ) : (
                   <CourierCombobox
                     value={r.courierId ?? null}
@@ -410,7 +417,7 @@ export function RunList({
                   />
                 )}
                 {r.fleet && (
-                  <div className="text-[10px] text-text-muted truncate" title={`Fleet: ${r.fleet}`}>
+                  <div className="text-[10px] text-[color:var(--mantine-color-dimmed)] truncate" title={`Fleet: ${r.fleet}`}>
                     {r.fleet}
                   </div>
                 )}
@@ -438,7 +445,7 @@ export function RunList({
           ))}
           {runs.length === 0 && (
             <tr>
-              <td colSpan={columns.length + 2} className="px-2 py-4 text-center text-text-muted">
+              <td colSpan={columns.length + 2} className="px-2 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
                 No runs yet. Enter a name above and click Create.
               </td>
             </tr>
@@ -458,57 +465,52 @@ export function RunList({
           homeControl.js:2557-2600). Status=18 marks a preassigned run - the
           courier is provisionally attached but the run is not yet dispatched
           to Live. Status=0 leaves the courier on the run without any lock. */}
-      {preassignPrompt && (
-        <div
-          className="fixed inset-0 bg-brand-dark/40 flex items-center justify-center z-40"
-          onClick={() => setPreassignPrompt(null)}
-          data-modal-open="true"
-        >
-          <div
-            className="bg-surface-white rounded-lg shadow-lg max-w-sm w-full mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 border-b border-border-light">
-              <h3 className="text-base font-semibold text-text-primary">Assign courier</h3>
-            </div>
-            <div className="px-4 py-3 text-sm">
-              Attach <b>{preassignPrompt.courierName}</b> to this run as:
-              <ul className="mt-2 text-xs text-text-muted list-disc list-inside space-y-1">
-                <li><b>Preassigned</b> tags the run with Status 18 (amber badge) so
-                    dispatchers see it's earmarked for this courier ahead of lock.</li>
-                <li><b>Assign only</b> leaves the courier attached at Status 0
-                    (Ready) with no preassign tag.</li>
-              </ul>
-            </div>
-            <div className="px-4 py-3 border-t border-border-light bg-surface-cream flex justify-end gap-2">
-              <Button variant="neutral" size="sm" onClick={() => setPreassignPrompt(null)}>
-                Cancel
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  onAssignCourier(preassignPrompt.runId, preassignPrompt.courierId);
-                  setPreassignPrompt(null);
-                }}
-              >
-                Assign only
-              </Button>
-              <Button
-                variant="warning"
-                size="sm"
-                data-primary="true"
-                onClick={() => {
-                  onAssignCourier(preassignPrompt.runId, preassignPrompt.courierId, { preassign: true });
-                  setPreassignPrompt(null);
-                }}
-              >
-                Preassign (Status 18)
-              </Button>
-            </div>
+      <Modal
+        open={Boolean(preassignPrompt)}
+        onClose={() => setPreassignPrompt(null)}
+        title="Assign courier"
+        size="sm"
+        footer={preassignPrompt && (
+          <div data-modal-open="true" className="contents">
+            <Button variant="neutral" size="sm" onClick={() => setPreassignPrompt(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                onAssignCourier(preassignPrompt.runId, preassignPrompt.courierId);
+                setPreassignPrompt(null);
+              }}
+            >
+              Assign only
+            </Button>
+            <Button
+              variant="warning"
+              size="sm"
+              data-primary="true"
+              onClick={() => {
+                onAssignCourier(preassignPrompt.runId, preassignPrompt.courierId, { preassign: true });
+                setPreassignPrompt(null);
+              }}
+            >
+              Preassign (Status 18)
+            </Button>
           </div>
-        </div>
-      )}
+        )}
+      >
+        {preassignPrompt && (
+          <div className="text-sm">
+            Attach <b>{preassignPrompt.courierName}</b> to this run as:
+            <ul className="mt-2 text-xs text-[color:var(--mantine-color-dimmed)] list-disc list-inside space-y-1">
+              <li><b>Preassigned</b> tags the run with Status 18 (amber badge) so
+                  dispatchers see it's earmarked for this courier ahead of lock.</li>
+              <li><b>Assign only</b> leaves the courier attached at Status 0
+                  (Ready) with no preassign tag.</li>
+            </ul>
+          </div>
+        )}
+      </Modal>
     </Panel>
   );
 }

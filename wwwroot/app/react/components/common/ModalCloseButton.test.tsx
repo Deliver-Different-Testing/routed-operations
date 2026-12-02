@@ -24,6 +24,6 @@ describe('ModalCloseButton', () => {
     render(<ModalCloseButton onClose={() => {}} className="ml-2" />);
     const btn = screen.getByRole('button', { name: 'Close' });
     expect(btn.className).toContain('ml-2');
-    expect(btn.className).toContain('rounded-full');
+    expect(btn.className).toContain('mantine-CloseButton-root');
   });
 });

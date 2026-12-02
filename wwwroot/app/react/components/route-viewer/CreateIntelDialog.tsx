@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Checkbox, Textarea } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { request } from '../../services/api';
@@ -64,31 +65,27 @@ export function CreateIntelDialog({ mobile, onClose, onCreated }: Props) {
         </div>
       }
     >
-      <div className="text-sm text-text-muted mb-2">
-        Intel for mobile: <span className="font-mono text-text-primary">{mobile}</span>
+      <div className="text-sm text-[color:var(--mantine-color-dimmed)] mb-2">
+        Intel for mobile: <span className="font-mono text-[color:var(--mantine-color-text)]">{mobile}</span>
       </div>
 
-      <label className="flex items-center gap-2 cursor-pointer text-sm mb-2">
-        <input
-          type="checkbox"
-          checked={dangerousDog}
-          onChange={(e) => setDangerousDog(e.target.checked)}
-          className="accent-brand-cyan"
-        />
-        Dangerous Dog
-      </label>
+      <Checkbox
+        size="sm"
+        mb="xs"
+        label="Dangerous Dog"
+        checked={dangerousDog}
+        onChange={(e) => setDangerousDog(e.currentTarget.checked)}
+      />
 
-      <label className="flex flex-col gap-0.5 text-sm">
-        <span className="text-xs text-text-muted">Additional delivery notes *</span>
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          rows={4}
-          className="border border-border rounded px-2 py-1"
-        />
-      </label>
+      <Textarea
+        size="sm"
+        label="Additional delivery notes *"
+        value={notes}
+        onChange={(e) => setNotes(e.currentTarget.value)}
+        rows={4}
+      />
 
-      <div className="mt-2 text-[10px] text-text-muted">
+      <div className="mt-2 text-[10px] text-[color:var(--mantine-color-dimmed)]">
         Photo upload lands in P7b (S3 upload pipe not yet wired to the intel endpoint).
       </div>
 

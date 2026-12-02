@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithProviders as render } from '../../test/renderWithProviders';
 import userEvent from '@testing-library/user-event';
 import { MultiSelectPill } from './MultiSelectPill';
 import type { Lookup } from '../../services/routeViewerService';
@@ -87,10 +88,8 @@ describe('MultiSelectPill', () => {
     await user.click(btn);
     expect(screen.getByText('AKL')).toBeInTheDocument();
     expect(screen.getByText('Clear')).toBeInTheDocument();
-    // Backdrop is the fixed inset-0 div; find it by class and click.
-    const backdrop = document.querySelector('.fixed.inset-0') as HTMLElement;
-    expect(backdrop).not.toBeNull();
-    fireEvent.click(backdrop);
+    // Clicking outside the popover closes it.
+    await user.click(document.body);
     // After close the option labels disappear from the DOM.
     expect(screen.queryByText('Clear')).toBeNull();
   });

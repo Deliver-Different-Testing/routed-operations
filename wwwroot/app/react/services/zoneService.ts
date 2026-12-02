@@ -25,7 +25,7 @@ export interface RatingZoneGroup {
 }
 
 export interface RatingZoneDepot {
-  /** "NZ" | "US" — the frontend uses this to switch column labels. */
+  /** "NZ" | "US" - the frontend uses this to switch column labels. */
   countryCode: string;
   depotId: number;
   depotName: string;

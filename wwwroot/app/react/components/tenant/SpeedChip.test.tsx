@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { SpeedChip } from './SpeedChip';
 
+const root = (el: HTMLElement) => el.closest('.mantine-Badge-root') as HTMLElement;
+const tone = (el: HTMLElement) => root(el).getAttribute('style') ?? '';
+
 describe('SpeedChip', () => {
   it('renders the short name when provided', () => {
     render(<SpeedChip shortName="SD" name="Same Day" groupingName="Same-day" />);
@@ -20,26 +23,26 @@ describe('SpeedChip', () => {
 
   it('applies orange tone for same-day grouping', () => {
     render(<SpeedChip shortName="SD" name="Same Day" groupingName="Same-day" />);
-    expect(screen.getByText('SD').className).toContain('text-brand-orange');
+    expect(tone(screen.getByText('SD'))).toContain('--mantine-color-orange-');
   });
 
-  it('applies cyan tone for overnight grouping', () => {
+  it('uses the primary colour for overnight grouping', () => {
     render(<SpeedChip shortName="ON" name="Overnight" groupingName="Overnight" />);
-    expect(screen.getByText('ON').className).toContain('text-brand-cyan');
+    expect(tone(screen.getByText('ON'))).toContain('--mantine-color-brand-');
   });
 
-  it('applies purple tone for linehaul grouping', () => {
+  it('uses the secondary colour for linehaul grouping', () => {
     render(<SpeedChip shortName="LH" name="Linehaul" groupingName="Linehaul" />);
-    expect(screen.getByText('LH').className).toContain('text-brand-purple');
+    expect(tone(screen.getByText('LH'))).toContain('--mantine-color-reflex-');
   });
 
-  it('applies slate tone for unknown grouping', () => {
+  it('uses grey for unknown grouping', () => {
     render(<SpeedChip shortName="X" name="Xtra" groupingName="Special" />);
-    expect(screen.getByText('X').className).toContain('text-slate-700');
+    expect(tone(screen.getByText('X'))).toContain('--mantine-color-gray-');
   });
 
   it('sets a title tooltip with the full service name', () => {
     render(<SpeedChip shortName="SD" name="Same Day" groupingName="Same-day" />);
-    expect(screen.getByText('SD')).toHaveAttribute('title', 'Same Day');
+    expect(root(screen.getByText('SD'))).toHaveAttribute('title', 'Same Day');
   });
 });

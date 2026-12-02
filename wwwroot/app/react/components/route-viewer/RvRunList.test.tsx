@@ -179,7 +179,7 @@ describe('RvRunList', () => {
         onViewModeChange={vi.fn()}
       />,
     );
-    expect(container.querySelector('.bg-brand-cyan\\/20')).toBeInTheDocument();
+    expect(container.querySelector('.bg-\\[color\\:var\\(--mantine-primary-color-light\\)\\]')).toBeInTheDocument();
   });
 
   it('calls onDropRunJobs with parsed jobIds + fromRunId when a rv-run-jobs payload is dropped', () => {
@@ -265,7 +265,7 @@ describe('RvRunList', () => {
           onViewModeChange={vi.fn()}
         />,
       );
-      expect(container.querySelectorAll('tr.bg-brand-cyan\\/20')).toHaveLength(1);
+      expect(container.querySelectorAll('tr.bg-\\[color\\:var\\(--mantine-primary-color-light\\)\\]')).toHaveLength(1);
     });
 
     it('hands a courier drop the row it landed on, so the from-courier is that half', () => {

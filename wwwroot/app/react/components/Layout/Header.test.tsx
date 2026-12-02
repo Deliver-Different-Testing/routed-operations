@@ -2,7 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server';
-import { Header, initialsOf } from './Header';
+import { Header } from './Header';
 import { renderWithProviders } from '@/test/renderWithProviders';
 
 describe('Header', () => {
@@ -38,22 +38,39 @@ describe('Header', () => {
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
   });
 
-  it('renders the tenant + user identity strip', () => {
-    renderWithProviders(<Header />, { initialRoute: '/dashboard' });
-    expect(screen.getByText(/Tenant 42/)).toBeInTheDocument();
-    // The zone in words, not the IANA id; the person as initials named by
-    // their full name.
-    expect(screen.getByText('New Zealand time')).toBeInTheDocument();
-    expect(screen.queryByText('Pacific/Auckland')).not.toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Kevin Tester' })).toHaveTextContent('KT');
+  it('shows the menu group then the page as a breadcrumb', () => {
+    renderWithProviders(<Header />, { initialRoute: '/route-viewer/scans' });
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(crumbs).toHaveTextContent('Route Viewer');
+    expect(crumbs).toHaveTextContent('Scan Manager');
   });
 
-  it('makes avatar initials from the first and last name, else the email', () => {
-    expect(initialsOf('Kerran Tetley', null)).toBe('KT');
-    expect(initialsOf('Mary Ann Smith', null)).toBe('MS');
-    expect(initialsOf('Rosa', null)).toBe('RO');
-    expect(initialsOf(null, 'kevin@example.com')).toBe('K');
-    expect(initialsOf('  ', null)).toBe('');
+  it('renders the menu toggle only when the layout supplies one', () => {
+    const { unmount } = renderWithProviders(<Header />, { initialRoute: '/dashboard' });
+    expect(screen.queryByRole('button', { name: /sidebar/i })).not.toBeInTheDocument();
+    unmount();
+    const onToggle = vi.fn();
+    renderWithProviders(<Header sidebarOpen onToggleSidebar={onToggle} />, { initialRoute: '/dashboard' });
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers light, dark and system from the theme menu at the end of the bar', async () => {
+    renderWithProviders(<Header />, { initialRoute: '/dashboard' });
+    fireEvent.click(screen.getByRole('button', { name: 'Theme' }));
+    expect(await screen.findByRole('menuitem', { name: 'Light' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Dark' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'System' })).toBeInTheDocument();
+  });
+
+  it('renders the tenant chip and zone, leaving the person to the side menu', () => {
+    renderWithProviders(<Header />, { initialRoute: '/dashboard' });
+    expect(screen.getByText(/Tenant 42/)).toBeInTheDocument();
+    // The zone in words, not the IANA id.
+    expect(screen.getByText('New Zealand time')).toBeInTheDocument();
+    expect(screen.queryByText('Pacific/Auckland')).not.toBeInTheDocument();
+    expect(screen.queryByText('Kevin Tester')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Kevin Tester' })).not.toBeInTheDocument();
   });
 
   it('does NOT render the search box on non-cockpit routes', () => {

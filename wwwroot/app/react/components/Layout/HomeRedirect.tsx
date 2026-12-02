@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { useVisibleFeatures } from '../../hooks/queries/useVisibleFeatures';
 import { firstAllowedPath, makeFeatureAllowed } from '../../lib/accessSwitches';
@@ -25,7 +25,7 @@ export function HomeRedirect() {
     return <Navigate to="/dashboard" replace />;
   }
   if (status === 'loading') {
-    return <div role="status" aria-label="Loading" className="p-6 text-sm text-text-muted">Loading...</div>;
+    return <div role="status" aria-label="Loading" className="p-6 text-sm text-[color:var(--mantine-color-dimmed)]">Loading...</div>;
   }
 
   const allowed = auth.bypassesFeatureSwitches ? () => true : makeFeatureAllowed(status, visibleFeatures);
@@ -42,7 +42,7 @@ export function NothingSwitchedOn() {
   return (
     <div className="flex flex-col items-start gap-2 p-6">
       <h1 className="text-xl font-semibold">Nothing is switched on for your account yet</h1>
-      <p className="text-sm text-text-muted">
+      <p className="text-sm text-[color:var(--mantine-color-dimmed)]">
         None of the Routed Operations pages are turned on for your organisation. Ask your administrator
         to switch on the pages you need in Access Control.
       </p>

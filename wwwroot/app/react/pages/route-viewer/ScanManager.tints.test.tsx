@@ -21,7 +21,7 @@ import { FragmentRow, chipTint, legTint, stageTint } from './ScanManager';
 const GREEN = 'bg-emerald-100';
 const AMBER = 'bg-amber-100';
 const RED = 'bg-red-100';
-const GREY = 'bg-slate-100';
+const GREY = 'bg-[color:var(--mantine-color-gray-light)]';
 const AWAITING_BLUE = 'bg-blue-200 text-blue-900';
 
 describe('legTint maps the states the procs really emit', () => {
@@ -98,11 +98,11 @@ describe('routed row leg chips', () => {
     // Chips carry a "<Leg>: <state>" title; select on that so the test
     // does not depend on markup added by the fix.
     const chip = (label: string) => screen.getByTitle(new RegExp(`^${label}: `));
-    expect(chip('LH2').className).toContain('ring-brand-cyan');
+    expect(chip('LH2').className).toContain('ring-[color:var(--mantine-primary-color-filled)]');
     expect(chip('LH2').className).toContain(AMBER);
-    expect(chip('LHP').className).not.toContain('ring-brand-cyan');
+    expect(chip('LHP').className).not.toContain('ring-[color:var(--mantine-primary-color-filled)]');
     expect(chip('LHP').className).toContain(GREEN);
-    expect(chip('DEL').className).not.toContain('ring-brand-cyan');
+    expect(chip('DEL').className).not.toContain('ring-[color:var(--mantine-primary-color-filled)]');
     expect(chip('DEL').className).toContain(GREY);
   });
 

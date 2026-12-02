@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Radio } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 
@@ -48,19 +49,17 @@ export function LabelsSortPickerModal({ open, onClose, onPrint, initialSortMode 
       }
     >
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-xs text-text-muted mb-1">Sort mode</legend>
+        <legend className="text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Sort mode</legend>
         {OPTIONS.map((opt) => (
-          <label key={opt.value} className="flex items-center gap-2 text-sm cursor-pointer">
-            <input
-              type="radio"
-              name="labels-sort-mode"
-              value={opt.value}
-              checked={sortMode === opt.value}
-              onChange={() => setSortMode(opt.value)}
-              className="accent-brand-cyan"
-            />
-            <span>{opt.label}</span>
-          </label>
+          <Radio
+            key={opt.value}
+            size="sm"
+            name="labels-sort-mode"
+            value={opt.value}
+            label={opt.label}
+            checked={sortMode === opt.value}
+            onChange={() => setSortMode(opt.value)}
+          />
         ))}
       </fieldset>
     </Modal>

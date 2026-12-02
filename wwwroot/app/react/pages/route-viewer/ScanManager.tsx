@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { TextInput } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
@@ -46,7 +47,7 @@ interface LegChip {
 const TINT_GREEN = 'bg-emerald-100 text-emerald-800';
 const TINT_AMBER = 'bg-amber-100 text-amber-800';
 const TINT_RED = 'bg-red-100 text-red-800';
-const TINT_GREY = 'bg-slate-100 text-slate-700';
+const TINT_GREY = 'bg-[color:var(--mantine-color-gray-light)] text-[color:var(--mantine-color-gray-light-color)]';
 // #897 round 2 (ruling 18 Nov): "Awaiting <Leg> pickup" uses the Accepted
 // job status blue, the same constant as the Run Viewer 'A' pill.
 const TINT_AWAITING = ACCEPTED_STATUS_TINT;
@@ -160,7 +161,7 @@ function TriStateCell({ v }: { v: number }) {
       </span>
     );
   }
-  return <span className="inline-block w-4 h-4 rounded-full border border-slate-300" />;
+  return <span className="inline-block w-4 h-4 rounded-full border border-[color:var(--mantine-color-default-border)]" />;
 }
 
 // Binary cell: 0 = pending, 1 = complete. Pick / InvalidPick /
@@ -177,7 +178,7 @@ function BinaryCell({ v, tone = 'ok' }: { v: number; tone?: 'ok' | 'warn' }) {
       </span>
     );
   }
-  return <span className="inline-block w-4 h-4 rounded-full border border-slate-300" />;
+  return <span className="inline-block w-4 h-4 rounded-full border border-[color:var(--mantine-color-default-border)]" />;
 }
 
 // Sortable header cell. Click toggles asc -> desc -> asc for the same
@@ -196,7 +197,7 @@ function SortableTh({
   const alignCls = align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
   return (
     <th
-      className={`px-2 py-1 font-medium cursor-pointer select-none hover:text-text-primary ${alignCls}`}
+      className={`px-2 py-1 font-medium cursor-pointer select-none hover:text-[color:var(--mantine-color-text)] ${alignCls}`}
       onClick={onClick}
       title={title}
     >
@@ -243,15 +244,15 @@ export function FragmentRow({
       <tr
         onClick={onSelect}
         onContextMenu={(e) => onContextMenu(e, row)}
-        className={`cursor-pointer border-b border-border/50 ${
-          active ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+        className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
+          active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
         }`}
       >
         <td className="px-2 py-1 text-center">
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onToggle(); }}
-            className="w-4 h-4 flex items-center justify-center text-text-muted hover:text-text-primary"
+            className="w-4 h-4 flex items-center justify-center text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]"
             aria-label={expanded ? 'Collapse' : 'Expand'}
           >
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
@@ -276,13 +277,13 @@ export function FragmentRow({
                 {row.stage}
               </span>
             )
-            : <span className="text-text-muted">-</span>}
+            : <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
         </td>
         {/* Tote column (task #47.2) - derived from loaded item-progress
             (RoutedScanJobDto does not expose totes; we fall back to the
             per-item tote column). Renders "-" until the row is expanded
             and the item-progress fetch has resolved. */}
-        <td className="px-2 py-1 text-center text-text-muted" data-testid="sm-tote-cell">
+        <td className="px-2 py-1 text-center text-[color:var(--mantine-color-dimmed)]" data-testid="sm-tote-cell">
           {toteLabel}
         </td>
         <td className="px-2 py-1">
@@ -291,14 +292,14 @@ export function FragmentRow({
               <span
                 key={i}
                 className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${chipTint(l.State, !!row.currentLeg && l.Leg === row.currentLeg)} ${
-                  row.currentLeg && l.Leg === row.currentLeg ? 'ring-1 ring-brand-cyan' : ''
+                  row.currentLeg && l.Leg === row.currentLeg ? 'ring-1 ring-[color:var(--mantine-primary-color-filled)]' : ''
                 }`}
                 title={l.LinehaulRunName ? `${l.Leg}: ${l.LinehaulRunName} (${l.State ?? '?'})` : `${l.Leg}: ${l.State ?? '?'}`}
               >
                 {l.Leg}
               </span>
             ))}
-            {legs.length === 0 && <span className="text-text-muted">-</span>}
+            {legs.length === 0 && <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
           </div>
         </td>
         {/* Item badge (task #47.3) - count pill with a warning triangle
@@ -308,7 +309,7 @@ export function FragmentRow({
           <span
             data-testid="sm-item-badge"
             className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
-              row.hasShort ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-700'
+              row.hasShort ? 'bg-red-100 text-red-800' : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)]'
             }`}
             title={`${row.scannedItems ?? 0}/${row.expectedItems ?? 0} scanned`}
           >
@@ -327,15 +328,15 @@ export function FragmentRow({
       </tr>
       {expanded && (
         <tr>
-          <td colSpan={10} className="px-3 py-2 bg-slate-50/60 border-b border-border">
-            {itemsQ.isLoading && <div className="text-text-muted text-[11px]">Loading item progress...</div>}
+          <td colSpan={10} className="px-3 py-2 bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] border-b border-[color:var(--mantine-color-default-border)]">
+            {itemsQ.isLoading && <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">Loading item progress...</div>}
             {!itemsQ.isLoading && grouped.size === 0 && (
-              <div className="text-text-muted text-[11px]">No item-progress rows yet.</div>
+              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">No item-progress rows yet.</div>
             )}
             {grouped.size > 0 && (
               <table className="w-full text-[11px]">
                 <thead>
-                  <tr className="text-left text-text-muted">
+                  <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                     <th className="px-1 py-0.5">Item</th>
                     <th className="px-1 py-0.5">Legs</th>
                   </tr>
@@ -350,7 +351,7 @@ export function FragmentRow({
                             <span
                               key={i}
                               className={`inline-flex items-center px-1 py-0.5 rounded text-[9px] font-medium ${chipTint(it.state, it.isCurrent)} ${
-                                it.isCurrent ? 'ring-1 ring-brand-cyan' : ''
+                                it.isCurrent ? 'ring-1 ring-[color:var(--mantine-primary-color-filled)]' : ''
                               }`}
                               title={it.tote ? `${it.leg}: ${it.state ?? '?'} (${it.tote})` : `${it.leg}: ${it.state ?? '?'}`}
                             >
@@ -475,8 +476,8 @@ function BulkFragmentRow({
       <tr
         onClick={() => onSelect(parent.bulkJobId)}
         onContextMenu={(e) => onContextMenu(e, parent)}
-        className={`cursor-pointer border-b border-border/50 ${
-          active ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+        className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
+          active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
         }`}
       >
         <td className="px-2 py-1">{parent.clientCode ?? '-'}</td>
@@ -559,9 +560,9 @@ function BulkChildRow({
       <tr
         onClick={onSelect}
         onContextMenu={(e) => onContextMenu(e, child)}
-        className={`cursor-pointer border-b border-border/50 ${
-          active ? 'bg-brand-cyan/20' : 'hover:bg-slate-100/70'
-        } bg-slate-50/60`}
+        className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
+          active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_70%,transparent)]'
+        } bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]`}
       >
         <td className="px-2 py-1"></td>
         <td className="px-2 py-1 font-mono" style={{ paddingLeft: '20px' }}>
@@ -612,7 +613,7 @@ function BulkItemRows({
   if (isLoading) {
     return (
       <tr>
-        <td colSpan={12} className="px-3 py-2 text-center text-text-muted text-[11px] bg-emerald-50/60">
+        <td colSpan={12} className="px-3 py-2 text-center text-[color:var(--mantine-color-dimmed)] text-[11px] bg-emerald-50/60">
           Loading items...
         </td>
       </tr>
@@ -621,7 +622,7 @@ function BulkItemRows({
   if (items.length === 0) {
     return (
       <tr>
-        <td colSpan={12} className="px-3 py-2 text-center text-text-muted text-[11px] bg-emerald-50/60">
+        <td colSpan={12} className="px-3 py-2 text-center text-[color:var(--mantine-color-dimmed)] text-[11px] bg-emerald-50/60">
           No items on file.
         </td>
       </tr>
@@ -636,12 +637,12 @@ function BulkItemRows({
           ? `${jobNumber}-${it.barcode.split('-').pop()}`
           : (it.barcode ?? '-');
         return (
-          <tr key={it.bulkJobItemId} className="border-b border-border/40 bg-emerald-50/60">
+          <tr key={it.bulkJobItemId} className="border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_40%,transparent)] bg-emerald-50/60">
             <td className="px-2 py-1"></td>
             <td className="px-2 py-1 font-mono text-[11px]" style={{ paddingLeft: `${indentPx}px` }}>
               {displayLabel}
             </td>
-            <td colSpan={3} className="px-2 py-1 text-[11px] text-text-muted">
+            <td colSpan={3} className="px-2 py-1 text-[11px] text-[color:var(--mantine-color-dimmed)]">
               W:{it.weight ?? '-'} L:{it.length ?? '-'} H:{it.height ?? '-'} D:{it.depth ?? '-'}
             </td>
             <td className="px-2 py-1"></td>
@@ -697,10 +698,10 @@ function Pager({ page, pageCount, onChange }: { page: number; pageCount: number;
   if (page + win < pageCount - 1) push('gap');
   if (pageCount > 1 && pages[pages.length - 1] !== pageCount) push(pageCount);
   return (
-    <div className="flex items-center justify-center gap-1 px-2 py-1.5 border-t border-border bg-surface-white text-xs">
+    <div className="flex items-center justify-center gap-1 px-2 py-1.5 border-t border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] text-xs">
       <Button variant="neutral" size="sm" onClick={() => onChange(page - 1)} disabled={page <= 1}>Prev</Button>
       {pages.map((p, i) => p === 'gap' ? (
-        <span key={`gap-${i}`} className="px-1 text-text-muted">...</span>
+        <span key={`gap-${i}`} className="px-1 text-[color:var(--mantine-color-dimmed)]">...</span>
       ) : (
         <Button
           key={p}
@@ -958,18 +959,17 @@ export default function ScanManager() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-border bg-surface-white">
-        <label className="flex items-center gap-1 text-xs text-text-secondary">
-          <span>Date</span>
-          <input
-            type="date"
-            value={runDate}
-            onChange={(e) => setRunDate(e.target.value)}
-            className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white"
-          />
-        </label>
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+        <TextInput
+          type="date"
+          size="xs"
+          label="Date"
+          value={runDate}
+          onChange={(e) => setRunDate(e.target.value)}
+          styles={{ root: { display: 'flex', alignItems: 'center', gap: 4 }, label: { color: 'var(--mantine-color-dimmed)' } }}
+        />
         <div className="flex items-center gap-1">
-          <span className="text-xs text-text-muted mr-1">Mode:</span>
+          <span className="text-xs text-[color:var(--mantine-color-dimmed)] mr-1">Mode:</span>
           {(['Bulk', 'Routed'] as Mode[]).map((m) => (
             <Button
               key={m}
@@ -1031,16 +1031,16 @@ export default function ScanManager() {
           onChange={setSpeedIds}
         />
 
-        <input
-          type="text"
+        <TextInput
+          size="xs"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Search jobs..."
-          className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white min-w-[10rem]"
+          miw={160}
           aria-label="Search jobs"
         />
 
-        <div className="ml-auto text-xs text-text-muted">
+        <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
           {mode === 'Bulk'
             ? `${totals.total} jobs, ${totals.sortDone} sort scanned, ${totals.runDone} run scanned`
             : `${totals.total} shipments`}
@@ -1050,7 +1050,7 @@ export default function ScanManager() {
       {/* Legacy `scans/tpls/overview.tpl` per-region roll-up. Fixed
           height so RvBox's `h-full` doesn't consume the viewport and
           push the primary table below the fold. */}
-      <div className="h-40 flex-shrink-0 border-b border-border overflow-hidden">
+      <div className="h-40 flex-shrink-0 border-b border-[color:var(--mantine-color-default-border)] overflow-hidden">
         <RvOverviewBox runDate={runDate} />
       </div>
 
@@ -1059,8 +1059,8 @@ export default function ScanManager() {
           <RvBox title={mode === 'Bulk' ? 'Bulk Scans' : 'Routed Scans'}>
             {mode === 'Bulk' && (
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-surface-white border-b border-border">
-                  <tr className="text-left text-text-muted">
+                <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+                  <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                     <SortableTh label="Client" active={bulkSort.key === 'clientCode'} dir={bulkSort.dir} onClick={() => toggleBulkSort('clientCode')} />
                     <SortableTh label="Job #" active={bulkSort.key === 'jobNumber'} dir={bulkSort.dir} onClick={() => toggleBulkSort('jobNumber')} />
                     <SortableTh label="D Date" active={bulkSort.key === 'deliveryDate'} dir={bulkSort.dir} onClick={() => toggleBulkSort('deliveryDate')} />
@@ -1100,18 +1100,18 @@ export default function ScanManager() {
                     );
                   })}
                   {sortedBulk.length === 0 && !bulkQ.isLoading && (
-                    <tr><td className="px-3 py-6 text-center text-text-muted" colSpan={12}>No scan rows for this date.</td></tr>
+                    <tr><td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={12}>No scan rows for this date.</td></tr>
                   )}
                   {bulkQ.isLoading && (
-                    <tr><td className="px-3 py-6 text-center text-text-muted" colSpan={12}>Loading...</td></tr>
+                    <tr><td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={12}>Loading...</td></tr>
                   )}
                 </tbody>
               </table>
             )}
             {mode === 'Routed' && (
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-surface-white border-b border-border">
-                  <tr className="text-left text-text-muted">
+                <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+                  <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                     <th className="px-2 py-1 w-6"></th>
                     <SortableTh label="Client" active={routedSort.key === 'clientCode'} dir={routedSort.dir} onClick={() => toggleRoutedSort('clientCode')} />
                     <SortableTh label="Job #" active={routedSort.key === 'jobNumber'} dir={routedSort.dir} onClick={() => toggleRoutedSort('jobNumber')} />
@@ -1145,10 +1145,10 @@ export default function ScanManager() {
                     );
                   })}
                   {sortedRouted.length === 0 && !routedQ.isLoading && (
-                    <tr><td className="px-3 py-6 text-center text-text-muted" colSpan={10}>No routed shipments for this date.</td></tr>
+                    <tr><td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={10}>No routed shipments for this date.</td></tr>
                   )}
                   {routedQ.isLoading && (
-                    <tr><td className="px-3 py-6 text-center text-text-muted" colSpan={10}>Loading...</td></tr>
+                    <tr><td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={10}>Loading...</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1159,15 +1159,15 @@ export default function ScanManager() {
           )}
         </div>
 
-        <div className="w-96 border-l border-border overflow-auto">
+        <div className="w-96 border-l border-[color:var(--mantine-color-default-border)] overflow-auto">
           <RvBox title="Scan Detail">
             {selectedRootJobId == null && (
-              <div className="p-3 text-xs text-text-muted">Pick a row to see its scan history.</div>
+              <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)]">Pick a row to see its scan history.</div>
             )}
             {selectedRootJobId != null && (
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-surface-white border-b border-border">
-                  <tr className="text-left text-text-muted">
+                <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+                  <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                     <th className="px-2 py-1">Time</th>
                     <th className="px-2 py-1">Scan</th>
                     <th className="px-2 py-1">By</th>
@@ -1175,7 +1175,7 @@ export default function ScanManager() {
                 </thead>
                 <tbody>
                   {detailRows.map((s) => (
-                    <tr key={s.scanId} className="border-b border-border/50">
+                    <tr key={s.scanId} className="border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">
                       <td className="px-2 py-1 whitespace-nowrap font-mono text-[11px]">
                         {s.scanDateTime ? new Date(s.scanDateTime).toLocaleTimeString() : '-'}
                       </td>
@@ -1183,16 +1183,16 @@ export default function ScanManager() {
                       <td className="px-2 py-1">
                         {s.courier ?? '-'}
                         {s.isNpAgent && (
-                          <span className="ml-1 inline-block bg-brand-orange text-white text-[10px] px-1 rounded">NP</span>
+                          <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">NP</span>
                         )}
                       </td>
                     </tr>
                   ))}
                   {detailRows.length === 0 && !detailQ.isLoading && (
-                    <tr><td className="px-3 py-4 text-center text-text-muted" colSpan={3}>No scans on file.</td></tr>
+                    <tr><td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={3}>No scans on file.</td></tr>
                   )}
                   {detailQ.isLoading && (
-                    <tr><td className="px-3 py-4 text-center text-text-muted" colSpan={3}>Loading...</td></tr>
+                    <tr><td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={3}>Loading...</td></tr>
                   )}
                 </tbody>
               </table>

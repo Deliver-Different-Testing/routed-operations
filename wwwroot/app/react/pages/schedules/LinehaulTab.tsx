@@ -8,6 +8,7 @@ import {
   type LinehaulSpeedCell,
 } from '../../services/linehaulRateService';
 import { ClientPicker } from '../../components/common/ClientPicker';
+import { NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
 
 const money = (v: number | null | undefined) =>
   v == null ? '' : v.toFixed(2);
@@ -147,31 +148,29 @@ export function LinehaulTab() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label className="text-text-secondary">From</label>
-          <select
+          <label className="text-[color:var(--mantine-color-dimmed)]">From</label>
+          <NativeSelect
             value={fromDepotId ?? ''}
             data-testid="lh-from-depot"
             onChange={(e) => setFromDepotId(e.target.value ? Number(e.target.value) : null)}
-            className="border border-border rounded-lg px-2 py-1.5 text-xs bg-surface-white"
           >
             <option value="">any</option>
             {(boot?.fromDepots ?? []).map((d) => (
               <option key={d.depotId} value={d.depotId}>{d.name}</option>
             ))}
-          </select>
-          <label className="text-text-secondary">To</label>
-          <select
+          </NativeSelect>
+          <label className="text-[color:var(--mantine-color-dimmed)]">To</label>
+          <NativeSelect
             value={toDepotId ?? ''}
             data-testid="lh-to-depot"
             onChange={(e) => setToDepotId(e.target.value ? Number(e.target.value) : null)}
-            className="border border-border rounded-lg px-2 py-1.5 text-xs bg-surface-white"
           >
             <option value="">any</option>
             {(boot?.toDepots ?? []).map((d) => (
               <option key={d.depotId} value={d.depotId}>{d.name}</option>
             ))}
-          </select>
-          <label className="text-text-secondary">Client</label>
+          </NativeSelect>
+          <label className="text-[color:var(--mantine-color-dimmed)]">Client</label>
           <ClientPicker
             value={clientId}
             defaultLabel="Default"
@@ -179,25 +178,24 @@ export function LinehaulTab() {
             onChange={(id, label) => { setClientId(id); setClientName(label); }}
           />
         </div>
-        <input
+        <TextInput className="w-48"
           type="text"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search runs..."
-          className="border border-border rounded-lg px-3 py-1.5 text-xs w-48 bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
         />
       </div>
 
-      <p className="text-[11px] text-text-muted mb-2">
+      <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mb-2">
         {loading ? 'Loading...' : `${filtered.length} run${filtered.length === 1 ? '' : 's'}`}
         {' '}- prices shown for <span className="font-medium">{clientLabel}</span>. A run also carries
         per-schedule prices; open a run to see and edit them.
       </p>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-white">
+      <div className="overflow-x-auto rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
         <table className="min-w-[900px] w-full text-xs">
-          <thead className="bg-surface-light">
-            <tr className="text-left text-text-secondary">
+          <thead className="bg-[color:var(--dd-surface)]">
+            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
               <th className="px-3 py-2 font-medium">Run</th>
               <th className="px-3 py-2 font-medium">From</th>
               <th className="px-3 py-2 font-medium">To</th>
@@ -212,7 +210,7 @@ export function LinehaulTab() {
           </thead>
           <tbody>
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={8 + speedColumns.length} className="px-3 py-6 text-center text-text-muted italic">
+              <tr><td colSpan={8 + speedColumns.length} className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)] italic">
                 No linehaul runs match these filters.
               </td></tr>
             )}
@@ -220,25 +218,25 @@ export function LinehaulTab() {
               const open = expanded === r.runId;
               return (
                 <Fragment key={r.runId}>
-                  <tr className="border-t border-border-light hover:bg-surface-cream">
+                  <tr className="border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]">
                     <td className="px-3 py-1.5">
-                      <button
+                      <UnstyledButton
                         type="button"
                         data-testid={`lh-run-toggle-${r.runId}`}
                         onClick={() => void toggleRun(r.runId)}
-                        className="text-left font-medium text-text-primary hover:text-brand-cyan"
+                        className="text-left font-medium text-[color:var(--mantine-color-text)] hover:text-[color:var(--mantine-primary-color-light-color)]"
                       >
-                        <span className="text-text-muted mr-1">{open ? '-' : '+'}</span>
+                        <span className="text-[color:var(--mantine-color-dimmed)] mr-1">{open ? '-' : '+'}</span>
                         {r.runName}
-                      </button>
+                      </UnstyledButton>
                       {(r.startTime || r.despatchTime) && (
-                        <span className="ml-2 text-[10px] text-text-muted tabular-nums">
+                        <span className="ml-2 text-[10px] text-[color:var(--mantine-color-dimmed)] tabular-nums">
                           {r.startTime ?? '--:--'} / {r.despatchTime ?? '--:--'}
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-text-secondary">{r.fromDepotName}</td>
-                    <td className="px-3 py-1.5 text-text-secondary">{r.toDepotName}</td>
+                    <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)]">{r.fromDepotName}</td>
+                    <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)]">{r.toDepotName}</td>
                     <td className="px-3 py-1.5 text-right">
                       <RunCell run={r} cell={r.anySpeed} clientId={clientId}
                         busyKey={busyKey} onCommit={commit} />
@@ -253,66 +251,65 @@ export function LinehaulTab() {
                         </td>
                       );
                     })}
-                    <td className="px-3 py-1.5 text-text-secondary tabular-nums">
+                    <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)] tabular-nums">
                       {r.scheduleRateCount === 0 ? (
-                        <span className="text-text-muted">none</span>
+                        <span className="text-[color:var(--mantine-color-dimmed)]">none</span>
                       ) : (
                         <>
                           {r.scheduleRateCount}
                           {r.scheduleMinAmount != null && r.scheduleMaxAmount != null && (
-                            <span className="ml-1 text-text-muted">
+                            <span className="ml-1 text-[color:var(--mantine-color-dimmed)]">
                               ({money(r.scheduleMinAmount)} to {money(r.scheduleMaxAmount)})
                             </span>
                           )}
                         </>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-text-muted max-w-[18rem] truncate"
+                    <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)] max-w-[18rem] truncate"
                       title={r.usedBySchedules.join(', ')}>
                       {r.usedBySchedules.length === 0 ? 'none' : r.usedBySchedules.join(', ')}
                       {r.scheduleRateCount > r.usedBySchedules.length && ' ...'}
                     </td>
                     <td className="px-3 py-1.5 text-right">
                       {addingSpeedFor === r.runId ? (
-                        <select
+                        <NativeSelect
                           autoFocus
                           defaultValue=""
                           data-testid={`lh-add-speed-${r.runId}`}
                           disabled={busyKey === `add-${r.runId}`}
                           onChange={(e) => e.target.value && void addSpeed(r.runId, Number(e.target.value))}
                           onBlur={() => setAddingSpeedFor(null)}
-                          className="border border-border rounded px-1 py-0.5 text-[11px] bg-surface-white"
                         >
                           <option value="">Speed...</option>
                           {(boot?.speeds ?? []).map((s) => (
                             <option key={s.speedId} value={s.speedId}>{s.name}</option>
                           ))}
-                        </select>
+                        </NativeSelect>
                       ) : (
-                        <button
+                        <UnstyledButton
                           type="button"
                           onClick={() => setAddingSpeedFor(r.runId)}
-                          className="text-[11px] text-brand-cyan hover:underline"
+                          className="text-[11px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
                         >
                           + Speed
-                        </button>
+                        </UnstyledButton>
                       )}
                     </td>
                   </tr>
                   {open && (
-                    <tr className="bg-surface-cream/40">
+                    <tr className="bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)]">
                       <td colSpan={8 + speedColumns.length} className="px-3 py-2">
                         {scheduleLoading ? (
-                          <p className="text-[11px] text-text-muted italic">Loading schedule prices...</p>
+                          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">Loading schedule prices...</p>
                         ) : scheduleRates.length === 0 ? (
-                          <p className="text-[11px] text-text-muted italic">
+                          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
                             No schedule carries its own price on this run, so every schedule using it
                             pays the run price above.
                           </p>
                         ) : (
                           <table className="w-full text-[11px]" data-testid={`lh-schedules-${r.runId}`}>
                             <thead>
-                              <tr className="text-left text-text-muted">
+                              <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                                 <th className="py-1 font-medium">Schedule</th>
                                 <th className="py-1 font-medium">Speed</th>
                                 <th className="py-1 font-medium">Client</th>
@@ -343,7 +340,7 @@ export function LinehaulTab() {
         </table>
       </div>
 
-      <p className="mt-2 text-[11px] text-text-muted italic">
+      <p className="mt-2 text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
         A price resolves most specific first: the schedule's own price, then the run's price for that
         speed, then its any-speed price, and a client row beats the default at every level. Clearing a
         box removes that price and lets the next one up apply.
@@ -372,7 +369,7 @@ function RunCell({ run, cell, clientId, busyKey, onCommit }: {
   const [draft, setDraft] = useState(money(cell.amount));
   useEffect(() => { setDraft(money(cell.amount)); }, [cell.amount]);
   return (
-    <input
+    <TextInput className="w-20" classNames={{ input: 'text-right tabular-nums' }}
       type="text"
       value={draft}
       disabled={busyKey === key}
@@ -387,7 +384,6 @@ function RunCell({ run, cell, clientId, busyKey, onCommit }: {
         }, draft);
       }}
       placeholder="-"
-      className="w-20 text-right tabular-nums border border-border rounded px-1.5 py-0.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan disabled:opacity-40"
     />
   );
 }
@@ -407,16 +403,16 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
   const [draft, setDraft] = useState(money(row.amount));
   useEffect(() => { setDraft(money(row.amount)); }, [row.amount]);
   return (
-    <tr className="border-t border-border-light">
-      <td className="py-1 text-text-primary">{row.scheduleName}</td>
-      <td className="py-1 text-text-secondary">{row.speedName}</td>
-      <td className="py-1 text-text-secondary">
+    <tr className="border-t border-[color:var(--dd-outline-variant)]">
+      <td className="py-1 text-[color:var(--mantine-color-text)]">{row.scheduleName}</td>
+      <td className="py-1 text-[color:var(--mantine-color-dimmed)]">{row.speedName}</td>
+      <td className="py-1 text-[color:var(--mantine-color-dimmed)]">
         {row.clientId == null
-          ? <span className="text-text-muted">Default</span>
+          ? <span className="text-[color:var(--mantine-color-dimmed)]">Default</span>
           : (row.clientCode ?? `#${row.clientId}`)}
       </td>
       <td className="py-1 text-right">
-        <input
+        <TextInput className="w-20" classNames={{ input: 'text-right tabular-nums' }}
           type="text"
           value={draft}
           disabled={busyKey === key}
@@ -433,7 +429,6 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
             }, draft);
           }}
           placeholder="-"
-          className="w-20 text-right tabular-nums border border-border rounded px-1.5 py-0.5 text-[11px] bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan disabled:opacity-40"
         />
       </td>
     </tr>

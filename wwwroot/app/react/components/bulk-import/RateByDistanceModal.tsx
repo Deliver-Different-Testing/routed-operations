@@ -60,9 +60,9 @@ export function RateByDistanceModal({
       }
     >
       <div className="space-y-3">
-        <div className="text-xs text-text-secondary">
+        <div className="text-xs text-[color:var(--mantine-color-text)]">
           Import Type:{' '}
-          <span className="font-semibold text-text-primary">
+          <span className="font-semibold text-[color:var(--mantine-color-text)]">
             {state.importType === 'routed'
               ? auth.isUsTenant
                 ? 'Routed'
@@ -72,7 +72,7 @@ export function RateByDistanceModal({
         </div>
 
         {auth.isUsTenant && (
-          <div className="border border-brand-cyan/40 bg-brand-cyan/5 rounded p-3 text-xs text-text-primary">
+          <div className="border border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] rounded p-3 text-xs text-[color:var(--mantine-color-text)]">
             Rating origin: <span className="font-semibold">{originLabel}</span>. These rows will
             rate by distance.
           </div>

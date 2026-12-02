@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
@@ -15,7 +15,16 @@ import '@fontsource/plus-jakarta-sans/400.css';
 import '@fontsource/plus-jakarta-sans/500.css';
 import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/700.css';
+// Mantine first so Tailwind's base/utilities (index.css) still win where the
+// two overlap while screens are migrated to Mantine incrementally.
+import '@mantine/core/styles.css';
+import '@mantine/notifications/styles.css';
+import '@mantine/dropzone/styles.css';
+import './styles/base.css';
+import './styles/highContrast.css';
 import './index.css';
+import { ColorModeProvider } from './hooks/useColorMode';
+import { BrandedApp } from './BrandedApp';
 
 // Phase 4 perf: TanStack Query for client-side dedup, stale-while-revalidate,
 // and window-focus refetch. Cockpit lookups (couriers, speeds, regions,
@@ -41,13 +50,17 @@ if (container) {
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <AuthProvider>
-            <ToastProvider>
-              <ConfirmProvider>
-                <GlobalSearchProvider>
-                  <App />
-                </GlobalSearchProvider>
-              </ConfirmProvider>
-            </ToastProvider>
+            <ColorModeProvider>
+              <BrandedApp>
+                <ToastProvider>
+                  <ConfirmProvider>
+                    <GlobalSearchProvider>
+                      <App />
+                    </GlobalSearchProvider>
+                  </ConfirmProvider>
+                </ToastProvider>
+              </BrandedApp>
+            </ColorModeProvider>
           </AuthProvider>
         </BrowserRouter>
       </QueryClientProvider>

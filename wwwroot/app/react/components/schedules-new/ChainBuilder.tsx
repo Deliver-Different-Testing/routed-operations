@@ -3,6 +3,8 @@ import type { DepotLookupItem, LookupItem } from '../../services/scheduleService
 import { depotOptions } from '../../lib/depotOptions';
 import { LINEHAUL_LABELS, ZONE_PERCENT_MAX, zonePercentError, bothChargedWarning, formatZonePercent, formatLegAmount } from '../../lib/linehaulLegRules';
 import { WithLinehaulTabPricing } from './WithLinehaulTabPricing';
+import { ActionIcon, Checkbox, NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
+import { Button } from '../common/Button';
 
 // Vertical stacked leg builder - MVP of Dane's schedules-module
 // ChainBuilder (SCHEDULES.md section A4). Steve's brief section 2b
@@ -435,7 +437,7 @@ export function ChainBuilder({
   return (
     <div className="space-y-2">
       {legs.length === 0 && readOnly && (
-        <div className="text-xs text-text-muted italic border border-border rounded p-4 text-center">
+        <div className="text-xs text-[color:var(--mantine-color-dimmed)] italic border border-[color:var(--dd-outline-variant)] rounded p-4 text-center">
           No route legs configured.
         </div>
       )}
@@ -456,7 +458,7 @@ export function ChainBuilder({
                 Matches Steve's schedules-module mockup layout. */}
             <div
               className={`border ${s.border} ${s.bg} rounded flex overflow-hidden`
-                + (isDropTarget ? ' ring-2 ring-brand-cyan' : '')
+                + (isDropTarget ? ' ring-2 ring-[color:var(--mantine-primary-color-filled)]' : '')
                 + (dragIndex === i ? ' opacity-50' : '')}
               draggable={reorderable}
               onDragStart={(e) => {
@@ -488,10 +490,10 @@ export function ChainBuilder({
                   tblBulkScheduleLinehaul.LegOrder. Drag the card, or use the
                   arrows, to change which hop runs when. */}
               {ord !== null && (
-                <div className="shrink-0 flex flex-col items-center justify-center gap-1 px-1.5 py-2 border-r border-border-light">
+                <div className="shrink-0 flex flex-col items-center justify-center gap-1 px-1.5 py-2 border-r border-[color:var(--dd-outline-variant)]">
                   {!readOnly && (
                     <span
-                      className="cursor-grab active:cursor-grabbing text-text-muted"
+                      className="cursor-grab active:cursor-grabbing text-[color:var(--mantine-color-dimmed)]"
                       title="Drag to change the travel order of this hop"
                       aria-hidden="true"
                     >
@@ -503,44 +505,42 @@ export function ChainBuilder({
                     </span>
                   )}
                   <span
-                    className="text-[10px] font-semibold text-text-primary leading-none tabular-nums"
+                    className="text-[10px] font-semibold text-[color:var(--mantine-color-text)] leading-none tabular-nums"
                     title={`Travel order ${ord}. The generated job number ends LH${ord}.`}
                   >
                     LH{ord}
                   </span>
                   {!readOnly && (up !== null || down !== null) && (
                     <div className="flex flex-col gap-0.5">
-                      <button
+                      <ActionIcon variant="subtle" color="gray" size="xs"
                         type="button"
                         onClick={() => up !== null && moveLeg(i, up)}
                         disabled={up === null}
                         aria-label={`Move hop LH${ord} earlier`}
                         title="Move earlier"
-                        className="text-[9px] leading-none px-1 text-text-muted hover:text-text-primary disabled:opacity-30 disabled:hover:text-text-muted"
                       >
                         ▲
-                      </button>
-                      <button
+                      </ActionIcon>
+                      <ActionIcon variant="subtle" color="gray" size="xs"
                         type="button"
                         onClick={() => down !== null && moveLeg(i, down)}
                         disabled={down === null}
                         aria-label={`Move hop LH${ord} later`}
                         title="Move later"
-                        className="text-[9px] leading-none px-1 text-text-muted hover:text-text-primary disabled:opacity-30 disabled:hover:text-text-muted"
                       >
                         ▼
-                      </button>
+                      </ActionIcon>
                     </div>
                   )}
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <button
+                <UnstyledButton
                   type="button"
                   onClick={() => setExpanded(isOpen ? null : i)}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left"
                 >
-                  <span className={`text-[10px] font-semibold tracking-wide px-2 py-1 rounded ${s.bg} border ${s.border} text-text-primary`}>
+                  <span className={`text-[10px] font-semibold tracking-wide px-2 py-1 rounded ${s.bg} border ${s.border} text-[color:var(--mantine-color-text)]`}>
                     {s.tag}
                   </span>
                   <div className="flex-1 text-sm min-w-0">
@@ -551,19 +551,18 @@ export function ChainBuilder({
                   </div>
                   {!readOnly && (
                     <>
-                      <span className="text-xs text-text-muted">{isOpen ? 'close' : 'edit'} ▼</span>
-                      <button
+                      <span className="text-xs text-[color:var(--mantine-color-dimmed)]">{isOpen ? 'close' : 'edit'} ▼</span>
+                      <Button variant="ghost" size="sm"
                         type="button"
                         onClick={(e) => { e.stopPropagation(); removeLeg(i); }}
-                        className="text-xs text-error hover:underline"
                       >
                         Remove
-                      </button>
+                      </Button>
                     </>
                   )}
-                </button>
+                </UnstyledButton>
                 {isOpen && !readOnly && (
-                  <div className="px-4 pb-3 pt-1 border-t border-border-light space-y-2">
+                  <div className="px-4 pb-3 pt-1 border-t border-[color:var(--dd-outline-variant)] space-y-2">
                     <LegEditor
                       leg={leg}
                       onPatch={(p) => patchLeg(i, p as never)}
@@ -600,8 +599,8 @@ export function ChainBuilder({
       })}
 
       {showChooser && (
-        <div className="border border-dashed border-brand-cyan/60 rounded p-3 text-center">
-          <div className="text-xs font-semibold text-text-muted mb-2">
+        <div className="border border-dashed border-[color:var(--mantine-primary-color-filled)] rounded p-3 text-center">
+          <div className="text-xs font-semibold text-[color:var(--mantine-color-dimmed)] mb-2">
             {legs.length === 0
               ? 'Choose first leg'
               : hasDelivery
@@ -636,17 +635,17 @@ export function ChainBuilder({
                     : 'Only one Collection leg allowed. A schedule has a single pickup source; remove the existing Collection to change it.'
                   : `Add a ${s.tag} leg`;
               return (
-                <button
+                <UnstyledButton
                   key={t}
                   type="button"
                   onClick={() => addLeg(t)}
                   disabled={disabled}
                   title={disabled ? disabledReason : `Add a ${s.tag} leg`}
-                  className={`text-xs px-3 py-1.5 rounded border ${s.border} ${s.bg} text-text-primary hover:opacity-80 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed`}
+                  className={`text-xs px-3 py-1.5 rounded border ${s.border} ${s.bg} text-[color:var(--mantine-color-text)] hover:opacity-80 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed`}
                 >
                   <span className={`w-2 h-2 rounded-sm ${s.dot}`} />
                   {s.tag}
-                </button>
+                </UnstyledButton>
               );
             })}
           </div>
@@ -694,10 +693,10 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
     // is where it lands, which is the chain's first Depot leg.
     return (
       <>
-        <div className="font-medium text-text-primary">
+        <div className="font-medium text-[color:var(--mantine-color-text)]">
           Collect from client address{originDepotName ? ` -> ${originDepotName}` : ''}
         </div>
-        <div className="text-xs text-text-muted">
+        <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
           Speed {speedName(leg.speedId) ?? '-'}
           {leg.postcodeGroupId ? ` - zone group ${groupName(leg.postcodeGroupId)}` : ''}
           {leg.zones.length > 0 ? ` - zones ${leg.zones.join(', ')}` : ''}
@@ -729,10 +728,10 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
           : 'Depot (not set)';
     return (
       <>
-        <div className="font-medium text-text-primary">
+        <div className="font-medium text-[color:var(--mantine-color-text)]">
           {headline}
         </div>
-        <div className="text-xs text-text-muted">
+        <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
           {leg.clientAddress && `${regionLabel} - `}
           {leg.storageState != null ? `Storage ${storageLabel(leg.storageState) ?? leg.storageState}` : 'Storage -'}
         </div>
@@ -742,13 +741,13 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
   if (leg.type === 'linehaul') {
     return (
       <>
-        <div className="font-medium text-text-primary flex items-center gap-2">
+        <div className="font-medium text-[color:var(--mantine-color-text)] flex items-center gap-2">
           {leg.name ?? runName(leg.linehaulRunId) ?? 'Linehaul (run not set)'}
           {!leg.active && (
             <span className="text-[10px] text-warning uppercase tracking-wide">inactive</span>
           )}
         </div>
-        <div className="text-xs text-text-muted">
+        <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
           {depotName(leg.fromDepotId) ?? '?'} - {depotName(leg.toDepotId) ?? '?'} · +{leg.dayOffset}d
           {leg.speedId != null && <> · Speed {speedName(leg.speedId)}</>}
           {/* F22. The select is inside the card's edit view, so a dispatcher
@@ -769,10 +768,10 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
   // delivery
   return (
     <>
-      <div className="font-medium text-text-primary">
+      <div className="font-medium text-[color:var(--mantine-color-text)]">
         Deliver in {depotName(leg.regionId) ?? '(region not set)'}
       </div>
-      <div className="text-xs text-text-muted">
+      <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
         Speed {speedName(leg.speedId) ?? '-'} · zone group {leg.postcodeGroupId ? (groupName(leg.postcodeGroupId) ?? '-') : 'Depot base zones'}
         {leg.zones?.length > 0 && <> · zones {leg.zones.join(', ')}</>}
       </div>
@@ -841,15 +840,15 @@ export function LegZonePicker({
                 key={z}
                 className={`px-2 py-1 border rounded cursor-pointer ${
                   checked
-                    ? 'border-brand-cyan bg-brand-cyan/10 text-text-primary'
-                    : 'border-border text-text-muted'
+                    ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
+                    : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
                 }`}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   checked={checked}
                   onChange={(e) => toggle(z, e.target.checked)}
-                  className={hideCheckbox ? 'hidden' : 'mr-1 accent-brand-cyan'}
+                  className={hideCheckbox ? 'hidden' : 'mr-1 accent-[color:var(--mantine-primary-color-filled)]'}
                 />
                 {numberPrefix}{z}
               </label>
@@ -874,7 +873,7 @@ export function LegZonePicker({
       <div className="mb-1">{title}</div>
       {groups.map((group) => (
         <div key={group || '_'} className="mb-1">
-          {group && <div className="text-text-muted mb-0.5">{group}</div>}
+          {group && <div className="text-[color:var(--mantine-color-dimmed)] mb-0.5">{group}</div>}
           <div className="flex flex-wrap gap-1">
             {available
               .filter((z) => (z.groupLabel ?? '') === group)
@@ -886,15 +885,15 @@ export function LegZonePicker({
                     title={`Zone ${z.zone} - ${z.zipCount} postcode${z.zipCount === 1 ? '' : 's'}`}
                     className={`px-2 py-1 border rounded cursor-pointer ${
                       checked
-                        ? 'border-brand-cyan bg-brand-cyan/10 text-text-primary'
-                        : 'border-border text-text-muted'
+                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
+                        : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
                     }`}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="xs"
                       checked={checked}
                       onChange={(e) => toggle(z.zone, e.target.checked)}
-                      className={hideCheckbox ? 'hidden' : 'mr-1 accent-brand-cyan'}
+                      className={hideCheckbox ? 'hidden' : 'mr-1 accent-[color:var(--mantine-primary-color-filled)]'}
                     />
                     {z.label} <span className="opacity-60">({z.zipCount})</span>
                   </label>
@@ -909,10 +908,10 @@ export function LegZonePicker({
             <label
               key={z}
               title={`No zone numbered ${z} at this depot, so this tick never matches. Untick it to clear it.`}
-              className="px-2 py-1 border border-dashed border-border rounded cursor-pointer text-text-muted opacity-60"
+              className="px-2 py-1 border border-dashed border-[color:var(--dd-outline-variant)] rounded cursor-pointer text-[color:var(--mantine-color-dimmed)] opacity-60"
             >
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 checked
                 onChange={() => toggle(z, false)}
                 className={hideCheckbox ? 'hidden' : 'mr-1'}
@@ -938,34 +937,32 @@ function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPa
     <>
       <label className="block text-xs">
         Amount ($)
-        <input
+        <TextInput
           type="number"
           step="0.01"
           min={0}
           value={leg.amount ?? ''}
           readOnly={fromTab}
-          onChange={fromTab ? undefined : (e) => onPatch({ amount: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)}
-          className={`mt-1 w-full px-2 py-1 border border-border rounded${fromTab ? ' bg-surface-muted text-text-muted' : ''}`}
+          onChange={fromTab ? undefined : (e) => onPatch({ amount: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)} styles={fromTab ? { input: { background: 'var(--dd-surface)', color: 'var(--mantine-color-dimmed)' } } : undefined}
           placeholder="inherit"
         />
-        {fromTab && <span className="mt-0.5 block text-text-muted">{LINEHAUL_LABELS.amountFromLinehaulTab}</span>}
+        {fromTab && <span className="mt-0.5 block text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.amountFromLinehaulTab}</span>}
       </label>
       {showPercent && (
         <div className="text-xs">
           <label className="block">
             {LINEHAUL_LABELS.amountPercentage}
-            <input
+            <TextInput className="mt-1 w-full"
               type="number"
               step="0.1"
               min={0}
               max={ZONE_PERCENT_MAX}
               value={leg.amountPercentage ?? ''}
               onChange={(e) => onPatch({ amountPercentage: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)}
-              className="mt-1 w-full px-2 py-1 border border-border rounded"
               placeholder="0"
             />
           </label>
-          <div className="mt-0.5 text-text-muted">{LINEHAUL_LABELS.amountPercentageHelp}</div>
+          <div className="mt-0.5 text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.amountPercentageHelp}</div>
           {zonePercentError(leg.amountPercentage) && (
             <div className="mt-0.5 text-error" role="alert">{zonePercentError(leg.amountPercentage)}</div>
           )}
@@ -1027,7 +1024,7 @@ function LegEditor({
       : null;
     return (
       <div className="grid grid-cols-2 gap-3">
-        <p className="col-span-2 text-[11px] text-text-muted">
+        <p className="col-span-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
           {/* F22. The old sentence said the destination is set elsewhere,
               which is true of the depot and was being read as true of the
               drop-off too, so nobody setting up a collection ever saw it. */}
@@ -1037,43 +1034,40 @@ function LegEditor({
         </p>
         <label className="block text-xs">
           Collection speed
-          <select
+          <NativeSelect className="mt-1 w-full"
             value={leg.speedId ?? ''}
             onChange={(e) => onPatch({ speedId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           >
             <option value="">-</option>
             {lookups.speeds.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="block text-xs">
           Collection zone group
-          <select
+          <NativeSelect className="mt-1 w-full"
             value={leg.postcodeGroupId ?? ''}
             onChange={(e) => onPatch({ postcodeGroupId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           >
             <option value="">-</option>
             {lookups.postcodeGroups.map((g) => (
               <option key={g.id} value={g.id}>{g.name}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {onDropOffLocationIdChange && (
           <label className="block text-xs" data-testid="collection-drop-off-location">
             Drop-off at {originDepotName ?? 'the first depot'}
-            <select
+            <NativeSelect className="mt-1 w-full"
               value={dropOffLocationId ?? ''}
               onChange={(e) => onDropOffLocationIdChange(e.target.value ? Number(e.target.value) : null)}
-              className="mt-1 w-full px-2 py-1 border border-border rounded"
             >
               <option value="">- depot default -</option>
               {scheduleDropOffs.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
         {/* The pickup side writes BulkPickupZoneSchedule, which no booking
@@ -1091,19 +1085,18 @@ function LegEditor({
         {showBoxDiscount && (
           <label className="block col-span-2 text-xs">
             Collection box discount
-            <span className="ml-2 text-[10px] text-text-muted normal-case">
+            <span className="ml-2 text-[10px] text-[color:var(--mantine-color-dimmed)] normal-case">
               schedule-level (applies once per booking, not per leg)
             </span>
-            <select
+            <NativeSelect className="mt-1 w-full"
               value={pickupBoxDiscount ?? ''}
               onChange={(e) => onPickupBoxDiscountChange!(e.target.value ? Number(e.target.value) : null)}
-              className="mt-1 w-full px-2 py-1 border border-border rounded"
             >
               <option value="">- none -</option>
               {boxDiscounts.map((s) => (
                 <option key={s.id} value={s.id}>{s.label}</option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
       </div>
@@ -1114,7 +1107,7 @@ function LegEditor({
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-xs">
           Depot
-          <select
+          <NativeSelect
             value={leg.directOrigin ? 'direct' : leg.clientAddress ? 'client' : (leg.depotId ?? '')}
             onChange={(e) => {
               const v = e.target.value;
@@ -1141,7 +1134,6 @@ function LegEditor({
                 } as Partial<Leg>);
               }
             }}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           >
             <option value="">-</option>
             {/* Only the chain's first Depot leg can be the client's own
@@ -1152,10 +1144,10 @@ function LegEditor({
             {depotOptions(lookups.depots, leg.depotId).map((d) => (
               <option key={d.id} value={d.id}>{d.label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {leg.directOrigin && (
-          <p className="col-span-2 text-[11px] text-text-muted">
+          <p className="col-span-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
             One job, from whatever pickup address the booking declares straight
             to the delivery address. No depot is touched: the depot named on
             this card is the Delivery leg's region, which is the dispatch and
@@ -1166,20 +1158,19 @@ function LegEditor({
         {leg.clientAddress && (
           <label className="block text-xs">
             Origin region
-            <select
+            <NativeSelect className="mt-1 w-full"
               value={leg.originRegionId ?? ''}
               onChange={(e) => onPatch({ originRegionId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-              className="mt-1 w-full px-2 py-1 border border-border rounded"
             >
               <option value="">-</option>
               {depotOptions(lookups.depots, leg.originRegionId).map((d) => (
                 <option key={d.id} value={d.id}>{d.label}</option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
         {leg.clientAddress && (
-          <p className="col-span-2 text-[11px] text-text-muted">
+          <p className="col-span-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
             Goods are at the client's own address at the start of this
             schedule. The origin region says which branch owns the start of
             the chain; the delivery region still comes from the Delivery leg.
@@ -1187,16 +1178,15 @@ function LegEditor({
         )}
         <label className="block text-xs">
           Storage state
-          <select
+          <NativeSelect className="mt-1 w-full"
             value={leg.storageState ?? ''}
             onChange={(e) => onPatch({ storageState: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           >
             <option value="">-</option>
             {lookups.storageStates.map((s) => (
               <option key={s.id} value={s.id}>{s.label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
     );
@@ -1210,26 +1200,24 @@ function LegEditor({
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-xs">
           Leg name
-          <input
+          <TextInput className="mt-1 w-full"
             type="text"
             value={leg.name ?? ''}
             onChange={(e) => onPatch({ name: e.target.value || null } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
             placeholder="e.g. AKL - CHCH Night Air"
           />
         </label>
         <label className="flex items-center gap-2 text-xs mt-4">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.active}
             onChange={(e) => onPatch({ active: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
           />
           Active leg (uncheck to add-but-defer)
         </label>
         <label className="block col-span-2 text-xs">
           Linehaul run
-          <select
+          <NativeSelect className="mt-1 w-full"
             value={leg.linehaulRunId ?? ''}
             onChange={(e) => {
               const id = e.target.value ? Number(e.target.value) : null;
@@ -1240,74 +1228,68 @@ function LegEditor({
                 toDepotId: run?.toDepotId ?? leg.toDepotId,
               } as Partial<Leg>);
             }}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           >
             <option value="">- pick a run -</option>
             {lookups.linehaulRuns.map((r) => (
               <option key={r.id} value={r.id}>{r.runName}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="block text-xs">
           From depot
-          <select
+          <NativeSelect className="mt-1 w-full"
             value={leg.fromDepotId ?? ''}
             disabled={leg.fromClientAddress === true}
             onChange={(e) => onPatch({ fromDepotId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded disabled:bg-surface-light disabled:cursor-not-allowed"
             title={leg.fromClientAddress === true ? 'Disabled while "Book from client address" is on' : undefined}
           >
             <option value="">- pick a depot -</option>
             {depotOptions(lookups.depots, leg.fromDepotId).map((d) => (
               <option key={d.id} value={d.id}>{d.label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="block text-xs">
           To depot
-          <select
+          <NativeSelect className="mt-1 w-full"
             value={leg.toDepotId ?? ''}
             onChange={(e) => onPatch({ toDepotId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           >
             <option value="">- pick a depot -</option>
             {depotOptions(lookups.depots, leg.toDepotId).map((d) => (
               <option key={d.id} value={d.id}>{d.label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label className="block text-xs">
           Day offset
-          <input
+          <TextInput className="mt-1 w-full"
             type="number"
             min={0}
             value={leg.dayOffset}
             onChange={(e) => onPatch({ dayOffset: Number(e.target.value) } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           />
         </label>
         <label className="block text-xs">
           Transit (min)
-          <input
+          <TextInput className="mt-1 w-full"
             type="number"
             min={0}
             value={leg.transitMinutes}
             onChange={(e) => onPatch({ transitMinutes: Number(e.target.value) } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           />
         </label>
         <label className="block col-span-2 text-xs">
           Speed override
-          <select
+          <NativeSelect className="mt-1 w-full"
             value={leg.speedId ?? ''}
             onChange={(e) => onPatch({ speedId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           >
             <option value="">- inherit from run -</option>
             {lookups.speeds.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {pricing ? (
           <WithLinehaulTabPricing
@@ -1322,69 +1304,63 @@ function LegEditor({
           <LinehaulPriceFields leg={leg} onPatch={onPatch} fromTab={false} />
         )}
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.insertToBulk === true}
             onChange={(e) => onPatch({ insertToBulk: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
           />
           Insert into bulk (roll this leg's charge into the parent booking)
         </label>
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.applyDiscount === true}
             onChange={(e) => onPatch({ applyDiscount: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
           />
           {LINEHAUL_LABELS.applyDiscount}
-          <span className="text-text-muted">{LINEHAUL_LABELS.applyDiscountHelp}</span>
+          <span className="text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.applyDiscountHelp}</span>
         </label>
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.applyAddOnPercentage === true}
             onChange={(e) => onPatch({ applyAddOnPercentage: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
           />
           {LINEHAUL_LABELS.applyAddOnPercentage}
-          <span className="text-text-muted">{LINEHAUL_LABELS.applyAddOnPercentageHelp}</span>
+          <span className="text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.applyAddOnPercentageHelp}</span>
         </label>
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.chargePerConsignment === true}
             onChange={(e) => onPatch({ chargePerConsignment: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
           />
           Cartons once (pallets per unit, all cartons charged as one)
         </label>
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.fromClientAddress === true}
             onChange={(e) => onPatch({ fromClientAddress: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
           />
           Book from client address (overrides From depot)
         </label>
         <label className="block col-span-2 text-xs">
           Drop-off location
-          <select
+          <NativeSelect className="mt-1 w-full"
             value={leg.dropOffLocationId ?? ''}
             onChange={(e) => onPatch({ dropOffLocationId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-            className="mt-1 w-full px-2 py-1 border border-border rounded"
           >
             <option value="">- default -</option>
             {dropOffs.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <div className="col-span-2 text-xs">
           <div className="mb-1">
             Active days for this leg
-            <span className="text-text-muted ml-2">
+            <span className="text-[color:var(--mantine-color-dimmed)] ml-2">
               (uncheck to override the schedule's overall day mask)
             </span>
           </div>
@@ -1395,18 +1371,17 @@ function LegEditor({
                 <label
                   key={di}
                   className={`px-2 py-1 border rounded cursor-pointer ${
-                    on ? 'border-orange-400 bg-orange-100 text-orange-800' : 'border-border text-text-muted'
+                    on ? 'border-orange-400 bg-orange-100 text-orange-800' : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
                   }`}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={on}
                     onChange={(e) => {
                       const wd = [...weekDay];
                       wd[di] = e.target.checked ? 1 : 0;
                       onPatch({ weekDay: wd } as Partial<Leg>);
-                    }}
-                    className="hidden"
+                    }} className="hidden"
                   />
                   {label}
                 </label>
@@ -1422,36 +1397,33 @@ function LegEditor({
     <div className="grid grid-cols-2 gap-3">
       <label className="block text-xs">
         Region
-        <select
+        <NativeSelect className="mt-1 w-full"
           value={leg.regionId || ''}
           onChange={(e) => onPatch({ regionId: e.target.value ? Number(e.target.value) : 0 } as Partial<Leg>)}
-          className="mt-1 w-full px-2 py-1 border border-border rounded"
         >
           <option value="">- pick a region -</option>
           {depotOptions(lookups.depots, leg.regionId).map((d) => (
             <option key={d.id} value={d.id}>{d.label}</option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="block text-xs">
         Speed
-        <select
+        <NativeSelect className="mt-1 w-full"
           value={leg.speedId ?? ''}
           onChange={(e) => onPatch({ speedId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-          className="mt-1 w-full px-2 py-1 border border-border rounded"
         >
           <option value="">-</option>
           {lookups.speeds.map((s) => (
             <option key={s.id} value={s.id}>{s.name}</option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label className="block col-span-2 text-xs">
         Delivery zone group
-        <select
+        <NativeSelect className="mt-1 w-full"
           value={leg.postcodeGroupId ?? ''}
           onChange={(e) => onPatch({ postcodeGroupId: e.target.value ? Number(e.target.value) : null } as Partial<Leg>)}
-          className="mt-1 w-full px-2 py-1 border border-border rounded"
         >
           {/* M4 / B4: NULL is not "empty". The availability function matches
               ISNULL(PostcodeGroupId, 0) against the depot's ungrouped
@@ -1461,7 +1433,7 @@ function LegEditor({
           {lookups.postcodeGroups.map((g) => (
             <option key={g.id} value={g.id}>{g.name}</option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       {/* The delivery side writes BulkZoneSchedule, which IS what the US
           coverage rule reads, so these ticks are the ones that limit what the

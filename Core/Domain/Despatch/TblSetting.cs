@@ -29,6 +29,10 @@ public partial class TblSetting
     // the same column (SplitJobService / ScopeProvider), so it exists on every tenant.
     public int? ParentJobCourierId { get; set; }
 
+    // Tenant Branding blob ({contrast, primary, secondary, textLight, textDark}), owned by the configurator's Branding page.
+    // Read-only here: TenantAppearanceService hands it to the SPA so the shell takes the tenant's colours.
+    public string AppearanceDefaultsJson { get; set; }
+
     [ForeignKey(nameof(DefaultJobLabelId))]
     public virtual AlertTemplate DefaultJobLabel { get; set; }
 

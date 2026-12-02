@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Checkbox, NativeSelect } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { routeViewerService } from '../../services/routeViewerService';
@@ -196,62 +197,59 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
     >
       {step === 'pick' && (
         <>
-          <div className="text-sm text-text-primary mb-2">
+          <div className="text-sm text-[color:var(--mantine-color-text)] mb-2">
             Target route
           </div>
-          {loading && <div className="text-xs text-text-muted">Loading routes...</div>}
+          {loading && <div className="text-xs text-[color:var(--mantine-color-dimmed)]">Loading routes...</div>}
           {!loading && (
-            <select
+            <NativeSelect
+              size="sm"
               value={toRouteId}
-              onChange={(e) => setToRouteId(e.target.value ? Number(e.target.value) : '')}
-              className="w-full border border-border rounded px-2 py-1 text-sm"
-            >
-              <option value="">-- pick a route --</option>
-              {routes.map((r) => (
-                <option key={r.routeId} value={r.routeId}>{r.label}</option>
-              ))}
-            </select>
+              onChange={(e) => setToRouteId(e.currentTarget.value ? Number(e.currentTarget.value) : '')}
+              data={[
+                { value: '', label: '-- pick a route --' },
+                ...routes.map((r) => ({ value: String(r.routeId), label: r.label })),
+              ]}
+            />
           )}
 
           <div className="mt-3 space-y-1 text-sm">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={transferBooking}
-                onChange={(e) => setTransferBooking(e.target.checked)}
-                className="accent-brand-cyan"
-              />
-              <span>
-                Also transfer the recurring booking template
-                <span className="text-text-muted"> (cascade parent + children)</span>
-              </span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={transferZipcodes}
-                onChange={(e) => setTransferZipcodes(e.target.checked)}
-                className="accent-brand-cyan"
-              />
-              <span>
-                Also transfer the zipcode polygon
-                <span className="text-text-muted"> (RouteZipcodes rows)</span>
-              </span>
-            </label>
+            <Checkbox
+              size="sm"
+              checked={transferBooking}
+              onChange={(e) => setTransferBooking(e.currentTarget.checked)}
+              label={
+                <span>
+                  Also transfer the recurring booking template
+                  <span className="text-[color:var(--mantine-color-dimmed)]"> (cascade parent + children)</span>
+                </span>
+              }
+            />
+            <Checkbox
+              size="sm"
+              checked={transferZipcodes}
+              onChange={(e) => setTransferZipcodes(e.currentTarget.checked)}
+              label={
+                <span>
+                  Also transfer the zipcode polygon
+                  <span className="text-[color:var(--mantine-color-dimmed)]"> (RouteZipcodes rows)</span>
+                </span>
+              }
+            />
           </div>
         </>
       )}
 
       {step === 'confirm' && toRoute && (
         <div>
-          <div className="border border-border rounded p-3 bg-surface-cream mb-2 text-sm">
-            <div className="text-text-muted text-xs">From</div>
+          <div className="border border-[color:var(--mantine-color-default-border)] rounded p-3 bg-[color:var(--dd-surface-container)] mb-2 text-sm">
+            <div className="text-[color:var(--mantine-color-dimmed)] text-xs">From</div>
             <div className="font-medium">Run #{runId}</div>
-            <div className="my-1 text-center text-text-muted">↓</div>
-            <div className="text-text-muted text-xs">To</div>
+            <div className="my-1 text-center text-[color:var(--mantine-color-dimmed)]">↓</div>
+            <div className="text-[color:var(--mantine-color-dimmed)] text-xs">To</div>
             <div className="font-medium">{toRoute.label}</div>
           </div>
-          <div className="text-xs text-text-muted mb-2">
+          <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-2">
             {transferBooking ? '- Recurring booking template will move with the jobs.' : '- Recurring booking stays on the source route.'}
             <br />
             {transferZipcodes ? '- Zipcode polygon moves with the route.' : '- Zipcode polygon stays on the source route.'}
@@ -261,13 +259,13 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
               per selected job; the From Route cell is red and the To
               Route cell is green so the eye picks up the transfer
               direction at a glance. */}
-          <div className="border border-border rounded overflow-auto max-h-64">
+          <div className="border border-[color:var(--mantine-color-default-border)] rounded overflow-auto max-h-64">
             <table
               className="w-full text-xs border-collapse"
               data-testid="transfer-preview-table"
             >
-              <thead className="bg-surface-cream sticky top-0">
-                <tr className="text-left text-text-muted">
+              <thead className="bg-[color:var(--dd-surface-container)] sticky top-0">
+                <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                   <th className="px-2 py-1 font-medium">Job #</th>
                   <th className="px-2 py-1 font-medium">From Address</th>
                   <th className="px-2 py-1 font-medium">From Route</th>
@@ -277,20 +275,20 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
               <tbody>
                 {jobsLoading && !jobs && (
                   <tr>
-                    <td colSpan={4} className="px-2 py-2 text-center text-text-muted">
+                    <td colSpan={4} className="px-2 py-2 text-center text-[color:var(--mantine-color-dimmed)]">
                       Loading jobs...
                     </td>
                   </tr>
                 )}
                 {!jobsLoading && previewJobs.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-2 py-2 text-center text-text-muted">
+                    <td colSpan={4} className="px-2 py-2 text-center text-[color:var(--mantine-color-dimmed)]">
                       No jobs to display
                     </td>
                   </tr>
                 )}
                 {previewJobs.map((row) => (
-                  <tr key={row.jobId} className="border-t border-border">
+                  <tr key={row.jobId} className="border-t border-[color:var(--mantine-color-default-border)]">
                     <td className="px-2 py-1 whitespace-nowrap">
                       {row.jobNumber || `#${row.jobId}`}
                     </td>
