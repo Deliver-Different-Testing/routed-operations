@@ -65,8 +65,8 @@
     <PackageReference Include="AspNetCore.HealthChecks.SqlServer" Version="9.0.0" />
 
     <!-- FluentValidation (used by validators ported from BulkImportHyper) -->
-    <PackageReference Include="FluentValidation" Version="11.11.0" />
-    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.11.0" />
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <!-- ASP.NET Core auto-validation integration (AddFluentValidationAutoValidation + client-side adapters). -->
     <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.1" />
 
