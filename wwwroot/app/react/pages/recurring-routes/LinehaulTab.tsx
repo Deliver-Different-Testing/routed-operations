@@ -24,6 +24,7 @@ import {
 } from '@/services/linehaulService';
 import { Checkbox, NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../../components/common/Button';
+import { Modal } from '../../components/common/Modal';
 
 // Linehaul tab (Recurring Routes spec 3). Full inline CRUD over depot-to-depot
 // middle-mile runs. Mirrors the Routes tab's table/lozenge/modal chrome. No
@@ -467,14 +468,35 @@ function LinehaulEditModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div className="bg-[color:var(--dd-surface-container)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="px-6 py-4 border-b border-[color:var(--dd-outline-variant)] flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[color:var(--mantine-color-text)]">{run ? 'Edit Linehaul Run' : 'New Linehaul Run'}</h2>
-          <ModalCloseButton onClose={onClose} />
+    <Modal
+      open
+      onClose={onClose}
+      title={run ? 'Edit Linehaul Run' : 'New Linehaul Run'}
+      size="2xl"
+      footer={
+        <div className="flex w-full items-center justify-between gap-2">
+          <div>
+            {run && (
+              <UnstyledButton onClick={remove} disabled={saving || run.usedBySchedulesCount > 0}
+                title={run.usedBySchedulesCount > 0 ? 'Remove this run from its schedule(s) before deleting' : undefined}
+                className="px-5 py-2 text-[13px] text-red-600 hover:bg-red-50 rounded-full font-medium disabled:text-slate-400 disabled:cursor-not-allowed disabled:hover:bg-transparent">
+                Delete
+              </UnstyledButton>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {!valid && blockingReason && (
+              <span className="text-[11px] text-amber-600 max-w-[220px] text-right">{blockingReason}</span>
+            )}
+            <Button variant="neutral" size="md" onClick={onClose}>Cancel</Button>
+            <Button variant="primary" size="md" onClick={save} disabled={!valid || saving}>
+              {saving ? 'Saving...' : run ? 'Save Changes' : 'Create Run'}
+            </Button>
+          </div>
         </div>
-
-        <div className="px-6 py-5 overflow-y-auto space-y-4">
+      }
+    >
+        <div className="space-y-4">
           {err && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
 
           <div>
@@ -620,28 +642,6 @@ function LinehaulEditModal({
             </div>
           )}
         </div>
-
-        <div className="px-6 py-4 border-t border-[color:var(--dd-outline-variant)] bg-slate-50 flex items-center justify-between gap-2">
-          <div>
-            {run && (
-              <UnstyledButton onClick={remove} disabled={saving || run.usedBySchedulesCount > 0}
-                title={run.usedBySchedulesCount > 0 ? 'Remove this run from its schedule(s) before deleting' : undefined}
-                className="px-5 py-2 text-[13px] text-red-600 hover:bg-red-50 rounded-full font-medium disabled:text-slate-400 disabled:cursor-not-allowed disabled:hover:bg-transparent">
-                Delete
-              </UnstyledButton>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            {!valid && blockingReason && (
-              <span className="text-[11px] text-amber-600 max-w-[220px] text-right">{blockingReason}</span>
-            )}
-            <Button variant="neutral" size="md" onClick={onClose}>Cancel</Button>
-            <Button variant="primary" size="md" onClick={save} disabled={!valid || saving}>
-              {saving ? 'Saving...' : run ? 'Save Changes' : 'Create Run'}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

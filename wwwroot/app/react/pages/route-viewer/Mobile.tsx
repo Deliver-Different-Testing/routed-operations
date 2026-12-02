@@ -9,6 +9,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { routeViewerService } from '../../services/routeViewerService';
 import { tenantDateFromSpString, tenantTimeFromSpString, tenantTodayYmd } from '../../lib/tenantDate';
 import { RvBox } from '../../components/route-viewer/RvBox';
+import { Button } from '../../components/common/Button';
+import { Modal } from '../../components/common/Modal';
 import { RvGpsEditModal } from '../../components/route-viewer/RvGpsEditModal';
 import { EditableRow, InfoRow } from '../../components/route-viewer/EditableInfoRow';
 
@@ -586,23 +588,27 @@ export default function Mobile() {
         </div>
       </div>
 
-      {filtersOpen && (
-        <div
-          className="fixed inset-0 bg-black/40 z-40 flex items-end sm:items-center justify-center"
-          onClick={(e) => { if (e.target === e.currentTarget) setFiltersOpen(false); }}
-        >
-          <div className="bg-[color:var(--mantine-color-body)] w-full max-w-md rounded-t-lg sm:rounded-lg shadow-lg border-t sm:border border-[color:var(--mantine-color-default-border)] p-4 max-h-[80vh] overflow-auto">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-medium">Filters</h2>
-              <button
-                type="button"
-                onClick={() => setFiltersOpen(false)}
-                className="text-xs text-[color:var(--mantine-color-dimmed)]"
-              >
-                Close
-              </button>
-            </div>
-
+      <Modal
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filters"
+        size="md"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="neutral"
+              size="sm"
+              onClick={() => { setRegionIds([]); setSpeedIds([]); }}
+            >
+              Clear
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => setFiltersOpen(false)}>
+              Apply
+            </Button>
+          </div>
+        }
+      >
+        <div>
             <label className="block text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Regions</label>
             <select
               multiple
@@ -632,26 +638,8 @@ export default function Mobile() {
                 <option key={s.id} value={s.id}>{s.label}</option>
               ))}
             </select>
-
-            <div className="flex justify-end gap-2 mt-2">
-              <button
-                type="button"
-                onClick={() => { setRegionIds([]); setSpeedIds([]); }}
-                className="text-xs px-3 py-1 rounded border border-[color:var(--mantine-color-default-border)]"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                onClick={() => setFiltersOpen(false)}
-                className="text-xs px-3 py-1 rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)] font-medium"
-              >
-                Apply
-              </button>
-            </div>
-          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

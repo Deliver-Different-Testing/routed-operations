@@ -638,34 +638,30 @@ export default function CustomerServices() {
         />
       )}
 
-      {clipboardFallback && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-          onClick={() => setClipboardFallback(null)}
-        >
-          <div
-            className="bg-[color:var(--mantine-color-body)] rounded shadow-lg p-4 max-w-lg w-[90%]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="text-sm font-medium mb-2">Copy this link</div>
-            <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-2">
-              Clipboard access is unavailable. Select the URL below and copy it manually.
-            </div>
-            <TextInput
-              size="xs"
-              readOnly
-              value={clipboardFallback}
-              onFocus={(e) => e.currentTarget.select()}
-              styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
-            />
-            <div className="flex justify-end mt-2">
-              <Button variant="neutral" size="sm" onClick={() => setClipboardFallback(null)}>
-                Close
-              </Button>
-            </div>
+      <Modal
+        open={!!clipboardFallback}
+        onClose={() => setClipboardFallback(null)}
+        title="Copy this link"
+        size="lg"
+        footer={
+          <div className="flex justify-end">
+            <Button variant="neutral" size="sm" onClick={() => setClipboardFallback(null)}>
+              Close
+            </Button>
           </div>
+        }
+      >
+        <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-2">
+          Clipboard access is unavailable. Select the URL below and copy it manually.
         </div>
-      )}
+        <TextInput
+          size="xs"
+          readOnly
+          value={clipboardFallback ?? ''}
+          onFocus={(e) => e.currentTarget.select()}
+          styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+        />
+      </Modal>
     </div>
   );
 }

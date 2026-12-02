@@ -5,6 +5,7 @@ import { CourierCombobox } from './CourierCombobox';
 import { Panel } from '../common/Panel';
 import { StatusBadge } from '../common/StatusBadge';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
 import type { ListSort } from './CockpitState';
 import { RowContextMenu, type ContextMenuItem } from './RowContextMenu';
 import { nextSortDirection, sortIndicator } from '../../lib/sortLists';
@@ -464,57 +465,52 @@ export function RunList({
           homeControl.js:2557-2600). Status=18 marks a preassigned run - the
           courier is provisionally attached but the run is not yet dispatched
           to Live. Status=0 leaves the courier on the run without any lock. */}
-      {preassignPrompt && (
-        <div
-          className="fixed inset-0 bg-black/40 flex items-center justify-center z-40"
-          onClick={() => setPreassignPrompt(null)}
-          data-modal-open="true"
-        >
-          <div
-            className="bg-[color:var(--dd-surface-container)] rounded-lg shadow-lg max-w-sm w-full mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 border-b border-[color:var(--dd-outline-variant)]">
-              <h3 className="text-base font-semibold text-[color:var(--mantine-color-text)]">Assign courier</h3>
-            </div>
-            <div className="px-4 py-3 text-sm">
-              Attach <b>{preassignPrompt.courierName}</b> to this run as:
-              <ul className="mt-2 text-xs text-[color:var(--mantine-color-dimmed)] list-disc list-inside space-y-1">
-                <li><b>Preassigned</b> tags the run with Status 18 (amber badge) so
-                    dispatchers see it's earmarked for this courier ahead of lock.</li>
-                <li><b>Assign only</b> leaves the courier attached at Status 0
-                    (Ready) with no preassign tag.</li>
-              </ul>
-            </div>
-            <div className="px-4 py-3 border-t border-[color:var(--dd-outline-variant)] bg-[color:var(--mantine-color-default-hover)] flex justify-end gap-2">
-              <Button variant="neutral" size="sm" onClick={() => setPreassignPrompt(null)}>
-                Cancel
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  onAssignCourier(preassignPrompt.runId, preassignPrompt.courierId);
-                  setPreassignPrompt(null);
-                }}
-              >
-                Assign only
-              </Button>
-              <Button
-                variant="warning"
-                size="sm"
-                data-primary="true"
-                onClick={() => {
-                  onAssignCourier(preassignPrompt.runId, preassignPrompt.courierId, { preassign: true });
-                  setPreassignPrompt(null);
-                }}
-              >
-                Preassign (Status 18)
-              </Button>
-            </div>
+      <Modal
+        open={Boolean(preassignPrompt)}
+        onClose={() => setPreassignPrompt(null)}
+        title="Assign courier"
+        size="sm"
+        footer={preassignPrompt && (
+          <div data-modal-open="true" className="contents">
+            <Button variant="neutral" size="sm" onClick={() => setPreassignPrompt(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                onAssignCourier(preassignPrompt.runId, preassignPrompt.courierId);
+                setPreassignPrompt(null);
+              }}
+            >
+              Assign only
+            </Button>
+            <Button
+              variant="warning"
+              size="sm"
+              data-primary="true"
+              onClick={() => {
+                onAssignCourier(preassignPrompt.runId, preassignPrompt.courierId, { preassign: true });
+                setPreassignPrompt(null);
+              }}
+            >
+              Preassign (Status 18)
+            </Button>
           </div>
-        </div>
-      )}
+        )}
+      >
+        {preassignPrompt && (
+          <div className="text-sm">
+            Attach <b>{preassignPrompt.courierName}</b> to this run as:
+            <ul className="mt-2 text-xs text-[color:var(--mantine-color-dimmed)] list-disc list-inside space-y-1">
+              <li><b>Preassigned</b> tags the run with Status 18 (amber badge) so
+                  dispatchers see it's earmarked for this courier ahead of lock.</li>
+              <li><b>Assign only</b> leaves the courier attached at Status 0
+                  (Ready) with no preassign tag.</li>
+            </ul>
+          </div>
+        )}
+      </Modal>
     </Panel>
   );
 }

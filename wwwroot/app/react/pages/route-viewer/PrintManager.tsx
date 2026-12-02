@@ -7,6 +7,7 @@ import { routeViewerService, type BulkJob } from '../../services/routeViewerServ
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
 import { tenantDateFromSpString, tenantTimeFromSpString, tenantTodayYmd } from '../../lib/tenantDate';
 import { Button } from '../../components/common/Button';
+import { Modal } from '../../components/common/Modal';
 import { RvBox } from '../../components/route-viewer/RvBox';
 import { RvOverviewBox } from '../../components/route-viewer/RvOverviewBox';
 import { RvJobDetail } from '../../components/route-viewer/RvJobDetail';
@@ -531,13 +532,24 @@ export default function PrintManager() {
         </div>
       </div>
 
-      {editItemsFor && (
-        <div
-          className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center"
-          onClick={(e) => { if (e.target === e.currentTarget) setEditItemsFor(null); }}
-        >
-          <div className="bg-[color:var(--mantine-color-body)] rounded-lg shadow-lg border border-[color:var(--mantine-color-default-border)] w-full max-w-sm p-4">
-            <h2 className="text-sm font-medium mb-2">Edit item quantity</h2>
+      <Modal
+        open={!!editItemsFor}
+        onClose={() => setEditItemsFor(null)}
+        title="Edit item quantity"
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="neutral" size="sm" onClick={() => setEditItemsFor(null)} disabled={submitting}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" onClick={saveEditItems} disabled={submitting}>
+              {submitting ? 'Saving...' : 'Save'}
+            </Button>
+          </div>
+        }
+      >
+        {editItemsFor && (
+          <>
             <p className="text-xs text-[color:var(--mantine-color-dimmed)] mb-3">
               Bulk job #{editItemsFor.bulkJobId}. Changing qty regenerates item barcodes and
               recalculates the price via WS_stpBulkJob_Update downstream.
@@ -549,20 +561,12 @@ export default function PrintManager() {
               min={1}
               value={editItemsFor.qty}
               onChange={(e) => setEditItemsFor({ ...editItemsFor, qty: Math.max(1, Number(e.target.value) || 1) })}
-              className="mb-4"
               styles={{ root: { display: 'flex', alignItems: 'center', gap: 8 }, wrapper: { flex: 1 }, label: { width: 64, color: 'var(--mantine-color-dimmed)' } }}
             />
-            <div className="flex justify-end gap-2">
-              <Button variant="neutral" size="sm" onClick={() => setEditItemsFor(null)} disabled={submitting}>
-                Cancel
-              </Button>
-              <Button variant="primary" size="sm" onClick={saveEditItems} disabled={submitting}>
-                {submitting ? 'Saving...' : 'Save'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
+
     </div>
   );
 }

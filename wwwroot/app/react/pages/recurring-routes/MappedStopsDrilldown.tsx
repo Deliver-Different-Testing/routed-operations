@@ -6,6 +6,7 @@ import { extractLinehaulError } from '@/services/linehaulService';
 import { rateScheduleService, ReportingSpeed } from '@/services/rateScheduleService';
 import { NativeSelect, TextInput } from '@mantine/core';
 import { Button } from '../../components/common/Button';
+import { Modal } from '../../components/common/Modal';
 
 // Mapped Stops drill-down (Recurring Routes spec 5). Right-side panel listing
 // the jobs on a linehaul run OR a recurring route; each row opens the
@@ -257,14 +258,23 @@ function JobDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-[color:var(--dd-surface-container)] rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
-        <div className="px-6 py-4 border-b border-[color:var(--dd-outline-variant)] flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[color:var(--mantine-color-text)]">{detail ? `Job ${detail.jobNumber}` : 'Job'}</h2>
-          <ModalCloseButton onClose={onClose} />
-        </div>
-
-        <div className="px-6 py-5 overflow-y-auto space-y-4">
+    <Modal
+      open
+      onClose={onClose}
+      title={detail ? `Job ${detail.jobNumber}` : 'Job'}
+      size="lg"
+      footer={
+        <>
+          <Button variant="neutral" size="md" onClick={onClose}>Close</Button>
+          {detail?.speedEditable && (
+            <Button variant="primary" size="md" onClick={save} disabled={saving || speedId === detail.speedId}>
+              {saving ? 'Saving...' : 'Save Speed'}
+            </Button>
+          )}
+        </>
+      }
+    >
+        <div className="space-y-4">
           {err && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
           {loading || !detail ? (
             <div className="py-8 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Loading...</div>
@@ -306,17 +316,7 @@ function JobDetailModal({
             </>
           )}
         </div>
-
-        <div className="px-6 py-4 border-t border-[color:var(--dd-outline-variant)] bg-slate-50 flex justify-end gap-2">
-          <Button variant="neutral" size="md" onClick={onClose}>Close</Button>
-          {detail?.speedEditable && (
-            <Button variant="primary" size="md" onClick={save} disabled={saving || speedId === detail.speedId}>
-              {saving ? 'Saving...' : 'Save Speed'}
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

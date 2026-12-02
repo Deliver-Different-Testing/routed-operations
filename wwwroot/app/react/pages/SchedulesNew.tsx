@@ -24,6 +24,7 @@ import { DepotMultiPicker } from '../components/schedules-new/DepotMultiPicker';
 import { AttachClientsModal } from '../components/schedules-new/AttachClientsModal';
 import { NewScheduleModal } from '../components/schedules-new/NewScheduleModal';
 import { CopyScheduleModal } from '../components/schedules-new/CopyScheduleModal';
+import { Modal } from '../components/common/Modal';
 import { BundleModal } from '../components/schedules-new/BundleModal';
 import { depotLabel, postcodeGroupLabel } from '../lib/tenantLabels';
 // Territory maintenance, reused verbatim from the legacy /schedules page.
@@ -1456,47 +1457,16 @@ function CreateBundleModal({
     onError: (e: Error) => setError(e.message),
   });
 
-  if (!open) return null;
+  const cancel = () => { setName(''); setDescription(''); setError(null); onClose(); };
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-40" onClick={onClose}>
-      <div className="bg-[color:var(--dd-surface-container)] rounded-lg shadow-lg max-w-md w-full mx-4" onClick={(e) => e.stopPropagation()}>
-        <div className="px-4 py-3 border-b border-[color:var(--dd-outline-variant)]">
-          <h3 className="text-base font-semibold text-[color:var(--mantine-color-text)]">New schedule bundle</h3>
-        </div>
-        <div className="px-4 py-4 space-y-3">
-          {error && (
-            <div className="text-xs text-error border border-error/30 bg-error-bg/40 rounded px-3 py-2">
-              {error}
-            </div>
-          )}
-          <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Name</span>
-            <TextInput className="mt-1 w-full"
-              type="text"
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="AKL medical overnight bundle"
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Description</span>
-            <Textarea className="mt-1 w-full"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={2}
-              placeholder="What a new medical client gets on day one..."
-            />
-          </label>
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
-            The bundle opens straight after it is created so you can add schedules and clients.
-          </p>
-        </div>
-        <div className="px-4 py-3 border-t border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] flex justify-end gap-2">
-          <Button variant="neutral" size="sm"
-            type="button"
-            onClick={() => { setName(''); setDescription(''); setError(null); onClose(); }}
-          >
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="New schedule bundle"
+      size="md"
+      footer={
+        <>
+          <Button variant="neutral" size="sm" type="button" onClick={cancel}>
             Cancel
           </Button>
           <Button variant="primary" size="sm"
@@ -1506,9 +1476,39 @@ function CreateBundleModal({
           >
             {createMut.isPending ? 'Creating...' : 'Create bundle'}
           </Button>
-        </div>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {error && (
+          <div className="text-xs text-error border border-error/30 bg-error-bg/40 rounded px-3 py-2">
+            {error}
+          </div>
+        )}
+        <label className="block">
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Name</span>
+          <TextInput className="mt-1 w-full"
+            type="text"
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="AKL medical overnight bundle"
+          />
+        </label>
+        <label className="block">
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Description</span>
+          <Textarea className="mt-1 w-full"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={2}
+            placeholder="What a new medical client gets on day one..."
+          />
+        </label>
+        <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
+          The bundle opens straight after it is created so you can add schedules and clients.
+        </p>
       </div>
-    </div>
+    </Modal>
   );
   // toast import kept for downstream extensions (attach clients etc)
   void toast;
