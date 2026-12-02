@@ -1243,7 +1243,7 @@ export function ScheduleDetailModal({
             onClick={submit}
             disabled={saveDisabled}
             title={saveTitle}
-            className="px-4 py-2 text-sm rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-sm rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium disabled:bg-[color:var(--mantine-primary-color-light)] disabled:text-[color:var(--mantine-color-dimmed)] disabled:cursor-not-allowed"
             data-testid={isOverride ? 'override-modal-save' : 'schedule-modal-save'}
           >
             Save
@@ -1316,7 +1316,7 @@ export function ScheduleDetailModal({
                 onChange={(e) => setFormName(e.target.value)}
                 disabled={isOverride}
                 title={isOverride ? 'Structure field - locked in override mode.' : undefined}
-                className={`mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40 ${
+                className={`mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] ${
                   isOverride ? 'bg-surface-light text-text-muted cursor-not-allowed' : ''
                 }`}
               />
@@ -1334,7 +1334,7 @@ export function ScheduleDetailModal({
                   onChange={(e) =>
                     isOverride ? setOvIsActive(e.target.checked) : setFormIsActive(e.target.checked)
                   }
-                  className="accent-brand-cyan"
+                  className="accent-[color:var(--mantine-primary-color-filled)]"
                   data-testid="schedule-is-active-checkbox"
                 />
                 <span className="text-sm">
@@ -1351,7 +1351,7 @@ export function ScheduleDetailModal({
                   onChange={(e) => setFormAutoBook(e.target.checked)}
                   disabled={isOverride}
                   title={isOverride ? 'Book immediately is not overridable per client.' : undefined}
-                  className={`accent-brand-cyan ${isOverride ? 'cursor-not-allowed' : ''}`}
+                  className={`accent-[color:var(--mantine-primary-color-filled)] ${isOverride ? 'cursor-not-allowed' : ''}`}
                 />
                 <span className="text-sm">
                   Book immediately
@@ -1371,7 +1371,7 @@ export function ScheduleDetailModal({
                 onChange={(e) => setFormDescription(e.target.value)}
                 disabled={isOverride}
                 title={isOverride ? 'Structure field - locked in override mode.' : undefined}
-                className={`mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40 ${
+                className={`mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] ${
                   isOverride ? 'bg-surface-light text-text-muted cursor-not-allowed' : ''
                 }`}
               />
@@ -1394,7 +1394,7 @@ export function ScheduleDetailModal({
                 onChange={(e) =>
                   isOverride ? setOvDisplayName(e.target.value) : setFormDisplayName(e.target.value)
                 }
-                className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+                className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
                 placeholder="Next Business Day"
                 data-testid="schedule-display-name-input"
               />
@@ -1414,7 +1414,7 @@ export function ScheduleDetailModal({
                     ? setOvDisplayDescription(e.target.value)
                     : setFormDisplayDescription(e.target.value)
                 }
-                className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+                className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
                 placeholder="Order by 3pm, delivered next business day"
                 data-testid="schedule-display-description-input"
               />
@@ -1439,7 +1439,7 @@ export function ScheduleDetailModal({
                     value={formOccurrencesAhead}
                     onChange={(e) => setFormOccurrencesAhead(e.target.value)}
                     disabled={isOverride}
-                    className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40 disabled:bg-surface-muted"
+                    className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:bg-surface-muted"
                     placeholder={String(formDays.filter((d) => d.enabled).length || 1)}
                     data-testid="schedule-occurrences-ahead-input"
                   />
@@ -1565,7 +1565,7 @@ export function ScheduleDetailModal({
                   value={ovOccurrencesAhead}
                   onChange={(e) => setOvOccurrencesAhead(e.target.value)}
                   placeholder="Inherit"
-                  className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+                  className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
                   data-testid="override-occurrences-ahead"
                 />
                 <span
@@ -1883,7 +1883,7 @@ function ClientsTab({
               type="checkbox"
               checked={blockDefaults}
               onChange={(e) => onBlockDefaultsChange(e.target.checked)}
-              className="mt-0.5 accent-brand-cyan"
+              className="mt-0.5 accent-[color:var(--mantine-primary-color-filled)]"
               data-testid="block-defaults-checkbox"
             />
             <span>
@@ -1950,7 +1950,7 @@ function ClientsTab({
                           o,
                         )
                       }
-                      className="ml-auto text-xs text-brand-cyan hover:underline"
+                      className="ml-auto text-xs text-[color:var(--mantine-primary-color-light-color)] hover:underline"
                       data-testid={`client-override-edit-${o.clientId}`}
                     >
                       Edit
@@ -2070,7 +2070,7 @@ function ClientsTab({
                     );
                   }}
                   disabled={clientId == null}
-                  className="text-xs text-brand-cyan hover:underline mr-3 disabled:opacity-40"
+                  className="text-xs text-[color:var(--mantine-primary-color-light-color)] hover:underline mr-3 disabled:opacity-40"
                   title={existingOverride ? 'Edit this client\'s override' : 'Configure an override for this client'}
                   data-testid={`configure-override-${clientId}`}
                 >
@@ -2468,7 +2468,7 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
               </select>
             </label>
             <label className="col-span-2 flex items-center gap-2 text-xs opacity-60">
-              <input type="checkbox" checked={advanced.bookPickupDerived} disabled className="accent-brand-cyan" />
+              <input type="checkbox" checked={advanced.bookPickupDerived} disabled className="accent-[color:var(--mantine-primary-color-filled)]" />
               Book collection job (derived: set by adding a Collection leg to the route)
             </label>
             <label className="col-span-2 flex items-center gap-2 text-xs">
@@ -2476,7 +2476,7 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
                 type="checkbox"
                 checked={advanced.applyPickupCutoff}
                 onChange={(e) => advanced.onApplyPickupCutoffChange(e.target.checked)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               {/* N5 (2026-11-10): the booking procs apply this as MINUTES,
                   DATEADD(MINUTE, -@PickupCutoff, @ScheduleDateTime), the
@@ -2593,7 +2593,7 @@ function CoverageTab({
             href="/polygon-builder"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-brand-cyan underline"
+            className="text-[color:var(--mantine-primary-color-light-color)] underline"
           >
             Polygon Builder
           </a>
@@ -2637,14 +2637,14 @@ function CoverageTab({
                 <label
                   key={p.polygonId}
                   className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-light ${
-                    checked ? 'bg-brand-cyan/10' : ''
+                    checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={checked}
                     onChange={() => onTogglePolygon(p.polygonId)}
-                    className="accent-brand-cyan"
+                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   <span className="text-xs font-medium flex-1">{p.name}</span>
                   <span className="text-[10px] text-text-muted">
@@ -2768,7 +2768,7 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
             <div
               key={n}
               className={`border rounded p-2 text-center ${
-                dayEnabled ? 'border-brand-cyan bg-brand-cyan/5' : 'border-border bg-surface-light'
+                dayEnabled ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-border bg-surface-light'
               }`}
             >
               <label className="flex items-center gap-1 text-xs font-medium justify-center">
@@ -2776,7 +2776,7 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                   type="checkbox"
                   checked={dayEnabled}
                   onChange={() => toggle(i)}
-                  className="accent-brand-cyan"
+                  className="accent-[color:var(--mantine-primary-color-filled)]"
                   data-testid={`days-tab-toggle-${n}`}
                 />
                 {DAY_NAMES[n]}
@@ -3011,7 +3011,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded border border-brand-cyan/30 bg-brand-cyan/5 px-3 py-2 text-xs text-text-secondary">
+      <div className="rounded border border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] px-3 py-2 text-xs text-text-secondary">
         <span className="font-semibold text-text-primary">Roster.</span>{' '}
         The schedule owns the time window, days and cut-off. Recurring routes own the
         pickup / delivery geography and who runs it; a middle-mile run owns the trunk
@@ -3074,7 +3074,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                     </div>
                     {sharedCount > 1 && (
                       <div className="mt-1">
-                        <span className="inline-block text-[10px] px-1.5 py-0.5 rounded-full bg-brand-cyan/15 text-brand-cyan font-medium">
+                        <span className="inline-block text-[10px] px-1.5 py-0.5 rounded-full bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] font-medium">
                           shared by {sharedCount} schedules
                         </span>
                       </div>
@@ -3084,7 +3084,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                     href={`/recurring-routes?edit=${r.routeId}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-brand-cyan hover:underline flex items-center gap-1 shrink-0"
+                    className="text-xs text-[color:var(--mantine-primary-color-light-color)] hover:underline flex items-center gap-1 shrink-0"
                     title="Open the Route Roster in a new tab"
                   >
                     Roster
@@ -3189,7 +3189,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                     href={`/recurring-routes?linehaul=${lh.linehaulRunId ?? ''}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-brand-cyan hover:underline flex items-center gap-1 shrink-0"
+                    className="text-xs text-[color:var(--mantine-primary-color-light-color)] hover:underline flex items-center gap-1 shrink-0"
                     title="Open the Linehaul Roster in a new tab"
                   >
                     Roster
@@ -3240,7 +3240,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                   <div className="mt-1 text-xs text-text-muted flex items-center gap-3 flex-wrap">
                     <span>
                       Master job{' '}
-                      <span className="font-mono text-brand-cyan">{run.masterBookingLabel}</span>
+                      <span className="font-mono text-[color:var(--mantine-primary-color-light-color)]">{run.masterBookingLabel}</span>
                     </span>
                     {run.mappedStopsCount > 0 && (
                       <span>
@@ -3322,7 +3322,7 @@ function TabButton({
       onClick={onClick}
       className={`py-2 text-sm font-medium border-b-2 transition-colors ${
         active
-          ? 'text-text-primary border-brand-cyan'
+          ? 'text-text-primary border-[color:var(--mantine-primary-color-filled)]'
           : 'text-text-secondary border-transparent hover:text-text-primary'
       }`}
     >
@@ -3352,7 +3352,7 @@ function RadioRow({
     <label
       className={`block px-4 py-3 border rounded ${
         editable ? 'cursor-pointer hover:bg-surface-light' : 'cursor-not-allowed'
-      } ${checked ? 'border-brand-cyan bg-brand-cyan/5' : 'border-border'}`}
+      } ${checked ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-border'}`}
     >
       <div className="flex items-center gap-2">
         <input
@@ -3361,7 +3361,7 @@ function RadioRow({
           onChange={editable ? () => onSelect!() : undefined}
           readOnly={!editable}
           disabled={!editable}
-          className="accent-brand-cyan"
+          className="accent-[color:var(--mantine-primary-color-filled)]"
           data-testid={testId}
         />
         <span className="text-sm font-medium text-text-primary">{label}</span>
@@ -3525,7 +3525,7 @@ function ClientGeocodeWarning({
                     type="button"
                     disabled={busy === c.clientId}
                     onClick={() => void run(c.clientId, true)}
-                    className="px-2 py-0.5 rounded bg-brand-cyan text-white disabled:opacity-40"
+                    className="px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-filled)] text-white disabled:opacity-40"
                   >
                     Save these coordinates
                   </button>

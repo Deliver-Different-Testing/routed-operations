@@ -206,14 +206,14 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   autoFocus
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm font-semibold border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+                  className="w-full px-3 py-1.5 text-sm font-semibold border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
                   placeholder="Bundle name"
                 />
                 <input
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+                  className="w-full px-3 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
                   placeholder="What a new client of this profile gets on day one..."
                 />
                 <div className="flex gap-2">
@@ -221,7 +221,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                     type="button"
                     disabled={!name.trim() || renameMut.isPending}
                     onClick={() => renameMut.mutate()}
-                    className="px-3 py-1 text-xs rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40"
+                    className="px-3 py-1 text-xs rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium disabled:bg-[color:var(--mantine-primary-color-light)]"
                   >
                     Save
                   </button>
@@ -270,7 +270,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   <button
                     type="button"
                     onClick={() => setAddingSchedule(true)}
-                    className="px-3 py-1 text-xs font-medium rounded bg-brand-cyan text-brand-dark hover:bg-brand-cyan/90"
+                    className="px-3 py-1 text-xs font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90"
                   >
                     + Schedule
                   </button>
@@ -294,7 +294,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                         <button
                           type="button"
                           onClick={() => onScheduleClick(m.scheduleId)}
-                          className="font-medium text-text-primary hover:text-brand-cyan text-left"
+                          className="font-medium text-text-primary hover:text-[color:var(--mantine-primary-color-light-color)] text-left"
                           title={`Open schedule #${m.scheduleId}`}
                         >
                           {m.name}
@@ -349,7 +349,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   <button
                     type="button"
                     onClick={() => setAddingSchedule(true)}
-                    className="shrink-0 px-3 py-1 text-xs font-medium rounded bg-brand-cyan text-brand-dark hover:bg-brand-cyan/90"
+                    className="shrink-0 px-3 py-1 text-xs font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90"
                     data-testid="bundle-empty-notice-add-schedule"
                   >
                     + Schedule
@@ -373,7 +373,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   disabled={pickedClients.length === 0 || members.length === 0 || attachMut.isPending}
                   onClick={() => attachMut.mutate(pickedClients)}
                   title={members.length === 0 ? 'This bundle has no schedules yet. Add a schedule before adding clients.' : undefined}
-                  className="px-3 py-1 text-xs font-medium rounded bg-brand-cyan text-brand-dark hover:bg-brand-cyan/90 disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
+                  className="px-3 py-1 text-xs font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90 disabled:bg-[color:var(--mantine-primary-color-light)] disabled:text-[color:var(--mantine-color-dimmed)] disabled:cursor-not-allowed"
                 >
                   {attachMut.isPending ? 'Adding...' : `Add${pickedClients.length > 0 ? ` ${pickedClients.length}` : ''}`}
                 </button>
@@ -383,7 +383,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   const full = c.onMembers >= c.ofMembers;
                   return (
                     <li key={c.clientId} className="px-2 py-1.5 flex items-center gap-2">
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-dark text-white">{c.code}</span>
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[color:var(--mantine-color-text)] text-[color:var(--mantine-color-body)]">{c.code}</span>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm truncate">{c.name ?? c.code}</div>
                         <div className={`text-[11px] ${full ? 'text-text-muted' : 'text-warning'}`}>
@@ -396,7 +396,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                           onClick={() => attachMut.mutate([c.clientId])}
                           disabled={busy}
                           title="Link to the members this client is missing"
-                          className="text-xs text-brand-cyan hover:underline"
+                          className="text-xs text-[color:var(--mantine-primary-color-light-color)] hover:underline"
                         >
                           Complete
                         </button>
@@ -438,7 +438,7 @@ function DayStrip({ active }: { active: number[] }) {
         <span
           key={n}
           className={`w-4 h-4 rounded-sm text-[9px] font-semibold flex items-center justify-center ${
-            set.has(n) ? 'bg-brand-cyan text-brand-dark border border-brand-cyan' : 'bg-transparent text-text-muted border border-border'
+            set.has(n) ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] border border-[color:var(--mantine-primary-color-filled)]' : 'bg-transparent text-text-muted border border-border'
           }`}
         >
           {label}
@@ -486,7 +486,7 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
         onChange={(e) => setSearch(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
         placeholder="Search schedules by name..."
-        className="w-full px-2 py-1 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+        className="w-full px-2 py-1 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
       />
       <DropdownPortal
         anchorRef={anchorRef}

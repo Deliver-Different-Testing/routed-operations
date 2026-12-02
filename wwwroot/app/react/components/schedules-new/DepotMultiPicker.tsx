@@ -67,7 +67,7 @@ export function DepotMultiPicker({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-border rounded bg-surface-white text-left focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+        className="w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-border rounded bg-surface-white text-left focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
       >
         <span className={selected.length === 0 ? 'text-text-muted' : 'text-text-primary'}>
           {triggerLabel}
@@ -95,7 +95,7 @@ export function DepotMultiPicker({
               placeholder="Search depots..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-2 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+              className="w-full px-2 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
             />
           </div>
 
@@ -119,7 +119,7 @@ export function DepotMultiPicker({
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => toggle(name)}
-                    className="accent-brand-cyan"
+                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   <span className="flex-1 text-text-primary">
                     {name}{inactive?.has(name) && <span className="text-text-muted"> (inactive)</span>}

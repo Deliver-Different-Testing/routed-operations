@@ -104,7 +104,7 @@ export function PricingTab() {
             onClick={() => setView(v.key)}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
               view === v.key
-                ? 'bg-brand-cyan text-brand-dark shadow-sm'
+                ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] shadow-sm'
                 : 'text-text-secondary hover:text-text-primary'
             }`}
           >
@@ -209,7 +209,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
           <>
             <span
               data-testid="pricing-override-chip"
-              className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan"
+              className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]"
             >
               {grid.overriddenCellCount === 0
                 ? 'No prices of their own'
@@ -226,7 +226,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
       </div>
 
       {grid.resolvedByDepot && (
-        <p className="text-[11px] text-brand-orange">
+        <p className="text-[11px] text-[color:var(--mantine-color-orange-text)]">
           These prices are still stored against the{' '}
           {grid.depotName ? `${grid.depotName} depot` : 'depot'} rather than against this zone
           group. Editing one moves it onto the group.
@@ -320,7 +320,7 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
   return (
     <span className="inline-flex items-center gap-1">
       {showingClient && !inherited && cell?.amount != null && (
-        <span className="w-1.5 h-1.5 rounded-full bg-brand-cyan" title="This client's own price" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--mantine-primary-color-filled)]" title="This client's own price" />
       )}
       <input
         type="text"
@@ -334,7 +334,7 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
           void onCommit(zone, speedId, draft);
         }}
         placeholder="-"
-        className={`w-20 text-right tabular-nums border border-border rounded px-1.5 py-0.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan disabled:opacity-40 ${
+        className={`w-20 text-right tabular-nums border border-border rounded px-1.5 py-0.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-40 ${
           inherited ? 'text-text-muted' : 'text-text-primary font-medium'
         }`}
       />
@@ -509,7 +509,7 @@ function SurchargesView({ clientId }: { clientId: number | null }) {
           disabled={adding || !newCode.trim()}
           onClick={add}
           data-testid="surcharge-add"
-          className="px-3 py-1 text-xs font-medium rounded bg-brand-cyan text-brand-dark disabled:opacity-40"
+          className="px-3 py-1 text-xs font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] disabled:opacity-40"
         >
           {adding ? 'Saving...' : 'Add'}
         </button>

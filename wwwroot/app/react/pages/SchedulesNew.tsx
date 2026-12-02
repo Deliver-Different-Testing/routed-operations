@@ -216,7 +216,7 @@ export default function SchedulesNew() {
           <button
             type="button"
             onClick={() => setNewScheduleOpen(true)}
-            className="shrink-0 px-4 py-2 text-sm font-medium rounded bg-brand-cyan text-brand-dark hover:bg-brand-cyan/90"
+            className="shrink-0 px-4 py-2 text-sm font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90"
           >
             + New Schedule
           </button>
@@ -272,7 +272,7 @@ export default function SchedulesNew() {
                 onClick={() => selectZoneGroupsView(v)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                   zoneGroupsView === v
-                    ? 'bg-[#0d0c2c] text-white shadow-sm'
+                    ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] shadow-sm'
                     : 'text-text-secondary hover:bg-slate-50'
                 }`}
               >
@@ -547,7 +547,7 @@ function SchedulesTab({
           placeholder="Search schedules by name, route, client or run..."
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(0); }}
-          className="w-full pl-8 pr-3 py-1.5 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+          className="w-full pl-8 pr-3 py-1.5 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
         />
       </div>
 
@@ -983,7 +983,7 @@ function OverrideNestedRow({
       <td className="py-1.5 pr-2 pl-6">
         <div className="flex items-center gap-2">
           <span
-            className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-brand-cyan/50 text-brand-cyan text-[10px] font-semibold shrink-0"
+            className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-light-color)] text-[10px] font-semibold shrink-0"
             title="Client override"
           >
             o
@@ -1057,7 +1057,7 @@ function DayPills({ active }: { active: number[] }) {
           key={n}
           className={`w-4 h-4 rounded-sm text-[9px] font-semibold flex items-center justify-center ${
             set.has(n)
-              ? 'bg-brand-cyan text-brand-dark border border-brand-cyan'
+              ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] border border-[color:var(--mantine-primary-color-filled)]'
               : 'bg-transparent text-text-muted border border-border'
           }`}
         >
@@ -1072,7 +1072,7 @@ function SourceTag({ source }: { source: 'override' | 'shared' | 'default' }) {
   const styles = source === 'override'
     ? 'bg-warning-bg text-warning border-warning/30'
     : source === 'shared'
-      ? 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/30'
+      ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border-[color:var(--mantine-primary-color-filled)]'
       : 'bg-success-bg text-success border-success/30';
   const label = source === 'override' ? 'Own override' : source === 'shared' ? 'Shared' : 'Default';
   return (
@@ -1157,7 +1157,7 @@ function RosterChips({ routeCount, linehaulHint }: { routeCount: number; linehau
   return (
     <div className="flex gap-1 flex-wrap items-center">
       {routeCount > 0 && (
-        <span className="text-[10px] font-medium bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30 px-1.5 py-px rounded">
+        <span className="text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border border-[color:var(--mantine-primary-color-filled)] px-1.5 py-px rounded">
           {routeCount} route{routeCount === 1 ? '' : 's'}
         </span>
       )}
@@ -1185,7 +1185,7 @@ function ToggleSwitch({
 }) {
   const clickable = !!onClick && !disabled;
   const cls = `w-8 h-4 rounded-full relative transition-colors ${
-    on ? 'bg-brand-cyan' : 'bg-surface-light border border-border'
+    on ? 'bg-[color:var(--mantine-primary-color-filled)]' : 'bg-surface-light border border-border'
   } ${clickable ? 'cursor-pointer' : ''} ${disabled ? 'opacity-60' : ''}`;
   const knob = (
     <span
@@ -1280,7 +1280,7 @@ function TabButton({
       onClick={onClick}
       className={`py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
         active
-          ? 'text-text-primary border-brand-cyan'
+          ? 'text-text-primary border-[color:var(--mantine-primary-color-filled)]'
           : 'text-text-secondary border-transparent hover:text-text-primary'
       }`}
     >
@@ -1288,7 +1288,7 @@ function TabButton({
       {count != null && (
         <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
           active
-            ? 'bg-brand-cyan/20 text-brand-dark'
+            ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
             : 'bg-surface-light text-text-muted'
         }`}>
           {count.toLocaleString()}
@@ -1316,7 +1316,7 @@ function SegmentPill({
       title={title}
       className={`px-2.5 py-0.5 text-xs font-medium rounded transition-colors ${
         active
-          ? 'bg-brand-cyan text-brand-dark'
+          ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)]'
           : 'text-text-secondary hover:text-text-primary'
       }`}
     >
@@ -1348,7 +1348,7 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="shrink-0 px-3 py-1.5 text-sm font-medium rounded bg-brand-cyan text-brand-dark hover:bg-brand-cyan/90"
+          className="shrink-0 px-3 py-1.5 text-sm font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90"
         >
           + New bundle
         </button>
@@ -1471,7 +1471,7 @@ function CreateBundleModal({
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 bg-brand-dark/40 flex items-center justify-center z-40" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-40" onClick={onClose}>
       <div className="bg-surface-white rounded-lg shadow-lg max-w-md w-full mx-4" onClick={(e) => e.stopPropagation()}>
         <div className="px-4 py-3 border-b border-border-light">
           <h3 className="text-base font-semibold text-text-primary">New schedule bundle</h3>
@@ -1489,7 +1489,7 @@ function CreateBundleModal({
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
               placeholder="AKL medical overnight bundle"
             />
           </label>
@@ -1499,7 +1499,7 @@ function CreateBundleModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
               placeholder="What a new medical client gets on day one..."
             />
           </label>
@@ -1519,7 +1519,7 @@ function CreateBundleModal({
             type="button"
             onClick={() => createMut.mutate()}
             disabled={createMut.isPending || name.trim().length === 0}
-            className="px-4 py-2 text-sm rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-sm rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium disabled:bg-[color:var(--mantine-primary-color-light)] disabled:text-[color:var(--mantine-color-dimmed)] disabled:cursor-not-allowed"
           >
             {createMut.isPending ? 'Creating...' : 'Create bundle'}
           </button>

@@ -199,7 +199,7 @@ export function DepotsTab() {
           <button
             type="button"
             disabled={busyId === d.id}
-            className="text-[11px] text-brand-cyan hover:underline disabled:opacity-50"
+            className="text-[11px] text-[color:var(--mantine-primary-color-light-color)] hover:underline disabled:opacity-50"
             onClick={() => reactivate(d)}
           >
             {busyId === d.id ? 'Working...' : 'Reactivate'}
@@ -240,7 +240,7 @@ export function DepotsTab() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search..."
-            className="border border-border rounded-lg px-3 py-1.5 text-xs w-48 bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+            className="border border-border rounded-lg px-3 py-1.5 text-xs w-48 bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
           />
         </div>
       </div>

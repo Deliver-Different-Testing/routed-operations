@@ -203,7 +203,7 @@ export default function ScheduledRoutes() {
           </label>
           <button
             onClick={() => setEditing('new')}
-            className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
+            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add Route
           </button>
@@ -255,14 +255,14 @@ export default function ScheduledRoutes() {
                           lives under the route name here. A route without a
                           master shows nothing: the master is optional. */}
                       {r.masterBookingLabel && (
-                        <div className="text-[10px] font-mono font-normal text-brand-cyan"
+                        <div className="text-[10px] font-mono font-normal text-[color:var(--mantine-primary-color-light-color)]"
                           title="Route's final-mile master booking">
                           Master: {r.masterBookingLabel}
                         </div>
                       )}
                     </td>
                     <td className="px-2 py-1.5">
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan whitespace-nowrap">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] whitespace-nowrap">
                         First/Final Mile
                       </span>
                     </td>
@@ -281,7 +281,7 @@ export default function ScheduledRoutes() {
                               href={`/schedules?edit=${encodeURIComponent(s.name)}`}
                               onClick={(e) => e.stopPropagation()}
                               title={`Open schedule "${s.name}" in the Schedules editor`}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan whitespace-nowrap hover:brightness-95"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] whitespace-nowrap hover:brightness-95"
                             >
                               <span className="font-medium">{s.name}</span>
                               {s.window && <span className="text-text-muted">{s.window}</span>}
@@ -310,7 +310,7 @@ export default function ScheduledRoutes() {
                       <button
                         type="button"
                         onClick={stop(() => setRosterOpen(r))}
-                        className="text-text-secondary hover:text-brand-cyan"
+                        className="text-text-secondary hover:text-[color:var(--mantine-primary-color-light-color)]"
                         title="Manage roster"
                       >
                         <span className="text-text-primary font-semibold">{r.rosterEntryCount}</span>
@@ -322,7 +322,7 @@ export default function ScheduledRoutes() {
                         type="button"
                         onClick={stop(() => setDrillRoute(r))}
                         disabled={r.mappedStopsCount === 0}
-                        className="text-text-secondary enabled:hover:text-brand-cyan disabled:cursor-default"
+                        className="text-text-secondary enabled:hover:text-[color:var(--mantine-primary-color-light-color)] disabled:cursor-default"
                         title={r.mappedStopsCount === 0 ? 'No mapped stops on this route yet' : 'View mapped stops'}
                       >
                         <span className="text-text-primary font-semibold">{r.mappedStopsCount}</span>
@@ -925,7 +925,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
           out + big zip catch-all) - but the yellow banner surfaces
           the overlap so it's a choice, not an accident. */}
       {zips.length > 0 && bulkPolygonIds.size > 0 && (
-        <div className="mb-3 p-3 rounded border border-warning/40 bg-warning/10 text-xs text-brand-dark flex items-start gap-3">
+        <div className="mb-3 p-3 rounded border border-warning/40 bg-warning/10 text-xs text-[color:var(--mantine-color-text)] flex items-start gap-3">
           <span aria-hidden className="text-warning text-lg leading-none mt-0.5">!</span>
           <div className="flex-1">
             <div className="font-semibold mb-0.5">Route uses both zip codes AND coverage polygons.</div>
@@ -1010,7 +1010,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                   const checked = scheduleIds.has(s.id);
                   return (
                     <li key={s.id}>
-                      <label className={`flex items-start gap-2 px-2 py-1 cursor-pointer hover:bg-surface-cream ${checked ? 'bg-brand-cyan/10' : ''}`}>
+                      <label className={`flex items-start gap-2 px-2 py-1 cursor-pointer hover:bg-surface-cream ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}>
                         <input type="checkbox" className="mt-0.5" checked={checked}
                           onChange={() => toggleSchedule(s.id)} />
                         <div className="flex-1 min-w-0">
@@ -1076,8 +1076,8 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                   onClick={() => setDirection(value)}
                   className={`flex-1 px-3 py-2 rounded-lg border text-xs font-medium transition ${
                     direction === value
-                      ? 'border-brand-cyan bg-brand-cyan/10 text-brand-cyan'
-                      : 'border-border bg-surface-white text-text-muted hover:border-brand-cyan/50'
+                      ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]'
+                      : 'border-border bg-surface-white text-text-muted hover:border-[color:var(--mantine-primary-color-filled)]'
                   }`}>
                   {label}
                 </button>
@@ -1099,8 +1099,8 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                       onClick={() => setOriginKind(kind)}
                       className={`flex-1 px-2 py-1 rounded text-[11px] border transition ${
                         originKind === kind
-                          ? 'border-brand-cyan bg-brand-cyan/10 text-brand-cyan'
-                          : 'border-border text-text-muted hover:border-brand-cyan/50'
+                          ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]'
+                          : 'border-border text-text-muted hover:border-[color:var(--mantine-primary-color-filled)]'
                       }`}>
                       {label}
                     </button>
@@ -1126,7 +1126,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                       <button type="button" onClick={() => void geocodeOrigin()}
                         disabled={geocoding || !originAddress.trim()}
                         className="px-3 py-2 rounded-lg border border-border text-xs font-medium
-                                   text-text-muted hover:border-brand-cyan/50 disabled:opacity-50">
+                                   text-text-muted hover:border-[color:var(--mantine-primary-color-filled)] disabled:opacity-50">
                         {geocoding ? 'Locating...' : 'Locate'}
                       </button>
                     </div>
@@ -1139,7 +1139,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                           {addressSuggestions.map((sug) => (
                             <li key={`${sug.company ?? ''}|${sug.zip ?? ''}|${sug.latitude ?? ''}`}>
                               <button type="button" onClick={() => applySuggestion(sug)}
-                                className="w-full text-left px-2 py-1 text-[11px] hover:bg-brand-cyan/10">
+                                className="w-full text-left px-2 py-1 text-[11px] hover:bg-[color:var(--mantine-primary-color-light)]">
                                 <span className="truncate block">{sug.label}</span>
                                 <span className="text-[10px] text-text-muted">
                                   {sug.usageCount} job{sug.usageCount === 1 ? '' : 's'}
@@ -1273,8 +1273,8 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                         className={`flex-1 px-2 py-1 rounded text-[11px] border transition
                           disabled:opacity-50 disabled:cursor-not-allowed ${
                           deliveryMode === value
-                            ? 'border-brand-cyan bg-brand-cyan/10 text-brand-cyan'
-                            : 'border-border text-text-muted hover:border-brand-cyan/50'
+                            ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]'
+                            : 'border-border text-text-muted hover:border-[color:var(--mantine-primary-color-filled)]'
                         }`}>
                         {label}
                       </button>
@@ -1300,7 +1300,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                 <div className="flex flex-wrap gap-1 mb-2">
                   {zips.map((z) => (
                     <span key={z.zipPolygonId}
-                      className="inline-flex items-center gap-0.5 rounded bg-brand-cyan/15 text-brand-dark text-xs">
+                      className="inline-flex items-center gap-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] text-xs">
                       {/* Label click = zoom map to this shape. Only the ×
                           removes. Two distinct hit targets so a mis-hit
                           on the label doesn't drop coverage. */}
@@ -1329,7 +1329,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                     const colour = shape?.colorHex ?? '#7c3aed';
                     return (
                       <span key={`poly-${id}`}
-                        className="inline-flex items-center gap-0.5 rounded text-brand-dark text-xs border"
+                        className="inline-flex items-center gap-0.5 rounded text-[color:var(--mantine-color-text)] text-xs border"
                         style={{ backgroundColor: `${colour}26`, borderColor: `${colour}80` }}>
                         <span className="inline-block w-2 h-2 ml-2 rounded-sm shrink-0"
                           style={{ backgroundColor: colour }} />
@@ -2180,11 +2180,11 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
           </div>
           <div className="mt-2 inline-flex border border-border rounded-lg overflow-hidden text-xs">
             <button type="button" onClick={() => setAddMode('dow')}
-              className={`px-3 py-1 ${addMode === 'dow' ? 'bg-brand-cyan text-brand-dark font-medium' : 'bg-surface-white'}`}>
+              className={`px-3 py-1 ${addMode === 'dow' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium' : 'bg-surface-white'}`}>
               Weekly (Day of Week)
             </button>
             <button type="button" onClick={() => setAddMode('date')}
-              className={`px-3 py-1 ${addMode === 'date' ? 'bg-brand-cyan text-brand-dark font-medium' : 'bg-surface-white'}`}>
+              className={`px-3 py-1 ${addMode === 'date' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium' : 'bg-surface-white'}`}>
               One-off date
             </button>
           </div>
@@ -2243,7 +2243,7 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
   );
 }
 
-const INPUT_CLASS = 'w-full border border-border rounded-lg px-3 py-1.5 text-sm bg-surface-white text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-cyan/30 focus:border-brand-cyan';
+const INPUT_CLASS = 'w-full border border-border rounded-lg px-3 py-1.5 text-sm bg-surface-white text-text-primary focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:border-[color:var(--mantine-primary-color-filled)]';
 
 /** Same visual shell as Field, but a div rather than a label.
  *

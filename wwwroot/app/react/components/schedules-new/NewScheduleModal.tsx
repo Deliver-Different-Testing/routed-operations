@@ -436,7 +436,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
             type="button"
             onClick={submit}
             disabled={createMut.isPending}
-            className="px-4 py-2 text-sm rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-sm rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium disabled:bg-[color:var(--mantine-primary-color-light)] disabled:text-[color:var(--mantine-color-dimmed)] disabled:cursor-not-allowed"
           >
             Create schedule
           </button>
@@ -457,7 +457,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
             placeholder="AKL > CHCH Pre 10am Medical"
           />
         </label>
@@ -471,7 +471,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
               data-testid="new-schedule-is-active-checkbox"
             />
             <span className="text-sm">
@@ -486,7 +486,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               type="checkbox"
               checked={autoBook}
               onChange={(e) => setAutoBook(e.target.checked)}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             <span className="text-sm">
               Book immediately
@@ -506,7 +506,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               value="fixed"
               checked={bookingMode === 'fixed'}
               onChange={() => setBookingMode('fixed')}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             <span>Fixed Time</span>
             <span className="text-[10px] text-text-muted">single despatch time</span>
@@ -518,7 +518,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               value="window"
               checked={bookingMode === 'window'}
               onChange={() => setBookingMode('window')}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             <span>Window</span>
             <span className="text-[10px] text-text-muted">book anywhere in start/end range</span>
@@ -536,7 +536,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
             value={description}
             maxLength={500}
             onChange={(e) => setDescription(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40 h-16 resize-y"
+            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] h-16 resize-y"
             placeholder="Book by 3 pm. Next business day service to Christchurch."
           />
         </label>
@@ -554,7 +554,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
             type="text"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
             placeholder="Next Business Day"
             data-testid="new-schedule-display-name-input"
           />
@@ -570,7 +570,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
             type="text"
             value={displayDescription}
             onChange={(e) => setDisplayDescription(e.target.value)}
-            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+            className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
             placeholder="Order by 3pm, delivered next business day"
             data-testid="new-schedule-display-description-input"
           />
@@ -638,7 +638,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 key={DAYS[i].n}
                 data-testid={`new-schedule-day-${DAYS[i].n}`}
                 className={`border rounded p-2 text-center ${
-                  d.enabled ? 'border-brand-cyan bg-brand-cyan/5' : 'border-border bg-surface-light'
+                  d.enabled ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-border bg-surface-light'
                 }`}
               >
                 <label className="flex items-center gap-1 text-xs font-medium justify-center">
@@ -646,7 +646,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
                     type="checkbox"
                     checked={d.enabled}
                     onChange={() => toggleDay(i)}
-                    className="accent-brand-cyan"
+                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   {DAYS[i].label}
                 </label>
@@ -771,7 +771,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 </select>
               </label>
               <label className="col-span-2 flex items-center gap-2 text-xs opacity-60">
-                <input type="checkbox" checked={derived.bookPickup} disabled className="accent-brand-cyan" />
+                <input type="checkbox" checked={derived.bookPickup} disabled className="accent-[color:var(--mantine-primary-color-filled)]" />
                 Book collection job (derived: set by adding a Collection leg to the route)
               </label>
               <label className="col-span-2 flex items-center gap-2 text-xs">
@@ -779,7 +779,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
                   type="checkbox"
                   checked={applyPickupCutoff}
                   onChange={(e) => setApplyPickupCutoff(e.target.checked)}
-                  className="accent-brand-cyan"
+                  className="accent-[color:var(--mantine-primary-color-filled)]"
                 />
                 {/* N5: applied as minutes by the booking procs, not hours. */}
                 Apply pickup cutoff (collection is set N minutes before the run start time)
@@ -864,14 +864,14 @@ export function NewScheduleModal({ open, onClose }: Props) {
                   <label
                     key={p.polygonId}
                     className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-light ${
-                      checked ? 'bg-brand-cyan/10' : ''
+                      checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => togglePolygon(p.polygonId)}
-                      className="accent-brand-cyan"
+                      className="accent-[color:var(--mantine-primary-color-filled)]"
                     />
                     <span className="text-xs font-medium flex-1">{p.name}</span>
                     <span className="text-[10px] text-text-muted">
@@ -892,7 +892,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 type="radio"
                 checked={clientMode === 'all'}
                 onChange={() => setClientMode('all')}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               All clients
             </label>
@@ -901,7 +901,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 type="radio"
                 checked={clientMode === 'specific'}
                 onChange={() => setClientMode('specific')}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               Specific clients
             </label>

@@ -104,7 +104,7 @@ export function MappedStopsDrilldown({
       <div className="relative w-full max-w-3xl bg-white h-full shadow-xl flex flex-col">
         <div className="px-6 py-4 border-b border-border flex items-start justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-[#0d0c2c]">Mapped Stops - {run.runName}</h2>
+            <h2 className="text-lg font-semibold text-[color:var(--mantine-color-text)]">Mapped Stops - {run.runName}</h2>
             <p className="text-[12px] text-text-secondary mt-0.5">{run.fromDepotName || '-'} to {run.toDepotName || '-'}</p>
           </div>
           <ModalCloseButton onClose={onClose} />
@@ -112,7 +112,7 @@ export function MappedStopsDrilldown({
 
         <div className="px-6 py-3 border-b border-border">
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search job #..."
-            className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-cyan focus:outline-none" />
+            className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none" />
         </div>
 
         <div className="flex-1 overflow-y-auto">
@@ -140,7 +140,7 @@ export function MappedStopsDrilldown({
               <tbody>
                 {filtered.map((j) => (
                   <tr key={`${j.source}:${j.id}`} className="border-b border-border-light last:border-b-0 hover:bg-surface-cream cursor-pointer" onClick={() => setSelectedJob({ id: j.id, source: j.source })}>
-                    <td className="px-2 py-1.5 font-medium text-brand-cyan">{j.jobNumber || '-'}</td>
+                    <td className="px-2 py-1.5 font-medium text-[color:var(--mantine-primary-color-light-color)]">{j.jobNumber || '-'}</td>
                     <td className="px-2 py-1.5 text-text-secondary">{j.pickup || '-'}</td>
                     <td className="px-2 py-1.5 text-text-secondary">{j.drop || '-'}</td>
                     <td className="px-2 py-1.5"><SpeedChip shortName={j.speedShortName} name={j.speedName} groupingName={j.speedGroupingName} /></td>
@@ -261,7 +261,7 @@ function JobDetailModal({
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-xl shadow-xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="px-6 py-4 border-b border-border flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[#0d0c2c]">{detail ? `Job ${detail.jobNumber}` : 'Job'}</h2>
+          <h2 className="text-lg font-semibold text-[color:var(--mantine-color-text)]">{detail ? `Job ${detail.jobNumber}` : 'Job'}</h2>
           <ModalCloseButton onClose={onClose} />
         </div>
 
@@ -284,7 +284,7 @@ function JobDetailModal({
                 <label className="block text-[12.5px] font-medium text-text-secondary mb-1">Speed (service level)</label>
                 {detail.speedEditable ? (
                   <select value={speedId} onChange={(e) => setSpeedId(Number(e.target.value))}
-                    className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-cyan focus:outline-none">
+                    className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none">
                     {grouped.map(([groupName, items]) => (
                       <optgroup key={groupName} label={groupName}>
                         {items.map((s) => <option key={s.id} value={s.id}>{s.shortName} - {s.name}</option>)}
@@ -310,10 +310,10 @@ function JobDetailModal({
         </div>
 
         <div className="px-6 py-4 border-t border-border bg-slate-50 flex justify-end gap-2">
-          <button onClick={onClose} className="px-5 py-2 text-[13px] text-text-secondary hover:text-[#0d0c2c] hover:bg-white rounded-full font-medium">Close</button>
+          <button onClick={onClose} className="px-5 py-2 text-[13px] text-text-secondary hover:text-[color:var(--mantine-color-text)] hover:bg-white rounded-full font-medium">Close</button>
           {detail?.speedEditable && (
             <button onClick={save} disabled={saving || speedId === detail.speedId}
-              className="bg-brand-cyan text-[#0d0c2c] font-medium text-[13px] px-5 py-2 rounded-full disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:shadow-cyan-glow transition-shadow">
+              className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium text-[13px] px-5 py-2 rounded-full disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:shadow-cyan-glow transition-shadow">
               {saving ? 'Saving...' : 'Save Speed'}
             </button>
           )}

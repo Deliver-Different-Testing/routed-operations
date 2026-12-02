@@ -456,7 +456,7 @@ export function ChainBuilder({
                 Matches Steve's schedules-module mockup layout. */}
             <div
               className={`border ${s.border} ${s.bg} rounded flex overflow-hidden`
-                + (isDropTarget ? ' ring-2 ring-brand-cyan' : '')
+                + (isDropTarget ? ' ring-2 ring-[color:var(--mantine-primary-color-filled)]' : '')
                 + (dragIndex === i ? ' opacity-50' : '')}
               draggable={reorderable}
               onDragStart={(e) => {
@@ -600,7 +600,7 @@ export function ChainBuilder({
       })}
 
       {showChooser && (
-        <div className="border border-dashed border-brand-cyan/60 rounded p-3 text-center">
+        <div className="border border-dashed border-[color:var(--mantine-primary-color-filled)] rounded p-3 text-center">
           <div className="text-xs font-semibold text-text-muted mb-2">
             {legs.length === 0
               ? 'Choose first leg'
@@ -841,7 +841,7 @@ export function LegZonePicker({
                 key={z}
                 className={`px-2 py-1 border rounded cursor-pointer ${
                   checked
-                    ? 'border-brand-cyan bg-brand-cyan/10 text-text-primary'
+                    ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-text-primary'
                     : 'border-border text-text-muted'
                 }`}
               >
@@ -849,7 +849,7 @@ export function LegZonePicker({
                   type="checkbox"
                   checked={checked}
                   onChange={(e) => toggle(z, e.target.checked)}
-                  className={hideCheckbox ? 'hidden' : 'mr-1 accent-brand-cyan'}
+                  className={hideCheckbox ? 'hidden' : 'mr-1 accent-[color:var(--mantine-primary-color-filled)]'}
                 />
                 {numberPrefix}{z}
               </label>
@@ -886,7 +886,7 @@ export function LegZonePicker({
                     title={`Zone ${z.zone} - ${z.zipCount} postcode${z.zipCount === 1 ? '' : 's'}`}
                     className={`px-2 py-1 border rounded cursor-pointer ${
                       checked
-                        ? 'border-brand-cyan bg-brand-cyan/10 text-text-primary'
+                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-text-primary'
                         : 'border-border text-text-muted'
                     }`}
                   >
@@ -894,7 +894,7 @@ export function LegZonePicker({
                       type="checkbox"
                       checked={checked}
                       onChange={(e) => toggle(z.zone, e.target.checked)}
-                      className={hideCheckbox ? 'hidden' : 'mr-1 accent-brand-cyan'}
+                      className={hideCheckbox ? 'hidden' : 'mr-1 accent-[color:var(--mantine-primary-color-filled)]'}
                     />
                     {z.label} <span className="opacity-60">({z.zipCount})</span>
                   </label>
@@ -1223,7 +1223,7 @@ function LegEditor({
             type="checkbox"
             checked={leg.active}
             onChange={(e) => onPatch({ active: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Active leg (uncheck to add-but-defer)
         </label>
@@ -1326,7 +1326,7 @@ function LegEditor({
             type="checkbox"
             checked={leg.insertToBulk === true}
             onChange={(e) => onPatch({ insertToBulk: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Insert into bulk (roll this leg's charge into the parent booking)
         </label>
@@ -1335,7 +1335,7 @@ function LegEditor({
             type="checkbox"
             checked={leg.applyDiscount === true}
             onChange={(e) => onPatch({ applyDiscount: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           {LINEHAUL_LABELS.applyDiscount}
           <span className="text-text-muted">{LINEHAUL_LABELS.applyDiscountHelp}</span>
@@ -1345,7 +1345,7 @@ function LegEditor({
             type="checkbox"
             checked={leg.applyAddOnPercentage === true}
             onChange={(e) => onPatch({ applyAddOnPercentage: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           {LINEHAUL_LABELS.applyAddOnPercentage}
           <span className="text-text-muted">{LINEHAUL_LABELS.applyAddOnPercentageHelp}</span>
@@ -1355,7 +1355,7 @@ function LegEditor({
             type="checkbox"
             checked={leg.chargePerConsignment === true}
             onChange={(e) => onPatch({ chargePerConsignment: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Cartons once (pallets per unit, all cartons charged as one)
         </label>
@@ -1364,7 +1364,7 @@ function LegEditor({
             type="checkbox"
             checked={leg.fromClientAddress === true}
             onChange={(e) => onPatch({ fromClientAddress: e.target.checked } as Partial<Leg>)}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Book from client address (overrides From depot)
         </label>

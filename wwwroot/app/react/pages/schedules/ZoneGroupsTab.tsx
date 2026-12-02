@@ -161,11 +161,11 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
             onChange={(e) => setPgSearch(e.target.value)}
             placeholder={`Search ${groupPlural.toLowerCase()}...`}
             aria-label={`Search ${groupPlural.toLowerCase()}`}
-            className="ml-auto w-56 px-2 py-1 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+            className="ml-auto w-56 px-2 py-1 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
           />
           <button
             onClick={() => setEditingPg('new')}
-            className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
+            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add {groupSingular}
           </button>
@@ -269,7 +269,7 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
             </div>
             <button
               onClick={() => setEditingZg('new')}
-              className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
+              className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
             >
               + Add Zone Group
             </button>
@@ -366,7 +366,7 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
             </div>
             <button
               onClick={() => setEditingZn('new')}
-              className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
+              className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
             >
               + Add Zone Name
             </button>
@@ -777,7 +777,7 @@ function CountLink({ value, title, onClick }: { value: number; title: string; on
       type="button"
       title={title}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      className="text-text-primary underline decoration-dotted underline-offset-2 hover:text-brand-cyan"
+      className="text-text-primary underline decoration-dotted underline-offset-2 hover:text-[color:var(--mantine-primary-color-light-color)]"
     >
       {value}
     </button>
@@ -790,14 +790,14 @@ function SettingsLink({ href, label }: { href: string | null; label: string }) {
   if (!href) return null;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
-      className="inline-block mt-1 text-[11px] text-brand-cyan underline underline-offset-2">
+      className="inline-block mt-1 text-[11px] text-[color:var(--mantine-primary-color-light-color)] underline underline-offset-2">
       {label}
     </a>
   );
 }
 
 const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan';
+  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]';
 
 function Fld({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
@@ -924,7 +924,7 @@ function ZoneZipPasteModal({
             type="checkbox"
             checked={allowShared}
             onChange={(e) => setAllowShared(e.target.checked)}
-            className="mt-0.5 accent-brand-cyan"
+            className="mt-0.5 accent-[color:var(--mantine-primary-color-filled)]"
           />
           <span>
             Allow a number another zone at this depot already uses. A schedule ticking it
@@ -942,7 +942,7 @@ function ZoneZipPasteModal({
                 ? 'none' : result.alreadyInThisZone.join(', ')}
             </div>
             {result.ignored.length > 0 && (
-              <div className="text-brand-orange">
+              <div className="text-[color:var(--mantine-color-orange-text)]">
                 Not a ZIP, so skipped: {result.ignored.join(', ')}
               </div>
             )}

@@ -97,7 +97,7 @@ export function ClientMultiPicker({
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         placeholder={placeholder}
-        className="w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan mb-2"
+        className="w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] mb-2"
       />
       <div className="max-h-56 overflow-y-auto rounded-lg border border-border bg-white">
         {loading && (
@@ -117,7 +117,7 @@ export function ClientMultiPicker({
           return (
             <label
               key={c.id}
-              className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-cream ${checked ? 'bg-brand-cyan/10' : ''}`}
+              className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-cream ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}
             >
               <input type="checkbox" className="w-3.5 h-3.5" checked={checked}
                 onChange={() => onToggle(code)} />
@@ -134,7 +134,7 @@ export function ClientMultiPicker({
       {selectedCodes.size > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {Array.from(selectedCodes).sort().map((c) => (
-            <span key={c} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan">
+            <span key={c} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">
               {c}
               <button type="button" className="ml-1 hover:opacity-70" onClick={() => onToggle(c)}>x</button>
             </span>

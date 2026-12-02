@@ -103,7 +103,7 @@ export function RouteRosterTab() {
       <div className="flex items-center gap-2">
         <span className="text-[11px] text-text-secondary">Route:</span>
         <select value={selectedRouteId ?? ''} onChange={(e) => setSelectedRouteId(parseInt(e.target.value, 10))}
-          className="border border-border rounded px-2 py-1 text-xs focus:ring-2 focus:ring-brand-cyan focus:outline-none min-w-[240px]">
+          className="border border-border rounded px-2 py-1 text-xs focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none min-w-[240px]">
           {activeRoutes.map((r) => <option key={r.routeId} value={r.routeId}>{r.name}</option>)}
         </select>
       </div>
@@ -140,7 +140,7 @@ export function RouteRosterTab() {
           <Card title="14-Day Preview" subtitle="Who's rostered for this route over the next 14 days. Date overrides > weekly pattern > default.">
             <FourteenDayPreview route={route} entries={entries} />
           </Card>
-          <div className="mt-4 rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-[12.5px] text-[#0d0c2c]">
+          <div className="mt-4 rounded-xl border border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] p-4 text-[12.5px] text-[color:var(--mantine-color-text)]">
             <div className="font-semibold mb-1">How this is used downstream</div>
             The same precedence logic (date override, then DOW pattern, then default) runs in <code className="bg-white px-1.5 py-0.5 rounded text-[11.5px] font-mono">uspPrebookSet</code> each night.
             For <strong>Courier</strong> assignments the picked courier is written to <code className="bg-white px-1.5 py-0.5 rounded text-[11.5px] font-mono">tucJob.ucjbCourierID</code> for every materialised recurring job, and RunViewer displays each day's run with that courier.
@@ -174,17 +174,17 @@ function WeeklyDayRow({
 
   return (
     <div className="flex items-center gap-3">
-      <div className="w-10 text-[12.5px] font-medium text-[#0d0c2c]">{DOW_LABELS[dow]}</div>
+      <div className="w-10 text-[12.5px] font-medium text-[color:var(--mantine-color-text)]">{DOW_LABELS[dow]}</div>
       <div className="flex-1 flex items-center justify-between border border-border rounded-lg px-3 py-2">
         {entry?.targetName ? (
-          <span className="text-sm text-[#0d0c2c] flex items-center gap-1.5">
+          <span className="text-sm text-[color:var(--mantine-color-text)] flex items-center gap-1.5">
             {entry.targetName}
             {typeName(entry.targetType) && <TargetTypeChip type={typeName(entry.targetType)!} />}
           </span>
         ) : (
           <span className="text-sm text-text-secondary">- Use default ({route.defaultTargetName || '-'}) -</span>
         )}
-        <button onClick={() => setEditing(true)} className="text-[12px] text-text-secondary hover:text-brand-cyan font-medium">Edit</button>
+        <button onClick={() => setEditing(true)} className="text-[12px] text-text-secondary hover:text-[color:var(--mantine-primary-color-light-color)] font-medium">Edit</button>
       </div>
       {editing && (
         <RosterPickerModal
@@ -240,10 +240,10 @@ function DateOverrides({
               return (
                 <div key={o.routeRosterId} className="flex items-center justify-between bg-orange-50 border border-orange-200 px-3 py-2 rounded-lg">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[13px] font-medium text-[#0d0c2c]">
+                    <span className="text-[13px] font-medium text-[color:var(--mantine-color-text)]">
                       {d ? d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : '-'}
                     </span>
-                    <span className="text-[13px] text-[#0d0c2c] ml-2">{'→'} {o.targetName || '-'}</span>
+                    <span className="text-[13px] text-[color:var(--mantine-color-text)] ml-2">{'→'} {o.targetName || '-'}</span>
                     {typeName(o.targetType) && <TargetTypeChip type={typeName(o.targetType)!} />}
                   </div>
                   <button onClick={() => remove(o.routeRosterId)} className="text-text-secondary hover:text-red-600 text-[12px] font-medium">Remove</button>
@@ -256,7 +256,7 @@ function DateOverrides({
           <div className="w-44">
             <label className="block text-[12px] font-medium text-text-secondary mb-1">Date</label>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
-              className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-cyan focus:outline-none" />
+              className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none" />
           </div>
           <div className="flex-1">
             <label className="block text-[12px] font-medium text-text-secondary mb-1">Assignment</label>
@@ -265,7 +265,7 @@ function DateOverrides({
         </div>
         <div className="flex justify-end">
           <button onClick={add} disabled={!date || !target}
-            className="bg-brand-cyan text-[#0d0c2c] font-medium text-[13px] px-4 py-2 rounded-full disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:shadow-cyan-glow transition-shadow">
+            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium text-[13px] px-4 py-2 rounded-full disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:shadow-cyan-glow transition-shadow">
             Add Override
           </button>
         </div>
@@ -299,7 +299,7 @@ function FourteenDayPreview({
   return (
     <div className="space-y-1">
       {days.map((p, i) => {
-        const tone = p.source === 'override' ? 'bg-orange-50' : i === 0 ? 'bg-cyan-50' : 'hover:bg-slate-50';
+        const tone = p.source === 'override' ? 'bg-orange-50' : i === 0 ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-slate-50';
         const badgeTone = p.source === 'override'
           ? 'bg-orange-100 text-orange-800'
           : p.source === 'pattern' ? 'bg-slate-100 text-slate-700' : 'bg-slate-50 text-slate-500';
@@ -309,10 +309,10 @@ function FourteenDayPreview({
               <div className="w-20 text-text-secondary">
                 {p.date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}
               </div>
-              {i === 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-cyan-100 text-[#0d0c2c]">Today</span>}
+              {i === 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">Today</span>}
             </div>
             <div className="flex items-center gap-2">
-              <div className="text-[#0d0c2c]">{p.name}</div>
+              <div className="text-[color:var(--mantine-color-text)]">{p.name}</div>
               {p.type && <TargetTypeChip type={p.type} />}
               <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${badgeTone}`}>{p.source}</span>
             </div>
@@ -327,7 +327,7 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
   return (
     <div className="bg-white rounded-xl border border-border p-5">
       <div className="mb-3">
-        <h3 className="text-base font-semibold text-[#0d0c2c]">{title}</h3>
+        <h3 className="text-base font-semibold text-[color:var(--mantine-color-text)]">{title}</h3>
         {subtitle && <p className="text-[12px] text-text-secondary mt-0.5">{subtitle}</p>}
       </div>
       {children}

@@ -94,7 +94,7 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
                 </span>
               )}
               {source.clientCodes.map((c) => (
-                <span key={c} className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan">
+                <span key={c} className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">
                   {c}
                 </span>
               ))}
@@ -125,7 +125,7 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
 }
 
 const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan';
+  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]';
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (

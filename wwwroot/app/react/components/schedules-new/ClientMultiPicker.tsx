@@ -135,8 +135,8 @@ export function ClientMultiPicker({
         aria-describedby={describedBy}
         className={
           (disabled ? 'opacity-50 cursor-not-allowed ' : '') + (compact
-            ? 'w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-border rounded bg-surface-white text-left focus:outline-none focus:ring-2 focus:ring-brand-cyan/40'
-            : 'w-full flex items-center justify-between pl-3 pr-2 py-1.5 text-sm border border-border rounded bg-surface-white text-left focus:outline-none focus:ring-2 focus:ring-brand-cyan/40')
+            ? 'w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-border rounded bg-surface-white text-left focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]'
+            : 'w-full flex items-center justify-between pl-3 pr-2 py-1.5 text-sm border border-border rounded bg-surface-white text-left focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]')
         }
       >
         <span className={selected.length === 0 ? 'text-text-muted' : 'text-text-primary'}>
@@ -165,7 +165,7 @@ export function ClientMultiPicker({
               placeholder="Search clients..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-2 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+              className="w-full px-2 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
             />
           </div>
 
@@ -194,7 +194,7 @@ export function ClientMultiPicker({
                     checked={isChecked}
                     disabled={isDisabled}
                     onChange={() => !isDisabled && toggle(c.id)}
-                    className="accent-brand-cyan"
+                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   <span className="flex-1 text-text-primary">{c.name}</span>
                   {hint?.hint && (

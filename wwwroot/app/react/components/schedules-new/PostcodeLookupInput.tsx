@@ -189,7 +189,7 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
           }}
           placeholder={`Add ${singularLower}...`}
           disabled={!enabled || lookupQuery.isLoading}
-          className="flex-1 px-3 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40 disabled:bg-surface-light disabled:cursor-not-allowed"
+          className="flex-1 px-3 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:bg-surface-light disabled:cursor-not-allowed"
         />
         <button
           type="button"
@@ -214,7 +214,7 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
             placeholder={isUs ? '64030, 65201\n63501 64429' : '1010, 1011\n3010 3011'}
-            className="w-full h-24 px-3 py-1.5 text-sm font-mono border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+            className="w-full h-24 px-3 py-1.5 text-sm font-mono border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
           />
           <div className="flex items-center justify-between mt-1">
             <p className="text-[11px] text-text-muted">
@@ -287,7 +287,7 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
         {sorted.map((p) => (
           <span
             key={p}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan font-mono"
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] font-mono"
           >
             {pad(p, isUs)}
             <button

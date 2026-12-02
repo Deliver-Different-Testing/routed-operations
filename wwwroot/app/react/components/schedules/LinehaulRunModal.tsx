@@ -288,7 +288,7 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
 }
 
 const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan disabled:opacity-50 disabled:bg-surface-cream';
+  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-50 disabled:bg-surface-cream';
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (

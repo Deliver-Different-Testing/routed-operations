@@ -184,7 +184,7 @@ export function LinehaulTab() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search runs..."
-          className="border border-border rounded-lg px-3 py-1.5 text-xs w-48 bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+          className="border border-border rounded-lg px-3 py-1.5 text-xs w-48 bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
         />
       </div>
 
@@ -226,7 +226,7 @@ export function LinehaulTab() {
                         type="button"
                         data-testid={`lh-run-toggle-${r.runId}`}
                         onClick={() => void toggleRun(r.runId)}
-                        className="text-left font-medium text-text-primary hover:text-brand-cyan"
+                        className="text-left font-medium text-text-primary hover:text-[color:var(--mantine-primary-color-light-color)]"
                       >
                         <span className="text-text-muted mr-1">{open ? '-' : '+'}</span>
                         {r.runName}
@@ -292,7 +292,7 @@ export function LinehaulTab() {
                         <button
                           type="button"
                           onClick={() => setAddingSpeedFor(r.runId)}
-                          className="text-[11px] text-brand-cyan hover:underline"
+                          className="text-[11px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
                         >
                           + Speed
                         </button>
@@ -387,7 +387,7 @@ function RunCell({ run, cell, clientId, busyKey, onCommit }: {
         }, draft);
       }}
       placeholder="-"
-      className="w-20 text-right tabular-nums border border-border rounded px-1.5 py-0.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan disabled:opacity-40"
+      className="w-20 text-right tabular-nums border border-border rounded px-1.5 py-0.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-40"
     />
   );
 }
@@ -433,7 +433,7 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
             }, draft);
           }}
           placeholder="-"
-          className="w-20 text-right tabular-nums border border-border rounded px-1.5 py-0.5 text-[11px] bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan disabled:opacity-40"
+          className="w-20 text-right tabular-nums border border-border rounded px-1.5 py-0.5 text-[11px] bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-40"
         />
       </td>
     </tr>

@@ -97,14 +97,14 @@ export function LinehaulRosterTab() {
 
       <div className="flex flex-wrap items-center gap-2">
         <input value={runSearch} onChange={(e) => setRunSearch(e.target.value)} placeholder="Search runs..."
-          className="border border-border rounded px-2 py-1 text-xs focus:ring-2 focus:ring-brand-cyan focus:outline-none w-48" />
+          className="border border-border rounded px-2 py-1 text-xs focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none w-48" />
         <select value={driverFilter} onChange={(e) => setDriverFilter(Number(e.target.value))}
-          className="border border-border rounded px-2 py-1 text-xs bg-white focus:ring-2 focus:ring-brand-cyan focus:outline-none">
+          className="border border-border rounded px-2 py-1 text-xs bg-white focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none">
           <option value={0}>All drivers</option>
           {grid?.couriers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <label className="flex items-center gap-1 text-[11px] text-text-secondary">
-          <input type="checkbox" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} className="w-3.5 h-3.5 accent-brand-cyan" />
+          <input type="checkbox" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} className="w-3.5 h-3.5 accent-[color:var(--mantine-primary-color-filled)]" />
           Active runs only
         </label>
       </div>
@@ -138,7 +138,7 @@ export function LinehaulRosterTab() {
                         <button
                           onClick={() => setEditing({ runId: row.runId, dow: d.dow })}
                           className={`w-full rounded px-1.5 py-1 text-[11px] transition-colors flex items-center justify-center gap-1 ${
-                            cell?.targetName ? 'text-text-primary hover:bg-cyan-50' : 'text-text-muted hover:bg-surface-cream'
+                            cell?.targetName ? 'text-text-primary hover:bg-[color:var(--mantine-primary-color-light)]' : 'text-text-muted hover:bg-surface-cream'
                           }`}
                           title="Click to assign a Courier / Agent / NP"
                         >

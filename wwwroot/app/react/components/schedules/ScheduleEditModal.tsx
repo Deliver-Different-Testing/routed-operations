@@ -298,7 +298,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                 return (
                   <label key={zone}
                     className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-medium cursor-pointer border ${
-                      checked ? 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/30'
+                      checked ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border-[color:var(--mantine-primary-color-filled)]'
                               : 'bg-surface-cream text-text-muted border-border'}`}>
                     <input type="checkbox" className="w-3 h-3" checked={checked}
                       onChange={(e) => toggleZone(zone, e.target.checked)} />
@@ -481,7 +481,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
           )}
           <div className="flex flex-wrap gap-1">
             {form.postcodeIds.map((p) => (
-              <span key={p} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan font-mono">
+              <span key={p} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] font-mono">
                 {String(p).padStart(4, '0')}
                 <button type="button" className="ml-1 hover:opacity-70" onClick={() => removePostcode(p)}>x</button>
               </span>
@@ -492,7 +492,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
         {/* ─── Coverage Polygons (map + picker) ─────────────────────── */}
         <Section title="Coverage Polygons">
           <div className="text-[11px] text-text-muted mb-2">
-            Bind coverage polygons to this schedule. Click on the map to bind or unbind, or use the checkbox list on the right. Draw a new polygon inline, or open the full toolkit in <a href="/polygon-builder" target="_blank" rel="noopener noreferrer" className="text-brand-cyan underline">Polygon Builder</a>.
+            Bind coverage polygons to this schedule. Click on the map to bind or unbind, or use the checkbox list on the right. Draw a new polygon inline, or open the full toolkit in <a href="/polygon-builder" target="_blank" rel="noopener noreferrer" className="text-[color:var(--mantine-primary-color-light-color)] underline">Polygon Builder</a>.
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-3">
             <div>
@@ -519,7 +519,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                 const checked = form.polygonIds.includes(p.polygonId);
                 return (
                   <label key={p.polygonId}
-                    className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-cream ${checked ? 'bg-brand-cyan/10' : ''}`}>
+                    className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-cream ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}>
                     <input type="checkbox" className="w-3.5 h-3.5" checked={checked}
                       onChange={() => togglePolygon(p.polygonId)} />
                     <span className="text-xs font-medium flex-1">{p.name}</span>
@@ -613,7 +613,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                       rightAdornment={
                         <button
                           type="button"
-                          className="text-[10px] text-brand-cyan hover:underline inline-flex items-center gap-0.5"
+                          className="text-[10px] text-[color:var(--mantine-primary-color-light-color)] hover:underline inline-flex items-center gap-0.5"
                           onClick={() => setRunModalOpen(true)}
                           title="Manage linehaul runs"
                         >
@@ -643,7 +643,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                         return (
                           <label key={day}
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium cursor-pointer border ${
-                              on ? 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/30'
+                              on ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border-[color:var(--mantine-primary-color-filled)]'
                                  : 'bg-white text-text-muted border-border'}`}>
                             <input type="checkbox" className="w-3 h-3" checked={on}
                               onChange={(e) => {
@@ -754,7 +754,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
 // ─── shared bits ────────────────────────────────────────────────────────
 
 const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan disabled:opacity-50 disabled:bg-surface-cream';
+  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-50 disabled:bg-surface-cream';
 
 function Field({ label, required, children, rightAdornment }: {
   label: string; required?: boolean; children: React.ReactNode; rightAdornment?: React.ReactNode;

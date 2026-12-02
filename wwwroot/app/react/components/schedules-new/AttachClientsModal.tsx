@@ -143,7 +143,7 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
               type="button"
               onClick={() => attachMut.mutate(selected)}
               disabled={selected.length === 0 || attachMut.isPending}
-              className="px-4 py-2 text-sm rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
+              className="px-4 py-2 text-sm rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium disabled:bg-[color:var(--mantine-primary-color-light)] disabled:text-[color:var(--mantine-color-dimmed)] disabled:cursor-not-allowed"
             >
               {attachMut.isPending ? 'Attaching...' : 'Attach'}
             </button>
@@ -162,7 +162,7 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
           placeholder="Search clients by name or code..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+          className="w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
         />
       </div>
 
@@ -195,7 +195,7 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
                 checked={isChecked}
                 disabled={isDisabled}
                 onChange={() => toggle(c.id)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               <span className="flex-1 font-medium text-text-primary">{c.name}</span>
               {isAttached && (

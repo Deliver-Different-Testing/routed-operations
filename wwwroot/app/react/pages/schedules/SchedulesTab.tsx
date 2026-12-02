@@ -27,7 +27,7 @@ function DayChips({ activeDays }: { activeDays: Set<number> }) {
           <span
             key={i}
             className={`inline-flex items-center justify-center w-5 h-5 rounded text-[10px] font-semibold ${
-              active ? 'bg-brand-cyan/15 text-brand-cyan' : 'bg-surface-cream text-text-muted'
+              active ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]' : 'bg-surface-cream text-text-muted'
             }`}
             title={active ? 'Active' : 'Inactive'}
           >
@@ -192,7 +192,7 @@ export function SchedulesTab() {
                 {linked.map((code) => (
                   <span
                     key={code}
-                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-orange/15 text-brand-orange"
+                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)]"
                     title={`Client bound to this schedule: ${code}`}
                   >
                     {code}
@@ -252,7 +252,7 @@ export function SchedulesTab() {
       sortValue: (g) => g.hasActiveLinehaul ? 1 : 0,
       render: (g) => (
         <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-          g.hasActiveLinehaul ? 'bg-brand-cyan/15 text-brand-cyan' : 'bg-surface-cream text-text-muted'
+          g.hasActiveLinehaul ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]' : 'bg-surface-cream text-text-muted'
         }`}>
           {g.hasActiveLinehaul ? 'Yes' : 'No'}
         </span>
@@ -292,7 +292,7 @@ export function SchedulesTab() {
             onKeyDown={(e) => e.key === 'Enter' && applyClientFilter()}
             placeholder="Client Code"
             title="Filter by client code (blank = default schedules)"
-            className="border border-border rounded-lg px-3 py-1.5 text-xs w-28 bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan uppercase"
+            className="border border-border rounded-lg px-3 py-1.5 text-xs w-28 bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] uppercase"
           />
           <button
             onClick={applyClientFilter}
@@ -315,7 +315,7 @@ export function SchedulesTab() {
                 type="checkbox"
                 checked={includeClientSpecific}
                 onChange={(e) => setIncludeClientSpecific(e.target.checked)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               Client-specific only
             </label>
@@ -325,11 +325,11 @@ export function SchedulesTab() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search schedules..."
-            className="border border-border rounded-lg px-3 py-1.5 text-xs w-56 bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+            className="border border-border rounded-lg px-3 py-1.5 text-xs w-56 bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
           />
           <button
             onClick={() => setEditing('new')}
-            className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
+            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add Schedule
           </button>

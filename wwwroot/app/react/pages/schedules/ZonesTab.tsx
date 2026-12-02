@@ -103,7 +103,7 @@ export function ZonesTab() {
             <select
               value={depotFilter === 'all' ? '' : String(depotFilter)}
               onChange={(e) => setDepotFilter(e.target.value ? Number(e.target.value) : 'all')}
-              className="border border-border rounded-lg px-2 py-1.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+              className="border border-border rounded-lg px-2 py-1.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
             >
               <option value="">All {depotLabel(tenantIsUs, true).toLowerCase()}</option>
               {depotFilterOptions(bootstrap?.depots ?? []).map((d) => (
@@ -116,11 +116,11 @@ export function ZonesTab() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={`Search ${postcodeSingular.toLowerCase()}...`}
-            className="border border-border rounded-lg px-3 py-1.5 text-xs w-48 bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+            className="border border-border rounded-lg px-3 py-1.5 text-xs w-48 bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
           />
           <button
             onClick={() => (isUs ? setEditingUs('new') : setEditingNz('new'))}
-            className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
+            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add {postcodeSingular}
           </button>
@@ -148,7 +148,7 @@ export function ZonesTab() {
               sortValue: (z) => z.applyCongestion ? 1 : 0,
               render: (z) => (
                 <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                  z.applyCongestion ? 'bg-brand-orange/15 text-brand-orange' : 'bg-surface-cream text-text-muted'
+                  z.applyCongestion ? 'bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)]' : 'bg-surface-cream text-text-muted'
                 }`}>
                   {z.applyCongestion ? 'Yes' : 'No'}
                 </span>
@@ -415,7 +415,7 @@ function UsZipZoneEditModal({
 // ─── shared small bits ─────────────────────────────────────────────────
 
 const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan';
+  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]';
 
 function Fld({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (

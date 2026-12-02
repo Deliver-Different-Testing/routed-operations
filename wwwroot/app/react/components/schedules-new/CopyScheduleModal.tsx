@@ -82,7 +82,7 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
             type="button"
             onClick={submit}
             disabled={!source || copyMut.isPending || !newName.trim()}
-            className="px-4 py-2 text-sm rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
+            className="px-4 py-2 text-sm rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium disabled:bg-[color:var(--mantine-primary-color-light)] disabled:text-[color:var(--mantine-color-dimmed)] disabled:cursor-not-allowed"
           >
             Copy
           </button>
@@ -111,7 +111,7 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
               value={newName}
               onChange={(e) => { setNewName(e.target.value); setError(null); }}
               onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
-              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
             />
           </label>
 
