@@ -111,9 +111,9 @@ describe('FileUploadZone', () => {
     render(<FileUploadZone onFileSelected={() => {}} />);
     const zone = screen.getByRole('button', { name: /Upload file drop zone/ });
     fireEvent.dragOver(zone);
-    expect(zone.className).toContain('border-brand-cyan');
+    expect(zone.getAttribute('style')).toContain('border: 2px dashed var(--mantine-primary-color-filled)');
     fireEvent.dragLeave(zone);
-    expect(zone.className).not.toContain('bg-brand-cyan/5');
+    expect(zone.getAttribute('style')).toContain('var(--dd-outline-variant)');
   });
 
   it('drag-over is inert while disabled', () => {

@@ -95,7 +95,7 @@ describe('RosterPickerModal', () => {
 
   it('fires onClose when the backdrop is clicked', () => {
     const onClose = vi.fn();
-    const { container } = render(
+    render(
       <RosterPickerModal
         title="Pick target"
         targets={targets}
@@ -104,7 +104,7 @@ describe('RosterPickerModal', () => {
         onSave={vi.fn()}
       />
     );
-    fireEvent.click(container.firstChild as Element);
+    fireEvent.click(document.querySelector('.mantine-Modal-overlay') as Element);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

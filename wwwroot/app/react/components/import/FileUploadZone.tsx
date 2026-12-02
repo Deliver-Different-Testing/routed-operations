@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { Loader, Paper, Stack, Text } from '@mantine/core';
 
 /**
  * FileUploadZone - drop zone + click-to-browse for BulkImport.
@@ -57,29 +58,32 @@ export default function FileUploadZone({
   const inert = disabled || isLoading;
 
   return (
-    <div
+    <Paper
       onDrop={onDrop}
-      onDragOver={(e) => { e.preventDefault(); if (!inert) setIsDragOver(true); }}
+      onDragOver={(e: React.DragEvent) => { e.preventDefault(); if (!inert) setIsDragOver(true); }}
       onDragLeave={() => setIsDragOver(false)}
       onClick={() => !inert && inputRef.current?.click()}
       role="button"
       tabIndex={inert ? -1 : 0}
-      onKeyDown={(e) => {
+      onKeyDown={(e: React.KeyboardEvent) => {
         if (inert) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           inputRef.current?.click();
         }
       }}
-      className={`relative border-2 border-dashed rounded-lg p-8 text-center transition-all ${
-        inert ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-      } ${
-        isDragOver
-          ? 'border-brand-cyan bg-brand-cyan/5'
-          : 'border-border hover:border-brand-cyan/60 hover:bg-surface-cream/60'
-      }`}
+      p="xl"
+      radius="md"
+      ta="center"
       aria-label="Upload file drop zone"
       aria-disabled={inert}
+      style={{
+        border: `2px dashed ${isDragOver ? 'var(--mantine-primary-color-filled)' : 'var(--dd-outline-variant)'}`,
+        background: isDragOver ? 'var(--mantine-primary-color-light)' : undefined,
+        cursor: inert ? 'not-allowed' : 'pointer',
+        opacity: inert ? 0.6 : 1,
+        transition: 'border-color 120ms, background 120ms',
+      }}
     >
       <input
         ref={inputRef}
@@ -90,38 +94,32 @@ export default function FileUploadZone({
           e.target.value = '';
           if (f) handleFile(f);
         }}
-        className="hidden"
+        style={{ display: 'none' }}
         disabled={inert}
       />
 
       {isLoading ? (
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-9 h-9 border-4 border-brand-cyan/30 border-t-brand-cyan rounded-full animate-spin" />
-          <p className="text-text-secondary font-medium text-sm">Parsing file...</p>
-        </div>
+        <Stack align="center" gap="sm">
+          <Loader size="md" />
+          <Text fw={500} fz="sm" c="dimmed">Parsing file...</Text>
+        </Stack>
       ) : fileName ? (
-        <div className="flex flex-col items-center gap-2">
+        <Stack align="center" gap={8}>
           <FileIcon />
           <div>
-            <p className="font-semibold text-text-primary text-sm">{fileName}</p>
-            {typeof fileSize === 'number' && (
-              <p className="text-xs text-text-secondary">{formatSize(fileSize)}</p>
-            )}
+            <Text fw={600} fz="sm">{fileName}</Text>
+            {typeof fileSize === 'number' && <Text fz="xs" c="dimmed">{formatSize(fileSize)}</Text>}
           </div>
-          <p className="text-[11px] text-text-muted">Click or drop to replace</p>
-        </div>
+          <Text fz={11} c="dimmed">Click or drop to replace</Text>
+        </Stack>
       ) : (
-        <div className="flex flex-col items-center gap-2">
+        <Stack align="center" gap={8}>
           <UploadIcon />
-          <p className="font-semibold text-text-primary text-sm">
-            Drop your file here or click to browse
-          </p>
-          <p className="text-xs text-text-secondary">
-            Supports .csv, .xlsx, .xlsm (up to 20 MB, 10,000 rows)
-          </p>
-        </div>
+          <Text fw={600} fz="sm">Drop your file here or click to browse</Text>
+          <Text fz="xs" c="dimmed">Supports .csv, .xlsx, .xlsm (up to 20 MB, 10,000 rows)</Text>
+        </Stack>
       )}
-    </div>
+    </Paper>
   );
 }
 
@@ -135,7 +133,7 @@ function UploadIcon() {
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="w-9 h-9 text-brand-cyan"
+      width={36} height={36} style={{ color: 'var(--mantine-primary-color-filled)' }}
       aria-hidden="true"
     >
       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -155,7 +153,7 @@ function FileIcon() {
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="w-8 h-8 text-success"
+      width={32} height={32} style={{ color: 'var(--mantine-color-green-filled)' }}
       aria-hidden="true"
     >
       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
