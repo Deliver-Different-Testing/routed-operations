@@ -41,7 +41,8 @@ import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { Modal } from '../components/common/Modal';
 import { MultiSelect } from '../components/common/MultiSelect';
-import { Button as MantineButton, Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Button as MantineButton, Checkbox, NativeSelect, TextInput, Stack, Group, Text, Box, SimpleGrid } from '@mantine/core';
+import styles from './DriverScheduling.module.css';
 export default function DriverScheduling() {
   const user = useAuth();
   const toast = useToast();
@@ -203,10 +204,10 @@ export default function DriverScheduling() {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <Stack gap={0} h="100%" className={styles.s1}>
       {/* Top bar */}
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
-        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-text)]">
+      <Group gap={8} wrap="nowrap" px="sm" py={8} className={styles.s2}>
+        <label className={styles.s3}>
           <span>Date</span>
           <TextInput type="date" value={bookDate} onChange={(e) => setBookDate(e.target.value)} size="xs" />
         </label>
@@ -226,89 +227,83 @@ export default function DriverScheduling() {
         <Button variant="neutral" size="sm" onClick={() => summariesQuery.refetch()}>
           {summariesQuery.isFetching ? 'Refreshing...' : 'Refresh'}
         </Button>
-        <span className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
+        <Text component="span" ml="auto" fz="xs" className={styles.s4}>
           {summariesQuery.isLoading ? 'Loading...' : `${summaries.length} location${summaries.length === 1 ? '' : 's'}`}
-        </span>
-      </div>
+        </Text>
+      </Group>
 
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={styles.s1}>
         {/* Left: locations + schedule cards */}
-        <div className="w-1/2 border-r border-[color:var(--dd-outline-variant)] overflow-y-auto">
+        <Box w="50%" className={styles.s5}>
           {/* Location tabs */}
-          <div className="flex flex-wrap gap-1 px-3 py-2 border-b border-[color:var(--dd-outline-variant)]">
+          <Group gap={4} align="stretch" px="sm" py={8} className={styles.s6}>
             {summaries.length === 0 && !summariesQuery.isLoading && (
-              <span className="text-xs text-[color:var(--mantine-color-dimmed)]">No schedules for this date. Click + New Schedule to create one.</span>
+              <Text component="span" fz="xs" className={styles.s4}>No schedules for this date. Click + New Schedule to create one.</Text>
             )}
             {summaries.map((s) => (
               <button
                 key={s.location}
                 type="button"
                 onClick={() => { setSelectedLocation(s.location); setSelectedScheduleId(null); }}
-                className={`px-3 py-1 text-xs rounded-full border transition-colors ${
-                  s.location === effectiveLocation
-                    ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] border-[color:var(--mantine-primary-color-filled)]'
-                    : 'bg-[color:var(--dd-surface-container)] border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface)]'
-                }`}
+                className={`${styles.chip} ${s.location === effectiveLocation ? styles.chipActive : styles.chipIdle}`}
               >
-                {s.location} <span className="text-[color:var(--mantine-color-dimmed)]">({s.totalAvailable}/{s.totalCouriers})</span>
+                {s.location} <Text component="span" className={styles.s4}>({s.totalAvailable}/{s.totalCouriers})</Text>
               </button>
             ))}
-          </div>
+          </Group>
 
           {/* Schedule cards for the selected location */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 p-3">
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={8} p="sm">
             {currentLocationSummary?.scheduleSummaries.map((s) => {
               const isSelected = selectedScheduleId === s.id;
               return (
                 <div
                   key={s.id}
                   onClick={() => setSelectedScheduleId(s.id)}
-                  className={`border rounded-lg p-3 cursor-pointer transition-shadow ${
-                    isSelected ? 'border-[color:var(--mantine-primary-color-filled)] ' : 'border-[color:var(--dd-outline-variant)] hover:shadow-sm'
-                  }`}
+                  className={`${styles.card} ${isSelected ? styles.cardSelected : styles.cardIdle}`}
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <Group gap={8} align="flex-start" justify="space-between" wrap="nowrap">
                     <div>
-                      <div className="font-medium text-sm">{s.name}</div>
-                      <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
+                      <Box fw={500} fz="sm">{s.name}</Box>
+                      <Box fz="xs" className={styles.s4}>
                         {formatTimeSpan(s.startTime)} - {formatTimeSpan(s.endTime)}
-                      </div>
+                      </Box>
                     </div>
-                    <div className="text-right">
-                      <div className="text-lg font-semibold">{s.available}/{s.wanted}</div>
-                      <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">avail/wanted</div>
-                    </div>
-                  </div>
+                    <Box ta="right">
+                      <Box fz="lg" fw={600}>{s.available}/{s.wanted}</Box>
+                      <Box className={styles.s7}>avail/wanted</Box>
+                    </Box>
+                  </Group>
                   {s.vehicleSummaries.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1">
+                    <Group gap={4} align="stretch" mt={8}>
                       {s.vehicleSummaries.map((v) => (
-                        <span
+                        <Text
                           key={v.vehicle}
-                          className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)]"
+                          component="span" display="inline-block" px={6} py={2} bdrs="sm" className={styles.s8}
                         >
                           {v.vehicle}: {v.available}/{v.total}
-                        </span>
+                        </Text>
                       ))}
-                    </div>
+                    </Group>
                   )}
-                  <div className="mt-2 flex flex-wrap gap-1 text-[11px]">
+                  <Group gap={4} align="stretch" mt={8} className={styles.s9}>
                     {s.notificationSent == null ? (
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); void doNotify(s); }}
-                        className="px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] hover:bg-[color:var(--mantine-primary-color-light)]"
+                        className={styles.s10}
                       >
                         Send notifications
                       </button>
                     ) : (
                       <>
-                        <span className="px-2 py-0.5 rounded bg-green-100 text-green-800">
+                        <Text component="span" px={8} py={2} bdrs="sm" className={styles.s11}>
                           Notified {formatDate(s.notificationSent)}
-                        </span>
+                        </Text>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); void doRemind(s); }}
-                          className="px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] hover:bg-[color:var(--mantine-primary-color-light)]"
+                          className={styles.s10}
                         >
                           Send reminders
                         </button>
@@ -318,20 +313,20 @@ export default function DriverScheduling() {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); void doDelete(s); }}
-                        className="px-2 py-0.5 rounded bg-red-100 text-red-800 hover:bg-red-200"
+                        className={styles.s12}
                       >
                         Delete
                       </button>
                     )}
-                  </div>
+                  </Group>
                 </div>
               );
             })}
-          </div>
-        </div>
+          </SimpleGrid>
+        </Box>
 
         {/* Right: time slots + courier responses */}
-        <div className="flex-1 overflow-y-auto">
+        <Box flex={1} className={styles.s13}>
           <Panel
             title={currentLocationSummary ? `Time slots - ${currentLocationSummary.location}` : 'Time slots'}
             actions={
@@ -345,21 +340,21 @@ export default function DriverScheduling() {
               </Button>
             }
           >
-            <div className="flex flex-wrap gap-1 p-2">
+            <Group gap={4} align="stretch" p={8}>
               {(currentLocationSummary?.timeSlots ?? []).length === 0 && (
-                <span className="text-xs text-[color:var(--mantine-color-dimmed)] p-2">No time slots for this location.</span>
+                <Text component="span" fz="xs" p={8} className={styles.s4}>No time slots for this location.</Text>
               )}
               {(currentLocationSummary?.timeSlots ?? []).map((t) => (
-                <div key={t.id} className="border border-[color:var(--dd-outline-variant)] rounded px-2 py-1 flex items-center gap-2 text-xs">
-                  <span className="font-mono">{formatTime(t.bookDateTime)}</span>
-                  {t.wanted != null && <span className="text-[color:var(--mantine-color-dimmed)]">wanted {t.wanted}</span>}
+                <Group key={t.id} gap={8} wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={4} fz="xs" >
+                  <Text component="span" className={styles.s14}>{formatTime(t.bookDateTime)}</Text>
+                  {t.wanted != null && <Text component="span" className={styles.s4}>wanted {t.wanted}</Text>}
                   {t.vehicleTypes.length > 0 && (
-                    <span className="text-[color:var(--mantine-color-dimmed)]">{t.vehicleTypes.join(', ')}</span>
+                    <Text component="span" className={styles.s4}>{t.vehicleTypes.join(', ')}</Text>
                   )}
                   <button
                     type="button"
                     onClick={() => setEditingTimeSlot(t)}
-                    className="text-[color:var(--mantine-primary-color-light-color)] hover:opacity-80 text-[11px]"
+                    className={styles.s15}
                     title="Edit time slot (reschedule + notify)"
                   >
                     Edit
@@ -367,14 +362,14 @@ export default function DriverScheduling() {
                   <button
                     type="button"
                     onClick={() => void doDeleteTimeSlot(t)}
-                    className="text-red-500 hover:text-red-700 text-[11px]"
+                    className={styles.s16}
                     title="Delete time slot"
                   >
                     ×
                   </button>
-                </div>
+                </Group>
               ))}
-            </div>
+            </Group>
           </Panel>
 
           <Panel
@@ -382,7 +377,7 @@ export default function DriverScheduling() {
               ? `Courier responses - ${currentLocationSummary?.scheduleSummaries.find((s) => s.id === selectedScheduleId)?.name ?? ''}`
               : 'Courier responses (select a schedule)'}
           >
-            <div className="flex gap-1 px-3 pt-2">
+            <Group gap={4} align="stretch" wrap="nowrap" px="sm" pt={8}>
               {(['pending', 'available', 'unavailable'] as const).map((k) => {
                 const count = couriers.filter((c) => {
                   const s = c.scheduleResponse;
@@ -395,46 +390,42 @@ export default function DriverScheduling() {
                     key={k}
                     type="button"
                     onClick={() => setResponseTab(k)}
-                    className={`px-2 py-1 text-xs rounded-t border-b-2 transition-colors ${
-                      responseTab === k
-                        ? 'border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-light-color)] font-medium'
-                        : 'border-transparent text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'
-                    }`}
+                    className={`${styles.tab} ${responseTab === k ? styles.tabActive : styles.tabIdle}`}
                   >
                     {k.charAt(0).toUpperCase() + k.slice(1)} ({count})
                   </button>
                 );
               })}
-            </div>
-            <table className="w-full text-xs">
-              <thead className="bg-[color:var(--dd-surface-container)] border-b border-[color:var(--dd-outline-variant)]">
-                <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-                  <th className="px-2 py-1">Code</th>
-                  <th className="px-2 py-1">Name</th>
-                  <th className="px-2 py-1">Vehicle</th>
-                  <th className="px-2 py-1">Time Slot</th>
-                  <th className="px-2 py-1">Actions</th>
+            </Group>
+            <table className={styles.s17}>
+              <thead className={styles.s2}>
+                <tr className={styles.s18}>
+                  <th className={styles.s19}>Code</th>
+                  <th className={styles.s19}>Name</th>
+                  <th className={styles.s19}>Vehicle</th>
+                  <th className={styles.s19}>Time Slot</th>
+                  <th className={styles.s19}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredCouriers.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
+                    <td colSpan={5} className={styles.s20}>
                       {selectedScheduleId ? 'No couriers in this bucket.' : 'Select a schedule to view its couriers.'}
                     </td>
                   </tr>
                 )}
                 {filteredCouriers.map((row) => (
-                  <tr key={row.courier.id} className="border-b border-[color:color-mix(in_srgb,var(--dd-outline-variant)_50%,transparent)]">
-                    <td className="px-2 py-1 font-mono">{row.courier.code ?? '-'}</td>
-                    <td className="px-2 py-1">{[row.courier.firstName, row.courier.surname].filter(Boolean).join(' ') || '-'}</td>
-                    <td className="px-2 py-1">{row.courier.vehicleType ?? '-'}</td>
-                    <td className="px-2 py-1">
+                  <tr key={row.courier.id} className={styles.s21}>
+                    <td className={styles.s22}>{row.courier.code ?? '-'}</td>
+                    <td className={styles.s19}>{[row.courier.firstName, row.courier.surname].filter(Boolean).join(' ') || '-'}</td>
+                    <td className={styles.s19}>{row.courier.vehicleType ?? '-'}</td>
+                    <td className={styles.s19}>
                       {row.scheduleResponse?.timeSlot
                         ? formatTime(row.scheduleResponse.timeSlot.bookDateTime)
                         : row.scheduleResponse?.statusId === 1 ? 'Reserve' : '-'}
                     </td>
-                    <td className="px-2 py-1 flex gap-1">
+                    <td className={styles.s23}>
                       {responseTab !== 'available' && (
                         <MantineButton
                           type="button"
@@ -480,8 +471,8 @@ export default function DriverScheduling() {
               </tbody>
             </table>
           </Panel>
-        </div>
-      </div>
+        </Box>
+      </Group>
 
       {/* Modals */}
       {newScheduleOpen && (
@@ -529,7 +520,7 @@ export default function DriverScheduling() {
           onSaved={() => { setEditingTimeSlot(null); invalidate(); toast.show('Time slot updated - assigned couriers notified', 'success'); }}
         />
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -587,42 +578,42 @@ function NewScheduleModal({
   return (
     <Modal open onClose={onClose} title="New Schedule" size="md" loading={submitting}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onClose} disabled={submitting}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={submit} disabled={submitting}>Create</Button>
-        </div>
+        </Group>
       }
     >
-      <div className="grid grid-cols-1 gap-3 p-4 text-xs">
-        <label className="flex flex-col gap-1">
+      <SimpleGrid cols={1} spacing="sm" p="md" fz="xs">
+        <label className={styles.s24}>
           <span>Location</span>
           <NativeSelect value={location} onChange={(e) => setLocation(e.target.value)} disabled={locationsQuery.isLoading} size="sm">
             <option value="">{locationsQuery.isLoading ? 'Loading...' : 'Select a location...'}</option>
             {locations.map((l) => <option key={l.id} value={l.name}>{l.name}</option>)}
           </NativeSelect>
         </label>
-        <label className="flex flex-col gap-1">
+        <label className={styles.s24}>
           <span>Name</span>
           <TextInput value={name} onChange={(e) => setName(e.target.value)} size="sm" />
         </label>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="flex flex-col gap-1">
+        <SimpleGrid cols={2} spacing={8}>
+          <label className={styles.s24}>
             <span>Start</span>
             <TextInput type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} size="sm" />
           </label>
-          <label className="flex flex-col gap-1">
+          <label className={styles.s24}>
             <span>End</span>
             <TextInput type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} size="sm" />
           </label>
-        </div>
-        <label className="flex flex-col gap-1">
+        </SimpleGrid>
+        <label className={styles.s24}>
           <span>Wanted (target headcount)</span>
           <TextInput type="number" min={1} value={wanted} onChange={(e) => setWanted(parseInt(e.target.value) || 1)} size="sm" />
         </label>
-        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+        <Box className={styles.s25}>
           Book date: {bookDate} - use the top-bar date picker to change.
-        </div>
-      </div>
+        </Box>
+      </SimpleGrid>
     </Modal>
   );
 }
@@ -660,11 +651,11 @@ function NotifyPendingModal({
   return (
     <Modal open onClose={onClose} title="Notify pending schedules" size="lg"
       footer={
-        <div className="flex justify-between items-center gap-2">
-          <span className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+        <Group gap={8} justify="space-between" wrap="nowrap">
+          <Text component="span" className={styles.s25}>
             {selectedCount} of {rows.length} selected. Each courier in the target regions receives an SMS.
-          </span>
-          <div className="flex gap-2">
+          </Text>
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" size="sm" onClick={onClose}>Cancel</Button>
             <Button
               variant="primary"
@@ -674,45 +665,45 @@ function NotifyPendingModal({
             >
               Send ({selectedCount})
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-      <div className="p-4 text-xs">
+      <Box p="md" fz="xs">
         {rows.length === 0 && (
-          <div className="text-[color:var(--mantine-color-dimmed)] text-center py-6">No pending schedules.</div>
+          <Box ta="center" py={24} className={styles.s4}>No pending schedules.</Box>
         )}
         {rows.length > 0 && (
-          <table className="w-full">
-            <thead className="bg-[color:var(--dd-surface)] text-left text-[color:var(--mantine-color-dimmed)]">
+          <table className={styles.s26}>
+            <thead className={styles.s27}>
               <tr>
-                <th className="px-2 py-1 w-8"></th>
-                <th className="px-2 py-1">Date</th>
-                <th className="px-2 py-1">Location</th>
-                <th className="px-2 py-1">Name</th>
-                <th className="px-2 py-1">Window</th>
-                <th className="px-2 py-1 text-right">Wanted</th>
-                <th className="px-2 py-1 w-8"></th>
+                <th className={styles.s28}></th>
+                <th className={styles.s19}>Date</th>
+                <th className={styles.s19}>Location</th>
+                <th className={styles.s19}>Name</th>
+                <th className={styles.s19}>Window</th>
+                <th className={styles.s29}>Wanted</th>
+                <th className={styles.s28}></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((s) => {
                 const included = selectedIds.has(s.id);
                 return (
-                  <tr key={s.id} className={`border-b border-[color:color-mix(in_srgb,var(--dd-outline-variant)_40%,transparent)] ${included ? '' : 'opacity-50'}`}>
-                    <td className="px-2 py-1">
+                  <tr key={s.id} className={`${styles.batchRow} ${included ? '' : styles.batchRowOff}`}>
+                    <td className={styles.s19}>
                       <Checkbox checked={included} onChange={() => toggle(s.id)} size="xs" />
                     </td>
-                    <td className="px-2 py-1 font-mono">{s.bookDate.slice(0, 10)}</td>
-                    <td className="px-2 py-1">{s.location}</td>
-                    <td className="px-2 py-1">{s.name}</td>
-                    <td className="px-2 py-1 font-mono text-[color:var(--mantine-color-dimmed)]">{s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}</td>
-                    <td className="px-2 py-1 text-right">{s.wanted}</td>
-                    <td className="px-2 py-1">
+                    <td className={styles.s22}>{s.bookDate.slice(0, 10)}</td>
+                    <td className={styles.s19}>{s.location}</td>
+                    <td className={styles.s19}>{s.name}</td>
+                    <td className={styles.s30}>{s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}</td>
+                    <td className={styles.s29}>{s.wanted}</td>
+                    <td className={styles.s19}>
                       <button
                         type="button"
                         onClick={() => toggle(s.id)}
-                        className="text-[color:var(--mantine-color-dimmed)] hover:text-error"
+                        className={styles.s31}
                         title={included ? 'Remove from batch' : 'Add back to batch'}
                       >
                         {included ? '×' : '+'}
@@ -724,7 +715,7 @@ function NotifyPendingModal({
             </tbody>
           </table>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }
@@ -761,23 +752,23 @@ function CopyModal({
   return (
     <Modal open onClose={onClose} title="Copy Schedules" size="md" loading={submitting}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onClose} disabled={submitting}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={submit} disabled={submitting}>Copy</Button>
-        </div>
+        </Group>
       }
     >
-      <div className="grid grid-cols-1 gap-3 p-4 text-xs">
-        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">Source date: {bookDate}</div>
-        <label className="flex flex-col gap-1">
+      <SimpleGrid cols={1} spacing="sm" p="md" fz="xs">
+        <Box className={styles.s25}>Source date: {bookDate}</Box>
+        <label className={styles.s24}>
           <span>Destination date</span>
           <TextInput type="date" value={destinationDate} onChange={(e) => setDestinationDate(e.target.value)} size="sm" />
         </label>
-        <label className="flex flex-col gap-1">
+        <label className={styles.s24}>
           <span>Locations (comma-separated)</span>
           <TextInput value={locationsInput} onChange={(e) => setLocationsInput(e.target.value)} placeholder="Auckland, Christchurch" size="sm" />
         </label>
-      </div>
+      </SimpleGrid>
     </Modal>
   );
 }
@@ -819,30 +810,30 @@ function EditTimeSlotModal({
       size="md"
       loading={submitting}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onClose} disabled={submitting}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={submit} disabled={submitting}>Save</Button>
-        </div>
+        </Group>
       }
     >
-      <div className="grid grid-cols-1 gap-3 p-4 text-xs">
-        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+      <SimpleGrid cols={1} spacing="sm" p="md" fz="xs">
+        <Box className={styles.s25}>
           Current: {formatTime(slot.bookDateTime)}
           {slot.wanted != null && ` - wanted ${slot.wanted}`}.
           Every courier assigned to this slot will be SMS'd about the change.
-        </div>
-        <label className="flex flex-col gap-1">
+        </Box>
+        <label className={styles.s24}>
           <span>New time</span>
           <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} size="sm" />
         </label>
-        <label className="flex flex-col gap-1">
+        <label className={styles.s24}>
           <span>Wanted (leave blank for no cap)</span>
           <TextInput type="number" min={1} value={wanted} onChange={(e) => setWanted(e.target.value === '' ? '' : Number(e.target.value))} size="sm" />
         </label>
-        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+        <Box className={styles.s25}>
           Note: the new time must fall inside an existing schedule window on this location + date.
-        </div>
-      </div>
+        </Box>
+      </SimpleGrid>
     </Modal>
   );
 }
@@ -883,38 +874,34 @@ function AssignSlotModal({
       size="lg"
       loading={submitting}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onClose} disabled={submitting}>Cancel</Button>
-        </div>
+        </Group>
       }
     >
-      <div className="p-4 space-y-3 text-xs">
-        <div className="text-[color:var(--mantine-color-dimmed)]">
-          Vehicle: <span className="font-medium text-[color:var(--mantine-color-text)]">{response.courier.vehicleType ?? 'Unassigned'}</span>.
+      <Box p="md" fz="xs" className={styles.s32}>
+        <Box className={styles.s4}>
+          Vehicle: <Text component="span" fw={500} className={styles.s33}>{response.courier.vehicleType ?? 'Unassigned'}</Text>.
           Pick a slot below, or click Reserve to keep the courier available without a specific slot.
-        </div>
+        </Box>
 
         <button
           type="button"
           onClick={() => void submit(null)}
           disabled={submitting || currentSlotId == null}
-          className={`w-full text-left px-3 py-2 rounded border ${
-            currentSlotId == null
-              ? 'bg-[color:var(--mantine-primary-color-light)] border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-light-color)] font-medium'
-              : 'border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]'
-          }`}
+          className={`${styles.slotBtn} ${styles.slotBtnFull} ${currentSlotId == null ? styles.slotBtnCurrent : styles.slotBtnIdle}`}
         >
           Reserve {currentSlotId == null && '(current)'}
-          <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">Available for the schedule but not tied to a specific time slot.</div>
+          <Box className={styles.s7}>Available for the schedule but not tied to a specific time slot.</Box>
         </button>
 
         {availableSlots.length === 0 && (
-          <div className="text-[color:var(--mantine-color-dimmed)] text-center py-4">
+          <Box ta="center" py="md" className={styles.s4}>
             No time slots exist for this location today. Add one via the "+ Add" button on the Time Slots panel first.
-          </div>
+          </Box>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={8}>
           {availableSlots.map((s) => {
             const fitsVehicle = s.vehicleTypes.length === 0
               || (courierVehicle && s.vehicleTypes.some((v) => v.trim().toLowerCase() === courierVehicle));
@@ -925,26 +912,20 @@ function AssignSlotModal({
                 type="button"
                 onClick={() => void submit(s.id)}
                 disabled={submitting || !fitsVehicle || isCurrent}
-                className={`text-left px-3 py-2 rounded border transition-colors ${
-                  isCurrent
-                    ? 'bg-[color:var(--mantine-primary-color-light)] border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-light-color)] font-medium'
-                    : fitsVehicle
-                      ? 'border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]'
-                      : 'border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)] text-[color:var(--mantine-color-dimmed)] cursor-not-allowed'
-                }`}
+                className={`${styles.slotBtn} ${isCurrent ? styles.slotBtnCurrent : fitsVehicle ? styles.slotBtnIdle : styles.slotBtnBlocked}`}
               >
-                <div className="font-mono text-sm">{formatTime(s.bookDateTime)}</div>
-                <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+                <Box fz="sm" className={styles.s14}>{formatTime(s.bookDateTime)}</Box>
+                <Box className={styles.s25}>
                   {s.wanted != null ? `Wanted ${s.wanted}` : 'No cap'}
                   {s.vehicleTypes.length > 0 && ` - ${s.vehicleTypes.join(', ')}`}
                   {isCurrent && ' - current'}
                   {!fitsVehicle && ' - vehicle mismatch'}
-                </div>
+                </Box>
               </button>
             );
           })}
-        </div>
-      </div>
+        </SimpleGrid>
+      </Box>
     </Modal>
   );
 }
@@ -988,23 +969,23 @@ function AddTimeSlotModal({
   return (
     <Modal open onClose={onClose} title={`Add Time Slot - ${location}`} size="md" loading={submitting}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onClose} disabled={submitting}>Cancel</Button>
           <Button variant="primary" size="sm" onClick={submit} disabled={submitting}>Add</Button>
-        </div>
+        </Group>
       }
     >
-      <div className="grid grid-cols-1 gap-3 p-4 text-xs">
-        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">Book date: {bookDate}, location: {location}</div>
-        <label className="flex flex-col gap-1">
+      <SimpleGrid cols={1} spacing="sm" p="md" fz="xs">
+        <Box className={styles.s25}>Book date: {bookDate}, location: {location}</Box>
+        <label className={styles.s24}>
           <span>Time</span>
           <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} size="sm" />
         </label>
-        <label className="flex flex-col gap-1">
+        <label className={styles.s24}>
           <span>Wanted (leave blank for no cap)</span>
           <TextInput type="number" min={1} value={wanted} onChange={(e) => setWanted(e.target.value === '' ? '' : Number(e.target.value))} size="sm" />
         </label>
-        <div className="flex flex-col gap-1">
+        <Stack gap={4}>
           <span>Vehicle types (leave empty for any)</span>
           <MultiSelect
             label="Vehicle types"
@@ -1013,8 +994,8 @@ function AddTimeSlotModal({
             onChange={setSelectedVehicleTypes}
             minWidth="12rem"
           />
-        </div>
-      </div>
+        </Stack>
+      </SimpleGrid>
     </Modal>
   );
 }

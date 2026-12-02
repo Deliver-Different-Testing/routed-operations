@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Modal } from '../components/common/Modal';
 import { Button } from '../components/common/Button';
+import { Group, Box } from '@mantine/core';
+import styles from './ConfirmContext.module.css';
 
 // Promise-based Confirm + Alert dialogs. Replacement for window.confirm /
 // window.alert - the native browser dialogs are jarring, don't match our
@@ -114,7 +116,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           size="md"
           title={pending.opts.title ?? 'Confirm'}
           footer={
-            <div className="flex justify-end gap-2">
+            <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
               <Button variant="neutral" onClick={closeConfirm}>
                 {pending.opts.cancelLabel ?? 'Cancel'}
               </Button>
@@ -125,12 +127,12 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               >
                 {pending.opts.confirmLabel ?? 'OK'}
               </Button>
-            </div>
+            </Group>
           }
         >
-          <div className="text-sm text-[color:var(--mantine-color-text)] whitespace-pre-wrap">
+          <Box fz="sm" className={styles.s1}>
             {pending.opts.message}
-          </div>
+          </Box>
         </Modal>
       )}
       {pending?.kind === 'alert' && (
@@ -140,16 +142,16 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           size="md"
           title={pending.opts.title ?? 'Notice'}
           footer={
-            <div className="flex justify-end">
+            <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
               <Button variant="secondary" data-primary="true" onClick={closeAlert}>
                 {pending.opts.okLabel ?? 'OK'}
               </Button>
-            </div>
+            </Group>
           }
         >
-          <div className="text-sm text-[color:var(--mantine-color-text)] whitespace-pre-wrap">
+          <Box fz="sm" className={styles.s1}>
             {pending.opts.message}
-          </div>
+          </Box>
         </Modal>
       )}
     </ConfirmContext.Provider>

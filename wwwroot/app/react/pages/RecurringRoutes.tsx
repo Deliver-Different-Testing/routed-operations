@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Text } from '@mantine/core';
+import { Button, Text, Box } from '@mantine/core';
 import { useAuth } from '@/context/AuthContext';
 import { TabStrip } from '@/components/common/TabStrip';
 import ScheduledRoutes from './ScheduledRoutes';
@@ -7,6 +7,7 @@ import { LinehaulTab } from './recurring-routes/LinehaulTab';
 import { RouteRosterTab } from './recurring-routes/RouteRosterTab';
 import { LinehaulRosterTab } from './recurring-routes/LinehaulRosterTab';
 import { SharedTargetsProvider } from './recurring-routes/SharedTargetsContext';
+import styles from './RecurringRoutes.module.css';
 
 // Recurring Routes page. Merges the Configurator's four tabs (Routes,
 // Linehaul, Route Roster, Linehaul Roster) plus the Recurring Jobs external
@@ -45,7 +46,7 @@ export default function RecurringRoutes() {
 
   return (
     <SharedTargetsProvider>
-    <div className="h-full overflow-y-auto p-4 space-y-3">
+    <Box h="100%" p="md" className={styles.s1}>
       {/* Page title lives in the top-of-app Header (see components/Layout/
           Header.tsx PAGE_NAMES). Keep the tagline; drop the inline h1 so
           the title isn't duplicated. */}
@@ -94,7 +95,7 @@ export default function RecurringRoutes() {
       {shouldRender.has('linehaul-roster') && (
         <div className={tabHidden('linehaul-roster')}><LinehaulRosterTab /></div>
       )}
-    </div>
+    </Box>
     </SharedTargetsProvider>
   );
 }

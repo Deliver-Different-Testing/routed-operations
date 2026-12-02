@@ -1,0 +1,155 @@
+.s1 {
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  border-radius:var(--mantine-radius-card);
+  padding:22px;
+  transition:all 150ms ease;
+  &:hover {
+    transform:translateY(-2px);
+    box-shadow:var(--mantine-shadow-sm);
+  }
+  @media (min-width: 860px) {
+    grid-column:span 2 / span 2;
+  }
+}
+
+.s2 {
+  place-items:center;
+  border-radius:var(--mantine-radius-card);
+}
+
+.s3 {
+  margin-bottom:3px;
+}
+
+.s4 {
+  font-size:14.5px;
+}
+
+.s5 {
+  position:relative;
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  border-radius:var(--mantine-radius-card);
+  padding-left:18px;
+  padding-right:18px;
+  padding-bottom:16px;
+  padding-top:18px;
+  transition:all 150ms ease;
+  &:hover {
+    transform:translateY(-2px);
+    box-shadow:var(--mantine-shadow-sm);
+  }
+}
+
+.s6 {
+  font-size:13.5px;
+}
+
+.s7 {
+  opacity:0;
+  transition:opacity 150ms ease;
+}
+
+.s8 {
+  height:20px;
+  width:20px;
+}
+
+.s9 {
+  margin-bottom:28px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  overflow:hidden;
+  border-radius:var(--mantine-radius-card);
+  @media (min-width: 860px) {
+    grid-template-columns:repeat(5,minmax(0,1fr));
+  }
+}
+
+.s10 {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding-left:20px;
+  padding-right:20px;
+  padding-top:18px;
+  padding-bottom:18px;
+  transition:all 150ms ease;
+  border-top:1px solid var(--dd-outline-variant);
+  &:hover {
+    background:var(--dd-surface);
+  }
+}
+
+.s11 {
+  font-size:26px;
+  line-height:1.1;
+}
+
+.s12 {
+  font-size:13px;
+}
+
+.s13 {
+  overflow:auto;
+}
+
+.s14 {
+  max-width:1240px;
+}
+
+.s15 {
+  margin-bottom:4px;
+  font-size:30px;
+  font-weight:700;
+  line-height:1.15;
+  letter-spacing:-0.01em;
+}
+
+.s16 {
+  margin-bottom:22px;
+  font-size:15px;
+}
+
+.s17 {
+  margin-bottom:28px;
+}
+
+.s18 {
+  margin-bottom:10px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:13px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+}
+
+.s19 {
+  font-size:13px;
+  text-transform:none;
+  letter-spacing:0;
+}
+
+.s20 {
+  grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+  gap:14px;
+}
+
+.s5:hover .s7 {
+  opacity: 1;
+}
+
+@media (min-width: 860px) {
+  .s10 {
+    border-top: 0;
+    border-left: 1px solid var(--dd-outline-variant);
+    &:first-child {
+      border-left: 0;
+    }
+  }
+}

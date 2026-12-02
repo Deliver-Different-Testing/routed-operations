@@ -19,7 +19,7 @@
 //   HERE geocoding fallback. Operator maps every column manually.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { NativeSelect, Textarea } from '@mantine/core';
+import { NativeSelect, Textarea, Box, Text, Group, SimpleGrid } from '@mantine/core';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/common/Button';
@@ -39,6 +39,7 @@ import {
   type HistoricArchiveCommitResponse,
   type HistoricArchiveBatch,
 } from '../services/historicArchiveService';
+import styles from './HistoricArchive.module.css';
 
 type Step = 'list' | 'upload' | 'map' | 'result';
 
@@ -84,13 +85,13 @@ export default function HistoricArchive() {
 
   if (!auth.isInternal) {
     return (
-      <div className="p-6">
+      <Box p={24}>
         <Panel title="Historic Archive Upload">
-          <p className="text-sm text-[color:var(--mantine-color-text)]">
+          <Text component="p" fz="sm" className={styles.s1}>
             This tool is only available for internal staff.
-          </p>
+          </Text>
         </Panel>
-      </div>
+      </Box>
     );
   }
 
@@ -189,17 +190,17 @@ export default function HistoricArchive() {
     // (h-full overflow-y-auto p-4 space-y-3): fills the layout region,
     // scrolls independently, uses the compact section rhythm every other
     // module in Routed Operations uses.
-    <div className="h-full overflow-y-auto p-4 space-y-3">
+    <Box h="100%" p="md" className={styles.s2}>
       {/* Page title lives in the top-of-app Header (see components/Layout/
           Header.tsx PAGE_NAMES). This strip carries only the tagline +
           the step-contextual action button. */}
-      <div className="flex items-center justify-between">
-        <p className="text-[color:var(--mantine-color-text)] text-xs">
+      <Group gap={0} justify="space-between" wrap="nowrap">
+        <Text component="p" fz="xs" className={styles.s1}>
           Loads legacy job history into <code>tucJobArchive</code>. Rows land as
           completed historical jobs and are never selected by any billing / BCTI /
           settlement process.
-        </p>
-        <div className="flex items-center gap-2">
+        </Text>
+        <Group gap={8} wrap="nowrap">
           {step === 'list' && (
             <Button
               variant="primary"
@@ -218,8 +219,8 @@ export default function HistoricArchive() {
               Back to history
             </Button>
           )}
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       {step === 'list' && (
         <BatchHistory
@@ -238,18 +239,18 @@ export default function HistoricArchive() {
 
       {step === 'upload' && (
         <Panel title="Step 1. Upload a spreadsheet">
-          <div className="p-3">
+          <Box p="sm">
             <FileUploadZone
               onFileSelected={onFileSelected}
               isLoading={uploading}
               fileName={file?.name ?? null}
               fileSize={file?.size ?? null}
             />
-            <p className="mt-3 text-xs text-[color:var(--mantine-color-text)]">
+            <Text component="p" mt="sm" fz="xs" className={styles.s1}>
               Accepted: <code>.csv</code>, <code>.xls</code>, <code>.xlsx</code>. The file is
               parsed server-side; no rows are written until you confirm on step 3.
-            </p>
-          </div>
+            </Text>
+          </Box>
         </Panel>
       )}
 
@@ -268,8 +269,8 @@ export default function HistoricArchive() {
 
       {step === 'result' && commitResult && (
         <Panel title="Import result">
-          <div className="p-3 space-y-3 text-sm">
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <Box p="sm" fz="sm" className={styles.s3}>
+            <SimpleGrid cols={{ base: 2, sm: 4 }} spacing={8}>
               <Stat label="Batch id" value={commitResult.batchId} />
               <Stat label="Inserted" value={commitResult.insertedCount} />
               <Stat label="Rejected" value={commitResult.rejectedCount} />
@@ -281,60 +282,60 @@ export default function HistoricArchive() {
                     : '-'
                 }
               />
-            </div>
+            </SimpleGrid>
             {commitResult.errors.length > 0 && (
               <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-warning font-medium">
+                <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
+                  <Text component="span" c="orange" fw={500}>
                     {commitResult.errors.length} rows rejected
-                  </span>
+                  </Text>
                   <Button size="sm" variant="secondary" onClick={downloadErrors}>
                     Download error CSV
                   </Button>
-                </div>
-                <div className="max-h-64 overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
-                  <table className="w-full text-xs">
-                    <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+                </Group>
+                <Box mah={256} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s4}>
+                  <table className={styles.s5}>
+                    <thead className={styles.s6}>
                       <tr>
-                        <th className="px-2 py-1 text-left">Row</th>
-                        <th className="px-2 py-1 text-left">Job number</th>
-                        <th className="px-2 py-1 text-left">Reason</th>
+                        <th className={styles.s7}>Row</th>
+                        <th className={styles.s7}>Job number</th>
+                        <th className={styles.s7}>Reason</th>
                       </tr>
                     </thead>
                     <tbody>
                       {commitResult.errors.map((e) => (
-                        <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className="border-t border-[color:var(--dd-outline-variant)]">
-                          <td className="px-2 py-1">{e.rowIndex}</td>
-                          <td className="px-2 py-1">{e.jobNumber ?? ''}</td>
-                          <td className="px-2 py-1">{e.message}</td>
+                        <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className={styles.s8}>
+                          <td className={styles.s9}>{e.rowIndex}</td>
+                          <td className={styles.s9}>{e.jobNumber ?? ''}</td>
+                          <td className={styles.s9}>{e.message}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Box>
               </div>
             )}
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <Group gap={8} justify="flex-end" wrap="nowrap" pt={8}>
               <Button variant="secondary" onClick={startNewUpload}>
                 Upload another file
               </Button>
               <Button variant="primary" onClick={backToList}>
                 Back to history
               </Button>
-            </div>
-          </div>
+            </Group>
+          </Box>
         </Panel>
       )}
-    </div>
+    </Box>
   );
 }
 
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-text)]">{label}</div>
-      <div className="text-base font-semibold text-[color:var(--mantine-color-text)]">{value}</div>
-    </div>
+    <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} className={styles.s10}>
+      <Box tt="uppercase" className={styles.s11}>{label}</Box>
+      <Box fz="md" fw={600} className={styles.s1}>{value}</Box>
+    </Box>
   );
 }
 
@@ -359,61 +360,61 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
   }, [batches]);
 
   return (
-    <div className="space-y-3">
+    <Box className={styles.s3}>
       <Panel title="Summary">
-        <div className="p-3">
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <Box p="sm">
+          <SimpleGrid cols={{ base: 2, sm: 4 }} spacing={8}>
             <Stat label="Total imports" value={summary.totalBatches} />
             <Stat label="Successful" value={summary.successfulBatches} />
             <Stat label="Rows inserted" value={summary.totalInserted.toLocaleString()} />
             <Stat label="Rows rejected" value={summary.totalRejected.toLocaleString()} />
-          </div>
+          </SimpleGrid>
           {summary.latest && (
-            <p className="mt-3 text-xs text-[color:var(--mantine-color-text)]">
-              Latest import: <span className="font-medium">{formatDateTime(summary.latest)}</span>
-            </p>
+            <Text component="p" mt="sm" fz="xs" className={styles.s1}>
+              Latest import: <Text component="span" fw={500}>{formatDateTime(summary.latest)}</Text>
+            </Text>
           )}
-        </div>
+        </Box>
       </Panel>
 
       <Panel title="Import history">
-        <div className="p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-xs text-[color:var(--mantine-color-text)]">
+        <Box p="sm">
+        <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
+          <Text component="p" fz="xs" className={styles.s1}>
             Every historic archive upload the tenant has run. Most recent first.
-          </p>
+          </Text>
           <Button size="sm" variant="neutral" onClick={onRefresh} disabled={loading}>
             {loading ? 'Refreshing...' : 'Refresh'}
           </Button>
-        </div>
+        </Group>
 
         {loading && batches.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[color:var(--mantine-color-text)]">Loading import history...</p>
+          <Text component="p" py={24} ta="center" fz="sm" className={styles.s1}>Loading import history...</Text>
         ) : batches.length === 0 ? (
-          <div className="rounded border border-dashed border-[color:var(--dd-outline-variant)] p-6 text-center text-sm text-[color:var(--mantine-color-text)]">
+          <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={24} ta="center" fz="sm" className={styles.s1}>
             <p>No historic archive imports for this tenant yet.</p>
-            <div className="mt-3">
+            <Box mt="sm">
               <Button variant="primary" onClick={onNewUpload}>
                 Upload your first file
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : (
-          <div className="max-h-[60vh] overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
-            <table className="w-full text-xs">
-              <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+          <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s12}>
+            <table className={styles.s5}>
+              <thead className={styles.s6}>
                 <tr>
-                  <th className="px-2 py-1 text-left">Batch</th>
-                  <th className="px-2 py-1 text-left">Uploaded at</th>
-                  <th className="px-2 py-1 text-left">Uploaded by</th>
-                  <th className="px-2 py-1 text-left">Client code(s)</th>
-                  <th className="px-2 py-1 text-left">File</th>
-                  <th className="px-2 py-1 text-right">Rows</th>
-                  <th className="px-2 py-1 text-right">Inserted</th>
-                  <th className="px-2 py-1 text-right">Rejected</th>
-                  <th className="px-2 py-1 text-left">ID range</th>
-                  <th className="px-2 py-1 text-left">Status</th>
-                  <th className="px-2 py-1 text-left">Notes</th>
+                  <th className={styles.s7}>Batch</th>
+                  <th className={styles.s7}>Uploaded at</th>
+                  <th className={styles.s7}>Uploaded by</th>
+                  <th className={styles.s7}>Client code(s)</th>
+                  <th className={styles.s7}>File</th>
+                  <th className={styles.s13}>Rows</th>
+                  <th className={styles.s13}>Inserted</th>
+                  <th className={styles.s13}>Rejected</th>
+                  <th className={styles.s7}>ID range</th>
+                  <th className={styles.s7}>Status</th>
+                  <th className={styles.s7}>Notes</th>
                 </tr>
               </thead>
               <tbody>
@@ -422,41 +423,41 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
                   return (
                     <tr
                       key={b.id}
-                      className="border-t border-[color:var(--dd-outline-variant)] align-top cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)]"
+                      className={styles.s14}
                       onClick={() => onSelect(b)}
                       title="Click to see imported jobs / rejection reasons"
                     >
-                      <td className="px-2 py-1 font-mono">#{b.id}</td>
-                      <td className="px-2 py-1 whitespace-nowrap">{formatDateTime(b.uploadedAt)}</td>
-                      <td className="px-2 py-1" title={`Contact id ${b.uploadedByContact}`}>
+                      <td className={styles.s15}>#{b.id}</td>
+                      <td className={styles.s16}>{formatDateTime(b.uploadedAt)}</td>
+                      <td className={styles.s9} title={`Contact id ${b.uploadedByContact}`}>
                         {b.uploadedByName?.trim() || (
-                          <span className="text-[color:var(--mantine-color-text)]">#{b.uploadedByContact}</span>
+                          <Text component="span" className={styles.s1}>#{b.uploadedByContact}</Text>
                         )}
                       </td>
-                      <td className="px-2 py-1 font-mono" title={b.clientCodes ?? ''}>
-                        {b.clientCodes || <span className="text-[color:var(--mantine-color-text)]">-</span>}
+                      <td className={styles.s15} title={b.clientCodes ?? ''}>
+                        {b.clientCodes || <Text component="span" className={styles.s1}>-</Text>}
                       </td>
-                      <td className="px-2 py-1 max-w-[16rem] truncate" title={b.fileName}>
+                      <td className={styles.s17} title={b.fileName}>
                         {b.fileName}
                       </td>
-                      <td className="px-2 py-1 text-right">{b.rowCount.toLocaleString()}</td>
-                      <td className="px-2 py-1 text-right">{b.insertedCount.toLocaleString()}</td>
-                      <td className="px-2 py-1 text-right">
+                      <td className={styles.s13}>{b.rowCount.toLocaleString()}</td>
+                      <td className={styles.s13}>{b.insertedCount.toLocaleString()}</td>
+                      <td className={styles.s13}>
                         {b.rejectedCount > 0 ? (
-                          <span className="text-warning font-medium">{b.rejectedCount.toLocaleString()}</span>
+                          <Text component="span" c="orange" fw={500}>{b.rejectedCount.toLocaleString()}</Text>
                         ) : (
                           '0'
                         )}
                       </td>
-                      <td className="px-2 py-1 font-mono whitespace-nowrap">
+                      <td className={styles.s18}>
                         {b.importedIdStart != null
                           ? `${b.importedIdStart} - ${b.importedIdEnd}`
                           : '-'}
                       </td>
-                      <td className="px-2 py-1">
+                      <td className={styles.s9}>
                         <span className={statusClass(status)}>{status}</span>
                       </td>
-                      <td className="px-2 py-1 max-w-[20rem] truncate" title={b.notes ?? ''}>
+                      <td className={styles.s19} title={b.notes ?? ''}>
                         {b.notes ?? ''}
                       </td>
                     </tr>
@@ -464,11 +465,11 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
                 })}
               </tbody>
             </table>
-          </div>
+          </Box>
         )}
-        </div>
+        </Box>
       </Panel>
-    </div>
+    </Box>
   );
 }
 
@@ -481,10 +482,9 @@ function batchStatus(b: HistoricArchiveBatch): BatchStatus {
 }
 
 function statusClass(s: BatchStatus): string {
-  const base = 'inline-block rounded px-2 py-0.5 text-[10px] uppercase tracking-wide';
-  if (s === 'success') return `${base} bg-success/10 text-success`;
-  if (s === 'partial') return `${base} bg-warning/10 text-warning`;
-  return `${base} bg-error/10 text-error`;
+  if (s === 'success') return `${styles.status} ${styles.statusSuccess}`;
+  if (s === 'partial') return `${styles.status} ${styles.statusWarning}`;
+  return `${styles.status} ${styles.statusError}`;
 }
 
 function formatDateTime(iso: string): string {
@@ -550,24 +550,24 @@ function MapAndPreview({
   }, [parsed.canonicalFields]);
 
   return (
-    <div className="space-y-3">
+    <Box className={styles.s3}>
       <Panel title="Step 2. Map columns">
-        <div className="p-3">
-        <p className="mb-3 text-xs text-[color:var(--mantine-color-text)]">
+        <Box p="sm">
+        <Text component="p" mb="sm" fz="xs" className={styles.s1}>
           Match each spreadsheet column to a canonical archive field. Fields marked
-          <span className="text-warning font-medium"> required </span>
+          <Text component="span" c="orange" fw={500}> required </Text>
           must be mapped before you can import.
-        </p>
-        <div className="grid gap-2 md:grid-cols-2">
+        </Text>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={8}>
           {parsed.headers.map((header) => {
             const current = mapping[header] ?? '';
             const isRequired = requiredSet.has(current);
             return (
-              <label key={header} className="flex items-center gap-2 text-sm">
-                <span className="w-48 truncate font-mono text-xs text-[color:var(--mantine-color-text)]" title={header}>
+              <label key={header} className={styles.s20}>
+                <Text component="span" w={192} truncate fz="xs" className={styles.s21} title={header}>
                   {header}
-                </span>
-                <span className="text-[color:var(--mantine-color-text)]">-&gt;</span>
+                </Text>
+                <Text component="span" className={styles.s1}>-&gt;</Text>
                 <NativeSelect
                   value={current}
                   onChange={(e) => setMapping({ ...mapping, [header]: e.currentTarget.value })}
@@ -590,30 +590,30 @@ function MapAndPreview({
               </label>
             );
           })}
-        </div>
+        </SimpleGrid>
         {missingRequired.length > 0 && (
-          <div className="mt-3 rounded border border-warning bg-warning/10 p-2 text-xs text-warning">
+          <Box mt="sm" bdrs="sm" bd="1px solid var(--mantine-color-orange-filled)" bg="var(--mantine-color-orange-light)" p={8} fz="xs" c="orange">
             Missing required mapping: {missingRequired.map(labelForCanonicalField).join(', ')}
-          </div>
+          </Box>
         )}
-        </div>
+        </Box>
       </Panel>
 
       <Panel title="Preview (first 10 rows)">
-        <div className="p-3">
-        <div className="max-h-72 overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
-          <table className="w-full text-xs">
-            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
+        <Box p="sm">
+        <Box mah={288} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s4}>
+          <table className={styles.s5}>
+            <thead className={styles.s6}>
               <tr>
                 {parsed.headers.map((h) => {
                   const target = mapping[h];
                   return (
-                    <th key={h} className="px-2 py-1 text-left align-bottom">
-                      <div className="font-mono">{h}</div>
+                    <th key={h} className={styles.s22}>
+                      <Box className={styles.s23}>{h}</Box>
                       {target && (
-                        <div className="text-[10px] font-normal text-[color:var(--mantine-primary-color-light-color)]">
+                        <Box fw={400} className={styles.s24}>
                           -&gt; {labelForCanonicalField(target)}
-                        </div>
+                        </Box>
                       )}
                     </th>
                   );
@@ -622,25 +622,25 @@ function MapAndPreview({
             </thead>
             <tbody>
               {preview.map((row, i) => (
-                <tr key={i} className="border-t border-[color:var(--dd-outline-variant)]">
+                <tr key={i} className={styles.s8}>
                   {parsed.headers.map((h) => (
-                    <td key={h} className="px-2 py-1">{row[h] ?? ''}</td>
+                    <td key={h} className={styles.s9}>{row[h] ?? ''}</td>
                   ))}
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
-        <p className="mt-2 text-[10px] text-[color:var(--mantine-color-text)]">
+        </Box>
+        <Text component="p" mt={8} className={styles.s25}>
           Showing {preview.length} of {parsed.rows.length} rows.
-        </p>
-        </div>
+        </Text>
+        </Box>
       </Panel>
 
       <Panel title="Step 3. Confirm and commit">
-        <div className="p-3">
-        <label className="mb-3 flex flex-col gap-1 text-sm">
-          <span className="text-[color:var(--mantine-color-text)]">Batch notes (optional)</span>
+        <Box p="sm">
+        <label className={styles.s26}>
+          <Text component="span" className={styles.s1}>Batch notes (optional)</Text>
           <Textarea
             value={notes}
             onChange={(e) => setNotes(e.currentTarget.value)}
@@ -649,7 +649,7 @@ function MapAndPreview({
             placeholder='e.g. "OTG legacy 2024 export, Q4 batch"'
           />
         </label>
-        <div className="flex items-center justify-end gap-2">
+        <Group gap={8} justify="flex-end" wrap="nowrap">
           <Button
             variant="primary"
             onClick={onCommit}
@@ -657,9 +657,9 @@ function MapAndPreview({
           >
             {committing ? 'Committing...' : `Import ${parsed.rows.length} rows`}
           </Button>
-        </div>
-        </div>
+        </Group>
+        </Box>
       </Panel>
-    </div>
+    </Box>
   );
 }

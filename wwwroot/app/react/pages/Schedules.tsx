@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Text } from '@mantine/core';
+import { Text, Box } from '@mantine/core';
 import { useAuth } from '../context/AuthContext';
 import { TabStrip } from '../components/common/TabStrip';
 import { depotLabel, postcodeGroupLabel } from '../lib/tenantLabels';
@@ -7,6 +7,7 @@ import { SchedulesTab } from './schedules/SchedulesTab';
 import { ZonesTab } from './schedules/ZonesTab';
 import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { DepotsTab } from './schedules/DepotsTab';
+import styles from './Schedules.module.css';
 
 // Schedules module. Nightly booking template surface (tblBulkRunSchedule)
 // plus the territory data the templates reference (postcode groups, zones,
@@ -42,7 +43,7 @@ export default function Schedules() {
   const shouldRender = useMemo(() => mounted, [mounted]);
 
   return (
-    <div className="h-full overflow-y-auto p-4 space-y-3">
+    <Box h="100%" p="md" className={styles.s1}>
       {/* Page title lives in the top-of-app Header (see Header.tsx
           PAGE_NAMES). Keep the tagline; drop the inline h1 to avoid a
           duplicate. */}
@@ -66,6 +67,6 @@ export default function Schedules() {
       {shouldRender.has('depots') && (
         <div className={tabHidden('depots')}><DepotsTab /></div>
       )}
-    </div>
+    </Box>
   );
 }

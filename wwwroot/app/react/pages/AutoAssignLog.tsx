@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button as MButton, Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Badge, Button as MButton, Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import {
@@ -12,6 +12,7 @@ import {
   type UnresolvedBookingPage,
   type UnresolvedBookingQuery,
 } from '../services/autoAssignLogService';
+import styles from './AutoAssignLog.module.css';
 
 /**
  * Diagnostic page over the resolver output. Two tabs:
@@ -34,21 +35,21 @@ export default function AutoAssignLog() {
   const [tab, setTab] = useState<'log' | 'unresolved'>('log');
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center gap-4 px-3 py-1.5 border-b text-xs" style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
-        <h1 className="text-base font-semibold">Route Auto-Assign Diagnostics</h1>
+    <Stack gap={0} h="100%">
+      <Group gap="md" wrap="nowrap" px="sm" py={6} fz="xs" className={styles.s1} style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
+        <h1 className={styles.s2}>Route Auto-Assign Diagnostics</h1>
         <TabButton active={tab === 'log'} onClick={() => setTab('log')}>
           Auto-Assign Log
         </TabButton>
         <TabButton active={tab === 'unresolved'} onClick={() => setTab('unresolved')}>
           Unresolved Recurring Bookings
         </TabButton>
-      </div>
+      </Group>
 
-      <div className="flex-1 min-h-0">
+      <Box flex={1} mih={0}>
         {tab === 'log' ? <AutoAssignLogTab /> : <UnresolvedRecurringBookingsTab />}
-      </div>
-    </div>
+      </Box>
+    </Stack>
   );
 }
 
@@ -151,12 +152,12 @@ function AutoAssignLogTab() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / (data.pageSize || 50))) : 1;
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b text-xs" style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
+    <Stack gap={0} h="100%">
+      <Group gap={8} wrap="nowrap" px="sm" py={6} fz="xs" className={styles.s1} style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
         <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>
           {data ? `${data.total.toLocaleString()} entr${data.total === 1 ? 'y' : 'ies'} match` : 'loading…'}
         </span>
-        <div className="flex-1" />
+        <Box flex={1} />
         <Button variant="neutral" size="sm" onClick={exportCsv}
           disabled={!data || data.entries.length === 0}>
           Copy filtered as CSV
@@ -164,14 +165,14 @@ function AutoAssignLogTab() {
         <Button variant="neutral" size="sm" onClick={load} disabled={loading}>
           {loading ? 'Loading…' : 'Refresh'}
         </Button>
-      </div>
+      </Group>
 
-      <div className="flex-1 flex flex-col min-h-0 p-3 gap-3">
-        <div className="shrink-0">
+      <Stack gap="sm" flex={1} mih={0} p="sm">
+        <Box className={styles.s3}>
         <Panel title="Filters">
-          <div className="flex flex-wrap items-end gap-3 text-xs p-3">
-            <label className="flex-1 min-w-[12rem]">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Outcome</span>
+          <Group gap="sm" align="flex-end" fz="xs" p="sm">
+            <label className={styles.s4}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Outcome</Text>
               <NativeSelect value={outcome} onChange={(e) => setOutcome(e.target.value)}
                 size="xs">
                 <option value="">All outcomes</option>
@@ -182,16 +183,16 @@ function AutoAssignLogTab() {
                 <option value="Ambiguous">Ambiguous</option>
               </NativeSelect>
             </label>
-            <label className="flex-1 min-w-[8rem]">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Side</span>
+            <label className={styles.s5}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Side</Text>
               <NativeSelect value={side} onChange={(e) => setSide(e.target.value)} size="xs">
                 <option value="">Both</option>
                 <option value="Pickup">Pickup</option>
                 <option value="Delivery">Delivery</option>
               </NativeSelect>
             </label>
-            <label className="flex-1 min-w-[10rem]">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Time range</span>
+            <label className={styles.s6}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Time range</Text>
               <NativeSelect value={range} onChange={(e) => setRange(e.target.value as typeof range)}
                 size="xs">
                 <option value="1h">Last 1 hour</option>
@@ -200,31 +201,31 @@ function AutoAssignLogTab() {
                 <option value="all">All history</option>
               </NativeSelect>
             </label>
-            <label className="flex-1 min-w-[8rem]">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Route id</span>
+            <label className={styles.s5}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Route id</Text>
               <TextInput type="text" value={routeIdText} onChange={(e) => setRouteIdText(e.target.value)}
                 size="xs" placeholder="e.g. 1" />
             </label>
             <Button variant="secondary" onClick={applyFilters}>Apply</Button>
-          </div>
+          </Group>
         </Panel>
-        </div>
+        </Box>
 
-        <div className="flex-1 min-h-0">
+        <Box flex={1} mih={0}>
         <Panel title="Entries">
-          <div className="overflow-x-auto p-3">
-            <table className="w-full text-xs">
-              <thead className="sticky top-0" style={{ background: 'var(--dd-surface)' }}>
-                <tr className="text-left" style={{ color: 'var(--mantine-color-dimmed)' }}>
-                  <th className="px-2 py-1 w-40">Time (UTC)</th>
-                  <th className="px-2 py-1 w-16">Side</th>
-                  <th className="px-2 py-1 w-20">Zip</th>
-                  <th className="px-2 py-1 w-44">Outcome</th>
-                  <th className="px-2 py-1 w-28">Match strategy</th>
-                  <th className="px-2 py-1">Resolved Route</th>
-                  <th className="px-2 py-1">Resolved Target</th>
-                  <th className="px-2 py-1 w-20">Job Id</th>
-                  <th className="px-2 py-1 w-32">Trigger</th>
+          <Box p="sm" className={styles.s7}>
+            <table className={styles.s8}>
+              <thead className={styles.s9} style={{ background: 'var(--dd-surface)' }}>
+                <tr className={styles.s10} style={{ color: 'var(--mantine-color-dimmed)' }}>
+                  <th className={styles.s11}>Time (UTC)</th>
+                  <th className={styles.s12}>Side</th>
+                  <th className={styles.s13}>Zip</th>
+                  <th className={styles.s14}>Outcome</th>
+                  <th className={styles.s15}>Match strategy</th>
+                  <th className={styles.s16}>Resolved Route</th>
+                  <th className={styles.s16}>Resolved Target</th>
+                  <th className={styles.s13}>Job Id</th>
+                  <th className={styles.s17}>Trigger</th>
                 </tr>
               </thead>
               <tbody>
@@ -234,17 +235,17 @@ function AutoAssignLogTab() {
                     onToggle={() => setExpandedId((prev) => prev === e.logId ? null : e.logId)} />
                 ))}
                 {data && data.entries.length === 0 && (
-                  <tr><td colSpan={9} className="px-2 py-6 text-center  italic" style={{ color: 'var(--mantine-color-dimmed)' }}>
+                  <tr><td colSpan={9} className={styles.s18} style={{ color: 'var(--mantine-color-dimmed)' }}>
                     {loading ? 'Loading…' : 'No entries match the filters.'}
                   </td></tr>
                 )}
               </tbody>
             </table>
-          </div>
+          </Box>
           {data && data.total > pageSize && (
-            <div className="flex items-center gap-2 mt-3 text-xs  px-3 pb-3" style={{ color: 'var(--mantine-color-dimmed)' }}>
+            <Group gap={8} wrap="nowrap" mt="sm" fz="xs" px="sm" pb="sm" style={{ color: 'var(--mantine-color-dimmed)' }}>
               <span>Page {data.page} of {totalPages}</span>
-              <div className="flex-1" />
+              <Box flex={1} />
               <Button variant="neutral" size="sm" onClick={() => { setPage(1); void load(); }} disabled={data.page === 1}>First</Button>
               <Button variant="neutral" size="sm" onClick={() => { setPage(data.page - 1); void load(); }} disabled={data.page === 1}>Prev</Button>
               <Button variant="neutral" size="sm" onClick={() => { setPage(data.page + 1); void load(); }} disabled={data.page >= totalPages}>Next</Button>
@@ -256,12 +257,12 @@ function AutoAssignLogTab() {
                 <option value="100">100 / page</option>
                 <option value="200">200 / page</option>
               </NativeSelect>
-            </div>
+            </Group>
           )}
         </Panel>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -348,14 +349,14 @@ function UnresolvedRecurringBookingsTab() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / (data.pageSize || 50))) : 1;
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="flex items-center gap-2 px-3 py-1.5 border-b text-xs" style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
+    <Stack gap={0} h="100%">
+      <Group gap={8} wrap="nowrap" px="sm" py={6} fz="xs" className={styles.s1} style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
         <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>
           {data
             ? `${data.total.toLocaleString()} unresolved recurring booking${data.total === 1 ? '' : 's'}`
             : 'loading…'}
         </span>
-        <div className="flex-1" />
+        <Box flex={1} />
         <Button variant="neutral" size="sm" onClick={exportCsv}
           disabled={!data || data.entries.length === 0}>
           Copy filtered as CSV
@@ -363,52 +364,52 @@ function UnresolvedRecurringBookingsTab() {
         <Button variant="neutral" size="sm" onClick={load} disabled={loading}>
           {loading ? 'Loading…' : 'Refresh'}
         </Button>
-      </div>
+      </Group>
 
-      <div className="flex-1 flex flex-col min-h-0 p-3 gap-3">
-        <div className="shrink-0">
+      <Stack gap="sm" flex={1} mih={0} p="sm">
+        <Box className={styles.s3}>
         <Panel title="Filters">
-          <div className="flex flex-wrap items-end gap-3 text-xs p-3">
-            <label className="flex-1 min-w-[8rem]">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Client id</span>
+          <Group gap="sm" align="flex-end" fz="xs" p="sm">
+            <label className={styles.s5}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Client id</Text>
               <TextInput type="text" value={clientIdText} onChange={(e) => setClientIdText(e.target.value)}
                 size="xs" placeholder="e.g. 123" />
             </label>
-            <label className="flex-1 min-w-[8rem]">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Schedule id</span>
+            <label className={styles.s5}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Schedule id</Text>
               <TextInput type="text" value={scheduleIdText} onChange={(e) => setScheduleIdText(e.target.value)}
                 size="xs" placeholder="e.g. 42" />
             </label>
-            <label className="flex-1 min-w-[8rem]">
-              <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>Speed id</span>
+            <label className={styles.s5}>
+              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Speed id</Text>
               <TextInput type="text" value={speedIdText} onChange={(e) => setSpeedIdText(e.target.value)}
                 size="xs" placeholder="e.g. 128" />
             </label>
-            <label className="flex items-center gap-2 mb-1">
+            <label className={styles.s19}>
               <Checkbox checked={missingCoordsOnly} onChange={(e) => setMissingCoordsOnly(e.target.checked)} size="xs" />
-              <span className="text-[color:var(--mantine-color-text)]">Missing pickup coords only</span>
+              <Text component="span" className={styles.s20}>Missing pickup coords only</Text>
             </label>
             <Button variant="secondary" onClick={applyFilters}>Apply</Button>
-          </div>
+          </Group>
         </Panel>
-        </div>
+        </Box>
 
-        <div className="flex-1 min-h-0">
+        <Box flex={1} mih={0}>
         <Panel title="Bookings">
-          <div className="overflow-x-auto p-3">
-            <table className="w-full text-xs">
-              <thead className="sticky top-0" style={{ background: 'var(--dd-surface)' }}>
-                <tr className="text-left" style={{ color: 'var(--mantine-color-dimmed)' }}>
-                  <th className="px-2 py-1 w-20">Booking Id</th>
-                  <th className="px-2 py-1 w-28">Job Number</th>
-                  <th className="px-2 py-1">Client</th>
-                  <th className="px-2 py-1">Speed</th>
-                  <th className="px-2 py-1">Schedule</th>
-                  <th className="px-2 py-1 w-20">Pickup Zip</th>
-                  <th className="px-2 py-1 w-20">Delivery Zip</th>
-                  <th className="px-2 py-1 w-32">Coords</th>
-                  <th className="px-2 py-1 w-32">Next Due</th>
-                  <th className="px-2 py-1 w-32">Created</th>
+          <Box p="sm" className={styles.s7}>
+            <table className={styles.s8}>
+              <thead className={styles.s9} style={{ background: 'var(--dd-surface)' }}>
+                <tr className={styles.s10} style={{ color: 'var(--mantine-color-dimmed)' }}>
+                  <th className={styles.s13}>Booking Id</th>
+                  <th className={styles.s15}>Job Number</th>
+                  <th className={styles.s16}>Client</th>
+                  <th className={styles.s16}>Speed</th>
+                  <th className={styles.s16}>Schedule</th>
+                  <th className={styles.s13}>Pickup Zip</th>
+                  <th className={styles.s13}>Delivery Zip</th>
+                  <th className={styles.s17}>Coords</th>
+                  <th className={styles.s17}>Next Due</th>
+                  <th className={styles.s17}>Created</th>
                 </tr>
               </thead>
               <tbody>
@@ -416,17 +417,17 @@ function UnresolvedRecurringBookingsTab() {
                   <UnresolvedRow key={e.ucbkId} entry={e} />
                 ))}
                 {data && data.entries.length === 0 && (
-                  <tr><td colSpan={10} className="px-2 py-6 text-center  italic" style={{ color: 'var(--mantine-color-dimmed)' }}>
+                  <tr><td colSpan={10} className={styles.s18} style={{ color: 'var(--mantine-color-dimmed)' }}>
                     {loading ? 'Loading…' : 'No unresolved recurring bookings match the filters.'}
                   </td></tr>
                 )}
               </tbody>
             </table>
-          </div>
+          </Box>
           {data && data.total > pageSize && (
-            <div className="flex items-center gap-2 mt-3 text-xs  px-3 pb-3" style={{ color: 'var(--mantine-color-dimmed)' }}>
+            <Group gap={8} wrap="nowrap" mt="sm" fz="xs" px="sm" pb="sm" style={{ color: 'var(--mantine-color-dimmed)' }}>
               <span>Page {data.page} of {totalPages}</span>
-              <div className="flex-1" />
+              <Box flex={1} />
               <Button variant="neutral" size="sm" onClick={() => { setPage(1); void load(); }} disabled={data.page === 1}>First</Button>
               <Button variant="neutral" size="sm" onClick={() => { setPage(data.page - 1); void load(); }} disabled={data.page === 1}>Prev</Button>
               <Button variant="neutral" size="sm" onClick={() => { setPage(data.page + 1); void load(); }} disabled={data.page >= totalPages}>Next</Button>
@@ -438,12 +439,12 @@ function UnresolvedRecurringBookingsTab() {
                 <option value="100">100 / page</option>
                 <option value="200">200 / page</option>
               </NativeSelect>
-            </div>
+            </Group>
           )}
         </Panel>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -460,27 +461,27 @@ function UnresolvedRow({ entry: e }: { entry: UnresolvedBookingEntry }) {
     : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>ok</span>;
 
   return (
-    <tr className="border-t" style={{ borderColor: 'var(--dd-outline-variant)' }}>
-      <td className="px-2 py-1" style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkId}</td>
-      <td className="px-2 py-1">{e.ucbkJobNumber ?? '-'}</td>
-      <td className="px-2 py-1">
+    <tr className={styles.s21} style={{ borderColor: 'var(--dd-outline-variant)' }}>
+      <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkId}</td>
+      <td className={styles.s16}>{e.ucbkJobNumber ?? '-'}</td>
+      <td className={styles.s16}>
         {e.clientName
-          ? <><span className="font-medium">{e.clientName}</span>
-              {e.ucbkClientId != null && <span className="ml-1" style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkClientId}</span>}</>
+          ? <><Text component="span" fw={500}>{e.clientName}</Text>
+              {e.ucbkClientId != null && <Text component="span" ml={4} style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkClientId}</Text>}</>
           : e.ucbkClientId != null ? <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkClientId}</span>
           : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>-</span>}
       </td>
-      <td className="px-2 py-1">
+      <td className={styles.s16}>
         {e.speedName ?? (e.ucbkSpeed != null ? `#${e.ucbkSpeed}` : '-')}
       </td>
-      <td className="px-2 py-1 text-[color:var(--mantine-color-text)] truncate max-w-[16rem]" title={e.scheduleName ?? ''}>
+      <td className={styles.s22} title={e.scheduleName ?? ''}>
         {e.scheduleName ?? (e.scheduleId != null ? `#${e.scheduleId}` : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>none</span>)}
       </td>
-      <td className="px-2 py-1">{e.pickupZip ?? '-'}</td>
-      <td className="px-2 py-1">{e.deliveryZip ?? '-'}</td>
-      <td className="px-2 py-1">{coordsBadge}</td>
-      <td className="px-2 py-1" style={{ color: 'var(--mantine-color-dimmed)' }}>{formatDateShort(e.ucbkNextDue)}</td>
-      <td className="px-2 py-1" style={{ color: 'var(--mantine-color-dimmed)' }}>{formatDateShort(e.createdTime)}</td>
+      <td className={styles.s16}>{e.pickupZip ?? '-'}</td>
+      <td className={styles.s16}>{e.deliveryZip ?? '-'}</td>
+      <td className={styles.s16}>{coordsBadge}</td>
+      <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>{formatDateShort(e.ucbkNextDue)}</td>
+      <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>{formatDateShort(e.createdTime)}</td>
     </tr>
   );
 }
@@ -524,41 +525,41 @@ function TableRow({ entry: e, expanded, onToggle }: {
   const outcomeColour = OUTCOME_COLOURS[e.outcome] ?? 'gray';
   return (
     <>
-      <tr className="border-t cursor-pointer" style={{ borderColor: 'var(--dd-outline-variant)' }}
+      <tr className={styles.s23} style={{ borderColor: 'var(--dd-outline-variant)' }}
         onClick={onToggle}>
-        <td className="px-2 py-1  whitespace-nowrap" style={{ color: 'var(--mantine-color-dimmed)' }}>
+        <td className={styles.s24} style={{ color: 'var(--mantine-color-dimmed)' }}>
           {formatDate(e.createdAtUtc)}
         </td>
-        <td className="px-2 py-1">{e.side}</td>
-        <td className="px-2 py-1">{e.pickupZip ?? '-'}</td>
-        <td className="px-2 py-1">
+        <td className={styles.s16}>{e.side}</td>
+        <td className={styles.s16}>{e.pickupZip ?? '-'}</td>
+        <td className={styles.s16}>
           <Badge variant="light" size="xs" color={outcomeColour}>{e.outcome}</Badge>
         </td>
-        <td className="px-2 py-1 whitespace-nowrap">
+        <td className={styles.s24}>
           {e.matchStrategy
             ? <Badge variant="light" size="xs" color="gray">
                 {MATCH_STRATEGY_LABELS[e.matchStrategy] ?? e.matchStrategy}
               </Badge>
             : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>-</span>}
         </td>
-        <td className="px-2 py-1">
+        <td className={styles.s16}>
           {e.resolvedRouteId != null
-            ? <><span className="font-medium">{e.resolvedRouteName ?? '(unnamed)'}</span>
-                <span className="ml-1" style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.resolvedRouteId}</span></>
+            ? <><Text component="span" fw={500}>{e.resolvedRouteName ?? '(unnamed)'}</Text>
+                <Text component="span" ml={4} style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.resolvedRouteId}</Text></>
             : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>-</span>}
         </td>
-        <td className="px-2 py-1 text-[color:var(--mantine-color-text)]">{target}</td>
-        <td className="px-2 py-1" style={{ color: 'var(--mantine-color-dimmed)' }}>
+        <td className={styles.s25}>{target}</td>
+        <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>
           {e.jobId ?? e.jobBookingId ?? '-'}
         </td>
-        <td className="px-2 py-1  truncate max-w-[8rem]" style={{ color: 'var(--mantine-color-dimmed)' }} title={e.triggerSource}>
+        <td className={styles.s26} style={{ color: 'var(--mantine-color-dimmed)' }} title={e.triggerSource}>
           {e.triggerSource}
         </td>
       </tr>
       {expanded && (
-        <tr className="border-t" style={{ borderColor: 'var(--dd-outline-variant)', background: 'var(--dd-surface)' }}>
-          <td colSpan={9} className="px-4 py-2">
-            <pre className="text-[10px] p-2 rounded border overflow-x-auto" style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
+        <tr className={styles.s21} style={{ borderColor: 'var(--dd-outline-variant)', background: 'var(--dd-surface)' }}>
+          <td colSpan={9} className={styles.s27}>
+            <pre className={styles.s28} style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
               {JSON.stringify(e, null, 2)}
             </pre>
           </td>
