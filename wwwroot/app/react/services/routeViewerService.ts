@@ -440,7 +440,7 @@ export const routeViewerService = {
   /** Detail-box scan history. The selected id is a tblBulkJob.BulkJobId;
    *  the server resolves job number + book date from it (the old `jobId`
    *  query param was not bound by the API, so the box was always empty). */
-  getScanDetail: (bulkJobId: number | { scan: string; runDate?: string }) =>
+  getScanDetail: (bulkJobId: number | { scan: string; runDate?: string }, runDate?: string) =>
     unwrap<Array<{
       scanId?: number;
       scanDateTime?: string | null;
@@ -462,7 +462,10 @@ export const routeViewerService = {
     }>>(
       `/runviewer/scans/detail${buildQuery(
         typeof bulkJobId === 'number'
-          ? { bulkJobId }
+          // #1134 N1: send the picker date so the scan window starts at the
+          // run date, as legacy loadScanDetailForJob does (homeControl.js:298);
+          // without it the server falls back to the job's BookDate.
+          ? { bulkJobId, runDate }
           // Jobs with no tblBulkJob row (linehaul master / LH legs): the
           // server resolves the root job from the job number.
           : { scan: bulkJobId.scan, runDate: bulkJobId.runDate },
@@ -990,15 +993,22 @@ export const routeViewerService = {
    *  This used to be typed as a bare `{ routeId, label }[]`, so the dialog's
    *  `rows.filter(...)` ran on an object and the picker could never load
    *  against the real API (#1004). Mapped here to the picker's shape. */
-  getTransferContext: async (anchorJobId?: number): Promise<Array<{ routeId: number; label: string }>> => {
+  getTransferContext: async (anchorJobId?: number): Promise<{
+    /** The anchor job's tucJob.RouteId (null without an anchor or route). */
+    currentRouteId: number | null;
+    routes: Array<{ routeId: number; label: string }>;
+  }> => {
     const ctx = await unwrap<{
       currentRouteId?: number | null;
       currentRouteName?: string | null;
       routes?: Array<{ id: number; name: string | null; area: string | null }> | null;
     }>(`/runviewer/routes/active${buildQuery({ anchorJobId })}`);
-    return (ctx?.routes ?? []).map((r) => ({
-      routeId: r.id,
-      label: r.name?.trim() ? r.name.trim() : `Route ${r.id}`,
-    }));
+    return {
+      currentRouteId: ctx?.currentRouteId ?? null,
+      routes: (ctx?.routes ?? []).map((r) => ({
+        routeId: r.id,
+        label: r.name?.trim() ? r.name.trim() : `Route ${r.id}`,
+      })),
+    };
   },
 };

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
-import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
+import { routeViewerService, type BulkJob, type SiblingJob } from '../../services/routeViewerService';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
 import { tenantDateFromSpString, tenantTimeFromSpString, tenantTodayYmd } from '../../lib/tenantDate';
 import { Button } from '../../components/common/Button';
@@ -84,7 +84,15 @@ export default function PrintManager() {
   // Focused job for the right-side JobDetail + ScanList panels. Legacy
   // Print Manager surfaces these to the right of the list; operators
   // drill into a print row and see the job's full record + scan history.
-  const [focusedJobId, setFocusedJobId] = useState<number | null>(null);
+  const [focusedJobId, setFocusedJobIdRaw] = useState<number | null>(null);
+  // Related-jobs tab the Detail panel shows instead of the focused row
+  // (#1134, legacy printControl.js:982-990 selectRelatedJob). A row click
+  // always goes back to the row.
+  const [siblingOverride, setSiblingOverride] = useState<SiblingJob | null>(null);
+  const setFocusedJobId = (id: number | null) => {
+    setFocusedJobIdRaw(id);
+    setSiblingOverride(null);
+  };
   // Multibox inline expand: which parent bulkJobIds are currently open,
   // and a lazy client-side cache of their child rows. First chevron click
   // fetches + caches; second click flips visibility only (no refetch).
@@ -526,9 +534,16 @@ export default function PrintManager() {
         <div className="flex-[2] min-w-0 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-auto border-b border-border">
             <RvJobDetail
-              bulkJobId={focusedJobId}
-              initialJob={null}
-              onPickSibling={() => { /* PrintManager doesn't cross-navigate */ }}
+              bulkJobId={siblingOverride?.bulkJobId ?? focusedJobId}
+              initialJob={siblingOverride?.job ?? null}
+              onPickSibling={(sib) => {
+                // Render the sibling payload (legacy printControl.js:982-990).
+                // Legacy also copied the row's bulkJobID onto it for its
+                // print actions; this panel has none, and RvJobDetail saves
+                // inline edits by job.bulkJobId, so the sibling keeps its own.
+                // The focused row's own tab goes back to the row.
+                setSiblingOverride(focusedJobId != null && sib.bulkJobId === focusedJobId ? null : sib);
+              }}
             />
           </div>
           <div className="h-64 overflow-auto">

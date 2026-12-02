@@ -32,6 +32,8 @@ import { RvCouriersBox } from '../../components/route-viewer/RvCouriersBox';
 import { RvClientIntelBox } from '../../components/route-viewer/RvClientIntelBox';
 import { RvUtilityActions } from '../../components/route-viewer/RvUtilityActions';
 import { TopUpDialog } from '../../components/route-viewer/TopUpDialog';
+import { TransferRouteDialog } from '../../components/route-viewer/TransferRouteDialog';
+import { pickSiblingAction } from '../../lib/siblingTab';
 import { DEFAULT_LAYOUT, type CockpitLayout } from '../../lib/layouts';
 import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
 import { routeViewerService, type BulkJob, type BulkRun } from '../../services/routeViewerService';
@@ -133,6 +135,8 @@ export default function RunViewer() {
   // payload (from RVW_stpJobSiblings); JobDetail renders directly
   // from it. Cleared on middle-pane job change / run change.
   const [siblingOverride, setSiblingOverride] = useState<import('../../services/routeViewerService').SiblingJob | null>(null);
+  // Job the Detail panel's Transfer Route button opened the dialog for (#1134).
+  const [detailTransferJob, setDetailTransferJob] = useState<BulkJob | null>(null);
   // Courier iframe overlay (legacy jobDetail.tpl:390-393 currentCourier
   // block). When set from an RvCouriersBox row click, RvJobDetail
   // renders a Google Maps embed for the courier INSTEAD of the normal
@@ -281,6 +285,7 @@ export default function RunViewer() {
       // selectedJobId is jobId (tucJob.ucjbID), not bulkJobId - see the
       // state-declaration comment for the reason.
       setSelectedJobId(match.jobId ?? null);
+      setSiblingOverride(null);   // #1134: the jumped-to job replaces any sibling tab
       const key = match.bulkRunId != null
         ? rowKeyForJob(runsQuery.data ?? [], match.bulkRunId, match.courierId)
         : null;
@@ -396,6 +401,10 @@ export default function RunViewer() {
     // selection with just this row (matches legacy UX + master 7.10).
     setSelectedJobIds((prev) => (prev.includes(jobId) ? prev : [jobId]));
     setSelectedJobId(jobId);
+    // #1134: legacy rows run selectJob on mouseup (runBuilder.tpl), so a
+    // right-click also puts the clicked row in the Detail panel. Drop any
+    // sibling tab override so Detail / Scan Detail follow the menu target.
+    setSiblingOverride(null);
     setJobCtxMenu({ x: e.clientX, y: e.clientY });
   }, []);
 
@@ -1130,14 +1139,13 @@ export default function RunViewer() {
                   selectedCourier={selectedCourier}
                   initialJob={siblingOverride?.job ?? selectedRow}
                   onPickSibling={(sib) => {
-                    // If the sibling has a real tblBulkJob row, keep the
-                    // selectedJobId flow so future refetches work. LH
-                    // legs (bulkJobId=0) can only render via the
-                    // sibling payload override. selectedJobId is jobId
-                    // (tucJob.ucjbID), so pull sib.jobId to key the
-                    // primary-row selection back onto the sibling's row.
-                    if (sib.bulkJobId > 0 && sib.job) {
-                      setSelectedJobId(sib.jobId ?? null);
+                    // #1134: a tab only changes what this panel shows
+                    // (legacy homeControl.js:368-385 selectRelatedJob).
+                    // Render the sibling payload and leave the grid
+                    // selection alone; the parent is never a run row, so
+                    // looking it up in runJobs emptied the panel. The tab
+                    // of the selected row goes back to that row.
+                    if (pickSiblingAction(sib, selectedRow?.jobId ?? null) === 'row') {
                       setSiblingOverride(null);
                     } else {
                       setSiblingOverride(sib);
@@ -1157,13 +1165,12 @@ export default function RunViewer() {
                       .catch((err) => toast.show(`SendPOD failed: ${err.message}`));
                   }}
                   onTransferRoute={(j) => {
-                    const key = j.bulkRunId != null ? rowKeyForJob(visibleRuns, j.bulkRunId, j.courierId) : null;
-                    if (key != null) {
-                      setSelectedRunKeys([key]);
-                      toast.show('Transfer Route: right-click the run in the Run List to open the dialog.');
-                    } else {
-                      toast.show('Job is not on a run yet - assign to a run first.');
-                    }
+                    // Legacy homeControl.js:246-262 openTransferRouteForCurrentJob:
+                    // open the dialog for the job the panel shows (parent
+                    // tab included); RVW_stpTransferRouteForFamilies moves
+                    // a root's whole family, a leg on its own.
+                    if (!(j.jobId > 0)) { toast.show('No job selected.'); return; }
+                    setDetailTransferJob(j);
                   }}
                   onJumpToClientIntel={() => {
                     clientIntelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1264,7 +1271,21 @@ export default function RunViewer() {
               </Panel>
               <PanelResizeHandle className="h-1" />
               <Panel defaultSize={DEFAULT_LAYOUT.rvRightV![1]} minSize={15}>
-                <RvScanDetailBox selectedJobId={selectedRowBulkJobId} />
+                {/* #1134 R4: scans follow the job the Detail panel shows.
+                    Rows / tabs with no tblBulkJob row (every *LHP leg)
+                    are looked up by job number + run date, as legacy
+                    loadScanDetailForJob does (homeControl.js:293) and
+                    Linehaul.tsx does for its legs. A job that has a bulk
+                    row (parent, DEL) is looked up by bulkJobId, so NP /
+                    branch scope is checked on that bulk job and not on
+                    the family's base job number. */}
+                <RvScanDetailBox
+                  selectedJobId={siblingOverride
+                    ? (siblingOverride.bulkJobId > 0 ? siblingOverride.bulkJobId : null)
+                    : (selectedRowBulkJobId != null && selectedRowBulkJobId > 0 ? selectedRowBulkJobId : null)}
+                  jobNumber={siblingOverride ? siblingOverride.jobNumber : selectedRow?.jobNumber ?? null}
+                  runDate={filters.runDate}
+                />
               </Panel>
             </PanelGroup>
           </Panel>
@@ -1326,6 +1347,29 @@ export default function RunViewer() {
             runsQuery.refetch();
             // Complete / Mark lost / Missing move the region TODO count; without
             // this the Overview box waited for the 25 s auto-poll.
+            queryClient.invalidateQueries({ queryKey: ['rv-overview', filters.runDate] });
+          }}
+        />
+      )}
+
+      {detailTransferJob && (
+        <TransferRouteDialog
+          runId={singleRunId ?? 0}
+          jobs={[{
+            jobId: detailTransferJob.jobId,
+            jobNumber: detailTransferJob.jobNumber,
+            fromAddress: detailTransferJob.fromAddress,
+            currentRouteName: detailTransferJob.runName,
+          }]}
+          onClose={() => setDetailTransferJob(null)}
+          onSuccess={(msg) => {
+            setDetailTransferJob(null);
+            // #1134: the tab payload still has the old route; drop it so the
+            // panel goes back to the (refetched) grid row.
+            setSiblingOverride(null);
+            toast.show(msg, 'success');
+            runJobsQuery.refetch();
+            runsQuery.refetch();
             queryClient.invalidateQueries({ queryKey: ['rv-overview', filters.runDate] });
           }}
         />
