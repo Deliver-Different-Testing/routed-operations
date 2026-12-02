@@ -44,7 +44,7 @@ public class RecurringLinehaulServiceListTests
         seed.TblbulkLinehaulRuns.AddRange(
             new TblbulkLinehaulRun { Id = 1, RunName = "Zeta", FromDepotId = 1, ToDepotId = 2, Mode = 1 },
             new TblbulkLinehaulRun { Id = 2, RunName = "Alpha", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.ListAsync();
 
@@ -60,7 +60,7 @@ public class RecurringLinehaulServiceListTests
         {
             Id = 10, RunName = "AK->WN", FromDepotId = 1, ToDepotId = 2, Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -78,7 +78,7 @@ public class RecurringLinehaulServiceListTests
         {
             Id = 10, RunName = "Orphan", FromDepotId = 1, ToDepotId = 99, Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -97,7 +97,7 @@ public class RecurringLinehaulServiceListTests
             DespatchTime = new TimeOnly(9, 15),
             Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -111,7 +111,7 @@ public class RecurringLinehaulServiceListTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed, (1, "A"), (2, "B"));
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -125,7 +125,7 @@ public class RecurringLinehaulServiceListTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed, (1, "A"), (2, "B"));
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 0 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -138,7 +138,7 @@ public class RecurringLinehaulServiceListTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed, (1, "A"), (2, "B"));
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 2 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -156,7 +156,7 @@ public class RecurringLinehaulServiceListTests
             Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1,
             DefaultTargetType = 1, CourierId = 5
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -180,7 +180,7 @@ public class RecurringLinehaulServiceListTests
             Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1,
             DefaultTargetType = null, CourierId = 5
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -199,7 +199,7 @@ public class RecurringLinehaulServiceListTests
             Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1,
             DefaultTargetType = 2, DefaultAgentId = 7
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -220,7 +220,7 @@ public class RecurringLinehaulServiceListTests
             Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1,
             DefaultTargetType = 3, DefaultAgentId = 9
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -239,7 +239,7 @@ public class RecurringLinehaulServiceListTests
             Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1,
             DefaultTargetType = null, CourierId = null, DefaultAgentId = null
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -259,7 +259,7 @@ public class RecurringLinehaulServiceListTests
             new TblBulkJob { BulkJobId = 1, JobNumber = "J1", LinehaulRunId = 42, Void = false, BookDate = DateTime.Today, BookTime = DateTime.Today },
             new TblBulkJob { BulkJobId = 2, JobNumber = "J2", LinehaulRunId = 42, Void = false, BookDate = DateTime.Today, BookTime = DateTime.Today },
             new TblBulkJob { BulkJobId = 3, JobNumber = "J3", LinehaulRunId = 42, Void = true, BookDate = DateTime.Today, BookTime = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -272,7 +272,7 @@ public class RecurringLinehaulServiceListTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed, (1, "A"), (2, "B"));
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 42, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -292,7 +292,7 @@ public class RecurringLinehaulServiceListTests
         seed.TblBulkScheduleLinehauls.AddRange(
             new TblBulkScheduleLinehaul { Id = 1, LinehaulRunId = 42, BulkRunScheduleId = 1, Active = true, Name = "leg" },
             new TblBulkScheduleLinehaul { Id = 2, LinehaulRunId = 42, BulkRunScheduleId = 2, Active = true, Name = "leg" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -312,7 +312,7 @@ public class RecurringLinehaulServiceListTests
         seed.TblBulkScheduleLinehauls.AddRange(
             new TblBulkScheduleLinehaul { Id = 1, LinehaulRunId = 42, BulkRunScheduleId = 1, Active = true, Name = "leg" },
             new TblBulkScheduleLinehaul { Id = 2, LinehaulRunId = 42, BulkRunScheduleId = 2, Active = true, Name = "leg" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -330,7 +330,7 @@ public class RecurringLinehaulServiceListTests
         {
             Id = 1, LinehaulRunId = 42, BulkRunScheduleId = 1, Active = false, Name = "leg"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -349,7 +349,7 @@ public class RecurringLinehaulServiceListTests
             UcbkId = 900, UcbkJobNumber = "LH-900", CustomJobName = "MasterRun",
             LinehaulRunId = 42, IsLinehaulMaster = true, UcbkActive = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -363,7 +363,7 @@ public class RecurringLinehaulServiceListTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed, (1, "A"), (2, "B"));
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 42, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -387,12 +387,12 @@ public class RecurringLinehaulServiceListTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed, (1, "AKL"), (2, "WLG"));
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 7, RunName = "GetMe", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = await svc.GetAsync(7);
 
         Assert.NotNull(row);
-        Assert.Equal("GetMe", row!.RunName);
+        Assert.Equal("GetMe", row.RunName);
         Assert.Equal("AKL", row.FromDepotName);
     }
 
@@ -402,7 +402,7 @@ public class RecurringLinehaulServiceListTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed, (1, "A"), (2, "B"));
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 1, RunName = null, FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -418,7 +418,7 @@ public class RecurringLinehaulServiceListTests
         {
             Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1, SpeedId = 55
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 
@@ -436,7 +436,7 @@ public class RecurringLinehaulServiceListTests
             UcbkId = 900, UcbkJobNumber = "LH-900", CustomJobName = null,
             LinehaulRunId = 42, IsLinehaulMaster = true, UcbkActive = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.ListAsync()).Single();
 

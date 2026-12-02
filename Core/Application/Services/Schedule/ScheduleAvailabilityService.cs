@@ -122,11 +122,11 @@ public class ScheduleAvailabilityService(IDbContextFactory<DynamicDespatchDbCont
                 .Where(h => !h.CanBook)
                 .Select(h => h.Date)
                 .ToListAsync(ct);
-            holidays = new HashSet<DateTime>(holidayDates.Select(d => d.Date));
+            holidays = [.. holidayDates.Select(d => d.Date)];
         }
         else
         {
-            holidays = new HashSet<DateTime>();
+            holidays = [];
         }
 
         // Walk candidate days forward. firstReason locks in the FIRST
@@ -135,7 +135,7 @@ public class ScheduleAvailabilityService(IDbContextFactory<DynamicDespatchDbCont
         // it.
         var candidate = bookingRequestedAt.Date;
         string? firstReason = null;
-        for (int cursor = 0; cursor < MaxCandidateWindowDays; cursor++)
+        for (var cursor = 0; cursor < MaxCandidateWindowDays; cursor++)
         {
             ct.ThrowIfCancellationRequested();
 
@@ -199,20 +199,22 @@ public class ScheduleAvailabilityService(IDbContextFactory<DynamicDespatchDbCont
                     s.StartTime,
                     s.CutoffHours,
                     s.CutoffDay,
-                    s.CutoffTime,
+                    s.CutoffTime
                 })
                 .ToListAsync(ct);
-            return raw
-                .Where(s => s.DayOfWeek.HasValue && s.StartTime.HasValue)
-                .Select(s => new DayRow
-                {
-                    DayOfWeek = s.DayOfWeek!.Value,
-                    PickupWindowStart = s.StartTime!.Value,
-                    CutoffHours = s.CutoffHours,
-                    CutoffDay = s.CutoffDay,
-                    CutoffTime = s.CutoffTime,
-                })
-                .ToList();
+            return
+            [
+                .. raw
+                    .Where(s => s.DayOfWeek.HasValue && s.StartTime.HasValue)
+                    .Select(s => new DayRow
+                    {
+                        DayOfWeek = s.DayOfWeek!.Value,
+                        PickupWindowStart = s.StartTime!.Value,
+                        CutoffHours = s.CutoffHours,
+                        CutoffDay = s.CutoffDay,
+                        CutoffTime = s.CutoffTime
+                    })
+            ];
         }
 
         // Production path. Explicit SELECT list so the TVF-side column
@@ -241,9 +243,9 @@ public class ScheduleAvailabilityService(IDbContextFactory<DynamicDespatchDbCont
     /// </summary>
     private static DateTime ComputeCutoffMoment(DateTime candidate, int dow, DayRow row)
     {
-        if (row.CutoffDay.HasValue && row.CutoffTime.HasValue)
+        if (row is { CutoffDay: not null, CutoffTime: not null })
         {
-            int dayOffset = ((row.CutoffDay.Value - dow + 6) % 7) - 6;
+            var dayOffset = ((row.CutoffDay.Value - dow + 6) % 7) - 6;
             return candidate.Date.AddDays(dayOffset) + row.CutoffTime.Value;
         }
         return candidate.Date + row.PickupWindowStart - TimeSpan.FromHours(row.CutoffHours);

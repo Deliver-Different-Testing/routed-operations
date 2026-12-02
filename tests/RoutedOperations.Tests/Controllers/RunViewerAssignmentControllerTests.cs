@@ -9,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
-using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
 
@@ -84,7 +83,7 @@ public class RunViewerAssignmentControllerTests
     {
         var (ctl, _, _) = NewCtl();
 
-        var result = await ctl.Assign(new BulkAssignRequest { JobIds = new List<int>() });
+        var result = await ctl.Assign(new BulkAssignRequest { JobIds = [] });
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
@@ -98,7 +97,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.Assign(new BulkAssignRequest
         {
-            JobIds = new List<int> { 1 }, TargetType = "Courier", TargetId = 5,
+            JobIds = [1], TargetType = "Courier", TargetId = 5
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -112,7 +111,7 @@ public class RunViewerAssignmentControllerTests
     {
         var (ctl, _, _) = NewCtl();
 
-        var result = await ctl.Unassign(new BulkUnassignRequest { JobIds = new List<int>() });
+        var result = await ctl.Unassign(new BulkUnassignRequest { JobIds = [] });
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
@@ -126,7 +125,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.Unassign(new BulkUnassignRequest
         {
-            JobIds = new List<int> { 1 }, Target = "Courier",
+            JobIds = [1], Target = "Courier"
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -142,7 +141,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.PreAssignRun(new PreAssignRunRequest
         {
-            RunId = 0, ToCourierCode = "CX",
+            RunId = 0, ToCourierCode = "CX"
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -155,7 +154,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.PreAssignRun(new PreAssignRunRequest
         {
-            RunId = 1, ToCourierCode = "  ",
+            RunId = 1, ToCourierCode = "  "
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -170,7 +169,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.TransferRun(new TransferRunRequest
         {
-            RunId = 0, ToCourierCode = "CX",
+            RunId = 0, ToCourierCode = "CX"
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -183,7 +182,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.TransferRun(new TransferRunRequest
         {
-            RunId = 1, ToCourierCode = "",
+            RunId = 1, ToCourierCode = ""
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -198,7 +197,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.ReleaseRun(new ReleaseRunRequest
         {
-            RunId = 0, CourierCode = "CX",
+            RunId = 0, CourierCode = "CX"
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -211,7 +210,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.ReleaseRun(new ReleaseRunRequest
         {
-            RunId = 1, CourierCode = "",
+            RunId = 1, CourierCode = ""
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -226,7 +225,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.UnAssignRun(new UnAssignRunRequest
         {
-            RunId = 0, CourierCode = "CX",
+            RunId = 0, CourierCode = "CX"
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -239,7 +238,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.UnAssignRun(new UnAssignRunRequest
         {
-            RunId = 1, CourierCode = "",
+            RunId = 1, CourierCode = ""
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -254,7 +253,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.TransferOriginalRunOrder(new TransferOriginalRunOrderRequest
         {
-            RunId = 0, ToCourierCode = "CX",
+            RunId = 0, ToCourierCode = "CX"
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -267,7 +266,7 @@ public class RunViewerAssignmentControllerTests
 
         var result = await ctl.TransferOriginalRunOrder(new TransferOriginalRunOrderRequest
         {
-            RunId = 1, ToCourierCode = "",
+            RunId = 1, ToCourierCode = ""
         });
 
         Assert.IsType<BadRequestObjectResult>(result);

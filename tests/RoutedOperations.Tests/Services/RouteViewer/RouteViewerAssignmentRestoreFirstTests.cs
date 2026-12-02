@@ -30,11 +30,11 @@ public class RouteViewerAssignmentRestoreFirstTests
     private sealed class RecordingService(
         IDbContextFactory<DynamicDespatchDbContext> factory, INpScopeResolver resolver, INpScopeGuard guard)
         : RouteViewerAssignmentService(factory, resolver, guard,
-            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+            Branches.BranchTestDoubles.Unrestricted(),
             NullLogger<RouteViewerAssignmentService>.Instance)
     {
-        public List<string> Calls { get; } = new();
-        public HashSet<int> DespatchThrowsFor { get; } = new();
+        public List<string> Calls { get; } = [];
+        public HashSet<int> DespatchThrowsFor { get; } = [];
 
         protected override Task RestoreJobAsync(int jobId)
         {
@@ -67,7 +67,7 @@ public class RouteViewerAssignmentRestoreFirstTests
         seed.TucJobs.Add(new TucJob { UcjbId = id, UcjbNumber = $"J{id}", UcjbCourierId = courierId, UcjbJobDone = done, UcjbVoid = isVoid });
 
     private static BulkAssignRequest ToTarget(params int[] ids) =>
-        new() { JobIds = ids.ToList(), TargetType = "Courier", TargetId = Target };
+        new() { JobIds = [.. ids], TargetType = "Courier", TargetId = Target };
 
     // ---------------- R1: AssignAsync (Courier) ----------------
 
@@ -174,7 +174,7 @@ public class RouteViewerAssignmentRestoreFirstTests
         Assert.True(failed.NowUnassigned);
         Assert.Equal(2, result.Moved);
         Assert.Equal(new[] { "22", "77" }, result.FromCourierCodes);
-        Assert.Equal(new[] { 4, 404 }, result.Rejected.Select(r => r.JobId));
+        Assert.Equal([4, 404], result.Rejected.Select(r => r.JobId));
         Assert.Equal("Job not found (it may have been archived).", result.Rejected[1].Reason);
         Assert.Equal(new[] { "restore:1", $"despatch:1->{Target}", "restore:2", "restore:3", $"despatch:3->{Target}" }, svc.Calls);
     }

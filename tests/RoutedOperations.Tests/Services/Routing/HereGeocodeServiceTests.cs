@@ -145,7 +145,7 @@ public class HereGeocodeServiceTests
         var (sut, handler) = NewSut();
         handler.Respond(_ => true, new HttpResponseMessage(HttpStatusCode.BadGateway)
         {
-            Content = new StringContent("upstream error"),
+            Content = new StringContent("upstream error")
         });
 
         var r = await sut.GeocodeAsync("x");
@@ -211,7 +211,7 @@ public class HereGeocodeServiceTests
         var (sut, handler) = NewSut();
         handler.Respond(_ => true, new HttpResponseMessage(HttpStatusCode.InternalServerError)
         {
-            Content = new StringContent("bad"),
+            Content = new StringContent("bad")
         });
 
         var r = await sut.ReverseGeocodeAsync(1, 2);

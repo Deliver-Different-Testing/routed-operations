@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using RoutedOperations.Core.Application.Dtos.Territory;
@@ -31,14 +30,14 @@ public class TerritoryService(
         var depots = await GetDepotsAsync();
         var postcodeGroups = await GetPostcodeGroupsAsync();
 
-        var nzPostcodes = isUs ? new List<NzPostcodeDto>() : await GetNzPostcodesAsync();
-        var usZipZones = isUs ? await GetUsZipZonesAsync() : new List<UsZipZoneDto>();
+        var nzPostcodes = isUs ? [] : await GetNzPostcodesAsync();
+        var usZipZones = isUs ? await GetUsZipZonesAsync() : [];
         // Zone groups and the zone names under them are US and AU (Kevin, 12
         // Nov): an AU tenant points its zone groups at driver location lists
         // exactly the way US does (Crisis staging: 15 groups, every one with a
         // ClearListAreaId). NZ stays without them.
-        var zoneNames = hasZoneGroups ? await GetZoneNamesAsync() : new List<ZoneNameDto>();
-        var zoneGroups = hasZoneGroups ? await GetZoneGroupsAsync() : new List<ZoneGroupDto>();
+        var zoneNames = hasZoneGroups ? await GetZoneNamesAsync() : [];
+        var zoneGroups = hasZoneGroups ? await GetZoneGroupsAsync() : [];
 
         return new TerritoryBootstrapDto(
             isUs ? "US" : "NZ",
@@ -95,13 +94,15 @@ public class TerritoryService(
             .ToListAsync();
         var offSet = off.ToHashSet();
 
-        return (await Context.TblBulkRegions.AsNoTracking()
+        return
+        [
+            .. (await Context.TblBulkRegions.AsNoTracking()
                 .OrderBy(r => r.Name)
                 .Select(r => new { r.BulkRegionId, r.Name, r.Active })
                 .ToListAsync())
             .Select(r => new DepotClientLimitDto(
                 r.BulkRegionId, r.Name, r.Active ?? true, offSet.Contains(r.BulkRegionId)))
-            .ToList();
+        ];
     }
 
     /// <summary>
@@ -127,11 +128,11 @@ public class TerritoryService(
 
         if (off && rows.Count == 0)
         {
-            Context.TblBulkRegionClientLimits.Add(new Domain.Despatch.TblBulkRegionClientLimit
+            Context.TblBulkRegionClientLimits.Add(new TblBulkRegionClientLimit
             {
                 BulkRegionId = depotId,
                 ClientId = clientId,
-                Deactivated = true,
+                Deactivated = true
             });
             await Context.SaveChangesAsync();
         }
@@ -175,21 +176,25 @@ public class TerritoryService(
         List<(int Zone, string Code)> members;
         if (IsUsTenant())
         {
-            members = (await Context.ZoneZips.AsNoTracking()
+            members =
+            [
+                .. (await Context.ZoneZips.AsNoTracking()
                     .Where(z => z.ZoneZipGroupId == postcodeGroupId && z.Zip != null)
                     .Select(z => new { z.ZoneNumber, z.Zip })
                     .ToListAsync())
                 .Select(z => (z.ZoneNumber ?? 0, z.Zip.Trim()))
-                .ToList();
+            ];
         }
         else
         {
-            members = (await Context.BulkZonePostcodes.AsNoTracking()
+            members =
+            [
+                .. (await Context.BulkZonePostcodes.AsNoTracking()
                     .Where(p => p.PostcodeGroupId == postcodeGroupId)
                     .Select(p => new { p.Zone, p.PostCode })
                     .ToListAsync())
                 .Select(p => (p.Zone, p.PostCode.ToString("D4")))
-                .ToList();
+            ];
         }
 
         var zoneByCode = members
@@ -250,11 +255,14 @@ public class TerritoryService(
             query = query.Where(g => g.ClientId == clientId.Value || g.ClientId == null);
         var rows = await query.OrderBy(g => g.Name).ToListAsync();
 
-        var counts = await LoadGroupCountsAsync(rows.Select(g => g.Id).ToList());
-        return rows.Select(g => ToDto(
-            g,
-            g.ClientId.HasValue && clientCodes.TryGetValue(g.ClientId.Value, out var code) ? code : null,
-            counts)).ToList();
+        var counts = await LoadGroupCountsAsync([.. rows.Select(g => g.Id)]);
+        return
+        [
+            .. rows.Select(g => ToDto(
+                g,
+                g.ClientId.HasValue && clientCodes.TryGetValue(g.ClientId.Value, out var code) ? code : null,
+                counts))
+        ];
     }
 
     /// <summary>Group detail: the group plus every reference to it. Nothing
@@ -290,22 +298,26 @@ public class TerritoryService(
                     z.ZoneZipId,
                     z.Zip,
                     Zone = z.ZoneNumber ?? 0,
-                    Label = z.ZoneName != null ? z.ZoneName.ZoneName1 : null,
+                    Label = z.ZoneName != null ? z.ZoneName.ZoneName1 : null
                 })
                 .ToListAsync();
-            zones = zips.GroupBy(z => z.Zone)
-                .Select(grp => new PostcodeGroupZoneDto(
-                    grp.Key,
-                    grp.Select(x => x.Label).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l)),
-                    grp.Count(),
-                    grp.OrderBy(x => x.Zip)
-                       .Select(x => new PostcodeGroupMemberDto(
-                           x.ZoneZipId,
-                           x.Zip,
-                           int.TryParse(x.Zip, out var zv) ? zv : 0,
-                           x.Label))
-                       .ToList()))
-                .OrderBy(z => z.Zone).ToList();
+            zones =
+            [
+                .. zips.GroupBy(z => z.Zone)
+                    .Select(grp => new PostcodeGroupZoneDto(
+                        grp.Key,
+                        grp.Select(x => x.Label).FirstOrDefault(l => !string.IsNullOrWhiteSpace(l)),
+                        grp.Count(),
+                        [
+                            .. grp.OrderBy(x => x.Zip)
+                                .Select(x => new PostcodeGroupMemberDto(
+                                    x.ZoneZipId,
+                                    x.Zip,
+                                    int.TryParse(x.Zip, out var zv) ? zv : 0,
+                                    x.Label))
+                        ]))
+                    .OrderBy(z => z.Zone)
+            ];
         }
         else
         {
@@ -313,19 +325,23 @@ public class TerritoryService(
                 .Where(p => p.PostcodeGroupId == id)
                 .Select(p => new { p.Id, p.PostCode, p.Zone, p.Name })
                 .ToListAsync();
-            zones = pcs.GroupBy(p => p.Zone)
-                .Select(grp => new PostcodeGroupZoneDto(
-                    grp.Key,
-                    grp.Select(x => x.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
-                    grp.Count(),
-                    grp.OrderBy(x => x.PostCode)
-                       // D4 restores the leading zero the int column drops:
-                       // 110 is Whangarei's 0110, and 673 of Urgent's 3,025
-                       // rows are that shape.
-                       .Select(x => new PostcodeGroupMemberDto(
-                           x.Id, x.PostCode.ToString("D4"), x.PostCode, x.Name))
-                       .ToList()))
-                .OrderBy(z => z.Zone).ToList();
+            zones =
+            [
+                .. pcs.GroupBy(p => p.Zone)
+                    .Select(grp => new PostcodeGroupZoneDto(
+                        grp.Key,
+                        grp.Select(x => x.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
+                        grp.Count(),
+                        [
+                            .. grp.OrderBy(x => x.PostCode)
+                                // D4 restores the leading zero the int column drops:
+                                // 110 is Whangarei's 0110, and 673 of Urgent's 3,025
+                                // rows are that shape.
+                                .Select(x => new PostcodeGroupMemberDto(
+                                    x.Id, x.PostCode.ToString("D4"), x.PostCode, x.Name))
+                        ]))
+                    .OrderBy(z => z.Zone)
+            ];
         }
 
         // Schedules on either side. Counted by distinct header, because an
@@ -379,7 +395,7 @@ public class TerritoryService(
     private static readonly GroupCounts EmptyCounts = new(0, 0, 0, 0, 0);
 
     private PostcodeGroupDto ToDto(
-        Domain.Despatch.BulkZonePostcodeGroup g,
+        BulkZonePostcodeGroup g,
         string clientCode,
         IReadOnlyDictionary<int, GroupCounts> counts)
     {
@@ -507,17 +523,20 @@ public class TerritoryService(
             .ThenBy(z => z.Zip)
             .ToListAsync();
 
-        return rows.Select(z => new UsZipZoneDto(
-            z.ZoneZipId,
-            z.Zip,
-            z.ZoneNumber,
-            z.ZoneNameId,
-            z.ZoneName?.ZoneName1,
-            z.ZoneName?.ZoneGroupId,
-            z.ZoneName?.ZoneGroup?.Name,
-            z.ZoneZipGroupId,
-            z.ZoneZipGroupId.HasValue && groupNames.TryGetValue(z.ZoneZipGroupId.Value, out var n) ? n : null,
-            z.ApplyCongestion)).ToList();
+        return
+        [
+            .. rows.Select(z => new UsZipZoneDto(
+                z.ZoneZipId,
+                z.Zip,
+                z.ZoneNumber,
+                z.ZoneNameId,
+                z.ZoneName?.ZoneName1,
+                z.ZoneName?.ZoneGroupId,
+                z.ZoneName?.ZoneGroup?.Name,
+                z.ZoneZipGroupId,
+                z.ZoneZipGroupId.HasValue && groupNames.TryGetValue(z.ZoneZipGroupId.Value, out var n) ? n : null,
+                z.ApplyCongestion))
+        ];
     }
 
     public async Task<List<ZoneNameDto>> GetZoneNamesAsync() =>
@@ -580,11 +599,11 @@ public class TerritoryService(
     public async Task<PostcodeGroupDto> CreatePostcodeGroupAsync(PostcodeGroupUpsertRequest req)
     {
         RequireName(req.Name);
-        var entity = new Domain.Despatch.BulkZonePostcodeGroup
+        var entity = new BulkZonePostcodeGroup
         {
             Name = req.Name.Trim(),
             DepotId = req.DepotId,
-            ClientId = await ResolveClientAsync(req.ClientCode, req.ClientId),
+            ClientId = await ResolveClientAsync(req.ClientCode, req.ClientId)
         };
         Context.BulkZonePostcodeGroups.Add(entity);
         await Context.SaveChangesAsync();
@@ -645,11 +664,11 @@ public class TerritoryService(
                 $"A postcode group called \"{name}\" already sits on this depot for the same client, "
                 + "and nothing on screen would tell the two apart. Change the name, the depot or the client.");
 
-        var copy = new Domain.Despatch.BulkZonePostcodeGroup
+        var copy = new BulkZonePostcodeGroup
         {
             Name = name,
             DepotId = depotId,
-            ClientId = clientId,
+            ClientId = clientId
         };
         Context.BulkZonePostcodeGroups.Add(copy);
         await Context.SaveChangesAsync();
@@ -663,7 +682,7 @@ public class TerritoryService(
             var rows = await Context.ZoneZips.AsNoTracking()
                 .Where(z => z.ZoneZipGroupId == id)
                 .ToListAsync();
-            Context.ZoneZips.AddRange(rows.Select(z => new Domain.Despatch.ZoneZip
+            Context.ZoneZips.AddRange(rows.Select(z => new ZoneZip
             {
                 ZoneNameId = z.ZoneNameId,
                 Zip = z.Zip,
@@ -672,7 +691,7 @@ public class TerritoryService(
                 ClientId = z.ClientId,
                 ZoneZipGroupId = copy.Id,
                 Created = now,
-                CreatedBy = CurrentUser(),
+                CreatedBy = CurrentUser()
             }));
             membersCopied = rows.Count;
             zonesCopied = rows.Select(z => z.ZoneNumber ?? 0).Distinct().Count();
@@ -682,7 +701,7 @@ public class TerritoryService(
             var rows = await Context.BulkZonePostcodes.AsNoTracking()
                 .Where(p => p.PostcodeGroupId == id)
                 .ToListAsync();
-            Context.BulkZonePostcodes.AddRange(rows.Select(p => new Domain.Despatch.BulkZonePostcode
+            Context.BulkZonePostcodes.AddRange(rows.Select(p => new BulkZonePostcode
             {
                 PostCode = p.PostCode,
                 Zone = p.Zone,
@@ -694,7 +713,7 @@ public class TerritoryService(
                 FromSiteId = p.FromSiteId,
                 Name = p.Name,
                 FromLatLng = p.FromLatLng,
-                Created = now,
+                Created = now
             }));
             membersCopied = rows.Count;
             zonesCopied = rows.Select(p => p.Zone).Distinct().Count();
@@ -717,14 +736,14 @@ public class TerritoryService(
         {
             var actor = CurrentUser();
             Context.BulkZonePolygons.AddRange(polygonMembers.Select(m =>
-                new Domain.Despatch.BulkZonePolygon
+                new BulkZonePolygon
                 {
                     PostcodeGroupId = copy.Id,
                     PolygonId = m.PolygonId,
                     Zone = m.Zone,
                     Active = true,
                     CreatedUtc = DateTime.UtcNow,
-                    CreatedBy = actor,
+                    CreatedBy = actor
                 }));
             // The copy's shapes are zone members too, so they carry the
             // Schedules tag (perimeter spec 4.5, Q1).
@@ -775,7 +794,7 @@ public class TerritoryService(
             .Where(x => x.PostcodeGroupId == id || x.PickupPostcodeGroupId == id)
             .Select(x => x.ScheduleId)
             .ToListAsync();
-        detailOnly = detailOnly.Where(sid => !seen.Contains(sid)).ToList();
+        detailOnly = [.. detailOnly.Where(sid => !seen.Contains(sid))];
         if (detailOnly.Count > 0)
         {
             var extra = await Context.BulkRunScheduleHeaders.AsNoTracking()
@@ -821,14 +840,14 @@ public class TerritoryService(
         }
         // Same counts as the list, so a row does not change shape the
         // moment it is edited.
-        return ToDto(g, clientCode, await LoadGroupCountsAsync(new List<int> { id }));
+        return ToDto(g, clientCode, await LoadGroupCountsAsync([id]));
     }
 
     // ─── NZ POSTCODE WRITES ────────────────────────────────────────────────
 
     public async Task<NzPostcodeDto> CreateNzPostcodeAsync(NzPostcodeUpsertRequest req)
     {
-        var entity = new Domain.Despatch.BulkZonePostcode
+        var entity = new BulkZonePostcode
         {
             PostCode = req.PostCode,
             Zone = req.Zone,
@@ -837,7 +856,7 @@ public class TerritoryService(
             FromSiteId = req.FromSiteId,
             Name = req.Name,
             FromLatLng = req.FromLatLng,
-            Created = DateTime.UtcNow,
+            Created = DateTime.UtcNow
         };
         await using var tx = await BeginGroupWriteAsync();
         await LockGroupRowsAsync(req.PostcodeGroupId);
@@ -928,9 +947,9 @@ public class TerritoryService(
         // behave identically to whoever is pasting.
         var ignored = new List<string>();
         var wanted = new List<int>();
-        foreach (var raw in (req.Postcodes ?? new List<string>())
+        foreach (var raw in (req.Postcodes ?? [])
                      .SelectMany(s => (s ?? "").Split(
-                         new[] { ',', ' ', ';', '\t', '\n', '\r' },
+                         [',', ' ', ';', '\t', '\n', '\r'],
                          StringSplitOptions.RemoveEmptyEntries)))
         {
             var text = raw.Trim();
@@ -985,7 +1004,7 @@ public class TerritoryService(
                     .ToDictionary(grp => grp.Key, grp => grp.First().Name);
 
             var now = DateTime.UtcNow;
-            Context.BulkZonePostcodes.AddRange(toAdd.Select(code => new Domain.Despatch.BulkZonePostcode
+            Context.BulkZonePostcodes.AddRange(toAdd.Select(code => new BulkZonePostcode
             {
                 PostCode = code,
                 Zone = zone,
@@ -993,16 +1012,16 @@ public class TerritoryService(
                 PostcodeGroupId = groupId,
                 FromSiteId = 0,
                 Name = supplied ?? (inherited.TryGetValue(code, out var n) ? n : string.Empty),
-                Created = now,
+                Created = now
             }));
             await Context.SaveChangesAsync();
         }
         await CommitGroupWriteAsync(tx);
 
         return new NzPostcodePasteResultDto(
-            toAdd.OrderBy(c => c).Select(c => c.ToString("D4")).ToList(),
+            [.. toAdd.OrderBy(c => c).Select(c => c.ToString("D4"))],
             elsewhere,
-            alreadyHere.OrderBy(c => c).Select(c => c.ToString("D4")).ToList(),
+            [.. alreadyHere.OrderBy(c => c).Select(c => c.ToString("D4"))],
             ignored);
     }
 
@@ -1068,7 +1087,7 @@ public class TerritoryService(
                 z.LastModifiedBy = who;
             }
             Context.ZoneZips.RemoveRange(tracked.Where(z => removeIds.Contains(z.ZoneZipId)));
-            Context.ZoneZips.AddRange(preview.Added.Select(a => new Domain.Despatch.ZoneZip
+            Context.ZoneZips.AddRange(preview.Added.Select(a => new ZoneZip
             {
                 Zip = a.Code,
                 ZoneNumber = a.Zone,
@@ -1085,7 +1104,7 @@ public class TerritoryService(
                 // Nit 1 / #980: a new row starts with LastModified = Created,
                 // as CreateUsZipZoneAsync and AdminManager do.
                 LastModified = now,
-                LastModifiedBy = who,
+                LastModifiedBy = who
             }));
         }
         else
@@ -1112,7 +1131,7 @@ public class TerritoryService(
             Context.BulkZonePostcodes.AddRange(preview.Added.Select(a =>
             {
                 var code = int.Parse(a.Code);
-                return new Domain.Despatch.BulkZonePostcode
+                return new BulkZonePostcode
                 {
                     PostCode = code,
                     Zone = a.Zone,
@@ -1121,7 +1140,7 @@ public class TerritoryService(
                     FromSiteId = 0,
                     Name = !string.IsNullOrWhiteSpace(a.Suburb) ? a.Suburb
                         : inherited.TryGetValue(code, out var n) ? n : string.Empty,
-                    Created = now,
+                    Created = now
                 };
             }));
         }
@@ -1200,8 +1219,8 @@ public class TerritoryService(
                 .Select(z => new { z.ZoneZipId, z.Zip, z.ZoneNumber, z.ZoneNameId, z.ClientId })
                 .ToListAsync();
             return new ImportState(groupId, group.DepotId, true,
-                zips.Select(z => new ZoneGroupCsvImport.CurrentRow(z.ZoneZipId, UsZip(z.Zip), z.ZoneNumber ?? 0)).ToList(),
-                zips.Select(z => (z.ZoneNumber ?? 0, z.ZoneNameId, z.ClientId)).ToList());
+                [.. zips.Select(z => new ZoneGroupCsvImport.CurrentRow(z.ZoneZipId, UsZip(z.Zip), z.ZoneNumber ?? 0))],
+                [.. zips.Select(z => (z.ZoneNumber ?? 0, z.ZoneNameId, z.ClientId))]);
         }
 
         var pcs = await Context.BulkZonePostcodes.AsNoTracking()
@@ -1209,8 +1228,8 @@ public class TerritoryService(
             .Select(p => new { p.Id, p.PostCode, p.Zone })
             .ToListAsync();
         return new ImportState(groupId, group.DepotId, false,
-            pcs.Select(p => new ZoneGroupCsvImport.CurrentRow(p.Id, p.PostCode.ToString("D4"), p.Zone)).ToList(),
-            new());
+            [.. pcs.Select(p => new ZoneGroupCsvImport.CurrentRow(p.Id, p.PostCode.ToString("D4"), p.Zone))],
+            []);
     }
 
     // Matches the parse: a short all-digit ZIP is compared with its zero back.
@@ -1227,13 +1246,13 @@ public class TerritoryService(
         // every ZIP to 5, so on a tenant that stores any ZIP unpadded it
         // would put one ZIP in two zones depending on its spelling.
         if (state.IsUs && await FirstUnpaddedZipAsync() is { } stripped)
-            return new ZoneGroupCsvImport.ZoneGroupImportPreview(new(), new(), new(), new(), 0,
-                new List<string>
-                {
+            return new ZoneGroupCsvImport.ZoneGroupImportPreview([], [], [], [], 0,
+                [
+
                     $"This tenant stores at least one ZIP unpadded (\"{stripped}\"). Uploading padded ZIPs "
                     + "would leave the same ZIP in different zones depending on its spelling, so nothing "
-                    + "can be applied. Settle the tenant's spelling first.",
-                },
+                    + "can be applied. Settle the tenant's spelling first."
+                ],
                 ImportToken(state.Current));
 
         var parsed = ZoneGroupCsvImport.Parse(req.Csv, state.IsUs);
@@ -1243,17 +1262,22 @@ public class TerritoryService(
         var inGroup = state.Current.Select(c => c.Code).ToHashSet();
         var candidates = parsed.Rows.Select(r => r.Code).Where(c => !inGroup.Contains(c)).Distinct().ToList();
         HashSet<string> known;
-        if (candidates.Count == 0) known = new();
+        if (candidates.Count == 0) known = [];
         else if (state.IsUs)
-            known = (await Context.ZoneZips.AsNoTracking()
-                    .Where(z => candidates.Contains(z.Zip)).Select(z => z.Zip).Distinct().ToListAsync())
-                .ToHashSet();
+            known =
+            [
+                .. await Context.ZoneZips.AsNoTracking()
+                    .Where(z => candidates.Contains(z.Zip)).Select(z => z.Zip).Distinct().ToListAsync()
+            ];
         else
         {
             var ints = candidates.Where(c => c.Length == 4).Select(int.Parse).ToList();
-            known = (await Context.BulkZonePostcodes.AsNoTracking()
+            known =
+            [
+                .. (await Context.BulkZonePostcodes.AsNoTracking()
                     .Where(p => ints.Contains(p.PostCode)).Select(p => p.PostCode).Distinct().ToListAsync())
-                .Select(c => c.ToString("D4")).ToHashSet();
+                .Select(c => c.ToString("D4"))
+            ];
         }
         var size = state.IsUs ? 5 : 4;
 
@@ -1290,13 +1314,14 @@ public class TerritoryService(
             // gets one message. The file cannot start a zone, because a new
             // ZIP needs a zone name and only the group's own ZIPs give one.
             if (problems.Count > 0 && state.UsZoneRows.Count == 0)
-                problems = new List<string>
-                {
+                problems =
+                [
+
                     "This group has no ZIPs yet. A ZIP takes its zone name from the group's own ZIPs in that "
-                    + "zone, so add each zone's first ZIP in the group (Zones tab), then upload the file again.",
-                };
+                    + "zone, so add each zone's first ZIP in the group (Zones tab), then upload the file again."
+                ];
             if (problems.Count > 0)
-                preview = new ZoneGroupCsvImport.ZoneGroupImportPreview(new(), new(), new(), new(), 0, problems, null);
+                preview = new ZoneGroupCsvImport.ZoneGroupImportPreview([], [], [], [], 0, problems, null);
         }
 
         return preview with { Token = ImportToken(state.Current) };
@@ -1397,9 +1422,9 @@ public class TerritoryService(
         // on which client called. Same separators as the postcode pickers.
         var ignored = new List<string>();
         var wanted = new List<string>();
-        foreach (var raw in (req.Zips ?? new List<string>())
+        foreach (var raw in (req.Zips ?? [])
                      .SelectMany(s => (s ?? "").Split(
-                         new[] { ',', ' ', ';', '\t', '\n', '\r' },
+                         [',', ' ', ';', '\t', '\n', '\r'],
                          StringSplitOptions.RemoveEmptyEntries)))
         {
             var zip = raw.Trim();
@@ -1425,7 +1450,7 @@ public class TerritoryService(
         {
             var now = DateTime.UtcNow;
             var who = CurrentUser();
-            Context.ZoneZips.AddRange(toAdd.Select(zip => new Domain.Despatch.ZoneZip
+            Context.ZoneZips.AddRange(toAdd.Select(zip => new ZoneZip
             {
                 ZoneNameId = zoneNameId,
                 Zip = zip,
@@ -1437,7 +1462,7 @@ public class TerritoryService(
                 // hidden on US, so it is left unset rather than invented.
                 ZoneZipGroupId = null,
                 Created = now,
-                CreatedBy = who,
+                CreatedBy = who
             }));
             await Context.SaveChangesAsync();
         }
@@ -1458,7 +1483,7 @@ public class TerritoryService(
         // #980: a new row starts with LastModified = Created, as AdminManager does.
         var now = DateTime.UtcNow;
         var who = CurrentUser();
-        var entity = new Domain.Despatch.ZoneZip
+        var entity = new ZoneZip
         {
             Zip = req.Zip,
             ZoneNumber = req.ZoneNumber,
@@ -1469,7 +1494,7 @@ public class TerritoryService(
             Created = now,
             CreatedBy = who,
             LastModified = now,
-            LastModifiedBy = who,
+            LastModifiedBy = who
         };
         await using var tx = await BeginGroupWriteAsync();
         await LockGroupRowsAsync(req.ZoneZipGroupId);
@@ -1542,7 +1567,7 @@ public class TerritoryService(
         // #980: a new row starts with LastModified = Created, as AdminManager does.
         var now = DateTime.UtcNow;
         var who = CurrentUser();
-        var entity = new Domain.Despatch.ZoneName
+        var entity = new ZoneName
         {
             ZoneName1 = req.Name.Trim(),
             ZoneGroupId = req.ZoneGroupId,
@@ -1550,7 +1575,7 @@ public class TerritoryService(
             Created = now,
             CreatedBy = who,
             LastModified = now,
-            LastModifiedBy = who,
+            LastModifiedBy = who
         };
         Context.ZoneNames.Add(entity);
         await Context.SaveChangesAsync();
@@ -1600,14 +1625,14 @@ public class TerritoryService(
         // #980: a new row starts with LastModified = Created, as AdminManager does.
         var now = DateTime.UtcNow;
         var who = CurrentUser();
-        var entity = new Domain.Despatch.ZoneGroup
+        var entity = new ZoneGroup
         {
             Name = req.Name.Trim(),
             ClearListAreaId = req.ClearListAreaId,
             Created = now,
             CreatedBy = who,
             LastModified = now,
-            LastModifiedBy = who,
+            LastModifiedBy = who
         };
         Context.ZoneGroups.Add(entity);
         await Context.SaveChangesAsync();
@@ -1702,7 +1727,7 @@ public class TerritoryService(
                 .ToListAsync();
         }
 
-        if (req.DepotId.HasValue && req.Zones?.Count > 0)
+        if (req is { DepotId: not null, Zones.Count: > 0 })
         {
             var depot = req.DepotId.Value;
             var zoneList = req.Zones.Distinct().ToList();

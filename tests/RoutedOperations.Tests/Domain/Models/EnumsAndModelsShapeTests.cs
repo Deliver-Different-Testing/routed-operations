@@ -86,7 +86,7 @@ public class EnumsAndModelsShapeTests
             Speed = "1H",
             Rate = 89.50m,
             Availability = "Business hours",
-            BookDate = when,
+            BookDate = when
         };
         Assert.Equal(42, r.JobTypeID);
         Assert.Equal("Same-day", r.Name);
@@ -126,7 +126,7 @@ public class EnumsAndModelsShapeTests
             ZoneAmount = 6m,
             ZoneAddtionItemAmount = 7m,
             TotalAmount = 8m,
-            Description = "leg",
+            Description = "leg"
         };
         Assert.Equal(7, r.BulkRunScheduleId);
         Assert.Equal(1m, r.ZoneBaseAmount);
@@ -170,7 +170,7 @@ public class EnumsAndModelsShapeTests
             Depth = 10,
             Cubic = 0.006m,
             Notes = "handle with care",
-            Barcode = "BC001",
+            Barcode = "BC001"
         };
         Assert.Equal("PJ-1", p.ParentJobNumber);
         Assert.Equal(3, p.ItemId);

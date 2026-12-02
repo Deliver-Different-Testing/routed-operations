@@ -46,12 +46,14 @@ public class ZoneZipPasteTests
             .Returns(_ => Task.FromResult(new DynamicDespatchDbContext(opts)));
 
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext();
-        ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+        var ctx = new DefaultHttpContext
         {
-            new("CountryCode", "US"),
-            new(ClaimTypes.Email, "kevin@urgent.co.nz"),
-        }));
+            User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+            {
+                new("CountryCode", "US"),
+                new(ClaimTypes.Email, "kevin@urgent.co.nz")
+            }))
+        };
         accessor.HttpContext.Returns(ctx);
         return new TerritoryService(factory, accessor);
     }
@@ -75,7 +77,7 @@ public class ZoneZipPasteTests
     }
 
     private static ZoneZipPasteRequest Req(string zips, int number = 5, bool shared = false) =>
-        new() { Zips = new List<string> { zips }, ZoneNumber = number, AllowSharedNumber = shared };
+        new() { Zips = [zips], ZoneNumber = number, AllowSharedNumber = shared };
 
     [Fact]
     public async Task Pads_a_four_digit_zip_to_five()
@@ -91,7 +93,7 @@ public class ZoneZipPasteTests
     {
         var res = await Svc(Seed()).PasteZoneZipsAsync(1, Req("63501, 64429 64430;63501\n64431"));
 
-        Assert.Equal(new[] { "63501", "64429", "64430", "64431" }, res.Added.OrderBy(z => z).ToArray());
+        Assert.Equal(new[] { "63501", "64429", "64430", "64431" }, res.Added.OrderBy(z => z, StringComparer.Ordinal).ToArray());
     }
 
     [Fact]
@@ -115,7 +117,7 @@ public class ZoneZipPasteTests
         Assert.Equal(new[] { "63501" }, res.Added.ToArray());
         Assert.Equal(new[] { "64030" }, res.AlreadyInThisZone.ToArray());
 
-        using var db = new DynamicDespatchDbContext(opts);
+        await using var db = new DynamicDespatchDbContext(opts);
         Assert.Equal(1, await db.ZoneZips.CountAsync(z => z.ZoneNameId == 1 && z.Zip == "64030"));
     }
 
@@ -125,7 +127,7 @@ public class ZoneZipPasteTests
         var opts = Seed();
         await Svc(opts).PasteZoneZipsAsync(1, Req("65201"));
 
-        using var db = new DynamicDespatchDbContext(opts);
+        await using var db = new DynamicDespatchDbContext(opts);
         // On US a ZIP in one pricing zone plus any number of coverage zones is
         // the normal shape, and the rater matches lanes against the whole
         // list, so moving it would change what the tenant prices.
@@ -139,7 +141,7 @@ public class ZoneZipPasteTests
         var opts = Seed();
         await Svc(opts).PasteZoneZipsAsync(1, Req("63501", number: 5));
 
-        using var db = new DynamicDespatchDbContext(opts);
+        await using var db = new DynamicDespatchDbContext(opts);
         var added = await db.ZoneZips.SingleAsync(z => z.Zip == "63501");
         // The number is the key a tick resolves by; without it the row can
         // never be reached.
@@ -178,7 +180,7 @@ public class ZoneZipPasteTests
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => Svc(opts).PasteZoneZipsAsync(1, Req("63501, 64429", number: 9)));
 
-        using var db = new DynamicDespatchDbContext(opts);
+        await using var db = new DynamicDespatchDbContext(opts);
         Assert.False(await db.ZoneZips.AnyAsync(z => z.Zip == "63501" || z.Zip == "64429"));
     }
 
@@ -196,13 +198,13 @@ public class ZoneZipPasteTests
     public async Task Refuses_rather_than_mixing_spellings_on_a_tenant_that_strips_the_zero()
     {
         var opts = Seed();
-        using (var db = new DynamicDespatchDbContext(opts))
+        await using (var db = new DynamicDespatchDbContext(opts))
         {
             // One unpadded row proves this tenant strips. Adding padded rows
             // would leave the same ZIP in different zones depending on how it
             // was typed, which is the one outcome worth stopping for.
             db.ZoneZips.Add(new ZoneZip { ZoneZipId = 9, Zip = "7030", ZoneNumber = 1, ZoneNameId = 2 });
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(

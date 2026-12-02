@@ -1,5 +1,5 @@
 @model RoutedOperations.Controllers.AppUserBootstrap
-@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@inject IWebHostEnvironment Env
 @{
     var bootstrapJson = System.Text.Json.JsonSerializer.Serialize(Model, new System.Text.Json.JsonSerializerOptions
     {
@@ -15,9 +15,9 @@
         try
         {
             var full = System.IO.Path.Combine(Env.WebRootPath, relativePath.TrimStart('/'));
-            if (System.IO.File.Exists(full))
+            if (File.Exists(full))
             {
-                return System.IO.File.GetLastWriteTimeUtc(full).Ticks.ToString();
+                return File.GetLastWriteTimeUtc(full).Ticks.ToString();
             }
         }
         catch { }

@@ -30,7 +30,7 @@ public class TenantConnectionCacheTests
     [Fact]
     public void ApplyOwnCredentials_OverridesAnotherAppsLogin()
     {
-        var poisoned = Base + "UID=ClientManager;pwd=someothersecret";
+        const string poisoned = Base + "UID=ClientManager;pwd=someothersecret";
 
         var result = TenantConnectionCache.ApplyOwnCredentials(
             poisoned, "user id=InternetUser;pwd=ourssecret");
@@ -59,7 +59,7 @@ public class TenantConnectionCacheTests
     [InlineData("   ")]
     public void ApplyOwnCredentials_ReturnsInputWhenCredentialsMissing(string? credentials)
     {
-        var input = Base + "uid=Whoever;pwd=x";
+        const string input = Base + "uid=Whoever;pwd=x";
 
         Assert.Equal(input, TenantConnectionCache.ApplyOwnCredentials(input, credentials));
     }

@@ -156,7 +156,7 @@ public class RecurringRoutesControllerTests
     public async Task GetPolygonShapes_EmptyIds_ReturnsWrappedEmptyList()
     {
         var (ctl, _) = NewCtl();
-        var ok = Assert.IsType<OkObjectResult>(await ctl.GetPolygonShapes(new List<int>()));
+        var ok = Assert.IsType<OkObjectResult>(await ctl.GetPolygonShapes([]));
         var list = Assert.IsAssignableFrom<IEnumerable<ZipPolygonShapeDto>>(
             ControllerTestHarness.ExtractResponse(ok)!);
         Assert.Empty(list);

@@ -50,7 +50,7 @@ public sealed class BulkTruckInserter(ITruckBatchSql sql, Func<TimeSpan, Task>? 
         var batches = new List<IReadOnlyList<TruckInsertRow>>();
         foreach (var client in rows.GroupBy(r => r.ucjbClientID))
         {
-            batches.AddRange(client.Where(r => r.MustInsertAlone).Select(r => (IReadOnlyList<TruckInsertRow>)new[] { r }));
+            batches.AddRange(client.Where(r => r.MustInsertAlone).Select(r => (IReadOnlyList<TruckInsertRow>)[r]));
             batches.AddRange(client.Where(r => !r.MustInsertAlone).Chunk(MaxBatchRows));
         }
         return batches;
@@ -66,14 +66,17 @@ public sealed class BulkTruckInserter(ITruckBatchSql sql, Func<TimeSpan, Task>? 
 
     private async Task<IReadOnlyList<TruckInsertOutcome>> RunBatchAsync(IReadOnlyList<TruckInsertRow> batch, DateTime noteCreatedAt)
     {
-        for (int attempt = 1; ; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             try
             {
                 var ids = await sql.InsertBatchAsync(batch, noteCreatedAt);
-                return batch.Select(r => ids.TryGetValue(r.ucjbNumber, out var id)
-                    ? new TruckInsertOutcome(r.RowNo, id, null, r.Warning)
-                    : new TruckInsertOutcome(r.RowNo, null, "The job was not created.", null)).ToList();
+                return
+                [
+                    .. batch.Select(r => ids.TryGetValue(r.ucjbNumber, out var id)
+                        ? new TruckInsertOutcome(r.RowNo, id, null, r.Warning)
+                        : new TruckInsertOutcome(r.RowNo, null, "The job was not created.", null))
+                ];
             }
             catch (TruckDeadlockException) when (attempt < MaxDeadlockAttempts)
             {
@@ -86,11 +89,11 @@ public sealed class BulkTruckInserter(ITruckBatchSql sql, Func<TimeSpan, Task>? 
                     Log.Warning(ex, "[BulkTruckInserter] Batch of {Count} failed, retrying row by row", batch.Count);
                     var outcomes = new List<TruckInsertOutcome>(batch.Count);
                     foreach (var row in batch)
-                        outcomes.AddRange(await RunBatchAsync(new[] { row }, noteCreatedAt));
+                        outcomes.AddRange(await RunBatchAsync([row], noteCreatedAt));
                     return outcomes;
                 }
                 Log.Error(ex, "[BulkTruckInserter] Row {JobNumber} failed", batch[0].ucjbNumber);
-                return new[] { new TruckInsertOutcome(batch[0].RowNo, null, Describe(ex, batch[0].ucjbNumber), null) };
+                return [new TruckInsertOutcome(batch[0].RowNo, null, Describe(ex, batch[0].ucjbNumber), null)];
             }
         }
     }
@@ -112,8 +115,8 @@ public sealed class BulkTruckBatchSql(IDbContextFactory<DynamicDespatchDbContext
     // Column name, then the type OPENJSON reads it as. One list drives the
     // INSERT column list, the SELECT and the WITH clause, so they cannot get out
     // of step. A job property must have the same name as its column.
-    public static readonly IReadOnlyList<(string Name, string SqlType)> JobColumns = new[]
-    {
+    public static readonly IReadOnlyList<(string Name, string SqlType)> JobColumns =
+    [
         ("ucjbNumber", "varchar(50)"), ("ucjbDate", "datetime"), ("ucjbTime", "datetime"), ("ucjbType", "int"),
         ("ucjbClientID", "int"), ("ucjbContact", "nvarchar(30)"), ("ucjbChargeType", "int"), ("ucjbAmount", "decimal(19,4)"),
         ("ucjbSpeed", "int"), ("ucjbFrom", "int"), ("ucjbFromAddr", "varchar(150)"), ("ucjbTo", "int"),
@@ -133,20 +136,20 @@ public sealed class BulkTruckBatchSql(IDbContextFactory<DynamicDespatchDbContext
         ("PickupAddressLine5", "nvarchar(255)"), ("PickupAddressLine6", "nvarchar(255)"), ("PickupAddressLine7", "nvarchar(255)"),
         ("DeliveryAddressLine1", "nvarchar(255)"), ("DeliveryAddressLine2", "nvarchar(255)"), ("DeliveryAddressLine3", "nvarchar(255)"), ("DeliveryAddressLine4", "nvarchar(255)"),
         ("DeliveryAddressLine5", "nvarchar(255)"), ("DeliveryAddressLine6", "nvarchar(255)"), ("DeliveryAddressLine7", "nvarchar(255)"),
-        ("PickupTimeZoneID", "int"), ("DeliverByTimeZoneID", "int"),
-    };
+        ("PickupTimeZoneID", "int"), ("DeliverByTimeZoneID", "int")
+    ];
 
     // Literal values from the UTL_stpJob_Truck_Insert column map. Fixed for every
     // truck row, so they stay out of the JSON. ucjbPickUpFrom and
     // DeliverToLeaveID are left to their NULL default, as the proc writes them.
-    public static readonly IReadOnlyList<(string Name, string Literal)> JobConstants = new[]
-    {
+    public static readonly IReadOnlyList<(string Name, string Literal)> JobConstants =
+    [
         ("ucjbCBD", "0"), ("ucjbKm", "0"), ("ucjbVan", "0"), ("ucjbReturn", "0"), ("ucjbVoid", "0"), ("ucjbAttention", "1"),
         ("ucjbPaged", "0"), ("ucjbRefJobID", "0"), ("SaturdayDelivery", "0"), ("DeliverToPrivateBusiness", "0"),
         ("ColsolidateMarsInformation", "0"), ("DisplayInDespatch", "1"), ("AutoDespatch", "1"), ("Truck", "1"),
         ("SourceID", "3"), ("DimensionsType", "1"),
-        ("PickupAddressLine8", "N'New Zealand'"), ("DeliveryAddressLine8", "N'New Zealand'"),
-    };
+        ("PickupAddressLine8", "N'New Zealand'"), ("DeliveryAddressLine8", "N'New Zealand'")
+    ];
 
     public static readonly string InsertSql = BuildInsertSql();
 
@@ -208,7 +211,7 @@ public sealed class BulkTruckBatchSql(IDbContextFactory<DynamicDespatchDbContext
                     JobNumber = n.Row.ucjbNumber,
                     NoteTypeId = n.Type,
                     NoteText = n.Text,
-                    CreatedBy = n.Row.BookingStaffId,
+                    CreatedBy = n.Row.BookingStaffId
                 }), TruckJson.Options);
 
     public async Task<IReadOnlyDictionary<string, int>> InsertBatchAsync(IReadOnlyList<TruckInsertRow> rows, DateTime noteCreatedAt)
@@ -250,7 +253,7 @@ public static class TruckJson
     public static readonly JsonSerializerOptions Options = new()
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-        Converters = { new SqlDateTimeConverter() },
+        Converters = { new SqlDateTimeConverter() }
     };
 
     private sealed class SqlDateTimeConverter : JsonConverter<DateTime>

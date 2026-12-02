@@ -138,12 +138,6 @@ public class BranchScopeGuard(
         var suburbs = await SuburbsOnTheirSitesAsync(context, b,
             legs.SelectMany(l => new[] { l.From, l.To }).Where(s => s != null).Select(s => s!.Value));
 
-        bool LegVisible(Leg l) =>
-            (l.ClientId != null && clients.Contains(l.ClientId.Value))
-            || (l.CourierId != null && couriers.Contains(l.CourierId.Value))
-            || (l.From != null && suburbs.Contains(l.From.Value))
-            || (l.To != null && suburbs.Contains(l.To.Value));
-
         // 4. A family is visible when any of its legs is. A leg belongs to the family of its root and, by id, to its own.
         var visibleRoots = new HashSet<int>();
         foreach (var leg in legs.Where(LegVisible))
@@ -152,6 +146,12 @@ public class BranchScopeGuard(
         }
 
         return [.. rootOf.Where(kv => visibleRoots.Contains(kv.Value)).Select(kv => kv.Key)];
+
+        bool LegVisible(Leg l) =>
+            (l.ClientId != null && clients.Contains(l.ClientId.Value))
+            || (l.CourierId != null && couriers.Contains(l.CourierId.Value))
+            || (l.From != null && suburbs.Contains(l.From.Value))
+            || (l.To != null && suburbs.Contains(l.To.Value));
     }
 
     public async Task<IReadOnlySet<int>> VisibleJobIdsAsync(IReadOnlyCollection<int> jobIds)

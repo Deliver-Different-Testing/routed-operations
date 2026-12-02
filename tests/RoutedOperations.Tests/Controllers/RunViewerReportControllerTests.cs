@@ -5,7 +5,7 @@
 //   * NP-degenerate scope short-circuit -> empty-body FileContentResult
 //     on all 6 endpoints (controller wraps the empty array via File(...))
 // Happy paths that hit real SPs / raw SQL are covered by service tests + E2E.
-using Microsoft.AspNetCore.Http;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.API.Controllers;
@@ -98,7 +98,7 @@ public class RunViewerReportControllerTests
         var result = await ctl.GetWoopRunNumber(new ReportRequest
         {
             FromDate = DateTime.Today,
-            ToDate = DateTime.Today,
+            ToDate = DateTime.Today
         });
 
         var file = Assert.IsType<FileContentResult>(result);

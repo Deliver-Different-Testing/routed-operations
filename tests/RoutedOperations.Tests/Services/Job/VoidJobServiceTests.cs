@@ -27,7 +27,7 @@ public class VoidJobServiceTests
         {
             BulkJobId = id, JobNumber = "J" + id, ClientId = 1, ClientCode = "C",
             BookDate = new DateTime(2026, 8, 13), BookTime = new DateTime(2026, 8, 13),
-            FromAddress = "F", ToAddress = "T",
+            FromAddress = "F", ToAddress = "T"
         };
 
     [Fact]
@@ -40,15 +40,15 @@ public class VoidJobServiceTests
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
             IsVoid = true,
-            JobIds = new List<int> { 1, 2 },
-            RunDate = new DateTime(2026, 8, 13),
+            JobIds = [1, 2],
+            RunDate = new DateTime(2026, 8, 13)
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));
         Assert.Equal(2, props["Success"]);
         Assert.Equal(0, props["Failed"]);
         Assert.NotNull(props["VoidRunId"]);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Single(verify.TblBulkRuns);
         Assert.True(verify.TblBulkRuns.Single().IsVoidRun);
         conn.Dispose();
@@ -64,8 +64,8 @@ public class VoidJobServiceTests
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
             IsVoid = true,
-            JobIds = new List<int> { 1, 999 },
-            RunDate = new DateTime(2026, 8, 13),
+            JobIds = [1, 999],
+            RunDate = new DateTime(2026, 8, 13)
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));
@@ -81,7 +81,7 @@ public class VoidJobServiceTests
         seed.TblBulkRuns.Add(new TblBulkRun
         {
             Id = 1, Name = "Void Jobs", Status = 1, IsVoidRun = true,
-            DespatchDateTime = new DateTime(2026, 8, 13),
+            DespatchDateTime = new DateTime(2026, 8, 13)
         });
         seed.TblBulkJobs.Add(NewJob(1));
         await seed.SaveChangesAsync();
@@ -89,8 +89,8 @@ public class VoidJobServiceTests
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
             IsVoid = true,
-            JobIds = new List<int> { 1 },
-            RunDate = new DateTime(2026, 8, 13),
+            JobIds = [1],
+            RunDate = new DateTime(2026, 8, 13)
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));
@@ -106,7 +106,7 @@ public class VoidJobServiceTests
         seed.TblBulkRuns.Add(new TblBulkRun
         {
             Id = 1, Name = "Void Jobs", Status = 0, IsVoidRun = false,
-            DespatchDateTime = new DateTime(2026, 8, 13),
+            DespatchDateTime = new DateTime(2026, 8, 13)
         });
         seed.TblBulkJobs.Add(NewJob(1));
         await seed.SaveChangesAsync();
@@ -114,11 +114,11 @@ public class VoidJobServiceTests
         await svc.VoidAsync(new VoidJobsRequest
         {
             IsVoid = true,
-            JobIds = new List<int> { 1 },
-            RunDate = new DateTime(2026, 8, 13),
+            JobIds = [1],
+            RunDate = new DateTime(2026, 8, 13)
         });
 
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         var run = verify.TblBulkRuns.Single();
         Assert.True(run.IsVoidRun);
         Assert.Equal(1, run.Status);
@@ -136,8 +136,8 @@ public class VoidJobServiceTests
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
             IsVoid = true,
-            JobIds = new List<int> { 1 },
-            RunDate = new DateTime(2026, 8, 13),
+            JobIds = [1],
+            RunDate = new DateTime(2026, 8, 13)
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));
@@ -155,20 +155,20 @@ public class VoidJobServiceTests
         seed.TblBulkRuns.Add(new TblBulkRun
         {
             Id = 99, Name = "Void Jobs", Status = 1, IsVoidRun = true,
-            DespatchDateTime = new DateTime(2026, 8, 13),
+            DespatchDateTime = new DateTime(2026, 8, 13)
         });
         await seed.SaveChangesAsync();
 
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
             IsVoid = false,
-            JobIds = new List<int> { 1 },
-            RunDate = new DateTime(2026, 8, 13),
+            JobIds = [1],
+            RunDate = new DateTime(2026, 8, 13)
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));
         Assert.Equal(1, props["Success"]);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Empty(verify.TblBulkJobRuns);
         // Void run was removed because it had no remaining jobs.
         Assert.Empty(verify.TblBulkRuns);
@@ -187,21 +187,21 @@ public class VoidJobServiceTests
         seed.TblBulkRuns.Add(new TblBulkRun
         {
             Id = 99, Name = "Void Jobs", Status = 1, IsVoidRun = true,
-            DespatchDateTime = new DateTime(2026, 8, 13),
+            DespatchDateTime = new DateTime(2026, 8, 13)
         });
         await seed.SaveChangesAsync();
 
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
             IsVoid = false,
-            JobIds = new List<int> { 1 },
-            RunDate = new DateTime(2026, 8, 13),
+            JobIds = [1],
+            RunDate = new DateTime(2026, 8, 13)
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));
         Assert.Equal(1, props["Success"]);
         Assert.Equal(99, props["VoidRunId"]);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.NotNull(verify.TblBulkRuns.SingleOrDefault(r => r.Id == 99));
         conn.Dispose();
     }
@@ -214,8 +214,8 @@ public class VoidJobServiceTests
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
             IsVoid = true,
-            JobIds = new List<int> { 999 },
-            RunDate = new DateTime(2026, 8, 13),
+            JobIds = [999],
+            RunDate = new DateTime(2026, 8, 13)
         });
 
         var props = res.GetType().GetProperties().ToDictionary(p => p.Name, p => p.GetValue(res));

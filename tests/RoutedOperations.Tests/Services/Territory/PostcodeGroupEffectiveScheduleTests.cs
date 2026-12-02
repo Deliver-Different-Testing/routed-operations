@@ -65,8 +65,8 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
             User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
             {
                 new("CountryCode", "NZ"),
-                new("CurrentTenantID", "1"),
-            })),
+                new("CurrentTenantID", "1")
+            }))
         };
         accessor.HttpContext.Returns(ctx);
         return new TerritoryService(CockpitTestHarness.Factory(_options), accessor);
@@ -83,7 +83,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
                 DayOfWeek = day,
                 Name = $"S{scheduleId}",
                 PostcodeGroupId = delivery,
-                PickupPostcodeGroupId = pickup,
+                PickupPostcodeGroupId = pickup
             });
         db.SaveChanges();
     }
@@ -101,7 +101,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
             {
                 ScheduleId = scheduleId,
                 DayOfWeek = day,
-                Name = $"S{scheduleId}",
+                Name = $"S{scheduleId}"
             });
         db.BulkRunScheduleDetails.Add(new BulkRunScheduleDetail
         {
@@ -112,7 +112,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
             CreatedUtc = DateTime.UtcNow,
             CreatedBy = "test",
             PostcodeGroupId = delivery,
-            PickupPostcodeGroupId = pickup,
+            PickupPostcodeGroupId = pickup
         });
         db.SaveChanges();
     }
@@ -123,7 +123,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         Name = $"Schedule {scheduleId}",
         CreatedUtc = DateTime.UtcNow,
         CreatedBy = "test",
-        OriginType = "depot",
+        OriginType = "depot"
     };
 
     private async Task<(int Delivery, int Pickup)> CountsFor(int groupId)
@@ -202,7 +202,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         Assert.Equal((1, 1), await CountsFor(GroupB));
 
         var detail = await Svc().GetPostcodeGroupDetailAsync(GroupA);
-        Assert.Equal(new[] { 10, 11, 12 }, detail.Schedules.Select(s => s.ScheduleId).OrderBy(id => id));
+        Assert.Equal([10, 11, 12], detail.Schedules.Select(s => s.ScheduleId).OrderBy(id => id));
         Assert.Equal(4, detail.Schedules.Single(s => s.ScheduleId == 10).DayCount);
         Assert.True(detail.Schedules.Single(s => s.ScheduleId == 12).UsedForPickup);
         Assert.False(detail.Schedules.Single(s => s.ScheduleId == 12).UsedForDelivery);
@@ -215,7 +215,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         // view reads the detail row first and this screen has to agree with
         // what booking sees through that same view.
         SeedConverted(20, "1000000", delivery: GroupA, pickup: null, 1);
-        using (var db = new DynamicDespatchDbContext(_options))
+        await using (var db = new DynamicDespatchDbContext(_options))
         {
             var row = await db.TblBulkRunScheduleDays.SingleAsync(d => d.ScheduleId == 20);
             row.PostcodeGroupId = GroupB;
@@ -233,7 +233,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         // be is a separate decision; this fix is not the place to change it.
         SeedConverted(30, "1000000", delivery: GroupA, pickup: null, 1);
         SeedOldShape(31, delivery: GroupA, pickup: null, 1);
-        using (var db = new DynamicDespatchDbContext(_options))
+        await using (var db = new DynamicDespatchDbContext(_options))
         {
             await db.BulkRunScheduleHeaders
                 .Where(h => h.ScheduleId == 30 || h.ScheduleId == 31)
@@ -245,7 +245,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
 
     private async Task<bool> GroupExists(int groupId)
     {
-        using var db = new DynamicDespatchDbContext(_options);
+        await using var db = new DynamicDespatchDbContext(_options);
         return await db.BulkZonePostcodeGroups.AnyAsync(g => g.Id == groupId);
     }
 
@@ -275,7 +275,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         // The gap this check closes. The day columns are NULL and the detail
         // table has no FK to the group, so the database would allow this delete.
         SeedConverted(41, "1111100", delivery: GroupA, pickup: null, 1, 2, 3, 4, 5);
-        using (var db = new DynamicDespatchDbContext(_options))
+        await using (var db = new DynamicDespatchDbContext(_options))
             Assert.True(await db.TblBulkRunScheduleDays
                 .Where(d => d.ScheduleId == 41)
                 .AllAsync(d => d.PostcodeGroupId == null && d.PickupPostcodeGroupId == null));
@@ -314,7 +314,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         // The FK this replaces did not care about retirement, and a retired
         // schedule still has to resolve its group for history.
         SeedConverted(44, "1000000", delivery: GroupA, pickup: null, 1);
-        using (var db = new DynamicDespatchDbContext(_options))
+        await using (var db = new DynamicDespatchDbContext(_options))
         {
             await db.BulkRunScheduleHeaders
                 .Where(h => h.ScheduleId == 44)

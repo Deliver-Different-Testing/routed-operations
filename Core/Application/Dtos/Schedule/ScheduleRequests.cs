@@ -71,7 +71,7 @@ public class ScheduleGroupUpsertRequest
     public int? DeliveryState { get; set; }
     public int? PickupBoxDiscount { get; set; }
     public int? DropOffLocationId { get; set; }
-    public List<DayWindowUpsertRequest> DayWindows { get; set; } = new();
+    public List<DayWindowUpsertRequest> DayWindows { get; set; } = [];
     /// <summary>F7 preservation (Steve 2026-09-20): nullable so an absent
     /// or explicit-null field is distinguishable from an explicit empty
     /// array. Null = "leave existing zones alone"; [] = "clear all zones";
@@ -112,9 +112,9 @@ public class ScheduleGroupUpsertRequest
     /// fallback fires; explicit empty means "no clients".</summary>
     public List<string>? ClientCodes { get; set; }
     /// <summary>Individual postcodes bound to this schedule (M:N via tblSchedulePostcode).</summary>
-    public List<int> PostcodeIds { get; set; } = new();
+    public List<int> PostcodeIds { get; set; } = [];
     /// <summary>Coverage polygons bound to this schedule (M:N via tblSchedulePolygon).</summary>
-    public List<int> PolygonIds { get; set; } = new();
+    public List<int> PolygonIds { get; set; } = [];
     /// <summary>Client-facing display name shown on the customer booking
     /// page. Empty string from the form is normalised to NULL on write so
     /// "cleared" and "unset" are distinguishable. Added 2026-09-22 (Steve F13).</summary>
@@ -198,11 +198,11 @@ public class ScheduleCopyRequest
     /// <summary>Client codes for the copy's new client link set. Empty
     /// AND ClientIds empty falls through to CopyClientLinks below. Non-empty
     /// resolves each code -> id, throws on unknown.</summary>
-    public List<string> ClientCodes { get; set; } = new();
+    public List<string> ClientCodes { get; set; } = [];
     /// <summary>Client ids for the copy. Empty AND ClientCodes empty falls
     /// through to CopyClientLinks below. Non-empty takes priority over that
     /// fall-through when ClientCodes is empty.</summary>
-    public List<int> ClientIds { get; set; } = new();
+    public List<int> ClientIds { get; set; } = [];
     /// <summary>
     /// Only consulted when ClientCodes AND ClientIds are both empty, i.e.
     /// when the caller named no clients. True (the default) inherits the
@@ -270,7 +270,7 @@ public class ScheduleLinehaulUpsertRequest
     public bool? InsertToBulk { get; set; }
     public bool? ApplyDiscount { get; set; }
     public bool? ApplyAddOnPercentage { get; set; }
-    public int[] WeekDay { get; set; } = new[] { 0, 0, 0, 0, 0, 0, 0 };
+    public int[] WeekDay { get; set; } = [0, 0, 0, 0, 0, 0, 0];
     public int? DepartureAdvanceDays { get; set; }
     public bool? FromClientAddress { get; set; }
     public int? DropOffLocationId { get; set; }

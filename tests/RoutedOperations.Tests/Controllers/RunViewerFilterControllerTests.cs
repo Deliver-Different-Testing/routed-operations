@@ -6,12 +6,11 @@
 //   * SP-backed endpoints propagate the underlying provider exception
 //     when the service is invoked (i.e. controller does not swallow)
 // Happy paths that hit SPs are covered by service tests + E2E.
-using Microsoft.AspNetCore.Http;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
-using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
 
@@ -28,7 +27,7 @@ public class RunViewerFilterControllerTests
         // Tenant staff with a contact, so GetClients reaches the SP (the
         // contact now comes from this claim, not the query string).
         var accessor = ControllerTestHarness.Accessor(clientTypeId: "4", contactId: "12");
-        var svc = new RouteViewerFilterService(factory, resolver, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), accessor,
+        var svc = new RouteViewerFilterService(factory, resolver, Branches.BranchTestDoubles.Unrestricted(), accessor,
             NullLogger<RouteViewerFilterService>.Instance);
         var controller = new RunViewerFilterController(svc);
         ControllerTestHarness.AttachHttpContext(controller);

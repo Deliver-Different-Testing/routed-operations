@@ -31,18 +31,23 @@ public class BulkImportPolicyGovernanceTests
             .Where(m => m.GetCustomAttributes<HttpMethodAttribute>().Any());
 
     private static string[] Policies(MemberInfo m) =>
-        m.GetCustomAttributes<AuthorizeAttribute>(inherit: true)
-            .Select(a => a.Policy).Where(p => p != null).Cast<string>().ToArray();
+    [
+        .. m.GetCustomAttributes<AuthorizeAttribute>(inherit: true)
+            .Select(a => a.Policy).Where(p => p != null).Cast<string>()
+    ];
 
     // The action-level declaration wins over the controller's (package XML,
     // RequireFeatureAttribute.IsTheDecidingDeclaration).
     private static string[] DecidingFeatureKeys(Type controller, MethodInfo action)
     {
         var onAction = action.GetCustomAttributes<RequireFeatureAttribute>(inherit: true).FirstOrDefault();
-        if (onAction != null) return onAction.FeatureKeys.ToArray();
+        if (onAction != null) return [.. onAction.FeatureKeys];
         if (action.GetCustomAttributes<NoFeatureCheckAttribute>(inherit: true).Any()) return [];
-        return controller.GetCustomAttributes<RequireFeatureAttribute>(inherit: true)
-            .SelectMany(a => a.FeatureKeys).ToArray();
+        return
+        [
+            .. controller.GetCustomAttributes<RequireFeatureAttribute>(inherit: true)
+                .SelectMany(a => a.FeatureKeys)
+        ];
     }
 
     private static IEnumerable<(Type Controller, MethodInfo Action)> BulkImportActions() =>

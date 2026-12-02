@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
-using RoutedOperations.Infrastructure;
 using RoutedOperations.Tests.Services;
 
 namespace RoutedOperations.Tests.Branches;
@@ -47,7 +46,7 @@ public class ParentJobCourierBranchTests
     private static TucJob Job(int id, int client, int? courier, int? parent = null, int? root = null, int? from = null, int? to = null) => new()
     {
         UcjbId = id, UcjbNumber = $"J{id}", UcjbClientId = client, UcjbCourierId = courier, ParentId = parent, RootParentId = root,
-        UcjbFrom = from, UcjbTo = to,
+        UcjbFrom = from, UcjbTo = to
     };
 
     // A split family that is entirely Melbourne: the parent sits on the placeholder courier, the leg has a Melbourne courier.
@@ -135,7 +134,7 @@ public class ParentJobCourierBranchTests
         await Seed(true, new TblBulkJob
         {
             BulkJobId = 31, JobNumber = "B31", BookDate = Day, BookTime = Day, ClientId = 20, ClientCode = "C20", Speed = 1,
-            FromAddress = "F", ToAddress = "T", CourierId = ParentsCourier,
+            FromAddress = "F", ToAddress = "T", CourierId = ParentsCourier
         });
 
         Assert.Empty(await Guard(Sydney).VisibleBulkJobIdsAsync([31]));

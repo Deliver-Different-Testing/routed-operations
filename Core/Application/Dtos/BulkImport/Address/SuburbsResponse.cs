@@ -1,18 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
 
-namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address
+namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address;
+
+public class SuburbsResponse(Guid messageId) : BaseResponse(messageId)
 {
-    public class SuburbsResponse : BaseResponse
-    {
-        public SuburbsResponse(Guid messageId) : base(messageId)
-        {
-        }
+    public IEnumerable<SuburbDto> Suburbs { get; set; }
 
-        public IEnumerable<SuburbDto> Suburbs { get; set; }
-
-    }
 }

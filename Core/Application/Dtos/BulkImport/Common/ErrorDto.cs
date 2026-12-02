@@ -1,8 +1,7 @@
-namespace RoutedOperations.Core.Application.Dtos.BulkImport.Common
+namespace RoutedOperations.Core.Application.Dtos.BulkImport.Common;
+
+public class ErrorDto
 {
-    public class ErrorDto
-    {
-        public string Property { get; set; }
-        public string Message { get; set; }
-    }
+    public string Property { get; set; }
+    public string Message { get; set; }
 }

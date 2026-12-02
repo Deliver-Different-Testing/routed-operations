@@ -73,8 +73,8 @@ public class RunViewerRouteTransferControllerTests
 
         var result = await ctl.Transfer(new TransferRouteRequest
         {
-            JobIds = new List<int>(),
-            NewRouteId = 5,
+            JobIds = [],
+            NewRouteId = 5
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -87,8 +87,8 @@ public class RunViewerRouteTransferControllerTests
 
         var result = await ctl.Transfer(new TransferRouteRequest
         {
-            JobIds = new List<int> { 1 },
-            NewRouteId = 0,
+            JobIds = [1],
+            NewRouteId = 0
         });
 
         Assert.IsType<BadRequestObjectResult>(result);
@@ -108,8 +108,8 @@ public class RunViewerRouteTransferControllerTests
 
         var result = await ctl.Transfer(new TransferRouteRequest
         {
-            JobIds = new List<int> { 1 },
-            NewRouteId = 5,
+            JobIds = [1],
+            NewRouteId = 5
         });
 
         var bad = Assert.IsType<BadRequestObjectResult>(result);
@@ -125,8 +125,8 @@ public class RunViewerRouteTransferControllerTests
 
         var result = await ctl.Transfer(new TransferRouteRequest
         {
-            JobIds = new List<int> { 1 },
-            NewRouteId = 5,
+            JobIds = [1],
+            NewRouteId = 5
         });
 
         var r = Assert.IsType<ObjectResult>(result);

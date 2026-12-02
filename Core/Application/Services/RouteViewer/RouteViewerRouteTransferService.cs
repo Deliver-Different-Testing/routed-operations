@@ -10,10 +10,8 @@
 // re-stamp RouteId on parent template + every child leg template. SP
 // handles both via BookingParentID OR ParentID predicate (S.4 landmine).
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -38,7 +36,7 @@ public class RouteViewerRouteTransferService(
             {
                 Id = r.RouteId,
                 Name = r.Name,
-                Area = r.Area,
+                Area = r.Area
             })
             .ToListAsync();
 
@@ -79,7 +77,7 @@ public class RouteViewerRouteTransferService(
                               JobNumber = j.UcjbNumber,
                               FromAddress = j.UcjbFromAddr,
                               CurrentRouteId = j.RouteId,
-                              CurrentRouteName = r == null ? null : r.Name,
+                              CurrentRouteName = r == null ? null : r.Name
                           }).ToListAsync();
 
         return new TransferPreviewResponse { Jobs = rows };
@@ -112,7 +110,7 @@ public class RouteViewerRouteTransferService(
         if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
         try
         {
-            using var cmd = conn.CreateCommand();
+            await using var cmd = conn.CreateCommand();
             cmd.CommandType = System.Data.CommandType.StoredProcedure;
             cmd.CommandText = "dbo.RVW_stpTransferRouteForFamilies";
             cmd.Parameters.Add(SpParam.Of("@JobIDs", jobIdsCsv));
@@ -120,7 +118,7 @@ public class RouteViewerRouteTransferService(
             cmd.Parameters.Add(SpParam.Of("@AlsoTransferBooking", request.AlsoTransferRecurringBooking));
             cmd.Parameters.Add(SpParam.Of("@AlsoTransferZipCodes", request.AlsoTransferZipCodes));
 
-            using var reader = await cmd.ExecuteReaderAsync();
+            await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
                 families.Add(new TransferFamilyRow
@@ -132,7 +130,7 @@ public class RouteViewerRouteTransferService(
                     Status = ReadString(reader, "Status") ?? "",
                     BookingRootUcbkID = ReadInt(reader, "BookingRootUcbkID"),
                     BookingRowsUpdated = ReadInt(reader, "BookingRowsUpdated") ?? 0,
-                    BookingStatus = ReadString(reader, "BookingStatus") ?? "",
+                    BookingStatus = ReadString(reader, "BookingStatus") ?? ""
                 });
             }
 
@@ -146,7 +144,7 @@ public class RouteViewerRouteTransferService(
                         ZipPolygonId = ReadInt(reader, "ZipPolygonId") ?? 0,
                         Zip = ReadString(reader, "Zip"),
                         InsertedToDestination = ReadBool(reader, "InsertedToDestination"),
-                        DeletedFromSource = ReadBool(reader, "DeletedFromSource"),
+                        DeletedFromSource = ReadBool(reader, "DeletedFromSource")
                     });
                 }
             }
@@ -187,8 +185,9 @@ public class RouteViewerRouteTransferService(
     }
 
     private static List<int> ParseIdsCsv(string? csv) =>
-        (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => int.TryParse(s.Trim(), out var i) ? i : 0)
-            .Where(i => i > 0)
-            .ToList();
+    [
+        .. (csv ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+        .Select(s => int.TryParse(s.Trim(), out var i) ? i : 0)
+        .Where(i => i > 0)
+    ];
 }

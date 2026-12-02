@@ -11,8 +11,10 @@ public class BulkImportRequestValidatorTests
     private static IHttpContextAccessor AccessorWith(params Claim[] claims)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var http = new DefaultHttpContext();
-        http.User = new ClaimsPrincipal(new ClaimsIdentity(claims));
+        var http = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims))
+        };
         accessor.HttpContext.Returns(http);
         return accessor;
     }
@@ -34,7 +36,7 @@ public class BulkImportRequestValidatorTests
         ToContact = "Recipient",
         ToContactPhone = "555-0100",
         ToAddress = "456 Elm St",
-        StopType = "dropoff",
+        StopType = "dropoff"
     };
 
     private static BulkImportJobCreateDto ValidNzJob() => new()
@@ -47,7 +49,7 @@ public class BulkImportRequestValidatorTests
         ToAddress = "456 Ponsonby Rd",
         ToSuburb = "Grey Lynn",
         ToPostCode = "1021",
-        StopType = "pickup",
+        StopType = "pickup"
     };
 
     private static BulkImportRequest ValidUsRequest() => new()
@@ -56,7 +58,7 @@ public class BulkImportRequestValidatorTests
         BookDate = DateTime.UtcNow.AddDays(2),
         SpeedId = 0,
         JobType = "ondemand",
-        Jobs = new[] { ValidUsJob() },
+        Jobs = [ValidUsJob()]
     };
 
     private static BulkImportRequest ValidNzRequest() => new()
@@ -65,7 +67,7 @@ public class BulkImportRequestValidatorTests
         BookDate = DateTime.UtcNow.AddDays(2),
         SpeedId = 0,
         JobType = "ondemand",
-        Jobs = new[] { ValidNzJob() },
+        Jobs = [ValidNzJob()]
     };
 
     [Fact]
@@ -109,7 +111,7 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = Array.Empty<BulkImportJobCreateDto>();
+        req.Jobs = [];
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor(x => x.Jobs);
     }
@@ -145,10 +147,10 @@ public class BulkImportRequestValidatorTests
         dated.BookDate = "2026-11-20";
         var req = ValidNzRequest();
         req.BookDate = DateTime.UtcNow.AddDays(-1);
-        req.Jobs = new[] { dated, ValidNzJob() };
+        req.Jobs = [dated, ValidNzJob()];
         sut.TestValidate(req).ShouldHaveValidationErrorFor(x => x.BookDate);
 
-        req.Jobs = new[] { dated };
+        req.Jobs = [dated];
         req.JobType = "routed";
         sut.TestValidate(req).ShouldHaveValidationErrorFor(x => x.BookDate);
     }
@@ -233,8 +235,8 @@ public class BulkImportRequestValidatorTests
         var req = ValidUsRequest();
         req.JobType = "routed";
         req.RouteFromClientSite = true;
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -242,9 +244,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = null,
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
-                ToAddress = "456 Elm St",
-            },
-        };
+                ToAddress = "456 Elm St"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor(x => x);
@@ -260,8 +262,8 @@ public class BulkImportRequestValidatorTests
         var req = ValidUsRequest();
         req.JobType = "routed";
         req.RouteFromClientSite = false;
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -269,9 +271,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = null,
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
-                ToAddress = "456 Elm St",
-            },
-        };
+                ToAddress = "456 Elm St"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldNotHaveAnyValidationErrors();
@@ -282,8 +284,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(NzTenant());
         var req = ValidNzRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -293,9 +295,9 @@ public class BulkImportRequestValidatorTests
                 ToContactPhone = "021-555-100",
                 ToAddress = "456 Ponsonby Rd",
                 ToSuburb = null,
-                ToPostCode = "1021",
-            },
-        };
+                ToPostCode = "1021"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].ToSuburb");
@@ -306,8 +308,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(NzTenant());
         var req = ValidNzRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -317,9 +319,9 @@ public class BulkImportRequestValidatorTests
                 ToContactPhone = "021-555-100",
                 ToAddress = "456 Ponsonby Rd",
                 ToSuburb = "Grey Lynn",
-                ToPostCode = "abcd",
-            },
-        };
+                ToPostCode = "abcd"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].ToPostCode");
@@ -349,8 +351,8 @@ public class BulkImportRequestValidatorTests
             SpeedId = 0,
             JobType = "routed",
             RouteFromClientSite = true,
-            Jobs = new[]
-            {
+            Jobs =
+            [
                 new BulkImportJobCreateDto
                 {
                     JobNumber = "JOB001",
@@ -358,9 +360,9 @@ public class BulkImportRequestValidatorTests
                     FromAddress = null,
                     ToContact = "Recipient",
                     ToContactPhone = "555-0100",
-                    ToAddress = "456 Elm St",
-                },
-            },
+                    ToAddress = "456 Elm St"
+                }
+            ]
         };
 
         var result = sut.TestValidate(req);
@@ -372,8 +374,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = string.Empty,
@@ -381,9 +383,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = "123 Main St",
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
-                ToAddress = "456 Elm St",
-            },
-        };
+                ToAddress = "456 Elm St"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].JobNumber");
@@ -394,8 +396,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = new string('A', 25),
@@ -403,9 +405,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = "123 Main St",
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
-                ToAddress = "456 Elm St",
-            },
-        };
+                ToAddress = "456 Elm St"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].JobNumber");
@@ -416,8 +418,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB@001",
@@ -425,9 +427,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = "123 Main St",
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
-                ToAddress = "456 Elm St",
-            },
-        };
+                ToAddress = "456 Elm St"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].JobNumber");
@@ -438,8 +440,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -447,9 +449,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = "123 Main St",
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
-                ToAddress = "456 Elm St",
-            },
-        };
+                ToAddress = "456 Elm St"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].FromContact");
@@ -460,8 +462,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -470,9 +472,9 @@ public class BulkImportRequestValidatorTests
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
                 ToAddress = "456 Elm St",
-                StopType = "somethingelse",
-            },
-        };
+                StopType = "somethingelse"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].StopType");
@@ -486,8 +488,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -496,9 +498,9 @@ public class BulkImportRequestValidatorTests
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
                 ToAddress = "456 Elm St",
-                StopType = stopType,
-            },
-        };
+                StopType = stopType
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldNotHaveValidationErrorFor("Jobs[0].StopType");
@@ -509,8 +511,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -518,9 +520,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = "123 Main St",
                 ToContact = string.Empty,
                 ToContactPhone = "555-0100",
-                ToAddress = "456 Elm St",
-            },
-        };
+                ToAddress = "456 Elm St"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].ToContact");
@@ -531,8 +533,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -540,9 +542,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = "123 Main St",
                 ToContact = "Recipient",
                 ToContactPhone = string.Empty,
-                ToAddress = "456 Elm St",
-            },
-        };
+                ToAddress = "456 Elm St"
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].ToContactPhone");
@@ -553,8 +555,8 @@ public class BulkImportRequestValidatorTests
     {
         var sut = new BulkImportRequestValidator(UsTenant());
         var req = ValidUsRequest();
-        req.Jobs = new[]
-        {
+        req.Jobs =
+        [
             new BulkImportJobCreateDto
             {
                 JobNumber = "JOB001",
@@ -562,9 +564,9 @@ public class BulkImportRequestValidatorTests
                 FromAddress = "123 Main St",
                 ToContact = "Recipient",
                 ToContactPhone = "555-0100",
-                ToAddress = string.Empty,
-            },
-        };
+                ToAddress = string.Empty
+            }
+        ];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].ToAddress");
@@ -580,7 +582,7 @@ public class BulkImportRequestValidatorTests
         job.Width = 500m;
         job.Height = 500m;
         job.Weight = 5000m;
-        req.Jobs = new[] { job };
+        req.Jobs = [job];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].Length");
@@ -600,7 +602,7 @@ public class BulkImportRequestValidatorTests
         job.Width = 0m;
         job.Height = 0m;
         job.Weight = 0m;
-        req.Jobs = new[] { job };
+        req.Jobs = [job];
 
         var result = sut.TestValidate(req);
         result.ShouldNotHaveValidationErrorFor("Jobs[0].Length");
@@ -621,7 +623,7 @@ public class BulkImportRequestValidatorTests
         job.Weight = 0m;
         job.TotalWeight = total;
         job.Quantity = (short?)qty;
-        req.Jobs = new[] { job };
+        req.Jobs = [job];
 
         var result = sut.TestValidate(req);
 
@@ -637,7 +639,7 @@ public class BulkImportRequestValidatorTests
         var job = ValidUsJob();
         job.JobNumber = "JOB001-A";
         job.Quantity = 3;
-        req.Jobs = new[] { job };
+        req.Jobs = [job];
 
         var result = sut.TestValidate(req);
         result.ShouldHaveValidationErrorFor("Jobs[0].Quantity");
@@ -657,7 +659,7 @@ public class BulkImportRequestValidatorTests
         var req = ValidNzRequest();
         var job = ValidNzJob();
         job.Quantity = qty;
-        req.Jobs = new[] { job };
+        req.Jobs = [job];
 
         var result = sut.TestValidate(req);
 
@@ -672,7 +674,7 @@ public class BulkImportRequestValidatorTests
         var req = ValidUsRequest();
         var job = ValidUsJob();
         job.Quantity = null;
-        req.Jobs = new[] { job };
+        req.Jobs = [job];
 
         sut.TestValidate(req).ShouldNotHaveValidationErrorFor("Jobs[0].Quantity");
     }
@@ -684,7 +686,7 @@ public class BulkImportRequestValidatorTests
         var req = ValidUsRequest();
         var job = ValidUsJob();
         job.CourierPercentageOverride = 1.5m;
-        req.Jobs = new[] { job };
+        req.Jobs = [job];
 
         var result = sut.TestValidate(req);
         Assert.False(result.IsValid);
@@ -697,7 +699,7 @@ public class BulkImportRequestValidatorTests
         var req = ValidUsRequest();
         var job = ValidUsJob();
         job.CourierPercentageOverride = 0.25m;
-        req.Jobs = new[] { job };
+        req.Jobs = [job];
 
         var result = sut.TestValidate(req);
         result.ShouldNotHaveAnyValidationErrors();

@@ -15,7 +15,6 @@
 #nullable disable
 
 using System.ComponentModel.DataAnnotations.Schema;
-using System.Collections.Generic;
 
 namespace RoutedOperations.Core.Domain.Despatch;
 

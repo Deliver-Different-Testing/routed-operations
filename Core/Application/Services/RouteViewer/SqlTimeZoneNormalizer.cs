@@ -38,7 +38,7 @@ public class SqlTimeZoneNormalizer(IDbContextFactory<DynamicDespatchDbContext> c
         ["Mountain Standard Time"]    = "America/Denver",
         ["Central Standard Time"]     = "America/Chicago",
         ["Eastern Standard Time"]     = "America/New_York",
-        ["UTC"]                       = "Etc/UTC",
+        ["UTC"]                       = "Etc/UTC"
     };
 
     private static readonly Dictionary<string, string> IanaToWindows =

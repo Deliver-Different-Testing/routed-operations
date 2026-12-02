@@ -32,7 +32,7 @@ namespace RoutedOperations.Tests.Services.Schedule;
 /// </summary>
 public class ScheduleReferenceCheckRefusalTests : IDisposable
 {
-    private readonly List<DbConnection> _connections = new();
+    private readonly List<DbConnection> _connections = [];
     public void Dispose() { foreach (var c in _connections) c.Dispose(); }
 
     /// <summary>Throws the way a denied SELECT does, but only once armed and
@@ -91,30 +91,33 @@ public class ScheduleReferenceCheckRefusalTests : IDisposable
     {
         Name = "Afternoon Delivery",
         RegionId = 1,
-        DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { DayOfWeek = 1, StartTime = "12:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "10:00" },
-            new() { DayOfWeek = 2, StartTime = "12:00", EndTime = "17:00", CutoffDay = 2, CutoffTime = "10:00" },
-        },
+        DayWindows =
+        [
+            new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "12:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "10:00" },
+            new DayWindowUpsertRequest { DayOfWeek = 2, StartTime = "12:00", EndTime = "17:00", CutoffDay = 2, CutoffTime = "10:00" }
+        ]
     };
 
     private static ScheduleGroupUpsertRequest MondayOnly(int scheduleId)
     {
         var req = MonTue();
         req.ScheduleId = scheduleId;
-        req.DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { DayOfWeek = 1, StartTime = "12:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "10:00" },
-        };
+        req.DayWindows =
+        [
+            new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "12:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "10:00" }
+        ];
         return req;
     }
 
     private static List<(int Id, short Day, TimeSpan? Start)> DayRows(DbContextOptions<DespatchContext> opts, int scheduleId)
     {
         using var read = CockpitTestHarness.Context(opts);
-        return read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId)
-            .OrderBy(r => r.DayOfWeek).ToList()
-            .Select(r => (r.BulkRunScheduleId, r.DayOfWeek, r.StartTime)).ToList();
+        return
+        [
+            .. read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId)
+                .OrderBy(r => r.DayOfWeek).ToList()
+                .Select(r => (r.BulkRunScheduleId, r.DayOfWeek, r.StartTime))
+        ];
     }
 
     [Fact]
@@ -213,7 +216,7 @@ public class ScheduleReferenceCheckRefusalTests : IDisposable
         var (svc, opts, _) = NewSvc();
         var created = await svc.UpsertAsync(MonTue());
         var tuesdayId = DayRows(opts, created.ScheduleId).Single(r => r.Day == 2).Id;
-        using (var plant = CockpitTestHarness.Context(opts))
+        await using (var plant = CockpitTestHarness.Context(opts))
         {
             var date = new DateTime(2026, 11, 18);
             plant.TblBulkJobs.Add(new TblBulkJob
@@ -221,7 +224,7 @@ public class ScheduleReferenceCheckRefusalTests : IDisposable
                 JobNumber = "J-71", ClientId = 1, ClientCode = "C",
                 BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
                 FromAddress = "F", ToAddress = "T", RunOrder = 1,
-                ScheduleId = tuesdayId,
+                ScheduleId = tuesdayId
             });
             await plant.SaveChangesAsync();
         }

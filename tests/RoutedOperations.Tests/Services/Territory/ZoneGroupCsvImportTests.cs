@@ -1,4 +1,3 @@
-using RoutedOperations.Core.Application.Services.Territory;
 using static RoutedOperations.Core.Application.Services.Territory.ZoneGroupCsvImport;
 
 namespace RoutedOperations.Tests.Services.Territory;
@@ -36,10 +35,10 @@ public class ZoneGroupCsvImportTests
     {
         new(11, "0110", 1),
         new(12, "1024", 2),
-        new(13, "1011", 2),
+        new(13, "1011", 2)
     };
 
-    private static readonly HashSet<string> TenantCodes = new() { "0110", "1024", "1011", "1010", "2010" };
+    private static readonly HashSet<string> TenantCodes = ["0110", "1024", "1011", "1010", "2010"];
     private static bool Known(string code) => TenantCodes.Contains(code);
 
     /// <summary>Exactly the bytes the Export CSV button writes for Current:
@@ -48,11 +47,11 @@ public class ZoneGroupCsvImportTests
         Bom + string.Join("\r\n", new[] { "Zone,Postcode,Suburb" }.Concat(body));
 
     private static readonly string[] Untouched =
-    {
+    [
         "1,0110,Whangarei",
         "2,1011,Ponsonby",
-        "2,1024,\"Mt Eden, Auckland\"",
-    };
+        "2,1024,\"Mt Eden, Auckland\""
+    ];
 
     private static ZoneGroupImportPreview Run(string csv, bool isUs = false, IReadOnlyList<CurrentRow> current = null)
     {
@@ -114,7 +113,7 @@ public class ZoneGroupCsvImportTests
     {
         // 9999 has never been in any group on this tenant. It does not stop
         // the file.
-        var p = Run(Export(Untouched.Concat(new[] { "4,9999," }).ToArray()));
+        var p = Run(Export([.. Untouched, "4,9999,"]));
 
         Assert.Empty(p.Errors);
         Assert.Equal(new[] { "9999" }, p.Unrecognised.ToArray());
@@ -129,7 +128,7 @@ public class ZoneGroupCsvImportTests
     {
         // Review M1: the paste takes 1 to 4 digits. A typo in Excel must not
         // become a BulkZonePostcode row.
-        var p = Run(Export(Untouched.Concat(new[] { $"1,{code},Typo" }).ToArray()));
+        var p = Run(Export([.. Untouched, $"1,{code},Typo"]));
 
         Assert.Equal($"Row 5: \"{code}\" is not a postcode.", Assert.Single(p.Errors));
         Assert.Empty(p.Added);

@@ -50,7 +50,7 @@ public class PolygonAppAutoTagSqlServerTests
         var (polygonId, groupId) = (polygons[0], groups[0]);
 
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
-        factory.CreateDbContext().Returns(db);
+        (await factory.CreateDbContextAsync()).Returns(db);
         var svc = new BulkPolygonService(factory, Substitute.For<IHttpContextAccessor>());
 
         await using var tx = await db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);

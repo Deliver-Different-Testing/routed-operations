@@ -7,6 +7,8 @@
 // One deliberate change since then (Kevin, 6 Nov, Steve's M5a rule "same as the
 // booking page"): the booking call gets the total weight, and US gets the page's
 // cubic. The per-item pins at the bottom of this file are what that decision holds.
+
+using System.Globalization;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using NSubstitute.Core;
@@ -55,7 +57,7 @@ public partial class BulkP2PJobPinTests
             new AppSettings { HereMapsApiKey = string.Empty });
         var address = new AddressService(factory, accessor, here, BulkImportTestHarness.Cache(accessor), scope);
         var items = Substitute.For<IBulkP2PItemInserter>();
-        items.InsertAsync(default!, default).ReturnsForAnyArgs(Array.Empty<P2PItemFailure>());
+        items.InsertAsync(null!, false).ReturnsForAnyArgs([]);
         var svc = TruckTestFakes.NewService(factory, new NoHttpFactory(), accessor, address, scope, preflight, itemInserter: items);
 
         var seed = BulkImportTestHarness.Context(options);
@@ -73,7 +75,7 @@ public partial class BulkP2PJobPinTests
         procs.WhenForAnyArgs(p => usProc.Invoke(p, new object?[usNames.Length]))
             .Do(call =>
             {
-                for (int i = 0; i < usNames.Length; i++)
+                for (var i = 0; i < usNames.Length; i++)
                 {
                     if (usNames[i].Name == "jobID") Set(call.Args()[i], usJobId);
                     if (usNames[i].Name == "message") Set(call.Args()[i], usMessage);
@@ -83,10 +85,10 @@ public partial class BulkP2PJobPinTests
     }
 
     private static void Set(object? output, object? value) =>
-        output!.GetType().GetMethod("SetValue", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(output, new[] { value });
+        output!.GetType().GetMethod("SetValue", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(output, [value]);
 
     private static List<Dictionary<string, object?>> CallsTo(IDespatchContextProcedures procs, string method) =>
-        procs.ReceivedCalls().Where(c => c.GetMethodInfo().Name == method).Select(ToArguments).ToList();
+        [.. procs.ReceivedCalls().Where(c => c.GetMethodInfo().Name == method).Select(ToArguments)];
 
     private static Dictionary<string, object?> ToArguments(ICall call)
     {
@@ -108,9 +110,9 @@ public partial class BulkP2PJobPinTests
                 FromCity = "Dallas", FromState = "TX", FromZipCode = "75201",
                 ToCompany = "To Co", ToAddress = "2 To St", ToCity = "Austin", ToState = "TX", ToZipCode = "73301",
                 ToContact = "Receiver", ToContactPhone = "000", Quantity = 2,
-                Length = 50m, Width = 40m, Height = 30m, Weight = 12.5m, Notes = "row note",
-            },
-        },
+                Length = 50m, Width = 40m, Height = 30m, Weight = 12.5m, Notes = "row note"
+            }
+        }
     };
 
     private static StaffImportRequest StaffRequest(int speed = Speed) => new()
@@ -121,9 +123,9 @@ public partial class BulkP2PJobPinTests
             {
                 { "ClientID", ClientId }, { "JobNumber", "S1" }, { "Speed", speed }, { "Qty", 2 }, { "Weight", 12.5 },
                 { "Length", 50 }, { "Width", 40 }, { "Height", 30 }, { "Notes", "row note" },
-                { "FromAddress", "1 From St" }, { "FromSuburb", "Otahuhu" }, { "ToAddress", "2 To St" }, { "ToSuburb", "Albany" },
-            },
-        },
+                { "FromAddress", "1 From St" }, { "FromSuburb", "Otahuhu" }, { "ToAddress", "2 To St" }, { "ToSuburb", "Albany" }
+            }
+        }
     };
 
     [Fact]
@@ -273,7 +275,7 @@ public partial class BulkP2PJobPinTests
     {
         // Showing the row as failed would invite a re-import, which books it twice.
         var rig = NewRig("NZ");
-        rig.Items.InsertAsync(default!, default).ReturnsForAnyArgs(new[] { new P2PItemFailure("S1", "boom") });
+        rig.Items.InsertAsync(null!, false).ReturnsForAnyArgs([new P2PItemFailure("S1", "boom")]);
 
         var resp = await rig.Svc.Import(ContactId, NzRequest());
 
@@ -287,7 +289,7 @@ public partial class BulkP2PJobPinTests
     {
         var rig = NewRig("NZ");
         rig.Seed.TucJobs.RemoveRange(rig.Seed.TucJobs);
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await rig.Svc.Import(ContactId, NzRequest());
 
@@ -343,7 +345,7 @@ public partial class BulkP2PJobPinTests
         Assert.Equal(qty, call["quantity"]);
         Assert.Equal(total, call["totalWeight"]);
         Assert.Equal(cubic, call["cubic"]);
-        var items = AssertItems(rig, expectedIsNz: false, perItem, double.Parse(total, System.Globalization.CultureInfo.InvariantCulture));
+        var items = AssertItems(rig, expectedIsNz: false, perItem, double.Parse(total, CultureInfo.InvariantCulture));
         Assert.Equal(cubic, items.Sum(i => i.Cubic));
     }
 
@@ -458,7 +460,7 @@ public partial class BulkP2PJobPinTests
 
         var call = Assert.Single(CallsTo(rig.Procs, "INT_stpJob_BulkInsertAsync"));
         Assert.Equal(12.5d, call["weight"]);
-        Assert.Equal(qty ?? (short)1, call["qty"]);
+        Assert.Equal(qty ?? 1, call["qty"]);
     }
 
     [Fact]
@@ -478,7 +480,7 @@ public partial class BulkP2PJobPinTests
         await rig.Svc.StaffImport(ContactId, StaffRow(3, 12.5, speed: 12003));
 
         var call = Assert.Single(CallsTo(rig.Procs, "DD_stpJob_InsertExceleratorAsync"));
-        Assert.Equal(12.5d.ToString(), call["totalWeight"]);
+        Assert.Equal(12.5d.ToString(CultureInfo.InvariantCulture), call["totalWeight"]);
         Assert.Equal(0m, call["cubic"]);
     }
 

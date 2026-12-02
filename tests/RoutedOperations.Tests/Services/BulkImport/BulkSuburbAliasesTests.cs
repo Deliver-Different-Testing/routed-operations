@@ -65,7 +65,7 @@ public class BulkSuburbAliasesTests
             Row(2, 5, "otahuhu", "0624", 10),
             Row(3, 9, "otahuhu", "0624", 30),
             Row(4, 5, "mount eden", null, 40),
-            Row(5, null, "mount eden", "1024", 50),
+            Row(5, null, "mount eden", "1024", 50)
         };
         Assert.Equal(10, BulkSuburbAliases.Find(rows, 5, "Ōtāhuhu", "624", true)?.SuburbId);
         Assert.Equal(20, BulkSuburbAliases.Find(rows, 6, "otahuhu", "0624", true)?.SuburbId);
@@ -99,7 +99,7 @@ public class BulkSuburbAliasesTests
         Assert.True(first.Success);
         Assert.True(second.Success);
         Assert.Equal("Ponsonby", second.Alias?.SuburbName);
-        var stored = Assert.Single(seed.TblBulkSuburbAliases.ToList());
+        var stored = Assert.Single([.. seed.TblBulkSuburbAliases]);
         Assert.Equal((100, "ponsonby", "0011", 1), (stored.ClientId ?? 0, stored.RawSuburb, stored.RawPostCode, stored.SuburbId));
     }
 
@@ -121,7 +121,7 @@ public class BulkSuburbAliasesTests
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4");
         BulkClientScopeTests.SeedClients(seed);
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Ponsonby", PostCode = "1011" });
-        seed.SaveChanges();
+        await seed.SaveChangesAsync();
 
         var r = await svc.RememberSuburbAlias(Contact, new RememberSuburbAliasRequest { ClientId = 100, RawSuburb = "x", SuburbId = 1 });
 
@@ -142,7 +142,7 @@ public class BulkSuburbAliasesTests
             {
                 if (competitorSaved)
                 {
-                    using var other = new DynamicDespatchDbContext(options);
+                    await using var other = new DynamicDespatchDbContext(options);
                     other.TblBulkSuburbAliases.Add(Row(50, 100, "ponsonbi", "1011", 2));
                     await other.SaveChangesAsync(cancellationToken);
                     // SQL Server reports the lost race as error 2601 on the unique index.
@@ -189,7 +189,7 @@ public class BulkSuburbAliasesTests
         var ix = Assert.Single(ctx.Model.FindEntityType(typeof(TblBulkSuburbAlias))!.GetIndexes());
         Assert.True(ix.IsUnique);
         Assert.Equal("UX_tblBulkSuburbAlias_Client_Suburb_PostCode", ix.GetDatabaseName());
-        Assert.Equal(new[] { "ClientId", "RawSuburb", "RawPostCode" }, ix.Properties.Select(p => p.Name));
+        Assert.Equal(["ClientId", "RawSuburb", "RawPostCode"], ix.Properties.Select(p => p.Name));
     }
 
     // ClientId and RawPostCode are nullable, so EF's SQL Server convention
@@ -216,7 +216,7 @@ public class BulkSuburbAliasesTests
 
         Assert.True(r.Success);
         Assert.Equal((50, 2, "Otahuhu"), (r.Alias?.Id ?? 0, r.Alias?.SuburbId ?? 0, r.Alias?.SuburbName));
-        Assert.Equal(50, Assert.Single(seed.TblBulkSuburbAliases.ToList()).SuburbAliasId);
+        Assert.Equal(50, Assert.Single([.. seed.TblBulkSuburbAliases]).SuburbAliasId);
     }
 
     [Fact]
@@ -237,11 +237,11 @@ public class BulkSuburbAliasesTests
     {
         var svc = RacingSvc(competitorSaved: false, out var seed);
         seed.TblBulkSuburbAliases.Add(Row(40, 100, "ponsonbi", "1011", 2));
-        seed.SaveChanges();
+        await seed.SaveChangesAsync();
 
         await Assert.ThrowsAsync<DbUpdateException>(() =>
             svc.RememberSuburbAlias(Contact, new RememberSuburbAliasRequest { ClientId = 100, RawSuburb = "Ponsonbi", RawPostCode = "1011", SuburbId = 1 }));
-        Assert.Equal(2, Assert.Single(seed.TblBulkSuburbAliases.AsNoTracking().ToList()).SuburbId);
+        Assert.Equal(2, Assert.Single([.. seed.TblBulkSuburbAliases.AsNoTracking()]).SuburbId);
     }
 
     [Fact]
@@ -252,13 +252,13 @@ public class BulkSuburbAliasesTests
             Row(1, null, "otahuhu", "1062", 2),
             Row(2, 100, "ponsonbi", "1011", 1),
             Row(3, 200, "elsewhere", null, 1));
-        seed.SaveChanges();
+        await seed.SaveChangesAsync();
 
         var r = await svc.GetSuburbAliases(Contact, 100, Guid.NewGuid());
 
         Assert.True(r.Success);
-        Assert.Equal(new[] { 2, 1 }, r.Aliases.Select(a => a.Id));
-        Assert.Equal(new[] { "Ponsonby", "Otahuhu" }, r.Aliases.Select(a => a.SuburbName));
+        Assert.Equal([2, 1], r.Aliases.Select(a => a.Id));
+        Assert.Equal(["Ponsonby", "Otahuhu"], r.Aliases.Select(a => a.SuburbName));
     }
 
     // A customer may only read and change fixes for clients they act for,
@@ -271,7 +271,7 @@ public class BulkSuburbAliasesTests
             Row(1, null, "otahuhu", "1062", 2),
             Row(2, 100, "ponsonbi", "1011", 1),
             Row(3, 200, "elsewhere", null, 1));
-        seed.SaveChanges();
+        await seed.SaveChangesAsync();
 
         var read = await svc.GetSuburbAliases(Contact, 200, Guid.NewGuid());
         Assert.False(read.Success);
@@ -345,7 +345,7 @@ public class BulkSuburbAliasesTests
         JobType = "routed",
         Jobs = new List<BulkImportJobCreateDto>
         {
-            new() { JobNumber = "J1", FromAddress = "1 Pick St", ToAddress = "T", ToContact = "C", ToSuburb = toSuburb, ToPostCode = toPostCode },
+            new() { JobNumber = "J1", FromAddress = "1 Pick St", ToAddress = "T", ToContact = "C", ToSuburb = toSuburb, ToPostCode = toPostCode }
         }
     };
 
@@ -363,7 +363,7 @@ public class BulkSuburbAliasesTests
         var resp = await svc.Import(contactId: 1, Routed("Nowhereville", "614"));
 
         Assert.True(resp.Success, string.Join(" | ", resp.Messages.Select(m => m.Message)));
-        var booked = Assert.Single(seed.TblBulkJobs.ToList());
+        var booked = Assert.Single([.. seed.TblBulkJobs]);
         Assert.Equal(("Ponsonby", "Ponsonby"), (booked.ToSuburb, booked.DeliveryAddressLine5));
     }
 
@@ -380,7 +380,7 @@ public class BulkSuburbAliasesTests
         var resp = await svc.Import(contactId: 1, Routed(sheet, "1024"));
 
         Assert.True(resp.Success, string.Join(" | ", resp.Messages.Select(m => m.Message)));
-        Assert.Equal(booked, Assert.Single(seed.TblBulkJobs.ToList()).ToSuburb);
+        Assert.Equal(booked, Assert.Single([.. seed.TblBulkJobs]).ToSuburb);
     }
 
     // Two real suburbs that normalise to one value: the exact spelling still
@@ -406,7 +406,7 @@ public class BulkSuburbAliasesTests
             return;
         }
         Assert.True(resp.Success, string.Join(" | ", resp.Messages.Select(m => m.Message)));
-        Assert.Equal(booked, Assert.Single(seed.TblBulkJobs.ToList()).ToSuburb);
+        Assert.Equal(booked, Assert.Single([.. seed.TblBulkJobs]).ToSuburb);
     }
 
     // Order: exact suburb name, then the remembered fix, then the normalised
@@ -432,7 +432,7 @@ public class BulkSuburbAliasesTests
         var resp = await svc.Import(contactId: 1, Routed(sheet, "8014"));
 
         Assert.True(resp.Success, string.Join(" | ", resp.Messages.Select(m => m.Message)));
-        Assert.Equal(booked, Assert.Single(seed.TblBulkJobs.ToList()).ToSuburb);
+        Assert.Equal(booked, Assert.Single([.. seed.TblBulkJobs]).ToSuburb);
     }
 
     [Theory]
@@ -445,7 +445,7 @@ public class BulkSuburbAliasesTests
     [InlineData("Mt.Eden", "Mount Eden")]
     public void Suburb_matcher_prefers_exact_and_needs_an_unambiguous_normalised_match(string sheet, string expected)
     {
-        var match = BulkSuburbAliases.SuburbMatcher(new[] { "Mount Eden", "St Albans", "Saint Albans", "Pt Chevalier" });
+        var match = BulkSuburbAliases.SuburbMatcher(["Mount Eden", "St Albans", "Saint Albans", "Pt Chevalier"]);
         Assert.Equal(expected, match(sheet));
     }
 

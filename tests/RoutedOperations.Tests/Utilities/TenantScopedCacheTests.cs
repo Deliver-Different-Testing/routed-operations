@@ -14,10 +14,9 @@ public class TenantScopedCacheTests
         var ctx = new DefaultHttpContext();
         if (tenantId is not null)
         {
-            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
-            {
-                new Claim("CurrentTenantID", tenantId),
-            }));
+            ctx.User = new ClaimsPrincipal(new ClaimsIdentity([
+                new Claim("CurrentTenantID", tenantId)
+            ]));
         }
         accessor.HttpContext.Returns(ctx);
         return (new TenantScopedCache(backing, accessor), backing, accessor);
@@ -158,10 +157,9 @@ public class TenantScopedCacheTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(new[]
-            {
-                new Claim("CurrentTenantID", tenantId),
-            }))
+            User = new ClaimsPrincipal(new ClaimsIdentity([
+                new Claim("CurrentTenantID", tenantId)
+            ]))
         };
         accessor.HttpContext.Returns(ctx);
         return accessor;

@@ -1,6 +1,5 @@
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
-using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Services.BulkImport;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -25,8 +24,8 @@ public class BulkImportTenantClockTests
 
         Assert.True((await svc.DeleteTucJob(1, new IdRequest { Id = 10 })).Success);
 
-        await seed.Entry(seed.TucJobs.Find(10)!).ReloadAsync();
-        BulkImportTenantClock.AssertNoteNear(seed.TucJobs.Find(10)!.UcjbNotes);
+        await seed.Entry((await seed.TucJobs.FindAsync(10))!).ReloadAsync();
+        BulkImportTenantClock.AssertNoteNear((await seed.TucJobs.FindAsync(10))!.UcjbNotes);
     }
 
     [Fact]
@@ -42,14 +41,14 @@ public class BulkImportTenantClockTests
         {
             ClientId = 5,
             JobType = "ondemand",
-            Jobs = new List<BulkJobCompleteItem> { new() { JobId = 10, JobNumber = "N1" } },
+            Jobs = [new BulkJobCompleteItem { JobId = 10, JobNumber = "N1" }]
         });
 
         Assert.True(resp.Success);
         foreach (var id in new[] { 10, 11 })
         {
-            await seed.Entry(seed.TucJobs.Find(id)!).ReloadAsync();
-            var job = seed.TucJobs.Find(id)!;
+            await seed.Entry((await seed.TucJobs.FindAsync(id))!).ReloadAsync();
+            var job = (await seed.TucJobs.FindAsync(id))!;
             BulkImportTenantClock.AssertNear(job.UcjbComplTime);
             BulkImportTenantClock.AssertNoteNear(job.UcjbNotes);
         }

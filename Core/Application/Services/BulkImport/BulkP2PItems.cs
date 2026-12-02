@@ -55,7 +55,7 @@ public static class P2PItemCalculator
         var cubic = Cubic(job, isNz);
         var name = string.IsNullOrWhiteSpace(job.PackageName) ? DefaultPackageName : job.PackageName;
         var items = new List<P2PItemRow>(Math.Max((int)job.Quantity, 0));
-        for (int i = 0; i < job.Quantity; i++)
+        for (var i = 0; i < job.Quantity; i++)
         {
             items.Add(new P2PItemRow(
                 job.JobId,
@@ -150,18 +150,18 @@ public sealed class BulkP2PItemInserter(IP2PItemBatchSql sql, Func<TimeSpan, Tas
     {
         var batches = new List<IReadOnlyList<P2PItemJob>>();
         var current = new List<P2PItemJob>();
-        int currentItems = 0;
+        var currentItems = 0;
         foreach (var job in jobs.Where(j => j.Quantity > 0))
         {
             if (jobsWithCourier.Contains(job.JobId))
             {
-                batches.Add(new[] { job });
+                batches.Add([job]);
                 continue;
             }
             if (current.Count > 0 && currentItems + job.Quantity > MaxBatchItems)
             {
                 batches.Add(current);
-                current = new List<P2PItemJob>();
+                current = [];
                 currentItems = 0;
             }
             current.Add(job);
@@ -179,7 +179,7 @@ public sealed class BulkP2PItemInserter(IP2PItemBatchSql sql, Func<TimeSpan, Tas
         IReadOnlySet<int> withCourier;
         try
         {
-            withCourier = await sql.JobsWithCourierAsync(jobs.Select(j => j.JobId).ToList());
+            withCourier = await sql.JobsWithCourierAsync([.. jobs.Select(j => j.JobId)]);
         }
         catch (Exception ex)
         {
@@ -195,12 +195,12 @@ public sealed class BulkP2PItemInserter(IP2PItemBatchSql sql, Func<TimeSpan, Tas
 
     private async Task<IReadOnlyList<P2PItemFailure>> RunBatchAsync(IReadOnlyList<P2PItemJob> batch, bool isNz)
     {
-        for (int attempt = 1; ; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             try
             {
                 await sql.InsertBatchAsync(batch, isNz);
-                return Array.Empty<P2PItemFailure>();
+                return [];
             }
             catch (P2PItemDeadlockException) when (attempt < MaxDeadlockAttempts)
             {
@@ -213,12 +213,12 @@ public sealed class BulkP2PItemInserter(IP2PItemBatchSql sql, Func<TimeSpan, Tas
                     Log.Warning(ex, "[BulkP2PItemInserter] Batch of {Count} jobs failed, retrying job by job", batch.Count);
                     var failures = new List<P2PItemFailure>();
                     foreach (var job in batch)
-                        failures.AddRange(await RunBatchAsync(new[] { job }, isNz));
+                        failures.AddRange(await RunBatchAsync([job], isNz));
                     return failures;
                 }
                 Log.Error(ex, "[BulkP2PItemInserter] Item lines for job {JobNumber} failed", batch[0].JobNumber);
                 var root = ex is P2PItemDeadlockException ? ex.InnerException ?? ex : ex;
-                return new[] { new P2PItemFailure(batch[0].JobNumber, root.Message) };
+                return [new P2PItemFailure(batch[0].JobNumber, root.Message)];
             }
         }
     }

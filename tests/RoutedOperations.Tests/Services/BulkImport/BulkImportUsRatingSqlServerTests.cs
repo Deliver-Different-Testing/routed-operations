@@ -25,16 +25,14 @@ public class BulkImportUsRatingSqlServerTests
         public HttpClient CreateClient(string name) => new();
     }
 
-    private sealed class Svc : BulkImportServiceV2
+    private sealed class Svc(DbContextOptions<DespatchContext> opts, IHttpContextAccessor accessor)
+        : BulkImportServiceV2(BulkImportTestHarness.Factory(opts), new FakeHttpClientFactory(), accessor,
+            new AddressService(BulkImportTestHarness.Factory(opts), accessor,
+                new HereGeocodeService(new HttpClient(), new AppSettings { HereMapsApiKey = string.Empty }),
+                BulkImportTestHarness.Cache(accessor), new BulkClientScope(accessor)),
+            new BulkClientScope(accessor), Substitute.For<IBulkTruckPreflight>(), Substitute.For<IBulkTruckInserter>(),
+            Substitute.For<IBulkP2PItemInserter>())
     {
-        public Svc(DbContextOptions<DespatchContext> opts, IHttpContextAccessor accessor)
-            : base(BulkImportTestHarness.Factory(opts), new FakeHttpClientFactory(), accessor,
-                new AddressService(BulkImportTestHarness.Factory(opts), accessor,
-                    new HereGeocodeService(new HttpClient(), new AppSettings { HereMapsApiKey = string.Empty }),
-                    BulkImportTestHarness.Cache(accessor), new BulkClientScope(accessor)),
-                new BulkClientScope(accessor), Substitute.For<IBulkTruckPreflight>(), Substitute.For<IBulkTruckInserter>(), Substitute.For<IBulkP2PItemInserter>())
-        { }
-
         public DbContext Db => Context;
         public Task<IReadOnlyList<ExceleratorRateRow>> Rates(ExceleratorRateRequest r) => GetExceleratorRatesAsync(r);
     }

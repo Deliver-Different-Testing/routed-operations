@@ -21,7 +21,7 @@ public class RouteOptimizationServiceTests
         var (sut, _) = NewSut(appId: string.Empty);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            sut.OptimizeAsync(new List<SavvyLocationDto>()));
+            sut.OptimizeAsync([]));
     }
 
     [Fact]
@@ -35,10 +35,9 @@ public class RouteOptimizationServiceTests
         """;
         handler.RespondJson(_ => true, body);
 
-        var res = await sut.OptimizeAsync(new List<SavvyLocationDto>
-        {
-            new() { Name = "a", Latitude = 1, Longitude = 2 }
-        });
+        var res = await sut.OptimizeAsync([
+            new SavvyLocationDto { Name = "a", Latitude = 1, Longitude = 2 }
+        ]);
 
         Assert.Equal(2, res.Count);
         Assert.Equal(1.0, res[0].Lat);
@@ -52,7 +51,7 @@ public class RouteOptimizationServiceTests
         handler.RespondJson(_ => true,
             """{"Message":"Failure","OptimizedStops":[]}""");
 
-        var res = await sut.OptimizeAsync(new List<SavvyLocationDto>());
+        var res = await sut.OptimizeAsync([]);
 
         Assert.Empty(res);
     }
@@ -63,10 +62,10 @@ public class RouteOptimizationServiceTests
         var (sut, handler) = NewSut();
         handler.Respond(_ => true, new HttpResponseMessage(HttpStatusCode.InternalServerError)
         {
-            Content = new StringContent("boom"),
+            Content = new StringContent("boom")
         });
 
-        var res = await sut.OptimizeAsync(new List<SavvyLocationDto>());
+        var res = await sut.OptimizeAsync([]);
 
         Assert.Empty(res);
     }
@@ -77,7 +76,7 @@ public class RouteOptimizationServiceTests
         var (sut, handler) = NewSut();
         handler.RespondJson(_ => true, "not-a-json-object");
 
-        var res = await sut.OptimizeAsync(new List<SavvyLocationDto>());
+        var res = await sut.OptimizeAsync([]);
 
         Assert.Empty(res);
     }
@@ -91,7 +90,7 @@ public class RouteOptimizationServiceTests
           {"Name":"pickup","Index":0,"RouteLocation":{"Latitude":10.0,"Longitude":20.0}}]}
         """);
 
-        var res = await sut.OptimizeWithNamesAsync(new List<SavvyLocationDto>());
+        var res = await sut.OptimizeWithNamesAsync([]);
 
         Assert.Single(res);
         Assert.Equal("pickup", res[0].Name);
@@ -105,7 +104,7 @@ public class RouteOptimizationServiceTests
         var (sut, handler) = NewSut();
         handler.RespondJson(_ => true, """{"Message":"Failure","OptimizedStops":[]}""");
 
-        var res = await sut.OptimizeWithNamesAsync(new List<SavvyLocationDto>());
+        var res = await sut.OptimizeWithNamesAsync([]);
 
         Assert.Empty(res);
     }
@@ -116,10 +115,9 @@ public class RouteOptimizationServiceTests
         var (sut, handler) = NewSut(appId: "specific-id");
         handler.RespondJson(_ => true, """{"Message":"Success","OptimizedStops":[]}""");
 
-        await sut.OptimizeAsync(new List<SavvyLocationDto>
-        {
-            new() { Name = "wp", Latitude = 0, Longitude = 0 }
-        });
+        await sut.OptimizeAsync([
+            new SavvyLocationDto { Name = "wp", Latitude = 0, Longitude = 0 }
+        ]);
 
         var req = handler.Requests.Single();
         var body = await req.Content!.ReadAsStringAsync();

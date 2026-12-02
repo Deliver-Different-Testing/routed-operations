@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.RecurringLinehaul;
 using RoutedOperations.Core.Application.Services.RecurringLinehaul;
-using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Tests.Controllers;
 
