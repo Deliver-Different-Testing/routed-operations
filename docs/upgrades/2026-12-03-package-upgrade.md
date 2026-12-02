@@ -49,12 +49,47 @@
 ## Order of work
 1. patch/minor (npm) 2. patch/minor (nuget) 3. vitest+jest-dom 4. jsdom 5. msw 6. vite+plugin-react 7. typescript 8. react-router 9. react-day-picker 10. FluentValidation 11. GeoTimeZone 12. xunit.v3 13. Serilog.AspNetCore
 
-## Outcome            (filled in at step 8)
+## Outcome
+| Package | From | To | Status | Reason / notes |
+|---|---|---|---|---|
+| npm patch/minor (playwright, react-query, google-maps, lucide, autoprefixer, postcss, testing-library, vite 6.4.6, ...) | - | latest in range | upgraded | tests/tsc match baseline |
+| NuGet patch/minor (EF Core family, Mvc.Testing, NewtonsoftJson, Redis cache -> 10.0.15; SqlClient 6.1.7; AWSSDK 4.1.x; Dapper; ClosedXML; ExcelDataReader; coverlet; Test.Sdk; FluentValidation.AspNetCore 11.3.1) | - | - | upgraded | clears the 5 NU1902/NU1903 warnings |
+| vitest / coverage-v8 | 3.2.7 | 5.1.2 | upgraded | fixes the 108 baseline Node 26 localStorage failures; @types/node added (no longer transitive) |
+| @testing-library/jest-dom | 6.9.1 | 8.0.0 | upgraded | needs vitest 5 |
+| jsdom | 25.0.1 | 26.1.0 | partial | 29.1.1 (6 failures) and 31.0.1 (7 failures) break Dashboard link-by-name, PolygonBuilder draw-menu buttons, MultiSelect min-width toHaveStyle; 27+ not bisected |
+| vite / @vitejs/plugin-react | 6.4.6 / 4.7.0 | 8.4.1 / 6.3.1 | upgraded | app.js/app.css names unchanged, 1,931 kB / 275 kB |
+| typescript | 5.9.3 | 7.0.2 | upgraded | `baseUrl` removed, paths made relative |
+| react-router-dom | 6.30.6 | react-router 7.18.7 | upgraded | imports rewritten; needs nested-route smoke test |
+| react-day-picker | 9.14.0 | 10.0.2 | upgraded | unused in source |
+| FluentValidation (+DI) | 11.11.0 | 12.2.0 | upgraded | |
+| GeoTimeZone | 5.3.0 | 7.0.0 | upgraded | tz border data changed |
+| Serilog.AspNetCore | 10.0.0 | 11.0.0 | upgraded | |
+| msw | 2.15.0 | 3.0.8 | deferred | import move + option rename done in a trial, but 20 tests fail (multipart upload `UND_ERR_REQ_CONTENT_LENGTH_MISMATCH` in bulkImportService, AuthContext mock called 4x, NewImportWizard suites); reverted |
+| xunit.v3 | 3.2.2 | 4.0.3 | deferred | 2798 tests pass via `dotnet run`, but `dotnet test` (used by .gitlab-ci.yml:189) errors out: VSTest target unsupported by MTP v2 on the .NET 10 SDK. Needs a CI/global.json decision |
+| EFCore.BulkExtensions | 10.0.1 | 10.0.2 | held | 10.0.2 pulls SqlClient 7.1.2 (conflicts with 6.1.7). Package has no call sites in code; consider removing |
+| React + @types, Mantine | 18.3 / 8.3 | 19.3 / 9.8 | deferred | Mantine 9 requires React 19; visual changes (defaultRadius, light variant, font weight) need review against the brand theme |
+| Tailwind | 3.4.19 | 4.3.5 | deferred | own branch (3.6k classNames, border/shadow defaults, Mantine layer order) |
+| react-resizable-panels | 2.1.9 | 4.27.0 | deferred | renames + numeric->string sizes + stored layout shape; needs cockpit layout manual test |
+| StackExchange.Redis | 2.9.11 | 3.5.0 | held | RESP3 default; needs staging smoke test |
+| QuestPDF | 2024.12.2 | 2026.9.2 | held | licence terms changed (v3.0); legal decision |
+| EF Core / Mvc.Testing / Caching / Newtonsoft | 10.0.x | 11.0.0 | held | net11 only |
+| Microsoft.Data.SqlClient | 6.1.7 | 8.0.0 | held | untested with EF 10 / BulkExtensions 10 |
+| @tanstack/react-virtual etc. | - | - | upgraded | in patch/minor |
 
 ## Test comparison: baseline vs final
+- Backend (xunit.v3): 2798 total, 0 failed, 24 skipped; identical to baseline (compare_tests exit 0).
+- Frontend (vitest): 2606/2606 pass. Baseline had 108 pre-existing failures (Node 26 localStorage); all now pass.
+- `tsc --noEmit`, `npm run build`, `check:hex`, `npm run test:ci` (junit + coverage line) all pass.
 
-## Build warnings: 1512 -> ?
+## Build warnings: 1512 -> 1507 (the 5 NuGet advisory warnings are gone)
 
 ## Behaviour changes needing sign-off
+- react-router 7: relative splat-path resolution and startTransition become default; smoke-test nested/splat routes.
+- GeoTimeZone 7: border data 2023b -> 2026f; points on zone borders may resolve to a different zone.
+- Vite 8: Rolldown/Oxc build and CSS minifier (output size slightly smaller); smoke-test the built app, especially CJS deps (polygon-clipping, polygon-splitter).
+- FluentValidation.AspNetCore 11.3.1 now runs against FluentValidation 12 (restores fine, covered by tests, not formally supported): smoke-test the 3 auto-validated endpoints.
+- Frontend coverage % will shift under vitest 5's V8 remapping (now 55.6% lines).
+- CI: node:22-alpine is a floating tag; vite 8 / vitest 5 need Node >=22.12.
 
 ## Commits
+See `git log 3a6f869..HEAD`.
