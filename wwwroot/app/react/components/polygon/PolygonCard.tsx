@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Button } from '@mantine/core';
+import { ActionIcon, Button } from '@mantine/core';
 import type { BulkPolygon, PolygonAppCode } from '../../services/bulkPolygonService';
 import { appsOf, isPerimeter, zoneText, POLYGON_CARD_HINT } from '../../lib/polygonFilters';
 import { PolygonUsedByToggles } from './PolygonUsedBy';
@@ -49,8 +49,7 @@ export function PolygonCard({
             : { background: colour }} />
         <h3 className="flex-1 truncate font-semibold text-sm" title={p.name}
           data-testid="pb-polygon-card-name">{p.name}</h3>
-        <button type="button" aria-label="Close polygon card" onClick={onClose}
-          className="text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] text-base leading-none">&times;</button>
+        <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Close polygon card" onClick={onClose}>&times;</ActionIcon>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div data-testid="pb-polygon-card-layer">

@@ -1,5 +1,6 @@
 import { POLYGON_APPS, type BulkPolygon, type PolygonAppCode } from '../../services/bulkPolygonService';
 import { APP_META, appsOf, remainingBinding, PERIMETER_CONFIRM_TEXT } from '../../lib/polygonFilters';
+import { UnstyledButton } from '@mantine/core';
 
 /** Small app badges on a list row (Sch, AD, Rt, Zr, CB), or "not used" in
  *  italics when the polygon has no app (spec 4.4.2). */
@@ -72,7 +73,7 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
           const on = apps.includes(a);
           if (variant === 'chip') {
             return (
-              <button key={a} type="button" disabled={disabled}
+              <UnstyledButton key={a} type="button" disabled={disabled}
                 aria-pressed={on}
                 aria-label={nameSuffix ? `${APP_META[a].label} for ${nameSuffix}` : APP_META[a].label}
                 onClick={() => onToggle(a, !on)}
@@ -87,11 +88,11 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
                   {on ? '✓' : ''}
                 </span>
                 {APP_META[a].label}
-              </button>
+              </UnstyledButton>
             );
           }
           return (
-            <button key={a} type="button" disabled={disabled}
+            <UnstyledButton key={a} type="button" disabled={disabled}
               aria-pressed={on}
               aria-label={nameSuffix ? `${APP_META[a].label} for ${nameSuffix}` : APP_META[a].label}
               onClick={() => onToggle(a, !on)}
@@ -101,7 +102,7 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
                 : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'} ${a === 'PERIMETER' && on ? 'border-dashed' : ''}`}
               style={on ? { background: APP_META[a].colour, borderColor: APP_META[a].colour } : undefined}>
               {APP_META[a].label}
-            </button>
+            </UnstyledButton>
           );
         })}
       </div>

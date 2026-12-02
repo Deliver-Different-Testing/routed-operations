@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
-import { NativeSelect, Textarea, TextInput } from '@mantine/core';
+import { FileInput, NativeSelect, Textarea, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { Card } from '../components/common/Card';
@@ -122,8 +122,7 @@ export default function Quoting() {
     }
   };
 
-  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const onFileChange = async (file: File | null) => {
     if (!file) return;
     try {
       const text = await file.text();
@@ -134,8 +133,6 @@ export default function Quoting() {
       }
     } catch (err) {
       toast.show((err as Error).message, 'error');
-    } finally {
-      e.target.value = '';
     }
   };
 
@@ -162,11 +159,12 @@ export default function Quoting() {
             </label>
             <label className="block">
               <span className="block mb-1" style={{ color: 'var(--mantine-color-dimmed)' }}>CSV file</span>
-              <input
-                type="file"
+              <FileInput
                 accept=".csv,text/csv"
+                value={null}
                 onChange={onFileChange}
-                className="block text-xs"
+                size="xs"
+                placeholder="Choose CSV file"
               />
               <div className="mt-1 text-[10px]" style={{ color: 'var(--mantine-color-dimmed)' }}>
                 Expected columns (header row): Customer, FromAddress, ToAddress, FromPostCode, ToPostCode, WeightKg, WindowStart, WindowEnd, IsPickup
@@ -294,7 +292,7 @@ export default function Quoting() {
             <ul className="divide-y divide-[color:var(--dd-outline-variant)]">
               {sets.map((s) => (
                 <li key={s.quoteSetCode} className="flex items-center gap-2 py-1.5">
-                  <button
+                  <UnstyledButton
                     type="button"
                     onClick={() => setSelectedSet(s.quoteSetCode)}
                     className={`flex-1 text-left px-2 py-0.5 rounded ${selectedSet === s.quoteSetCode ? 'font-medium' : ''}`}
@@ -307,7 +305,7 @@ export default function Quoting() {
                         day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
                       })}`}
                     </div>
-                  </button>
+                  </UnstyledButton>
                   <Button variant="danger" size="sm" onClick={() => doDelete(s.quoteSetCode)}>
                     Delete
                   </Button>

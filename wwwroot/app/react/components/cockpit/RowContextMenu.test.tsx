@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import { renderWithProviders as render } from '@/test/renderWithProviders';
 import { RowContextMenu, type ContextMenuItem } from './RowContextMenu';
 
 describe('RowContextMenu', () => {
@@ -7,7 +8,7 @@ describe('RowContextMenu', () => {
     const { container } = render(
       <RowContextMenu clientX={null} clientY={null} items={[]} onClose={vi.fn()} />
     );
-    expect(container.firstChild).toBeNull();
+    expect(document.body.querySelector('.mantine-Menu-dropdown, [role="menu"]')).toBeNull();
   });
 
   it('renders the title row when title is provided', () => {
@@ -34,7 +35,7 @@ describe('RowContextMenu', () => {
         onClose={onClose}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     expect(editClick).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -48,7 +49,7 @@ describe('RowContextMenu', () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('text-error');
+    expect(screen.getByRole('menuitem', { name: 'Delete' }).className).toContain('text-error');
   });
 
   it('disables the button when item.disabled is true', () => {
@@ -60,7 +61,7 @@ describe('RowContextMenu', () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: 'Nope' })).toBeDisabled();
+    expect(screen.getByRole('menuitem', { name: 'Nope' })).toBeDisabled();
   });
 
   it('closes on Escape', () => {
@@ -86,7 +87,7 @@ describe('RowContextMenu', () => {
         onClose={vi.fn()}
       />
     );
-    const ul = container.querySelector('ul') as HTMLElement;
+    const ul = container.querySelector('span[aria-hidden]') as HTMLElement;
     expect(ul.style.top).toBe('250px');
     expect(ul.style.left).toBe('100px');
   });
@@ -99,8 +100,8 @@ describe('RowContextMenu', () => {
     const { container } = render(
       <RowContextMenu clientX={0} clientY={0} items={items} onClose={vi.fn()} />
     );
-    const lis = container.querySelectorAll('li');
-    // First data row (index 0) should have the border class; second not.
-    expect(lis[0].className).toContain('border-b');
+    const dividers = document.querySelectorAll('.mantine-Menu-divider');
+    // Divider only after the first item.
+    expect(dividers).toHaveLength(1);
   });
 });

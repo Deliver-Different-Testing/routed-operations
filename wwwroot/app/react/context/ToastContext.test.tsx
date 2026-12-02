@@ -60,7 +60,7 @@ describe('ToastContext', () => {
       result.current.show('info msg');
     });
     const node = screen.getByText('info msg');
-    expect(node.className).toContain('grape-filled');
+    expect(node.closest('[data-kind]')).toHaveAttribute('data-kind', 'info');
   });
 
   it('renders success kind with bg-success class', () => {
@@ -71,7 +71,7 @@ describe('ToastContext', () => {
     act(() => {
       result.current.show('ok', 'success');
     });
-    expect(screen.getByText('ok').className).toContain('bg-success');
+    expect(screen.getByText('ok').closest('[data-kind]')).toHaveAttribute('data-kind', 'success');
   });
 
   it('renders warning kind with bg-warning class', () => {
@@ -82,7 +82,7 @@ describe('ToastContext', () => {
     act(() => {
       result.current.show('careful', 'warning');
     });
-    expect(screen.getByText('careful').className).toContain('bg-warning');
+    expect(screen.getByText('careful').closest('[data-kind]')).toHaveAttribute('data-kind', 'warning');
   });
 
   it('renders error kind with bg-error class', () => {
@@ -93,7 +93,7 @@ describe('ToastContext', () => {
     act(() => {
       result.current.show('nope', 'error');
     });
-    expect(screen.getByText('nope').className).toContain('bg-error');
+    expect(screen.getByText('nope').closest('[data-kind]')).toHaveAttribute('data-kind', 'error');
   });
 
   it('stacks multiple toasts and removes them independently', () => {

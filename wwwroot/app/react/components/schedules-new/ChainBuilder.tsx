@@ -3,7 +3,7 @@ import type { DepotLookupItem, LookupItem } from '../../services/scheduleService
 import { depotOptions } from '../../lib/depotOptions';
 import { LINEHAUL_LABELS, ZONE_PERCENT_MAX, zonePercentError, bothChargedWarning, formatZonePercent, formatLegAmount } from '../../lib/linehaulLegRules';
 import { WithLinehaulTabPricing } from './WithLinehaulTabPricing';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Vertical stacked leg builder - MVP of Dane's schedules-module
@@ -512,32 +512,30 @@ export function ChainBuilder({
                   </span>
                   {!readOnly && (up !== null || down !== null) && (
                     <div className="flex flex-col gap-0.5">
-                      <button
+                      <ActionIcon variant="subtle" color="gray" size="xs"
                         type="button"
                         onClick={() => up !== null && moveLeg(i, up)}
                         disabled={up === null}
                         aria-label={`Move hop LH${ord} earlier`}
                         title="Move earlier"
-                        className="text-[9px] leading-none px-1 text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] disabled:opacity-30 disabled:hover:text-[color:var(--mantine-color-dimmed)]"
                       >
                         ▲
-                      </button>
-                      <button
+                      </ActionIcon>
+                      <ActionIcon variant="subtle" color="gray" size="xs"
                         type="button"
                         onClick={() => down !== null && moveLeg(i, down)}
                         disabled={down === null}
                         aria-label={`Move hop LH${ord} later`}
                         title="Move later"
-                        className="text-[9px] leading-none px-1 text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] disabled:opacity-30 disabled:hover:text-[color:var(--mantine-color-dimmed)]"
                       >
                         ▼
-                      </button>
+                      </ActionIcon>
                     </div>
                   )}
                 </div>
               )}
               <div className="flex-1 min-w-0">
-                <button
+                <UnstyledButton
                   type="button"
                   onClick={() => setExpanded(isOpen ? null : i)}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left"
@@ -562,7 +560,7 @@ export function ChainBuilder({
                       </Button>
                     </>
                   )}
-                </button>
+                </UnstyledButton>
                 {isOpen && !readOnly && (
                   <div className="px-4 pb-3 pt-1 border-t border-[color:var(--dd-outline-variant)] space-y-2">
                     <LegEditor
@@ -637,7 +635,7 @@ export function ChainBuilder({
                     : 'Only one Collection leg allowed. A schedule has a single pickup source; remove the existing Collection to change it.'
                   : `Add a ${s.tag} leg`;
               return (
-                <button
+                <UnstyledButton
                   key={t}
                   type="button"
                   onClick={() => addLeg(t)}
@@ -647,7 +645,7 @@ export function ChainBuilder({
                 >
                   <span className={`w-2 h-2 rounded-sm ${s.dot}`} />
                   {s.tag}
-                </button>
+                </UnstyledButton>
               );
             })}
           </div>
@@ -846,8 +844,8 @@ export function LegZonePicker({
                     : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
                 }`}
               >
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   checked={checked}
                   onChange={(e) => toggle(z, e.target.checked)}
                   className={hideCheckbox ? 'hidden' : 'mr-1 accent-[color:var(--mantine-primary-color-filled)]'}
@@ -891,8 +889,8 @@ export function LegZonePicker({
                         : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
                     }`}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="xs"
                       checked={checked}
                       onChange={(e) => toggle(z.zone, e.target.checked)}
                       className={hideCheckbox ? 'hidden' : 'mr-1 accent-[color:var(--mantine-primary-color-filled)]'}
@@ -912,8 +910,8 @@ export function LegZonePicker({
               title={`No zone numbered ${z} at this depot, so this tick never matches. Untick it to clear it.`}
               className="px-2 py-1 border border-dashed border-[color:var(--dd-outline-variant)] rounded cursor-pointer text-[color:var(--mantine-color-dimmed)] opacity-60"
             >
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 checked
                 onChange={() => toggle(z, false)}
                 className={hideCheckbox ? 'hidden' : 'mr-1'}
@@ -939,14 +937,13 @@ function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPa
     <>
       <label className="block text-xs">
         Amount ($)
-        <input
+        <TextInput
           type="number"
           step="0.01"
           min={0}
           value={leg.amount ?? ''}
           readOnly={fromTab}
-          onChange={fromTab ? undefined : (e) => onPatch({ amount: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)}
-          className={`mt-1 w-full px-2 py-1 border border-[color:var(--dd-outline-variant)] rounded${fromTab ? ' bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)]' : ''}`}
+          onChange={fromTab ? undefined : (e) => onPatch({ amount: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)} styles={fromTab ? { input: { background: 'var(--dd-surface)', color: 'var(--mantine-color-dimmed)' } } : undefined}
           placeholder="inherit"
         />
         {fromTab && <span className="mt-0.5 block text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.amountFromLinehaulTab}</span>}
@@ -1110,7 +1107,7 @@ function LegEditor({
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-xs">
           Depot
-          <select
+          <NativeSelect
             value={leg.directOrigin ? 'direct' : leg.clientAddress ? 'client' : (leg.depotId ?? '')}
             onChange={(e) => {
               const v = e.target.value;
@@ -1137,7 +1134,6 @@ function LegEditor({
                 } as Partial<Leg>);
               }
             }}
-            className="mt-1 w-full px-2 py-1 border border-[color:var(--dd-outline-variant)] rounded"
           >
             <option value="">-</option>
             {/* Only the chain's first Depot leg can be the client's own
@@ -1148,7 +1144,7 @@ function LegEditor({
             {depotOptions(lookups.depots, leg.depotId).map((d) => (
               <option key={d.id} value={d.id}>{d.label}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {leg.directOrigin && (
           <p className="col-span-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
@@ -1212,11 +1208,10 @@ function LegEditor({
           />
         </label>
         <label className="flex items-center gap-2 text-xs mt-4">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.active}
             onChange={(e) => onPatch({ active: e.target.checked } as Partial<Leg>)}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Active leg (uncheck to add-but-defer)
         </label>
@@ -1309,49 +1304,44 @@ function LegEditor({
           <LinehaulPriceFields leg={leg} onPatch={onPatch} fromTab={false} />
         )}
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.insertToBulk === true}
             onChange={(e) => onPatch({ insertToBulk: e.target.checked } as Partial<Leg>)}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Insert into bulk (roll this leg's charge into the parent booking)
         </label>
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.applyDiscount === true}
             onChange={(e) => onPatch({ applyDiscount: e.target.checked } as Partial<Leg>)}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           {LINEHAUL_LABELS.applyDiscount}
           <span className="text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.applyDiscountHelp}</span>
         </label>
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.applyAddOnPercentage === true}
             onChange={(e) => onPatch({ applyAddOnPercentage: e.target.checked } as Partial<Leg>)}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           {LINEHAUL_LABELS.applyAddOnPercentage}
           <span className="text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.applyAddOnPercentageHelp}</span>
         </label>
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.chargePerConsignment === true}
             onChange={(e) => onPatch({ chargePerConsignment: e.target.checked } as Partial<Leg>)}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Cartons once (pallets per unit, all cartons charged as one)
         </label>
         <label className="col-span-2 flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={leg.fromClientAddress === true}
             onChange={(e) => onPatch({ fromClientAddress: e.target.checked } as Partial<Leg>)}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Book from client address (overrides From depot)
         </label>
@@ -1384,15 +1374,14 @@ function LegEditor({
                     on ? 'border-orange-400 bg-orange-100 text-orange-800' : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]'
                   }`}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={on}
                     onChange={(e) => {
                       const wd = [...weekDay];
                       wd[di] = e.target.checked ? 1 : 0;
                       onPatch({ weekDay: wd } as Partial<Leg>);
-                    }}
-                    className="hidden"
+                    }} className="hidden"
                   />
                   {label}
                 </label>

@@ -16,6 +16,7 @@ const ALLOW = [
   [/^components\/cockpit\/(GoogleMap|mapPinDiff)\.tsx?$/, 'map code: Google marker/polyline colours must be literals'],
   [/^components\/route-viewer\/RvMapBox\.tsx$/, 'map code: route viewer map markers'],
   [/^pages\/(PolygonBuilder|ScheduledRoutes)\.tsx$/, 'map code: polygon/marker palettes and SVG pins for Google Maps'],
+  [/^components\/polygon-builder\/(geometry|constants)\.ts$/, 'map code: polygon marker SVGs and palettes split out of PolygonBuilder.tsx'],
   [/^pages\/route-viewer\/RunViewer\.tsx$/, 'map code: per-run route colour palette and map pills'],
   [/^components\/schedules\/ScheduleCoverageMap\.tsx$/, 'map code: coverage polygons'],
   [/^components\/territory\/ZoneGroupMapPanel\.tsx$/, 'map code: territory zone polygons'],

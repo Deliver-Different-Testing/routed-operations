@@ -16,7 +16,7 @@ import { Button } from '../../components/common/Button';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { depotLabel, postcodeLabel, postcodeGroupLabel } from '../../lib/tenantLabels';
 import { depotFilterOptions, depotOptions, hasInactiveDepot, INACTIVE_DEPOT_MESSAGE } from '../../lib/depotOptions';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
 
 // Tenant-switched Zones tab. NZ path edits BulkZonePostcode rows; US path
 // edits ZoneZip rows. The two sub-grids share the same shell (search,
@@ -117,12 +117,11 @@ export function ZonesTab() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={`Search ${postcodeSingular.toLowerCase()}...`}
           />
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => (isUs ? setEditingUs('new') : setEditingNz('new'))}
-            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add {postcodeSingular}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -278,29 +277,29 @@ function NzPostcodeEditModal({
     >
       <div className="grid grid-cols-2 gap-3 text-sm">
         <Fld label={postcodeSingular} required>
-          <input type="number" className={INPUT_CLASS} value={form.postCode || ''}
+          <TextInput type="number" value={form.postCode || ''}
             onChange={(e) => setForm({ ...form, postCode: Number(e.target.value) })} />
         </Fld>
         <Fld label="Zone">
-          <input type="number" className={INPUT_CLASS} value={form.zone}
+          <TextInput type="number" value={form.zone}
             onChange={(e) => setForm({ ...form, zone: Number(e.target.value) })} />
         </Fld>
         <Fld label={depotSingular}>
-          <select className={INPUT_CLASS} value={form.depotId ?? ''}
+          <NativeSelect value={form.depotId ?? ''}
             onChange={(e) => setForm({ ...form, depotId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {depotOptions(bootstrap?.depots ?? [], form.depotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label={groupSingular}>
-          <select className={INPUT_CLASS} value={form.postcodeGroupId ?? ''}
+          <NativeSelect value={form.postcodeGroupId ?? ''}
             onChange={(e) => setForm({ ...form, postcodeGroupId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {(bootstrap?.postcodeGroups ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label="Name">
-          <input className={INPUT_CLASS} value={form.name ?? ''}
+          <TextInput value={form.name ?? ''}
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         {/* FromSiteId + FromLatLng are geocoding-pipeline-owned fields
@@ -378,19 +377,19 @@ function UsZipZoneEditModal({
     >
       <div className="grid grid-cols-2 gap-3 text-sm">
         <Fld label="Zip" required>
-          <input className={INPUT_CLASS} value={form.zip}
+          <TextInput value={form.zip}
             onChange={(e) => setForm({ ...form, zip: e.target.value })} />
         </Fld>
         <Fld label="Zone Number">
-          <input type="number" className={INPUT_CLASS} value={form.zoneNumber ?? ''}
+          <TextInput type="number" value={form.zoneNumber ?? ''}
             onChange={(e) => setForm({ ...form, zoneNumber: e.target.value ? Number(e.target.value) : null })} />
         </Fld>
         <Fld label="Zone Name">
-          <select className={INPUT_CLASS} value={form.zoneNameId ?? ''}
+          <NativeSelect value={form.zoneNameId ?? ''}
             onChange={(e) => setForm({ ...form, zoneNameId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {(bootstrap?.zoneNames ?? []).map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         {/* No zip-group picker on US. A US schedule resolves
             zip -> ZoneName -> LocationId and never reads the group, so
@@ -401,7 +400,7 @@ function UsZipZoneEditModal({
             gone. */}
         <Fld label="Apply Congestion">
           <label className="inline-flex items-center gap-2 text-sm py-1.5">
-            <input type="checkbox" checked={form.applyCongestion ?? false}
+            <Checkbox size="xs" checked={form.applyCongestion ?? false}
               onChange={(e) => setForm({ ...form, applyCongestion: e.target.checked })} />
             Enabled
           </label>
@@ -413,8 +412,6 @@ function UsZipZoneEditModal({
 
 // ─── shared small bits ─────────────────────────────────────────────────
 
-const INPUT_CLASS =
-  'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-2 py-1.5 text-sm bg-[color:var(--dd-surface-container)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]';
 
 function Fld({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (

@@ -1,4 +1,4 @@
-import { TextInput } from '@mantine/core';
+import { TextInput, UnstyledButton } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import type { BulkJob } from '../../types';
 import { Panel } from '../common/Panel';
@@ -80,7 +80,7 @@ export function GroupedJobs({
       actions={
         <div className="flex items-center gap-1">
           <div className="inline-flex border border-[color:var(--dd-outline-variant)] rounded-lg overflow-hidden text-[10px]">
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => onSetMode('postcode')}
               className={`px-2 py-0.5 ${
@@ -88,8 +88,8 @@ export function GroupedJobs({
                 : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
               }`}
               title={`Group jobs by ${zipLabel.toLowerCase()} / suburb (default)`}
-            >{zipLabel}</button>
-            <button
+            >{zipLabel}</UnstyledButton>
+            <UnstyledButton
               type="button"
               onClick={() => onSetMode('time')}
               className={`px-2 py-0.5 ${
@@ -97,7 +97,7 @@ export function GroupedJobs({
                 : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
               }`}
               title="Group jobs by ready time (30 min buckets)"
-            >Time</button>
+            >Time</UnstyledButton>
           </div>
           <TextInput
             type="text"

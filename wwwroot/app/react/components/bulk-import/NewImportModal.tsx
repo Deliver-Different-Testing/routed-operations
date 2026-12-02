@@ -8,7 +8,7 @@ import { bulkImportService } from '../../services/bulkImportService';
 import { clientsService, type ClientDto } from '../../services/clientsService';
 import { ClientTypeahead } from './shared/ClientTypeahead';
 import type { WizardAction, WizardState } from './wizardState';
-import { NativeSelect } from '@mantine/core';
+import { NativeSelect, Radio } from '@mantine/core';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -160,46 +160,28 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
           <legend className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
             Import Type
           </legend>
-          <div className="flex gap-2">
-            <label
-              className={`flex-1 border rounded px-3 py-2 text-sm cursor-pointer transition-all ${
-                state.importType === 'routed'
-                  ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
-                  : 'border-[color:var(--dd-outline-variant)] hover:border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)]'
-              }`}
-            >
-              <input
-                type="radio"
-                name="importType"
-                className="mr-2"
-                checked={state.importType === 'routed'}
-                onChange={() => dispatch({ type: 'SET_IMPORT_TYPE', importType: 'routed' })}
+          <Radio.Group
+            name="importType"
+            value={state.importType}
+            onChange={(v) => dispatch({ type: 'SET_IMPORT_TYPE', importType: v as 'routed' | 'onDemand' })}
+          >
+            <div className="flex gap-2">
+              <Radio
+                value="routed"
+                size="xs"
+                className="flex-1"
+                label={routedLabel}
+                description="Batch jobs onto runs for a scheduled delivery day."
               />
-              {routedLabel}
-              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5 pl-6">
-                Batch jobs onto runs for a scheduled delivery day.
-              </p>
-            </label>
-            <label
-              className={`flex-1 border rounded px-3 py-2 text-sm cursor-pointer transition-all ${
-                state.importType === 'onDemand'
-                  ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
-                  : 'border-[color:var(--dd-outline-variant)] hover:border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)]'
-              }`}
-            >
-              <input
-                type="radio"
-                name="importType"
-                className="mr-2"
-                checked={state.importType === 'onDemand'}
-                onChange={() => dispatch({ type: 'SET_IMPORT_TYPE', importType: 'onDemand' })}
+              <Radio
+                value="onDemand"
+                size="xs"
+                className="flex-1"
+                label="On-Demand"
+                description="Book jobs individually for immediate dispatch."
               />
-              On-Demand
-              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5 pl-6">
-                Book jobs individually for immediate dispatch.
-              </p>
-            </label>
-          </div>
+            </div>
+          </Radio.Group>
         </fieldset>
 
         <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">

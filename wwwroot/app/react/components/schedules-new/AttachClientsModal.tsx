@@ -5,7 +5,7 @@ import { scheduleService } from '../../services/scheduleService';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
-import { TextInput } from '@mantine/core';
+import { Checkbox, TextInput } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Attach Clients modal - Steve's mockup (screenshot 10 in Kevin's
@@ -189,12 +189,11 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
                 isDisabled ? 'opacity-60 cursor-not-allowed' : 'hover:bg-[color:var(--dd-surface)] cursor-pointer'
               }`}
             >
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 checked={isChecked}
                 disabled={isDisabled}
                 onChange={() => toggle(c.id)}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               <span className="flex-1 font-medium text-[color:var(--mantine-color-text)]">{c.name}</span>
               {isAttached && (

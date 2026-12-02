@@ -10,7 +10,7 @@ import {
 } from '../../services/bulkImportService';
 import { clientsService, type ClientDto } from '../../services/clientsService';
 import { ClientTypeahead } from './shared/ClientTypeahead';
-import { Checkbox, NativeSelect, Textarea } from '@mantine/core';
+import { Anchor, Checkbox, NativeSelect, Radio, Textarea } from '@mantine/core';
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -253,30 +253,12 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
           </div>
           <div>
             <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">Job Type</label>
-            <div className="flex gap-2">
-              <label className={`flex-1 border rounded px-2 py-1.5 text-xs cursor-pointer text-center ${jobType === 'routed' ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-[color:var(--dd-outline-variant)]'}`}>
-                <input
-                  type="radio"
-                  name="bulk-complete-jobtype"
-                  className="mr-1"
-                  checked={jobType === 'routed'}
-                  disabled={hasSearched}
-                  onChange={() => setJobType('routed')}
-                />
-                Routed / Scheduled
-              </label>
-              <label className={`flex-1 border rounded px-2 py-1.5 text-xs cursor-pointer text-center ${jobType === 'ondemand' ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-[color:var(--dd-outline-variant)]'}`}>
-                <input
-                  type="radio"
-                  name="bulk-complete-jobtype"
-                  className="mr-1"
-                  checked={jobType === 'ondemand'}
-                  disabled={hasSearched}
-                  onChange={() => setJobType('ondemand')}
-                />
-                On-Demand
-              </label>
-            </div>
+            <Radio.Group value={jobType} onChange={(v) => setJobType(v as typeof jobType)} name="bulk-complete-jobtype">
+              <div className="flex gap-4">
+                <Radio value="routed" size="xs" label="Routed / Scheduled" disabled={hasSearched} />
+                <Radio value="ondemand" size="xs" label="On-Demand" disabled={hasSearched} />
+              </div>
+            </Radio.Group>
           </div>
         </div>
 
@@ -303,15 +285,11 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                   <span className="text-xs font-medium text-[color:var(--mantine-color-text)]">
                     Matched Jobs ({found.length})
                   </span>
-                  <button
-                    type="button"
-                    onClick={toggleAll}
-                    className="text-[11px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
-                  >
+                  <Anchor component="button" type="button" size="xs" onClick={toggleAll}>
                     {selected.size > 0 && selected.size === found.filter((j) => j.canComplete).length
                       ? 'Un-tick all'
                       : 'Tick all completable'}
-                  </button>
+                  </Anchor>
                 </div>
                 <div className="border border-[color:var(--dd-outline-variant)] rounded overflow-hidden">
                   <table className="w-full text-xs">

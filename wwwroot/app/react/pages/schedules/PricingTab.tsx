@@ -11,7 +11,7 @@ import {
   type ZoneRateGrid,
 } from '../../services/pricingService';
 import { ClientPicker } from '../../components/common/ClientPicker';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 
 type SubView = 'rates' | 'dimensions' | 'surcharges' | 'speeds';
@@ -98,19 +98,14 @@ export function PricingTab() {
 
       <div className="flex gap-0.5 rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-0.5 shadow-sm w-fit">
         {SUB_VIEWS.map((v) => (
-          <button
+          <Button variant="neutral" size="sm" active={view === v.key}
             key={v.key}
             type="button"
             data-testid={`pricing-view-${v.key}`}
             onClick={() => setView(v.key)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-              view === v.key
-                ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] shadow-sm'
-                : 'text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'
-            }`}
           >
             {v.label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -322,7 +317,7 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
       {showingClient && !inherited && cell?.amount != null && (
         <span className="w-1.5 h-1.5 rounded-full bg-[color:var(--mantine-primary-color-filled)]" title="This client's own price" />
       )}
-      <input
+      <TextInput
         type="text"
         value={draft}
         disabled={busy}
@@ -333,10 +328,7 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
           if (draft === money(cell?.amount)) return;
           void onCommit(zone, speedId, draft);
         }}
-        placeholder="-"
-        className={`w-20 text-right tabular-nums border border-[color:var(--dd-outline-variant)] rounded px-1.5 py-0.5 text-xs bg-[color:var(--dd-surface-container)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-40 ${
-          inherited ? 'text-[color:var(--mantine-color-dimmed)]' : 'text-[color:var(--mantine-color-text)] font-medium'
-        }`}
+        placeholder="-" size="xs" className="w-20" styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(inherited ? { color: 'var(--mantine-color-dimmed)' } : { color: 'var(--mantine-color-text)', fontWeight: 500 }) } }}
       />
     </span>
   );
@@ -608,14 +600,13 @@ function SpeedsView({ clientId }: { clientId: number | null }) {
             {filtered.map((s) => (
               <tr key={s.speedId} className="border-t border-[color:var(--dd-outline-variant)]">
                 <td className="px-3 py-1.5">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={s.offeredForClient}
                     disabled={busy === s.speedId}
                     data-testid={`speed-offered-${s.speedId}`}
                     aria-label={`Offer ${s.name}`}
                     onChange={(e) => toggle(s, e.target.checked)}
-                    className="w-3.5 h-3.5"
                   />
                 </td>
                 <td className="px-3 py-1.5 text-[color:var(--mantine-color-text)]">{s.name}</td>

@@ -42,7 +42,7 @@ import {
 } from '../services/recurringRouteService';
 import { bulkPolygonService, type BulkPolygon } from '../services/bulkPolygonService';
 import { MarkerClusterer, SuperClusterAlgorithm, type Renderer } from '@googlemaps/markerclusterer';
-import { TextInput } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton } from '@mantine/core';
 
 /** Zoom threshold at which we render INDIVIDUAL zip pills. Below this the
  *  MarkerClusterer collapses them into count bubbles. Matches PolygonBuilder
@@ -199,15 +199,14 @@ export default function ScheduledRoutes() {
         </p>
         <div className="flex items-center gap-2">
           <label className="inline-flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)]">
-            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} className="w-3.5 h-3.5" />
+            <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
           </label>
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => setEditing('new')}
-            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add Route
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -968,21 +967,19 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
         <div className="space-y-3">
           <Field label="Name">
             <TextInput type="text" value={name} onChange={(e) => setName(e.target.value)}
-              className={INPUT_CLASS} autoFocus placeholder="e.g. RNO200" />
+              autoFocus placeholder="e.g. RNO200" />
           </Field>
           <Field label="Area / description">
-            <input type="text" value={area} onChange={(e) => setArea(e.target.value)}
-              className={INPUT_CLASS} placeholder="e.g. NeoGenomics medical corridor" />
+            <TextInput type="text" value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. NeoGenomics medical corridor" />
           </Field>
           <Field label={`Schedules (${scheduleIds.size} selected)`}>
             <div className="border border-[color:var(--dd-outline-variant)] rounded-lg bg-[color:var(--dd-surface-container)]">
-              <input type="text" value={scheduleFilter} onChange={(e) => setScheduleFilter(e.target.value)}
-                className={INPUT_CLASS + ' text-xs border-0 border-b border-[color:var(--dd-outline-variant)] rounded-b-none'}
+              <TextInput size="xs" type="text" value={scheduleFilter} onChange={(e) => setScheduleFilter(e.target.value)}
                 placeholder="Filter schedules by name or client code..." />
               {coverageFilterOffered && (
                 <div className="px-2 py-1 border-b border-[color:var(--dd-outline-variant)] text-xs">
                   <label className={`flex items-center gap-2 ${hasCoverage ? 'cursor-pointer' : 'text-[color:var(--mantine-color-dimmed)] cursor-not-allowed'}`}>
-                    <input type="checkbox" data-testid="schedule-coverage-filter"
+                    <Checkbox size="xs" data-testid="schedule-coverage-filter"
                       checked={hasCoverage && coverageFilterOn} disabled={!hasCoverage}
                       aria-describedby={coverageHintId}
                       onChange={(e) => setCoverageFilterOn(e.target.checked)} />
@@ -1010,7 +1007,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                   return (
                     <li key={s.id}>
                       <label className={`flex items-start gap-2 px-2 py-1 cursor-pointer hover:bg-[color:var(--dd-surface)] ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}>
-                        <input type="checkbox" className="mt-0.5" checked={checked}
+                        <Checkbox size="xs" checked={checked}
                           onChange={() => toggleSchedule(s.id)} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1 min-w-0">
@@ -1042,27 +1039,25 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
           </Field>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Default target type">
-              <select value={targetType ?? ''}
+              <NativeSelect value={targetType ?? ''}
                 onChange={(e) => {
                   const v = e.target.value ? Number(e.target.value) : null;
                   setTargetType(v);
                   setTargetId(null);
-                }}
-                className={INPUT_CLASS}>
+                }}>
                 <option value="">- None -</option>
                 <option value="1">Courier</option>
                 <option value="2">Agent</option>
                 <option value="3">Network Partner</option>
-              </select>
+              </NativeSelect>
             </Field>
             <Field label="Default target">
-              <select value={targetId ?? ''} onChange={(e) => setTargetId(e.target.value ? Number(e.target.value) : null)}
-                className={INPUT_CLASS} disabled={!targetType}>
+              <NativeSelect value={targetId ?? ''} onChange={(e) => setTargetId(e.target.value ? Number(e.target.value) : null)} disabled={!targetType}>
                 <option value="">- Pick target -</option>
                 {targetOptions.map((t) => (
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
           <FieldGroup label="Direction">
@@ -1071,15 +1066,10 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                 [RouteDirection.FirstMile, 'First mile', 'Collects from the customer'],
                 [RouteDirection.FinalMile, 'Final mile', 'Fans out from one origin to the drop'],
               ] as const).map(([value, label, hint]) => (
-                <button key={value} type="button" title={hint} aria-label={label}
-                  onClick={() => setDirection(value)}
-                  className={`flex-1 px-3 py-2 rounded-lg border text-xs font-medium transition ${
-                    direction === value
-                      ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]'
-                      : 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:border-[color:var(--mantine-primary-color-filled)]'
-                  }`}>
+                <Button variant="neutral" size="sm" active={direction === value} key={value} type="button" title={hint} aria-label={label}
+                  onClick={() => setDirection(value)}>
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
             {direction === RouteDirection.FinalMile && (
@@ -1094,34 +1084,28 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
               <div className="border border-[color:var(--dd-outline-variant)] rounded-lg p-2 bg-[color:var(--dd-surface-container)] space-y-2">
                 <div className="flex gap-2">
                   {([['depot', 'A depot'], ['address', 'An address']] as const).map(([kind, label]) => (
-                    <button key={kind} type="button" aria-label={label}
-                      onClick={() => setOriginKind(kind)}
-                      className={`flex-1 px-2 py-1 rounded text-[11px] border transition ${
-                        originKind === kind
-                          ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]'
-                          : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:border-[color:var(--mantine-primary-color-filled)]'
-                      }`}>
+                    <Button variant="neutral" size="sm" active={originKind === kind} key={kind} type="button" aria-label={label}
+                      onClick={() => setOriginKind(kind)}>
                       {label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
 
                 {originKind === 'depot' ? (
-                  <select value={depotId ?? ''} className={INPUT_CLASS}
+                  <NativeSelect value={depotId ?? ''}
                     onChange={(e) => setDepotId(e.target.value ? Number(e.target.value) : null)}>
                     <option value="">- Pick a depot -</option>
                     {depots.map((d) => (
                       <option key={d.id} value={d.id}>{d.name}</option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 ) : (
                   <>
-                    <input value={originName} onChange={(e) => setOriginName(e.target.value)}
-                      placeholder="Origin label (shown on Route Viewer runs)"
-                      className={INPUT_CLASS} />
+                    <TextInput value={originName} onChange={(e) => setOriginName(e.target.value)}
+                      placeholder="Origin label (shown on Route Viewer runs)" />
                     <div className="flex gap-2">
-                      <input value={originAddress} onChange={(e) => setOriginAddress(e.target.value)}
-                        placeholder="Origin address" className={`${INPUT_CLASS} flex-1`} />
+                      <TextInput value={originAddress} onChange={(e) => setOriginAddress(e.target.value)}
+                        placeholder="Origin address" className="flex-1" />
                       <Button variant="neutral" size="sm" type="button" onClick={() => void geocodeOrigin()}
                         disabled={geocoding || !originAddress.trim()}>
                         {geocoding ? 'Locating...' : 'Locate'}
@@ -1135,25 +1119,25 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                         <ul className="max-h-28 overflow-auto border border-[color:var(--dd-outline-variant)] rounded divide-y divide-border">
                           {addressSuggestions.map((sug) => (
                             <li key={`${sug.company ?? ''}|${sug.zip ?? ''}|${sug.latitude ?? ''}`}>
-                              <button type="button" onClick={() => applySuggestion(sug)}
+                              <UnstyledButton type="button" onClick={() => applySuggestion(sug)}
                                 className="w-full text-left px-2 py-1 text-[11px] hover:bg-[color:var(--mantine-primary-color-light)]">
                                 <span className="truncate block">{sug.label}</span>
                                 <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
                                   {sug.usageCount} job{sug.usageCount === 1 ? '' : 's'}
                                   {sug.latitude != null && ' - already located'}
                                 </span>
-                              </button>
+                              </UnstyledButton>
                             </li>
                           ))}
                         </ul>
                       </div>
                     )}
                     <div className="grid grid-cols-2 gap-2">
-                      <input value={originZip} onChange={(e) => setOriginZip(e.target.value)}
-                        placeholder={zipLongLabel} className={INPUT_CLASS} />
-                      <input type="number" min={1} step={100} value={originRadiusM}
+                      <TextInput value={originZip} onChange={(e) => setOriginZip(e.target.value)}
+                        placeholder={zipLongLabel} />
+                      <TextInput type="number" min={1} step={100} value={originRadiusM}
                         onChange={(e) => setOriginRadiusM(Number(e.target.value))}
-                        placeholder="Radius (m)" className={INPUT_CLASS} />
+                        placeholder="Radius (m)" />
                     </div>
                     <p className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
                       {originLat != null && originLng != null
@@ -1175,7 +1159,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
             <FieldGroup label="Tote scanning">
               <div className="border border-[color:var(--dd-outline-variant)] rounded-lg p-2 bg-[color:var(--dd-surface-container)] space-y-3">
                 <label className="flex items-center gap-2 text-xs font-medium text-[color:var(--mantine-color-text)] cursor-pointer">
-                  <input type="checkbox" role="switch" data-testid="final-mile-tote-switch"
+                  <Switch size="xs" data-testid="final-mile-tote-switch"
                     checked={toteScanning}
                     onChange={(e) => setToteScanning(e.target.checked)} />
                   Use tote scanning on this route
@@ -1198,10 +1182,9 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                     </div>
                   ) : (
                     <>
-                      <input value={bookingQuery} onChange={(e) => setBookingQuery(e.target.value)}
+                      <TextInput value={bookingQuery} onChange={(e) => setBookingQuery(e.target.value)}
                         data-testid="final-mile-master-search"
-                        placeholder="Search by job number, name, client or address..."
-                        className={INPUT_CLASS} />
+                        placeholder="Search by job number, name, client or address..." />
                       {bookingQuery.trim().length >= 2 && (
                         <div className="mt-1 border border-[color:var(--dd-outline-variant)] rounded divide-y divide-border max-h-40 overflow-y-auto">
                           {searchingBookings && (
@@ -1211,7 +1194,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                             <div className="px-2 py-1.5 text-[11px] text-[color:var(--mantine-color-dimmed)]">No matching bookings.</div>
                           )}
                           {!searchingBookings && bookingResults.map((b) => (
-                            <button key={b.bookingId} type="button"
+                            <UnstyledButton key={b.bookingId} type="button"
                               disabled={b.isLinehaulMasterElsewhere}
                               title={b.isLinehaulMasterElsewhere
                                 ? 'This booking is the master job of a linehaul run. Clear it there first.'
@@ -1241,7 +1224,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                               {!b.isLinehaulMasterElsewhere && b.linkedRouteId != null && !b.linkedToThisRoute && (
                                 <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] shrink-0">on another route</span>
                               )}
-                            </button>
+                            </UnstyledButton>
                           ))}
                         </div>
                       )}
@@ -1262,18 +1245,12 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                       [FinalMileDeliveryMode.SealedTotes, 'Accept sealed totes', 'Scan the tote; everything inside is delivered.'],
                       [FinalMileDeliveryMode.ScanEachItem, 'Scan each item out', 'Scan the tote, then every item out of it.'],
                     ] as const).map(([value, label, hint]) => (
-                      <button key={value} type="button" title={hint}
+                      <Button variant="neutral" size="sm" active={deliveryMode === value} key={value} type="button" title={hint}
                         data-testid={`delivery-mode-${value}`}
                         disabled={masterBookingId == null}
-                        onClick={() => setDeliveryMode(value)}
-                        className={`flex-1 px-2 py-1 rounded text-[11px] border transition
-                          disabled:opacity-50 disabled:cursor-not-allowed ${
-                          deliveryMode === value
-                            ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]'
-                            : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:border-[color:var(--mantine-primary-color-filled)]'
-                        }`}>
+                        onClick={() => setDeliveryMode(value)}>
                         {label}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                   <p className="mt-1 text-[10px] text-[color:var(--mantine-color-dimmed)]">
@@ -1305,10 +1282,9 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                         title={`Zoom map to ${z.zip}`}>
                         {z.zip}
                       </Button>
-                      <button type="button"
+                      <ActionIcon variant="subtle" color="gray" size="xs" type="button"
                         onClick={() => removeZip(z.zipPolygonId)}
-                        className="px-2 py-0.5 hover:text-error font-bold"
-                        title={`Remove ${z.zip} from route`}>×</button>
+                        title={`Remove ${z.zip} from route`}>×</ActionIcon>
                     </span>
                   ))}
                 </div>
@@ -1333,17 +1309,15 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                           title={`Zoom map to "${label}"`}>
                           {label}
                         </Button>
-                        <button type="button"
+                        <ActionIcon variant="subtle" color="gray" size="xs" type="button"
                           onClick={() => removeBulkPolygon(id)}
-                          className="px-2 py-0.5 hover:text-error font-bold"
-                          title={`Detach "${label}" from route`}>×</button>
+                          title={`Detach "${label}" from route`}>×</ActionIcon>
                       </span>
                     );
                   })}
                 </div>
               )}
-              <input type="text" value={zipSearch} onChange={(e) => setZipSearch(e.target.value)}
-                className={INPUT_CLASS + ' text-xs'} placeholder={`Type a ${zipLongLabel.toLowerCase()} or a polygon name...`} />
+              <TextInput size="xs" type="text" value={zipSearch} onChange={(e) => setZipSearch(e.target.value)} placeholder={`Type a ${zipLongLabel.toLowerCase()} or a polygon name...`} />
               {coverageResults.length > 0 && (
                 <ul className="mt-1 max-h-40 overflow-auto border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)] text-xs">
                   {(['postcode', 'polygon'] as const).map((kind) => {
@@ -1357,7 +1331,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                         <ul>
                           {rows.map((c) => (
                             <li key={`${c.kind}-${c.id}`}>
-                              <button type="button" onClick={() => addCoverage(c)}
+                              <UnstyledButton type="button" onClick={() => addCoverage(c)}
                                 className="w-full text-left px-2 py-1 hover:bg-[color:var(--dd-surface)] flex items-center gap-1.5">
                                 {c.kind === 'polygon' && (
                                   <span
@@ -1366,7 +1340,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                                   />
                                 )}
                                 {c.label}
-                              </button>
+                              </UnstyledButton>
                             </li>
                           ))}
                         </ul>
@@ -1380,7 +1354,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
           {!isNew && initial && <RouteBookingsSection routeId={initial.routeId} count={initial.bookingCount} />}
 
           <label className="inline-flex items-center gap-2 text-xs">
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+            <Checkbox size="xs" checked={active} onChange={(e) => setActive(e.target.checked)} />
             Active
           </label>
         </div>
@@ -2155,38 +2129,36 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
           <div className="text-xs font-semibold mb-2 text-[color:var(--mantine-color-dimmed)]">Add roster entry</div>
           <div className="grid grid-cols-2 gap-2">
             <Field label="Target type">
-              <select value={addTargetType}
-                onChange={(e) => { setAddTargetType(Number(e.target.value)); setAddTargetId(null); }}
-                className={INPUT_CLASS}>
+              <NativeSelect value={addTargetType}
+                onChange={(e) => { setAddTargetType(Number(e.target.value)); setAddTargetId(null); }}>
                 <option value="1">Courier</option>
                 <option value="2">Agent</option>
                 <option value="3">Network Partner</option>
-              </select>
+              </NativeSelect>
             </Field>
             <Field label="Target">
-              <select value={addTargetId ?? ''}
-                onChange={(e) => setAddTargetId(e.target.value ? Number(e.target.value) : null)}
-                className={INPUT_CLASS}>
+              <NativeSelect value={addTargetId ?? ''}
+                onChange={(e) => setAddTargetId(e.target.value ? Number(e.target.value) : null)}>
                 <option value="">- Pick -</option>
                 {options.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
           <div className="mt-2 inline-flex border border-[color:var(--dd-outline-variant)] rounded-lg overflow-hidden text-xs">
-            <button type="button" onClick={() => setAddMode('dow')}
+            <UnstyledButton type="button" onClick={() => setAddMode('dow')}
               className={`px-3 py-1 ${addMode === 'dow' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium' : 'bg-[color:var(--dd-surface-container)]'}`}>
               Weekly (Day of Week)
-            </button>
-            <button type="button" onClick={() => setAddMode('date')}
+            </UnstyledButton>
+            <UnstyledButton type="button" onClick={() => setAddMode('date')}
               className={`px-3 py-1 ${addMode === 'date' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium' : 'bg-[color:var(--dd-surface-container)]'}`}>
               One-off date
-            </button>
+            </UnstyledButton>
           </div>
           <div className="mt-2">
             {addMode === 'dow' ? (
-              <select value={addDow} onChange={(e) => setAddDow(Number(e.target.value))} className={INPUT_CLASS}>
+              <NativeSelect value={addDow} onChange={(e) => setAddDow(Number(e.target.value))}>
                 {ROUTE_ROSTER_DOW_OPTIONS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
-              </select>
+              </NativeSelect>
             ) : (
               <input type="date" value={addDate} onChange={(e) => setAddDate(e.target.value)} className={INPUT_CLASS} />
             )}
@@ -2204,7 +2176,7 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
           <span className="text-[color:var(--mantine-color-dimmed)]">- {visible.length}</span>
           <div className="flex-1" />
           <label className="inline-flex items-center gap-1 text-[color:var(--mantine-color-dimmed)]">
-            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+            <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
           </label>
         </div>
@@ -2270,7 +2242,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 // Collapsible read-only summary of live recurring bookings on a route. Lazy-
 // loads the detail on first expand (the count is already on the route).
-// Re-assignment is operator-driven in the Dispatch app / Route Viewer — this
+// Re-assignment is operator-driven in the Dispatch app / Route Viewer - this
 // is view-only. Mirrors the Configurator RouteBookingsSection component.
 function RouteBookingsSection({ routeId, count }: { routeId: number; count: number }) {
   const [open, setOpen] = useState(false);
@@ -2299,13 +2271,13 @@ function RouteBookingsSection({ routeId, count }: { routeId: number; count: numb
 
   return (
     <div className="border border-[color:var(--dd-outline-variant)] rounded-lg">
-      <button type="button" onClick={toggle}
+      <UnstyledButton type="button" onClick={toggle}
         className="w-full flex items-center justify-between px-3 py-2.5 text-left">
         <span className="text-xs font-medium text-[color:var(--mantine-color-text)]">
           Bookings on this route <span className="text-[color:var(--mantine-color-dimmed)]">({count})</span>
         </span>
         <span className="text-[color:var(--mantine-color-dimmed)] text-xs">{open ? '▲' : '▼'}</span>
-      </button>
+      </UnstyledButton>
       {open && (
         <div className="px-3 pb-3 border-t border-[color:var(--dd-outline-variant)]">
           {loading && <div className="text-xs text-[color:var(--mantine-color-dimmed)] py-3">Loading bookings...</div>}

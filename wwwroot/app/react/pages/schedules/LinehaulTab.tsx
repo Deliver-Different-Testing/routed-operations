@@ -8,7 +8,7 @@ import {
   type LinehaulSpeedCell,
 } from '../../services/linehaulRateService';
 import { ClientPicker } from '../../components/common/ClientPicker';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
 
 const money = (v: number | null | undefined) =>
   v == null ? '' : v.toFixed(2);
@@ -220,7 +220,7 @@ export function LinehaulTab() {
                 <Fragment key={r.runId}>
                   <tr className="border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]">
                     <td className="px-3 py-1.5">
-                      <button
+                      <UnstyledButton
                         type="button"
                         data-testid={`lh-run-toggle-${r.runId}`}
                         onClick={() => void toggleRun(r.runId)}
@@ -228,7 +228,7 @@ export function LinehaulTab() {
                       >
                         <span className="text-[color:var(--mantine-color-dimmed)] mr-1">{open ? '-' : '+'}</span>
                         {r.runName}
-                      </button>
+                      </UnstyledButton>
                       {(r.startTime || r.despatchTime) && (
                         <span className="ml-2 text-[10px] text-[color:var(--mantine-color-dimmed)] tabular-nums">
                           {r.startTime ?? '--:--'} / {r.despatchTime ?? '--:--'}
@@ -286,13 +286,13 @@ export function LinehaulTab() {
                           ))}
                         </NativeSelect>
                       ) : (
-                        <button
+                        <UnstyledButton
                           type="button"
                           onClick={() => setAddingSpeedFor(r.runId)}
                           className="text-[11px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
                         >
                           + Speed
-                        </button>
+                        </UnstyledButton>
                       )}
                     </td>
                   </tr>

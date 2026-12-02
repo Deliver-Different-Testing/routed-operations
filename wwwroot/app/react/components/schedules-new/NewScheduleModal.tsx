@@ -14,7 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
 import { PostcodeLookupInput } from './PostcodeLookupInput';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
-import { NativeSelect, TextInput, Textarea } from '@mantine/core';
+import { Checkbox, NativeSelect, Radio, TextInput, Textarea } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // New Schedule modal - covers Steve's mockup "New Schedule" creator.
@@ -466,11 +466,10 @@ export function NewScheduleModal({ open, onClose }: Props) {
               immediately gates book-now vs stage-into-bulk. Defaults:
               active=true (bookable), autoBook=false (stages by default). */}
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="xs"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="accent-[color:var(--mantine-primary-color-filled)]"
               data-testid="new-schedule-is-active-checkbox"
             />
             <span className="text-sm">
@@ -481,11 +480,10 @@ export function NewScheduleModal({ open, onClose }: Props) {
             </span>
           </label>
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="xs"
               checked={autoBook}
               onChange={(e) => setAutoBook(e.target.checked)}
-              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             <span className="text-sm">
               Book immediately
@@ -499,25 +497,23 @@ export function NewScheduleModal({ open, onClose }: Props) {
         <fieldset className="col-span-2 flex items-center gap-4 mt-2">
           <legend className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mr-2">Booking mode</legend>
           <label className="flex items-center gap-2 cursor-pointer text-sm">
-            <input
-              type="radio"
+            <Radio
+              size="xs"
               name="booking-mode"
               value="fixed"
               checked={bookingMode === 'fixed'}
               onChange={() => setBookingMode('fixed')}
-              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             <span>Fixed Time</span>
             <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">single despatch time</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer text-sm">
-            <input
-              type="radio"
+            <Radio
+              size="xs"
               name="booking-mode"
               value="window"
               checked={bookingMode === 'window'}
               onChange={() => setBookingMode('window')}
-              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             <span>Window</span>
             <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">book anywhere in start/end range</span>
@@ -636,11 +632,10 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 }`}
               >
                 <label className="flex items-center gap-1 text-xs font-medium justify-center">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={d.enabled}
                     onChange={() => toggleDay(i)}
-                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   {DAYS[i].label}
                 </label>
@@ -757,15 +752,14 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 </NativeSelect>
               </label>
               <label className="col-span-2 flex items-center gap-2 text-xs opacity-60">
-                <input type="checkbox" checked={derived.bookPickup} disabled className="accent-[color:var(--mantine-primary-color-filled)]" />
+                <Checkbox size="xs" checked={derived.bookPickup} disabled />
                 Book collection job (derived: set by adding a Collection leg to the route)
               </label>
               <label className="col-span-2 flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   checked={applyPickupCutoff}
                   onChange={(e) => setApplyPickupCutoff(e.target.checked)}
-                  className="accent-[color:var(--mantine-primary-color-filled)]"
                 />
                 {/* N5: applied as minutes by the booking procs, not hours. */}
                 Apply pickup cutoff (collection is set N minutes before the run start time)
@@ -852,11 +846,10 @@ export function NewScheduleModal({ open, onClose }: Props) {
                       checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
                     }`}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="xs"
                       checked={checked}
                       onChange={() => togglePolygon(p.polygonId)}
-                      className="accent-[color:var(--mantine-primary-color-filled)]"
                     />
                     <span className="text-xs font-medium flex-1">{p.name}</span>
                     <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
@@ -873,20 +866,18 @@ export function NewScheduleModal({ open, onClose }: Props) {
           <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Clients</span>
           <div className="mt-1 space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
+              <Radio
+                size="xs"
                 checked={clientMode === 'all'}
                 onChange={() => setClientMode('all')}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               All clients
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
+              <Radio
+                size="xs"
                 checked={clientMode === 'specific'}
                 onChange={() => setClientMode('specific')}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               Specific clients
             </label>

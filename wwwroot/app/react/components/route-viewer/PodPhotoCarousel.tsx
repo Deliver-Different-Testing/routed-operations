@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ActionIcon } from '@mantine/core';
 import { routeViewerService } from '../../services/routeViewerService';
 
 // POD photo carousel for the Route Viewer Detail pane. Fetches
@@ -74,22 +75,20 @@ export function PodPhotoCarousel({ bulkJobId, jobId }: Props) {
           <div className="ml-auto flex items-center gap-1">
             {photos.length > 1 && (
               <>
-                <button
+                <ActionIcon variant="default" size="sm"
                   type="button"
                   onClick={prev}
-                  className="px-2 py-0.5 text-xs border border-[color:var(--mantine-color-default-border)] rounded hover:bg-[color:var(--dd-surface-container)]"
                   title="Previous"
                 >
                   ◀
-                </button>
-                <button
+                </ActionIcon>
+                <ActionIcon variant="default" size="sm"
                   type="button"
                   onClick={next}
-                  className="px-2 py-0.5 text-xs border border-[color:var(--mantine-color-default-border)] rounded hover:bg-[color:var(--dd-surface-container)]"
                   title="Next"
                 >
                   ▶
-                </button>
+                </ActionIcon>
               </>
             )}
           </div>

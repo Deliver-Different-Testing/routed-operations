@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActionIcon, Checkbox, NativeSelect, Textarea, TextInput } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton } from '@mantine/core';
 import type { BulkJob, Speed } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
@@ -245,13 +245,13 @@ export function JobDetail(props: Props) {
             {addrMenu.leg === 'FromAddress' ? 'Pickup address' : 'Delivery address'}
           </li>
           <li>
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => { onOpenGpsFix(job, addrMenu.leg); setAddrMenu(null); }}
               className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-text)]"
             >
               Update GPS...
-            </button>
+            </UnstyledButton>
           </li>
         </ul>
       )}

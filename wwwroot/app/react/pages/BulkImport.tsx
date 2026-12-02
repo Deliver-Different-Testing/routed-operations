@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Checkbox, TextInput } from '@mantine/core';
+import { ActionIcon, Checkbox, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -468,8 +468,11 @@ export default function BulkImportPage() {
                     <ImportTypePill type={r.type} isUsTenant={isUsTenant} />
                   </td>
                   <td className="px-3 py-2 text-center">
-                    <button
+                    <ActionIcon
                       type="button"
+                      variant="subtle"
+                      color="gray"
+                      size="sm"
                       aria-label={`Delete job ${r.jobNumber ?? r.id}`}
                       title={r.canDelete ? 'Delete this import' : 'Delete unavailable'}
                       disabled={!r.canDelete || pendingDeleteId === r.id}
@@ -483,10 +486,9 @@ export default function BulkImportPage() {
                         if (!proceed) return;
                         confirmDelete(r);
                       }}
-                      className="text-[color:var(--mantine-color-dimmed)] hover:text-error disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <TrashIcon />
-                    </button>
+                    </ActionIcon>
                   </td>
                 </tr>
                 );
@@ -579,14 +581,14 @@ function SortableTh({ label, k, sortKey, sortDir, onSort, align = 'left' }: Sort
   const chevron = active ? (sortDir === 'asc' ? '▲' : '▼') : '';
   return (
     <th className={`${alignClass} px-3 py-2 cursor-pointer select-none hover:text-[color:var(--mantine-primary-color-light-color)]`}>
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => onSort(k)}
         className={`${alignClass === 'text-right' ? 'ml-auto flex flex-row-reverse' : 'flex'} items-center gap-1 uppercase tracking-wide text-xs font-semibold ${active ? 'text-[color:var(--mantine-primary-color-light-color)]' : 'text-[color:var(--mantine-color-text)]'}`}
       >
         <span>{label}</span>
         {active && <span aria-hidden="true">{chevron}</span>}
-      </button>
+      </UnstyledButton>
     </th>
   );
 }

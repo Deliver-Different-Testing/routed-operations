@@ -5,7 +5,7 @@ import { schedulesV2Service } from '../../services/schedulesV2Service';
 import type { ScheduleGroupSummary } from '../../services/scheduleService';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
-import { TextInput } from '@mantine/core';
+import { Checkbox, TextInput } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Copy Schedule modal. Replaces the previous window.prompt() flow that
@@ -115,8 +115,8 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
           </label>
 
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="xs"
               checked={copyClientLinks}
               disabled={source.clientCount === 0}
               onChange={(e) => setCopyClientLinks(e.target.checked)}
@@ -127,8 +127,8 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
           </label>
 
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="xs"
               checked={activate}
               onChange={(e) => setActivate(e.target.checked)}
             />

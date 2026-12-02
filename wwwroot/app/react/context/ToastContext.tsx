@@ -1,3 +1,4 @@
+import { Notification, Stack } from '@mantine/core';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 type Toast = { id: number; message: string; kind: 'info' | 'success' | 'warning' | 'error' };
@@ -6,6 +7,13 @@ type ToastKind = Toast['kind'];
 interface ToastApi {
   show: (message: string, kind?: ToastKind) => void;
 }
+
+const KIND_COLOR: Record<ToastKind, string> = {
+  info: 'grape',
+  success: 'green',
+  warning: 'orange',
+  error: 'red',
+};
 
 const ToastContext = createContext<ToastApi>({ show: () => undefined });
 
@@ -42,24 +50,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      <Stack gap="xs" style={{ position: 'fixed', bottom: 16, right: 16, zIndex: 400 }}>
         {toasts.map((t) => (
-          <div
+          <Notification
             key={t.id}
-            className={`px-4 py-2 rounded shadow-md text-white ${
-              t.kind === 'error'
-                ? 'bg-error'
-                : t.kind === 'warning'
-                ? 'bg-warning'
-                : t.kind === 'success'
-                ? 'bg-success'
-                : 'bg-[color:var(--mantine-color-grape-filled)]'
-            }`}
+            data-kind={t.kind}
+            color={KIND_COLOR[t.kind]}
+            withCloseButton={false}
+            withBorder
           >
             {t.message}
-          </div>
+          </Notification>
         ))}
-      </div>
+      </Stack>
     </ToastContext.Provider>
   );
 }

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { territoryService } from '../../services/territoryService';
 import { postcodeLabel, postcodePluralLabel } from '../../lib/tenantLabels';
-import { TextInput, Textarea } from '@mantine/core';
+import { ActionIcon, TextInput, Textarea } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Individual postcodes input + chip row for schedule modals.
@@ -286,14 +286,13 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] font-mono"
           >
             {pad(p, isUs)}
-            <button
+            <ActionIcon variant="subtle" color="gray" size="xs"
               type="button"
               onClick={() => remove(p)}
-              className="ml-1 hover:opacity-70"
               title="Remove"
             >
               x
-            </button>
+            </ActionIcon>
           </span>
         ))}
       </div>

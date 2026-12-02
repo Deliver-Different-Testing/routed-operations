@@ -10,7 +10,7 @@ import {
   type GeocodeAddressDto,
 } from '../../services/addressService';
 import type { WizardAction, WizardState } from './wizardState';
-import { TextInput } from '@mantine/core';
+import { TextInput, UnstyledButton } from '@mantine/core';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -349,7 +349,7 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                   selected?.rowIndex === f.rowIndex && selected.direction === f.direction;
                 const dirLabel = f.direction === 'from' ? 'Pickup' : 'Delivery';
                 return (
-                  <button
+                  <UnstyledButton
                     key={`${f.direction}-${f.rowIndex}`}
                     type="button"
                     onClick={() => {
@@ -368,7 +368,7 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                       {dirLabel}
                     </span>
                     {formatAddress(f)}
-                  </button>
+                  </UnstyledButton>
                 );
               })}
             </div>

@@ -265,10 +265,9 @@ function DateOverrides({
           </div>
         </div>
         <div className="flex justify-end">
-          <button onClick={add} disabled={!date || !target}
-            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium text-[13px] px-4 py-2 rounded-full disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:shadow-cyan-glow transition-shadow">
+          <Button variant="primary" size="md" onClick={add} disabled={!date || !target}>
             Add Override
-          </button>
+          </Button>
         </div>
       </div>
     </Card>

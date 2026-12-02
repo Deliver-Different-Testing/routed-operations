@@ -8,6 +8,7 @@ import {
   type ScheduleLookups,
 } from '../../services/scheduleService';
 import { ClientMultiPicker } from './ClientMultiPicker';
+import { TextInput } from '@mantine/core';
 
 interface Props {
   open: boolean;
@@ -84,7 +85,7 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
       <div className="space-y-4 text-sm">
         <Section title="Copy From">
           <Field label="Schedule">
-            <input className={INPUT_CLASS + ' bg-[color:var(--dd-surface)]'} value={source.name ?? ''} readOnly />
+            <TextInput value={source.name ?? ''} readOnly />
           </Field>
           <Field label="Current clients">
             <div className="min-h-[28px] flex flex-wrap gap-1 items-center">
@@ -104,7 +105,7 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
 
         <Section title="Copy To">
           <Field label="New schedule name" required>
-            <input className={INPUT_CLASS} value={newName} autoFocus
+            <TextInput value={newName} autoFocus
               onChange={(e) => setNewName(e.target.value)} />
           </Field>
           <Field label="Assign to clients (defaults to source's clients)">
@@ -124,8 +125,6 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
   );
 }
 
-const INPUT_CLASS =
-  'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-2 py-1.5 text-sm bg-[color:var(--dd-surface-container)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]';
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (

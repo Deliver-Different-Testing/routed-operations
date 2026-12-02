@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Checkbox, UnstyledButton } from '@mantine/core';
 
 interface FilterDropdownProps {
   /** Small uppercase caption before the value, e.g. "Used by". */
@@ -41,7 +42,7 @@ export function FilterDropdown({ caption, value, active = false, ariaLabel, chil
 
   return (
     <div ref={rootRef} className="relative inline-block" data-testid={testId}>
-      <button type="button"
+      <UnstyledButton type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="true" aria-expanded={open}
         aria-label={ariaLabel ?? `${caption}: ${value}`}
@@ -52,7 +53,7 @@ export function FilterDropdown({ caption, value, active = false, ariaLabel, chil
         <span className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{caption}:</span>
         <span className="font-semibold max-w-[10rem] truncate">{value}</span>
         <span aria-hidden="true" className="text-[9px] text-[color:var(--mantine-color-dimmed)]">▾</span>
-      </button>
+      </UnstyledButton>
       {open && (
         <div role="dialog" aria-label={caption}
           className="absolute left-0 top-full mt-1 z-50 rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] shadow-lg py-1 text-xs"
@@ -81,7 +82,7 @@ export function DropdownCheckRow({ label, checked, onChange, count, hint, colour
   useEffect(() => { if (ref.current) ref.current.indeterminate = indeterminate && !checked; }, [indeterminate, checked]);
   return (
     <label className="flex items-start gap-2 px-3 py-1.5 hover:bg-[color:var(--dd-surface)] cursor-pointer">
-      <input ref={ref} type="checkbox" checked={checked} onChange={onChange} className="mt-0.5" aria-label={label} />
+      <Checkbox ref={ref} size="xs" checked={checked} onChange={onChange} className="mt-0.5" aria-label={label} />
       <span className="flex-1 min-w-0">
         <span className="flex items-center gap-1.5">
           {colour && <span aria-hidden="true" className="w-2 h-2 rounded-sm shrink-0" style={{ background: colour }} />}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clientsService, type ClientDto } from '../../../services/clientsService';
-import { TextInput } from '@mantine/core';
+import { Anchor, TextInput } from '@mantine/core';
 interface Props {
   value: ClientDto | null;
   onChange: (client: ClientDto | null) => void;
@@ -95,18 +95,21 @@ export function ClientTypeahead({
           setQuery(e.target.value);
         }} aria-autocomplete="list" aria-expanded={open} aria-haspopup="listbox" size="sm" className="w-full" />
       {value && !open && (
-        <button
+        <Anchor
+          component="button"
           type="button"
+          size="xs"
+          c="dimmed"
           onClick={() => {
             onChange(null);
             setQuery('');
             inputRef.current?.focus();
           }}
-          className="absolute right-2 top-8 text-xs text-[color:var(--mantine-color-dimmed)] hover:text-error"
+          className="absolute right-2 top-8"
           aria-label="Clear selected client"
         >
           Clear
-        </button>
+        </Anchor>
       )}
       {open && (
         <div className="absolute z-30 mt-1 w-full bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg max-h-64 overflow-auto">

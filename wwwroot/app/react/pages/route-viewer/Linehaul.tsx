@@ -942,7 +942,7 @@ function LinehaulRow({
   const bar = row.class === 'green' ? 'bg-emerald-400'
     : row.class === 'orange' ? 'bg-amber-400'
     : row.class === 'red' ? 'bg-red-400'
-    : 'bg-slate-300';
+    : 'bg-[color:var(--mantine-color-gray-4)]';
   const pct = Math.max(0, Math.min(100, Number(row.percent) || 0));
 
   // Depot-based lookup; SP requires both depotId AND name so if either

@@ -43,7 +43,7 @@ import { useToast } from '../../context/ToastContext';
 import { messageWithRef } from '../../services/api';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
 import { clientsService, type ClientGeocodeResult } from '../../services/clientsService';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Edit modal for the Schedules NEW page (Steve's 2026-09-08 brief
@@ -1310,15 +1310,12 @@ export function ScheduleDetailModal({
           <div className="grid grid-cols-2 gap-4 mb-4">
             <label className="block">
               <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Name</span>
-              <input
+              <TextInput
                 type="text"
                 value={formName}
                 onChange={(e) => setFormName(e.target.value)}
                 disabled={isOverride}
                 title={isOverride ? 'Structure field - locked in override mode.' : undefined}
-                className={`mt-1 w-full px-3 py-2 text-sm border border-[color:var(--dd-outline-variant)] rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] ${
-                  isOverride ? 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)] cursor-not-allowed' : ''
-                }`}
               />
             </label>
             <div className="flex flex-col gap-2 mt-6">
@@ -1328,13 +1325,12 @@ export function ScheduleDetailModal({
                   In override mode this checkbox is bound to ovIsActive
                   (the delta value) instead of formIsActive. */}
               <label className="flex items-center gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   checked={isOverride ? (ovIsActive ?? data.isActive) : formIsActive}
                   onChange={(e) =>
                     isOverride ? setOvIsActive(e.target.checked) : setFormIsActive(e.target.checked)
                   }
-                  className="accent-[color:var(--mantine-primary-color-filled)]"
                   data-testid="schedule-is-active-checkbox"
                 />
                 <span className="text-sm">
@@ -1345,8 +1341,8 @@ export function ScheduleDetailModal({
                 </span>
               </label>
               <label className="flex items-center gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   checked={formAutoBook}
                   onChange={(e) => setFormAutoBook(e.target.checked)}
                   disabled={isOverride}
@@ -1365,15 +1361,12 @@ export function ScheduleDetailModal({
             </div>
             <label className="col-span-2 block">
               <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Description</span>
-              <input
+              <TextInput
                 type="text"
                 value={formDescription}
                 onChange={(e) => setFormDescription(e.target.value)}
                 disabled={isOverride}
                 title={isOverride ? 'Structure field - locked in override mode.' : undefined}
-                className={`mt-1 w-full px-3 py-2 text-sm border border-[color:var(--dd-outline-variant)] rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] ${
-                  isOverride ? 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)] cursor-not-allowed' : ''
-                }`}
               />
             </label>
 
@@ -1875,11 +1868,10 @@ function ClientsTab({
         </div>
         {!isDefault && (
           <label className="mt-3 flex items-start gap-2 text-sm" data-testid="block-defaults-row">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="xs"
               checked={blockDefaults}
               onChange={(e) => onBlockDefaultsChange(e.target.checked)}
-              className="mt-0.5 accent-[color:var(--mantine-primary-color-filled)]"
               data-testid="block-defaults-checkbox"
             />
             <span>
@@ -2217,8 +2209,8 @@ function DayZonesDifferBanner({
       <p>The zone picker below shows one day only. Leaving the zones untouched keeps each day as it is. Changing them replaces every day&apos;s zones with the one set, so it needs the box ticked.</p>
       {!readOnly && (
         <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={applyAll}
             onChange={(e) => onApplyAllChange?.(e.target.checked)}
             data-testid="apply-zones-to-all-days"
@@ -2448,15 +2440,14 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
               </NativeSelect>
             </label>
             <label className="col-span-2 flex items-center gap-2 text-xs opacity-60">
-              <input type="checkbox" checked={advanced.bookPickupDerived} disabled className="accent-[color:var(--mantine-primary-color-filled)]" />
+              <Checkbox size="xs" checked={advanced.bookPickupDerived} disabled />
               Book collection job (derived: set by adding a Collection leg to the route)
             </label>
             <label className="col-span-2 flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 checked={advanced.applyPickupCutoff}
                 onChange={(e) => advanced.onApplyPickupCutoffChange(e.target.checked)}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               {/* N5 (2026-11-10): the booking procs apply this as MINUTES,
                   DATEADD(MINUTE, -@PickupCutoff, @ScheduleDateTime), the
@@ -2619,11 +2610,10 @@ function CoverageTab({
                     checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
                   }`}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={checked}
                     onChange={() => onTogglePolygon(p.polygonId)}
-                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   <span className="text-xs font-medium flex-1">{p.name}</span>
                   <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
@@ -2749,11 +2739,10 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
               }`}
             >
               <label className="flex items-center gap-1 text-xs font-medium justify-center">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   checked={dayEnabled}
                   onChange={() => toggle(i)}
-                  className="accent-[color:var(--mantine-primary-color-filled)]"
                   data-testid={`days-tab-toggle-${n}`}
                 />
                 {DAY_NAMES[n]}
@@ -2767,28 +2756,26 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                       locked - one shared override pair renders below the
                       grid. */}
                   <span className="block text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mt-1">Cut-off</span>
-                  <select
+                  <NativeSelect
                     value={d.cutoffDay ?? ''}
                     onChange={(e) => patch(i, {
                       cutoffDay: e.target.value === '' ? null : Number(e.target.value),
                     })}
-                    disabled={readOnly}
-                    className={`w-full text-xs border border-[color:var(--dd-outline-variant)] rounded px-1 ${readOnly ? 'bg-[color:var(--dd-surface)] cursor-not-allowed' : ''}`}
+                    disabled={readOnly} size="xs"
                     title="Cut-off day"
                   >
                     <option value="">- day -</option>
                     {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                       <option key={n} value={n}>{DAY_NAMES[n]}</option>
                     ))}
-                  </select>
-                  <input
+                  </NativeSelect>
+                  <TextInput
                     type="time"
                     value={d.cutoffTime ?? ''}
                     onChange={(e) => patch(i, {
                       cutoffTime: e.target.value === '' ? null : e.target.value,
                     })}
-                    disabled={readOnly}
-                    className={`w-full text-xs border border-[color:var(--dd-outline-variant)] rounded px-1 ${readOnly ? 'bg-[color:var(--dd-surface)] cursor-not-allowed' : ''}`}
+                    disabled={readOnly} size="xs"
                     title="Cut-off time"
                   />
                   {/* M12 / R1: the day reads in the order things happen:
@@ -2797,21 +2784,19 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                       NextCollectionAt is the day at StartTime); EndTime
                       closes the window. */}
                   <span className="block text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mt-1">Collection</span>
-                  <input
+                  <TextInput
                     type="time"
                     value={d.startTime}
                     onChange={(e) => patch(i, { startTime: e.target.value })}
-                    disabled={readOnly}
-                    className={`w-full text-xs border border-[color:var(--dd-outline-variant)] rounded px-1 ${readOnly ? 'bg-[color:var(--dd-surface)] cursor-not-allowed' : ''}`}
+                    disabled={readOnly} size="xs"
                     title="Collection time"
                   />
                   <span className="block text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mt-1">Delivery</span>
-                  <input
+                  <TextInput
                     type="time"
                     value={d.endTime}
                     onChange={(e) => patch(i, { endTime: e.target.value })}
-                    disabled={readOnly}
-                    className={`w-full text-xs border border-[color:var(--dd-outline-variant)] rounded px-1 ${readOnly ? 'bg-[color:var(--dd-surface)] cursor-not-allowed' : ''}`}
+                    disabled={readOnly} size="xs"
                     title="Delivery time"
                   />
                 </div>
@@ -3292,7 +3277,7 @@ function TabButton({
   children: React.ReactNode;
 }) {
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onClick}
       className={`py-2 text-sm font-medium border-b-2 transition-colors ${
@@ -3302,7 +3287,7 @@ function TabButton({
       }`}
     >
       {children}
-    </button>
+    </UnstyledButton>
   );
 }
 
@@ -3330,13 +3315,12 @@ function RadioRow({
       } ${checked ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : 'border-[color:var(--dd-outline-variant)]'}`}
     >
       <div className="flex items-center gap-2">
-        <input
-          type="radio"
+        <Radio
+          size="xs"
           checked={checked}
           onChange={editable ? () => onSelect!() : undefined}
           readOnly={!editable}
           disabled={!editable}
-          className="accent-[color:var(--mantine-primary-color-filled)]"
           data-testid={testId}
         />
         <span className="text-sm font-medium text-[color:var(--mantine-color-text)]">{label}</span>

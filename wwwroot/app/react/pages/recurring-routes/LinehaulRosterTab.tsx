@@ -9,7 +9,7 @@ import {
   LinehaulRosterRow,
 } from '@/services/linehaulService';
 import { useSharedTargets } from './SharedTargetsContext';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
 
 // Linehaul Roster tab (Recurring Routes spec 4 + Fixes 6). Run x Day target grid
 // backed by Dispatch_LinehaulRunRoster. Each cell can be a Courier, Agent, or
@@ -103,7 +103,7 @@ export function LinehaulRosterTab() {
           {grid?.couriers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </NativeSelect>
         <label className="flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)]">
-          <input type="checkbox" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} className="w-3.5 h-3.5 accent-[color:var(--mantine-primary-color-filled)]" />
+          <Checkbox size="xs" checked={activeOnly} onChange={(e) => setActiveOnly(e.target.checked)} />
           Active runs only
         </label>
       </div>
@@ -134,7 +134,7 @@ export function LinehaulRosterTab() {
                     const cell = row.cells.find((c) => c.dayOfWeek === d.dow) ?? null;
                     return (
                       <td key={d.dow} className="px-1 py-1 text-center border-l border-[color:color-mix(in_srgb,var(--dd-outline-variant)_50%,transparent)]">
-                        <button
+                        <UnstyledButton
                           onClick={() => setEditing({ runId: row.runId, dow: d.dow })}
                           className={`w-full rounded px-1.5 py-1 text-[11px] transition-colors flex items-center justify-center gap-1 ${
                             cell?.targetName ? 'text-[color:var(--mantine-color-text)] hover:bg-[color:var(--mantine-primary-color-light)]' : 'text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--dd-surface)]'
@@ -148,7 +148,7 @@ export function LinehaulRosterTab() {
                             </>
                           ) : '- ·'}
                           <span className="text-[color:var(--mantine-color-dimmed)] text-[10px]">{'▾'}</span>
-                        </button>
+                        </UnstyledButton>
                       </td>
                     );
                   })}

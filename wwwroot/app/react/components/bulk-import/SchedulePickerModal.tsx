@@ -580,16 +580,15 @@ export function SchedulePickerModal({
           <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1" htmlFor="sp-book-time">
             {bookTimeLabel}
           </label>
-          <input
+          <TextInput
             id="sp-book-time"
             type="time"
+            size="xs"
             value={timeFromFile ? '' : state.bookTime}
             onChange={(e) => dispatch({ type: 'SET_BOOK_TIME', time: e.target.value })}
             readOnly={isRouted && !isCoverageOnly}
             disabled={timeFromFile}
-            className={`w-full text-sm border border-[color:var(--dd-outline-variant)] rounded px-2 py-1.5 disabled:bg-[color:var(--dd-surface)] disabled:text-[color:var(--mantine-color-dimmed)] ${
-              isRouted && !isCoverageOnly ? 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)]' : ''
-            }`}
+            className="w-full"
           />
           {isRouted && !isCoverageOnly && (
             <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">

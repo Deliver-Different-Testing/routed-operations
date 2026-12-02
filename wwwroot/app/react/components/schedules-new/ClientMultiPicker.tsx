@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DropdownPortal } from '../common/DropdownPortal';
 import { scheduleService } from '../../services/scheduleService';
-import { TextInput } from '@mantine/core';
+import { Checkbox, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Async-loaded multi-select client picker for the Schedules NEW page.
@@ -130,7 +130,7 @@ export function ClientMultiPicker({
 
   return (
     <div ref={wrapperRef} className={`relative ${triggerWidth}`}>
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={disabled}
@@ -145,7 +145,7 @@ export function ClientMultiPicker({
           {triggerLabel}
         </span>
         <span className="text-[color:var(--mantine-color-dimmed)] text-xs">▼</span>
-      </button>
+      </UnstyledButton>
 
       <DropdownPortal
         anchorRef={wrapperRef}
@@ -190,12 +190,11 @@ export function ClientMultiPicker({
                     isDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-[color:var(--dd-surface)] cursor-pointer'
                   }`}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={isChecked}
                     disabled={isDisabled}
                     onChange={() => !isDisabled && toggle(c.id)}
-                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   <span className="flex-1 text-[color:var(--mantine-color-text)]">{c.name}</span>
                   {hint?.hint && (

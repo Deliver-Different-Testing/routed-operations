@@ -7,7 +7,7 @@ import {
 } from '../../lib/polygonFilters';
 import { NO_LAYER } from '../../lib/polygonLayers';
 import { DropdownCheckRow, FilterDropdown } from './FilterDropdown';
-import { TextInput } from '@mantine/core';
+import { Anchor, TextInput, UnstyledButton } from '@mantine/core';
 interface FilterablePolygon {
   polygonId: number;
   name: string;
@@ -83,12 +83,13 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
       <span className="inline-flex items-center gap-2">
         <span className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Quick</span>
         {QUICK_LINKS.map((q) => (
-          <button key={q.app} type="button"
+          <Anchor key={q.app} component="button" type="button" size="xs" fw={600}
             onClick={() => set({ apps: [q.app] })}
-            className={`font-semibold hover:underline ${filters.apps.length === 1 && filters.apps[0] === q.app ? 'text-[color:var(--mantine-color-text)] underline' : 'text-[color:var(--mantine-primary-color-light-color)]'}`}
+            c={filters.apps.length === 1 && filters.apps[0] === q.app ? 'var(--mantine-color-text)' : undefined}
+            underline={filters.apps.length === 1 && filters.apps[0] === q.app ? 'always' : 'hover'}
             title={`Show only polygons used by ${APP_META[q.app].label}`}>
             {q.label}
-          </button>
+          </Anchor>
         ))}
       </span>
 
@@ -97,18 +98,18 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
       <span className="inline-flex items-center rounded-lg border border-[color:var(--dd-outline-variant)] overflow-hidden" role="group" aria-label="Others">
         <span className="px-2 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Others</span>
         {(['faded', 'hidden'] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={filters.others === m}
+          <UnstyledButton key={m} type="button" aria-pressed={filters.others === m}
             onClick={() => set({ others: m })}
             className={`px-2 py-1 ${filters.others === m ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-semibold' : 'text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface)]'}`}
             title={m === 'faded'
               ? 'Draw polygons that do not match as thin grey outlines you cannot click'
               : 'Do not draw polygons that do not match'}>
             {m === 'faded' ? 'Faded' : 'Hidden'}
-          </button>
+          </UnstyledButton>
         ))}
       </span>
 
-      <button type="button" aria-pressed={filters.showPostcodes}
+      <UnstyledButton type="button" aria-pressed={filters.showPostcodes}
         onClick={() => set({ showPostcodes: !filters.showPostcodes })}
         className={`px-2 py-1 rounded-lg border ${filters.showPostcodes
           ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] font-semibold'
@@ -117,22 +118,21 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
           ? `${zipShortLower} boundaries are shown and auto-load as you pan. Click to hide them and stop loading more.`
           : `${zipShortLower} boundaries are hidden. Click to show them again.`}>
         {filters.showPostcodes ? '✓ ' : ''}{postcodeLabel}
-      </button>
+      </UnstyledButton>
 
       <span data-testid="pb-filter-count" className="text-[color:var(--mantine-color-text)] whitespace-nowrap">
         <strong className="text-[color:var(--mantine-color-text)]">{matchCount}</strong> of {polygons.length}
       </span>
-      <button type="button" onClick={onZoomToResults} disabled={matchCount === 0}
-        className="font-semibold text-[color:var(--mantine-primary-color-light-color)] hover:underline disabled:opacity-40 disabled:no-underline">
+      <Anchor component="button" type="button" size="xs" fw={600} onClick={onZoomToResults} disabled={matchCount === 0}
+        className="disabled:opacity-40">
         {/* Same wording as the Design B mock: nothing narrowed = "all". */}
         {isFilterActive(filters) ? 'Zoom to results' : 'Zoom to all'}
-      </button>
+      </Anchor>
       {isFilterActive(filters) && (
-        <button type="button" onClick={() => onChange(clearFilters(filters))}
-          className="font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline"
+        <Anchor component="button" type="button" size="xs" fw={600} c="grape" onClick={() => onChange(clearFilters(filters))}
           title="Reset search, Used by and Layer (keeps Others and the postcode lines switch)">
           Clear
-        </button>
+        </Anchor>
       )}
     </div>
   );

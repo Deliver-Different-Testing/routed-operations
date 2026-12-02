@@ -22,7 +22,7 @@ import {
   LinehaulMode,
   LinehaulModeValue,
 } from '@/services/linehaulService';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 
 // Linehaul tab (Recurring Routes spec 3). Full inline CRUD over depot-to-depot
@@ -118,15 +118,14 @@ export function LinehaulTab() {
         </p>
         <div className="flex items-center gap-2">
           <label className="inline-flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)]">
-            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} className="w-3.5 h-3.5" />
+            <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
           </label>
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => setEditing('new')}
-            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add Linehaul Run
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -520,7 +519,7 @@ function LinehaulEditModal({
                 { value: LinehaulMode.Road, label: 'Road', icon: '\u{1F69A}' },
                 { value: LinehaulMode.Flight, label: 'Flight', icon: '✈' },
               ] as const).map((opt) => (
-                <button key={opt.value} type="button" onClick={() => setMode(opt.value)}
+                <UnstyledButton key={opt.value} type="button" onClick={() => setMode(opt.value)}
                   aria-pressed={mode === opt.value}
                   className={`px-4 py-1.5 text-sm rounded-md transition-colors ${
                     mode === opt.value
@@ -528,7 +527,7 @@ function LinehaulEditModal({
                       : 'text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'
                   }`}>
                   <span className="mr-1" aria-hidden>{opt.icon}</span>{opt.label}
-                </button>
+                </UnstyledButton>
               ))}
             </div>
             <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">
@@ -549,11 +548,8 @@ function LinehaulEditModal({
               {isFlight ? 'Flight service level' : 'Speed (service level)'}
               {isFlight && <span className="text-red-600"> *</span>}
             </label>
-            <select value={speedId} onChange={(e) => setSpeedId(Number(e.target.value))}
-              disabled={noFlightSpeeds}
-              className={`w-full border rounded-lg px-3 py-2 text-sm bg-[color:var(--dd-surface-container)] focus:ring-2 focus:outline-none disabled:bg-slate-50 disabled:text-[color:var(--mantine-color-dimmed)] ${
-                flightSpeedMissing ? 'border-red-400 focus:ring-red-400' : 'border-[color:var(--dd-outline-variant)] focus:ring-[color:var(--mantine-primary-color-filled)]'
-              }`}>
+            <NativeSelect value={speedId} onChange={(e) => setSpeedId(Number(e.target.value))}
+              disabled={noFlightSpeeds} error={flightSpeedMissing ? true : undefined}>
               <option value={0} disabled={isFlight}>
                 {isFlight ? '- Select a Flight speed -' : '- Use schedule default -'}
               </option>
@@ -562,7 +558,7 @@ function LinehaulEditModal({
                   {items.map((s) => <option key={s.id} value={s.id}>{s.shortName} - {s.name}</option>)}
                 </optgroup>
               ))}
-            </select>
+            </NativeSelect>
             {noFlightSpeeds ? (
               <p className="text-[11px] text-red-600 mt-1">No Flight service levels are configured for this tenant, so this run can't be saved as Flight. Switch to Road or add a Flight-grouped speed.</p>
             ) : isFlight ? (
@@ -590,7 +586,7 @@ function LinehaulEditModal({
                     {!searchingBookings && bookingResults.map((b) => {
                       const linkedElsewhere = b.linkedRunId != null && !b.linkedToThisRun;
                       return (
-                        <button key={b.bookingId} type="button"
+                        <UnstyledButton key={b.bookingId} type="button"
                           onClick={() => {
                             if (linkedElsewhere && !confirm(`Booking ${b.jobNumber} is already the master of another run. Move it to this run?`)) return;
                             setMasterBookingId(b.bookingId);
@@ -604,7 +600,7 @@ function LinehaulEditModal({
                             {(b.jobName || b.clientName) && <span className="text-[color:var(--mantine-color-dimmed)]"> - {b.jobName ?? b.clientName}</span>}
                           </span>
                           {linkedElsewhere && <span className="text-[10.5px] text-amber-600 shrink-0 rounded-full bg-amber-50 px-2 py-0.5">linked elsewhere</span>}
-                        </button>
+                        </UnstyledButton>
                       );
                     })}
                   </div>
@@ -628,22 +624,21 @@ function LinehaulEditModal({
         <div className="px-6 py-4 border-t border-[color:var(--dd-outline-variant)] bg-slate-50 flex items-center justify-between gap-2">
           <div>
             {run && (
-              <button onClick={remove} disabled={saving || run.usedBySchedulesCount > 0}
+              <UnstyledButton onClick={remove} disabled={saving || run.usedBySchedulesCount > 0}
                 title={run.usedBySchedulesCount > 0 ? 'Remove this run from its schedule(s) before deleting' : undefined}
                 className="px-5 py-2 text-[13px] text-red-600 hover:bg-red-50 rounded-full font-medium disabled:text-slate-400 disabled:cursor-not-allowed disabled:hover:bg-transparent">
                 Delete
-              </button>
+              </UnstyledButton>
             )}
           </div>
           <div className="flex items-center gap-2">
             {!valid && blockingReason && (
               <span className="text-[11px] text-amber-600 max-w-[220px] text-right">{blockingReason}</span>
             )}
-            <button onClick={onClose} className="px-5 py-2 text-[13px] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface-container)] rounded-full font-medium">Cancel</button>
-            <button onClick={save} disabled={!valid || saving}
-              className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium text-[13px] px-5 py-2 rounded-full disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:shadow-cyan-glow transition-shadow">
+            <Button variant="neutral" size="md" onClick={onClose}>Cancel</Button>
+            <Button variant="primary" size="md" onClick={save} disabled={!valid || saving}>
               {saving ? 'Saving...' : run ? 'Save Changes' : 'Create Run'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

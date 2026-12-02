@@ -10,7 +10,7 @@ import {
 import { ClientPicker } from '../../components/common/ClientPicker';
 import { depotLabel } from '../../lib/tenantLabels';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
-import { TextInput } from '@mantine/core';
+import { Checkbox, TextInput } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 
 /**
@@ -166,13 +166,12 @@ export function DepotsTab() {
       headerClassName: 'w-44',
       render: (d) => (
         <label className="inline-flex items-center gap-2 text-[11px]">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={!d.offForClient}
             disabled={busyId === d.id || !d.active}
             data-testid={`depot-client-toggle-${d.id}`}
             onChange={(e) => setLimit(d, !e.target.checked)}
-            className="w-3.5 h-3.5"
           />
           {!d.active
             ? <span className="text-[color:var(--mantine-color-dimmed)]">Off everywhere</span>
@@ -232,7 +231,7 @@ export function DepotsTab() {
             onChange={(id, label) => { setClientId(id); setClientLabel(label ?? ''); }}
           />
           <label className="inline-flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)]">
-            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} className="w-3.5 h-3.5" />
+            <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
           </label>
           <TextInput className="w-48"

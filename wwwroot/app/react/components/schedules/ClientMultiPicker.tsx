@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { scheduleService, type LookupItem } from '../../services/scheduleService';
-import { TextInput } from '@mantine/core';
+import { ActionIcon, Checkbox, TextInput } from '@mantine/core';
 
 interface Props {
   /** Currently-selected client codes. Kept as a Set of code strings
@@ -119,7 +119,7 @@ export function ClientMultiPicker({
               key={c.id}
               className={`flex items-center gap-2 px-2 py-1 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 cursor-pointer hover:bg-[color:var(--dd-surface)] ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}
             >
-              <input type="checkbox" className="w-3.5 h-3.5" checked={checked}
+              <Checkbox size="xs" checked={checked}
                 onChange={() => onToggle(code)} />
               <span className="text-xs">{c.name}</span>
             </label>
@@ -136,7 +136,7 @@ export function ClientMultiPicker({
           {Array.from(selectedCodes).sort().map((c) => (
             <span key={c} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">
               {c}
-              <button type="button" className="ml-1 hover:opacity-70" onClick={() => onToggle(c)}>x</button>
+              <ActionIcon variant="subtle" color="gray" size="xs" type="button" onClick={() => onToggle(c)}>x</ActionIcon>
             </span>
           ))}
         </div>

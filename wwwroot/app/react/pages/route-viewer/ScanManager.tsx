@@ -46,7 +46,7 @@ interface LegChip {
 const TINT_GREEN = 'bg-emerald-100 text-emerald-800';
 const TINT_AMBER = 'bg-amber-100 text-amber-800';
 const TINT_RED = 'bg-red-100 text-red-800';
-const TINT_GREY = 'bg-slate-100 text-slate-700';
+const TINT_GREY = 'bg-[color:var(--mantine-color-gray-light)] text-[color:var(--mantine-color-gray-light-color)]';
 // #897 round 2 (ruling 18 Nov): "Awaiting <Leg> pickup" uses the Accepted
 // job status blue, the same constant as the Run Viewer 'A' pill.
 const TINT_AWAITING = ACCEPTED_STATUS_TINT;

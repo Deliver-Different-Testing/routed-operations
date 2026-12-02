@@ -1,4 +1,4 @@
-import { UnstyledButton } from '@mantine/core';
+import { Menu } from '@mantine/core';
 import { useEffect } from 'react';
 import type { Run } from '../../types';
 
@@ -27,8 +27,10 @@ interface Props {
 /**
  * Right-click context menu on the HERE map. Direct port of the legacy
  * addToRunFromMap / removeJobFromMap / transferToAnotherRunFromMap /
- * selectJobFromMap actions. Rendered in a fixed-position overlay at the
- * mouse pointer; auto-closes on outside click or Escape.
+ * selectJobFromMap actions. Controlled Mantine Menu anchored at the mouse
+ * pointer; closes on outside click or Escape. No document-level contextmenu
+ * listener: marker right-clicks REPLACE target atomically via GoogleMap's
+ * marker rightclick handler.
  */
 export function MapContextMenu({
   target,
@@ -40,103 +42,92 @@ export function MapContextMenu({
   onTransferToRun,
   onSetEnd,
 }: Props) {
+  const open = target != null;
   useEffect(() => {
-    if (!target) return;
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    const onClick = () => onClose();
     document.addEventListener('keydown', onKey);
-    document.addEventListener('click', onClick);
-    // See RowContextMenu note: no document-level contextmenu listener - it
-    // would self-close on the same event that opened the menu due to React 18
-    // batching. Marker right-clicks REPLACE target atomically via GoogleMap's
-    // marker rightclick handler.
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('click', onClick);
-    };
-  }, [target, onClose]);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   if (!target) return null;
 
   const otherRuns = runs.filter((r) => r.id !== target.runId);
 
   return (
-    <ul
-      className="fixed z-50 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs min-w-56"
-      style={{ top: target.clientY, left: target.clientX }}
-      onClick={(e) => e.stopPropagation()}
-      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
+    <Menu
+      opened
+      onClose={onClose}
+      position="bottom-start"
+      offset={0}
+      shadow="md"
+      withinPortal
+      closeOnItemClick={false}
+      closeOnEscape={false}
+      transitionProps={{ duration: 0 }}
+      zIndex={50}
     >
-      <li className="px-3 py-2 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] font-medium text-[color:var(--mantine-color-text)]">
-        {target.jobNumber ?? `Job ${target.bulkJobId}`}
-        <span className="ml-2 text-[color:var(--mantine-color-dimmed)] font-normal">({target.kind})</span>
-      </li>
-
-      <MenuItem
-        label="Select this job"
-        onClick={() => { onSelectJob(target.bulkJobId); onClose(); }}
-      />
-
-      {target.runId != null ? (
-        <>
-          {onSetEnd && (
-            <MenuItem
-              label="Set as end point"
-              onClick={() => { onSetEnd(target.bulkJobId, target.runId!); onClose(); }}
-            />
-          )}
-          <MenuItem
-            label="Remove from current run"
-            danger
-            onClick={() => { onRemoveFromRun(target.bulkJobId); onClose(); }}
-          />
-          <li className="border-t border-[color:var(--dd-outline-variant)] px-3 py-1 bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide text-[10px]">
-            Transfer to run
-          </li>
-        </>
-      ) : (
-        <li className="border-t border-[color:var(--dd-outline-variant)] px-3 py-1 bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide text-[10px]">
-          Add to run
-        </li>
-      )}
-
-      {otherRuns.length === 0 && (
-        <li className="px-3 py-2 text-[color:var(--mantine-color-dimmed)] italic">No other runs available.</li>
-      )}
-      {otherRuns.map((r) => (
-        <MenuItem
-          key={r.id}
-          label={`${r.name} (${r.jobs.length} jobs)`}
-          onClick={() => {
-            if (target.runId != null) {
-              onTransferToRun(target.bulkJobId, target.runId, r.id);
-            } else {
-              onAddToRun(target.bulkJobId, r.id);
-            }
-            onClose();
-          }}
+      <Menu.Target>
+        <span
+          aria-hidden="true"
+          style={{ position: 'fixed', top: target.clientY, left: target.clientX, width: 0, height: 0 }}
         />
-      ))}
-    </ul>
-  );
-}
-
-function MenuItem({
-  label,
-  onClick,
-  danger,
-}: { label: string; onClick: () => void; danger?: boolean }) {
-  return (
-    <li>
-      <UnstyledButton
-        type="button"
-        onClick={onClick}
-        className={`w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] ${
-          danger ? 'text-error' : 'text-[color:var(--mantine-color-text)]'
-        }`}
+      </Menu.Target>
+      <Menu.Dropdown
+        className="min-w-56 text-xs"
+        onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
       >
-        {label}
-      </UnstyledButton>
-    </li>
+        <Menu.Label className="font-medium">
+          {target.jobNumber ?? `Job ${target.bulkJobId}`}
+          <span className="ml-2 font-normal">({target.kind})</span>
+        </Menu.Label>
+
+        <Menu.Item onClick={() => { onSelectJob(target.bulkJobId); onClose(); }}>
+          Select this job
+        </Menu.Item>
+
+        {target.runId != null ? (
+          <>
+            {onSetEnd && (
+              <Menu.Item onClick={() => { onSetEnd(target.bulkJobId, target.runId!); onClose(); }}>
+                Set as end point
+              </Menu.Item>
+            )}
+            <Menu.Item
+              className="text-error"
+              onClick={() => { onRemoveFromRun(target.bulkJobId); onClose(); }}
+            >
+              Remove from current run
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Label className="uppercase tracking-wide">Transfer to run</Menu.Label>
+          </>
+        ) : (
+          <>
+            <Menu.Divider />
+            <Menu.Label className="uppercase tracking-wide">Add to run</Menu.Label>
+          </>
+        )}
+
+        {otherRuns.length === 0 && (
+          <Menu.Label className="italic">No other runs available.</Menu.Label>
+        )}
+        {otherRuns.map((r) => (
+          <Menu.Item
+            key={r.id}
+            onClick={() => {
+              if (target.runId != null) {
+                onTransferToRun(target.bulkJobId, target.runId, r.id);
+              } else {
+                onAddToRun(target.bulkJobId, r.id);
+              }
+              onClose();
+            }}
+          >
+            {`${r.name} (${r.jobs.length} jobs)`}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
   );
 }

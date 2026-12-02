@@ -24,7 +24,7 @@ import {
   type WizardAction,
   type WizardState,
 } from './wizardState';
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, TextInput } from '@mantine/core';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -323,41 +323,41 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               })}
             </div>
             <div className="mt-3 flex items-center justify-center gap-2 text-xs text-[color:var(--mantine-color-text)]">
-              <button
-                type="button"
+              <ActionIcon
+                variant="subtle"
+                size="sm"
                 aria-label="Jump back 10 rows"
                 onClick={() => setPreviewIdx((i) => Math.max(0, i - 10))}
-                className="px-1.5 hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 &lt;&lt;
-              </button>
-              <button
-                type="button"
+              </ActionIcon>
+              <ActionIcon
+                variant="subtle"
+                size="sm"
                 aria-label="Previous row"
                 onClick={() => setPreviewIdx((i) => Math.max(0, i - 1))}
-                className="px-1.5 hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 &lt;
-              </button>
+              </ActionIcon>
               <span>
                 Row {parsedRows.length === 0 ? 0 : previewIdx + 1} of {parsedRows.length}
               </span>
-              <button
-                type="button"
+              <ActionIcon
+                variant="subtle"
+                size="sm"
                 aria-label="Next row"
                 onClick={() => setPreviewIdx((i) => Math.min(parsedRows.length - 1, i + 1))}
-                className="px-1.5 hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 &gt;
-              </button>
-              <button
-                type="button"
+              </ActionIcon>
+              <ActionIcon
+                variant="subtle"
+                size="sm"
                 aria-label="Jump forward 10 rows"
                 onClick={() => setPreviewIdx((i) => Math.min(parsedRows.length - 1, i + 10))}
-                className="px-1.5 hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 &gt;&gt;
-              </button>
+              </ActionIcon>
             </div>
           </div>
 
@@ -532,9 +532,10 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                 homeControl.js:322-337.
               */}
               {state.options.templateId != null && (
-                <button
+                <Button
                   type="button"
-                  className="text-xs px-2 py-1.5 border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)] hover:bg-error-bg/50 hover:border-error text-[color:var(--mantine-color-text)] hover:text-error"
+                  variant="danger"
+                  size="sm"
                   aria-label="Delete this template"
                   title="Delete this template"
                   disabled={loading}
@@ -563,7 +564,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   }}
                 >
                   Delete
-                </button>
+                </Button>
               )}
             </div>
 

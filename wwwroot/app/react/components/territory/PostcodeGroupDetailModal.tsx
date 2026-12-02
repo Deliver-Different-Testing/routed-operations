@@ -18,7 +18,7 @@ import {
   type ZoneGroupImportPreview,
 } from '../../services/territoryService';
 import { messageWithRef } from '../../services/api';
-import { Checkbox, NativeSelect, Textarea } from '@mantine/core';
+import { Anchor, Checkbox, NativeSelect, Textarea, UnstyledButton } from '@mantine/core';
 /** One bucket of a paste result. Renders nothing when the bucket is empty, so
  *  the breakdown only ever shows what actually happened. */
 function PasteLine({ label, items, tone }: {
@@ -340,23 +340,25 @@ export function PostcodeGroupDetailModal({
                   need members to show. */}
               <div className="flex items-center gap-3">
                 {hasMembers && (
-                <button
+                <Anchor
+                  component="button"
+                  size="xs"
                   type="button"
                   data-testid="pg-export-csv"
-                  className="text-xs text-brand hover:underline"
                   onClick={exportCsv}
                 >
                   Export CSV
-                </button>
+                </Anchor>
                 )}
-                <button
+                <Anchor
+                  component="button"
+                  size="xs"
                   type="button"
-                  className="text-xs text-brand hover:underline"
                   title="Upload an edited export of this group. You see what changes before anything is saved."
                   onClick={() => uploadInputRef.current?.click()}
                 >
                   Upload CSV
-                </button>
+                </Anchor>
                 <input
                   ref={uploadInputRef}
                   type="file"
@@ -414,7 +416,7 @@ export function PostcodeGroupDetailModal({
                             onMouseLeave={() => setHoverZone((cur) => cur === z.zone ? null : cur)}
                           >
                             <td className="px-3 py-1.5 font-medium text-[color:var(--mantine-color-text)]">
-                              <button
+                              <UnstyledButton
                                 type="button"
                                 data-testid={`pg-zone-toggle-${z.zone}`}
                                 className="flex items-center gap-1 hover:underline"
@@ -423,7 +425,7 @@ export function PostcodeGroupDetailModal({
                               >
                                 <span aria-hidden className="text-[color:var(--mantine-color-dimmed)]">{open ? '-' : '+'}</span>
                                 {z.zone}
-                              </button>
+                              </UnstyledButton>
                             </td>
                             <td className="px-3 py-1.5 text-[color:var(--mantine-color-text)]">
                               {z.label ?? <span className="italic text-[color:var(--mantine-color-dimmed)]">unnamed</span>}
@@ -431,14 +433,15 @@ export function PostcodeGroupDetailModal({
                             <td className="px-3 py-1.5 text-right text-[color:var(--mantine-color-text)]">{z.memberCount}</td>
                             <td className="px-3 py-1.5 text-right">
                               {!user.isUsTenant && (
-                                <button
+                                <Anchor
+                                  component="button"
+                                  size="xs"
                                   type="button"
                                   data-testid={`pg-paste-open-${z.zone}`}
-                                  className="text-brand hover:underline"
                                   onClick={() => openPaste(z.zone)}
                                 >
                                   + {memberWord}s
-                                </button>
+                                </Anchor>
                               )}
                             </td>
                           </tr>
@@ -555,7 +558,7 @@ export function PostcodeGroupDetailModal({
               </h4>
               <div className="flex gap-1 text-[11px]">
                 {(['all', 'delivery', 'pickup'] as const).map((s) => (
-                  <button
+                  <UnstyledButton
                     key={s}
                     type="button"
                     onClick={() => setSide(s)}
@@ -566,7 +569,7 @@ export function PostcodeGroupDetailModal({
                     }`}
                   >
                     {s === 'all' ? 'Both sides' : s === 'delivery' ? 'Delivery' : 'Pickup'}
-                  </button>
+                  </UnstyledButton>
                 ))}
               </div>
             </div>
@@ -682,7 +685,7 @@ function Stat({ label, value, active, onClick }: {
     return <div className="border border-[color:var(--dd-outline-variant)] rounded px-3 py-2">{body}</div>;
   }
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onClick}
       aria-pressed={active}
@@ -693,6 +696,6 @@ function Stat({ label, value, active, onClick }: {
       }`}
     >
       {body}
-    </button>
+    </UnstyledButton>
   );
 }

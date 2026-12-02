@@ -3,7 +3,7 @@ import { zoneService, type RatingZoneDepot } from '../../services/zoneService';
 import { useToast } from '../../context/ToastContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
 import { Button } from '../common/Button';
-import { TextInput } from '@mantine/core';
+import { ActionIcon, TextInput } from '@mantine/core';
 /** Depot-level label helper. Each depot carries its own countryCode so we
  *  can render US and NZ tenants side-by-side (rare but supported) with
  *  the right wording per row. Lowercase output for use in count phrases
@@ -152,14 +152,9 @@ export function ZonesDrawer({ open, onClose, onShowZipsOnMap, prefetchedDepots }
               Live rating postcode / ZIP mappings from Client Manager for this tenant.
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]"
-            aria-label="Close"
-          >
+          <ActionIcon variant="subtle" color="gray" size="sm" onClick={onClose} aria-label="Close">
             X
-          </button>
+          </ActionIcon>
         </div>
 
         <div className="px-3 py-2 border-b border-[color:var(--dd-outline-variant)] shrink-0 space-y-2">

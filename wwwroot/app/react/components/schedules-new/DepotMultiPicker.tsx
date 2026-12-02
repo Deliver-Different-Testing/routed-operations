@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { DropdownPortal } from '../common/DropdownPortal';
-import { TextInput } from '@mantine/core';
+import { Checkbox, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Multi-select depot picker for the Schedules NEW list filter.
@@ -66,7 +66,7 @@ export function DepotMultiPicker({
 
   return (
     <div ref={wrapperRef} className={`relative ${triggerWidth}`}>
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)] text-left focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
@@ -75,7 +75,7 @@ export function DepotMultiPicker({
           {triggerLabel}
         </span>
         <span className="text-[color:var(--mantine-color-dimmed)] text-xs">▼</span>
-      </button>
+      </UnstyledButton>
 
       <DropdownPortal
         anchorRef={wrapperRef}
@@ -116,11 +116,10 @@ export function DepotMultiPicker({
                   key={name}
                   className="flex items-center gap-2 px-3 py-2 text-sm border-b border-[color:var(--dd-outline-variant)] last:border-b-0 hover:bg-[color:var(--dd-surface)] cursor-pointer"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={isChecked}
                     onChange={() => toggle(name)}
-                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   <span className="flex-1 text-[color:var(--mantine-color-text)]">
                     {name}{inactive?.has(name) && <span className="text-[color:var(--mantine-color-dimmed)]"> (inactive)</span>}

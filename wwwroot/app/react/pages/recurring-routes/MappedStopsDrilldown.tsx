@@ -308,12 +308,11 @@ function JobDetailModal({
         </div>
 
         <div className="px-6 py-4 border-t border-[color:var(--dd-outline-variant)] bg-slate-50 flex justify-end gap-2">
-          <button onClick={onClose} className="px-5 py-2 text-[13px] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface-container)] rounded-full font-medium">Close</button>
+          <Button variant="neutral" size="md" onClick={onClose}>Close</Button>
           {detail?.speedEditable && (
-            <button onClick={save} disabled={saving || speedId === detail.speedId}
-              className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium text-[13px] px-5 py-2 rounded-full disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:shadow-cyan-glow transition-shadow">
+            <Button variant="primary" size="md" onClick={save} disabled={saving || speedId === detail.speedId}>
               {saving ? 'Saving...' : 'Save Speed'}
-            </button>
+            </Button>
           )}
         </div>
       </div>

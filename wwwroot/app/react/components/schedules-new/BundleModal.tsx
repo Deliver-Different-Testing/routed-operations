@@ -9,7 +9,7 @@ import { schedulesV2Keys, useSchedulesV2Bundle } from '../../hooks/queries/useSc
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
-import { TextInput } from '@mantine/core';
+import { TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../common/Button';
 
 // Bundle modal - Steve 2026-10-16 (SCHEDULE-BUNDLES-UI-2026-10-16).
@@ -266,13 +266,12 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                     onCancel={() => setAddingSchedule(false)}
                   />
                 ) : (
-                  <button
+                  <Button variant="primary" size="sm"
                     type="button"
                     onClick={() => setAddingSchedule(true)}
-                    className="px-3 py-1 text-xs font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90"
                   >
                     + Schedule
-                  </button>
+                  </Button>
                 )}
               </div>
               <table className="w-full text-sm border border-[color:var(--dd-outline-variant)] rounded">
@@ -290,14 +289,14 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   {members.map((m) => (
                     <tr key={m.scheduleId} className="border-t border-[color:var(--dd-outline-variant)]">
                       <td className="px-2 py-1.5">
-                        <button
+                        <UnstyledButton
                           type="button"
                           onClick={() => onScheduleClick(m.scheduleId)}
                           className="font-medium text-[color:var(--mantine-color-text)] hover:text-[color:var(--mantine-primary-color-light-color)] text-left"
                           title={`Open schedule #${m.scheduleId}`}
                         >
                           {m.name}
-                        </button>
+                        </UnstyledButton>
                       </td>
                       <td className="px-2 py-1.5 text-xs">
                         {m.isDefault
@@ -344,14 +343,13 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   data-testid="bundle-empty-notice"
                 >
                   <span id={emptyNoticeId} className="flex-1">Add a schedule to this bundle first. Clients can only be added once it has one.</span>
-                  <button
+                  <Button variant="primary" size="sm"
                     type="button"
                     onClick={() => setAddingSchedule(true)}
-                    className="shrink-0 px-3 py-1 text-xs font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90"
                     data-testid="bundle-empty-notice-add-schedule"
                   >
                     + Schedule
-                  </button>
+                  </Button>
                 </div>
               )}
               <div className="flex gap-2 mb-2">
@@ -493,7 +491,7 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
         {q.isLoading && <li className="px-2 py-2 text-[color:var(--mantine-color-dimmed)]">Searching...</li>}
         {rows.map((r) => (
           <li key={r.scheduleId}>
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => onPick({ scheduleId: r.scheduleId, name: r.name ?? `#${r.scheduleId}` })}
               className="w-full text-left px-2 py-1.5 hover:bg-[color:var(--dd-surface)] flex justify-between gap-2"
@@ -506,12 +504,12 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
                 {[r.regionName, r.speedName].filter(Boolean).join(' - ')}
                 {r.clientCount === 0 ? ' - all clients' : ` - ${r.clientCount} linked`}
               </span>
-            </button>
+            </UnstyledButton>
           </li>
         ))}
         {!q.isLoading && rows.length === 0 && <li className="px-2 py-2 text-[color:var(--mantine-color-dimmed)]">No schedules match.</li>}
         <li className="border-t border-[color:var(--dd-outline-variant)]">
-          <button type="button" onClick={onCancel} className="w-full text-left px-2 py-1.5 text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--dd-surface)]">Cancel</button>
+          <UnstyledButton type="button" onClick={onCancel} className="w-full text-left px-2 py-1.5 text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--dd-surface)]">Cancel</UnstyledButton>
         </li>
       </ul>
       </DropdownPortal>

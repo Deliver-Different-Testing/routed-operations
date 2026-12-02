@@ -21,7 +21,7 @@ import { FragmentRow, chipTint, legTint, stageTint } from './ScanManager';
 const GREEN = 'bg-emerald-100';
 const AMBER = 'bg-amber-100';
 const RED = 'bg-red-100';
-const GREY = 'bg-slate-100';
+const GREY = 'bg-[color:var(--mantine-color-gray-light)]';
 const AWAITING_BLUE = 'bg-blue-200 text-blue-900';
 
 describe('legTint maps the states the procs really emit', () => {

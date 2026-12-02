@@ -11,7 +11,7 @@ import { RowActionsMenu } from '../../components/tenant/RowActionsMenu';
 import { ScheduleEditModal } from '../../components/schedules/ScheduleEditModal';
 import { ScheduleCopyModal } from '../../components/schedules/ScheduleCopyModal';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
-import { TextInput } from '@mantine/core';
+import { Checkbox, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 
 // One row per schedule GROUP (all tblBulkRunSchedule rows sharing Name +
@@ -238,7 +238,7 @@ export function SchedulesTab() {
     { key: 'autoBook', label: 'Auto Book', sortable: true,
       sortValue: (g) => g.autoBook ? 1 : 0,
       render: (g) => (
-        <button
+        <UnstyledButton
           type="button"
           title="Toggle Auto Book"
           onClick={(e) => { e.stopPropagation(); void toggleAutoBook(g); }}
@@ -247,7 +247,7 @@ export function SchedulesTab() {
           }`}
         >
           {g.autoBook ? 'On' : 'Off'}
-        </button>
+        </UnstyledButton>
       ),
     },
     { key: 'linehaul', label: 'Linehaul', sortable: true,
@@ -311,11 +311,10 @@ export function SchedulesTab() {
               className="flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)] cursor-pointer select-none"
               title="Tick to switch the browse to per-client (legacy override) schedules only. Off = default schedules only. Type a client code above to see what a specific client actually resolves to."
             >
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 checked={includeClientSpecific}
                 onChange={(e) => setIncludeClientSpecific(e.target.checked)}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               Client-specific only
             </label>
@@ -326,12 +325,11 @@ export function SchedulesTab() {
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search schedules..."
           />
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => setEditing('new')}
-            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add Schedule
-          </button>
+          </Button>
         </div>
       </div>
 

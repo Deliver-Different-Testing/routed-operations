@@ -12,6 +12,7 @@ import {
 } from '../../services/linehaulService';
 import type { DepotLookupItem, LinehaulRunLookup, LookupItem } from '../../services/scheduleService';
 import { depotOptions, hasInactiveDepot, INACTIVE_DEPOT_MESSAGE } from '../../lib/depotOptions';
+import { NativeSelect, TextInput } from '@mantine/core';
 
 interface Props {
   open: boolean;
@@ -193,8 +194,7 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
         <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
           <div>
             <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">Existing runs</div>
-            <select
-              className={INPUT_CLASS}
+            <NativeSelect
               value={selectedId ?? ''}
               onChange={(e) => {
                 const v = e.target.value;
@@ -204,7 +204,7 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
             >
               <option value="">- New run -</option>
               {sortedRuns.map((r) => <option key={r.id} value={r.id}>{r.runName}</option>)}
-            </select>
+            </NativeSelect>
           </div>
           <div>
             <Button variant="neutral" size="sm" onClick={startNew} disabled={busy}>+ New</Button>
@@ -213,15 +213,13 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <Field label="Run Name" required>
-            <input
-              className={INPUT_CLASS}
+            <TextInput
               value={form.runName ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, runName: e.target.value }))}
             />
           </Field>
           <Field label="Default Courier">
-            <select
-              className={INPUT_CLASS}
+            <NativeSelect
               value={form.defaultTargetId ?? ''}
               onChange={(e) => setForm((f) => ({
                 ...f,
@@ -231,46 +229,42 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
             >
               <option value="">- None -</option>
               {couriers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </NativeSelect>
           </Field>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <Field label="From Depot" required>
-            <select
-              className={INPUT_CLASS}
+            <NativeSelect
               value={form.fromDepotId || ''}
               onChange={(e) => setForm((f) => ({ ...f, fromDepotId: Number(e.target.value) }))}
             >
               <option value="">Choose...</option>
               {depotOptions(depots, form.fromDepotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-            </select>
+            </NativeSelect>
           </Field>
           <Field label="To Depot" required>
-            <select
-              className={INPUT_CLASS}
+            <NativeSelect
               value={form.toDepotId || ''}
               onChange={(e) => setForm((f) => ({ ...f, toDepotId: Number(e.target.value) }))}
             >
               <option value="">Choose...</option>
               {depotOptions(depots, form.toDepotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-            </select>
+            </NativeSelect>
           </Field>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <Field label="Start Time">
-            <input
+            <TextInput
               type="time"
-              className={INPUT_CLASS}
               value={form.startTime ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, startTime: e.target.value || null }))}
             />
           </Field>
           <Field label="Despatch Time">
-            <input
+            <TextInput
               type="time"
-              className={INPUT_CLASS}
               value={form.despatchTime ?? ''}
               onChange={(e) => setForm((f) => ({ ...f, despatchTime: e.target.value || null }))}
             />
@@ -287,8 +281,6 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
   );
 }
 
-const INPUT_CLASS =
-  'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-2 py-1.5 text-sm bg-[color:var(--dd-surface-container)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-50 disabled:bg-[color:var(--dd-surface)]';
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (

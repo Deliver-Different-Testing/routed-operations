@@ -22,6 +22,7 @@ import { ScheduleCoverageMap } from './ScheduleCoverageMap';
 import { LinehaulRunModal } from './LinehaulRunModal';
 import { WithLinehaulTabPricing } from '../schedules-new/WithLinehaulTabPricing';
 import type { LinehaulRunLookup } from '../../services/scheduleService';
+import { ActionIcon, Checkbox, NativeSelect, TextInput, Textarea } from '@mantine/core';
 
 // ─── constants ─────────────────────────────────────────────────────────────
 
@@ -261,30 +262,30 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
         <Section title="Schedule">
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
             <Field label="Name" required>
-              <input className={INPUT_CLASS} value={form.name} autoFocus
+              <TextInput value={form.name} autoFocus
                 placeholder="e.g. AKL > WRG Regional Run"
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
             </Field>
             <Field label="Schedule Speed (optional)">
-              <select className={INPUT_CLASS} value={form.parentSpeedId ?? ''}
+              <NativeSelect value={form.parentSpeedId ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, parentSpeedId: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Choose a speed...</option>
                 {speeds.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
             <Field label={`Collection ${depotSingular}`}>
-              <select className={INPUT_CLASS} value={form.pickupDepotId ?? ''}
+              <NativeSelect value={form.pickupDepotId ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, pickupDepotId: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Collect from Client Address</option>
                 {depotOptions(depots, form.pickupDepotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
             <Field label={`Destination ${depotSingular}`} required>
-              <select className={INPUT_CLASS} value={form.regionId || ''}
+              <NativeSelect value={form.regionId || ''}
                 onChange={(e) => setForm((f) => ({ ...f, regionId: Number(e.target.value) }))}>
                 <option value="">Choose a {depotSingular.toLowerCase()}...</option>
                 {depotOptions(depots, form.regionId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
 
@@ -300,7 +301,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                     className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-medium cursor-pointer border ${
                       checked ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border-[color:var(--mantine-primary-color-filled)]'
                               : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)] border-[color:var(--dd-outline-variant)]'}`}>
-                    <input type="checkbox" className="w-3 h-3" checked={checked}
+                    <Checkbox size="xs" checked={checked}
                       onChange={(e) => toggleZone(zone, e.target.checked)} />
                     Zone {zone}
                   </label>
@@ -315,73 +316,73 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
             <Field label="Book Collection Job">
               <label className="inline-flex items-center gap-2 text-sm py-1.5">
-                <input type="checkbox" checked={form.bookPickup ?? false}
+                <Checkbox size="xs" checked={form.bookPickup ?? false}
                   onChange={(e) => setForm((f) => ({ ...f, bookPickup: e.target.checked }))} />
                 Enabled
               </label>
             </Field>
             <Field label={`Collection ${groupSingular}`}>
-              <select className={INPUT_CLASS} value={form.pickupPostcodeGroupId ?? ''}
+              <NativeSelect value={form.pickupPostcodeGroupId ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, pickupPostcodeGroupId: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Default Pickup {groupSingular}</option>
                 {postcodeGroups
                   .filter((g) => !form.pickupDepotId || g.depotId === form.pickupDepotId)
                   .map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
             <Field label="Collection Speed">
-              <select className={INPUT_CLASS} value={form.pickupRatingSpeed ?? ''}
+              <NativeSelect value={form.pickupRatingSpeed ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, pickupRatingSpeed: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Choose...</option>
                 {speeds.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
             <Field label="Drop-off Location">
-              <select className={INPUT_CLASS} value={form.dropOffLocationId ?? ''}
+              <NativeSelect value={form.dropOffLocationId ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, dropOffLocationId: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Choose...</option>
                 {dropOffs
                   .filter((d) => !form.pickupDepotId || d.depotId === form.pickupDepotId)
                   .map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
             <Field label="Apply Pickup Cutoff">
               <label className="inline-flex items-center gap-2 text-sm py-1.5">
-                <input type="checkbox" checked={form.applyPickupCutoff ?? false}
+                <Checkbox size="xs" checked={form.applyPickupCutoff ?? false}
                   onChange={(e) => setForm((f) => ({ ...f, applyPickupCutoff: e.target.checked }))} />
                 Enabled
               </label>
             </Field>
             <Field label="Pickup Minutes">
-              <input type="number" className={INPUT_CLASS} value={form.pickupCutoff ?? ''}
+              <TextInput type="number" value={form.pickupCutoff ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, pickupCutoff: e.target.value ? Number(e.target.value) : null }))} />
             </Field>
             <Field label="Storage State">
-              <select className={INPUT_CLASS} value={form.storageState ?? ''}
+              <NativeSelect value={form.storageState ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, storageState: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Choose...</option>
                 {storageStates.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
             <Field label="Delivery State">
-              <select className={INPUT_CLASS} value={form.deliveryState ?? ''}
+              <NativeSelect value={form.deliveryState ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, deliveryState: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Choose...</option>
                 {deliveryStates.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
             <Field label="Collection Box Discount">
-              <select className={INPUT_CLASS} value={form.pickupBoxDiscount ?? ''}
+              <NativeSelect value={form.pickupBoxDiscount ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, pickupBoxDiscount: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Choose...</option>
                 {pickupBoxDiscounts.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
         </Section>
@@ -411,17 +412,17 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                   return (
                     <tr key={dayOfWeek} className={`border-b border-[color:var(--dd-outline-variant)] last:border-b-0 ${active ? '' : 'bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)]'}`}>
                       <td className="px-2 py-1.5">
-                        <input type="checkbox" checked={active}
+                        <Checkbox size="xs" checked={active}
                           onChange={(e) => setDayActive(dayOfWeek, e.target.checked)} />
                       </td>
                       <td className="px-2 py-1.5 font-medium">{label}</td>
                       <td className="px-2 py-1.5">
-                        <input type="time" className={INPUT_CLASS} value={window?.startTime ?? ''}
+                        <TextInput type="time" value={window?.startTime ?? ''}
                           disabled={!active}
                           onChange={(e) => updateDayWindow(dayOfWeek, { startTime: e.target.value })} />
                       </td>
                       <td className="px-2 py-1.5">
-                        <input type="time" className={INPUT_CLASS} value={window?.endTime ?? ''}
+                        <TextInput type="time" value={window?.endTime ?? ''}
                           disabled={!active}
                           onChange={(e) => updateDayWindow(dayOfWeek, { endTime: e.target.value })} />
                       </td>
@@ -464,13 +465,13 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
             Individual {postcodePlural.toLowerCase()} bound to this schedule (on top of the {groupSingular.toLowerCase()} dropdown above). Resolver union: schedule covers a {postcodeSingular.toLowerCase()} if it's in the bound group OR in this list.
           </div>
           <div className="flex items-center gap-2 mb-2">
-            <input
+            <TextInput
               type="number"
               value={postcodeInput}
               onChange={(e) => setPostcodeInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addPostcode())}
               placeholder={`Add ${postcodeSingular.toLowerCase()}...`}
-              className={INPUT_CLASS + ' w-40'}
+              className="w-40"
             />
             <Button variant="neutral" size="sm" onClick={addPostcode}>Add</Button>
           </div>
@@ -483,7 +484,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
             {form.postcodeIds.map((p) => (
               <span key={p} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] font-mono">
                 {String(p).padStart(4, '0')}
-                <button type="button" className="ml-1 hover:opacity-70" onClick={() => removePostcode(p)}>x</button>
+                <ActionIcon variant="subtle" color="gray" size="xs" type="button" onClick={() => removePostcode(p)}>x</ActionIcon>
               </span>
             ))}
           </div>
@@ -520,7 +521,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                 return (
                   <label key={p.polygonId}
                     className={`flex items-center gap-2 px-2 py-1 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 cursor-pointer hover:bg-[color:var(--dd-surface)] ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}>
-                    <input type="checkbox" className="w-3.5 h-3.5" checked={checked}
+                    <Checkbox size="xs" checked={checked}
                       onChange={() => togglePolygon(p.polygonId)} />
                     <span className="text-xs font-medium flex-1">{p.name}</span>
                     <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{p.attachedRouteCount} route{p.attachedRouteCount === 1 ? '' : 's'}</span>
@@ -549,30 +550,30 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                 <div className="rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)] p-3 mb-2 space-y-2">
                   <div className="grid grid-cols-1 lg:grid-cols-6 gap-2 items-end">
                     <Field label="Name" required>
-                      <input className={INPUT_CLASS} value={l.name ?? ''}
+                      <TextInput value={l.name ?? ''}
                         onChange={(e) => updateLinehaul(i, { name: e.target.value })} />
                     </Field>
                     <Field label="Active">
                       <label className="inline-flex items-center gap-2 text-sm py-1.5">
-                        <input type="checkbox" checked={l.active ?? false}
+                        <Checkbox size="xs" checked={l.active ?? false}
                           onChange={(e) => updateLinehaul(i, { active: e.target.checked })} />
                       </label>
                     </Field>
                     <Field label="Amount">
-                      <input type="number" className={INPUT_CLASS} value={l.amount ?? ''} readOnly={fromTab}
+                      <TextInput type="number" value={l.amount ?? ''} readOnly={fromTab}
                         onChange={fromTab ? undefined : (e) => updateLinehaul(i, { amount: e.target.value ? Number(e.target.value) : null })} />
                       {fromTab && <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.amountFromLinehaulTab}</div>}
                     </Field>
                     {/* Hidden when the Linehaul tab prices the leg, unless the stored value would fail the save. */}
                     {(!fromTab || zonePercentError(l.amountPercentage) != null) && (
                       <Field label={LINEHAUL_LABELS.amountPercentage}>
-                        <input type="number" step="0.01" min={0} max={ZONE_PERCENT_MAX} className={INPUT_CLASS}
+                        <TextInput type="number" step="0.01" min={0} max={ZONE_PERCENT_MAX}
                           aria-label={LINEHAUL_LABELS.amountPercentage} value={l.amountPercentage ?? ''}
                           onChange={(e) => updateLinehaul(i, { amountPercentage: e.target.value ? Number(e.target.value) : null })} />
                       </Field>
                     )}
                     <Field label="Minutes">
-                      <input type="number" className={INPUT_CLASS} value={l.minutes ?? ''}
+                      <TextInput type="number" value={l.minutes ?? ''}
                         onChange={(e) => updateLinehaul(i, { minutes: e.target.value ? Number(e.target.value) : null })} />
                     </Field>
                     <div className="flex justify-end">
@@ -594,19 +595,19 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-4 gap-2">
                     <Field label="From Depot">
-                      <select className={INPUT_CLASS} value={l.fromDepotId ?? ''}
+                      <NativeSelect value={l.fromDepotId ?? ''}
                         disabled={l.fromClientAddress === true}
                         onChange={(e) => updateLinehaul(i, { fromDepotId: e.target.value ? Number(e.target.value) : null })}>
                         <option value="">From Depot *</option>
                         {depotOptions(depots, l.fromDepotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-                      </select>
+                      </NativeSelect>
                     </Field>
                     <Field label="To Depot">
-                      <select className={INPUT_CLASS} value={l.toDepotId ?? ''}
+                      <NativeSelect value={l.toDepotId ?? ''}
                         onChange={(e) => updateLinehaul(i, { toDepotId: e.target.value ? Number(e.target.value) : null })}>
                         <option value="">To Depot *</option>
                         {depotOptions(depots, l.toDepotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-                      </select>
+                      </NativeSelect>
                     </Field>
                     <Field
                       label="Run"
@@ -620,18 +621,18 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                         </Button>
                       }
                     >
-                      <select className={INPUT_CLASS} value={l.linehaulRunId ?? ''}
+                      <NativeSelect value={l.linehaulRunId ?? ''}
                         onChange={(e) => updateLinehaul(i, { linehaulRunId: e.target.value ? Number(e.target.value) : null })}>
                         <option value="">Choose a Run</option>
                         {linehaulRuns.map((r) => <option key={r.id} value={r.id}>{r.runName}</option>)}
-                      </select>
+                      </NativeSelect>
                     </Field>
                     <Field label="Drop-off Location">
-                      <select className={INPUT_CLASS} value={l.dropOffLocationId ?? ''}
+                      <NativeSelect value={l.dropOffLocationId ?? ''}
                         onChange={(e) => updateLinehaul(i, { dropOffLocationId: e.target.value ? Number(e.target.value) : null })}>
                         <option value="">Choose...</option>
                         {dropOffs.filter((d) => !l.toDepotId || d.depotId === l.toDepotId).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                      </select>
+                      </NativeSelect>
                     </Field>
                   </div>
                   <div>
@@ -644,7 +645,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium cursor-pointer border ${
                               on ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border-[color:var(--mantine-primary-color-filled)]'
                                  : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] border-[color:var(--dd-outline-variant)]'}`}>
-                            <input type="checkbox" className="w-3 h-3" checked={on}
+                            <Checkbox size="xs" checked={on}
                               onChange={(e) => {
                                 const wd = [...l.weekDay];
                                 wd[di] = e.target.checked ? 1 : 0;
@@ -658,36 +659,36 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                   </div>
                   <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
                     <Field label="Departure Advance Days">
-                      <input type="number" className={INPUT_CLASS} value={l.departureAdvanceDays ?? ''}
+                      <TextInput type="number" value={l.departureAdvanceDays ?? ''}
                         onChange={(e) => updateLinehaul(i, { departureAdvanceDays: e.target.value ? Number(e.target.value) : null })} />
                     </Field>
                     <label className="inline-flex items-center gap-2 text-xs mt-6">
-                      <input type="checkbox" checked={l.fromClientAddress ?? false}
+                      <Checkbox size="xs" checked={l.fromClientAddress ?? false}
                         onChange={(e) => updateLinehaul(i, { fromClientAddress: e.target.checked })} />
                       Book From Client Address
                     </label>
                     <label className="inline-flex items-center gap-2 text-xs mt-6">
-                      <input type="checkbox" checked={l.insertToBulk ?? false}
+                      <Checkbox size="xs" checked={l.insertToBulk ?? false}
                         onChange={(e) => updateLinehaul(i, { insertToBulk: e.target.checked })} />
                       Insert To Bulk
                     </label>
                     <div className="flex flex-col gap-1 mt-4">
                       <label className="inline-flex items-center gap-2 text-xs">
-                        <input type="checkbox" checked={l.applyDiscount ?? false}
+                        <Checkbox size="xs" checked={l.applyDiscount ?? false}
                           aria-describedby={`lh-${i}-discount-help`}
                           onChange={(e) => updateLinehaul(i, { applyDiscount: e.target.checked })} />
                         {LINEHAUL_LABELS.applyDiscount}
                       </label>
                       <div id={`lh-${i}-discount-help`} className="text-[10px] text-[color:var(--mantine-color-dimmed)] pl-5">{LINEHAUL_LABELS.applyDiscountHelp}</div>
                       <label className="inline-flex items-center gap-2 text-xs">
-                        <input type="checkbox" checked={l.applyAddOnPercentage ?? false}
+                        <Checkbox size="xs" checked={l.applyAddOnPercentage ?? false}
                           aria-describedby={`lh-${i}-addon-help`}
                           onChange={(e) => updateLinehaul(i, { applyAddOnPercentage: e.target.checked })} />
                         {LINEHAUL_LABELS.applyAddOnPercentage}
                       </label>
                       <div id={`lh-${i}-addon-help`} className="text-[10px] text-[color:var(--mantine-color-dimmed)] pl-5">{LINEHAUL_LABELS.applyAddOnPercentageHelp}</div>
                       <label className="inline-flex items-center gap-2 text-xs">
-                        <input type="checkbox" checked={l.chargePerConsignment ?? false}
+                        <Checkbox size="xs" checked={l.chargePerConsignment ?? false}
                           onChange={(e) => updateLinehaul(i, { chargePerConsignment: e.target.checked })} />
                         Cartons once
                       </label>
@@ -703,20 +704,20 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
         <Section title="Delivery">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <Field label="Delivery Speed">
-              <select className={INPUT_CLASS} value={form.speedId ?? ''}
+              <NativeSelect value={form.speedId ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, speedId: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Choose a speed...</option>
                 {speeds.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
             <Field label={`Delivery Zones (${groupSingular})`}>
-              <select className={INPUT_CLASS} value={form.postcodeGroupId ?? ''}
+              <NativeSelect value={form.postcodeGroupId ?? ''}
                 onChange={(e) => setForm((f) => ({ ...f, postcodeGroupId: e.target.value ? Number(e.target.value) : null }))}>
                 <option value="">Default {groupSingular}</option>
                 {postcodeGroups
                   .filter((g) => !form.regionId || g.depotId === form.regionId)
                   .map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
+              </NativeSelect>
             </Field>
           </div>
         </Section>
@@ -724,11 +725,11 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
         {/* ─── Notes + Auto Book ────────────────────────────────────── */}
         <Section title="Notes">
           <Field label="Description">
-            <textarea className={INPUT_CLASS + ' h-16'} value={form.description ?? ''} maxLength={500}
+            <Textarea value={form.description ?? ''} maxLength={500}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
           </Field>
           <label className="inline-flex items-center gap-2 text-sm mt-2">
-            <input type="checkbox" checked={form.autoBook ?? false}
+            <Checkbox size="xs" checked={form.autoBook ?? false}
               onChange={(e) => setForm((f) => ({ ...f, autoBook: e.target.checked }))} />
             Auto Book
           </label>
@@ -752,8 +753,6 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
 
 // ─── shared bits ────────────────────────────────────────────────────────
 
-const INPUT_CLASS =
-  'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-2 py-1.5 text-sm bg-[color:var(--dd-surface-container)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-50 disabled:bg-[color:var(--dd-surface)]';
 
 function Field({ label, required, children, rightAdornment }: {
   label: string; required?: boolean; children: React.ReactNode; rightAdornment?: React.ReactNode;

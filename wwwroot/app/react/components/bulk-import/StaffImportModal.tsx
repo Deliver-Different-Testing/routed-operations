@@ -21,7 +21,7 @@ import {
   type GeocodeAddressDto,
   type AddressDto,
 } from '../../services/addressService';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -777,7 +777,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
               {state.flaggedAddresses.map((f, i) => {
                 const fixed = f.latitude && f.longitude;
                 return (
-                  <button
+                  <UnstyledButton
                     key={i}
                     type="button"
                     onClick={() => dispatch({ type: 'SET_SELECTED_FLAGGED', idx: i })}
@@ -790,7 +790,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
                     }`}
                   >
                     {[f.address, f.suburb, f.postCode].filter(Boolean).join(', ')}
-                  </button>
+                  </UnstyledButton>
                 );
               })}
             </div>

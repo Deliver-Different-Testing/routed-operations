@@ -1,3 +1,4 @@
+import { UnstyledButton } from '@mantine/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkJob, Run } from '../../types';
 import { Panel } from '../common/Panel';
@@ -375,7 +376,7 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
             {mapMenu.lat.toFixed(5)}, {mapMenu.lng.toFixed(5)}
           </li>
           <li>
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => {
                 const g = (window as any).google;
@@ -387,7 +388,7 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
               className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-text)]"
             >
               Centre here
-            </button>
+            </UnstyledButton>
           </li>
         </ul>
       )}

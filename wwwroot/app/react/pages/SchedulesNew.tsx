@@ -38,7 +38,7 @@ import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { DepotsTab } from './schedules/DepotsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
-import { TextInput, Textarea } from '@mantine/core';
+import { TextInput, Textarea, UnstyledButton } from '@mantine/core';
 import { Button } from '../components/common/Button';
 
 // Schedules NEW - Steve's 2026-09-08 id-keyed multi-client schedules
@@ -215,13 +215,12 @@ export default function SchedulesNew() {
             the primary action is "+ Add group / postcode", which each
             sub-view renders itself. */}
         {tab !== 'zonegroups' && tab !== 'linehaul' && tab !== 'pricing' && (
-          <button
+          <Button variant="primary" size="md"
             type="button"
             onClick={() => setNewScheduleOpen(true)}
-            className="shrink-0 px-4 py-2 text-sm font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90"
           >
             + New Schedule
-          </button>
+          </Button>
         )}
       </header>
 
@@ -268,18 +267,13 @@ export default function SchedulesNew() {
               visible: these three sit INSIDE Zone groups. */}
           <div className="flex gap-0.5 rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-0.5 shadow-sm w-fit">
             {ZONE_GROUP_VIEWS.map((v) => (
-              <button
+              <Button variant="neutral" size="sm" active={zoneGroupsView === v}
                 key={v}
                 type="button"
                 onClick={() => selectZoneGroupsView(v)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                  zoneGroupsView === v
-                    ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] shadow-sm'
-                    : 'text-[color:var(--mantine-color-dimmed)] hover:bg-slate-50'
-                }`}
               >
                 {zoneGroupsViewLabel(v, isUs)}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -1202,7 +1196,7 @@ function ToggleSwitch({
     );
   }
   return (
-    <button
+    <UnstyledButton
       type="button"
       className={cls}
       title={on ? 'Auto-book on - click to disable' : 'Auto-book off - click to enable'}
@@ -1214,7 +1208,7 @@ function ToggleSwitch({
       disabled={disabled}
     >
       {knob}
-    </button>
+    </UnstyledButton>
   );
 }
 
@@ -1239,7 +1233,7 @@ function ActionIcon({
     : <><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" /></>;
   const clickable = !!onClick && !disabled;
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={clickable ? onClick : undefined}
       disabled={!clickable}
@@ -1255,7 +1249,7 @@ function ActionIcon({
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
         {path}
       </svg>
-    </button>
+    </UnstyledButton>
   );
 }
 
@@ -1275,7 +1269,7 @@ function TabButton({
   count?: number | null;
 }) {
   return (
-    <button
+    <UnstyledButton
       type="button"
       onClick={onClick}
       className={`py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
@@ -1294,7 +1288,7 @@ function TabButton({
           {count.toLocaleString()}
         </span>
       )}
-    </button>
+    </UnstyledButton>
   );
 }
 
@@ -1310,18 +1304,13 @@ function SegmentPill({
   title?: string;
 }) {
   return (
-    <button
+    <Button variant="neutral" size="sm" active={active}
       type="button"
       onClick={onClick}
       title={title}
-      className={`px-2.5 py-0.5 text-xs font-medium rounded transition-colors ${
-        active
-          ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)]'
-          : 'text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'
-      }`}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -1345,13 +1334,12 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
           its schedules and clients; adding a client links it to every client-specific member
           in one go. The link table stays the only record of who uses what.
         </p>
-        <button
+        <Button variant="primary" size="md"
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="shrink-0 px-3 py-1.5 text-sm font-medium rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] hover:opacity-90"
         >
           + New bundle
-        </button>
+        </Button>
       </div>
 
       {query.isLoading && (

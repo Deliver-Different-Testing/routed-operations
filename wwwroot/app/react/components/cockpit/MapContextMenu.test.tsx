@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
+import { renderWithProviders as render } from '@/test/renderWithProviders';
 import { MapContextMenu, type MapContextTarget } from './MapContextMenu';
 import type { Run } from '@/types';
 
@@ -51,7 +52,7 @@ describe('MapContextMenu', () => {
     const { container } = render(
       <MapContextMenu target={null} runs={[]} {...handlers} />
     );
-    expect(container.firstChild).toBeNull();
+    expect(document.body.querySelector('.mantine-Menu-dropdown, [role="menu"]')).toBeNull();
   });
 
   it('renders the header with job number and kind', () => {
@@ -81,7 +82,7 @@ describe('MapContextMenu', () => {
     render(
       <MapContextMenu target={makeTarget({ runId: 5 })} runs={[makeRun(5, 'X')]} {...handlers} />
     );
-    expect(screen.getByRole('button', { name: 'Remove from current run' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Remove from current run' })).toBeInTheDocument();
     expect(screen.getByText('Transfer to run')).toBeInTheDocument();
   });
 
@@ -95,7 +96,7 @@ describe('MapContextMenu', () => {
         onSetEnd={onSetEnd}
       />
     );
-    expect(screen.getByRole('button', { name: 'Set as end point' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Set as end point' })).toBeInTheDocument();
   });
 
   it('does not render "Set as end point" when target has no runId', () => {
@@ -108,7 +109,7 @@ describe('MapContextMenu', () => {
         onSetEnd={onSetEnd}
       />
     );
-    expect(screen.queryByRole('button', { name: 'Set as end point' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Set as end point' })).not.toBeInTheDocument();
   });
 
   it('lists other runs (excluding the current runId)', () => {
@@ -116,8 +117,8 @@ describe('MapContextMenu', () => {
     render(
       <MapContextMenu target={makeTarget({ runId: 5 })} runs={runs} {...handlers} />
     );
-    expect(screen.getByRole('button', { name: 'Other (3 jobs)' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Current/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Other (3 jobs)' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Current/ })).not.toBeInTheDocument();
   });
 
   it('fires onSelectJob and closes when Select this job clicked', () => {
@@ -132,7 +133,7 @@ describe('MapContextMenu', () => {
         onClose={onClose}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Select this job' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Select this job' }));
     expect(onSelectJob).toHaveBeenCalledWith(42);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -147,7 +148,7 @@ describe('MapContextMenu', () => {
         onAddToRun={onAddToRun}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Nine (2 jobs)' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Nine (2 jobs)' }));
     expect(onAddToRun).toHaveBeenCalledWith(42, 9);
   });
 
@@ -161,7 +162,7 @@ describe('MapContextMenu', () => {
         onTransferToRun={onTransferToRun}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Nine (2 jobs)' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Nine (2 jobs)' }));
     expect(onTransferToRun).toHaveBeenCalledWith(42, 5, 9);
   });
 

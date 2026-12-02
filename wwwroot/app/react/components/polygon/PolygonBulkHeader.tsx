@@ -1,6 +1,7 @@
 import { POLYGON_APPS, type PolygonAppCode } from '../../services/bulkPolygonService';
 import { APP_META, everyHasApp, someHaveApp } from '../../lib/polygonFilters';
 import { DropdownCheckRow, FilterDropdown } from './FilterDropdown';
+import { Anchor } from '@mantine/core';
 
 interface BulkHeaderProps {
   /** Polygons that pass the filter (what "Select all" ticks). */
@@ -26,10 +27,10 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
   if (total === 0) {
     return (
       <div className="flex items-center justify-end" data-testid="pb-bulk-header">
-        <button type="button" onClick={onSelectAll} disabled={matchingIds.length === 0}
-          className="text-[10px] font-semibold text-[color:var(--mantine-primary-color-light-color)] hover:underline disabled:opacity-40 disabled:no-underline">
+        <Anchor component="button" type="button" size="xs" fw={600} onClick={onSelectAll} disabled={matchingIds.length === 0}
+          className="disabled:opacity-40">
           Select all {matchingIds.length}
-        </button>
+        </Anchor>
       </div>
     );
   }
@@ -59,10 +60,9 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
         </>
       )}
       <span aria-hidden="true" className="text-[color:var(--mantine-color-dimmed)]">·</span>
-      <button type="button" onClick={onClearSelection}
-        className="text-[10px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline">
+      <Anchor component="button" type="button" size="xs" fw={600} c="grape" onClick={onClearSelection}>
         Clear
-      </button>
+      </Anchor>
     </div>
   );
 }

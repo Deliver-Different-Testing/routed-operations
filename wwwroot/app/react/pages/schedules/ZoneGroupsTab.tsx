@@ -26,7 +26,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { BindPolygonsModal } from '../../components/territory/BindPolygonsModal';
 import { PostcodeGroupDetailModal, type ScheduleSide } from '../../components/territory/PostcodeGroupDetailModal';
-import { TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, Textarea, TextInput } from '@mantine/core';
 
 // Zone Groups tab. Three sub-grids. Same shell as SchedulesTab /
 // ZonesTab: white rounded-xl container, surface-cream header row,
@@ -163,12 +163,11 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
             placeholder={`Search ${groupPlural.toLowerCase()}...`}
             aria-label={`Search ${groupPlural.toLowerCase()}`}
           />
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => setEditingPg('new')}
-            className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add {groupSingular}
-          </button>
+          </Button>
         </div>
         <DataTable
           rows={(bootstrap?.postcodeGroups ?? []).filter((g) => {
@@ -267,12 +266,11 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
                 decide which schedules a client is offered.
               </p>
             </div>
-            <button
+            <Button variant="primary" size="sm"
               onClick={() => setEditingZg('new')}
-              className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
             >
               + Add Zone Group
-            </button>
+            </Button>
           </div>
           <DataTable
             rows={bootstrap?.zoneGroups ?? []}
@@ -364,12 +362,11 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
                 {tenantIsUs ? 'US-only. ' : ''}The named containers zips bind to (Zones tab → "Zone Name" column). Each zone name may belong to a {zonePrefix}Zone Group above.
               </p>
             </div>
-            <button
+            <Button variant="primary" size="sm"
               onClick={() => setEditingZn('new')}
-              className="bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
             >
               + Add Zone Name
-            </button>
+            </Button>
           </div>
           <DataTable
             rows={bootstrap?.zoneNames ?? []}
@@ -551,18 +548,18 @@ function PostcodeGroupDuplicateModal({
           its rates.
         </p>
         <Fld label="Name" required>
-          <input className={INPUT_CLASS} value={form.name} data-testid="pg-duplicate-name"
+          <TextInput value={form.name} data-testid="pg-duplicate-name"
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         <Fld label={depotSingular}>
-          <select className={INPUT_CLASS} value={form.depotId ?? ''}
+          <NativeSelect value={form.depotId ?? ''}
             onChange={(e) => setForm({ ...form, depotId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {depotOptions(bootstrap?.depots ?? [], form.depotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label="Client Code (optional)">
-          <input type="text" className={INPUT_CLASS + ' uppercase'} value={form.clientCode ?? ''}
+          <TextInput type="text" styles={{ input: { textTransform: 'uppercase' } }} value={form.clientCode ?? ''}
             placeholder="blank = shared across all clients"
             onChange={(e) => setForm({ ...form, clientCode: e.target.value })} />
         </Fld>
@@ -615,18 +612,18 @@ function PostcodeGroupEditModal({
     >
       <div className="space-y-3 text-sm">
         <Fld label="Name" required>
-          <input className={INPUT_CLASS} value={form.name}
+          <TextInput value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         <Fld label={depotSingular}>
-          <select className={INPUT_CLASS} value={form.depotId ?? ''}
+          <NativeSelect value={form.depotId ?? ''}
             onChange={(e) => setForm({ ...form, depotId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {depotOptions(bootstrap?.depots ?? [], form.depotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label="Client Code (optional)">
-          <input type="text" className={INPUT_CLASS + ' uppercase'} value={form.clientCode ?? ''}
+          <TextInput type="text" styles={{ input: { textTransform: 'uppercase' } }} value={form.clientCode ?? ''}
             placeholder="e.g. ACME - blank = shared across all clients"
             onChange={(e) => setForm({ ...form, clientCode: e.target.value || null })} />
         </Fld>
@@ -673,22 +670,22 @@ function ZoneNameEditModal({
     >
       <div className="space-y-3 text-sm">
         <Fld label="Name" required>
-          <input className={INPUT_CLASS} value={form.name}
+          <TextInput value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         <Fld label="Zone Group">
-          <select className={INPUT_CLASS} value={form.zoneGroupId ?? ''}
+          <NativeSelect value={form.zoneGroupId ?? ''}
             onChange={(e) => setForm({ ...form, zoneGroupId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {(bootstrap?.zoneGroups ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label="Location (Depot)">
-          <select className={INPUT_CLASS} value={form.locationId ?? ''}
+          <NativeSelect value={form.locationId ?? ''}
             onChange={(e) => setForm({ ...form, locationId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {depotOptions(bootstrap?.depots ?? [], form.locationId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </NativeSelect>
           {form.locationId != null && <SettingsLink href={depotSettingsUrl(form.locationId)} label="Open depot in Settings" />}
         </Fld>
       </div>
@@ -741,11 +738,11 @@ export function ZoneGroupEditModal({
     >
       <div className="space-y-3 text-sm">
         <Fld label="Name" required>
-          <input className={INPUT_CLASS} value={form.name}
+          <TextInput value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         <Fld label="Driver Location List">
-          <select className={INPUT_CLASS} value={form.clearListAreaId ?? ''} data-testid="zg-clear-list-area"
+          <NativeSelect value={form.clearListAreaId ?? ''} data-testid="zg-clear-list-area"
             onChange={(e) => setForm({ ...form, clearListAreaId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {/* A saved id with no matching list (deleted in Configurator)
@@ -756,7 +753,7 @@ export function ZoneGroupEditModal({
             {areas.map((a) => (
               <option key={a.id} value={a.id}>{clearListAreaLabel(areas, a.id)}</option>
             ))}
-          </select>
+          </NativeSelect>
           {form.clearListAreaId != null && areas.some((a) => a.id === form.clearListAreaId) && (
             <SettingsLink href={driverLocationListUrl(form.clearListAreaId)} label="Open driver location list in Settings" />
           )}
@@ -795,8 +792,6 @@ function SettingsLink({ href, label }: { href: string | null; label: string }) {
   );
 }
 
-const INPUT_CLASS =
-  'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-2 py-1.5 text-sm bg-[color:var(--dd-surface-container)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]';
 
 function Fld({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
@@ -886,9 +881,8 @@ function ZoneZipPasteModal({
     >
       <div className="space-y-3 text-sm">
         <Fld label="Zone number" required>
-          <input
+          <TextInput
             type="number"
-            className={INPUT_CLASS}
             value={zoneNumber}
             onChange={(e) => setZoneNumber(e.target.value)}
             placeholder={existingNumbers.length > 1
@@ -905,8 +899,9 @@ function ZoneZipPasteModal({
         </Fld>
 
         <Fld label="ZIPs">
-          <textarea
-            className={INPUT_CLASS + ' h-32 font-mono'}
+          <Textarea
+            minRows={8}
+            styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={'64030, 65201\n63501 64429'}
@@ -919,11 +914,10 @@ function ZoneZipPasteModal({
         </Fld>
 
         <label className="flex items-start gap-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="xs"
             checked={allowShared}
             onChange={(e) => setAllowShared(e.target.checked)}
-            className="mt-0.5 accent-[color:var(--mantine-primary-color-filled)]"
           />
           <span>
             Allow a number another zone at this depot already uses. A schedule ticking it
