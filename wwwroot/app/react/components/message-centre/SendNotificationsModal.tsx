@@ -10,6 +10,8 @@ import type {
 } from '../../services/messageCentreService';
 import { previewTemplate, schedulePresets, smsLength, spokenDate, wouldSkip } from '../../lib/messageCentre';
 import { channelCounts, confirmTitle, countsPhrase, newRequestId, retryableJobNumbers, whenText } from '../../lib/messageCentreSend';
+import { Box, Group, Stack, Text } from '@mantine/core';
+import classes from './SendNotificationsModal.module.css';
 
 // "Send notifications" dialog. Shape follows the brief's example: who it goes
 // to (the selected jobs or every job in the current view), which channels,
@@ -35,9 +37,6 @@ type SendRequest = Omit<SendNotificationsRequest, 'date' | 'clientIds' | 'region
 type JobRef = { jobId: number; bulkJobId: number };
 type When = 'now' | 'later';
 type Step = 'edit' | 'confirm' | 'result';
-
-const label = 'block text-xs font-medium text-text-secondary mb-1';
-const input = 'w-full rounded border border-border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-cyan/40';
 
 export function SendNotificationsModal({
   open, onClose, selected, matching, templates, callsEnabled, runDate, previousDay, nowLocal, onSend,
@@ -167,29 +166,29 @@ export function SendNotificationsModal({
       : 'Send finished';
 
   const footer = step === 'edit' ? (
-    <div className="flex w-full items-center justify-between gap-3">
-      <span className="text-xs text-error">{problem}</span>
-      <div className="flex gap-2">
+    <Group gap="sm" justify="space-between" wrap="nowrap" w="100%">
+      <Text component="span" fz="xs" c="red">{problem}</Text>
+      <Group gap={8} align="stretch" wrap="nowrap">
         <Button variant="neutral" onClick={close}>Cancel</Button>
         <Button variant="primary" onClick={() => setStep('confirm')} disabled={!!problem}>Review and send</Button>
-      </div>
-    </div>
+      </Group>
+    </Group>
   ) : step === 'confirm' ? (
-    <div className="flex w-full items-center justify-end gap-2">
+    <Group gap={8} justify="flex-end" wrap="nowrap" w="100%">
       <Button variant="neutral" onClick={backToEdit} disabled={submitting}>Back</Button>
       <Button variant="primary" onClick={send} disabled={!!problem || submitting}>
         {error ? 'Try again' : when === 'later' ? 'Schedule' : 'Send now'}
       </Button>
-    </div>
+    </Group>
   ) : (
-    <div className="flex w-full items-center justify-end gap-2">
+    <Group gap={8} justify="flex-end" wrap="nowrap" w="100%">
       {retryable.length > 0 && (
         <Button variant="neutral" onClick={retrySkipped} disabled={submitting}>
           Try again for {retryable.length} job{retryable.length === 1 ? '' : 's'}
         </Button>
       )}
       <Button variant="primary" onClick={close}>Done</Button>
-    </div>
+    </Group>
   );
 
   return (
@@ -203,73 +202,73 @@ export function SendNotificationsModal({
       footer={footer}
     >
       {step === 'confirm' && (
-        <div className="space-y-3 text-sm">
+        <Stack gap="sm" fz="sm">
           <p>
             {verb === 'Send' ? 'Sending now' : `Scheduled for ${whenText(at)} (tenant time)`}: {countsPhrase(counts)}
             {willSkip > 0 ? `. ${willSkip} job${willSkip === 1 ? '' : 's'} left out (already confirmed or waiting).` : '.'}
             {' '}Anything that cannot be sent is listed afterwards.
           </p>
           {sample && (
-            <div className="rounded border border-border-light bg-surface-cream p-3">
-              <div className="mb-1 text-xs font-semibold text-text-secondary">
+            <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" bg="var(--dd-surface)" p="sm">
+              <Box mb={4} fz="xs" fw={600} c="dimmed">
                 This is what {sample.receiverName || sample.jobNumber} will get
-              </div>
+              </Box>
               {channels.Sms && (
-                <p className="whitespace-pre-wrap rounded-lg bg-white px-3 py-2 shadow-sm">
+                <Text component="p" bdrs="sm" bg="var(--dd-surface-container)" px="sm" py={8} className={classes.previewBubble}>
                   {previewTemplate(smsBody, sample, { date, window: windowText })}
-                </p>
+                </Text>
               )}
               {channels.Email && (
-                <div className="mt-2 rounded-lg bg-white px-3 py-2 shadow-sm">
-                  <div className="font-semibold">{previewTemplate(subject, sample, { date, window: windowText })}</div>
-                  <p className="mt-1 whitespace-pre-wrap">{previewTemplate(emailBody, sample, { date, window: windowText })}</p>
-                </div>
+                <Box mt={8} bdrs="sm" bg="var(--dd-surface-container)" px="sm" py={8} className={classes.previewBubble}>
+                  <Box fw={600}>{previewTemplate(subject, sample, { date, window: windowText })}</Box>
+                  <Text component="p" mt={4} className={classes.preWrap}>{previewTemplate(emailBody, sample, { date, window: windowText })}</Text>
+                </Box>
               )}
               {channels.Call && (
-                <p className="mt-2 whitespace-pre-wrap rounded-lg bg-white px-3 py-2 shadow-sm">
+                <Text component="p" mt={8} bdrs="sm" bg="var(--dd-surface-container)" px="sm" py={8} className={classes.previewBubble}>
                   A DFRNT Voice call
                   {callScript.trim() ? `. Notes: ${previewTemplate(callScript, sample, { date, window: windowText })}` : '.'}
-                </p>
+                </Text>
               )}
-            </div>
+            </Box>
           )}
-          {error && <p role="alert" className="text-error">{error} Nothing is lost: try again, it will not send twice.</p>}
-        </div>
+          {error && <Text role="alert" component="p" c="red">{error} Nothing is lost: try again, it will not send twice.</Text>}
+        </Stack>
       )}
 
       {step === 'result' && result && (
-        <div className="space-y-3 text-sm" role="status">
-          <p className="font-semibold">
+        <Stack gap="sm" fz="sm" role="status">
+          <Text component="p" fw={600}>
             {result.created} queued{result.held > 0 ? `, ${result.held} held until the tenant is live` : ''}
             {result.skipped.length > 0 ? `, ${result.skipped.length} skipped` : ''}.
-          </p>
+          </Text>
           {result.skipped.length > 0 && (
-            <ul className="max-h-64 space-y-1 overflow-auto rounded border border-border-light bg-surface-cream p-3">
+            <ul className={classes.skippedList}>
               {result.skipped.map((s, i) => (
                 <li key={`${s.jobNumber}-${i}`}>
-                  <span className="font-mono">{s.jobNumber ?? '?'}</span>: {s.reason}
+                  <Text component="span" ff="monospace">{s.jobNumber ?? '?'}</Text>: {s.reason}
                 </li>
               ))}
             </ul>
           )}
-          {error && <p role="alert" className="text-error">{error}</p>}
-        </div>
+          {error && <Text role="alert" component="p" c="red">{error}</Text>}
+        </Stack>
       )}
 
-      <div className={`grid gap-5 md:grid-cols-[1fr_1fr] ${step === 'edit' ? '' : 'hidden'}`}>
-        <div className="space-y-4">
+      <div className={step === 'edit' ? classes.editGrid : classes.editGridHidden}>
+        <Stack gap="md">
           <fieldset>
-            <legend className={label}>Send to</legend>
-            <label className="flex items-center gap-2 text-sm py-0.5">
+            <legend className={classes.fieldLabel}>Send to</legend>
+            <label className={classes.optionRow}>
               <input type="radio" checked={scope === 'selected'} disabled={selected.length === 0} onChange={() => setScope('selected')} />
               {selected.length} selected job{selected.length === 1 ? '' : 's'}
             </label>
-            <label className="flex items-center gap-2 text-sm py-0.5">
+            <label className={classes.optionRow}>
               <input type="radio" checked={scope === 'matching'} onChange={() => setScope('matching')} />
               All {matching.length} job{matching.length === 1 ? '' : 's'} in this view
             </label>
-            <label className="mt-2 flex items-start gap-2 rounded bg-brand-cyan/10 px-2 py-1.5 text-xs text-text-primary">
-              <input type="checkbox" className="mt-0.5" checked={skip} onChange={(e) => setSkip(e.target.checked)} />
+            <label className={classes.skipCallout}>
+              <input type="checkbox" className={classes.calloutCheck} checked={skip} onChange={(e) => setSkip(e.target.checked)} />
               <span>
                 Leave out jobs that have already confirmed or already have a message waiting to go
                 {willSkip > 0 && <strong> ({willSkip} left out)</strong>}.
@@ -278,10 +277,10 @@ export function SendNotificationsModal({
           </fieldset>
 
           <fieldset>
-            <legend className={label}>Channels</legend>
-            <div className="flex flex-wrap gap-4">
+            <legend className={classes.fieldLabel}>Channels</legend>
+            <Group gap="md" align="stretch">
               {(['Sms', 'Email', 'Call'] as Channel[]).map((c) => (
-                <label key={c} className={`flex items-center gap-2 text-sm ${c === 'Call' && !callsEnabled ? 'opacity-50' : ''}`}>
+                <label key={c} className={c === 'Call' && !callsEnabled ? classes.optionRowDisabled : classes.optionRow}>
                   <input
                     type="checkbox"
                     checked={channels[c]}
@@ -291,31 +290,31 @@ export function SendNotificationsModal({
                   {c === 'Sms' ? 'Text' : c === 'Email' ? 'Email' : 'Call (DFRNT Voice)'}
                 </label>
               ))}
-            </div>
+            </Group>
             {!callsEnabled && (
-              <p className="mt-1 text-xs text-text-secondary">Calls need DFRNT Voice outbound calling set up for this tenant.</p>
+              <Text component="p" mt={4} fz="xs" c="dimmed">Calls need DFRNT Voice outbound calling set up for this tenant.</Text>
             )}
             {(noMobile > 0 || noEmail > 0) && (
-              <p className="mt-1 text-xs text-warning">
+              <Text component="p" mt={4} fz="xs" c="orange">
                 {noMobile > 0 && `${noMobile} with no mobile. `}
                 {noEmail > 0 && `${noEmail} with no email. `}
                 Those are skipped for that channel.
-              </p>
+              </Text>
             )}
           </fieldset>
 
           <div>
-            <label className={label} htmlFor="mc-template">Message</label>
-            <select id="mc-template" className={input} value={templateKey} onChange={(e) => setTemplateKey(e.target.value)}>
+            <label className={classes.fieldLabel} htmlFor="mc-template">Message</label>
+            <select id="mc-template" className={classes.control} value={templateKey} onChange={(e) => setTemplateKey(e.target.value)}>
               {templates.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
             </select>
           </div>
 
           <div>
-            <label className={label} htmlFor="mc-window">Delivery window to tell them (optional)</label>
+            <label className={classes.fieldLabel} htmlFor="mc-window">Delivery window to tell them (optional)</label>
             <input
               id="mc-window"
-              className={input}
+              className={classes.control}
               placeholder="e.g. between 9am and 1pm"
               value={windowText}
               onChange={(e) => setWindowText(e.target.value)}
@@ -323,99 +322,99 @@ export function SendNotificationsModal({
           </div>
 
           <fieldset>
-            <legend className={label}>When</legend>
-            <label className="flex items-center gap-2 text-sm py-0.5">
+            <legend className={classes.fieldLabel}>When</legend>
+            <label className={classes.optionRow}>
               <input type="radio" checked={when === 'now'} onChange={() => setWhen('now')} /> Send now
             </label>
-            <label className="flex items-center gap-2 text-sm py-0.5">
+            <label className={classes.optionRow}>
               <input type="radio" checked={when === 'later'} onChange={() => setWhen('later')} /> Schedule for a time that suits
             </label>
             {when === 'later' && (
-              <div className="mt-1.5 space-y-1.5 pl-6">
+              <Stack gap={6} mt={6} pl={24}>
                 <input
                   type="datetime-local"
                   aria-label="Send at"
-                  className={input}
+                  className={classes.control}
                   value={at}
                   min={nowLocal}
                   onChange={(e) => setAt(e.target.value)}
                 />
-                <div className="flex flex-wrap gap-1.5">
+                <Group gap={6} align="stretch">
                   {presets.map((p) => (
                     <Button key={p.value} size="sm" variant="neutral" active={at === p.value} onClick={() => setAt(p.value)}>
                       {p.label}
                     </Button>
                   ))}
-                </div>
-                <p className="text-xs text-text-secondary">Times are in the tenant's time zone.</p>
-              </div>
+                </Group>
+                <Text component="p" fz="xs" c="dimmed">Times are in the tenant's time zone.</Text>
+              </Stack>
             )}
           </fieldset>
-        </div>
+        </Stack>
 
-        <div className="space-y-4">
+        <Stack gap="md">
           {channels.Sms && (
             <div>
-              <label className={label} htmlFor="mc-sms">Text message</label>
-              <textarea id="mc-sms" rows={4} className={input} value={smsBody} onChange={(e) => setSmsBody(e.target.value)} />
-              <p className={`mt-0.5 text-xs ${sms.segments > 2 ? 'text-warning' : 'text-text-secondary'}`}>
+              <label className={classes.fieldLabel} htmlFor="mc-sms">Text message</label>
+              <textarea id="mc-sms" rows={4} className={classes.control} value={smsBody} onChange={(e) => setSmsBody(e.target.value)} />
+              <Text component="p" mt={2} fz="xs" c={sms.segments > 2 ? 'orange' : 'dimmed'}>
                 {sms.chars} characters, {sms.segments} text{sms.segments === 1 ? '' : 's'} each{sms.unicode ? ' (special characters)' : ''}
-              </p>
+              </Text>
             </div>
           )}
           {channels.Email && (
-            <div className="space-y-2">
+            <Stack gap={8}>
               <div>
-                <label className={label} htmlFor="mc-subject">Email subject</label>
-                <input id="mc-subject" className={input} value={subject} onChange={(e) => setSubject(e.target.value)} />
+                <label className={classes.fieldLabel} htmlFor="mc-subject">Email subject</label>
+                <input id="mc-subject" className={classes.control} value={subject} onChange={(e) => setSubject(e.target.value)} />
               </div>
               <div>
-                <label className={label} htmlFor="mc-email">Email message</label>
-                <textarea id="mc-email" rows={6} className={input} value={emailBody} onChange={(e) => setEmailBody(e.target.value)} />
+                <label className={classes.fieldLabel} htmlFor="mc-email">Email message</label>
+                <textarea id="mc-email" rows={6} className={classes.control} value={emailBody} onChange={(e) => setEmailBody(e.target.value)} />
               </div>
-            </div>
+            </Stack>
           )}
           {channels.Call && (
             <div>
-              <label className={label} htmlFor="mc-call">Notes for the call (optional)</label>
+              <label className={classes.fieldLabel} htmlFor="mc-call">Notes for the call (optional)</label>
               <textarea
                 id="mc-call"
                 rows={3}
-                className={input}
+                className={classes.control}
                 placeholder="e.g. Ask for a gate code if it's a rural address"
                 value={callScript}
                 onChange={(e) => setCallScript(e.target.value)}
               />
-              <p className="mt-0.5 text-xs text-text-secondary">
+              <Text component="p" mt={2} fz="xs" c="dimmed">
                 The DFRNT Voice agent says who's calling and when the delivery is coming, asks if that suits and takes
                 down any instructions. It never changes the job: anything they ask for comes back here.
-              </p>
+              </Text>
             </div>
           )}
-          <p className="text-xs text-text-secondary">
+          <Text component="p" fz="xs" c="dimmed">
             Fill-ins: [FirstName] [Name] [JobNumber] [Sender] [Address] [Date] [Window]
-          </p>
+          </Text>
 
           {sample && (channels.Sms || channels.Email) && (
-            <div className="rounded border border-border-light bg-surface-cream p-3">
-              <div className="mb-1 text-xs font-semibold text-text-secondary">
+            <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" bg="var(--dd-surface)" p="sm">
+              <Box mb={4} fz="xs" fw={600} c="dimmed">
                 Preview for {sample.jobNumber}{sample.receiverName ? ` (${sample.receiverName})` : ''}
-              </div>
+              </Box>
               {channels.Sms && (
-                <p className="whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm shadow-sm">
+                <Text component="p" bdrs="sm" bg="var(--dd-surface-container)" px="sm" py={8} fz="sm" className={classes.previewBubble}>
                   {previewTemplate(smsBody, sample, { date, window: windowText })}
-                </p>
+                </Text>
               )}
               {channels.Email && (
-                <div className="mt-2 rounded-lg bg-white px-3 py-2 text-sm shadow-sm">
-                  <div className="font-semibold">{previewTemplate(subject, sample, { date, window: windowText })}</div>
-                  <p className="mt-1 whitespace-pre-wrap">{previewTemplate(emailBody, sample, { date, window: windowText })}</p>
-                </div>
+                <Box mt={8} bdrs="sm" bg="var(--dd-surface-container)" px="sm" py={8} fz="sm" className={classes.previewBubble}>
+                  <Box fw={600}>{previewTemplate(subject, sample, { date, window: windowText })}</Box>
+                  <Text component="p" mt={4} className={classes.preWrap}>{previewTemplate(emailBody, sample, { date, window: windowText })}</Text>
+                </Box>
               )}
-              <p className="mt-1 text-[11px] text-text-secondary">[Sender] shows the client's name when it is sent.</p>
-            </div>
+              <Text component="p" mt={4} c="dimmed" fz={11}>[Sender] shows the client's name when it is sent.</Text>
+            </Box>
           )}
-        </div>
+        </Stack>
       </div>
     </Modal>
   );

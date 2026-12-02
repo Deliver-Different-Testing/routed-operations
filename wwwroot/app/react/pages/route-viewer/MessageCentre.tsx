@@ -31,6 +31,8 @@ import {
   type JobFilter,
 } from '../../lib/messageCentre';
 import { hasActiveJobs, isTerminalStatus, statusSummary } from '../../lib/messageCentreSend';
+import { Text, Stack, Group, Box } from '@mantine/core';
+import classes from './MessageCentre.module.css';
 
 // Message Centre (Run the day). Pick a delivery day, choose receivers, and
 // text, email or ring them (DFRNT Voice) now or at a time that suits. The
@@ -48,13 +50,13 @@ function wallClockNow(opts: { isUsTenant: boolean; timeZone: string | null }): s
 }
 
 function ChannelCell({ state, format }: { state: ChannelState | null; format: (iso: string | null) => string }) {
-  if (!state) return <span className="text-xs text-text-secondary">-</span>;
+  if (!state) return <Text component="span" fz="xs" c="dimmed">-</Text>;
   const chip = statusChip(state.status);
   return (
-    <div className="flex flex-col items-start gap-0.5">
+    <Stack gap={2} align="flex-start">
       <StatusChip label={chip.label} kind={chip.kind} />
-      {state.at && <span className="text-[11px] text-text-secondary">{format(state.at)}</span>}
-    </div>
+      {state.at && <Text component="span" c="dimmed" fz={11}>{format(state.at)}</Text>}
+    </Stack>
   );
 }
 
@@ -201,31 +203,28 @@ export default function MessageCentre() {
     });
   };
 
-  const th = 'px-2 py-1.5 text-left text-xs font-semibold text-text-secondary whitespace-nowrap';
-  const td = 'px-2 py-1.5 align-top';
-
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-white px-3 py-2">
-        <h1 className="mr-2 text-base font-semibold text-text-primary">Message Centre</h1>
-        <div role="tablist" className="flex rounded-lg bg-surface-light p-0.5">
+    <Stack gap={0} h="100%" className={classes.page}>
+      <Group gap={8} bg="var(--dd-surface-container)" px="sm" py={8} className={classes.toolbar}>
+        <h1 className={classes.title}>Message Centre</h1>
+        <Group role="tablist" gap={0} align="stretch" wrap="nowrap" bdrs="sm" bg="var(--dd-surface)" p={2}>
           {(['jobs', 'activity'] as Tab[]).map((t) => (
             <button
               key={t}
               role="tab"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={`rounded-md px-3 py-1 text-sm ${tab === t ? 'bg-white font-semibold shadow-sm' : 'text-text-secondary'}`}
+              className={tab === t ? classes.tabActive : classes.tab}
             >
               {t === 'jobs' ? 'Receivers' : 'Activity'}
             </button>
           ))}
-        </div>
-        <label className="ml-2 flex items-center gap-1 text-xs text-text-secondary">
+        </Group>
+        <label className={classes.dateLabel}>
           Delivery date
           <input
             type="date"
-            className="rounded border border-border px-2 py-1 text-sm"
+            className={classes.field}
             value={runDate}
             onChange={(e) => { setRunDate(e.target.value); setSelected(new Set()); setFocus(null); }}
           />
@@ -234,7 +233,7 @@ export default function MessageCentre() {
           type="search"
           aria-label="Search jobs"
           placeholder="Search job, receiver, address, phone"
-          className="min-w-[16rem] flex-1 rounded border border-border px-2 py-1 text-sm"
+          className={`${classes.field} ${classes.search}`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -242,46 +241,46 @@ export default function MessageCentre() {
         <Button variant="primary" onClick={() => setSendOpen(true)} disabled={all.length === 0}>
           Send notification{selected.size > 0 ? ` (${selected.size})` : ''}
         </Button>
-      </div>
+      </Group>
 
       {/* One summary line for screen readers, not an announcement per row. */}
-      <div role="status" aria-live="polite" className="sr-only">
+      <Box role="status" aria-live="polite" className={classes.srOnly}>
         {jobs.isSuccess ? statusSummary(all) : ''}
-      </div>
+      </Box>
 
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
+      <Group gap={0} align="stretch" wrap="nowrap" mih={0} flex={1}>
+        <Stack gap={0} miw={0} flex={1}>
           {tab === 'jobs' && (
             <>
-              <div className="flex flex-wrap gap-1.5 border-b border-border-light bg-surface-cream px-3 py-1.5">
+              <Group gap={6} align="stretch" bg="var(--dd-surface)" px="sm" py={6} className={classes.filterBar}>
                 {JOB_FILTERS.map((f) => (
                   <Button key={f.key} size="sm" variant="ghost" active={filter === f.key} onClick={() => setFilter(f.key)}>
-                    {f.label} <span className="text-text-secondary">{counts[f.key] ?? 0}</span>
+                    {f.label} <Text component="span" c="dimmed">{counts[f.key] ?? 0}</Text>
                   </Button>
                 ))}
-              </div>
-              <div className="min-h-0 flex-1 overflow-auto">
-                {jobs.isError && <p className="p-4 text-sm text-error">Could not load jobs: {messageWithRef(jobs.error)}</p>}
-                {(jobs.isLoading || lookups.isLoading) && <p className="p-4 text-sm text-text-secondary">Loading jobs...</p>}
+              </Group>
+              <Box mih={0} flex={1} className={classes.scrollArea}>
+                {jobs.isError && <Text component="p" p="md" fz="sm" c="red">Could not load jobs: {messageWithRef(jobs.error)}</Text>}
+                {(jobs.isLoading || lookups.isLoading) && <Text component="p" p="md" fz="sm" c="dimmed">Loading jobs...</Text>}
                 {jobs.isSuccess && visible.length === 0 && (
-                  <p className="p-4 text-sm text-text-secondary">No jobs {filter === 'all' && !search ? 'for this day' : 'match'}.</p>
+                  <Text component="p" p="md" fz="sm" c="dimmed">No jobs {filter === 'all' && !search ? 'for this day' : 'match'}.</Text>
                 )}
                 {visible.length > 0 && (
-                  <table className="w-full border-collapse text-sm">
-                    <thead className="sticky top-0 z-10 bg-surface-white shadow-[0_1px_0_theme(colors.border.DEFAULT)]">
+                  <table className={classes.table}>
+                    <thead className={classes.tableHead}>
                       <tr>
-                        <th className={th}>
+                        <th className={classes.th}>
                           <input type="checkbox" aria-label="Select all in view" checked={allVisibleSelected} onChange={toggleAll} />
                         </th>
-                        <th className={th}>Job</th>
-                        <th className={th}>Receiver</th>
-                        <th className={th}>Address</th>
-                        <th className={th}>Mobile / email</th>
-                        <th className={th}>Text</th>
-                        <th className={th}>Email</th>
-                        <th className={th}>Call</th>
-                        <th className={th}>Replies</th>
-                        <th className={th}>Status</th>
+                        <th className={classes.th}>Job</th>
+                        <th className={classes.th}>Receiver</th>
+                        <th className={classes.th}>Address</th>
+                        <th className={classes.th}>Mobile / email</th>
+                        <th className={classes.th}>Text</th>
+                        <th className={classes.th}>Email</th>
+                        <th className={classes.th}>Call</th>
+                        <th className={classes.th}>Replies</th>
+                        <th className={classes.th}>Status</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -292,9 +291,9 @@ export default function MessageCentre() {
                           <tr
                             key={jobKey(j)}
                             onClick={() => setFocus(j)}
-                            className={`cursor-pointer border-b border-border-light hover:bg-brand-cyan/5 ${isFocus ? 'bg-brand-cyan/10' : ''}`}
+                            className={isFocus ? classes.rowFocus : classes.row}
                           >
-                            <td className={td} onClick={(e) => e.stopPropagation()}>
+                            <td className={classes.td} onClick={(e) => e.stopPropagation()}>
                               <input
                                 type="checkbox"
                                 aria-label={`Select ${j.jobNumber ?? 'job'}`}
@@ -302,59 +301,59 @@ export default function MessageCentre() {
                                 onChange={() => toggle(j)}
                               />
                             </td>
-                            <td className={`${td} font-mono text-brand-dark`}>
+                            <td className={`${classes.td} ${classes.jobNumber}`}>
                               {j.jobNumber}
-                              <div className="font-sans text-[11px] text-text-secondary">{j.clientCode}</div>
+                              <Text component="div" c="dimmed" fz={11} ff="text">{j.clientCode}</Text>
                             </td>
-                            <td className={td}>
-                              <div className="max-w-[14rem] truncate">{j.receiverName || <span className="text-text-secondary">No name</span>}</div>
-                              {j.company && <div className="max-w-[14rem] truncate text-[11px] text-text-secondary">{j.company}</div>}
+                            <td className={classes.td}>
+                              <Text component="div" maw="14rem" truncate>{j.receiverName || <Text component="span" c="dimmed">No name</Text>}</Text>
+                              {j.company && <Text component="div" c="dimmed" fz={11} maw="14rem" truncate>{j.company}</Text>}
                             </td>
-                            <td className={td}>
-                              <div className="max-w-[16rem] truncate">{j.address}</div>
-                              <div className="text-[11px] text-text-secondary">{j.suburb}</div>
+                            <td className={classes.td}>
+                              <Text component="div" maw="16rem" truncate>{j.address}</Text>
+                              <Text component="div" c="dimmed" fz={11}>{j.suburb}</Text>
                             </td>
-                            <td className={td}>
-                              <div className="max-w-[12rem] truncate">{j.mobile || <span className="text-text-secondary">No mobile</span>}</div>
-                              <div className="max-w-[12rem] truncate text-[11px] text-text-secondary">{j.email || 'No email'}</div>
+                            <td className={classes.td}>
+                              <Text component="div" maw="12rem" truncate>{j.mobile || <Text component="span" c="dimmed">No mobile</Text>}</Text>
+                              <Text component="div" c="dimmed" fz={11} maw="12rem" truncate>{j.email || 'No email'}</Text>
                             </td>
-                            <td className={td}><ChannelCell state={j.sms} format={fmtTime} /></td>
-                            <td className={td}><ChannelCell state={j.emailState} format={fmtTime} /></td>
-                            <td className={td}><ChannelCell state={j.call} format={fmtTime} /></td>
-                            <td className={`${td} text-center`}>{j.replyCount > 0 ? j.replyCount : ''}</td>
-                            <td className={td}><StatusChip label={state.label} kind={state.kind} /></td>
+                            <td className={classes.td}><ChannelCell state={j.sms} format={fmtTime} /></td>
+                            <td className={classes.td}><ChannelCell state={j.emailState} format={fmtTime} /></td>
+                            <td className={classes.td}><ChannelCell state={j.call} format={fmtTime} /></td>
+                            <td className={`${classes.td} ${classes.center}`}>{j.replyCount > 0 ? j.replyCount : ''}</td>
+                            <td className={classes.td}><StatusChip label={state.label} kind={state.kind} /></td>
                           </tr>
                         );
                       })}
                     </tbody>
                   </table>
                 )}
-              </div>
-              <div className="flex items-center justify-between border-t border-border bg-surface-white px-3 py-1.5 text-xs text-text-secondary">
+              </Box>
+              <Group gap={0} justify="space-between" wrap="nowrap" bg="var(--dd-surface-container)" px="sm" py={6} fz="xs" c="dimmed" className={classes.footerBar}>
                 <span>{visible.length} of {all.length} jobs{selected.size > 0 ? ` · ${selected.size} selected` : ''}</span>
                 {selected.size > 0 && <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear selection</Button>}
-              </div>
+              </Group>
             </>
           )}
 
           {tab === 'activity' && (
-            <div className="min-h-0 flex-1 overflow-auto">
-              {activity.isLoading && <p className="p-4 text-sm text-text-secondary">Loading...</p>}
-              {activity.isError && <p className="p-4 text-sm text-error">Could not load: {messageWithRef(activity.error)}</p>}
+            <Box mih={0} flex={1} className={classes.scrollArea}>
+              {activity.isLoading && <Text component="p" p="md" fz="sm" c="dimmed">Loading...</Text>}
+              {activity.isError && <Text component="p" p="md" fz="sm" c="red">Could not load: {messageWithRef(activity.error)}</Text>}
               {activity.isSuccess && activity.data.length === 0 && (
-                <p className="p-4 text-sm text-text-secondary">Nothing has been sent for this delivery day.</p>
+                <Text component="p" p="md" fz="sm" c="dimmed">Nothing has been sent for this delivery day.</Text>
               )}
               {activity.isSuccess && activity.data.length > 0 && (
-                <table className="w-full border-collapse text-sm">
-                  <thead className="sticky top-0 bg-surface-white shadow-[0_1px_0_theme(colors.border.DEFAULT)]">
+                <table className={classes.table}>
+                  <thead className={classes.tableHead}>
                     <tr>
-                      <th className={th}>When</th>
-                      <th className={th}>Channel</th>
-                      <th className={th}>Job</th>
-                      <th className={th}>To</th>
-                      <th className={th}>Status</th>
-                      <th className={th}>Came back</th>
-                      <th className={th}>By</th>
+                      <th className={classes.th}>When</th>
+                      <th className={classes.th}>Channel</th>
+                      <th className={classes.th}>Job</th>
+                      <th className={classes.th}>To</th>
+                      <th className={classes.th}>Status</th>
+                      <th className={classes.th}>Came back</th>
+                      <th className={classes.th}>By</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -362,51 +361,51 @@ export default function MessageCentre() {
                       const chip = statusChip(n.status);
                       const outcome = outcomeChip(n.outcome);
                       return (
-                        <tr key={n.id} onClick={() => openActivityRow(n)} className="cursor-pointer border-b border-border-light hover:bg-brand-cyan/5">
-                          <td className={`${td} whitespace-nowrap`}>{fmtDateTime(n.sentAtUtc ?? n.scheduledForUtc)}</td>
-                          <td className={td}>{channelLabel(n.channel)}</td>
-                          <td className={`${td} font-mono`}>{n.jobNumber}</td>
-                          <td className={td}>
-                            <div className="max-w-[14rem] truncate">{n.receiverName}</div>
-                            <div className="max-w-[14rem] truncate text-[11px] text-text-secondary">{n.recipient}</div>
+                        <tr key={n.id} onClick={() => openActivityRow(n)} className={classes.row}>
+                          <td className={`${classes.td} ${classes.nowrap}`}>{fmtDateTime(n.sentAtUtc ?? n.scheduledForUtc)}</td>
+                          <td className={classes.td}>{channelLabel(n.channel)}</td>
+                          <td className={`${classes.td} ${classes.mono}`}>{n.jobNumber}</td>
+                          <td className={classes.td}>
+                            <Text component="div" maw="14rem" truncate>{n.receiverName}</Text>
+                            <Text component="div" c="dimmed" fz={11} maw="14rem" truncate>{n.recipient}</Text>
                           </td>
-                          <td className={td}>
+                          <td className={classes.td}>
                             <StatusChip label={chip.label} kind={chip.kind} />
-                            {n.failureReason && <div className="max-w-[16rem] truncate text-[11px] text-error" title={n.failureReason}>{n.failureReason}</div>}
+                            {n.failureReason && <Text component="div" c="red" fz={11} maw="16rem" truncate title={n.failureReason}>{n.failureReason}</Text>}
                           </td>
-                          <td className={td}>
-                            <div className="flex flex-wrap items-center gap-1">
+                          <td className={classes.td}>
+                            <Group gap={4}>
                               {outcome && <StatusChip label={outcome.label} kind={outcome.kind} />}
-                              {n.replyCount > 0 && <span className="text-xs">{n.replyCount} repl{n.replyCount === 1 ? 'y' : 'ies'}</span>}
+                              {n.replyCount > 0 && <Text component="span" fz="xs">{n.replyCount} repl{n.replyCount === 1 ? 'y' : 'ies'}</Text>}
                               {n.channel === 'Call' && callResultLabel(n.callResult) && !outcome && (
-                                <span className="text-xs">{callResultLabel(n.callResult)}</span>
+                                <Text component="span" fz="xs">{callResultLabel(n.callResult)}</Text>
                               )}
-                              {n.hasTranscript && <span className="text-xs text-text-secondary">transcript</span>}
-                            </div>
+                              {n.hasTranscript && <Text component="span" fz="xs" c="dimmed">transcript</Text>}
+                            </Group>
                           </td>
-                          <td className={`${td} text-xs text-text-secondary`}>{n.createdBy}</td>
+                          <td className={`${classes.td} ${classes.muted}`}>{n.createdBy}</td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
               )}
-            </div>
+            </Box>
           )}
-        </div>
+        </Stack>
 
         {focus && (
-          <aside className="flex w-[28rem] max-w-[45%] flex-none flex-col border-l border-border bg-surface-white" aria-label="Receiver timeline">
-            <div className="flex items-start justify-between gap-2 border-b border-border px-3 py-2">
-              <div className="min-w-0">
-                <div className="font-mono text-sm font-semibold">{focus.jobNumber}</div>
-                <div className="truncate text-sm">{focus.receiverName}</div>
-                <div className="truncate text-xs text-text-secondary">
+          <aside className={classes.timelinePane} aria-label="Receiver timeline">
+            <Group gap={8} align="flex-start" justify="space-between" wrap="nowrap" px="sm" py={8} className={classes.toolbar}>
+              <Box miw={0}>
+                <Text fz="sm" fw={600} ff="monospace">{focus.jobNumber}</Text>
+                <Text fz="sm" truncate>{focus.receiverName}</Text>
+                <Text fz="xs" c="dimmed" truncate>
                   {[focus.address, focus.suburb].filter(Boolean).join(', ')}
-                </div>
-                <div className="truncate text-xs text-text-secondary">{[focus.mobile, focus.email].filter(Boolean).join(' · ')}</div>
-              </div>
-              <div className="flex flex-none gap-1">
+                </Text>
+                <Text fz="xs" c="dimmed" truncate>{[focus.mobile, focus.email].filter(Boolean).join(' · ')}</Text>
+              </Box>
+              <Group gap={4} align="stretch" wrap="nowrap" flex="none">
                 <Button
                   size="sm"
                   variant="primary"
@@ -416,18 +415,18 @@ export default function MessageCentre() {
                   Message
                 </Button>
                 <Button size="sm" variant="ghost" aria-label="Close timeline" onClick={() => setFocus(null)}>Close</Button>
-              </div>
-            </div>
-            <div className="min-h-0 flex-1 overflow-auto bg-surface-cream">
-              {timeline.isLoading && <p className="p-4 text-sm text-text-secondary">Loading...</p>}
-              {timeline.isError && <p className="p-4 text-sm text-error">Could not load: {messageWithRef(timeline.error)}</p>}
+              </Group>
+            </Group>
+            <Box mih={0} flex={1} bg="var(--dd-surface)" className={classes.scrollArea}>
+              {timeline.isLoading && <Text component="p" p="md" fz="sm" c="dimmed">Loading...</Text>}
+              {timeline.isError && <Text component="p" p="md" fz="sm" c="red">Could not load: {messageWithRef(timeline.error)}</Text>}
               {timeline.data && (
                 <JobTimeline items={timeline.data} formatTime={fmtDateTime} busyId={busyId} onCancel={cancel} onOutcome={setOutcome} />
               )}
-            </div>
+            </Box>
           </aside>
         )}
-      </div>
+      </Group>
 
       <SendNotificationsModal
         open={sendOpen}
@@ -441,6 +440,6 @@ export default function MessageCentre() {
         nowLocal={wallClockNow(tz)}
         onSend={send}
       />
-    </div>
+    </Stack>
   );
 }

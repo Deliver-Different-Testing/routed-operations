@@ -2,6 +2,8 @@ import { StatusChip } from './StatusChip';
 import { Button } from '../common/Button';
 import type { NotificationDetail, Outcome } from '../../services/messageCentreService';
 import { callResultLabel, channelLabel, outcomeChip, statusChip } from '../../lib/messageCentre';
+import { Box, Group, Stack, Text } from '@mantine/core';
+import classes from './JobTimeline.module.css';
 
 // Everything sent to one receiver, oldest first: each text / email / call,
 // the replies under the text they answered, and each call's result and
@@ -24,46 +26,42 @@ const OUTCOMES: { value: Outcome; label: string }[] = [
 
 function Bubble({ who, children, at }: { who: 'us' | 'them'; children: React.ReactNode; at?: string }) {
   return (
-    <div className={`flex ${who === 'us' ? 'justify-start' : 'justify-end'}`}>
-      <div
-        className={`max-w-[85%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3 py-1.5 text-sm ${
-          who === 'us' ? 'rounded-bl-sm bg-surface-light text-text-primary' : 'rounded-br-sm bg-brand-cyan/25 text-text-primary'
-        }`}
-      >
+    <Group justify={who === 'us' ? 'flex-start' : 'flex-end'}>
+      <div className={who === 'us' ? classes.bubbleUs : classes.bubbleThem}>
         {children}
-        {at && <div className="mt-0.5 text-[10px] text-text-secondary">{at}</div>}
+        {at && <Text mt={2} c="dimmed" fz={10}>{at}</Text>}
       </div>
-    </div>
+    </Group>
   );
 }
 
 export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: Props) {
   if (items.length === 0) {
-    return <p className="p-4 text-sm text-text-secondary">Nothing has been sent to this receiver yet.</p>;
+    return <Text component="p" p="md" fz="sm" c="dimmed">Nothing has been sent to this receiver yet.</Text>;
   }
   return (
-    <ol className="space-y-3 p-3">
+    <ol className={classes.list}>
       {items.map((n) => {
         const chip = statusChip(n.status);
         const outcome = outcomeChip(n.outcome);
         const canCancel = n.status === 'Scheduled' || n.status === 'Held';
         return (
-          <li key={n.id} className="rounded border border-border bg-surface-white shadow-sm">
-            <div className="flex flex-wrap items-center gap-2 border-b border-border-light bg-surface-cream px-3 py-1.5">
-              <span className="text-sm font-semibold">{channelLabel(n.channel)}</span>
-              <span className="text-xs text-text-secondary">to {n.recipient}</span>
+          <li key={n.id} className={classes.card}>
+            <Group gap={8} bg="var(--dd-surface)" px="sm" py={6} className={classes.cardHeader}>
+              <Text component="span" fz="sm" fw={600}>{channelLabel(n.channel)}</Text>
+              <Text component="span" fz="xs" c="dimmed">to {n.recipient}</Text>
               <StatusChip label={chip.label} kind={chip.kind} />
               {outcome && <StatusChip label={outcome.label} kind={outcome.kind} />}
-              <span className="ml-auto text-xs text-text-secondary">
+              <Text component="span" ml="auto" fz="xs" c="dimmed">
                 {n.sentAtUtc ? `Sent ${formatTime(n.sentAtUtc)}` : n.scheduledForUtc ? `For ${formatTime(n.scheduledForUtc)}` : ''}
-              </span>
-            </div>
-            <div className="space-y-2 px-3 py-2">
-              {n.failureReason && <p className="whitespace-pre-wrap text-xs text-error">{n.failureReason}</p>}
+              </Text>
+            </Group>
+            <Stack gap={8} px="sm" py={8}>
+              {n.failureReason && <Text component="p" fz="xs" c="red" className={classes.preWrap}>{n.failureReason}</Text>}
 
               {n.channel !== 'Call' && n.body && (
                 <Bubble who="us">
-                  {n.subject && <div className="mb-1 font-semibold">{n.subject}</div>}
+                  {n.subject && <Box mb={4} fw={600}>{n.subject}</Box>}
                   {n.body}
                 </Bubble>
               )}
@@ -71,42 +69,42 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
                 <Bubble key={r.id} who="them" at={formatTime(r.receivedUtc)}>{r.body}</Bubble>
               ))}
               {n.channel === 'Sms' && n.status === 'Sent' && n.replies.length === 0 && (
-                <p className="text-xs text-text-secondary">No reply yet.</p>
+                <Text component="p" fz="xs" c="dimmed">No reply yet.</Text>
               )}
 
               {n.channel === 'Call' && (
-                <div className="space-y-2">
-                  {n.body && <p className="whitespace-pre-wrap text-xs text-text-secondary">Notes for the call: {n.body}</p>}
+                <Stack gap={8}>
+                  {n.body && <Text component="p" fz="xs" c="dimmed" className={classes.preWrap}>Notes for the call: {n.body}</Text>}
                   {n.call && (n.call.result || n.call.summary) && (
-                    <div className="rounded bg-surface-light px-2 py-1.5 text-sm">
+                    <Box bdrs="sm" bg="var(--dd-surface)" px={8} py={6} fz="sm">
                       <strong>{callResultLabel(n.call.result) ?? 'Call'}</strong>
                       {n.call.durationSeconds ? ` · ${Math.round(n.call.durationSeconds)}s` : ''}
-                      {n.call.reason && <div className="whitespace-pre-wrap text-xs">They said: {n.call.reason}</div>}
-                      {n.call.instructions && <div className="whitespace-pre-wrap text-xs">Delivery instructions: {n.call.instructions}</div>}
-                    </div>
+                      {n.call.reason && <Box fz="xs" className={classes.preWrap}>They said: {n.call.reason}</Box>}
+                      {n.call.instructions && <Box fz="xs" className={classes.preWrap}>Delivery instructions: {n.call.instructions}</Box>}
+                    </Box>
                   )}
                   {n.call && n.call.transcript.length > 0 && (
-                    <details open className="group">
-                      <summary className="cursor-pointer text-xs font-semibold text-text-secondary">Transcript</summary>
-                      <div className="mt-1.5 space-y-1.5">
+                    <details open>
+                      <summary className={classes.transcriptSummary}>Transcript</summary>
+                      <Stack gap={6} mt={6}>
                         {n.call.transcript.map((t, i) => (
                           <Bubble key={i} who={t.speaker === 'Agent' ? 'us' : 'them'}>{t.text}</Bubble>
                         ))}
-                      </div>
+                      </Stack>
                     </details>
                   )}
                   {n.status === 'Answered' && n.call && n.call.transcript.length === 0 && (
-                    <p className="text-xs text-text-secondary">The transcript isn't available yet.</p>
+                    <Text component="p" fz="xs" c="dimmed">The transcript isn't available yet.</Text>
                   )}
-                </div>
+                </Stack>
               )}
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <label className="flex items-center gap-1 text-xs text-text-secondary">
+              <Group gap={8} pt={4}>
+                <label className={classes.outcomeLabel}>
                   Outcome
                   <select
                     aria-label={`Outcome for ${channelLabel(n.channel)} ${n.id}`}
-                    className="rounded border border-border px-1 py-0.5 text-xs"
+                    className={classes.outcomeSelect}
                     value={n.outcome ?? ''}
                     disabled={busyId === n.id}
                     onChange={(e) => onOutcome(n.id, (e.target.value || null) as Outcome | null)}
@@ -120,9 +118,9 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
                     Cancel {n.status === 'Held' ? 'draft' : 'scheduled'} {channelLabel(n.channel).toLowerCase()}
                   </Button>
                 )}
-                <span className="ml-auto text-[11px] text-text-secondary">by {n.createdBy ?? 'unknown'}</span>
-              </div>
-            </div>
+                <Text component="span" ml="auto" c="dimmed" fz={11}>by {n.createdBy ?? 'unknown'}</Text>
+              </Group>
+            </Stack>
           </li>
         );
       })}
