@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Group, NativeSelect, Text, TextInput } from '@mantine/core';
 import { scheduleService, type LookupItem } from '../../services/scheduleService';
 
 interface Props {
@@ -57,37 +58,34 @@ export function ClientPicker({ value, onChange, defaultLabel, testId }: Props) {
     : results;
 
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <input
-        type="text"
+    <Group gap={6} wrap="nowrap" display="inline-flex">
+      <TextInput
+        size="xs"
+        w={144}
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => setQ(e.currentTarget.value)}
         placeholder="Search clients..."
         data-testid={testId ? `${testId}-search` : undefined}
-        className="w-36 border border-border rounded-lg px-2 py-1.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
       />
-      <select
+      <NativeSelect
+        size="xs"
+        maw={288}
         value={value ?? ''}
         data-testid={testId}
         onChange={(e) => {
-          const id = e.target.value ? Number(e.target.value) : null;
+          const id = e.currentTarget.value ? Number(e.currentTarget.value) : null;
           const hit = options.find((o) => o.id === id) ?? null;
           selectedRef.current = hit;
           onChange(id, hit?.name ?? null);
         }}
-        className="border border-border rounded-lg px-2 py-1.5 text-xs bg-surface-white max-w-[18rem]"
-      >
-        <option value="">{defaultLabel}</option>
-        {options.map((c) => (
-          <option key={c.id} value={c.id}>{c.name}</option>
-        ))}
-      </select>
-      {loading && <span className="text-[10px] text-text-muted">...</span>}
+        data={[{ value: '', label: defaultLabel }, ...options.map((c) => ({ value: String(c.id), label: c.name }))]}
+      />
+      {loading && <Text fz={10} c="dimmed">...</Text>}
       {capped && !loading && (
-        <span className="text-[10px] text-brand-orange" title="The server returns at most 200 clients per search.">
+        <Text fz={10} c="orange" title="The server returns at most 200 clients per search.">
           first 200, narrow the search
-        </span>
+        </Text>
       )}
-    </span>
+    </Group>
   );
 }

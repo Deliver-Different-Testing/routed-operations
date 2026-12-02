@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Button, Group, Paper, Table, Text } from '@mantine/core';
 
 // Shared data table primitive. Every list surface in the Schedules
 // module (Schedules, Zones, Postcode Groups, US Zone Groups, US Zone
@@ -133,108 +134,106 @@ export function DataTable<T>({
 
   return (
     <div>
-      <div className="bg-white rounded-xl border border-border overflow-x-auto">
-        <table className={`w-full text-xs ${minWidth ?? ''}`}>
-          <thead className="bg-surface-cream border-b border-border">
-            <tr className="text-left text-[11px] font-semibold text-text-muted">
+      <Paper withBorder radius="card" style={{ overflowX: 'auto' }}>
+        <Table className={minWidth} fz="xs" horizontalSpacing={8} verticalSpacing={6} highlightOnHover={!!onRowClick}>
+          <Table.Thead style={{ background: 'var(--dd-surface)' }}>
+            <Table.Tr>
               {columns.map((col) => {
                 const isActive = sort?.key === col.key;
                 const isSortable = !!col.sortable && !!col.sortValue;
                 const alignClass = col.align ? ALIGN_CLASS[col.align] : 'text-left';
                 return (
-                  <th
+                  <Table.Th
                     key={col.key}
                     scope="col"
-                    className={`px-2 py-1.5 ${alignClass} ${col.className ?? ''} ${col.headerClassName ?? ''} ${
-                      isSortable ? 'cursor-pointer select-none hover:text-text-primary' : ''
-                    }`}
+                    fz={11}
+                    c="dimmed"
+                    className={`${alignClass} ${col.className ?? ''} ${col.headerClassName ?? ''}`}
+                    style={isSortable ? { cursor: 'pointer', userSelect: 'none' } : undefined}
                     onClick={isSortable ? () => toggleSort(col) : undefined}
                     aria-sort={isActive ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
-                    <span className="inline-flex items-center gap-1">
+                    <Group component="span" gap={4} wrap="nowrap" display="inline-flex">
                       {col.label}
                       {isSortable && (
-                        <span className={`text-[9px] ${isActive ? 'text-brand-cyan' : 'text-text-muted/60'}`} aria-hidden>
+                        <Text component="span" fz={9} c={isActive ? 'brand' : 'dimmed'} aria-hidden>
                           {isActive ? (sort!.dir === 'asc' ? '▲' : '▼') : '⇅'}
-                        </span>
+                        </Text>
                       )}
-                    </span>
-                  </th>
+                    </Group>
+                  </Table.Th>
                 );
               })}
-            </tr>
-          </thead>
-          <tbody>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {paged.map((row) => (
-              <tr
+              <Table.Tr
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`border-b border-border-light last:border-b-0 hover:bg-surface-cream ${
-                  onRowClick ? 'cursor-pointer' : ''
-                }`}
+                style={onRowClick ? { cursor: 'pointer' } : undefined}
               >
                 {columns.map((col) => (
-                  <td
-                    key={col.key}
-                    className={`px-2 py-1.5 ${col.align ? ALIGN_CLASS[col.align] : ''} ${col.className ?? ''}`}
-                  >
+                  <Table.Td key={col.key} className={`${col.align ? ALIGN_CLASS[col.align] : ''} ${col.className ?? ''}`}>
                     {col.render(row)}
-                  </td>
+                  </Table.Td>
                 ))}
-              </tr>
+              </Table.Tr>
             ))}
             {!loading && paged.length === 0 && (
-              <tr>
-                <td colSpan={columns.length} className="p-6 text-center text-xs text-text-muted italic">
+              <Table.Tr>
+                <Table.Td colSpan={columns.length} p="lg" ta="center" fs="italic" c="dimmed">
                   {emptyMessage}
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
             {loading && paged.length === 0 && (
-              <tr>
-                <td colSpan={columns.length} className="p-6 text-center text-xs text-text-muted italic">
+              <Table.Tr>
+                <Table.Td colSpan={columns.length} p="lg" ta="center" fs="italic" c="dimmed">
                   Loading...
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
-          </tbody>
-        </table>
-      </div>
+          </Table.Tbody>
+        </Table>
+      </Paper>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-2 gap-2 text-[11px] text-text-secondary">
+        <Group justify="space-between" mt={8} gap="xs" fz={11} c="dimmed">
           <div>
-            <span className="text-text-muted">Showing </span>
-            <span className="font-semibold text-text-primary">{start + 1}</span>
-            <span className="text-text-muted"> – </span>
-            <span className="font-semibold text-text-primary">{Math.min(start + pageSize, sortedRows.length)}</span>
-            <span className="text-text-muted"> of </span>
-            <span className="font-semibold text-text-primary">{sortedRows.length}</span>
+            <span>Showing </span>
+            <Text component="span" fw={600} c="var(--mantine-color-text)" inherit>{start + 1}</Text>
+            <span> – </span>
+            <Text component="span" fw={600} c="var(--mantine-color-text)" inherit>{Math.min(start + pageSize, sortedRows.length)}</Text>
+            <span> of </span>
+            <Text component="span" fw={600} c="var(--mantine-color-text)" inherit>{sortedRows.length}</Text>
           </div>
-          <div className="flex items-center gap-1">
-            <button
+          <Group gap={4} wrap="nowrap">
+            <Button
               type="button"
+              variant="default"
+              size="compact-xs"
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={currentPage === 0}
-              className="border border-border rounded-lg px-2 py-1 text-xs text-text-secondary hover:bg-surface-cream disabled:opacity-40 disabled:cursor-not-allowed"
               aria-label="Previous page"
             >
               ←
-            </button>
-            <span className="px-2 tabular-nums">
-              Page <span className="font-semibold text-text-primary">{currentPage + 1}</span> of {totalPages}
+            </Button>
+            <span style={{ padding: '0 8px', fontVariantNumeric: 'tabular-nums' }}>
+              Page <Text component="span" fw={600} c="var(--mantine-color-text)" inherit>{currentPage + 1}</Text> of {totalPages}
             </span>
-            <button
+            <Button
               type="button"
+              variant="default"
+              size="compact-xs"
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={currentPage >= totalPages - 1}
-              className="border border-border rounded-lg px-2 py-1 text-xs text-text-secondary hover:bg-surface-cream disabled:opacity-40 disabled:cursor-not-allowed"
               aria-label="Next page"
             >
               →
-            </button>
-          </div>
-        </div>
+            </Button>
+          </Group>
+        </Group>
       )}
     </div>
   );

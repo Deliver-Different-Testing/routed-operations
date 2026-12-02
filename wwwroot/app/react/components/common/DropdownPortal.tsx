@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Paper } from '@mantine/core';
 
 /**
  * A dropdown panel rendered into document.body, positioned against an
@@ -180,7 +181,7 @@ export function DropdownPortal({
   if (!open || pos == null) return null;
 
   return createPortal(
-    <div
+    <Paper
       ref={panelRef}
       data-testid={testId}
       data-dropdown-portal="true"
@@ -192,12 +193,18 @@ export function DropdownPortal({
         left: pos.left,
         width: pos.width,
         maxHeight: pos.maxHeight,
-        zIndex: 60,
+        // Above Mantine modals (200) and popovers (300).
+        zIndex: 400,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
       }}
-      className="bg-surface-white border border-border rounded shadow-lg overflow-hidden flex flex-col"
+      radius="sm"
+      shadow="md"
+      withBorder
     >
       {children}
-    </div>,
+    </Paper>,
     document.body,
   );
 }

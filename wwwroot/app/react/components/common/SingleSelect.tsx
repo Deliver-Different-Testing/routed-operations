@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Paper, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { Button } from './Button';
 
 // Single-select dropdown that visually matches MultiSelect so the two
 // affordances read as a set. Used where downstream logic requires
 // exactly one selection (Route Viewer Region + Courier per pickDate
-// spec) but the operator still expects the same pill-button trigger,
-// search, and dropdown panel as the multi-select siblings on the same
-// row.
+// spec) but the operator still expects the same trigger, search, and
+// dropdown panel as the multi-select siblings on the same row.
 export interface SingleSelectOption { value: string; label: string; }
 
 interface Props {
@@ -71,65 +71,75 @@ export function SingleSelect({
   const clearText = clearLabel ?? defaultClear;
 
   return (
-    <div className="relative" ref={wrapperRef}>
+    <div style={{ position: 'relative' }} ref={wrapperRef}>
       <Button
         variant="neutral"
         size="sm"
         active={selected != null}
         onClick={() => setOpen((v) => !v)}
-        className="text-left flex items-center justify-between gap-2"
         style={{ minWidth }}
         title={selectedOption ? selectedOption.label : clearText}
       >
-        <span className="truncate">{triggerLabel}</span>
-        <span className="text-text-muted text-[10px]">{open ? '▲' : '▼'}</span>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{triggerLabel}</span>
+        <Text component="span" fz={10} c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
       </Button>
 
       {open && (
-        <div className="absolute z-40 mt-1 min-w-[16rem] max-w-[24rem] bg-surface-white border border-border rounded shadow-lg text-sm">
-          <div className="p-2 border-b border-border-light">
-            <input
-              type="text"
+        <Paper
+          shadow="md"
+          radius="sm"
+          withBorder
+          fz="sm"
+          style={{ position: 'absolute', zIndex: 300, marginTop: 4, minWidth: '16rem', maxWidth: '24rem' }}
+        >
+          <div style={{ padding: 8, borderBottom: '1px solid var(--dd-outline-variant)' }}>
+            <TextInput
+              size="xs"
               autoFocus
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => setSearch(e.currentTarget.value)}
               placeholder={`Search ${label.toLowerCase()}...`}
-              className="w-full border border-border rounded px-2 py-1 text-xs"
             />
           </div>
 
-          <ul className="max-h-64 overflow-y-auto">
+          <ul style={{ maxHeight: 256, overflowY: 'auto', margin: 0, padding: 0, listStyle: 'none' }}>
             <li>
-              <button
-                type="button"
+              <UnstyledButton
                 onClick={() => pick(null)}
-                className={`w-full text-left px-3 py-1.5 hover:bg-surface-cream text-xs ${
-                  selected == null ? 'bg-surface-cream font-medium' : 'text-text-muted'
-                }`}
+                fz="xs"
+                px="sm"
+                py={6}
+                w="100%"
+                fw={selected == null ? 500 : undefined}
+                c={selected == null ? undefined : 'dimmed'}
+                bg={selected == null ? 'var(--mantine-primary-color-light)' : undefined}
+                style={{ textAlign: 'left' }}
               >
                 {clearText}
-              </button>
+              </UnstyledButton>
             </li>
             {filtered.length === 0 && (
-              <li className="px-3 py-2 text-text-muted italic">
-                {options.length === 0 ? 'No options.' : 'No matches.'}
+              <li style={{ padding: '8px 12px' }}>
+                <Text fs="italic" c="dimmed">{options.length === 0 ? 'No options.' : 'No matches.'}</Text>
               </li>
             )}
             {filtered.map((o) => (
               <li key={o.value}>
-                <button
-                  type="button"
+                <UnstyledButton
                   onClick={() => pick(o.value)}
-                  className={`w-full text-left px-3 py-1.5 hover:bg-surface-cream ${
-                    selected === o.value ? 'bg-surface-cream font-medium' : ''
-                  }`}
+                  px="sm"
+                  py={6}
+                  w="100%"
+                  fw={selected === o.value ? 500 : undefined}
+                  bg={selected === o.value ? 'var(--mantine-primary-color-light)' : undefined}
+                  style={{ textAlign: 'left' }}
                 >
-                  <span className="block truncate" title={o.label}>{o.label}</span>
-                </button>
+                  <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={o.label}>{o.label}</span>
+                </UnstyledButton>
               </li>
             ))}
           </ul>
-        </div>
+        </Paper>
       )}
     </div>
   );
