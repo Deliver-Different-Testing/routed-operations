@@ -38,7 +38,7 @@ describe('Sidebar', () => {
   it('shows the app name with a line saying what it is for', () => {
     renderWithProviders(<Sidebar />);
     expect(screen.getByText('Routed Operations')).toBeInTheDocument();
-    expect(screen.getByText('Runs, routes and schedules')).toBeInTheDocument();
+    expect(screen.getByText('Deliver DFRNT')).toBeInTheDocument();
   });
 
   it('shows Dashboard as a link and the pages in three sections', () => {

@@ -6,6 +6,7 @@ import { useVisibleFeatures } from '../../hooks/queries/useVisibleFeatures';
 import { RoIcon, type RoIconName } from '../common/RoIcon';
 import { navItems, type NavItem } from './navItems';
 import ShellSidebar from './sidebar/Sidebar';
+import logoUrl from '../../assets/favicon.svg';
 import type { NavItem as TreeItem, NavSection } from './sidebar/navTree';
 
 // The side menu, built on the shared DFRNT shell sidebar (./sidebar): a header
@@ -121,7 +122,8 @@ export function Sidebar({ collapsed = false, onExpand, onNavigate }: SidebarProp
       onExpand={onExpand}
       onNavigate={onNavigate}
       title="Routed Operations"
-      subtitle="Runs, routes and schedules"
+      logoSrc={logoUrl}
+      subtitle="Deliver DFRNT"
     />
   );
 }
