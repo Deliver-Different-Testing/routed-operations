@@ -5,7 +5,9 @@
 import { render, type RenderOptions } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
+import { MantineProvider } from '@mantine/core';
+import { dfrntCssVariablesResolver, dfrntTheme } from '../styles/mantineTheme';
 import { AuthProvider } from '../context/AuthContext';
 import { ConfirmProvider } from '../context/ConfirmContext';
 import { ToastProvider } from '../context/ToastContext';
@@ -29,11 +31,20 @@ export function renderWithProviders(ui: ReactElement, options: Options = {}) {
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[initialRoute]}>
           <AuthProvider>
-            <ToastProvider>
-              <ConfirmProvider>
-                <GlobalSearchProvider>{children}</GlobalSearchProvider>
-              </ConfirmProvider>
-            </ToastProvider>
+            {/* Built-in DFRNT theme, light, no transitions: what migrated
+                (Mantine) components need, without the tenant-Branding fetch. */}
+            <MantineProvider
+              theme={dfrntTheme}
+              forceColorScheme="light"
+              env="test"
+              cssVariablesResolver={dfrntCssVariablesResolver}
+            >
+              <ToastProvider>
+                <ConfirmProvider>
+                  <GlobalSearchProvider>{children}</GlobalSearchProvider>
+                </ConfirmProvider>
+              </ToastProvider>
+            </MantineProvider>
           </AuthProvider>
         </MemoryRouter>
       </QueryClientProvider>

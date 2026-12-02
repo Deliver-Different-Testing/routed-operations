@@ -18,25 +18,27 @@ describe('Button', () => {
     expect(screen.getByRole('button')).toHaveAttribute('type', 'submit');
   });
 
-  it('applies primary variant classes by default when variant=primary', () => {
+  it('uses the filled primary look for variant=primary', () => {
     render(<Button variant="primary">Save</Button>);
     const btn = screen.getByRole('button');
-    expect(btn.className).toContain('bg-brand-cyan');
+    expect(btn).toHaveAttribute('data-variant', 'filled');
+    expect(btn.getAttribute('style')).toContain('--mantine-color-brand-');
   });
 
-  it('applies size classes', () => {
+  it('applies the size', () => {
     render(<Button size="sm">S</Button>);
-    expect(screen.getByRole('button').className).toContain('text-xs');
+    expect(screen.getByRole('button')).toHaveAttribute('data-size', 'xs');
   });
 
-  it('applies active-variant classes when active is true', () => {
+  it('switches to the tinted look when active is true', () => {
     render(<Button variant="neutral" active>Auto Zoom</Button>);
-    expect(screen.getByRole('button').className).toContain('border-brand-cyan');
+    expect(screen.getByRole('button')).toHaveAttribute('data-variant', 'light');
   });
 
-  it('applies danger variant class when variant=danger', () => {
+  it('uses a red outline for variant=danger', () => {
     render(<Button variant="danger">Delete</Button>);
-    expect(screen.getByRole('button').className).toContain('border-error');
+    expect(screen.getByRole('button')).toHaveAttribute('data-variant', 'outline');
+    expect(screen.getByRole('button').getAttribute('style')).toContain('--mantine-color-red-');
   });
 
   it('fires onClick when clicked', () => {
@@ -55,10 +57,10 @@ describe('Button', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('appends a custom className without overwriting variant classes', () => {
+  it('keeps a custom className alongside the variant look', () => {
     render(<Button variant="primary" className="w-full">Full</Button>);
     const btn = screen.getByRole('button');
     expect(btn.className).toContain('w-full');
-    expect(btn.className).toContain('bg-brand-cyan');
+    expect(btn).toHaveAttribute('data-variant', 'filled');
   });
 });

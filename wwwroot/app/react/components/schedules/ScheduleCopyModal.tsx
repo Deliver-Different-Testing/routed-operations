@@ -8,6 +8,7 @@ import {
   type ScheduleLookups,
 } from '../../services/scheduleService';
 import { ClientMultiPicker } from './ClientMultiPicker';
+import { TextInput } from '@mantine/core';
 
 interface Props {
   open: boolean;
@@ -84,17 +85,17 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
       <div className="space-y-4 text-sm">
         <Section title="Copy From">
           <Field label="Schedule">
-            <input className={INPUT_CLASS + ' bg-surface-cream'} value={source.name ?? ''} readOnly />
+            <TextInput value={source.name ?? ''} readOnly />
           </Field>
           <Field label="Current clients">
             <div className="min-h-[28px] flex flex-wrap gap-1 items-center">
               {source.clientCodes.length === 0 && (
-                <span className="text-[11px] text-text-muted italic">
+                <span className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
                   (default - not bound to any client)
                 </span>
               )}
               {source.clientCodes.map((c) => (
-                <span key={c} className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan">
+                <span key={c} className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">
                   {c}
                 </span>
               ))}
@@ -104,7 +105,7 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
 
         <Section title="Copy To">
           <Field label="New schedule name" required>
-            <input className={INPUT_CLASS} value={newName} autoFocus
+            <TextInput value={newName} autoFocus
               onChange={(e) => setNewName(e.target.value)} />
           </Field>
           <Field label="Assign to clients (defaults to source's clients)">
@@ -116,7 +117,7 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
           </Field>
         </Section>
 
-        <p className="text-[11px] text-text-muted italic">
+        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
           Copies every day-window, active zone, linehaul leg, coverage polygon binding, and individual postcode binding from the source schedule.
         </p>
       </div>
@@ -124,13 +125,11 @@ export function ScheduleCopyModal({ open, onClose, source, lookups, onCopied }: 
   );
 }
 
-const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan';
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold text-text-muted mb-0.5">
+      <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">
         {label}{required && <span className="text-red-600"> *</span>}
       </div>
       {children}
@@ -140,8 +139,8 @@ function Field({ label, required, children }: { label: string; required?: boolea
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-white p-3 space-y-3">
-      <h4 className="text-xs font-semibold text-text-primary uppercase tracking-wide">{title}</h4>
+    <section className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-3 space-y-3">
+      <h4 className="text-xs font-semibold text-[color:var(--mantine-color-text)] uppercase tracking-wide">{title}</h4>
       {children}
     </section>
   );

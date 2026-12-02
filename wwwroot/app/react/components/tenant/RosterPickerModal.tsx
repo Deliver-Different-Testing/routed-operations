@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { Group } from '@mantine/core';
 import { AssignTargetPicker, AssignTargetValue } from '@/components/common/AssignTargetPicker';
-import { ModalCloseButton } from '@/components/common/ModalCloseButton';
+import { Button } from '@/components/common/Button';
+import { Modal } from '@/components/common/Modal';
 import type { AssignableTargets } from '@/services/recurringRouteService';
 
 // Small modal hosting the shared Courier/Agent/NP picker, with Save + an
@@ -26,28 +28,24 @@ export function RosterPickerModal({
   const [picked, setPicked] = useState<AssignTargetValue | null>(value);
 
   return (
-    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-xl max-w-md w-full" onClick={(e) => e.stopPropagation()}>
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
-          <h3 className="text-base font-semibold text-[#0d0c2c]">{title}</h3>
-          <ModalCloseButton onClose={onClose} />
-        </div>
-        <div className="px-5 py-5">
-          <AssignTargetPicker targets={targets} value={picked} onChange={setPicked} />
-        </div>
-        <div className="px-5 py-3 border-t border-border bg-slate-50 flex items-center justify-between">
+    <Modal
+      open
+      onClose={onClose}
+      title={title}
+      size="md"
+      footer={(
+        <Group justify="space-between" w="100%" wrap="nowrap">
           {allowClear && value
-            ? <button onClick={() => onSave(null)} className="text-[12.5px] text-text-secondary hover:text-red-600 font-medium">Clear (use default)</button>
+            ? <Button variant="danger" size="sm" onClick={() => onSave(null)}>Clear (use default)</Button>
             : <span />}
-          <div className="flex gap-2">
-            <button onClick={onClose} className="px-4 py-2 text-[13px] text-text-secondary hover:text-[#0d0c2c] hover:bg-white rounded-full font-medium">Cancel</button>
-            <button onClick={() => onSave(picked)} disabled={!picked}
-              className="bg-brand-cyan text-[#0d0c2c] font-medium text-[13px] px-5 py-2 rounded-full disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed hover:shadow-cyan-glow transition-shadow">
-              Save
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+          <Group gap="xs" wrap="nowrap">
+            <Button variant="neutral" onClick={onClose}>Cancel</Button>
+            <Button onClick={() => onSave(picked)} disabled={!picked}>Save</Button>
+          </Group>
+        </Group>
+      )}
+    >
+      <AssignTargetPicker targets={targets} value={picked} onChange={setPicked} />
+    </Modal>
   );
 }

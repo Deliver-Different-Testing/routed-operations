@@ -10,7 +10,7 @@ import {
 } from '../../services/bulkImportService';
 import { clientsService, type ClientDto } from '../../services/clientsService';
 import { ClientTypeahead } from './shared/ClientTypeahead';
-
+import { Anchor, Checkbox, NativeSelect, Radio, Textarea } from '@mantine/core';
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -227,7 +227,7 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">Client</label>
+            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">Client</label>
             {isInternal ? (
               <ClientTypeahead
                 value={client}
@@ -235,16 +235,11 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                 disabled={hasSearched}
               />
             ) : (
-              <select
-                value={client?.id ?? ''}
-                disabled={clientsLoading || clientList.length === 0 || hasSearched}
-                onChange={(e) => {
+              <NativeSelect value={client?.id ?? ''} disabled={clientsLoading || clientList.length === 0 || hasSearched} onChange={(e) => {
                   const id = Number(e.target.value);
                   const picked = clientList.find((c) => c.id === id) ?? null;
                   setClient(picked);
-                }}
-                className="w-full text-sm border border-border rounded px-2 py-1.5 bg-surface-white"
-              >
+                }} size="sm" className="w-full">
                 <option value="">
                   {clientsLoading ? 'Loading clients...' : 'Select a client'}
                 </option>
@@ -253,54 +248,29 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                     {c.code} - {c.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">Job Type</label>
-            <div className="flex gap-2">
-              <label className={`flex-1 border rounded px-2 py-1.5 text-xs cursor-pointer text-center ${jobType === 'routed' ? 'border-brand-cyan bg-brand-cyan/10' : 'border-border'}`}>
-                <input
-                  type="radio"
-                  name="bulk-complete-jobtype"
-                  className="mr-1"
-                  checked={jobType === 'routed'}
-                  disabled={hasSearched}
-                  onChange={() => setJobType('routed')}
-                />
-                Routed / Scheduled
-              </label>
-              <label className={`flex-1 border rounded px-2 py-1.5 text-xs cursor-pointer text-center ${jobType === 'ondemand' ? 'border-brand-cyan bg-brand-cyan/10' : 'border-border'}`}>
-                <input
-                  type="radio"
-                  name="bulk-complete-jobtype"
-                  className="mr-1"
-                  checked={jobType === 'ondemand'}
-                  disabled={hasSearched}
-                  onChange={() => setJobType('ondemand')}
-                />
-                On-Demand
-              </label>
-            </div>
+            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">Job Type</label>
+            <Radio.Group value={jobType} onChange={(v) => setJobType(v as typeof jobType)} name="bulk-complete-jobtype">
+              <div className="flex gap-4">
+                <Radio value="routed" size="xs" label="Routed / Scheduled" disabled={hasSearched} />
+                <Radio value="ondemand" size="xs" label="On-Demand" disabled={hasSearched} />
+              </div>
+            </Radio.Group>
           </div>
         </div>
 
         {!hasSearched && (
           <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">
+            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
               Job Numbers ({parsedJobs.length} parsed)
             </label>
-            <textarea
-              value={jobNumbersText}
-              onChange={(e) => setJobNumbersText(e.target.value)}
-              rows={8}
-              placeholder={
+            <Textarea value={jobNumbersText} onChange={(e) => setJobNumbersText(e.target.value)} rows={8} placeholder={
                 'One per line. Optional CSV: JobNumber, YYYY-MM-DD, CourierCode\nExample:\n167022889\n168672574DEL, 2026-07-20\n168672576DEL, 2026-07-20, ACME01'
-              }
-              className="w-full text-sm border border-border rounded px-2 py-1.5 font-mono"
-              disabled={searching}
-            />
-            <p className="text-[11px] text-text-muted mt-1">
+              } disabled={searching} size="sm" className="w-full" />
+            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">
               Paste job numbers from a spreadsheet or dispatch note. Comma-separated tokens on the
               same line narrow the match by book date and (optionally) courier code.
             </p>
@@ -312,22 +282,18 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
             {found.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-medium text-text-secondary">
+                  <span className="text-xs font-medium text-[color:var(--mantine-color-text)]">
                     Matched Jobs ({found.length})
                   </span>
-                  <button
-                    type="button"
-                    onClick={toggleAll}
-                    className="text-[11px] text-brand-cyan hover:underline"
-                  >
+                  <Anchor component="button" type="button" size="xs" onClick={toggleAll}>
                     {selected.size > 0 && selected.size === found.filter((j) => j.canComplete).length
                       ? 'Un-tick all'
                       : 'Tick all completable'}
-                  </button>
+                  </Anchor>
                 </div>
-                <div className="border border-border rounded overflow-hidden">
+                <div className="border border-[color:var(--dd-outline-variant)] rounded overflow-hidden">
                   <table className="w-full text-xs">
-                    <thead className="bg-surface-cream text-text-secondary">
+                    <thead className="bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)]">
                       <tr>
                         <th className="px-2 py-1.5 text-left w-8"></th>
                         <th className="px-2 py-1.5 text-left">Job #</th>
@@ -344,15 +310,10 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                         return (
                           <tr
                             key={j.id}
-                            className={`border-t border-border-light ${disabledRow ? 'bg-surface-cream/50 text-text-muted' : ''}`}
+                            className={`border-t border-[color:var(--dd-outline-variant)] ${disabledRow ? 'bg-[color:color-mix(in_srgb,var(--dd-surface)_50%,transparent)] text-[color:var(--mantine-color-dimmed)]' : ''}`}
                           >
                             <td className="px-2 py-1.5">
-                              <input
-                                type="checkbox"
-                                checked={selected.has(j.id)}
-                                disabled={disabledRow}
-                                onChange={() => toggle(j.id)}
-                              />
+                              <Checkbox checked={selected.has(j.id)} disabled={disabledRow} onChange={() => toggle(j.id)} size="xs" />
                             </td>
                             <td className="px-2 py-1.5 font-mono">{j.jobNumber ?? '-'}</td>
                             <td className="px-2 py-1.5">
@@ -383,13 +344,13 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                 <p className="text-xs font-medium text-warning mb-1">
                   Not found ({notFound.length})
                 </p>
-                <p className="text-[11px] text-text-secondary break-all">
+                <p className="text-[11px] text-[color:var(--mantine-color-text)] break-all">
                   {notFound.join(', ')}
                 </p>
               </div>
             )}
             {found.length === 0 && notFound.length === 0 && (
-              <p className="text-xs text-text-muted text-center py-4">
+              <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-4">
                 No results.
               </p>
             )}

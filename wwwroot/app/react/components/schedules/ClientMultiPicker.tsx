@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { scheduleService, type LookupItem } from '../../services/scheduleService';
+import { ActionIcon, Checkbox, TextInput } from '@mantine/core';
 
 interface Props {
   /** Currently-selected client codes. Kept as a Set of code strings
@@ -92,22 +93,21 @@ export function ClientMultiPicker({
 
   return (
     <div>
-      <input
+      <TextInput className="w-full mb-2"
         type="text"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         placeholder={placeholder}
-        className="w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan mb-2"
       />
-      <div className="max-h-56 overflow-y-auto rounded-lg border border-border bg-white">
+      <div className="max-h-56 overflow-y-auto rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
         {loading && (
-          <div className="p-3 text-[11px] text-text-muted italic">Searching...</div>
+          <div className="p-3 text-[11px] text-[color:var(--mantine-color-dimmed)] italic">Searching...</div>
         )}
         {error && (
           <div className="p-3 text-[11px] text-red-600 italic">{error}</div>
         )}
         {!loading && !error && shown.length === 0 && (
-          <div className="p-3 text-[11px] text-text-muted italic">
+          <div className="p-3 text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
             {filter.trim() ? 'No clients match.' : 'Type to search clients.'}
           </div>
         )}
@@ -117,16 +117,16 @@ export function ClientMultiPicker({
           return (
             <label
               key={c.id}
-              className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-cream ${checked ? 'bg-brand-cyan/10' : ''}`}
+              className={`flex items-center gap-2 px-2 py-1 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 cursor-pointer hover:bg-[color:var(--dd-surface)] ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}
             >
-              <input type="checkbox" className="w-3.5 h-3.5" checked={checked}
+              <Checkbox size="xs" checked={checked}
                 onChange={() => onToggle(code)} />
               <span className="text-xs">{c.name}</span>
             </label>
           );
         })}
         {!loading && results.length > maxRender && (
-          <div className="p-2 text-center text-[11px] text-text-muted italic border-t border-border-light">
+          <div className="p-2 text-center text-[11px] text-[color:var(--mantine-color-dimmed)] italic border-t border-[color:var(--dd-outline-variant)]">
             Showing first {maxRender} of {results.length}. Refine the search to narrow.
           </div>
         )}
@@ -134,9 +134,9 @@ export function ClientMultiPicker({
       {selectedCodes.size > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {Array.from(selectedCodes).sort().map((c) => (
-            <span key={c} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan">
+            <span key={c} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">
               {c}
-              <button type="button" className="ml-1 hover:opacity-70" onClick={() => onToggle(c)}>x</button>
+              <ActionIcon variant="subtle" color="gray" size="xs" type="button" onClick={() => onToggle(c)}>x</ActionIcon>
             </span>
           ))}
         </div>

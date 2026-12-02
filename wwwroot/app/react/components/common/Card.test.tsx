@@ -23,7 +23,6 @@ describe('Card', () => {
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain('w-full');
     expect(root.className).toContain('custom-x');
-    expect(root.className).toContain('bg-surface-white');
-    expect(root.className).toContain('border-border');
+    expect(root).toHaveAttribute('data-with-border', 'true');
   });
 });

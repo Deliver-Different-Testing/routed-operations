@@ -5,6 +5,8 @@ import { scheduleService } from '../../services/scheduleService';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
+import { Checkbox, TextInput } from '@mantine/core';
+import { Button } from '../common/Button';
 
 // Attach Clients modal - Steve's mockup (screenshot 10 in Kevin's
 // 2026-09-14 review). Opened from the "attach clients" action icon
@@ -126,49 +128,46 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
       loadingMessage={attachMut.isPending ? 'Attaching...' : 'Loading schedule...'}
       footer={
         <div className="flex items-center justify-between w-full">
-          <span className="text-xs text-text-muted">
+          <span className="text-xs text-[color:var(--mantine-color-dimmed)]">
             {error
               ? <span className="text-error">{error}</span>
               : selected.length === 0 ? 'Nothing selected' : `${selected.length} to attach`}
           </span>
           <div className="flex gap-2">
-            <button
+            <Button variant="neutral" size="sm"
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm rounded border border-border hover:bg-surface-light"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button variant="primary" size="sm"
               type="button"
               onClick={() => attachMut.mutate(selected)}
               disabled={selected.length === 0 || attachMut.isPending}
-              className="px-4 py-2 text-sm rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
             >
               {attachMut.isPending ? 'Attaching...' : 'Attach'}
-            </button>
+            </Button>
           </div>
         </div>
       }
     >
       {subtitle && (
-        <p className="text-xs text-text-secondary mb-3">{subtitle}</p>
+        <p className="text-xs text-[color:var(--mantine-color-dimmed)] mb-3">{subtitle}</p>
       )}
 
       <div className="mb-2">
-        <input
+        <TextInput className="w-full"
           type="search"
           autoFocus
           placeholder="Search clients by name or code..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
         />
       </div>
 
-      <div className="max-h-96 overflow-y-auto border border-border rounded">
+      <div className="max-h-96 overflow-y-auto border border-[color:var(--dd-outline-variant)] rounded">
         {clientsQuery.isLoading && (
-          <div className="p-4 text-xs text-text-muted text-center">Loading clients...</div>
+          <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)] text-center">Loading clients...</div>
         )}
         {clientsQuery.isError && (
           <div className="p-4 text-xs text-error text-center">
@@ -176,7 +175,7 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
           </div>
         )}
         {options.length === 0 && !clientsQuery.isLoading && (
-          <div className="p-4 text-xs text-text-muted text-center">No clients match.</div>
+          <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)] text-center">No clients match.</div>
         )}
         {options.map((c) => {
           const isAttached = attachedIds.has(c.id);
@@ -186,20 +185,19 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
           return (
             <label
               key={c.id}
-              className={`flex items-center gap-3 px-3 py-2 text-sm border-b border-border-light last:border-b-0 ${
-                isDisabled ? 'opacity-60 cursor-not-allowed' : 'hover:bg-surface-light cursor-pointer'
+              className={`flex items-center gap-3 px-3 py-2 text-sm border-b border-[color:var(--dd-outline-variant)] last:border-b-0 ${
+                isDisabled ? 'opacity-60 cursor-not-allowed' : 'hover:bg-[color:var(--dd-surface)] cursor-pointer'
               }`}
             >
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 checked={isChecked}
                 disabled={isDisabled}
                 onChange={() => toggle(c.id)}
-                className="accent-brand-cyan"
               />
-              <span className="flex-1 font-medium text-text-primary">{c.name}</span>
+              <span className="flex-1 font-medium text-[color:var(--mantine-color-text)]">{c.name}</span>
               {isAttached && (
-                <span className="text-[10px] text-text-muted italic">already attached</span>
+                <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] italic">already attached</span>
               )}
               {overrideOf && (
                 <span className="text-[10px] text-warning italic">has own override {overrideOf}</span>

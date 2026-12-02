@@ -1,4 +1,5 @@
 import { Modal } from '../common/Modal';
+import { Button } from '../common/Button';
 
 export interface OptimizeStop {
   bulkJobId: number;
@@ -23,31 +24,27 @@ export function OptimizePreviewModal({ open, runName, stops, onClose, onConfirm 
       title={`Optimise "${runName}" - preview`}
       footer={
         <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1 text-sm border border-border rounded"
-          >
+          <Button variant="neutral" size="sm" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             data-primary="true"
             onClick={async () => { await onConfirm(); }}
-            className="px-3 py-1 text-sm bg-brand-purple text-white rounded"
           >
             Apply new order
-          </button>
+          </Button>
         </div>
       }
     >
-      <div className="text-xs text-text-secondary mb-2">
+      <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-2">
         RouteSavvy returned this stop order for {stops.length} deliveries.
         Confirm to persist onto <code>tblBulkJobRun.PickRunOrder</code>.
       </div>
       <table className="w-full text-xs">
-        <thead className="bg-surface-cream">
-          <tr className="text-left text-text-muted">
+        <thead className="bg-[color:var(--mantine-color-default-hover)]">
+          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
             <th className="px-2 py-1 w-16">Was</th>
             <th className="px-2 py-1 w-16">Now</th>
             <th className="px-2 py-1">Job #</th>
@@ -55,9 +52,9 @@ export function OptimizePreviewModal({ open, runName, stops, onClose, onConfirm 
         </thead>
         <tbody>
           {stops.map((s) => (
-            <tr key={s.bulkJobId} className="border-t border-border-light">
-              <td className="px-2 py-1 text-text-muted">{s.originalOrder ?? '-'}</td>
-              <td className="px-2 py-1 font-medium text-brand-purple">{s.newOrder}</td>
+            <tr key={s.bulkJobId} className="border-t border-[color:var(--dd-outline-variant)]">
+              <td className="px-2 py-1 text-[color:var(--mantine-color-dimmed)]">{s.originalOrder ?? '-'}</td>
+              <td className="px-2 py-1 font-medium text-[color:var(--mantine-color-grape-text)]">{s.newOrder}</td>
               <td className="px-2 py-1">{s.jobNumber ?? s.bulkJobId}</td>
             </tr>
           ))}

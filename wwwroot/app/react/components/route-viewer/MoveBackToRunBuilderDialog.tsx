@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
@@ -82,54 +83,42 @@ export function MoveBackToRunBuilderDialog({ jobs, runDate, onClose, onSuccess, 
         </div>
       }
     >
-      <div className="text-xs text-text-muted mb-3">
+      <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-3">
         Enter new booking details for {jobLabel}. Original(s) will be cancelled unless you tick Keep.
       </div>
 
       <div className="grid grid-cols-1 gap-3 text-sm">
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-text-muted">Speed</span>
-          <select
-            aria-label="Speed"
-            value={speedId}
-            onChange={(e) => setSpeedId(Number(e.target.value))}
-            className="border border-border rounded px-2 py-1"
-            disabled={speedsLoading}
-          >
-            {speedId === 0 && <option value={0}>-- pick a speed --</option>}
-            {speeds.map((s) => (
-              <option key={s.id} value={s.id}>{s.label}</option>
-            ))}
-          </select>
-        </label>
+        <NativeSelect
+          size="sm"
+          label="Speed"
+          aria-label="Speed"
+          value={speedId}
+          onChange={(e) => setSpeedId(Number(e.currentTarget.value))}
+          disabled={speedsLoading}
+          data={[
+            ...(speedId === 0 ? [{ value: '0', label: '-- pick a speed --' }] : []),
+            ...speeds.map((s) => ({ value: String(s.id), label: s.label })),
+          ]}
+        />
 
-        <label className="flex flex-col gap-0.5">
-          <span className="text-xs text-text-muted">Book Time</span>
-          <input
-            type="datetime-local"
-            aria-label="Book Time"
-            step={60}
-            value={bookTime}
-            onChange={(e) => setBookTime(e.target.value)}
-            className="border border-border rounded px-2 py-1"
-          />
-        </label>
+        <TextInput
+          size="sm"
+          type="datetime-local"
+          label="Book Time"
+          aria-label="Book Time"
+          step={60}
+          value={bookTime}
+          onChange={(e) => setBookTime(e.currentTarget.value)}
+        />
 
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            aria-label="Keep Jobs"
-            checked={keep}
-            onChange={(e) => setKeep(e.target.checked)}
-            className="mt-1"
-          />
-          <span className="flex flex-col">
-            <span className="text-sm text-text-primary">Keep Job(s)</span>
-            <span className="text-[11px] text-text-muted">
-              Copy the jobs to RunBuilder without cancelling the originals.
-            </span>
-          </span>
-        </label>
+        <Checkbox
+          size="sm"
+          aria-label="Keep Jobs"
+          checked={keep}
+          onChange={(e) => setKeep(e.currentTarget.checked)}
+          label="Keep Job(s)"
+          description="Copy the jobs to RunBuilder without cancelling the originals."
+        />
       </div>
 
       {error && <div className="mt-3 text-xs text-error">{error}</div>}

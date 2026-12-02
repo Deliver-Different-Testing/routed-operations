@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAlert } from '../../context/ConfirmContext';
@@ -98,18 +99,20 @@ export function BuildConfigModal({
 
         <div>
           <div className="font-semibold mb-2">Minutes per stop / drop</div>
-          <input
+          <TextInput
             type="number"
             min={0}
             step={1}
+            size="xs"
             value={draft.minutesPerStop}
-            onChange={(e) => setDraft({ ...draft, minutesPerStop: Number(e.target.value) })}
-            className={INPUT_CLASS + ' w-24 text-center'}
+            onChange={(e) => setDraft({ ...draft, minutesPerStop: Number(e.currentTarget.value) })}
+            className="inline-block w-24"
+            styles={{ input: { textAlign: 'center' } }}
           />
-          <span className="ml-2 text-text-muted">min</span>
+          <span className="ml-2 text-[color:var(--mantine-color-dimmed)]">min</span>
         </div>
 
-        <div className="border-t border-border-light pt-3">
+        <div className="border-t border-[color:var(--dd-outline-variant)] pt-3">
           <div className="font-semibold mb-2">Routing mode</div>
           <PillRadio
             name="rm"
@@ -120,27 +123,28 @@ export function BuildConfigModal({
           {/* Visible helper below the pills - the tooltip only shows on hover,
               which is easy to miss. Legacy legend text always visible so the
               operator can see what the current mode does at a glance. */}
-          <div className="mt-1 text-xs text-text-muted italic">
+          <div className="mt-1 text-xs text-[color:var(--mantine-color-dimmed)] italic">
             {ROUTING_MODE_OPTIONS.find((o) => o.key === draft.routingMode)?.title}
           </div>
           {draft.routingMode === 'finishAtStop' && (
             <div className="mt-2 flex items-center gap-2">
-              <span className="text-text-secondary text-xs">Finish at:</span>
-              <select
+              <span className="text-[color:var(--mantine-color-dimmed)] text-xs">Finish at:</span>
+              <NativeSelect
+                size="xs"
                 value={draft.finishAtBulkJobId ?? ''}
                 onChange={(e) => setDraft({
                   ...draft,
-                  finishAtBulkJobId: e.target.value ? Number(e.target.value) : null,
+                  finishAtBulkJobId: e.currentTarget.value ? Number(e.currentTarget.value) : null,
                 })}
-                className={SELECT_CLASS + ' flex-1'}
-              >
-                <option value="">- pick a stop -</option>
-                {selectedJobs.map((j) => (
-                  <option key={j.bulkJobId} value={j.bulkJobId}>
-                    {j.jobNumber ?? j.bulkJobId} {j.toSuburb ? `- ${j.toSuburb}` : ''}
-                  </option>
-                ))}
-              </select>
+                className="flex-1"
+                data={[
+                  { value: '', label: '- pick a stop -' },
+                  ...selectedJobs.map((j) => ({
+                    value: String(j.bulkJobId),
+                    label: `${j.jobNumber ?? j.bulkJobId} ${j.toSuburb ? `- ${j.toSuburb}` : ''}`,
+                  })),
+                ]}
+              />
               {selectedJobs.length === 0 && (
                 <span className="text-xs text-warning">Select jobs first</span>
               )}
@@ -148,69 +152,64 @@ export function BuildConfigModal({
           )}
           {/* Full-width `flex` (not inline-flex) forces both checkboxes onto
               their own lines instead of trailing the routing-mode pill row. */}
-          <label
-            className="mt-3 flex items-center gap-2 text-xs"
+          <Checkbox
+            className="mt-3"
+            size="xs"
             title="When ticked, the driver app cannot recalculate the sequence after dispatch."
-          >
-            <input
-              type="checkbox"
-              checked={draft.noReroute}
-              onChange={(e) => setDraft({ ...draft, noReroute: e.target.checked })}
-            />
-            Fix route (driver app cannot reroute)
-          </label>
-          <label
-            className="mt-1 flex items-center gap-2 text-xs"
+            label="Fix route (driver app cannot reroute)"
+            checked={draft.noReroute}
+            onChange={(e) => setDraft({ ...draft, noReroute: e.currentTarget.checked })}
+          />
+          <Checkbox
+            className="mt-1"
+            size="xs"
             title="Cap each run so its pickup leg clears within the schedule's PickupCutoff hours."
-          >
-            <input
-              type="checkbox"
-              checked={draft.respectPickupCutoff}
-              onChange={(e) => setDraft({ ...draft, respectPickupCutoff: e.target.checked })}
-            />
-            Respect pickup cutoff (schedule.PickupCutoff)
-          </label>
+            label="Respect pickup cutoff (schedule.PickupCutoff)"
+            checked={draft.respectPickupCutoff}
+            onChange={(e) => setDraft({ ...draft, respectPickupCutoff: e.currentTarget.checked })}
+          />
         </div>
 
-        <div className="border-t border-border-light pt-3">
-          <label className="inline-flex items-center gap-2 font-semibold">
-            <input
-              type="checkbox"
-              checked={draft.vehicleCapacityEnabled}
-              onChange={(e) => setDraft({ ...draft, vehicleCapacityEnabled: e.target.checked })}
-            />
-            Vehicle Capacity
-          </label>
+        <div className="border-t border-[color:var(--dd-outline-variant)] pt-3">
+          <Checkbox
+            size="xs"
+            label="Vehicle Capacity"
+            styles={{ label: { fontWeight: 600 } }}
+            checked={draft.vehicleCapacityEnabled}
+            onChange={(e) => setDraft({ ...draft, vehicleCapacityEnabled: e.currentTarget.checked })}
+          />
 
           {draft.vehicleCapacityEnabled && (
             <div className="mt-2 flex items-center gap-2 flex-wrap">
-              <span className="text-text-secondary">Vehicle:</span>
-              <select
+              <span className="text-[color:var(--mantine-color-dimmed)]">Vehicle:</span>
+              <NativeSelect
+                size="xs"
                 value={String(draft.vehicleSizeId)}
                 onChange={(e) => {
-                  const v = e.target.value;
+                  const v = e.currentTarget.value;
                   onSizeChanged(v === 'custom' ? 'custom' : Number(v));
                 }}
-                className={SELECT_CLASS}
-              >
-                {vehicleSizes.map((v) => (
-                  <option key={v.vehicleSizeId} value={v.vehicleSizeId}>
-                    {v.vehicleName} ({v.cubicCapacity} m3)
-                  </option>
-                ))}
-                <option value="custom">Custom</option>
-              </select>
+                data={[
+                  ...vehicleSizes.map((v) => ({
+                    value: String(v.vehicleSizeId),
+                    label: `${v.vehicleName} (${v.cubicCapacity} m3)`,
+                  })),
+                  { value: 'custom', label: 'Custom' },
+                ]}
+              />
               {draft.vehicleSizeId === 'custom' ? (
                 <>
-                  <input
+                  <TextInput
                     type="number"
                     min={0.1}
                     step={0.1}
+                    size="xs"
                     value={draft.vehicleCubicCap}
-                    onChange={(e) => setDraft({ ...draft, vehicleCubicCap: Number(e.target.value) })}
-                    className={INPUT_CLASS + ' w-24 text-center'}
+                    onChange={(e) => setDraft({ ...draft, vehicleCubicCap: Number(e.currentTarget.value) })}
+                    className="w-24"
+                    styles={{ input: { textAlign: 'center' } }}
                   />
-                  <span className="text-text-secondary">m3</span>
+                  <span className="text-[color:var(--mantine-color-dimmed)]">m3</span>
                 </>
               ) : (
                 <span>Cubic: <strong>{draft.vehicleCubicCap}</strong> m3</span>
@@ -220,7 +219,7 @@ export function BuildConfigModal({
         </div>
 
         {onConfirm && selectedJobCount === 0 && (
-          <div className="mt-2 p-3 bg-warning-bg border-l-4 border-warning text-xs text-text-secondary">
+          <div className="mt-2 p-3 bg-warning-bg border-l-4 border-warning text-xs text-[color:var(--mantine-color-dimmed)]">
             <strong>Select at least one job</strong> in the Jobs pane before building.
           </div>
         )}
@@ -228,16 +227,6 @@ export function BuildConfigModal({
     </Modal>
   );
 }
-
-/**
- * Shared input / select styling for this modal. Same border weight, padding,
- * radius and text size as the FiltersBar dropdown trigger and the RunList
- * "New run name" input so the whole surface feels like one control family.
- * SELECT_CLASS extends INPUT_CLASS with extra right padding so the browser's
- * native dropdown arrow doesn't overlap the option text.
- */
-const INPUT_CLASS = 'border border-border rounded-lg px-3 py-1.5 text-sm bg-surface-white text-text-primary hover:bg-surface-cream focus:outline-none focus:ring-2 focus:ring-brand-cyan/30 focus:border-brand-cyan';
-const SELECT_CLASS = INPUT_CLASS + ' pr-8 min-w-[8rem]';
 
 /**
  * Routing mode option definitions - single source of truth so the PillRadio,
@@ -269,15 +258,15 @@ function PillRadio<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex border border-border rounded-lg overflow-hidden whitespace-nowrap">
+    <div className="inline-flex border border-[color:var(--dd-outline-variant)] rounded-lg overflow-hidden whitespace-nowrap">
       {options.map((opt) => (
         <label
           key={opt.key}
           title={opt.title}
           className={`px-3 py-1.5 cursor-pointer text-sm transition-all ${
             value === opt.key
-              ? 'bg-brand-cyan text-brand-dark font-medium'
-              : 'bg-surface-white text-text-secondary hover:bg-surface-cream'
+              ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
+              : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
           }`}
         >
           <input

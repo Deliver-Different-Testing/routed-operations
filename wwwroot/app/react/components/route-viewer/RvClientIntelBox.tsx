@@ -39,22 +39,22 @@ export function RvClientIntelBox({ mobile }: Props) {
   return (
     <RvBox title="Client Intel">
       {!enabled && (
-        <div className="p-3 text-xs text-text-muted">
+        <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)]">
           Select a job with a mobile number to view its client intel.
         </div>
       )}
       {enabled && intelQ.isLoading && (
-        <div className="p-3 text-xs text-text-muted">Loading intel...</div>
+        <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)]">Loading intel...</div>
       )}
       {enabled && !intelQ.isLoading && !intel && (
-        <div className="p-3 text-xs text-text-muted">
+        <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)]">
           No intel on file for <span className="font-mono">{mobile}</span>.
         </div>
       )}
       {enabled && intel && (
         <div className="p-3 text-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-text-muted">Mobile</span>
+            <span className="text-[color:var(--mantine-color-dimmed)]">Mobile</span>
             <span className="font-mono">{intel.mobile ?? mobile}</span>
           </div>
           {intel.dog && (
@@ -67,13 +67,13 @@ export function RvClientIntelBox({ mobile }: Props) {
           )}
           {intel.notes && (
             <div className="space-y-0.5">
-              <div className="text-text-muted">Notes</div>
-              <div className="whitespace-pre-wrap text-text-primary">{intel.notes}</div>
+              <div className="text-[color:var(--mantine-color-dimmed)]">Notes</div>
+              <div className="whitespace-pre-wrap text-[color:var(--mantine-color-text)]">{intel.notes}</div>
             </div>
           )}
           {intel.hasPhoto && imagesQ.data && imagesQ.data.length > 0 && (
             <div className="space-y-1">
-              <div className="text-text-muted">Photos ({imagesQ.data.length})</div>
+              <div className="text-[color:var(--mantine-color-dimmed)]">Photos ({imagesQ.data.length})</div>
               <div className="flex flex-wrap gap-1">
                 {imagesQ.data.map((img, i) => (
                   <img
@@ -81,7 +81,7 @@ export function RvClientIntelBox({ mobile }: Props) {
                     src={img.photo ? `data:image/jpeg;base64,${img.photo}` : ''}
                     title={img.description ?? undefined}
                     alt={img.description ?? `intel-${i}`}
-                    className="w-16 h-16 object-cover rounded border border-border"
+                    className="w-16 h-16 object-cover rounded border border-[color:var(--mantine-color-default-border)]"
                   />
                 ))}
               </div>

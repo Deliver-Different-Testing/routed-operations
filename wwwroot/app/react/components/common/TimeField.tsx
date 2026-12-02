@@ -1,12 +1,14 @@
 // 24-hour Hour:Minute picker that emits "HH:mm" (or "" when cleared).
 //
-// Replaces the native <input type="time">, whose AM/PM segment is a silent trap:
+// Replaces the native <TextInput type="time" size="sm" />, whose AM/PM segment is a silent trap:
 // when a user fills hour+minute but leaves AM/PM blank, the control's value is
 // "" (an incomplete time isn't valid), so an optional field saves null without
 // any warning. Two explicit selects in 24-hour form remove AM/PM entirely and
 // can never produce a half-entered time; picking either part auto-completes the
 // other to "00", and a value only clears when both go back to blank.
-const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+import { Group, NativeSelect, Text, TextInput } from '@mantine/core';
+
+const HOURS =Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTE_STEP = 5;
 
 function minuteOptions(current: string): string[] {
@@ -14,10 +16,6 @@ function minuteOptions(current: string): string[] {
   if (current && !base.includes(current)) return [...base, current].sort();
   return base;
 }
-
-// pr-7 leaves room for the native select's disclosure arrow; without it the
-// arrow overlaps the "HH" / "MM" digits (bug reported 2026-08-12).
-const cls = 'border border-border rounded-lg pl-2 pr-7 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-cyan focus:outline-none';
 
 export function TimeField({
   value,
@@ -36,17 +34,24 @@ export function TimeField({
   };
 
   return (
-    <div className="flex items-center gap-1.5" aria-label={ariaLabel}>
-      <select value={hh} onChange={(e) => apply(e.target.value, mm)} className={cls} aria-label={ariaLabel ? `${ariaLabel} hour` : 'Hour'}>
-        <option value="">HH</option>
-        {HOURS.map((h) => <option key={h} value={h}>{h}</option>)}
-      </select>
-      <span className="text-text-secondary">:</span>
-      <select value={mm} onChange={(e) => apply(hh, e.target.value)} className={cls} aria-label={ariaLabel ? `${ariaLabel} minute` : 'Minute'}>
-        <option value="">MM</option>
-        {minuteOptions(mm).map((m) => <option key={m} value={m}>{m}</option>)}
-      </select>
-      <span className="text-[11px] text-text-secondary ml-0.5">24h</span>
-    </div>
+    // Native selects (not Mantine's Select) so the value is always one of the listed options.
+    <Group gap={6} wrap="nowrap" aria-label={ariaLabel}>
+      <NativeSelect
+        w={80}
+        value={hh}
+        onChange={(e) => apply(e.currentTarget.value, mm)}
+        aria-label={ariaLabel ? `${ariaLabel} hour` : 'Hour'}
+        data={[{ value: '', label: 'HH' }, ...HOURS]}
+      />
+      <Text c="dimmed">:</Text>
+      <NativeSelect
+        w={80}
+        value={mm}
+        onChange={(e) => apply(hh, e.currentTarget.value)}
+        aria-label={ariaLabel ? `${ariaLabel} minute` : 'Minute'}
+        data={[{ value: '', label: 'MM' }, ...minuteOptions(mm)]}
+      />
+      <Text fz={11} c="dimmed">24h</Text>
+    </Group>
   );
 }

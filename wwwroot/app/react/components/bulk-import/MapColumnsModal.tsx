@@ -24,7 +24,7 @@ import {
   type WizardAction,
   type WizardState,
 } from './wizardState';
-
+import { ActionIcon, Checkbox, NativeSelect, TextInput } from '@mantine/core';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -268,7 +268,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
       <div className="max-h-[70vh] overflow-y-auto">
         <div className="grid grid-cols-[2fr,1fr] gap-4">
           <div>
-            <div className="grid grid-cols-2 gap-2 mb-2 text-xs font-semibold text-text-secondary">
+            <div className="grid grid-cols-2 gap-2 mb-2 text-xs font-semibold text-[color:var(--mantine-color-text)]">
               <div>Required Columns</div>
               <div>Customer Columns</div>
             </div>
@@ -279,15 +279,15 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                 const hasValue = mapped && value != null && value !== '';
                 return (
                   <div key={f.key} className="grid grid-cols-2 gap-2 items-center">
-                    <div className="border border-border rounded px-2 py-1.5 bg-surface-cream">
-                      <div className="text-xs font-medium text-text-primary flex items-center gap-1">
-                        <span className="text-brand-cyan">&gt;</span>
+                    <div className="border border-[color:var(--dd-outline-variant)] rounded px-2 py-1.5 bg-[color:var(--dd-surface)]">
+                      <div className="text-xs font-medium text-[color:var(--mantine-color-text)] flex items-center gap-1">
+                        <span className="text-[color:var(--mantine-primary-color-light-color)]">&gt;</span>
                         {f.label}
                         {f.required && <span className="text-error text-[10px]">*</span>}
                       </div>
                       <div className="text-[10px] mt-0.5">
                         {!mapped ? (
-                          <span className="text-text-muted">Please select a field</span>
+                          <span className="text-[color:var(--mantine-color-dimmed)]">Please select a field</span>
                         ) : hasValue ? (
                           <span className="text-success">Data Seems OK</span>
                         ) : f.required ? (
@@ -299,17 +299,12 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                     </div>
                     <div
                       className={`border rounded px-2 py-1.5 ${
-                        mapped ? 'border-border bg-surface-white' : 'border-warning/50 bg-warning/5'
+                        mapped ? 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]' : 'border-warning/50 bg-warning/5'
                       }`}
                     >
-                      <select
-                        value={mapped}
-                        onChange={(e) =>
+                      <NativeSelect value={mapped} onChange={(e) =>
                           dispatch({ type: 'PATCH_MAPPING', field: f.key, column: e.target.value })
-                        }
-                        className="w-full text-xs bg-transparent focus:outline-none"
-                        aria-label={`Map ${f.label}`}
-                      >
+                        } aria-label={`Map ${f.label}`} size="xs" className="w-full">
                         <option value="">
                           Choose Field... {f.required ? '' : '( Optional )'}
                         </option>
@@ -318,8 +313,8 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                             {h}
                           </option>
                         ))}
-                      </select>
-                      <div className="text-[10px] mt-0.5 text-text-muted truncate">
+                      </NativeSelect>
+                      <div className="text-[10px] mt-0.5 text-[color:var(--mantine-color-dimmed)] truncate">
                         {mapped ? String(value) : ' '}
                       </div>
                     </div>
@@ -327,42 +322,42 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                 );
               })}
             </div>
-            <div className="mt-3 flex items-center justify-center gap-2 text-xs text-text-secondary">
-              <button
-                type="button"
+            <div className="mt-3 flex items-center justify-center gap-2 text-xs text-[color:var(--mantine-color-text)]">
+              <ActionIcon
+                variant="subtle"
+                size="sm"
                 aria-label="Jump back 10 rows"
                 onClick={() => setPreviewIdx((i) => Math.max(0, i - 10))}
-                className="px-1.5 hover:text-brand-cyan"
               >
                 &lt;&lt;
-              </button>
-              <button
-                type="button"
+              </ActionIcon>
+              <ActionIcon
+                variant="subtle"
+                size="sm"
                 aria-label="Previous row"
                 onClick={() => setPreviewIdx((i) => Math.max(0, i - 1))}
-                className="px-1.5 hover:text-brand-cyan"
               >
                 &lt;
-              </button>
+              </ActionIcon>
               <span>
                 Row {parsedRows.length === 0 ? 0 : previewIdx + 1} of {parsedRows.length}
               </span>
-              <button
-                type="button"
+              <ActionIcon
+                variant="subtle"
+                size="sm"
                 aria-label="Next row"
                 onClick={() => setPreviewIdx((i) => Math.min(parsedRows.length - 1, i + 1))}
-                className="px-1.5 hover:text-brand-cyan"
               >
                 &gt;
-              </button>
-              <button
-                type="button"
+              </ActionIcon>
+              <ActionIcon
+                variant="subtle"
+                size="sm"
                 aria-label="Jump forward 10 rows"
                 onClick={() => setPreviewIdx((i) => Math.min(parsedRows.length - 1, i + 10))}
-                className="px-1.5 hover:text-brand-cyan"
               >
                 &gt;&gt;
-              </button>
+              </ActionIcon>
             </div>
           </div>
 
@@ -377,17 +372,12 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               and the override is applied purely on the frontend before
               submit.
             */}
-            <select
-              value={state.options.overrideFromContact}
-              onChange={(e) =>
+            <NativeSelect value={state.options.overrideFromContact} onChange={(e) =>
                 dispatch({
                   type: 'SET_OPTIONS',
                   options: { overrideFromContact: e.target.value },
                 })
-              }
-              className="w-full text-xs border border-border rounded px-2 py-1.5 bg-surface-white"
-              disabled={loading || !settings}
-            >
+              } disabled={loading || !settings} size="xs" className="w-full">
               <option value="">Override From Contact... (Optional)</option>
               {settings?.contacts?.map((c, i) => {
                 const name = `${c.firstName ?? ''} ${c.surname ?? ''}`.trim();
@@ -397,7 +387,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   </option>
                 );
               })}
-            </select>
+            </NativeSelect>
 
             {/*
               Override Dimensions - encodes the picked stock size as
@@ -406,17 +396,12 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               second settings lookup. Mirrors homeControl.js:2320-2325 in
               BulkImportHyper (job.length = stockSize.length; etc).
             */}
-            <select
-              value={state.options.overrideDimensions}
-              onChange={(e) =>
+            <NativeSelect value={state.options.overrideDimensions} onChange={(e) =>
                 dispatch({
                   type: 'SET_OPTIONS',
                   options: { overrideDimensions: e.target.value },
                 })
-              }
-              className="w-full text-xs border border-border rounded px-2 py-1.5 bg-surface-white"
-              disabled={loading || !settings}
-            >
+              } disabled={loading || !settings} size="xs" className="w-full">
               <option value="">Override Dimensions... (Optional)</option>
               {settings?.stockSizes?.map((s, i) => {
                 const encoded = [
@@ -432,72 +417,54 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   </option>
                 );
               })}
-            </select>
+            </NativeSelect>
 
             {truckEligible && (
               <label className="flex items-center gap-2 text-xs">
-                <input
-                  type="checkbox"
-                  data-testid="truck-jobs-toggle"
-                  checked={truckActive}
-                  disabled={truckActive && !state.options.truckJobs}
-                  onChange={(e) =>
+                <Checkbox data-testid="truck-jobs-toggle" checked={truckActive} disabled={truckActive && !state.options.truckJobs} onChange={(e) =>
                     dispatch({ type: 'SET_OPTIONS', options: { truckJobs: e.target.checked } })
-                  }
-                />
+                  } size="xs" />
                 This file has truck jobs
               </label>
             )}
 
             {isUsTenant && (
-              <select
-                value={state.options.stopType}
-                onChange={(e) =>
+              <NativeSelect value={state.options.stopType} onChange={(e) =>
                   dispatch({ type: 'SET_OPTIONS', options: { stopType: e.target.value } })
-                }
-                className="w-full text-xs border border-border rounded px-2 py-1.5 bg-surface-white"
-              >
+                } size="xs" className="w-full">
                 <option value="mapped">Stop Type - use mapped column</option>
                 <option value="pickup">Stop Type - all rows are Pickup</option>
                 <option value="dropoff">Stop Type - all rows are Dropoff</option>
-              </select>
+              </NativeSelect>
             )}
 
             {isUsTenant && state.importType === 'routed' && (
               <>
                 <label className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={state.options.routeStartsFromClientSite}
-                    onChange={(e) =>
+                  <Checkbox checked={state.options.routeStartsFromClientSite} onChange={(e) =>
                       dispatch({
                         type: 'SET_OPTIONS',
                         options: { routeStartsFromClientSite: e.target.checked },
                       })
-                    }
-                  />
+                    } size="xs" />
                   Route starts from client site
                 </label>
                 {!state.options.routeStartsFromClientSite && (
-                  <select
-                    value={state.options.originLocation ?? ''}
-                    onChange={(e) =>
+                  <NativeSelect value={state.options.originLocation ?? ''} onChange={(e) =>
                       dispatch({
                         type: 'SET_OPTIONS',
                         options: {
                           originLocation: e.target.value ? Number(e.target.value) : null,
                         },
                       })
-                    }
-                    className="w-full text-xs border border-border rounded px-2 py-1.5 bg-surface-white"
-                  >
+                    } size="xs" className="w-full">
                     <option value="">Origin Location... (Optional)</option>
                     {regions.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.name}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 )}
               </>
             )}
@@ -512,9 +479,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               hides for the currently-loaded template.
             */}
             <div className="flex items-center gap-1">
-              <select
-                value={state.options.templateId ?? ''}
-                onChange={(e) => {
+              <NativeSelect value={state.options.templateId ?? ''} onChange={(e) => {
                   const raw = e.target.value;
                   // Empty selection clears the currently-applied template
                   // (matches legacy homeControl.js:475-486 loadFromTemplate
@@ -550,18 +515,14 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   }
                   dispatch({ type: 'APPLY_TEMPLATE', templateId: id, mapping });
                   toast.show(`Applied template "${tpl.name}".`, 'success');
-                }}
-                className="flex-1 text-xs border border-border rounded px-2 py-1.5 bg-surface-white"
-                disabled={loading}
-                aria-label="Select a saved column-mapping template"
-              >
+                }} disabled={loading} aria-label="Select a saved column-mapping template" size="xs" className="flex-1">
                 <option value="">Select Template... (Optional)</option>
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               {/*
                 Delete Template - trash button mirrors BulkImportHyper
                 homeView.html:318 `<i class="fa-trash" ng-if="import.template"
@@ -571,9 +532,10 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                 homeControl.js:322-337.
               */}
               {state.options.templateId != null && (
-                <button
+                <Button
                   type="button"
-                  className="text-xs px-2 py-1.5 border border-border rounded bg-surface-white hover:bg-error-bg/50 hover:border-error text-text-secondary hover:text-error"
+                  variant="danger"
+                  size="sm"
                   aria-label="Delete this template"
                   title="Delete this template"
                   disabled={loading}
@@ -602,7 +564,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                   }}
                 >
                   Delete
-                </button>
+                </Button>
               )}
             </div>
 
@@ -615,16 +577,12 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               is on (see wizardState.ts:165-173).
             */}
             <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={state.options.autogenerateJobNumber}
-                onChange={(e) =>
+              <Checkbox checked={state.options.autogenerateJobNumber} onChange={(e) =>
                   dispatch({
                     type: 'SET_OPTIONS',
                     options: { autogenerateJobNumber: e.target.checked },
                   })
-                }
-              />
+                } size="xs" />
               Autogenerate Job Number
             </label>
             {/*
@@ -635,16 +593,12 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
               BulkImportJobFactory.cs:142-149,951-952).
             */}
             <label className="flex items-center gap-2 text-xs">
-              <input
-                type="checkbox"
-                checked={state.options.importAsCompleted}
-                onChange={(e) =>
+              <Checkbox checked={state.options.importAsCompleted} onChange={(e) =>
                   dispatch({
                     type: 'SET_OPTIONS',
                     options: { importAsCompleted: e.target.checked },
                   })
-                }
-              />
+                } size="xs" />
               Import as Completed Jobs
             </label>
             {/*
@@ -658,33 +612,21 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
             {state.options.templateId == null && (
               <div className="space-y-1">
                 <label className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={state.options.saveAsTemplate}
-                    onChange={(e) =>
+                  <Checkbox checked={state.options.saveAsTemplate} onChange={(e) =>
                       dispatch({
                         type: 'SET_OPTIONS',
                         options: { saveAsTemplate: e.target.checked },
                       })
-                    }
-                  />
+                    } size="xs" />
                   Save as template
                 </label>
                 {state.options.saveAsTemplate && (
-                  <input
-                    type="text"
-                    value={state.options.templateName}
-                    onChange={(e) =>
+                  <TextInput type="text" value={state.options.templateName} onChange={(e) =>
                       dispatch({
                         type: 'SET_OPTIONS',
                         options: { templateName: e.target.value },
                       })
-                    }
-                    placeholder="Template name"
-                    className="w-full text-xs border border-border rounded px-2 py-1.5 bg-surface-white"
-                    aria-label="Template name"
-                    maxLength={100}
-                  />
+                    } placeholder="Template name" aria-label="Template name" maxLength={100} size="xs" className="w-full" />
                 )}
               </div>
             )}
@@ -692,7 +634,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
         </div>
 
         {loading && (
-          <p className="text-[11px] text-text-muted mt-3 text-center">
+          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-3 text-center">
             Loading client settings...
           </p>
         )}

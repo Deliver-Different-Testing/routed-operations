@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { DropdownPortal } from '../common/DropdownPortal';
+import { Checkbox, TextInput, UnstyledButton } from '@mantine/core';
+import { Button } from '../common/Button';
 
 // Multi-select depot picker for the Schedules NEW list filter.
 // Same pattern as ClientMultiPicker (trigger button + dropdown panel
@@ -64,16 +66,16 @@ export function DepotMultiPicker({
 
   return (
     <div ref={wrapperRef} className={`relative ${triggerWidth}`}>
-      <button
+      <UnstyledButton
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-border rounded bg-surface-white text-left focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
+        className="w-full flex items-center justify-between pl-2 pr-1 py-1 text-xs border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)] text-left focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
       >
-        <span className={selected.length === 0 ? 'text-text-muted' : 'text-text-primary'}>
+        <span className={selected.length === 0 ? 'text-[color:var(--mantine-color-dimmed)]' : 'text-[color:var(--mantine-color-text)]'}>
           {triggerLabel}
         </span>
-        <span className="text-text-muted text-xs">▼</span>
-      </button>
+        <span className="text-[color:var(--mantine-color-dimmed)] text-xs">▼</span>
+      </UnstyledButton>
 
       <DropdownPortal
         anchorRef={wrapperRef}
@@ -84,18 +86,17 @@ export function DepotMultiPicker({
       >
         <>
           {panelTitle && (
-            <div className="shrink-0 px-3 pt-3 pb-2 text-xs uppercase tracking-wide text-text-muted">
+            <div className="shrink-0 px-3 pt-3 pb-2 text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
               {panelTitle}
             </div>
           )}
-          <div className="shrink-0 p-2 border-b border-border-light">
-            <input
+          <div className="shrink-0 p-2 border-b border-[color:var(--dd-outline-variant)]">
+            <TextInput className="w-full"
               type="search"
               autoFocus
               placeholder="Search depots..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full px-2 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
             />
           </div>
 
@@ -104,7 +105,7 @@ export function DepotMultiPicker({
               the part that shrinks. */}
           <div className="flex-1 min-h-0 overflow-y-auto">
             {filtered.length === 0 && (
-              <div className="p-3 text-xs text-text-muted text-center">
+              <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)] text-center">
                 {options.length === 0 ? 'No depots defined.' : 'No depots match.'}
               </div>
             )}
@@ -113,43 +114,40 @@ export function DepotMultiPicker({
               return (
                 <label
                   key={name}
-                  className="flex items-center gap-2 px-3 py-2 text-sm border-b border-border-light last:border-b-0 hover:bg-surface-light cursor-pointer"
+                  className="flex items-center gap-2 px-3 py-2 text-sm border-b border-[color:var(--dd-outline-variant)] last:border-b-0 hover:bg-[color:var(--dd-surface)] cursor-pointer"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={isChecked}
                     onChange={() => toggle(name)}
-                    className="accent-brand-cyan"
                   />
-                  <span className="flex-1 text-text-primary">
-                    {name}{inactive?.has(name) && <span className="text-text-muted"> (inactive)</span>}
+                  <span className="flex-1 text-[color:var(--mantine-color-text)]">
+                    {name}{inactive?.has(name) && <span className="text-[color:var(--mantine-color-dimmed)]"> (inactive)</span>}
                   </span>
                 </label>
               );
             })}
           </div>
 
-          <div className="shrink-0 flex items-center justify-between px-3 py-2 border-t border-border-light bg-surface-cream text-xs">
-            <span className="text-text-muted">
+          <div className="shrink-0 flex items-center justify-between px-3 py-2 border-t border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] text-xs">
+            <span className="text-[color:var(--mantine-color-dimmed)]">
               {selected.length === 0 ? 'Nothing selected' : `${selected.length} selected`}
             </span>
             <div className="flex gap-2">
               {selected.length > 0 && (
-                <button
+                <Button variant="ghost" size="sm"
                   type="button"
                   onClick={clearAll}
-                  className="text-text-secondary hover:text-text-primary underline"
                 >
                   Clear
-                </button>
+                </Button>
               )}
-              <button
+              <Button variant="ghost" size="sm"
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-text-secondary hover:text-text-primary"
               >
                 Done
-              </button>
+              </Button>
             </div>
           </div>
         </>

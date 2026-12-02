@@ -85,7 +85,7 @@ export function ZoneGroupMapPanel({ postcodeGroupId, highlightZone, memberWord }
     [rings]);
 
   if (loading) {
-    return <p className="text-xs text-text-muted italic">Loading map...</p>;
+    return <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">Loading map...</p>;
   }
   if (!data) return null;
 
@@ -94,19 +94,19 @@ export function ZoneGroupMapPanel({ postcodeGroupId, highlightZone, memberWord }
   return (
     <div className="space-y-2" data-testid="zone-map-panel">
       {!apiKey && (
-        <p className="text-[11px] text-brand-orange">
+        <p className="text-[11px] text-[color:var(--mantine-color-orange-text)]">
           No Google Maps key is configured for this environment, so the outlines cannot be
           drawn. The zone list beside it is unaffected.
         </p>
       )}
       {nothingToDraw ? (
-        <p className="text-[11px] text-text-muted italic" data-testid="zone-map-empty">
+        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic" data-testid="zone-map-empty">
           {data.shapes.length === 0 && data.codesWithNoShape.length === 0
             ? `This group has no ${memberWord}s yet, so there is nothing to draw.`
             : `None of this group's ${memberWord}s has a boundary on file, so the map is empty. The boundaries load with the yearly Census refresh.`}
         </p>
       ) : apiKey && centre ? (
-        <div className="h-72 rounded-xl overflow-hidden border border-border">
+        <div className="h-72 rounded-xl overflow-hidden border border-[color:var(--dd-outline-variant)]">
           <APIProvider apiKey={apiKey}>
             <GoogleMap
               defaultCenter={centre}
@@ -127,8 +127,8 @@ export function ZoneGroupMapPanel({ postcodeGroupId, highlightZone, memberWord }
           </APIProvider>
         </div>
       ) : (
-        <div className="h-72 rounded-xl border border-dashed border-border flex items-center justify-center">
-          <p className="text-[11px] text-text-muted italic">
+        <div className="h-72 rounded-xl border border-dashed border-[color:var(--dd-outline-variant)] flex items-center justify-center">
+          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
             {rings.length} outline{rings.length === 1 ? '' : 's'} ready to draw once the map loads.
           </p>
         </div>
@@ -152,7 +152,7 @@ export function ZoneGroupMapPanel({ postcodeGroupId, highlightZone, memberWord }
       )}
 
       {data.codesWithNoShape.length > 0 && (
-        <p className="text-[11px] text-text-muted" data-testid="zone-map-missing">
+        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]" data-testid="zone-map-missing">
           {data.codesWithNoShape.length} {memberWord}
           {data.codesWithNoShape.length === 1 ? '' : 's'} not drawn, with no boundary on file:{' '}
           <span className="font-mono">{data.codesWithNoShape.slice(0, 12).join(', ')}</span>

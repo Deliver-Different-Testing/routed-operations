@@ -1,3 +1,4 @@
+import { TextInput } from '@mantine/core';
 import type { JobFilters, Region, Speed } from '../../types';
 import { Button } from '../common/Button';
 import { MultiSelect } from '../common/MultiSelect';
@@ -17,14 +18,16 @@ interface Props {
 
 export function FiltersBar({ filters, regions, speeds, clients, ourRefs, onChange, onRefresh, onSyncHd }: Props) {
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-white border-b border-border flex-wrap text-xs">
-      <label className="text-text-secondary flex items-center gap-1">
+    <div className="flex items-center gap-2 px-3 py-1.5 bg-[color:var(--dd-surface-container)] border-b border-[color:var(--dd-outline-variant)] flex-wrap text-xs">
+      <label className="text-[color:var(--mantine-color-dimmed)] flex items-center gap-1">
         Date
-        <input
+        <TextInput
           type="date"
+          size="xs"
+          styles={{ input: { height: 24, minHeight: 24 } }}
           value={filters.date}
-          onChange={(e) => onChange({ date: e.target.value })}
-          className="border border-border rounded px-2 py-0.5 text-xs"
+          onChange={(e) => onChange({ date: e.currentTarget.value })}
+          className="inline-block"
         />
       </label>
 

@@ -114,13 +114,13 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
   });
 
   const arrow = (k: SortKey) => (sortKey === k ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '');
-  const thClass = 'px-2 py-1 cursor-pointer select-none hover:text-text-primary';
+  const thClass = 'px-2 py-1 cursor-pointer select-none hover:text-[color:var(--mantine-color-text)]';
 
   return (
     <RvBox title={TITLES[variant]}>
       <table className="w-full text-xs">
-        <thead className="sticky top-0 bg-surface-white border-b border-border">
-          <tr className="text-left text-text-muted">
+        <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
             <th className={thClass} onClick={() => toggleSort('name')}>Run{arrow('name')}</th>
             <th className={thClass} onClick={() => toggleSort('area')}>Area{arrow('area')}</th>
             <th className={thClass} onClick={() => toggleSort('to')}>To{arrow('to')}</th>
@@ -143,8 +143,8 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
                 onClick={(e) => onSelect(rowKey, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey })}
                 onContextMenu={onContextMenu ? (e) => onContextMenu(e, r) : undefined}
                 style={tint ? { backgroundColor: tint + '33' /* 20% alpha */, borderLeft: `4px solid ${tint}` } : undefined}
-                className={`cursor-pointer border-b border-border/50 ${
-                  tint ? '' : selected ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+                className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
+                  tint ? '' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
                 }`}
               >
                 <td className="px-2 py-1 font-medium">{r.name ?? '-'}</td>
@@ -160,7 +160,7 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
           })}
           {sorted.length === 0 && (
             <tr>
-              <td className="px-3 py-4 text-center text-text-muted" colSpan={6}>
+              <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={6}>
                 None.
               </td>
             </tr>

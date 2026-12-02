@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button as MButton, Group, Paper, Text, TextInput, UnstyledButton } from '@mantine/core';
 import type { AssignableTarget, AssignableTargets, AssignTargetType } from '@/services/recurringRouteService';
 
 // Inline Courier / Agent / NP picker. Mirrors the Configurator control:
@@ -87,56 +88,64 @@ export function AssignTargetPicker({ targets, value, onChange }: Props) {
 
   return (
     <div ref={boxRef}>
-      <div className="flex gap-1 mb-2 rounded-lg border border-border bg-slate-50 p-1 w-fit">
-        {TYPES.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => pickType(t.key)}
-            className={`rounded-md px-3 py-1 text-[12.5px] font-semibold transition-colors ${
-              type === t.key ? 'bg-white text-[#0d0c2c] shadow-sm' : 'text-text-secondary hover:bg-white/60'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Paper withBorder radius="sm" p={4} mb="xs" w="fit-content" bg="var(--dd-surface)">
+        <Group gap={4} wrap="nowrap">
+          {TYPES.map((t) => (
+            <MButton
+              key={t.key}
+              type="button"
+              size="compact-sm"
+              variant={type === t.key ? 'white' : 'subtle'}
+              color={type === t.key ? 'dark' : 'gray'}
+              onClick={() => pickType(t.key)}
+              style={type === t.key ? { boxShadow: 'var(--mantine-shadow-xs)' } : undefined}
+            >
+              {t.label}
+            </MButton>
+          ))}
+        </Group>
+      </Paper>
 
-      <div className="relative">
-        <input
+      <div style={{ position: 'relative' }}>
+        <TextInput
           value={query}
-          onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+          onChange={(e) => { setQuery(e.currentTarget.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder={PLACEHOLDER[type]}
-          className="w-full border border-border rounded-lg px-3 py-2 pr-8 text-sm focus:ring-2 focus:ring-brand-cyan focus:outline-none"
+          rightSection={selected ? (
+            <UnstyledButton type="button" onClick={clear} title="Clear" fz="lg" c="dimmed" lh={1}>x</UnstyledButton>
+          ) : undefined}
         />
-        {selected && (
-          <button
-            type="button"
-            onClick={clear}
-            title="Clear"
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary hover:text-red-600 text-lg leading-none"
-          >x</button>
-        )}
         {open && filtered.length > 0 && (
-          <div className="absolute z-20 mt-1 w-full bg-white border border-border rounded-lg shadow-lg max-h-56 overflow-y-auto">
+          <Paper
+            withBorder
+            shadow="md"
+            radius="sm"
+            style={{ position: 'absolute', zIndex: 20, marginTop: 4, width: '100%', maxHeight: 224, overflowY: 'auto' }}
+          >
             {filtered.slice(0, 50).map((t) => (
-              <button
+              <UnstyledButton
                 key={t.id}
                 type="button"
                 onClick={() => pick(t)}
-                className="w-full text-left px-3 py-2 text-[13px] hover:bg-cyan-50 border-b border-border last:border-b-0 flex justify-between gap-2"
+                px="sm"
+                py={8}
+                fz={13}
+                w="100%"
+                style={{ textAlign: 'left', display: 'flex', justifyContent: 'space-between', gap: 8, borderBottom: '1px solid var(--dd-outline-variant)' }}
               >
-                <span className="text-[#0d0c2c]">{t.name}</span>
-                {t.hint && <span className="text-[11px] text-text-secondary self-center">{t.hint}</span>}
-              </button>
+                <span>{t.name}</span>
+                {t.hint && <Text component="span" fz={11} c="dimmed" style={{ alignSelf: 'center' }}>{t.hint}</Text>}
+              </UnstyledButton>
             ))}
-          </div>
+          </Paper>
         )}
         {open && targets && filtered.length === 0 && (
-          <div className="absolute z-20 mt-1 w-full bg-white border border-border rounded-lg shadow-lg px-3 py-2 text-[12px] text-text-secondary">
-            No {type === 'NetworkPartner' ? 'Network Partners' : type === 'Agent' ? 'agents' : 'couriers'} match.
-          </div>
+          <Paper withBorder shadow="md" radius="sm" px="sm" py={8} style={{ position: 'absolute', zIndex: 20, marginTop: 4, width: '100%' }}>
+            <Text fz={12} c="dimmed">
+              No {type === 'NetworkPartner' ? 'Network Partners' : type === 'Agent' ? 'agents' : 'couriers'} match.
+            </Text>
+          </Paper>
         )}
       </div>
     </div>

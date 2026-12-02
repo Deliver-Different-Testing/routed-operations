@@ -9,6 +9,8 @@ import { schedulesV2Keys, useSchedulesV2Bundle } from '../../hooks/queries/useSc
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
+import { TextInput, UnstyledButton } from '@mantine/core';
+import { Button } from '../common/Button';
 
 // Bundle modal - Steve 2026-10-16 (SCHEDULE-BUNDLES-UI-2026-10-16).
 //
@@ -196,38 +198,35 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
         <div className="space-y-4">
           {/* F3 (Marcus, 16 Nov release): there is no Save button because
               every action below saves on its own; say so. */}
-          <p className="text-xs text-text-muted -mt-2">Changes save as you make them.</p>
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] -mt-2">Changes save as you make them.</p>
           {/* Header strip: description + actions, or the inline editor. */}
           <div className="flex items-start gap-3">
             {editing ? (
               <div className="flex-1 space-y-2">
-                <input
+                <TextInput className="w-full"
                   type="text"
                   autoFocus
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm font-semibold border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
                   placeholder="Bundle name"
                 />
-                <input
+                <TextInput className="w-full"
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-1.5 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
                   placeholder="What a new client of this profile gets on day one..."
                 />
                 <div className="flex gap-2">
-                  <button
+                  <Button variant="primary" size="sm"
                     type="button"
                     disabled={!name.trim() || renameMut.isPending}
                     onClick={() => renameMut.mutate()}
-                    className="px-3 py-1 text-xs rounded bg-brand-cyan text-brand-dark font-medium disabled:bg-brand-cyan/40"
                   >
                     Save
-                  </button>
-                  <button type="button" onClick={() => setEditing(false)} className="px-3 py-1 text-xs rounded border border-border hover:bg-surface-light">
+                  </Button>
+                  <Button variant="neutral" size="sm" type="button" onClick={() => setEditing(false)}>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -235,19 +234,19 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <StatusBadge label={d.isActive ? 'Active' : 'Inactive'} kind={d.isActive ? 'success' : 'default'} />
-                    <span className="text-xs text-text-muted">Bundle #{d.bundleId}</span>
+                    <span className="text-xs text-[color:var(--mantine-color-dimmed)]">Bundle #{d.bundleId}</span>
                   </div>
-                  <p className="text-sm text-text-muted mt-1">
+                  <p className="text-sm text-[color:var(--mantine-color-dimmed)] mt-1">
                     {d.description || <span className="italic">No description.</span>}
                   </p>
                 </div>
                 <div className="flex gap-2 shrink-0">
-                  <button type="button" onClick={startEdit} className="px-3 py-1 text-xs rounded border border-border hover:bg-surface-light">
+                  <Button variant="neutral" size="sm" type="button" onClick={startEdit}>
                     Rename
-                  </button>
-                  <button type="button" onClick={handleDelete} disabled={busy} className="px-3 py-1 text-xs rounded border border-error/40 text-error hover:bg-error-bg/40">
+                  </Button>
+                  <Button variant="danger" size="sm" type="button" onClick={handleDelete} disabled={busy}>
                     Delete bundle
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
@@ -257,8 +256,8 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
             {/* Schedules */}
             <section className="col-span-3">
               <div className="flex items-center justify-between mb-2 min-h-[2rem]">
-                <h4 className="text-sm font-semibold text-text-primary">
-                  Schedules in this bundle <span className="text-text-muted font-normal">- {members.length}</span>
+                <h4 className="text-sm font-semibold text-[color:var(--mantine-color-text)]">
+                  Schedules in this bundle <span className="text-[color:var(--mantine-color-dimmed)] font-normal">- {members.length}</span>
                 </h4>
                 {addingSchedule ? (
                   <SchedulePicker
@@ -267,17 +266,16 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                     onCancel={() => setAddingSchedule(false)}
                   />
                 ) : (
-                  <button
+                  <Button variant="primary" size="sm"
                     type="button"
                     onClick={() => setAddingSchedule(true)}
-                    className="px-3 py-1 text-xs font-medium rounded bg-brand-cyan text-brand-dark hover:bg-brand-cyan/90"
                   >
                     + Schedule
-                  </button>
+                  </Button>
                 )}
               </div>
-              <table className="w-full text-sm border border-border rounded">
-                <thead className="text-xs text-text-muted bg-surface-cream">
+              <table className="w-full text-sm border border-[color:var(--dd-outline-variant)] rounded">
+                <thead className="text-xs text-[color:var(--mantine-color-dimmed)] bg-[color:var(--dd-surface)]">
                   <tr>
                     <th className="text-left px-2 py-1.5 font-medium">Schedule</th>
                     <th className="text-left px-2 py-1.5 font-medium">Who can book</th>
@@ -289,43 +287,42 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                 </thead>
                 <tbody>
                   {members.map((m) => (
-                    <tr key={m.scheduleId} className="border-t border-border-light">
+                    <tr key={m.scheduleId} className="border-t border-[color:var(--dd-outline-variant)]">
                       <td className="px-2 py-1.5">
-                        <button
+                        <UnstyledButton
                           type="button"
                           onClick={() => onScheduleClick(m.scheduleId)}
-                          className="font-medium text-text-primary hover:text-brand-cyan text-left"
+                          className="font-medium text-[color:var(--mantine-color-text)] hover:text-[color:var(--mantine-primary-color-light-color)] text-left"
                           title={`Open schedule #${m.scheduleId}`}
                         >
                           {m.name}
-                        </button>
+                        </UnstyledButton>
                       </td>
                       <td className="px-2 py-1.5 text-xs">
                         {m.isDefault
                           ? <StatusBadge label="All clients" kind="success" />
-                          : <span className="text-text-muted">{m.clientCount} linked</span>}
+                          : <span className="text-[color:var(--mantine-color-dimmed)]">{m.clientCount} linked</span>}
                       </td>
                       <td className="px-2 py-1.5 text-xs">{m.regionName ?? '-'}</td>
                       <td className="px-2 py-1.5 text-xs">{m.speedName ?? '-'}</td>
                       <td className="px-2 py-1.5"><DayStrip active={m.activeDays} /></td>
                       <td className="px-2 py-1.5 text-right">
-                        <button
+                        <Button variant="ghost" size="sm"
                           type="button"
                           onClick={() => handleRemoveSchedule(m)}
                           disabled={busy}
-                          className="text-xs text-error hover:underline"
                         >
                           Remove
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   ))}
                   {members.length === 0 && (
-                    <tr><td colSpan={6} className="px-2 py-4 text-xs text-text-muted italic">No schedules yet. Use + Schedule.</td></tr>
+                    <tr><td colSpan={6} className="px-2 py-4 text-xs text-[color:var(--mantine-color-dimmed)] italic">No schedules yet. Use + Schedule.</td></tr>
                   )}
                 </tbody>
               </table>
-              <p className="text-[11px] text-text-muted mt-2">
+              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-2">
                 Removing a schedule from the bundle does not touch the schedule or its client links.
               </p>
             </section>
@@ -333,8 +330,8 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
             {/* Clients */}
             <section className="col-span-2">
               <div className="flex items-center justify-between mb-2 min-h-[2rem]">
-                <h4 className="text-sm font-semibold text-text-primary">
-                  Clients on this bundle <span className="text-text-muted font-normal">- {clients.length}</span>
+                <h4 className="text-sm font-semibold text-[color:var(--mantine-color-text)]">
+                  Clients on this bundle <span className="text-[color:var(--mantine-color-dimmed)] font-normal">- {clients.length}</span>
                 </h4>
               </div>
               {/* F3: an empty bundle cannot take a client (the server refuses
@@ -346,14 +343,13 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   data-testid="bundle-empty-notice"
                 >
                   <span id={emptyNoticeId} className="flex-1">Add a schedule to this bundle first. Clients can only be added once it has one.</span>
-                  <button
+                  <Button variant="primary" size="sm"
                     type="button"
                     onClick={() => setAddingSchedule(true)}
-                    className="shrink-0 px-3 py-1 text-xs font-medium rounded bg-brand-cyan text-brand-dark hover:bg-brand-cyan/90"
                     data-testid="bundle-empty-notice-add-schedule"
                   >
                     + Schedule
-                  </button>
+                  </Button>
                 </div>
               )}
               <div className="flex gap-2 mb-2">
@@ -368,55 +364,52 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   disabled={members.length === 0}
                   describedBy={members.length === 0 ? emptyNoticeId : undefined}
                 />
-                <button
+                <Button variant="primary" size="sm"
                   type="button"
                   disabled={pickedClients.length === 0 || members.length === 0 || attachMut.isPending}
                   onClick={() => attachMut.mutate(pickedClients)}
                   title={members.length === 0 ? 'This bundle has no schedules yet. Add a schedule before adding clients.' : undefined}
-                  className="px-3 py-1 text-xs font-medium rounded bg-brand-cyan text-brand-dark hover:bg-brand-cyan/90 disabled:bg-brand-cyan/40 disabled:text-brand-dark/60 disabled:cursor-not-allowed"
                 >
                   {attachMut.isPending ? 'Adding...' : `Add${pickedClients.length > 0 ? ` ${pickedClients.length}` : ''}`}
-                </button>
+                </Button>
               </div>
-              <ul className="border border-border rounded divide-y divide-border-light">
+              <ul className="border border-[color:var(--dd-outline-variant)] rounded divide-y divide-border-light">
                 {clients.map((c) => {
                   const full = c.onMembers >= c.ofMembers;
                   return (
                     <li key={c.clientId} className="px-2 py-1.5 flex items-center gap-2">
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-dark text-white">{c.code}</span>
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[color:var(--mantine-color-text)] text-[color:var(--mantine-color-body)]">{c.code}</span>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm truncate">{c.name ?? c.code}</div>
-                        <div className={`text-[11px] ${full ? 'text-text-muted' : 'text-warning'}`}>
+                        <div className={`text-[11px] ${full ? 'text-[color:var(--mantine-color-dimmed)]' : 'text-warning'}`}>
                           {full ? `On all ${c.ofMembers} schedule${c.ofMembers === 1 ? '' : 's'}` : `On ${c.onMembers} of ${c.ofMembers} schedules`}
                         </div>
                       </div>
                       {!full && (
-                        <button
+                        <Button variant="ghost" size="sm"
                           type="button"
                           onClick={() => attachMut.mutate([c.clientId])}
                           disabled={busy}
                           title="Link to the members this client is missing"
-                          className="text-xs text-brand-cyan hover:underline"
                         >
                           Complete
-                        </button>
+                        </Button>
                       )}
-                      <button
+                      <Button variant="ghost" size="sm"
                         type="button"
                         onClick={() => handleRemoveClient(c.clientId, c.code)}
                         disabled={busy}
-                        className="text-xs text-error hover:underline"
                       >
                         Remove
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}
                 {clients.length === 0 && (
-                  <li className="px-2 py-4 text-xs text-text-muted italic">No clients linked yet.</li>
+                  <li className="px-2 py-4 text-xs text-[color:var(--mantine-color-dimmed)] italic">No clients linked yet.</li>
                 )}
               </ul>
-              <p className="text-[11px] text-text-muted mt-2">
+              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-2">
                 Adding a client links it to every schedule here. On a schedule for specific clients the link
                 lets the client book it. On a default (all clients) it marks the schedule as configured for that
                 client, so it ranks first within its speed and can carry an override; it never hides the
@@ -438,7 +431,7 @@ function DayStrip({ active }: { active: number[] }) {
         <span
           key={n}
           className={`w-4 h-4 rounded-sm text-[9px] font-semibold flex items-center justify-center ${
-            set.has(n) ? 'bg-brand-cyan text-brand-dark border border-brand-cyan' : 'bg-transparent text-text-muted border border-border'
+            set.has(n) ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] border border-[color:var(--mantine-primary-color-filled)]' : 'bg-transparent text-[color:var(--mantine-color-dimmed)] border border-[color:var(--dd-outline-variant)]'
           }`}
         >
           {label}
@@ -479,14 +472,13 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
   const anchorRef = useRef<HTMLDivElement>(null);
   return (
     <div ref={anchorRef} className="relative w-80">
-      <input
+      <TextInput className="w-full"
         type="text"
         autoFocus
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
         placeholder="Search schedules by name..."
-        className="w-full px-2 py-1 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
       />
       <DropdownPortal
         anchorRef={anchorRef}
@@ -496,28 +488,28 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
         data-testid="bundle-schedule-picker-panel"
       >
       <ul className="flex-1 min-h-0 overflow-auto text-xs">
-        {q.isLoading && <li className="px-2 py-2 text-text-muted">Searching...</li>}
+        {q.isLoading && <li className="px-2 py-2 text-[color:var(--mantine-color-dimmed)]">Searching...</li>}
         {rows.map((r) => (
           <li key={r.scheduleId}>
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => onPick({ scheduleId: r.scheduleId, name: r.name ?? `#${r.scheduleId}` })}
-              className="w-full text-left px-2 py-1.5 hover:bg-surface-light flex justify-between gap-2"
+              className="w-full text-left px-2 py-1.5 hover:bg-[color:var(--dd-surface)] flex justify-between gap-2"
             >
               {/* S4: wrap long names instead of truncating them; the panel is
                   only as wide as the search box, and the tail of the name is
                   often what tells two schedules apart. */}
               <span className="font-medium min-w-0 break-words" title={r.name ?? undefined}>{r.name ?? `#${r.scheduleId}`}</span>
-              <span className="text-text-muted shrink-0">
+              <span className="text-[color:var(--mantine-color-dimmed)] shrink-0">
                 {[r.regionName, r.speedName].filter(Boolean).join(' - ')}
                 {r.clientCount === 0 ? ' - all clients' : ` - ${r.clientCount} linked`}
               </span>
-            </button>
+            </UnstyledButton>
           </li>
         ))}
-        {!q.isLoading && rows.length === 0 && <li className="px-2 py-2 text-text-muted">No schedules match.</li>}
-        <li className="border-t border-border-light">
-          <button type="button" onClick={onCancel} className="w-full text-left px-2 py-1.5 text-text-muted hover:bg-surface-light">Cancel</button>
+        {!q.isLoading && rows.length === 0 && <li className="px-2 py-2 text-[color:var(--mantine-color-dimmed)]">No schedules match.</li>}
+        <li className="border-t border-[color:var(--dd-outline-variant)]">
+          <UnstyledButton type="button" onClick={onCancel} className="w-full text-left px-2 py-1.5 text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--dd-surface)]">Cancel</UnstyledButton>
         </li>
       </ul>
       </DropdownPortal>

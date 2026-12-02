@@ -33,7 +33,7 @@ Reference implementation for the stack + conventions: `C:\Gitlab\Configurator_Ro
 ## Frontend stack
 
 - React 18 + TypeScript 5.7 + Vite 6.
-- Tailwind CSS 3.4 with DFRNT brand palette.
+- Mantine 8 + Tailwind CSS 3.4 (layout utilities only) + DFRNT brand theme via Mantine tokens (`styles/mantineTheme.ts`); no literal hex outside map code (`npm run check:hex`).
 - React Router 6.
 - Fetch wrapper (`services/api.ts`) + Context API for global state.
 - HERE Maps JS SDK loaded from CDN in the Razor host view.

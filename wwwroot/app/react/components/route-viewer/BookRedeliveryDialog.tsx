@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TextInput, Textarea } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAlert } from '../../context/ConfirmContext';
@@ -158,25 +159,23 @@ function Field({
 }: {
   label: string; value: string; onChange: (v: string) => void; multiline?: boolean; className?: string;
 }) {
-  return (
-    <label className={`flex flex-col gap-0.5 ${className ?? ''}`}>
-      <span className="text-xs text-text-muted">{label}</span>
-      {multiline ? (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={2}
-          className="border border-border rounded px-2 py-1 text-sm"
-        />
-      ) : (
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="border border-border rounded px-2 py-1 text-sm"
-        />
-      )}
-    </label>
+  return multiline ? (
+    <Textarea
+      className={className}
+      size="sm"
+      label={label}
+      value={value}
+      onChange={(e) => onChange(e.currentTarget.value)}
+      rows={2}
+    />
+  ) : (
+    <TextInput
+      className={className}
+      size="sm"
+      label={label}
+      value={value}
+      onChange={(e) => onChange(e.currentTarget.value)}
+    />
   );
 }
 
@@ -186,16 +185,14 @@ function NumberField({
   label: string; value: number; onChange: (v: number) => void; min?: number;
 }) {
   return (
-    <label className="flex flex-col gap-0.5">
-      <span className="text-xs text-text-muted">{label}</span>
-      <input
-        type="number"
-        value={value}
-        min={min}
-        step="0.1"
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="border border-border rounded px-2 py-1 text-sm"
-      />
-    </label>
+    <TextInput
+      size="sm"
+      type="number"
+      label={label}
+      value={value}
+      min={min}
+      step="0.1"
+      onChange={(e) => onChange(Number(e.currentTarget.value))}
+    />
   );
 }

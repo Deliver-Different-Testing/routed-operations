@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ActionIcon, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton } from '@mantine/core';
 import type { BulkJob, Speed } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
@@ -75,7 +76,7 @@ export function JobDetail(props: Props) {
         <div className="bg-slate-600 text-white px-3 py-2 text-sm font-medium">
           Detail for Job
         </div>
-        <div className="p-4 text-sm text-text-muted">Select a job to see its details.</div>
+        <div className="p-4 text-sm text-[color:var(--mantine-color-dimmed)]">Select a job to see its details.</div>
       </div>
     );
   }
@@ -108,7 +109,7 @@ export function JobDetail(props: Props) {
         {/* Metric tiles - a mix of editable values (Pricing, Ready) and
             readonly context values (Schedule / Cubic). Run lives in the
             Courier card beside Run Order. */}
-        <div className="grid grid-cols-2 border-b border-border">
+        <div className="grid grid-cols-2 border-b border-[color:var(--dd-outline-variant)]">
           <MetricCell label="Pricing">
             <EditableCell value={job.amount != null ? String(job.amount) : ''} onSave={(v) => save('Amount', v)} />
           </MetricCell>
@@ -235,22 +236,22 @@ export function JobDetail(props: Props) {
 
       {addrMenu && onOpenGpsFix && (
         <ul
-          className="fixed z-50 bg-surface-white border border-border rounded shadow-lg text-xs min-w-40"
+          className="fixed z-50 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs min-w-40"
           style={{ top: addrMenu.y, left: addrMenu.x }}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
         >
-          <li className="px-3 py-2 bg-surface-cream border-b border-border-light font-medium text-text-primary">
+          <li className="px-3 py-2 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] font-medium text-[color:var(--mantine-color-text)]">
             {addrMenu.leg === 'FromAddress' ? 'Pickup address' : 'Delivery address'}
           </li>
           <li>
-            <button
+            <UnstyledButton
               type="button"
               onClick={() => { onOpenGpsFix(job, addrMenu.leg); setAddrMenu(null); }}
-              className="w-full text-left px-3 py-1.5 hover:bg-surface-cream text-text-primary"
+              className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-text)]"
             >
               Update GPS...
-            </button>
+            </UnstyledButton>
           </li>
         </ul>
       )}
@@ -262,15 +263,17 @@ export function JobDetail(props: Props) {
 
 function IconButton({ title, onClick, children }: { title: string; onClick?: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
+    <ActionIcon
+      variant="subtle"
+      color="gray"
+      size="md"
       title={title}
       aria-label={title}
       onClick={onClick}
-      className="w-7 h-7 flex items-center justify-center rounded hover:bg-white/10 text-white"
+      className="text-white hover:bg-white/10"
     >
       {children}
-    </button>
+    </ActionIcon>
   );
 }
 function MapPinIcon() {
@@ -338,9 +341,9 @@ function ArrowDownIcon() {
 
 function MetricCell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 px-3 py-2 border-r border-b border-border even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0 text-center">
-      <div className="text-[10px] uppercase tracking-wide text-text-muted">{label}</div>
-      <div className="text-sm text-text-primary mt-1 truncate">{children}</div>
+    <div className="min-w-0 px-3 py-2 border-r border-b border-[color:var(--dd-outline-variant)] even:border-r-0 [&:nth-last-child(-n+2)]:border-b-0 text-center">
+      <div className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</div>
+      <div className="text-sm text-[color:var(--mantine-color-text)] mt-1 truncate">{children}</div>
     </div>
   );
 }
@@ -349,7 +352,7 @@ function AddressCard({ side, title, children }: { side: 'pickup' | 'delivery'; t
   const headerBg = side === 'pickup' ? 'bg-blue-500' : 'bg-green-500';
   const Arrow = side === 'pickup' ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <div className="min-w-0 border border-border rounded overflow-hidden bg-white">
+    <div className="min-w-0 border border-[color:var(--dd-outline-variant)] rounded overflow-hidden bg-white">
       <div className={`${headerBg} text-white flex items-center gap-2 px-3 py-1.5 font-medium uppercase tracking-wide text-xs`}>
         <Arrow /> {title}
       </div>
@@ -359,30 +362,30 @@ function AddressCard({ side, title, children }: { side: 'pickup' | 'delivery'; t
 }
 function AddressBlock({ address, addressSub }: { address: React.ReactNode; addressSub: React.ReactNode }) {
   return (
-    <div className="px-3 py-2 border-b border-border">
-      <div className="text-sm text-text-primary break-words">{address}</div>
-      <div className="text-xs text-text-muted mt-0.5 break-words">{addressSub}</div>
+    <div className="px-3 py-2 border-b border-[color:var(--dd-outline-variant)]">
+      <div className="text-sm text-[color:var(--mantine-color-text)] break-words">{address}</div>
+      <div className="text-xs text-[color:var(--mantine-color-dimmed)] mt-0.5 break-words">{addressSub}</div>
     </div>
   );
 }
 function AddressRow({ label, children, icon }: { label: string; children: React.ReactNode; icon?: React.ReactNode }) {
   return (
-    <div className="px-3 py-2 border-b border-border last:border-b-0">
-      <div className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-text-muted">
+    <div className="px-3 py-2 border-b border-[color:var(--dd-outline-variant)] last:border-b-0">
+      <div className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
         {icon}
         {label}
       </div>
-      <div className="text-sm text-text-primary mt-0.5 break-words">{children}</div>
+      <div className="text-sm text-[color:var(--mantine-color-text)] mt-0.5 break-words">{children}</div>
     </div>
   );
 }
 function NotesCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border border-border rounded bg-white">
-      <div className="px-3 py-1.5 border-b border-border text-[10px] uppercase tracking-wide text-text-muted font-medium">
+    <div className="border border-[color:var(--dd-outline-variant)] rounded bg-white">
+      <div className="px-3 py-1.5 border-b border-[color:var(--dd-outline-variant)] text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-medium">
         {title}
       </div>
-      <div className="px-3 py-2 text-sm text-text-primary break-words">
+      <div className="px-3 py-2 text-sm text-[color:var(--mantine-color-text)] break-words">
         {children}
       </div>
     </div>
@@ -390,19 +393,19 @@ function NotesCard({ title, children }: { title: string; children: React.ReactNo
 }
 function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 border border-border rounded bg-white">
-      <div className="px-3 py-1.5 border-b border-border text-[11px] font-semibold text-text-muted uppercase tracking-wide bg-surface-cream/60">
+    <div className="min-w-0 border border-[color:var(--dd-outline-variant)] rounded bg-white">
+      <div className="px-3 py-1.5 border-b border-[color:var(--dd-outline-variant)] text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide bg-[color:var(--mantine-color-default-hover)]">
         {title}
       </div>
-      <div className="divide-y divide-border/50">{children}</div>
+      <div className="divide-y divide-[color:var(--dd-outline-variant)]">{children}</div>
     </div>
   );
 }
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
-      <span className="shrink-0 text-[11px] uppercase tracking-wide text-text-muted">{label}</span>
-      <span className="min-w-0 text-text-primary text-right break-words">{children}</span>
+      <span className="shrink-0 text-[11px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</span>
+      <span className="min-w-0 text-[color:var(--mantine-color-text)] text-right break-words">{children}</span>
     </div>
   );
 }
@@ -438,51 +441,51 @@ function EditableCell({
     return (
       <span
         onClick={() => { setDraft(value); setEditing(true); }}
-        className="cursor-pointer border-b border-dashed border-transparent hover:border-brand-cyan inline-block max-w-full break-words"
+        className="cursor-pointer border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)] inline-block max-w-full break-words"
         title={value ? `${value} (click to edit)` : 'Click to edit'}
       >
-        {value || <em className="text-text-muted">-</em>}
+        {value || <em className="text-[color:var(--mantine-color-dimmed)]">-</em>}
       </span>
     );
   }
   if (multiline) {
     return (
-      <textarea autoFocus value={draft} placeholder={placeholder}
-        onChange={(e) => setDraft(e.target.value)}
+      <Textarea autoFocus value={draft} placeholder={placeholder} size="xs"
+        onChange={(e) => setDraft(e.currentTarget.value)}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setEditing(false);
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) commit();
         }}
         rows={2}
-        className="border border-brand-cyan rounded px-1 py-0.5 text-xs w-full"
+        className="w-full"
       />
     );
   }
   return (
-    <input autoFocus value={draft} placeholder={placeholder}
-      onChange={(e) => setDraft(e.target.value)}
+    <TextInput autoFocus value={draft} placeholder={placeholder} size="xs"
+      styles={{ input: { height: 22, minHeight: 22, paddingInline: 4 } }}
+      onChange={(e) => setDraft(e.currentTarget.value)}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter') commit();
         if (e.key === 'Escape') setEditing(false);
       }}
-      className="border border-brand-cyan rounded px-1 py-0 text-xs w-full"
+      className="w-full"
     />
   );
 }
 function BooleanCheckbox({ value, onSave }: { value: boolean; onSave: (v: boolean) => Promise<void> }) {
   const [saving, setSaving] = useState(false);
   return (
-    <label className="inline-flex items-center gap-1 cursor-pointer">
-      <input type="checkbox" checked={value} disabled={saving}
-        onChange={async (e) => {
-          setSaving(true);
-          try { await onSave(e.target.checked); } catch {} finally { setSaving(false); }
-        }}
-      />
-      <span className="text-text-muted">{value ? 'Yes' : 'No'}</span>
-    </label>
+    <Checkbox size="xs" checked={value} disabled={saving}
+      label={value ? 'Yes' : 'No'}
+      onChange={async (e) => {
+        const next = e.currentTarget.checked;
+        setSaving(true);
+        try { await onSave(next); } catch {} finally { setSaving(false); }
+      }}
+    />
   );
 }
 function EditableSelect({
@@ -491,13 +494,12 @@ function EditableSelect({
   value: string; options: { value: string; label: string }[]; onSave: (v: string) => Promise<void>;
 }) {
   return (
-    <select value={value}
+    <NativeSelect value={value} size="xs"
       onChange={async (e) => {
-        if (e.target.value !== value) { try { await onSave(e.target.value); } catch {} }
+        const next = e.currentTarget.value;
+        if (next !== value) { try { await onSave(next); } catch {} }
       }}
-      className="text-xs border-b border-dashed border-border-light bg-transparent focus:border-brand-cyan"
-    >
-      {options.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
-    </select>
+      data={options}
+    />
   );
 }

@@ -9,7 +9,16 @@ import { renderWithProviders } from '@/test/renderWithProviders';
 
 const section = (name: string) => screen.getByRole('button', { name });
 const noSection = (name: string) => screen.queryByRole('button', { name });
+// A closed section keeps its pages out of the document, so open it first.
+const open = (name: string) => {
+  const header = section(name);
+  if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header);
+};
+const expandAll = () => {
+  for (const header of screen.queryAllByRole('button', { expanded: false })) fireEvent.click(header);
+};
 const linksUnder = (name: string) => {
+  open(name);
   const panel = document.getElementById(section(name).getAttribute('aria-controls') ?? '');
   if (!panel) throw new Error(`section "${name}" controls no panel`);
   return within(panel).getAllByRole('link').map((a) => a.textContent);
@@ -29,7 +38,18 @@ describe('Sidebar', () => {
   it('shows the app name with a line saying what it is for', () => {
     renderWithProviders(<Sidebar />);
     expect(screen.getByText('Routed Operations')).toBeInTheDocument();
-    expect(screen.getByText('Runs, routes and schedules')).toBeInTheDocument();
+    expect(screen.getByText('Deliver DFRNT')).toBeInTheDocument();
+  });
+
+  it('shows who is signed in at the foot of the menu', () => {
+    (window as any).__APP_USER__ = {
+      ...(window as any).__APP_USER__,
+      fullName: 'Kevin Tester',
+      email: 'kevin@example.com',
+    };
+    renderWithProviders(<Sidebar />);
+    expect(screen.getByText('Kevin Tester')).toBeInTheDocument();
+    expect(screen.getByText('kevin@example.com')).toBeInTheDocument();
   });
 
   it('shows Dashboard as a link and the pages in three sections', () => {
@@ -52,6 +72,7 @@ describe('Sidebar', () => {
 
   it('has one Schedules entry, opening the current Schedules page, with no NEW label', () => {
     renderWithProviders(<Sidebar />);
+    expandAll();
     expect(screen.getAllByRole('link', { name: 'Schedules' })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Schedules' })).toHaveAttribute('href', '/schedules-new');
     expect(screen.queryByText('NEW')).not.toBeInTheDocument();
@@ -68,6 +89,7 @@ describe('Sidebar', () => {
 
   it('gives a menu entry to every page in the menu tree that is not marked hidden, so a new page cannot go missing', () => {
     renderWithProviders(<Sidebar />);
+    expandAll();
     const leaves = navItems.filter((item) => !item.hidden)
       .flatMap((item) => (item.children ?? [item]).filter((leaf) => !leaf.hidden));
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
@@ -161,6 +183,8 @@ describe('Sidebar', () => {
   it('hides an entry whose switch is off', async () => {
     grant(RO_FEATURE_KEYS.filter((k) => k !== 'ro-quoting'));
     renderWithProviders(<Sidebar />);
+    await waitFor(() => expect(section('Tools')).toBeInTheDocument());
+    open('Tools');
     await waitFor(() => expect(screen.queryByText('Quoting')).not.toBeInTheDocument());
     expect(screen.getByText('Route Builder')).toBeInTheDocument();
   });
@@ -194,6 +218,7 @@ describe('Sidebar', () => {
     server.use(http.get('/api/me/visible-features', () => { throw new Error('should not be fetched'); }));
     (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, bypassesFeatureSwitches: true };
     renderWithProviders(<Sidebar />);
+    open('Tools');
     expect(screen.getByText('Auto-Assign Log')).toBeInTheDocument();
     expect(screen.getByText('Quoting')).toBeInTheDocument();
   });

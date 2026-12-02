@@ -1,3 +1,4 @@
+import { TextInput, UnstyledButton } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import type { BulkJob } from '../../types';
 import { Panel } from '../common/Panel';
@@ -78,37 +79,39 @@ export function GroupedJobs({
       title={mode === 'time' ? 'Grouped by Time' : `Grouped by ${zipLabel} / Suburb`}
       actions={
         <div className="flex items-center gap-1">
-          <div className="inline-flex border border-border rounded-lg overflow-hidden text-[10px]">
-            <button
+          <div className="inline-flex border border-[color:var(--dd-outline-variant)] rounded-lg overflow-hidden text-[10px]">
+            <UnstyledButton
               type="button"
               onClick={() => onSetMode('postcode')}
               className={`px-2 py-0.5 ${
-                mode === 'postcode' ? 'bg-brand-cyan text-brand-dark font-medium'
-                : 'bg-surface-white text-text-secondary hover:bg-surface-cream'
+                mode === 'postcode' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
+                : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
               }`}
               title={`Group jobs by ${zipLabel.toLowerCase()} / suburb (default)`}
-            >{zipLabel}</button>
-            <button
+            >{zipLabel}</UnstyledButton>
+            <UnstyledButton
               type="button"
               onClick={() => onSetMode('time')}
               className={`px-2 py-0.5 ${
-                mode === 'time' ? 'bg-brand-cyan text-brand-dark font-medium'
-                : 'bg-surface-white text-text-secondary hover:bg-surface-cream'
+                mode === 'time' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
+                : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
               }`}
               title="Group jobs by ready time (30 min buckets)"
-            >Time</button>
+            >Time</UnstyledButton>
           </div>
-          <input
+          <TextInput
             type="text"
+            size="xs"
+            styles={{ input: { height: 24, minHeight: 24 } }}
             value={search}
-            onChange={(e) => onSetSearch(e.target.value)}
+            onChange={(e) => onSetSearch(e.currentTarget.value)}
             placeholder={mode === 'time' ? 'Filter time...' : `Filter ${zipLabel.toLowerCase()}...`}
-            className="border border-border rounded px-2 py-0.5 text-xs w-20"
+            className="w-20"
           />
         </div>
       }
     >
-      <ul className="divide-y divide-border-light">
+      <ul className="divide-y divide-[color:var(--dd-outline-variant)]">
         {groups.map(([key, items]) => {
           const jobIds = items.map((j) => j.bulkJobId);
           return (
@@ -116,7 +119,7 @@ export function GroupedJobs({
               key={key}
               draggable={!!onDragStart}
               onDragStart={onDragStart ? (e) => handleDragStart(e, jobIds) : undefined}
-              className={`px-3 py-2 ${onSelectGroup ? 'cursor-pointer hover:bg-surface-cream' : ''} ${
+              className={`px-3 py-2 ${onSelectGroup ? 'cursor-pointer hover:bg-[color:var(--mantine-color-default-hover)]' : ''} ${
                 onDragStart ? 'cursor-move' : ''
               }`}
               onClick={() => onSelectGroup?.(jobIds)}
@@ -131,7 +134,7 @@ export function GroupedJobs({
                 : (onSelectGroup ? 'Click to multi-select; right-click for more' : undefined)}
             >
               <div className="flex items-center justify-between">
-                <span className="font-medium text-text-primary">
+                <span className="font-medium text-[color:var(--mantine-color-text)]">
                   {key}
                   {/* Postcode-mode suburb tail (P1.6, legacy groupedJobs.tpl:47).
                       Show up to 3 distinct suburb names so operators can
@@ -145,14 +148,14 @@ export function GroupedJobs({
                     const shown = suburbs.slice(0, 3);
                     const tail = suburbs.length > 3 ? `, +${suburbs.length - 3}` : '';
                     return (
-                      <span className="ml-1 text-[10px] text-text-muted font-normal">
+                      <span className="ml-1 text-[10px] text-[color:var(--mantine-color-dimmed)] font-normal">
                         ({shown.join(', ')}{tail})
                       </span>
                     );
                   })()}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-text-muted">
+                  <span className="text-xs text-[color:var(--mantine-color-dimmed)]">
                     {items.length} job{items.length === 1 ? '' : 's'}
                   </span>
                   {onBulkMoveGroup && (
@@ -171,7 +174,7 @@ export function GroupedJobs({
           );
         })}
         {groups.length === 0 && (
-          <li className="px-3 py-4 text-center text-text-muted">
+          <li className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
             {search.trim() ? 'No groups match the filter.' : 'No jobs to group.'}
           </li>
         )}

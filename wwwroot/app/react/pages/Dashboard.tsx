@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
+import { useMantineTheme } from '@mantine/core';
+import { heroBackground } from '../styles/heroBackground';
 import { useAuth } from '../context/AuthContext';
 import { useVisibleFeatures } from '../hooks/queries/useVisibleFeatures';
 import { useTodaySummary } from '../hooks/queries/useTodaySummary';
@@ -93,18 +95,24 @@ function partOfDay(hour: number): 'morning' | 'afternoon' | 'evening' {
 }
 
 function LeadCard({ card }: { card: HomeCard }) {
+  // The one hero surface: the tenant's shell colour with the radial highlight (the brand's hero carve-out).
+  const { shell, scrim } = useMantineTheme().other;
   return (
     <Link
       to={card.to}
-      className="flex items-start gap-3.5 rounded-2xl bg-dfrnt-ink p-[22px] text-white transition hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(13,12,44,0.10)] min-[860px]:col-span-2"
+      style={{ background: heroBackground(shell.appBar), color: scrim.text }}
+      className="flex items-start gap-3.5 rounded-2xl p-[22px] transition hover:-translate-y-0.5 hover:shadow-md min-[860px]:col-span-2"
     >
-      <span className="grid h-16 w-16 flex-none place-items-center rounded-[14px] bg-dfrnt-cyan text-dfrnt-ink">
+      <span style={{ background: scrim.fillStrong }} className="grid h-16 w-16 flex-none place-items-center rounded-[14px]">
         <RoIcon name={card.icon} />
       </span>
       <span className="block">
         <span className="mb-[3px] mt-0.5 block text-xl font-semibold">{card.title}</span>
-        <span className="block text-[14.5px] font-light">{card.blurb}</span>
-        <span className="mt-3 inline-block rounded-lg bg-dfrnt-cyan px-3.5 py-2 text-sm font-semibold text-dfrnt-ink">
+        <span style={{ color: scrim.bodyText }} className="block text-[14.5px] font-light">{card.blurb}</span>
+        <span
+          style={{ background: 'var(--mantine-primary-color-filled)', color: 'var(--mantine-primary-color-contrast)' }}
+          className="mt-3 inline-block rounded-lg px-3.5 py-2 text-sm font-semibold"
+        >
           {card.lead?.cta}
         </span>
       </span>
@@ -116,16 +124,19 @@ function PageCard({ card }: { card: HomeCard }) {
   return (
     <Link
       to={card.to}
-      className="group relative flex items-start gap-3.5 rounded-2xl bg-surface-white px-[18px] pb-4 pt-[18px] text-dfrnt-ink transition hover:-translate-y-0.5 hover:shadow-[0_8px_22px_rgba(13,12,44,0.10)]"
+      style={{ background: 'var(--dd-surface-container)', color: 'var(--mantine-color-text)' }}
+      className="group relative flex items-start gap-3.5 rounded-2xl px-[18px] pb-4 pt-[18px] transition hover:-translate-y-0.5 hover:shadow-md"
     >
-      <span className="grid h-14 w-14 flex-none place-items-center rounded-[14px] bg-dfrnt-cyan-20 text-dfrnt-ink">
+      <span style={{ background: 'var(--mantine-primary-color-light)', color: 'var(--mantine-primary-color-light-color)' }} className="grid h-14 w-14 flex-none place-items-center rounded-[14px]">
         <RoIcon name={card.icon} />
       </span>
       <span className="block">
         <span className="mb-[3px] mt-0.5 block text-base font-semibold">{card.title}</span>
         <span className="block text-[13.5px] font-light">{card.blurb}</span>
       </span>
-      <RoIcon name="arrow" className="absolute right-3.5 top-3.5 h-5 w-5 text-dfrnt-cyan-text opacity-0 transition-opacity group-hover:opacity-100" />
+      <span style={{ color: 'var(--mantine-primary-color-light-color)' }} className="absolute right-3.5 top-3.5 opacity-0 transition-opacity group-hover:opacity-100">
+        <RoIcon name="arrow" className="h-5 w-5" />
+      </span>
     </Link>
   );
 }
@@ -134,10 +145,10 @@ const ROUTE_VIEWER_KEYS: readonly RoFeatureKey[] = ['ro-route-viewer', 'ro-route
 
 type Tone = 'plain' | 'good' | 'warn' | 'bad';
 const TONE: Record<Tone, string> = {
-  plain: 'text-dfrnt-ink',
-  good: 'text-dfrnt-green',
-  warn: 'text-dfrnt-orange',
-  bad: 'text-dfrnt-red',
+  plain: 'var(--mantine-color-text)',
+  good: 'var(--mantine-color-green-text)',
+  warn: 'var(--mantine-color-orange-text)',
+  bad: 'var(--mantine-color-red-text)',
 };
 
 interface Count {
@@ -160,7 +171,7 @@ const COUNTS: readonly Count[] = [
  *  that is still loading or could not be loaded shows a dash, never a zero. */
 function TodayStrip({ summary }: { summary: TodaySummary | null }) {
   return (
-    <section aria-label="Today" className="mb-7 grid grid-cols-2 overflow-hidden rounded-2xl bg-surface-white min-[860px]:grid-cols-5">
+    <section aria-label="Today" style={{ background: 'var(--dd-surface-container)' }} className="mb-7 grid grid-cols-2 overflow-hidden rounded-2xl min-[860px]:grid-cols-5">
       {COUNTS.map((count) => {
         const value = summary ? count.pick(summary) : null;
         const tone = value ? TONE[count.tone] : TONE.plain;
@@ -168,12 +179,12 @@ function TodayStrip({ summary }: { summary: TodaySummary | null }) {
           <Link
             key={count.label}
             to="/route-viewer"
-            className="flex items-center gap-3.5 border-t border-dfrnt-line px-5 py-[18px] transition hover:bg-dfrnt-grey min-[860px]:border-l min-[860px]:border-t-0 min-[860px]:first:border-l-0"
+            style={{ borderColor: 'var(--dd-outline-variant)' }} className="flex items-center gap-3.5 border-t px-5 py-[18px] transition hover:bg-[var(--dd-surface)] min-[860px]:border-l min-[860px]:border-t-0 min-[860px]:first:border-l-0"
           >
-            <span className="flex-none text-dfrnt-cyan-text"><RoIcon name={count.icon} /></span>
+            <span style={{ color: 'var(--mantine-primary-color-light-color)' }} className="flex-none"><RoIcon name={count.icon} /></span>
             <span className="block">
-              <span className={`block text-[26px] font-bold leading-[1.1] ${tone}`}>{value ?? '-'}</span>
-              <span className="block text-[13px] font-light text-dfrnt-ink">{count.label}</span>
+              <span style={{ color: tone }} className="block text-[26px] font-bold leading-[1.1]">{value ?? '-'}</span>
+              <span className="block text-[13px] font-light">{count.label}</span>
             </span>
           </Link>
         );
@@ -207,7 +218,7 @@ export default function Dashboard() {
   const greeting = `Good ${partOfDay(tenantHour(now, tenantClock))}${firstName ? `, ${firstName}` : ''}`;
 
   return (
-    <div className="h-full overflow-auto bg-dfrnt-grey px-7 pb-12 pt-7 text-sm text-dfrnt-ink">
+    <div style={{ background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }} className="h-full overflow-auto px-7 pb-12 pt-7 text-sm">
       <div className="max-w-[1240px]">
         <h1 className="mb-1 text-[30px] font-bold leading-[1.15] tracking-[-0.01em]">{greeting}</h1>
         <p className="mb-[22px] text-[15px] font-light">
@@ -217,7 +228,7 @@ export default function Dashboard() {
         {today.status !== 'off' && <TodayStrip summary={today.summary} />}
 
         {groups.length === 0 && (
-          <p className="rounded-2xl bg-surface-white p-5 text-sm">
+          <p style={{ background: 'var(--dd-surface-container)' }} className="rounded-2xl p-5 text-sm">
             None of the Routed Operations pages are switched on for you yet.
             Ask your administrator to switch on the pages you need in Access Control.
           </p>

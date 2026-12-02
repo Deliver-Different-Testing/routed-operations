@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { TextInput } from '@mantine/core';
 import { Modal } from '../common/Modal';
+import { Button } from '../common/Button';
 import { todayIso } from '../../lib/formatters';
 
 interface Props {
@@ -20,44 +22,40 @@ export function BulkMoveDateModal({ open, jobCount, onClose, onConfirm }: Props)
       title={`Move ${jobCount} job${jobCount === 1 ? '' : 's'} to another date`}
       footer={
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-3 py-1 text-sm border border-border rounded">
+          <Button variant="neutral" size="sm" onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             data-primary="true"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
               try { await onConfirm(date, runName); } finally { setBusy(false); }
             }}
-            className="px-3 py-1 text-sm bg-brand-purple text-white rounded disabled:opacity-50"
           >
             {busy ? 'Moving...' : 'Move jobs'}
-          </button>
+          </Button>
         </div>
       }
     >
       <div className="space-y-3 text-sm">
-        <label className="block">
-          <span className="block text-text-secondary mb-1">New book date</span>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="border border-border rounded px-2 py-1 w-full"
-          />
-        </label>
-        <label className="block">
-          <span className="block text-text-secondary mb-1">Reason / run name (for the audit log)</span>
-          <input
-            type="text"
-            value={runName}
-            onChange={(e) => setRunName(e.target.value)}
-            placeholder="e.g. Rescheduled - client request"
-            className="border border-border rounded px-2 py-1 w-full"
-          />
-        </label>
+        <TextInput
+          type="date"
+          label="New book date"
+          size="xs"
+          value={date}
+          onChange={(e) => setDate(e.currentTarget.value)}
+        />
+        <TextInput
+          type="text"
+          label="Reason / run name (for the audit log)"
+          size="xs"
+          value={runName}
+          onChange={(e) => setRunName(e.currentTarget.value)}
+          placeholder="e.g. Rescheduled - client request"
+        />
       </div>
     </Modal>
   );

@@ -55,28 +55,28 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
     >
       <div className="space-y-3">
         <div className="grid grid-cols-3 gap-3">
-          <div className="border border-border-light rounded p-3">
-            <div className="text-xs text-text-secondary">Truck jobs to import</div>
+          <div className="border border-[color:var(--dd-outline-variant)] rounded p-3">
+            <div className="text-xs text-[color:var(--mantine-color-text)]">Truck jobs to import</div>
             <div className="text-2xl font-semibold text-success" data-testid="truck-preview-count">
               {totals.wouldImport}
             </div>
           </div>
           <div
             className={`border rounded p-3 ${
-              totals.wouldReject > 0 ? 'border-warning/40 bg-warning/5' : 'border-border-light'
+              totals.wouldReject > 0 ? 'border-warning/40 bg-warning/5' : 'border-[color:var(--dd-outline-variant)]'
             }`}
           >
-            <div className="text-xs text-text-secondary">Would be rejected</div>
+            <div className="text-xs text-[color:var(--mantine-color-text)]">Would be rejected</div>
             <div
-              className={`text-2xl font-semibold ${totals.wouldReject > 0 ? 'text-warning' : 'text-text-muted'}`}
+              className={`text-2xl font-semibold ${totals.wouldReject > 0 ? 'text-warning' : 'text-[color:var(--mantine-color-dimmed)]'}`}
               data-testid="truck-preview-rejected-count"
             >
               {totals.wouldReject}
             </div>
           </div>
-          <div className="border border-border-light rounded p-3">
-            <div className="text-xs text-text-secondary">{customer ? 'Total price (Excl GST)' : 'Total price (rate + fuel)'}</div>
-            <div className="text-2xl font-semibold text-text-primary" data-testid="truck-preview-total">
+          <div className="border border-[color:var(--dd-outline-variant)] rounded p-3">
+            <div className="text-xs text-[color:var(--mantine-color-text)]">{customer ? 'Total price (Excl GST)' : 'Total price (rate + fuel)'}</div>
+            <div className="text-2xl font-semibold text-[color:var(--mantine-color-text)]" data-testid="truck-preview-total">
               {money(totals.totalPrice)}
             </div>
           </div>
@@ -93,14 +93,14 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
         )}
 
         {other > 0 && (
-          <p className="text-xs text-text-secondary" data-testid="truck-preview-other">
+          <p className="text-xs text-[color:var(--mantine-color-text)]" data-testid="truck-preview-other">
             {other} other job{other === 1 ? ' is' : 's are'} not on a truck speed and will be priced at import as usual.
           </p>
         )}
 
-        <div className="border border-border-light rounded max-h-96 overflow-auto">
+        <div className="border border-[color:var(--dd-outline-variant)] rounded max-h-96 overflow-auto">
           <table className="w-full text-xs">
-            <thead className="bg-surface-cream sticky top-0">
+            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
               <tr>
                 <th className="text-left px-3 py-1.5">Job Number</th>
                 <th className="text-left px-3 py-1.5">Speed</th>
@@ -123,7 +123,7 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
                   data-testid="truck-preview-row"
                   data-rejected={r.wouldImport ? undefined : 'true'}
                   data-warning={amber ? 'amber' : undefined}
-                  className={`border-t border-border-light ${!r.wouldImport || amber ? 'bg-warning/10' : ''}`}
+                  className={`border-t border-[color:var(--dd-outline-variant)] ${!r.wouldImport || amber ? 'bg-warning/10' : ''}`}
                 >
                   <td className="px-3 py-1.5">{r.jobNumber ?? 'Assigned at import'}</td>
                   <td className="px-3 py-1.5">{r.speedName ?? ''}</td>
@@ -135,12 +135,12 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
                   <td className="px-3 py-1.5 text-right font-medium" data-testid="truck-preview-price">
                     {money(r.amount)}
                     {r.ratedManually && (
-                      <div className="font-normal text-text-secondary" data-testid="truck-preview-manual">
+                      <div className="font-normal text-[color:var(--mantine-color-text)]" data-testid="truck-preview-manual">
                         Rated manually
                       </div>
                     )}
                     {customer && (r.priceLines?.length ?? 0) > 0 && (
-                      <div className="font-normal text-text-secondary" data-testid="truck-preview-lines">
+                      <div className="font-normal text-[color:var(--mantine-color-text)]" data-testid="truck-preview-lines">
                         {r.priceLines!.map((l, i) => (
                           <div key={i}>{l.label}: {money(l.amount)}</div>
                         ))}
@@ -153,7 +153,7 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
                     </td>
                   )}
                   <td
-                    className={`px-3 py-1.5 ${r.wouldImport && !amber ? 'text-text-secondary' : 'text-warning font-medium'}`}
+                    className={`px-3 py-1.5 ${r.wouldImport && !amber ? 'text-[color:var(--mantine-color-text)]' : 'text-warning font-medium'}`}
                     data-testid="truck-preview-reason"
                   >
                     {r.reason ?? r.warning ?? ''}

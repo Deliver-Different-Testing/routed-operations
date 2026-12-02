@@ -10,7 +10,7 @@ import {
   type GeocodeAddressDto,
 } from '../../services/addressService';
 import type { WizardAction, WizardState } from './wizardState';
-
+import { TextInput, UnstyledButton } from '@mantine/core';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -287,7 +287,7 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
       <div className="max-h-[70vh] overflow-y-auto">
         {!loading && suggestions.length > 0 && (
           <div className="mb-3 border border-warning/40 bg-warning/5 rounded p-2 space-y-1">
-            <p className="text-xs text-text-secondary">
+            <p className="text-xs text-[color:var(--mantine-color-text)]">
               The map suggests a different value for {suggestions.length} cell
               {suggestions.length === 1 ? '' : 's'}. A sheet postcode with no depot uses the
               map's when the map's has one, unless you keep it; anything else changes only if you accept it.
@@ -326,7 +326,7 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
           </div>
         )}
         {loading && (
-          <p className="text-xs text-text-muted text-center py-3">Geocoding addresses...</p>
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">Geocoding addresses...</p>
         )}
         {!loading && flagged.length === 0 && (
           <div className="text-sm text-success bg-success/10 border border-success/30 rounded px-3 py-2 text-center">
@@ -336,7 +336,7 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
         {!loading && flagged.length > 0 && (
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1 max-h-[60vh] overflow-y-auto pr-2">
-              <p className="text-xs text-text-secondary mb-1">
+              <p className="text-xs text-[color:var(--mantine-color-text)] mb-1">
                 {flagged.length} flagged address{flagged.length === 1 ? '' : 'es'}. Click one to
                 edit.
               </p>
@@ -349,7 +349,7 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                   selected?.rowIndex === f.rowIndex && selected.direction === f.direction;
                 const dirLabel = f.direction === 'from' ? 'Pickup' : 'Delivery';
                 return (
-                  <button
+                  <UnstyledButton
                     key={`${f.direction}-${f.rowIndex}`}
                     type="button"
                     onClick={() => {
@@ -358,24 +358,24 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                     }}
                     className={`block w-full text-left text-xs border rounded px-2 py-1.5 ${
                       isSelected
-                        ? 'border-brand-cyan bg-brand-cyan/10'
+                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]'
                         : fixed
                           ? 'border-success/50 bg-success/5'
                           : 'border-error/50 bg-error/5'
                     }`}
                   >
-                    <span className="inline-block mr-1.5 px-1.5 py-0.5 text-[10px] rounded bg-surface-cream text-text-secondary uppercase tracking-wide">
+                    <span className="inline-block mr-1.5 px-1.5 py-0.5 text-[10px] rounded bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)] uppercase tracking-wide">
                       {dirLabel}
                     </span>
                     {formatAddress(f)}
-                  </button>
+                  </UnstyledButton>
                 );
               })}
             </div>
             <div className="space-y-2">
               {active ? (
                 <>
-                  <label className="block text-xs font-medium text-text-secondary">
+                  <label className="block text-xs font-medium text-[color:var(--mantine-color-text)]">
                     Search Address
                   </label>
                   <PlacesAutocompleteInput
@@ -397,13 +397,13 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                     address={searchAddress}
                     onMove={saveCoords}
                   />
-                  <p className="text-[11px] text-text-muted">
+                  <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
                     Pick a suggestion, right-click the map, or drag the marker to update the pin.
                     Coordinates save automatically.
                   </p>
                 </>
               ) : (
-                <div className="border border-dashed border-border rounded p-6 text-center text-xs text-text-muted h-full flex items-center justify-center">
+                <div className="border border-dashed border-[color:var(--dd-outline-variant)] rounded p-6 text-center text-xs text-[color:var(--mantine-color-dimmed)] h-full flex items-center justify-center">
                   Select a flagged address to fix.
                 </div>
               )}
@@ -468,7 +468,7 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
 
   if (!canRenderMap) {
     return (
-      <div className="border border-border rounded p-3 space-y-2 bg-surface-cream">
+      <div className="border border-[color:var(--dd-outline-variant)] rounded p-3 space-y-2 bg-[color:var(--dd-surface)]">
         <p className="text-[11px] text-warning">
           {apiKey
             ? 'Map failed to load. Enter coordinates manually.'
@@ -476,21 +476,11 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
         </p>
         <label className="block text-xs">
           Latitude
-          <input
-            type="text"
-            value={manualLat}
-            onChange={(e) => setManualLat(e.target.value)}
-            className="w-full mt-0.5 text-xs border border-border rounded px-2 py-1"
-          />
+          <TextInput type="text" value={manualLat} onChange={(e) => setManualLat(e.target.value)} size="xs" className="w-full mt-0.5" />
         </label>
         <label className="block text-xs">
           Longitude
-          <input
-            type="text"
-            value={manualLng}
-            onChange={(e) => setManualLng(e.target.value)}
-            className="w-full mt-0.5 text-xs border border-border rounded px-2 py-1"
-          />
+          <TextInput type="text" value={manualLng} onChange={(e) => setManualLng(e.target.value)} size="xs" className="w-full mt-0.5" />
         </label>
         <Button
           variant="primary"
@@ -512,7 +502,7 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
   const fallback = tenantMapCentre(isUsTenant);
   const centre = { lat: lat ?? fallback.lat, lng: lng ?? fallback.lng };
   return (
-    <div className="h-64 rounded overflow-hidden border border-border">
+    <div className="h-64 rounded overflow-hidden border border-[color:var(--dd-outline-variant)]">
       <APIProvider apiKey={apiKey}>
         <Map
           mapId="bulk-import-fix-address"
@@ -541,7 +531,7 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
         </Map>
       </APIProvider>
       {address && (
-        <div className="px-2 py-1 text-[10px] text-text-muted truncate">Searching: {address}</div>
+        <div className="px-2 py-1 text-[10px] text-[color:var(--mantine-color-dimmed)] truncate">Searching: {address}</div>
       )}
     </div>
   );
@@ -701,20 +691,13 @@ function PlacesAutocompleteInput({
 
   return (
     <div ref={containerRef} className="relative">
-      <input
-        type="text"
-        value={value}
-        placeholder={placeholder ?? 'Type a corrected address...'}
-        onChange={(e) => {
+      <TextInput type="text" value={value} placeholder={placeholder ?? 'Type a corrected address...'} onChange={(e) => {
           onChange(e.target.value);
           setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        className="w-full text-sm border border-border rounded px-2 py-1.5"
-      />
+        }} onFocus={() => setOpen(true)} size="sm" className="w-full" />
       {open && suggestions.length > 0 && (
         <ul
-          className="absolute z-30 mt-1 w-full bg-surface-white border border-border rounded shadow-lg max-h-56 overflow-auto"
+          className="absolute z-30 mt-1 w-full bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg max-h-56 overflow-auto"
           role="listbox"
         >
           {suggestions.map((s) => (
@@ -725,7 +708,7 @@ function PlacesAutocompleteInput({
                 e.preventDefault();
                 pick(s.place_id, s.description);
               }}
-              className="px-3 py-2 text-xs cursor-pointer hover:bg-brand-cyan/10"
+              className="px-3 py-2 text-xs cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)]"
             >
               {s.description}
             </li>

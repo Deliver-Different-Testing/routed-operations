@@ -16,6 +16,7 @@ import { Button } from '../../components/common/Button';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { depotLabel, postcodeLabel, postcodeGroupLabel } from '../../lib/tenantLabels';
 import { depotFilterOptions, depotOptions, hasInactiveDepot, INACTIVE_DEPOT_MESSAGE } from '../../lib/depotOptions';
+import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
 
 // Tenant-switched Zones tab. NZ path edits BulkZonePostcode rows; US path
 // edits ZoneZip rows. The two sub-grids share the same shell (search,
@@ -94,36 +95,33 @@ export function ZonesTab() {
   return (
     <div>
       <div className="flex items-center justify-between mb-2 gap-2">
-        <p className="text-xs text-text-secondary">
+        <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
           {loading ? 'Loading...' : `${count} ${noun}${count === 1 ? '' : 's'}${q.trim() || depotFilter !== 'all' ? ` (filtered from ${total})` : ''}`}
-          {bootstrap && <span className="ml-2 text-text-muted">Tenant: <span className="font-semibold text-text-secondary">{bootstrap.countryCode}</span></span>}
+          {bootstrap && <span className="ml-2 text-[color:var(--mantine-color-dimmed)]">Tenant: <span className="font-semibold text-[color:var(--mantine-color-dimmed)]">{bootstrap.countryCode}</span></span>}
         </p>
         <div className="flex items-center gap-2">
           {!isUs && (
-            <select
+            <NativeSelect
               value={depotFilter === 'all' ? '' : String(depotFilter)}
               onChange={(e) => setDepotFilter(e.target.value ? Number(e.target.value) : 'all')}
-              className="border border-border rounded-lg px-2 py-1.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
             >
               <option value="">All {depotLabel(tenantIsUs, true).toLowerCase()}</option>
               {depotFilterOptions(bootstrap?.depots ?? []).map((d) => (
                 <option key={d.id} value={d.id}>{d.label}</option>
               ))}
-            </select>
+            </NativeSelect>
           )}
-          <input
+          <TextInput className="w-48"
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={`Search ${postcodeSingular.toLowerCase()}...`}
-            className="border border-border rounded-lg px-3 py-1.5 text-xs w-48 bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
           />
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => (isUs ? setEditingUs('new') : setEditingNz('new'))}
-            className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add {postcodeSingular}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -132,14 +130,14 @@ export function ZonesTab() {
           rows={filteredUs}
           columns={[
             { key: 'zip', label: 'Zip', sortable: true, sortValue: (z) => z.zip ?? '',
-              render: (z) => <span className="font-mono text-text-primary">{z.zip}</span> },
+              render: (z) => <span className="font-mono text-[color:var(--mantine-color-text)]">{z.zip}</span> },
             { key: 'zone', label: 'Zone', sortable: true, align: 'right',
               sortValue: (z) => z.zoneNumber ?? 999999,
-              render: (z) => <span className="text-text-secondary">{z.zoneNumber ?? '-'}</span> },
+              render: (z) => <span className="text-[color:var(--mantine-color-dimmed)]">{z.zoneNumber ?? '-'}</span> },
             { key: 'zoneName', label: 'Zone Name', sortable: true, sortValue: (z) => z.zoneName ?? '',
-              render: (z) => <span className="text-text-secondary">{z.zoneName ?? '-'}</span> },
+              render: (z) => <span className="text-[color:var(--mantine-color-dimmed)]">{z.zoneName ?? '-'}</span> },
             { key: 'zoneGroup', label: 'Zone Group', sortable: true, sortValue: (z) => z.zoneGroupName ?? '',
-              render: (z) => <span className="text-text-secondary">{z.zoneGroupName ?? '-'}</span> },
+              render: (z) => <span className="text-[color:var(--mantine-color-dimmed)]">{z.zoneGroupName ?? '-'}</span> },
             // No zip-group column on US. ZoneZip.ZoneZipGroupId stays null
             // there by design (Steve 23 Oct), so the column was always "-",
             // and the groups it names are no longer shown anywhere on this
@@ -148,7 +146,7 @@ export function ZonesTab() {
               sortValue: (z) => z.applyCongestion ? 1 : 0,
               render: (z) => (
                 <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                  z.applyCongestion ? 'bg-brand-orange/15 text-brand-orange' : 'bg-surface-cream text-text-muted'
+                  z.applyCongestion ? 'bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)]' : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)]'
                 }`}>
                   {z.applyCongestion ? 'Yes' : 'No'}
                 </span>
@@ -175,15 +173,15 @@ export function ZonesTab() {
           rows={filteredNz}
           columns={[
             { key: 'postcode', label: postcodeSingular, sortable: true, sortValue: (p) => p.postCode,
-              render: (p) => <span className="font-mono text-text-primary">{String(p.postCode).padStart(4, '0')}</span> },
+              render: (p) => <span className="font-mono text-[color:var(--mantine-color-text)]">{String(p.postCode).padStart(4, '0')}</span> },
             { key: 'zone', label: 'Zone', sortable: true, align: 'right', sortValue: (p) => p.zone,
-              render: (p) => <span className="text-text-secondary">{p.zone}</span> },
+              render: (p) => <span className="text-[color:var(--mantine-color-dimmed)]">{p.zone}</span> },
             { key: 'depot', label: depotSingular, sortable: true, sortValue: (p) => p.depotName ?? '',
-              render: (p) => <span className="text-text-secondary">{p.depotName ?? '-'}</span> },
+              render: (p) => <span className="text-[color:var(--mantine-color-dimmed)]">{p.depotName ?? '-'}</span> },
             { key: 'postcodeGroup', label: groupSingular, sortable: true, sortValue: (p) => p.postcodeGroupName ?? '',
-              render: (p) => <span className="text-text-secondary">{p.postcodeGroupName ?? '-'}</span> },
+              render: (p) => <span className="text-[color:var(--mantine-color-dimmed)]">{p.postcodeGroupName ?? '-'}</span> },
             { key: 'name', label: 'Name', sortable: true, sortValue: (p) => p.name ?? '',
-              render: (p) => <span className="text-text-secondary">{p.name ?? '-'}</span> },
+              render: (p) => <span className="text-[color:var(--mantine-color-dimmed)]">{p.name ?? '-'}</span> },
             { key: 'actions', label: 'Actions', align: 'right',
               render: (p) => (
                 <RowActionsMenu
@@ -279,29 +277,29 @@ function NzPostcodeEditModal({
     >
       <div className="grid grid-cols-2 gap-3 text-sm">
         <Fld label={postcodeSingular} required>
-          <input type="number" className={INPUT_CLASS} value={form.postCode || ''}
+          <TextInput type="number" value={form.postCode || ''}
             onChange={(e) => setForm({ ...form, postCode: Number(e.target.value) })} />
         </Fld>
         <Fld label="Zone">
-          <input type="number" className={INPUT_CLASS} value={form.zone}
+          <TextInput type="number" value={form.zone}
             onChange={(e) => setForm({ ...form, zone: Number(e.target.value) })} />
         </Fld>
         <Fld label={depotSingular}>
-          <select className={INPUT_CLASS} value={form.depotId ?? ''}
+          <NativeSelect value={form.depotId ?? ''}
             onChange={(e) => setForm({ ...form, depotId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {depotOptions(bootstrap?.depots ?? [], form.depotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label={groupSingular}>
-          <select className={INPUT_CLASS} value={form.postcodeGroupId ?? ''}
+          <NativeSelect value={form.postcodeGroupId ?? ''}
             onChange={(e) => setForm({ ...form, postcodeGroupId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {(bootstrap?.postcodeGroups ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label="Name">
-          <input className={INPUT_CLASS} value={form.name ?? ''}
+          <TextInput value={form.name ?? ''}
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         {/* FromSiteId + FromLatLng are geocoding-pipeline-owned fields
@@ -379,19 +377,19 @@ function UsZipZoneEditModal({
     >
       <div className="grid grid-cols-2 gap-3 text-sm">
         <Fld label="Zip" required>
-          <input className={INPUT_CLASS} value={form.zip}
+          <TextInput value={form.zip}
             onChange={(e) => setForm({ ...form, zip: e.target.value })} />
         </Fld>
         <Fld label="Zone Number">
-          <input type="number" className={INPUT_CLASS} value={form.zoneNumber ?? ''}
+          <TextInput type="number" value={form.zoneNumber ?? ''}
             onChange={(e) => setForm({ ...form, zoneNumber: e.target.value ? Number(e.target.value) : null })} />
         </Fld>
         <Fld label="Zone Name">
-          <select className={INPUT_CLASS} value={form.zoneNameId ?? ''}
+          <NativeSelect value={form.zoneNameId ?? ''}
             onChange={(e) => setForm({ ...form, zoneNameId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {(bootstrap?.zoneNames ?? []).map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         {/* No zip-group picker on US. A US schedule resolves
             zip -> ZoneName -> LocationId and never reads the group, so
@@ -402,7 +400,7 @@ function UsZipZoneEditModal({
             gone. */}
         <Fld label="Apply Congestion">
           <label className="inline-flex items-center gap-2 text-sm py-1.5">
-            <input type="checkbox" checked={form.applyCongestion ?? false}
+            <Checkbox size="xs" checked={form.applyCongestion ?? false}
               onChange={(e) => setForm({ ...form, applyCongestion: e.target.checked })} />
             Enabled
           </label>
@@ -414,13 +412,11 @@ function UsZipZoneEditModal({
 
 // ─── shared small bits ─────────────────────────────────────────────────
 
-const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan';
 
 function Fld({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold text-text-muted mb-0.5">
+      <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">
         {label}{required && <span className="text-red-600"> *</span>}
       </div>
       {children}

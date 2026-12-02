@@ -26,6 +26,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { BindPolygonsModal } from '../../components/territory/BindPolygonsModal';
 import { PostcodeGroupDetailModal, type ScheduleSide } from '../../components/territory/PostcodeGroupDetailModal';
+import { Checkbox, NativeSelect, Textarea, TextInput } from '@mantine/core';
 
 // Zone Groups tab. Three sub-grids. Same shell as SchedulesTab /
 // ZonesTab: white rounded-xl container, surface-cream header row,
@@ -145,30 +146,28 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
       <section>
         <div className="flex items-center justify-between mb-2 gap-2">
           <div>
-            <p className="text-xs text-text-secondary">
-              <span className="font-semibold text-text-primary">{groupPlural}</span>
-              <span className="mx-2 text-text-muted">·</span>
+            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+              <span className="font-semibold text-[color:var(--mantine-color-text)]">{groupPlural}</span>
+              <span className="mx-2 text-[color:var(--mantine-color-dimmed)]">·</span>
               {loading ? 'Loading...' : `${bootstrap?.postcodeGroups.length ?? 0} group${(bootstrap?.postcodeGroups.length ?? 0) === 1 ? '' : 's'}`}
             </p>
-            <p className="text-[11px] text-text-muted mt-0.5">
+            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5">
               Named clusters shared by schedules + rating. Same rows the Zones tab's "{groupSingular}" column references.
               A schedule can point at a group for its delivery coverage, its pickup coverage, or both, which is why the two are counted apart.
             </p>
           </div>
-          <input
+          <TextInput className="ml-auto w-56"
             type="search"
             value={pgSearch}
             onChange={(e) => setPgSearch(e.target.value)}
             placeholder={`Search ${groupPlural.toLowerCase()}...`}
             aria-label={`Search ${groupPlural.toLowerCase()}`}
-            className="ml-auto w-56 px-2 py-1 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-brand-cyan/40"
           />
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => setEditingPg('new')}
-            className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
           >
             + Add {groupSingular}
-          </button>
+          </Button>
         </div>
         <DataTable
           rows={(bootstrap?.postcodeGroups ?? []).filter((g) => {
@@ -178,7 +177,7 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
           })}
           columns={[
             { key: 'name', label: 'Name', sortable: true, sortValue: (g) => g.name ?? '',
-              render: (g) => <span className="font-medium text-text-primary">{g.name}</span> },
+              render: (g) => <span className="font-medium text-[color:var(--mantine-color-text)]">{g.name}</span> },
             // Derived, not stored. There is no Type column on the table;
             // which of client and depot is set is the only distinction the
             // data carries, and it is the one operators ask about.
@@ -187,20 +186,20 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
                 ? <StatusBadge label="Client" kind="info" />
                 : <StatusBadge label="Default" kind="default" /> },
             { key: 'depot', label: depotSingular, sortable: true, sortValue: (g) => g.depotName ?? '',
-              render: (g) => <span className="text-text-secondary">{g.depotName ?? 'any'}</span> },
+              render: (g) => <span className="text-[color:var(--mantine-color-dimmed)]">{g.depotName ?? 'any'}</span> },
             { key: 'client', label: 'Client', sortable: true, sortValue: (g) => g.clientCode ?? '',
               render: (g) => (
-                <span className="text-text-secondary" title={g.clientId ? `Client id ${g.clientId}` : ''}>
+                <span className="text-[color:var(--mantine-color-dimmed)]" title={g.clientId ? `Client id ${g.clientId}` : ''}>
                   {g.clientCode ?? (g.clientId ? `#${g.clientId}` : '-')}
                 </span>
               ) },
             { key: 'zones', label: 'Zones', sortable: true, align: 'right', sortValue: (g) => g.zoneCount,
-              render: (g) => <span className="text-text-primary">{g.zoneCount}</span> },
+              render: (g) => <span className="text-[color:var(--mantine-color-text)]">{g.zoneCount}</span> },
             { key: 'codes', label: 'Codes', sortable: true, align: 'right', sortValue: (g) => g.postcodeCount,
-              render: (g) => <span className="text-text-primary font-semibold">{g.postcodeCount}</span> },
+              render: (g) => <span className="text-[color:var(--mantine-color-text)] font-semibold">{g.postcodeCount}</span> },
             { key: 'polygons', label: 'Polygons', sortable: true, align: 'right', sortValue: (g) => g.polygonCount,
               render: (g) => (
-                <span className={g.polygonCount === 0 ? 'text-text-muted' : 'text-text-primary'}>
+                <span className={g.polygonCount === 0 ? 'text-[color:var(--mantine-color-dimmed)]' : 'text-[color:var(--mantine-color-text)]'}>
                   {g.polygonCount}
                 </span>
               ) },
@@ -256,35 +255,34 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
         <section>
           <div className="flex items-center justify-between mb-2 gap-2">
             <div>
-              <p className="text-xs text-text-secondary">
-                <span className="font-semibold text-text-primary">{zonePrefix}Zone Groups</span>
-                <span className="mx-2 text-text-muted">·</span>
+              <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+                <span className="font-semibold text-[color:var(--mantine-color-text)]">{zonePrefix}Zone Groups</span>
+                <span className="mx-2 text-[color:var(--mantine-color-dimmed)]">·</span>
                 {bootstrap?.zoneGroups.length ?? 0} group{(bootstrap?.zoneGroups.length ?? 0) === 1 ? '' : 's'}
               </p>
-              <p className="text-[11px] text-text-muted mt-0.5">
+              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5">
                 {tenantIsUs ? 'US-only, and it' : 'It'} does NOT affect booking. Groups <em>zone names</em> (below)
                 for despatch views and clear lists. The groups above are the ones that
                 decide which schedules a client is offered.
               </p>
             </div>
-            <button
+            <Button variant="primary" size="sm"
               onClick={() => setEditingZg('new')}
-              className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
             >
               + Add Zone Group
-            </button>
+            </Button>
           </div>
           <DataTable
             rows={bootstrap?.zoneGroups ?? []}
             columns={[
               { key: 'name', label: 'Name', sortable: true, sortValue: (g) => g.name ?? '',
-                render: (g) => <span className="font-medium text-text-primary">{g.name}</span> },
+                render: (g) => <span className="font-medium text-[color:var(--mantine-color-text)]">{g.name}</span> },
               { key: 'zoneNames', label: 'Zone Names', sortable: true, align: 'right',
                 sortValue: (g) => g.zoneNameCount,
-                render: (g) => <span className="text-text-primary font-semibold">{g.zoneNameCount}</span> },
+                render: (g) => <span className="text-[color:var(--mantine-color-text)] font-semibold">{g.zoneNameCount}</span> },
               { key: 'clearList', label: 'Clear-List Area', sortable: true,
                 sortValue: (g) => clearListAreaLabel(clearListAreas, g.clearListAreaId) ?? '',
-                render: (g) => <span className="text-text-secondary">{clearListAreaLabel(clearListAreas, g.clearListAreaId) ?? '-'}</span> },
+                render: (g) => <span className="text-[color:var(--mantine-color-dimmed)]">{clearListAreaLabel(clearListAreas, g.clearListAreaId) ?? '-'}</span> },
               { key: 'actions', label: 'Actions', align: 'right',
                 render: (g) => (
                   <RowActionsMenu
@@ -315,12 +313,12 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
       {!hasZoneGroups && ratingZoneNames.length > 0 && (
         <section>
           <div className="mb-2">
-            <p className="text-xs text-text-secondary">
-              <span className="font-semibold text-text-primary">Rating Zones</span>
-              <span className="mx-2 text-text-muted">·</span>
+            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+              <span className="font-semibold text-[color:var(--mantine-color-text)]">Rating Zones</span>
+              <span className="mx-2 text-[color:var(--mantine-color-dimmed)]">·</span>
               {ratingZoneNames.length} zone{ratingZoneNames.length === 1 ? '' : 's'}
             </p>
-            <p className="text-[11px] text-text-muted mt-0.5">
+            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5">
               Bind a drawn polygon to a zone created in Settings &gt; Pricing &gt; Zone Rates. When polygon zone rating is
               switched on for this tenant, jobs inside the polygon are rated in that zone.
             </p>
@@ -329,9 +327,9 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
             rows={ratingZoneNames}
             columns={[
               { key: 'name', label: 'Name', sortable: true, sortValue: (n) => n.name ?? '',
-                render: (n) => <span className="font-medium text-text-primary">{n.name}</span> },
+                render: (n) => <span className="font-medium text-[color:var(--mantine-color-text)]">{n.name}</span> },
               { key: 'zips', label: 'Postcodes', sortable: true, align: 'right', sortValue: (n) => n.zipCount,
-                render: (n) => <span className="text-text-primary font-semibold">{n.zipCount}</span> },
+                render: (n) => <span className="text-[color:var(--mantine-color-text)] font-semibold">{n.zipCount}</span> },
               { key: 'actions', label: 'Actions', align: 'right',
                 render: (n) => (
                   <RowActionsMenu
@@ -355,33 +353,32 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
         <section>
           <div className="flex items-center justify-between mb-2 gap-2">
             <div>
-              <p className="text-xs text-text-secondary">
-                <span className="font-semibold text-text-primary">{zonePrefix}Zone Names</span>
-                <span className="mx-2 text-text-muted">·</span>
+              <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+                <span className="font-semibold text-[color:var(--mantine-color-text)]">{zonePrefix}Zone Names</span>
+                <span className="mx-2 text-[color:var(--mantine-color-dimmed)]">·</span>
                 {bootstrap?.zoneNames.length ?? 0} name{(bootstrap?.zoneNames.length ?? 0) === 1 ? '' : 's'}
               </p>
-              <p className="text-[11px] text-text-muted mt-0.5">
+              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5">
                 {tenantIsUs ? 'US-only. ' : ''}The named containers zips bind to (Zones tab → "Zone Name" column). Each zone name may belong to a {zonePrefix}Zone Group above.
               </p>
             </div>
-            <button
+            <Button variant="primary" size="sm"
               onClick={() => setEditingZn('new')}
-              className="bg-brand-cyan text-[#0d0c2c] font-medium px-3 py-1.5 rounded-full text-xs hover:shadow-cyan-glow transition-shadow"
             >
               + Add Zone Name
-            </button>
+            </Button>
           </div>
           <DataTable
             rows={bootstrap?.zoneNames ?? []}
             columns={[
               { key: 'name', label: 'Name', sortable: true, sortValue: (n) => n.name ?? '',
-                render: (n) => <span className="font-medium text-text-primary">{n.name}</span> },
+                render: (n) => <span className="font-medium text-[color:var(--mantine-color-text)]">{n.name}</span> },
               { key: 'zoneGroup', label: 'Zone Group', sortable: true, sortValue: (n) => n.zoneGroupName ?? '',
-                render: (n) => <span className="text-text-secondary">{n.zoneGroupName ?? '-'}</span> },
+                render: (n) => <span className="text-[color:var(--mantine-color-dimmed)]">{n.zoneGroupName ?? '-'}</span> },
               { key: 'location', label: depotSingular, sortable: true, sortValue: (n) => n.locationName ?? '',
-                render: (n) => <span className="text-text-secondary">{n.locationName ?? '-'}</span> },
+                render: (n) => <span className="text-[color:var(--mantine-color-dimmed)]">{n.locationName ?? '-'}</span> },
               { key: 'zips', label: postcodePluralLabel(tenantIsUs), sortable: true, align: 'right', sortValue: (n) => n.zipCount,
-                render: (n) => <span className="text-text-primary font-semibold">{n.zipCount}</span> },
+                render: (n) => <span className="text-[color:var(--mantine-color-text)] font-semibold">{n.zipCount}</span> },
               { key: 'actions', label: 'Actions', align: 'right',
                 render: (n) => (
                   <RowActionsMenu
@@ -545,24 +542,24 @@ function PostcodeGroupDuplicateModal({
       }
     >
       <div className="space-y-3 text-sm">
-        <p className="text-xs text-text-muted">
+        <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
           The copy gets this {groupSingular.toLowerCase()}&apos;s zones and {memberWord}s. It does not get
           its schedules, so nothing starts serving a new area until you link it, and it does not get
           its rates.
         </p>
         <Fld label="Name" required>
-          <input className={INPUT_CLASS} value={form.name} data-testid="pg-duplicate-name"
+          <TextInput value={form.name} data-testid="pg-duplicate-name"
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         <Fld label={depotSingular}>
-          <select className={INPUT_CLASS} value={form.depotId ?? ''}
+          <NativeSelect value={form.depotId ?? ''}
             onChange={(e) => setForm({ ...form, depotId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {depotOptions(bootstrap?.depots ?? [], form.depotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label="Client Code (optional)">
-          <input type="text" className={INPUT_CLASS + ' uppercase'} value={form.clientCode ?? ''}
+          <TextInput type="text" styles={{ input: { textTransform: 'uppercase' } }} value={form.clientCode ?? ''}
             placeholder="blank = shared across all clients"
             onChange={(e) => setForm({ ...form, clientCode: e.target.value })} />
         </Fld>
@@ -615,18 +612,18 @@ function PostcodeGroupEditModal({
     >
       <div className="space-y-3 text-sm">
         <Fld label="Name" required>
-          <input className={INPUT_CLASS} value={form.name}
+          <TextInput value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         <Fld label={depotSingular}>
-          <select className={INPUT_CLASS} value={form.depotId ?? ''}
+          <NativeSelect value={form.depotId ?? ''}
             onChange={(e) => setForm({ ...form, depotId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {depotOptions(bootstrap?.depots ?? [], form.depotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label="Client Code (optional)">
-          <input type="text" className={INPUT_CLASS + ' uppercase'} value={form.clientCode ?? ''}
+          <TextInput type="text" styles={{ input: { textTransform: 'uppercase' } }} value={form.clientCode ?? ''}
             placeholder="e.g. ACME - blank = shared across all clients"
             onChange={(e) => setForm({ ...form, clientCode: e.target.value || null })} />
         </Fld>
@@ -673,22 +670,22 @@ function ZoneNameEditModal({
     >
       <div className="space-y-3 text-sm">
         <Fld label="Name" required>
-          <input className={INPUT_CLASS} value={form.name}
+          <TextInput value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         <Fld label="Zone Group">
-          <select className={INPUT_CLASS} value={form.zoneGroupId ?? ''}
+          <NativeSelect value={form.zoneGroupId ?? ''}
             onChange={(e) => setForm({ ...form, zoneGroupId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {(bootstrap?.zoneGroups ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
+          </NativeSelect>
         </Fld>
         <Fld label="Location (Depot)">
-          <select className={INPUT_CLASS} value={form.locationId ?? ''}
+          <NativeSelect value={form.locationId ?? ''}
             onChange={(e) => setForm({ ...form, locationId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {depotOptions(bootstrap?.depots ?? [], form.locationId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-          </select>
+          </NativeSelect>
           {form.locationId != null && <SettingsLink href={depotSettingsUrl(form.locationId)} label="Open depot in Settings" />}
         </Fld>
       </div>
@@ -741,11 +738,11 @@ export function ZoneGroupEditModal({
     >
       <div className="space-y-3 text-sm">
         <Fld label="Name" required>
-          <input className={INPUT_CLASS} value={form.name}
+          <TextInput value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Fld>
         <Fld label="Driver Location List">
-          <select className={INPUT_CLASS} value={form.clearListAreaId ?? ''} data-testid="zg-clear-list-area"
+          <NativeSelect value={form.clearListAreaId ?? ''} data-testid="zg-clear-list-area"
             onChange={(e) => setForm({ ...form, clearListAreaId: e.target.value ? Number(e.target.value) : null })}>
             <option value="">-</option>
             {/* A saved id with no matching list (deleted in Configurator)
@@ -756,7 +753,7 @@ export function ZoneGroupEditModal({
             {areas.map((a) => (
               <option key={a.id} value={a.id}>{clearListAreaLabel(areas, a.id)}</option>
             ))}
-          </select>
+          </NativeSelect>
           {form.clearListAreaId != null && areas.some((a) => a.id === form.clearListAreaId) && (
             <SettingsLink href={driverLocationListUrl(form.clearListAreaId)} label="Open driver location list in Settings" />
           )}
@@ -771,16 +768,15 @@ export function ZoneGroupEditModal({
  *  panel is worse than no link. stopPropagation keeps the row's own
  *  click (which opens BOTH sides) from firing as well. */
 function CountLink({ value, title, onClick }: { value: number; title: string; onClick: () => void }) {
-  if (value === 0) return <span className="text-text-muted">0</span>;
+  if (value === 0) return <span className="text-[color:var(--mantine-color-dimmed)]">0</span>;
   return (
-    <button
+    <Button variant="ghost" size="sm"
       type="button"
       title={title}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      className="text-text-primary underline decoration-dotted underline-offset-2 hover:text-brand-cyan"
     >
       {value}
-    </button>
+    </Button>
   );
 }
 
@@ -790,19 +786,17 @@ function SettingsLink({ href, label }: { href: string | null; label: string }) {
   if (!href) return null;
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
-      className="inline-block mt-1 text-[11px] text-brand-cyan underline underline-offset-2">
+      className="inline-block mt-1 text-[11px] text-[color:var(--mantine-primary-color-light-color)] underline underline-offset-2">
       {label}
     </a>
   );
 }
 
-const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan';
 
 function Fld({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold text-text-muted mb-0.5">
+      <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">
         {label}{required && <span className="text-red-600"> *</span>}
       </div>
       {children}
@@ -887,16 +881,15 @@ function ZoneZipPasteModal({
     >
       <div className="space-y-3 text-sm">
         <Fld label="Zone number" required>
-          <input
+          <TextInput
             type="number"
-            className={INPUT_CLASS}
             value={zoneNumber}
             onChange={(e) => setZoneNumber(e.target.value)}
             placeholder={existingNumbers.length > 1
               ? `This zone already uses ${existingNumbers.join(', ')}`
               : 'The number a schedule leg ticks'}
           />
-          <p className="text-[11px] text-text-muted mt-1">
+          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">
             {existingNumbers.length === 1
               ? `Prefilled from this zone's existing rows.`
               : existingNumbers.length > 1
@@ -906,25 +899,25 @@ function ZoneZipPasteModal({
         </Fld>
 
         <Fld label="ZIPs">
-          <textarea
-            className={INPUT_CLASS + ' h-32 font-mono'}
+          <Textarea
+            minRows={8}
+            styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder={'64030, 65201\n63501 64429'}
           />
-          <p className="text-[11px] text-text-muted mt-1">
+          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">
             Commas, spaces, semicolons or new lines. Four digits are padded to five,
             duplicates are dropped, and a ZIP already in another zone is added here as
             well rather than moved.
           </p>
         </Fld>
 
-        <label className="flex items-start gap-2 text-[11px] text-text-secondary">
-          <input
-            type="checkbox"
+        <label className="flex items-start gap-2 text-[11px] text-[color:var(--mantine-color-dimmed)]">
+          <Checkbox
+            size="xs"
             checked={allowShared}
             onChange={(e) => setAllowShared(e.target.checked)}
-            className="mt-0.5 accent-brand-cyan"
           />
           <span>
             Allow a number another zone at this depot already uses. A schedule ticking it
@@ -934,15 +927,15 @@ function ZoneZipPasteModal({
         </label>
 
         {result && (
-          <div className="rounded-lg border border-border p-2 text-[11px] space-y-1">
-            <div className="text-text-primary font-semibold">Result</div>
+          <div className="rounded-lg border border-[color:var(--dd-outline-variant)] p-2 text-[11px] space-y-1">
+            <div className="text-[color:var(--mantine-color-text)] font-semibold">Result</div>
             <div>Added: {result.added.length === 0 ? 'none' : result.added.join(', ')}</div>
-            <div className="text-text-muted">
+            <div className="text-[color:var(--mantine-color-dimmed)]">
               Already in this zone: {result.alreadyInThisZone.length === 0
                 ? 'none' : result.alreadyInThisZone.join(', ')}
             </div>
             {result.ignored.length > 0 && (
-              <div className="text-brand-orange">
+              <div className="text-[color:var(--mantine-color-orange-text)]">
                 Not a ZIP, so skipped: {result.ignored.join(', ')}
               </div>
             )}

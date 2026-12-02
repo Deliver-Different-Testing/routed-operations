@@ -68,17 +68,17 @@ export function VoidRelationshipDialog({ context, onConfirm, onCancel }: Props) 
           {extraCount} sibling(s). Choose whether to {verb.toLowerCase()} the
           selection only, or the entire family together.
         </p>
-        <div className="border border-border-light rounded p-2 bg-surface-cream">
-          <div className="font-medium text-text-primary mb-1">
+        <div className="border border-[color:var(--dd-outline-variant)] rounded p-2 bg-[color:var(--mantine-color-default-hover)]">
+          <div className="font-medium text-[color:var(--mantine-color-text)] mb-1">
             Selected ({selectedCount})
           </div>
-          <div className="text-xs text-text-secondary break-words">{selectedNames}</div>
+          <div className="text-xs text-[color:var(--mantine-color-dimmed)] break-words">{selectedNames}</div>
         </div>
-        <div className="border border-border-light rounded p-2 bg-surface-cream">
-          <div className="font-medium text-text-primary mb-1">
+        <div className="border border-[color:var(--dd-outline-variant)] rounded p-2 bg-[color:var(--mantine-color-default-hover)]">
+          <div className="font-medium text-[color:var(--mantine-color-text)] mb-1">
             Multibox siblings ({extraCount})
           </div>
-          <div className="text-xs text-text-secondary break-words">{extraNames}</div>
+          <div className="text-xs text-[color:var(--mantine-color-dimmed)] break-words">{extraNames}</div>
         </div>
       </div>
     </Modal>

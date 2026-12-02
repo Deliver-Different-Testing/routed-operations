@@ -106,6 +106,8 @@ test:frontend:lint:
   script:
     - npm ci --cache .npm --prefer-offline --no-audit --no-fund
     - npm run type-check
+    - npm run check:hex
+    - npm run check:tailwind
 
 # Frontend unit tests, MR path: sharded 3x, no coverage. Coverage is
 # expensive (v8 instrumentation ~30-50% overhead) and doesn't need to

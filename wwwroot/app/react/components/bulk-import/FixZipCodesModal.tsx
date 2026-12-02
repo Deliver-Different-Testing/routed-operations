@@ -6,7 +6,7 @@ import { addressService, type SuburbDto, type ZipCodeDto } from '../../services/
 import { bulkImportService, type SuburbAliasDto } from '../../services/bulkImportService';
 import type { WizardAction, WizardState } from './wizardState';
 import { buildExactSuburbMatcher, buildSuburbMatcher, findAlias, stripMarks } from './suburbAliases';
-
+import { NativeSelect } from '@mantine/core';
 // Adapt SuburbDto -> ZipCodeDto so the same UI can render either shape.
 // NZ tenants use the suburb name where US tenants use the zip string.
 function suburbToZipCodeDto(s: { id: number; name: string; city: string | null }): ZipCodeDto {
@@ -409,7 +409,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
     >
       <div className="max-h-[60vh] overflow-y-auto">
         {loading && (
-          <p className="text-xs text-text-muted text-center py-3">Loading reference list...</p>
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">Loading reference list...</p>
         )}
         {referenceListEmpty && (
           <div className="text-sm text-warning bg-warning/10 border border-warning/30 rounded px-3 py-2 text-center">
@@ -419,12 +419,12 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
         )}
         {!loading && rememberedRows.length > 0 && (
           <div className="space-y-1 mb-3" data-testid="remembered-fixes">
-            <p className="text-xs text-text-muted">Remembered fixes for this client, applied automatically:</p>
+            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">Remembered fixes for this client, applied automatically:</p>
             {rememberedRows.map((bad) => (
               <div
                 key={bad.storeKey}
                 data-testid={`remembered-fix-${bad.storeKey}`}
-                className="flex justify-between items-center text-sm border border-border-light rounded px-2 py-1"
+                className="flex justify-between items-center text-sm border border-[color:var(--dd-outline-variant)] rounded px-2 py-1"
               >
                 <span>
                   {bad.display} {'->'} {bad.remembered?.suburbName}
@@ -447,7 +447,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
         )}
         {!loading && toAsk.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs text-text-muted">
+            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
               The following {isUs ? 'zip codes' : 'suburbs'} were not found in the reference list.
               Pick a valid replacement for each. Close matches are listed first.
             </p>
@@ -462,11 +462,10 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
               const rest = ordered.filter((k) => !suggestedIds.has(k.id));
               return (
                 <div key={bad.storeKey} className="grid grid-cols-2 gap-3 items-center">
-                  <div className="border border-warning/40 bg-warning/5 rounded px-2 py-1.5 text-sm text-text-primary">
+                  <div className="border border-warning/40 bg-warning/5 rounded px-2 py-1.5 text-sm text-[color:var(--mantine-color-text)]">
                     {bad.display}
                   </div>
-                  <select
-                    value={
+                  <NativeSelect value={
                       isUs
                         ? state.fixedZips[bad.storeKey] ?? ''
                         : String(
@@ -474,8 +473,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
                               known.find((k) => k.zip === state.fixedZips[bad.storeKey])?.id ??
                               ''
                           )
-                    }
-                    onChange={(e) => {
+                    } onChange={(e) => {
                       if (isUs) {
                         dispatch({ type: 'SET_FIXED_ZIP', badZip: bad.storeKey, corrected: e.target.value });
                         return;
@@ -491,9 +489,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
                         suburbId: picked ? id : undefined,
                       });
                       if (picked) void remember(bad, id);
-                    }}
-                    className="w-full text-sm border border-border rounded px-2 py-1.5 bg-surface-white"
-                  >
+                    }} size="sm" className="w-full">
                     <option value="">
                       Choose {isUs ? 'Zip Code' : 'Suburb'}...
                     </option>
@@ -517,7 +513,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
                         ))}
                       </optgroup>
                     )}
-                  </select>
+                  </NativeSelect>
                 </div>
               );
             })}

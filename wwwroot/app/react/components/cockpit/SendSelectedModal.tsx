@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { TextInput } from '@mantine/core';
 import type { Courier } from '../../types';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -72,28 +73,27 @@ export function SendSelectedModal({ open, jobCount, couriers, onClose, onConfirm
       }
     >
       <div className="space-y-3 text-sm">
-        <div className="text-text-muted text-xs">
+        <div className="text-[color:var(--mantine-color-dimmed)] text-xs">
           Pick a courier to attach the jobs to on dispatch, or leave blank to
           send them unassigned. The jobs will be wrapped in a fresh run named
           after today's date.
         </div>
+        <TextInput
+          type="text"
+          label="Filter couriers"
+          size="xs"
+          value={filter}
+          onChange={(e) => setFilter(e.currentTarget.value)}
+          placeholder="Type to narrow the list..."
+          data-autofocus
+          autoFocus
+        />
         <label className="block">
-          <span className="block text-text-secondary text-xs mb-1">Filter couriers</span>
-          <input
-            type="text"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            placeholder="Type to narrow the list..."
-            className="w-full border border-border rounded px-2 py-1"
-            autoFocus
-          />
-        </label>
-        <label className="block">
-          <span className="block text-text-secondary text-xs mb-1">Courier</span>
+          <span className="block text-[color:var(--mantine-color-dimmed)] text-xs mb-1">Courier</span>
           <select
             value={courierId ?? ''}
             onChange={(e) => setCourierId(e.target.value ? Number(e.target.value) : null)}
-            className="w-full border border-border rounded-lg px-3 py-1.5 text-sm"
+            className="w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-1.5 text-sm bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)]"
             size={Math.min(10, Math.max(3, filteredCouriers.length + 1))}
           >
             <option value="">(no courier - dispatch unassigned)</option>

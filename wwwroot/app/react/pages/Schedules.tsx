@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { Text } from '@mantine/core';
 import { useAuth } from '../context/AuthContext';
+import { TabStrip } from '../components/common/TabStrip';
 import { depotLabel, postcodeGroupLabel } from '../lib/tenantLabels';
 import { SchedulesTab } from './schedules/SchedulesTab';
 import { ZonesTab } from './schedules/ZonesTab';
@@ -44,27 +46,13 @@ export default function Schedules() {
       {/* Page title lives in the top-of-app Header (see Header.tsx
           PAGE_NAMES). Keep the tagline; drop the inline h1 to avoid a
           duplicate. */}
-      <p className="text-text-secondary text-xs">
+      <Text fz="xs" c="dimmed">
         Booking templates that drive the nightly prebook cron. Configure schedule
         active zones, cutoffs, linehaul legs, and the postcode territory each
         schedule points at.
-      </p>
+      </Text>
 
-      <div className="flex gap-0.5 rounded-xl border border-border bg-white p-0.5 shadow-sm w-fit">
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => activate(key)}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-              activeTab === key
-                ? 'bg-[#0d0c2c] text-white shadow-sm'
-                : 'text-text-secondary hover:bg-slate-50'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <TabStrip tabs={TABS} active={activeTab} onChange={activate} />
 
       {shouldRender.has('schedules') && (
         <div className={tabHidden('schedules')}><SchedulesTab /></div>
