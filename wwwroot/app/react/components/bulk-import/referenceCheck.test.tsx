@@ -136,7 +136,7 @@ describe('RowErrorTable', () => {
       />
     );
     const cell = screen.getByText(/Require "Reference A"/);
-    expect(cell).toHaveClass('whitespace-pre-line');
+    expect(cell).toHaveStyle({ whiteSpace: 'pre-line' });
     expect(cell.textContent).toBe(reason);
     expect(screen.getByText('REFCHK1')).toBeInTheDocument();
     expect(screen.getByText('-')).toBeInTheDocument();
