@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Anchor, Badge, Group, Paper, ScrollArea, Table, Text, TextInput, Title, UnstyledButton } from '@mantine/core';
 import { scheduleService, type LookupItem } from '../services/scheduleService';
 import { schedulesV2Service, type ClientOverrideRef } from '../services/schedulesV2Service';
 import { ScheduleDetailModal, type OverrideEditContext } from '../components/schedules-new/ScheduleDetailModal';
@@ -39,11 +40,7 @@ const SCOPE_LABELS: Record<string, string> = {
 
 function ScopeChip({ scope }: { scope: string }) {
   const label = SCOPE_LABELS[scope] ?? scope;
-  return (
-    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan">
-      {label}
-    </span>
-  );
+  return <Badge variant="light" size="sm">{label}</Badge>;
 }
 
 function formatUpdated(iso: string): string {
@@ -95,55 +92,50 @@ function SingleClientPicker({ selected, onSelect }: ClientPickerProps) {
 
   return (
     <div>
-      <label className="block text-xs uppercase tracking-wide text-text-muted mb-1">
+      <Text component="label" fz="xs" tt="uppercase" c="dimmed" mb={4} display="block">
         Client
-      </label>
+      </Text>
       {selected ? (
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-brand-cyan/10 text-sm">
-            <span className="font-medium">{selected.name}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => { onSelect(null); setFilter(''); }}
-            className="text-xs text-text-muted hover:text-text underline"
-          >
+        <Group gap="xs">
+          <Paper px="sm" py={6} radius="md" bg="var(--mantine-primary-color-light)" fz="sm" fw={500}>
+            {selected.name}
+          </Paper>
+          <Anchor component="button" type="button" fz="xs" c="dimmed" td="underline" onClick={() => { onSelect(null); setFilter(''); }}>
             change
-          </button>
-        </div>
+          </Anchor>
+        </Group>
       ) : (
         <>
-          <input
-            type="text"
+          <TextInput
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+            onChange={(e) => setFilter(e.currentTarget.value)}
             placeholder="Filter clients by code / name..."
-            className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
             autoFocus
           />
-          <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-border bg-white">
-            {loading && (
-              <div className="p-3 text-[11px] text-text-muted italic">Searching...</div>
-            )}
-            {error && (
-              <div className="p-3 text-[11px] text-red-600 italic">{error}</div>
-            )}
-            {!loading && !error && results.length === 0 && (
-              <div className="p-3 text-[11px] text-text-muted italic">
-                {filter.trim() ? 'No clients match.' : 'Type to search clients.'}
-              </div>
-            )}
-            {!loading && !error && results.slice(0, 100).map((c) => (
-              <button
-                type="button"
-                key={c.id}
-                onClick={() => onSelect(c)}
-                className="w-full text-left px-3 py-1.5 text-xs border-b border-border-light last:border-b-0 hover:bg-surface-cream"
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
+          <Paper withBorder radius="md" mt="xs">
+            <ScrollArea.Autosize mah={224}>
+              {loading && <Text p="sm" fz={11} fs="italic" c="dimmed">Searching...</Text>}
+              {error && <Text p="sm" fz={11} fs="italic" c="red">{error}</Text>}
+              {!loading && !error && results.length === 0 && (
+                <Text p="sm" fz={11} fs="italic" c="dimmed">
+                  {filter.trim() ? 'No clients match.' : 'Type to search clients.'}
+                </Text>
+              )}
+              {!loading && !error && results.slice(0, 100).map((c) => (
+                <UnstyledButton
+                  key={c.id}
+                  onClick={() => onSelect(c)}
+                  w="100%"
+                  px="sm"
+                  py={6}
+                  fz="xs"
+                  style={{ textAlign: 'left', display: 'block', borderBottom: '1px solid var(--dd-outline-variant)' }}
+                >
+                  {c.name}
+                </UnstyledButton>
+              ))}
+            </ScrollArea.Autosize>
+          </Paper>
         </>
       )}
     </div>
@@ -158,18 +150,15 @@ interface RowProps {
 function OverrideRow({ row, onOpen }: RowProps) {
   const sortedScopes = useMemo(() => [...row.scopes].sort(), [row.scopes]);
   return (
-    <tr
-      onClick={() => onOpen(row.scheduleId)}
-      className="cursor-pointer border-b border-border-light hover:bg-surface-cream"
-    >
-      <td className="px-3 py-2 text-sm font-medium">{row.scheduleName}</td>
-      <td className="px-3 py-2">
-        <div className="flex flex-wrap gap-1">
+    <Table.Tr onClick={() => onOpen(row.scheduleId)} style={{ cursor: 'pointer' }}>
+      <Table.Td fz="sm" fw={500}>{row.scheduleName}</Table.Td>
+      <Table.Td>
+        <Group gap={4}>
           {sortedScopes.map((s) => <ScopeChip key={s} scope={s} />)}
-        </div>
-      </td>
-      <td className="px-3 py-2 text-xs text-text-muted">{formatUpdated(row.updatedUtc)}</td>
-    </tr>
+        </Group>
+      </Table.Td>
+      <Table.Td fz="xs" c="dimmed">{formatUpdated(row.updatedUtc)}</Table.Td>
+    </Table.Tr>
   );
 }
 
@@ -196,47 +185,45 @@ export default function ClientOverrides() {
   return (
     <div className="p-6 max-w-4xl">
       <div className="mb-4">
-        <h1 className="text-lg font-semibold">Client overrides</h1>
-        <p className="text-xs text-text-muted mt-0.5">
+        <Title order={1} fz="lg" fw={600}>Client overrides</Title>
+        <Text fz="xs" c="dimmed" mt={2}>
           Pick a client to see every schedule they have a delta on.
           Click a row to open the schedule and edit the delta.
-        </p>
+        </Text>
       </div>
 
-      <div className="mb-6 p-4 border border-border rounded-lg bg-white">
+      <Paper withBorder radius="md" p="md" mb="lg">
         <SingleClientPicker selected={selectedClient} onSelect={setSelectedClient} />
-      </div>
+      </Paper>
 
       {selectedClient && (
-        <div className="border border-border rounded-lg bg-white overflow-hidden">
-          {overridesQuery.isLoading && (
-            <div className="p-6 text-sm text-text-muted italic">Loading...</div>
-          )}
+        <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+          {overridesQuery.isLoading && <Text p="lg" fz="sm" fs="italic" c="dimmed">Loading...</Text>}
           {overridesQuery.isError && (
-            <div className="p-6 text-sm text-red-600">
+            <Text p="lg" fz="sm" c="red">
               Failed to load: {(overridesQuery.error as Error).message}
-            </div>
+            </Text>
           )}
           {!overridesQuery.isLoading && !overridesQuery.isError && rows.length === 0 && (
-            <div className="p-6 text-sm text-text-muted italic">
+            <Text p="lg" fz="sm" fs="italic" c="dimmed">
               {selectedClient.name} doesn't have any overrides. Every one of their
               bookable schedules matches the shared shape.
-            </div>
+            </Text>
           )}
           {!overridesQuery.isLoading && !overridesQuery.isError && rows.length > 0 && (
             <>
-              <div className="px-3 py-2 bg-surface-cream border-b border-border text-xs uppercase tracking-wide text-text-muted">
+              <Text px="sm" py={8} fz="xs" tt="uppercase" c="dimmed" style={{ background: 'var(--dd-surface)', borderBottom: '1px solid var(--dd-outline-variant)' }}>
                 {rows.length} schedule{rows.length === 1 ? '' : 's'} differ{rows.length === 1 ? 's' : ''} from base for {selectedClient.name}
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="text-left text-[11px] uppercase tracking-wide text-text-muted border-b border-border">
-                    <th className="px-3 py-2 font-medium">Schedule</th>
-                    <th className="px-3 py-2 font-medium">Differs on</th>
-                    <th className="px-3 py-2 font-medium">Updated</th>
-                  </tr>
-                </thead>
-                <tbody>
+              </Text>
+              <Table highlightOnHover>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th fz={11} tt="uppercase" fw={500} c="dimmed">Schedule</Table.Th>
+                    <Table.Th fz={11} tt="uppercase" fw={500} c="dimmed">Differs on</Table.Th>
+                    <Table.Th fz={11} tt="uppercase" fw={500} c="dimmed">Updated</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {rows.map((r) => (
                     <OverrideRow
                       key={r.scheduleId}
@@ -256,11 +243,11 @@ export default function ClientOverrides() {
                       }}
                     />
                   ))}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
             </>
           )}
-        </div>
+        </Paper>
       )}
 
       <ScheduleDetailModal
