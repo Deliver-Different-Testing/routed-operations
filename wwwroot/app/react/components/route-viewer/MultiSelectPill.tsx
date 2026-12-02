@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { Checkbox, Popover, UnstyledButton } from '@mantine/core';
+import { Checkbox, Popover, UnstyledButton, Text, Box } from '@mantine/core';
 import type { Lookup } from '../../services/routeViewerService';
+import classes from './MultiSelectPill.module.css';
 
 // Minimal chip-style multi-select for the Route Viewer pickDate filter.
 // Legacy RunViewer used AngularJS md-select with checkbox rows; the React
@@ -47,31 +48,31 @@ export function MultiSelectPill({
   const clearAll = () => onChange([]);
 
   return (
-    <div className={`relative inline-block ${className}`} ref={ref}>
+    <div className={`${classes.c1} ${className}`} ref={ref}>
       <Popover opened={open} onChange={setOpen} position="bottom-start" shadow="md">
         <Popover.Target>
           <UnstyledButton
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="border border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)] rounded-md px-2 py-1 text-xs flex items-center gap-1 min-w-[8rem]"
+            bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={4} fz="xs" display="flex" className={classes.c2}
           >
-            <span className="text-[color:var(--mantine-color-dimmed)]">{label}:</span>
-            <span className="truncate">{summary}</span>
-            <span className="ml-auto text-[color:var(--mantine-color-dimmed)]">{open ? '▲' : '▼'}</span>
+            <Text component="span" className={classes.c3}>{label}:</Text>
+            <Text component="span" truncate>{summary}</Text>
+            <Text component="span" ml="auto" className={classes.c3}>{open ? '▲' : '▼'}</Text>
           </UnstyledButton>
         </Popover.Target>
-        <Popover.Dropdown p={0} className="max-h-72 overflow-auto min-w-[12rem]">
+        <Popover.Dropdown p={0} className={classes.c4}>
           {options.length > 0 && (
             <UnstyledButton
               type="button"
               onClick={clearAll}
-              className="w-full text-left px-3 py-1.5 text-xs text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--dd-surface-container)] border-b border-[color:var(--mantine-color-default-border)]"
+              w="100%" ta="left" px="sm" py={6} fz="xs" className={classes.c5}
             >
               Clear
             </UnstyledButton>
           )}
           {options.length === 0 && (
-            <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)]">No options</div>
+            <Box px="sm" py={8} fz="xs" className={classes.c3}>No options</Box>
           )}
           {options.map((opt) => (
             <Checkbox
@@ -80,7 +81,7 @@ export function MultiSelectPill({
               label={opt.label}
               checked={selected.includes(opt.id)}
               onChange={() => toggle(opt.id)}
-              className="px-3 py-1.5 hover:bg-[color:var(--dd-surface-container)]"
+              px="sm" py={6} className={classes.c6}
             />
           ))}
         </Popover.Dropdown>

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Checkbox, NativeSelect } from '@mantine/core';
+import { Checkbox, NativeSelect, Group, Box, Text } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { routeViewerService } from '../../services/routeViewerService';
+import classes from './TransferRouteDialog.module.css';
 
 // Route Viewer Transfer Route dialog (master Section 13.2 + P6). Two-step
 // flow: (1) pick a target route from the tenant's active-route list
@@ -166,13 +167,13 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
       title="Transfer route"
       size="lg"
       footer={
-        <div className="flex justify-between w-full">
+        <Group gap={0} align="stretch" justify="space-between" wrap="nowrap" w="100%">
           <div>
             {step === 'confirm' && (
               <Button variant="ghost" onClick={() => setStep('pick')}>← Back</Button>
             )}
           </div>
-          <div className="flex gap-2">
+          <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onClose}>Cancel</Button>
             {step === 'pick' ? (
               <Button
@@ -191,16 +192,16 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
                 {submitting ? 'Transferring...' : 'Transfer'}
               </Button>
             )}
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
       {step === 'pick' && (
         <>
-          <div className="text-sm text-[color:var(--mantine-color-text)] mb-2">
+          <Box fz="sm" mb={8} className={classes.c1}>
             Target route
-          </div>
-          {loading && <div className="text-xs text-[color:var(--mantine-color-dimmed)]">Loading routes...</div>}
+          </Box>
+          {loading && <Box fz="xs" className={classes.c2}>Loading routes...</Box>}
           {!loading && (
             <NativeSelect
               size="sm"
@@ -213,7 +214,7 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
             />
           )}
 
-          <div className="mt-3 space-y-1 text-sm">
+          <Box mt="sm" fz="sm" className={classes.c3}>
             <Checkbox
               size="sm"
               checked={transferBooking}
@@ -221,7 +222,7 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
               label={
                 <span>
                   Also transfer the recurring booking template
-                  <span className="text-[color:var(--mantine-color-dimmed)]"> (cascade parent + children)</span>
+                  <Text component="span" className={classes.c2}> (cascade parent + children)</Text>
                 </span>
               }
             />
@@ -232,82 +233,82 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
               label={
                 <span>
                   Also transfer the zipcode polygon
-                  <span className="text-[color:var(--mantine-color-dimmed)]"> (RouteZipcodes rows)</span>
+                  <Text component="span" className={classes.c2}> (RouteZipcodes rows)</Text>
                 </span>
               }
             />
-          </div>
+          </Box>
         </>
       )}
 
       {step === 'confirm' && toRoute && (
         <div>
-          <div className="border border-[color:var(--mantine-color-default-border)] rounded p-3 bg-[color:var(--dd-surface-container)] mb-2 text-sm">
-            <div className="text-[color:var(--mantine-color-dimmed)] text-xs">From</div>
-            <div className="font-medium">Run #{runId}</div>
-            <div className="my-1 text-center text-[color:var(--mantine-color-dimmed)]">↓</div>
-            <div className="text-[color:var(--mantine-color-dimmed)] text-xs">To</div>
-            <div className="font-medium">{toRoute.label}</div>
-          </div>
-          <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-2">
+          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" mb={8} fz="sm" className={classes.c4}>
+            <Box fz="xs" className={classes.c2}>From</Box>
+            <Box fw={500}>Run #{runId}</Box>
+            <Box my={4} ta="center" className={classes.c2}>↓</Box>
+            <Box fz="xs" className={classes.c2}>To</Box>
+            <Box fw={500}>{toRoute.label}</Box>
+          </Box>
+          <Box fz="xs" mb={8} className={classes.c2}>
             {transferBooking ? '- Recurring booking template will move with the jobs.' : '- Recurring booking stays on the source route.'}
             <br />
             {transferZipcodes ? '- Zipcode polygon moves with the route.' : '- Zipcode polygon stays on the source route.'}
-          </div>
+          </Box>
 
           {/* Per-job preview table (legacy dialog lines 219-251). One row
               per selected job; the From Route cell is red and the To
               Route cell is green so the eye picks up the transfer
               direction at a glance. */}
-          <div className="border border-[color:var(--mantine-color-default-border)] rounded overflow-auto max-h-64">
+          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={256} className={classes.c5}>
             <table
-              className="w-full text-xs border-collapse"
+              className={classes.c6}
               data-testid="transfer-preview-table"
             >
-              <thead className="bg-[color:var(--dd-surface-container)] sticky top-0">
-                <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-                  <th className="px-2 py-1 font-medium">Job #</th>
-                  <th className="px-2 py-1 font-medium">From Address</th>
-                  <th className="px-2 py-1 font-medium">From Route</th>
-                  <th className="px-2 py-1 font-medium">To Route</th>
+              <thead className={classes.c7}>
+                <tr className={classes.c8}>
+                  <th className={classes.c9}>Job #</th>
+                  <th className={classes.c9}>From Address</th>
+                  <th className={classes.c9}>From Route</th>
+                  <th className={classes.c9}>To Route</th>
                 </tr>
               </thead>
               <tbody>
                 {jobsLoading && !jobs && (
                   <tr>
-                    <td colSpan={4} className="px-2 py-2 text-center text-[color:var(--mantine-color-dimmed)]">
+                    <td colSpan={4} className={classes.c10}>
                       Loading jobs...
                     </td>
                   </tr>
                 )}
                 {!jobsLoading && previewJobs.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="px-2 py-2 text-center text-[color:var(--mantine-color-dimmed)]">
+                    <td colSpan={4} className={classes.c10}>
                       No jobs to display
                     </td>
                   </tr>
                 )}
                 {previewJobs.map((row) => (
-                  <tr key={row.jobId} className="border-t border-[color:var(--mantine-color-default-border)]">
-                    <td className="px-2 py-1 whitespace-nowrap">
+                  <tr key={row.jobId} className={classes.c11}>
+                    <td className={classes.c12}>
                       {row.jobNumber || `#${row.jobId}`}
                     </td>
-                    <td className="px-2 py-1">{row.fromAddress || '-'}</td>
-                    <td className="px-2 py-1 text-error whitespace-nowrap">
+                    <td className={classes.c13}>{row.fromAddress || '-'}</td>
+                    <td data-route="from" className={classes.c14}>
                       {row.currentRouteName || 'unassigned'}
                     </td>
-                    <td className="px-2 py-1 text-success whitespace-nowrap">
+                    <td data-route="to" className={classes.c15}>
                       {toRoute.label}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </Box>
         </div>
       )}
 
-      {error && <div className="mt-2 text-xs text-error">{error}</div>}
+      {error && <Box mt={8} fz="xs" c="red">{error}</Box>}
     </Modal>
   );
 }

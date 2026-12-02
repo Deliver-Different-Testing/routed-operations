@@ -188,18 +188,18 @@ describe('TransferRouteDialog', () => {
     expect(r1[0].textContent).toBe('JB-11');
     expect(r1[1].textContent).toBe('1 Alpha St');
     expect(r1[2].textContent).toBe('Old East');
-    expect(r1[2].className).toContain('text-error');
+    expect(r1[2].getAttribute('data-route')).toBe('from');
     expect(r1[3].textContent).toBe('North');
-    expect(r1[3].className).toContain('text-success');
+    expect(r1[3].getAttribute('data-route')).toBe('to');
 
     // Row 3 - fallbacks: '#<jobId>' for missing job number, 'unassigned' for null route.
     const r3 = bodyRows[2].querySelectorAll('td');
     expect(r3[0].textContent).toBe('#13');
     expect(r3[1].textContent).toBe('-');
     expect(r3[2].textContent).toBe('unassigned');
-    expect(r3[2].className).toContain('text-error');
+    expect(r3[2].getAttribute('data-route')).toBe('from');
     expect(r3[3].textContent).toBe('North');
-    expect(r3[3].className).toContain('text-success');
+    expect(r3[3].getAttribute('data-route')).toBe('to');
   });
 
   it('run-scoped path (no jobs prop) fetches run jobs via runDate and renders them', async () => {
@@ -236,9 +236,9 @@ describe('TransferRouteDialog', () => {
     const cells = table.querySelectorAll('tbody tr td');
     expect(cells[1].textContent).toBe('9 Cascade Ave');
     expect(cells[2].textContent).toBe('Run 100');
-    expect(cells[2].className).toContain('text-error');
+    expect(cells[2].getAttribute('data-route')).toBe('from');
     expect(cells[3].textContent).toBe('North');
-    expect(cells[3].className).toContain('text-success');
+    expect(cells[3].getAttribute('data-route')).toBe('to');
   });
 
   it('run-scoped path with no runDate + no jobs shows empty-state message and cannot submit', async () => {

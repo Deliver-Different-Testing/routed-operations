@@ -63,7 +63,7 @@ test.describe('Route Viewer Linehaul: master job and legs', () => {
     await expect(master).toContainText('P7206CRT');
     await expect(master).toContainText('Master');
     // Auto-selected on expand: highlighted, and the scan pane is no longer the empty placeholder.
-    await expect(master).toHaveClass(/bg-brand-cyan\/20/);
+    await expect(master).toHaveAttribute('data-selected', 'true');
     await expect(page.getByText('Select a job to see its scan history.')).toHaveCount(0);
     // Pinned above the legs: the LH1 leg is a later row of the same table.
     await expect(master.locator('xpath=following-sibling::tr').filter({ hasText: 'P7206LH1' })).toHaveCount(1);

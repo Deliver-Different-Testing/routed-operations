@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Checkbox } from '@mantine/core';
+import { Checkbox, Stack, Box, Text } from '@mantine/core';
 import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';
 import { RvResizeHandle } from '../../components/route-viewer/RvResizeHandle';
 import { useAuth } from '../../context/AuthContext';
@@ -38,6 +38,7 @@ import { DEFAULT_LAYOUT, type CockpitLayout } from '../../lib/layouts';
 import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
 import { routeViewerService, type BulkJob, type BulkRun } from '../../services/routeViewerService';
 import { useToast } from '../../context/ToastContext';
+import classes from './RunViewer.module.css';
 
 // Route Viewer Home / Run Viewer cockpit.
 //
@@ -696,7 +697,7 @@ export default function RunViewer() {
   });
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <Stack gap={0} h="100%" className={classes.c1}>
       <RvFilterBar
         value={filters}
         onChange={onFiltersChange}
@@ -778,7 +779,7 @@ export default function RunViewer() {
         }
       />
 
-      <div className="flex-1 min-h-0 p-1">
+      <Box flex={1} mih={0} p={4}>
         <PanelGroup direction="horizontal" ref={hRef}>
           {/* Left column: Overview + RunList */}
           <Panel defaultSize={DEFAULT_LAYOUT.rvHorizontal![0]} minSize={12}>
@@ -902,7 +903,7 @@ export default function RunViewer() {
                             toast.show(msg, msg.startsWith('No labels') ? undefined : 'error');
                           });
                         }}
-                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-[color:var(--mantine-color-dimmed)]"
+                        className={classes.c2}
                       >
                         {/* tag icon */}
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -917,7 +918,7 @@ export default function RunViewer() {
                           if (singleRunId == null) { toast.show('Select a run first.'); return; }
                           setPrintRunOpen(true);
                         }}
-                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-[color:var(--mantine-color-dimmed)]"
+                        className={classes.c2}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 6 2 18 2 18 9" />
@@ -931,7 +932,7 @@ export default function RunViewer() {
                         type="button"
                         title="Refresh"
                         onClick={() => runJobsQuery.refetch()}
-                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-[color:var(--mantine-color-dimmed)]"
+                        className={classes.c2}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="23 4 23 10 17 10" />
@@ -943,12 +944,12 @@ export default function RunViewer() {
                   }
                 >
                   {singleRun == null && (
-                    <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)]">Pick a run to see its jobs.</div>
+                    <Box p="sm" fz="xs" className={classes.c3}>Pick a run to see its jobs.</Box>
                   )}
                   {singleRun != null && (
-                    <table className="w-full text-xs">
-                      <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-                        <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
+                    <table className={classes.c4}>
+                      <thead className={classes.c5}>
+                        <tr className={classes.c6}>
                           <SortableTh label="Status" k="jobStatus" cur={rjSort} onClick={toggleRjSort} />
                           <SortableTh label="Client" k="clientCode" cur={rjSort} onClick={toggleRjSort} />
                           <SortableTh label="Job #" k="jobNumber" cur={rjSort} onClick={toggleRjSort} />
@@ -1058,63 +1059,63 @@ export default function RunViewer() {
                               }}
                               onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
                               onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
-                              className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${j.isRouteMaster ? 'opacity-60 italic ' : ''}${
+                              className={`${classes.c10} ${j.isRouteMaster ? classes.c7 : ''}${
                                 active
-                                  ? 'bg-[color:var(--mantine-primary-color-light)]'
+                                  ? classes.c8
                                   : multiSel
-                                    ? 'bg-[color:var(--mantine-primary-color-light)]'
-                                    : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
+                                    ? classes.c8
+                                    : classes.c9
                               }`}
                             >
-                              <td className="px-2 py-1">
-                                <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-medium ${jobStatusClass(j.jobStatus)}`}>
+                              <td className={classes.c11}>
+                                <span className={`${classes.c12} ${jobStatusClass(j.jobStatus)}`}>
                                   {j.jobStatus ?? '-'}
                                 </span>
                               </td>
-                              <td className="px-2 py-1">{j.clientCode ?? '-'}</td>
-                              <td className="px-2 py-1 font-mono">
+                              <td className={classes.c11}>{j.clientCode ?? '-'}</td>
+                              <td className={classes.c13}>
                                 {j.jobNumber ?? '-'}
                                 {j.isRouteMaster && (
-                                  <span
-                                    className="ml-1 inline-block bg-gray-200 text-[color:var(--mantine-color-text)] text-[10px] px-1 rounded not-italic"
+                                  <Text
+                                    component="span" ml={4} display="inline-block" px={4} bdrs="sm" className={classes.c14}
                                     title="Route pay job: not a delivery, never sent to the driver's phone"
                                   >
                                     Route pay
-                                  </span>
+                                  </Text>
                                 )}
                               </td>
-                              <td className="px-2 py-1">{dDate}</td>
-                              <td className="px-2 py-1">{rTime}</td>
-                              <td className="px-2 py-1 truncate max-w-[12rem]" title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>
+                              <td className={classes.c11}>{dDate}</td>
+                              <td className={classes.c11}>{rTime}</td>
+                              <td className={classes.c15} title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>
                                 {rowAddress}
                                 {rowLatMissing && (
-                                  <span
-                                    className="ml-1 inline-flex items-center justify-center w-4 h-4 rounded-full bg-orange-100 text-orange-700 text-[10px] font-bold align-middle"
+                                  <Text
+                                    component="span" ml={4} display="inline-flex" w={16} h={16} fw={700} className={classes.c16}
                                     title="GPS missing - job will fail routing"
                                     aria-label="GPS missing"
                                   >
                                     !
-                                  </span>
+                                  </Text>
                                 )}
                               </td>
-                              <td className="px-2 py-1 truncate max-w-[8rem]">{rowCity}</td>
-                              <td className="px-2 py-1">
+                              <td className={classes.c17}>{rowCity}</td>
+                              <td className={classes.c11}>
                                 {j.agentName || '-'}
                                 {j.isNpAgent && (
-                                  <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">NP</span>
+                                  <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c18}>NP</Text>
                                 )}
                               </td>
-                              <td className="px-2 py-1">
+                              <td className={classes.c11}>
                                 {j.courierName?.trim()
                                   ? (j.courierCode ? `${j.courierName}:${j.courierCode}` : j.courierName)
                                   : '-'}
                               </td>
-                              <td className="px-2 py-1">{j.speedName ?? j.speed ?? '-'}</td>
+                              <td className={classes.c11}>{j.speedName ?? j.speed ?? '-'}</td>
                             </tr>
                           );
                         })}
                         {runJobsQuery.isLoading && (
-                          <tr><td colSpan={10} className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]">Loading...</td></tr>
+                          <tr><td colSpan={10} className={classes.c19}>Loading...</td></tr>
                         )}
                       </tbody>
                     </table>
@@ -1256,9 +1257,9 @@ export default function RunViewer() {
               </Panel>
               <RvResizeHandle direction="vertical" />
               <Panel defaultSize={12} minSize={8}>
-                <div ref={clientIntelRef} className="h-full">
+                <Box ref={clientIntelRef} h="100%">
                   <RvClientIntelBox mobile={selectedJobDetail?.deliverToPhone ?? selectedJobDetail?.phone ?? null} />
-                </div>
+                </Box>
               </Panel>
               <RvResizeHandle direction="vertical" />
               <Panel defaultSize={DEFAULT_LAYOUT.rvRightV![1]} minSize={15}>
@@ -1267,7 +1268,7 @@ export default function RunViewer() {
             </PanelGroup>
           </Panel>
         </PanelGroup>
-      </div>
+      </Box>
 
       {ctxMenu && (
         <RvRunContextMenu
@@ -1336,7 +1337,7 @@ export default function RunViewer() {
           onBooked={() => { setTopUpOpen(false); toast.show('Top up booked.'); }}
         />
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -1354,11 +1355,11 @@ function SortableTh({
   const active = cur.key === k;
   return (
     <th
-      className="px-2 py-1 cursor-pointer select-none hover:text-[color:var(--mantine-color-text)]"
+      className={classes.c20}
       onClick={() => onClick(k)}
     >
       {label}
-      {active && <span className="ml-1">{cur.dir === 'asc' ? '▲' : '▼'}</span>}
+      {active && <Text component="span" ml={4}>{cur.dir === 'asc' ? '▲' : '▼'}</Text>}
     </th>
   );
 }
@@ -1373,19 +1374,19 @@ function SortableTh({
 function jobStatusClass(status: string | null | undefined): string {
   const s = (status ?? '').toUpperCase().trim();
   switch (s) {
-    case 'N':   return 'bg-sky-200 text-sky-900';
-    case 'D':   return 'bg-green-200 text-green-900';
+    case 'N':   return classes.k1;
+    case 'D':   return classes.k2;
     case 'A':   return ACCEPTED_STATUS_TINT;
-    case 'R':   return 'bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-color-default-border)]';
+    case 'R':   return classes.k3;
     case 'LP':
-    case 'V':   return 'bg-orange-200 text-orange-900';
-    case 'P':   return 'bg-red-200 text-red-900';
-    case 'LD':  return 'bg-purple-200 text-purple-900';
+    case 'V':   return classes.k4;
+    case 'P':   return classes.k5;
+    case 'LD':  return classes.k6;
     case 'C':
     case 'AW':
     case 'UD':
     case 'IT':
-    case 'ASC': return 'bg-slate-200 text-[color:var(--mantine-color-text)]';
-    default:    return 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)]';
+    case 'ASC': return classes.k7;
+    default:    return classes.k8;
   }
 }

@@ -1,0 +1,11 @@
+.c1 {
+  display: flex;
+  overflow: hidden;
+  height: 100%;
+  flex-direction: column;
+}
+
+.c2 {
+  overflow: auto;
+}
+

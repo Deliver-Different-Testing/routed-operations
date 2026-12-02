@@ -1,0 +1,124 @@
+.c1 {
+  font-size: 0.75rem; line-height: 1rem;
+  color: var(--mantine-primary-color-light-color);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.c2 {
+  width: 100%;
+  font-size: 0.75rem; line-height: 1rem;
+}
+
+.c3 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  position: sticky;
+  top: 0;
+  background-color: var(--mantine-color-body);
+  border-color: var(--mantine-color-default-border);
+}
+
+.c4 {
+  text-align: left;
+  color: var(--mantine-color-dimmed);
+}
+
+.c5 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+}
+
+.c6 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  text-align: right;
+  padding-right: 0.75rem;
+}
+
+.c7 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: color-mix(in srgb,var(--mantine-color-default-border) 50%,transparent);
+  cursor: pointer;
+
+  &:hover {
+    background-color: color-mix(in srgb,var(--dd-surface-container) 60%,transparent);
+  }
+}
+
+.c8 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.c9 {
+  padding-inline: 0.75rem;
+  padding-block: 1rem;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
+
+.c10 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  width: 1rem;
+}
+
+.c11 {
+  cursor: pointer;
+
+  &:hover {
+    background-color: color-mix(in srgb,var(--dd-surface-container) 60%,transparent);
+  }
+}
+
+.c12 {
+  background-color: var(--mantine-primary-color-light);
+}
+
+.c13 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: color-mix(in srgb,var(--mantine-color-default-border) 50%,transparent);
+}
+
+.c14 {
+  background-color: var(--mantine-color-green-5);
+}
+
+.c15 {
+  background-color: var(--mantine-color-gray-3);
+}
+
+.c16 {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.c17 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.c18 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 10rem;
+}
+
+.c19 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  color: var(--mantine-color-dimmed);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 8rem;
+}
+

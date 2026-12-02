@@ -5,6 +5,8 @@
 // on click during the interim.
 import { Card } from '../../components/common/Card';
 import { useAuth } from '../../context/AuthContext';
+import { Box, SimpleGrid, Text } from '@mantine/core';
+import classes from './RouteViewerPlaceholder.module.css';
 
 interface Props {
   title: string;
@@ -16,37 +18,37 @@ interface Props {
 export function RouteViewerPlaceholder({ title, buildPhase, summary, endpointsReady }: Props) {
   const user = useAuth();
   return (
-    <div className="h-full p-6 overflow-auto">
-      <div className="text-sm text-[color:var(--mantine-color-dimmed)] mb-6">
+    <Box h="100%" p={24} className={classes.c1}>
+      <Box fz="sm" mb={24} className={classes.c2}>
         Route Viewer module - frontend build pending ({buildPhase})
-      </div>
+      </Box>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-5xl">
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" maw="64rem">
         <Card title="What lands here">
-          <p className="text-sm text-[color:var(--mantine-color-dimmed)] whitespace-pre-wrap">{summary}</p>
+          <Text component="p" fz="sm" className={classes.c3}>{summary}</Text>
         </Card>
 
         <Card title="Backend endpoints already live">
-          <ul className="text-sm text-[color:var(--mantine-color-dimmed)] space-y-1 font-mono">
+          <ul className={classes.c4}>
             {endpointsReady.map((ep) => (
-              <li key={ep} className="text-xs">{ep}</li>
+              <li key={ep} className={classes.c5}>{ep}</li>
             ))}
           </ul>
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)] mt-3">
+          <Text component="p" fz="xs" mt="sm" className={classes.c2}>
             Hit any of these authenticated - they return real tenant data.
-          </p>
+          </Text>
         </Card>
 
         <Card title="Session context">
-          <div className="text-sm text-[color:var(--mantine-color-dimmed)] space-y-1">
+          <Box fz="sm" className={classes.c6}>
             <div>Tenant: {user.currentTenantId ?? 'Unknown'} ({user.countryCode ?? '?'})</div>
             <div>Contact: {user.contactId ?? 'null'}</div>
             <div>Client: {user.clientId ?? 'null'}</div>
             <div>Client type: {user.clientTypeId ?? 'null'}</div>
             <div>NP scope: {user.isNetworkPartner ? `agent ${user.npAgentId ?? 'unresolved'}` : 'admin (tenant staff)'}</div>
-          </div>
+          </Box>
         </Card>
-      </div>
-    </div>
+      </SimpleGrid>
+    </Box>
   );
 }

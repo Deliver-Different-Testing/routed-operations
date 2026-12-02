@@ -58,7 +58,7 @@ test.use({ viewport: { width: 1600, height: 1400 } });
 // Scoped to the job menu: the Job Detail panel has its own Transfer Route
 // button (RvJobDetail.tsx:216).
 const jobMenu = (page: Page) =>
-  page.locator('div.fixed.z-50').filter({ has: page.getByRole('button', { name: 'Create Job Event', exact: true }) });
+  page.getByTestId('rv-job-context-menu').filter({ has: page.getByRole('button', { name: 'Create Job Event', exact: true }) });
 const menuItem = (page: Page, name: string) => jobMenu(page).getByRole('button', { name, exact: true });
 
 test.describe('Route Viewer job menu multi-select (#1003)', () => {

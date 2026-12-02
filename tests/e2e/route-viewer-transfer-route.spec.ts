@@ -74,7 +74,7 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'Transfer route'
 
 async function openTransferForJob(page: Page, jobNumber: string) {
   await page.getByRole('cell', { name: jobNumber, exact: true }).click({ button: 'right' });
-  await page.locator('div.fixed.z-50').getByRole('button', { name: 'Transfer Route', exact: true }).click();
+  await page.getByTestId('rv-job-context-menu').getByRole('button', { name: 'Transfer Route', exact: true }).click();
   await expect(dialog(page)).toBeVisible();
 }
 

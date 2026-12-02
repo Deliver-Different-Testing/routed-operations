@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Checkbox, Textarea } from '@mantine/core';
+import { Checkbox, Textarea, Group, Box, Text } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { request } from '../../services/api';
+import classes from './CreateIntelDialog.module.css';
 
 // Route Viewer Create Client Intel dialog (master Section 7.16). Wraps
 // tucClientIntel + tucClientIntelPhoto - stores per-mobile delivery
@@ -57,17 +58,17 @@ export function CreateIntelDialog({ mobile, onClose, onCreated }: Props) {
       loading={submitting}
       loadingMessage="Saving intel..."
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={submit} disabled={!notes || submitting}>
             {submitting ? 'Saving...' : 'Save'}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="text-sm text-[color:var(--mantine-color-dimmed)] mb-2">
-        Intel for mobile: <span className="font-mono text-[color:var(--mantine-color-text)]">{mobile}</span>
-      </div>
+      <Box fz="sm" mb={8} className={classes.c1}>
+        Intel for mobile: <Text component="span" className={classes.c2}>{mobile}</Text>
+      </Box>
 
       <Checkbox
         size="sm"
@@ -85,11 +86,11 @@ export function CreateIntelDialog({ mobile, onClose, onCreated }: Props) {
         rows={4}
       />
 
-      <div className="mt-2 text-[10px] text-[color:var(--mantine-color-dimmed)]">
+      <Box mt={8} className={classes.c3}>
         Photo upload lands in P7b (S3 upload pipe not yet wired to the intel endpoint).
-      </div>
+      </Box>
 
-      {error && <div className="mt-2 text-xs text-error">{error}</div>}
+      {error && <Box mt={8} fz="xs" c="red">{error}</Box>}
     </Modal>
   );
 }

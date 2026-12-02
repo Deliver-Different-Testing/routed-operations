@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { TextInput, Textarea } from '@mantine/core';
+import { TextInput, Textarea, Group, SimpleGrid, Box } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAlert } from '../../context/ConfirmContext';
 import { request } from '../../services/api';
+import classes from './BookRedeliveryDialog.module.css';
 
 // Route Viewer Book Direct Redelivery dialog (master Section 7.16 +
 // 3.2.1 landmines). Booking landmines preserved:
@@ -131,25 +132,25 @@ export function BookRedeliveryDialog({ sourceJobId, onClose, onBooked, mode = 'r
       loading={submitting}
       loadingMessage="Booking..."
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={submit} disabled={disabled || submitting}>
             {submitting ? 'Booking...' : 'Book'}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="grid grid-cols-2 gap-2 text-sm">
+      <SimpleGrid cols={2} spacing={8} fz="sm">
         <Field label="Delivery company *" value={company} onChange={setCompany} />
         <Field label="Contact *" value={contact} onChange={setContact} />
         <Field label="Phone" value={phone} onChange={setPhone} />
         <NumberField label="Weight (kg)" value={weight} onChange={setWeight} min={0.1} />
-        <Field label="Address *" value={addressLine1} onChange={setAddressLine1} className="col-span-2" />
+        <Field label="Address *" value={addressLine1} onChange={setAddressLine1} className={classes.c1} />
         <Field label="Suburb *" value={suburb} onChange={setSuburb} />
         <Field label="Post code" value={postCode} onChange={setPostCode} />
-        <Field label="Notes" value={notes} onChange={setNotes} multiline className="col-span-2" />
-      </div>
-      {error && <div className="mt-2 text-xs text-error">{error}</div>}
+        <Field label="Notes" value={notes} onChange={setNotes} multiline className={classes.c1} />
+      </SimpleGrid>
+      {error && <Box mt={8} fz="xs" c="red">{error}</Box>}
     </Modal>
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActionIcon, Button, Textarea } from '@mantine/core';
+import { ActionIcon, Button, Textarea, Box, Stack, Group, SimpleGrid, Text } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
 import { useAuth } from '../../context/AuthContext';
@@ -8,6 +8,7 @@ import { tenantDate, tenantDateFromSpString, tenantDateTime, tenantTime, tenantT
 import { PodPhotoCarousel } from './PodPhotoCarousel';
 import { RvGpsEditModal } from './RvGpsEditModal';
 import { EditableInfoRow, InfoRow } from './EditableInfoRow';
+import classes from './RvJobDetail.module.css';
 
 // Route Viewer Detail pane. Matches the legacy RunViewer Detail layout
 // exactly (2026-08-08 standardisation vs the compact P5 stub):
@@ -123,7 +124,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
     const q = `${selectedCourier.code} ${selectedCourier.name}`.trim();
     const src = `https://maps.google.com/maps?q=${encodeURIComponent(q)}&output=embed`;
     return (
-      <div data-testid="courier-map-overlay" className="h-full w-full bg-[color:var(--mantine-color-body)]">
+      <Box data-testid="courier-map-overlay" h="100%" w="100%" className={classes.c1}>
         <iframe
           title={`Map for courier ${selectedCourier.code}`}
           src={src}
@@ -132,19 +133,19 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
           style={{ border: 0 }}
           allowFullScreen
         />
-      </div>
+      </Box>
     );
   }
 
   if (bulkJobId == null && initialJob == null) {
     return (
-      <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">
+      <Box p="md" fz="xs" className={classes.c2}>
         Select a job from the middle pane to see its detail.
-      </div>
+      </Box>
     );
   }
-  if (!skipQuery && jobQ.isLoading) return <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">Loading job...</div>;
-  if (!skipQuery && jobQ.error) return <div className="p-4 text-xs text-error">Failed: {(jobQ.error as Error).message}</div>;
+  if (!skipQuery && jobQ.isLoading) return <Box p="md" fz="xs" className={classes.c2}>Loading job...</Box>;
+  if (!skipQuery && jobQ.error) return <Box p="md" fz="xs" c="red">Failed: {(jobQ.error as Error).message}</Box>;
   if (!job) return null;
 
   // Pickup Window: prefer the pre-formatted SP string (e.g.
@@ -171,12 +172,12 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
     : '-';
 
   return (
-    <div className="h-full flex flex-col bg-[color:var(--mantine-color-body)] overflow-hidden">
+    <Stack gap={0} h="100%" className={classes.c3}>
       {/* 1. Dark header. */}
-      <div className="bg-slate-600 text-white flex items-center gap-2 px-3 py-2 flex-shrink-0">
-        <div className="text-sm font-medium flex-1 truncate">
+      <Group gap={8} wrap="nowrap" c="white" px="sm" py={8} className={classes.c4}>
+        <Box fz="sm" fw={500} flex={1} className={classes.c5}>
           Detail for Job {job.jobNumber ?? job.bulkJobId}
-        </div>
+        </Box>
         {onJumpToClientIntel && (job.clientIntel || (job.deliverToPhone ?? job.phone)) && (
           <IconButton
             title="Jump to Client Intel"
@@ -201,11 +202,11 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         <IconButton title="Send" ariaLabel="Send" onClick={() => onSend?.(job)}>
           <SendIcon />
         </IconButton>
-      </div>
+      </Group>
 
-      <div className="flex-1 overflow-auto">
+      <Box flex={1} className={classes.c6}>
         {/* 2. Transfer Route button row */}
-        <div className="flex justify-end px-3 py-2 border-b border-[color:var(--mantine-color-default-border)]">
+        <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap" px="sm" py={8} className={classes.c7}>
           <Button
             size="compact-xs"
             color="blue"
@@ -215,7 +216,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
           >
             Transfer Route
           </Button>
-        </div>
+        </Group>
 
         {/* 3. Related-jobs tab strip - keyed on tucJob.ucjbID so LH
             legs (which have no tblBulkJob row and thus bulkJobId=0)
@@ -227,7 +228,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         />
 
         {/* 4. Metric tiles */}
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 border-b border-[color:var(--mantine-color-default-border)]">
+        <SimpleGrid cols={{ base: 2, sm: 4, md: 7 }} spacing={0} className={classes.c7}>
           {!user.isNetworkPartner && (
             <MetricCell
               label="Pricing"
@@ -252,11 +253,11 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             value={job.podTime ? tenantDateTime(job.podTime, tzOpts) : '-'}
           />
           <MetricCell label="POD Name" value={job.podName ?? '-'} />
-        </div>
+        </SimpleGrid>
 
         {/* 5. Pickup + Delivery cards. Right-click either card to open
             the GPS edit modal for that leg. */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 p-2">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={8} p={8}>
           <div onContextMenu={(e) => { e.preventDefault(); setGpsLeg('pickup'); }}>
             <AddressCard
               side="pickup"
@@ -285,7 +286,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
               }
             />
           </div>
-        </div>
+        </SimpleGrid>
 
         {gpsLeg != null && (
           <RvGpsEditModal
@@ -304,7 +305,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         <PodPhotoCarousel bulkJobId={job.bulkJobId} jobId={job.jobId} />
 
         {/* 6. Pickup + Delivery notes - editable (unless LH-leg / non-internal) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 px-2 pb-2">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={8} px={8} pb={8}>
           <EditableNotesCard
             title="Pickup Notes"
             text={job.notes}
@@ -317,10 +318,10 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             readOnly={readOnlyEdit(job.bulkJobId)}
             onSave={(v) => saveField(job.bulkJobId, { notes: v })}
           />
-        </div>
+        </SimpleGrid>
 
         {/* 7. Info strip - Package / Job / Agent / Courier */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-2 px-2 pb-2">
+        <SimpleGrid cols={{ base: 1, sm: 4 }} spacing={8} px={8} pb={8}>
           <InfoCard title="Package">
             <InfoRow label="Size" value={job.size} />
             <EditableInfoRow
@@ -359,9 +360,9 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             <InfoRow label="Name" value={job.agentName} />
             <InfoRow label="Type" value={job.agentType} />
             {job.isNpAgent && (
-              <div className="pt-1">
-                <span className="bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1.5 py-0.5 rounded">NP</span>
-              </div>
+              <Box pt={4}>
+                <Text component="span" c="white" px={6} py={2} bdrs="sm" className={classes.c8}>NP</Text>
+              </Box>
             )}
           </InfoCard>
           <InfoCard title="Courier">
@@ -371,9 +372,9 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
                 job DTO surface yet; leave blank until wired. */}
             <InfoRow label="Phone" value={null} />
           </InfoCard>
-        </div>
-      </div>
-    </div>
+        </SimpleGrid>
+      </Box>
+    </Stack>
   );
 }
 
@@ -534,7 +535,7 @@ function SiblingTabs({
   }, [siblings, currentJobId]);
 
   return (
-    <div className="flex items-center gap-4 px-3 border-b border-[color:var(--mantine-color-default-border)] overflow-x-auto">
+    <Group gap="md" wrap="nowrap" px="sm" className={classes.c9}>
       {tabs.map((t) => {
         const active = t.jobId === currentJobId;
         return (
@@ -543,17 +544,17 @@ function SiblingTabs({
             type="button"
             onClick={() => { if (!active && onPick) onPick(t); }}
             disabled={active}
-            className={`py-2 text-sm whitespace-nowrap transition-colors ${
+            className={`${classes.c12} ${
               active
-                ? 'text-blue-500 border-b-2 border-blue-500 font-medium cursor-default'
-                : 'text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] cursor-pointer'
+                ? classes.c10
+                : classes.c11
             }`}
           >
             {t.tabLabel || t.jobNumber || `#${t.jobId}`}
           </button>
         );
       })}
-    </div>
+    </Group>
   );
 }
 
@@ -561,10 +562,10 @@ function SiblingTabs({
 
 function MetricCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-3 py-2 border-r border-[color:var(--mantine-color-default-border)] last:border-r-0 text-center">
-      <div className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</div>
-      <div className="text-sm text-[color:var(--mantine-color-text)] mt-1 truncate">{value}</div>
-    </div>
+    <Box px="sm" py={8} ta="center" className={classes.c13}>
+      <Box tt="uppercase" className={classes.c14}>{label}</Box>
+      <Box fz="sm" mt={4} className={classes.c15}>{value}</Box>
+    </Box>
   );
 }
 
@@ -594,24 +595,24 @@ function AddressCard({
    *  GPS. Mirrors legacy jobDetail.tpl `ng-class fromLng ? '' : 'red'`. */
   missingCoord?: boolean;
 }) {
-  const headerBg = side === 'pickup' ? 'bg-blue-500' : 'bg-green-500';
+  const headerBg = side === 'pickup' ? classes.k1 : classes.k2;
   const Arrow = side === 'pickup' ? ArrowUpIcon : ArrowDownIcon;
-  const borderCls = missingCoord ? 'border-2 border-error' : 'border border-[color:var(--mantine-color-default-border)]';
+  const borderCls = missingCoord ? classes.k3 : classes.k4;
   return (
     <div
       data-testid={`address-card-${side}`}
       data-missing-coord={missingCoord ? 'true' : 'false'}
-      className={`${borderCls} rounded overflow-hidden bg-[color:var(--mantine-color-body)]`}
+      className={`${borderCls} ${classes.c16}`}
     >
-      <div className={`${headerBg} text-white flex items-center gap-2 px-3 py-1.5 font-medium uppercase tracking-wide text-xs`}>
+      <div className={`${headerBg} ${classes.c17}`}>
         <Arrow /> {title}
       </div>
 
       {/* Address block */}
-      <div className="px-3 py-2 border-b border-[color:var(--mantine-color-default-border)]">
-        <div className="text-sm text-[color:var(--mantine-color-text)]">{address}</div>
-        {addressSub && <div className="text-xs text-[color:var(--mantine-color-dimmed)] mt-0.5">{addressSub}</div>}
-      </div>
+      <Box px="sm" py={8} className={classes.c7}>
+        <Box fz="sm" className={classes.c18}>{address}</Box>
+        {addressSub && <Box fz="xs" mt={2} className={classes.c2}>{addressSub}</Box>}
+      </Box>
 
       <AddressRow label="Company" value={company} />
       <AddressRow label="Contact" value={contact} icon={<PersonIcon />} />
@@ -633,15 +634,15 @@ function AddressRow({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="px-3 py-2 border-b border-[color:var(--mantine-color-default-border)] last:border-b-0">
-      <div className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+    <Box px="sm" py={8} className={classes.c19}>
+      <Group gap={4} wrap="nowrap" tt="uppercase" className={classes.c14}>
         {icon}
         {label}
-      </div>
-      <div className="text-sm text-[color:var(--mantine-color-text)] mt-0.5">
-        {value || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
-      </div>
-    </div>
+      </Group>
+      <Box fz="sm" mt={2} className={classes.c18}>
+        {value || <Text component="span" className={classes.c2}>-</Text>}
+      </Box>
+    </Box>
   );
 }
 
@@ -649,14 +650,14 @@ function AddressRow({
 
 function NotesCard({ title, text }: { title: string; text: string | null | undefined }) {
   return (
-    <div className="border border-[color:var(--mantine-color-default-border)] rounded bg-[color:var(--mantine-color-body)]">
-      <div className="px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-medium">
+    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c20}>
+      <Box px="sm" py={6} tt="uppercase" fw={500} className={classes.c21}>
         {title}
-      </div>
-      <div className="px-3 py-2 text-sm text-[color:var(--mantine-color-text)] whitespace-pre-wrap">
-        {text || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
-      </div>
-    </div>
+      </Box>
+      <Box px="sm" py={8} fz="sm" className={classes.c22}>
+        {text || <Text component="span" className={classes.c2}>-</Text>}
+      </Box>
+    </Box>
   );
 }
 
@@ -664,12 +665,12 @@ function NotesCard({ title, text }: { title: string; text: string | null | undef
 
 function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border border-[color:var(--mantine-color-default-border)] rounded bg-[color:var(--mantine-color-body)]">
-      <div className="px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]">
+    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c20}>
+      <Box px="sm" py={6} fw={600} tt="uppercase" className={classes.c23}>
         {title}
-      </div>
-      <div className="divide-y divide-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">{children}</div>
-    </div>
+      </Box>
+      <Box className={classes.c24}>{children}</Box>
+    </Box>
   );
 }
 
@@ -697,20 +698,20 @@ function EditableNotesCard({
   };
 
   return (
-    <div className="border border-[color:var(--mantine-color-default-border)] rounded bg-[color:var(--mantine-color-body)]">
-      <div className="px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-medium flex items-center gap-2">
+    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c20}>
+      <Group gap={8} wrap="nowrap" px="sm" py={6} tt="uppercase" fw={500} className={classes.c21}>
         <span>{title}</span>
         {!editing && !readOnly && (
           <button
             type="button"
             onClick={() => { setDraft(text ?? ''); setEditing(true); }}
-            className="ml-auto text-[10px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
+            className={classes.c25}
           >
             edit
           </button>
         )}
-      </div>
-      <div className="px-3 py-2 text-sm text-[color:var(--mantine-color-text)]">
+      </Group>
+      <Box px="sm" py={8} fz="sm" className={classes.c18}>
         {editing ? (
           <Textarea
             autoFocus
@@ -725,12 +726,12 @@ function EditableNotesCard({
             rows={3}
           />
         ) : (
-          <div className="whitespace-pre-wrap">
-            {text || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
-          </div>
+          <Box className={classes.c26}>
+            {text || <Text component="span" className={classes.c2}>-</Text>}
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 

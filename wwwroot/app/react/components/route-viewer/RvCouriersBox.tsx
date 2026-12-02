@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { routeViewerService } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
+import classes from './RvCouriersBox.module.css';
 
 // Route Viewer Couriers box (master Section 7.15). Two-step picker
 // mirroring the legacy potentialCourierFleets -> potentialCouriers
@@ -88,7 +89,7 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
   const backAction = activeFleet ? (
     <button
       type="button"
-      className="text-xs text-[color:var(--mantine-primary-color-light-color)] hover:underline"
+      className={classes.c1}
       onClick={() => setSelectedFleet(null)}
       title="Back to Fleets"
     >
@@ -99,11 +100,11 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
   return (
     <RvBox title={title} actions={backAction}>
       {!activeFleet && (
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-              <th className="px-2 py-1">Fleet Name</th>
-              <th className="px-2 py-1 text-right pr-3">Couriers</th>
+        <table className={classes.c2}>
+          <thead className={classes.c3}>
+            <tr className={classes.c4}>
+              <th className={classes.c5}>Fleet Name</th>
+              <th className={classes.c6}>Couriers</th>
             </tr>
           </thead>
           <tbody>
@@ -111,16 +112,16 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
               <tr
                 key={f.name}
                 onClick={() => setSelectedFleet(f.name)}
-                className="border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] cursor-pointer hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]"
+                className={classes.c7}
                 title="Click to view couriers in this fleet"
               >
-                <td className="px-2 py-1 truncate">{f.name}</td>
-                <td className="px-2 py-1 text-right pr-3">{f.couriers.length}</td>
+                <td className={classes.c8}>{f.name}</td>
+                <td className={classes.c6}>{f.couriers.length}</td>
               </tr>
             ))}
             {fleets.length === 0 && !q.isLoading && (
               <tr>
-                <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={2}>
+                <td className={classes.c9} colSpan={2}>
                   No active couriers for this date.
                 </td>
               </tr>
@@ -130,14 +131,14 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
       )}
 
       {activeFleet && (
-        <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-              <th className="px-2 py-1 w-4"></th>
-              <th className="px-2 py-1">Code</th>
-              <th className="px-2 py-1">Name</th>
-              <th className="px-2 py-1">Vehicle</th>
-              <th className="px-2 py-1">Jobs</th>
+        <table className={classes.c2}>
+          <thead className={classes.c3}>
+            <tr className={classes.c4}>
+              <th className={classes.c10}></th>
+              <th className={classes.c5}>Code</th>
+              <th className={classes.c5}>Name</th>
+              <th className={classes.c5}>Vehicle</th>
+              <th className={classes.c5}>Jobs</th>
             </tr>
           </thead>
           <tbody>
@@ -160,31 +161,33 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
                     e.dataTransfer.effectAllowed = 'move';
                   }}
                   onClick={onPick ? () => onPick(c) : undefined}
-                  className={`border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
-                    onPick ? 'cursor-pointer hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]' : ''
-                  } ${lightLoad ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}
+                  data-clickable={onPick ? 'true' : undefined}
+                  data-light-load={lightLoad ? 'true' : undefined}
+                  className={`${classes.c13} ${
+                    onPick ? classes.c11 : ''
+                  } ${lightLoad ? classes.c12 : ''}`}
                   title="Drag onto a run in the Run List to pre-assign"
                 >
-                  <td className="px-2 py-1">
+                  <td className={classes.c5}>
                     <span
-                      className={`inline-block w-2 h-2 rounded-full ${
-                        c.isAvailable ? 'bg-emerald-500' : 'bg-slate-300'
+                      className={`${classes.c16} ${
+                        c.isAvailable ? classes.c14 : classes.c15
                       }`}
                       title={c.isAvailable ? 'Available' : 'Offline'}
                     />
                   </td>
-                  <td className="px-2 py-1 font-mono">{c.code}</td>
-                  <td className="px-2 py-1 truncate max-w-[10rem]">{c.name}</td>
-                  <td className="px-2 py-1 text-[color:var(--mantine-color-dimmed)] truncate max-w-[8rem]">
+                  <td className={classes.c17}>{c.code}</td>
+                  <td className={classes.c18}>{c.name}</td>
+                  <td className={classes.c19}>
                     {c.vehicleType ?? '-'}
                   </td>
-                  <td className="px-2 py-1 text-right pr-3">{c.activeJobs ?? 0}</td>
+                  <td className={classes.c6}>{c.activeJobs ?? 0}</td>
                 </tr>
               );
             })}
             {fleetCouriers.length === 0 && !q.isLoading && (
               <tr>
-                <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={5}>
+                <td className={classes.c9} colSpan={5}>
                   No couriers in this fleet.
                 </td>
               </tr>

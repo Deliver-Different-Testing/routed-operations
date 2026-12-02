@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkRun } from '../../services/routeViewerService';
 import { runRowKey } from '../../lib/runViewerSelection';
 import { RvBox } from './RvBox';
+import classes from './RvRunListLite.module.css';
 
 // Slimmed 6-column run-list variant used by Pre Assigned / Returns /
 // Exceptions boxes (master Sections 7.6 / 7.7 / 7.8). Same row shape
@@ -114,13 +115,13 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
   });
 
   const arrow = (k: SortKey) => (sortKey === k ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '');
-  const thClass = 'px-2 py-1 cursor-pointer select-none hover:text-[color:var(--mantine-color-text)]';
+  const thClass = classes.k1;
 
   return (
     <RvBox title={TITLES[variant]}>
-      <table className="w-full text-xs">
-        <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
-          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
+      <table className={classes.c1}>
+        <thead className={classes.c2}>
+          <tr className={classes.c3}>
             <th className={thClass} onClick={() => toggleSort('name')}>Run{arrow('name')}</th>
             <th className={thClass} onClick={() => toggleSort('area')}>Area{arrow('area')}</th>
             <th className={thClass} onClick={() => toggleSort('to')}>To{arrow('to')}</th>
@@ -143,24 +144,25 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
                 onClick={(e) => onSelect(rowKey, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey })}
                 onContextMenu={onContextMenu ? (e) => onContextMenu(e, r) : undefined}
                 style={tint ? { backgroundColor: tint + '33' /* 20% alpha */, borderLeft: `4px solid ${tint}` } : undefined}
-                className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
-                  tint ? '' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
+                data-selected-bg={!tint && selected ? 'true' : undefined}
+                className={`${classes.c6} ${
+                  tint ? '' : selected ? classes.c4 : classes.c5
                 }`}
               >
-                <td className="px-2 py-1 font-medium">{r.name ?? '-'}</td>
-                <td className="px-2 py-1">{r.area ?? '-'}</td>
-                <td className="px-2 py-1 max-w-[6rem] truncate" title={r.suburbs ?? undefined}>
+                <td className={classes.c7}>{r.name ?? '-'}</td>
+                <td className={classes.c8}>{r.area ?? '-'}</td>
+                <td className={classes.c9} title={r.suburbs ?? undefined}>
                   {r.suburbs?.split(/[;,]/)[0].trim() || '-'}
                 </td>
-                <td className="px-2 py-1">{r.jobs - r.incompleteJobs}/{r.jobs}</td>
-                <td className="px-2 py-1">{r.status ?? '-'}</td>
-                <td className="px-2 py-1">{r.courierName ?? '-'}</td>
+                <td className={classes.c8}>{r.jobs - r.incompleteJobs}/{r.jobs}</td>
+                <td className={classes.c8}>{r.status ?? '-'}</td>
+                <td className={classes.c8}>{r.courierName ?? '-'}</td>
               </tr>
             );
           })}
           {sorted.length === 0 && (
             <tr>
-              <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={6}>
+              <td className={classes.c10} colSpan={6}>
                 None.
               </td>
             </tr>

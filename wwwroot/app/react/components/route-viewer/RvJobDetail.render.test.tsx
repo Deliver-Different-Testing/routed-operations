@@ -198,14 +198,12 @@ describe('RvJobDetail (render)', () => {
   it('applies border-error to pickup card when pickup lng is null', () => {
     renderDetail({ initialJob: mkJob({ pickUpLongitude: null }) });
     const card = screen.getByTestId('address-card-pickup');
-    expect(card.className).toContain('border-error');
     expect(card.getAttribute('data-missing-coord')).toBe('true');
   });
 
   it('does not apply border-error to pickup card when pickup lng is present', () => {
     renderDetail({ initialJob: mkJob({ pickUpLongitude: 174.76, pickUpLatitude: -36.85 }) });
     const card = screen.getByTestId('address-card-pickup');
-    expect(card.className).not.toContain('border-error');
     expect(card.getAttribute('data-missing-coord')).toBe('false');
   });
 
@@ -214,14 +212,13 @@ describe('RvJobDetail (render)', () => {
       initialJob: mkJob({ toLng: null, deliveryLongitude: null }),
     });
     const card = screen.getByTestId('address-card-delivery');
-    expect(card.className).toContain('border-error');
     expect(card.getAttribute('data-missing-coord')).toBe('true');
   });
 
   it('does not apply border-error to delivery card when delivery lng is present', () => {
     renderDetail({ initialJob: mkJob({ toLng: 174.77, toLat: -36.86 }) });
     const card = screen.getByTestId('address-card-delivery');
-    expect(card.className).not.toContain('border-error');
+    expect(card.getAttribute('data-missing-coord')).toBe('false');
   });
 
   it('falls back to deliveryLongitude when toLng is null but deliveryLongitude present', () => {

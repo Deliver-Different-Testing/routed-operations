@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { NativeSelect, TextInput, Textarea } from '@mantine/core';
+import { NativeSelect, TextInput, Textarea, Group, Box, SimpleGrid } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { routeViewerService } from '../../services/routeViewerService';
 import { request } from '../../services/api';
+import classes from './TopUpDialog.module.css';
 
 // Route Viewer Top Up dialog (master Section 7.16 + T.6). NZ tenant only
 // today per T.6 tenant-decision (US TopUp SP not yet in place). The
@@ -82,23 +83,23 @@ export function TopUpDialog({ jobId, jobNumber, onClose, onBooked }: Props) {
       loading={submitting}
       loadingMessage="Booking top up..."
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="primary" onClick={submit} disabled={disabled}>
             {submitting ? 'Booking...' : 'Book Top Up'}
           </Button>
-        </div>
+        </Group>
       }
     >
       {user.isUsTenant && (
-        <div className="mb-2 text-xs bg-amber-50 border border-amber-200 rounded px-2 py-1 text-amber-900">
+        <Box mb={8} fz="xs" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={4} className={classes.c1}>
           Top Up is NZ-only today (per T.6). US booking path pending.
-        </div>
+        </Box>
       )}
 
-      <div className="grid grid-cols-2 gap-2 text-sm">
+      <SimpleGrid cols={2} spacing={8} fz="sm">
         <div>
-          <div className="text-xs text-[color:var(--mantine-color-dimmed)]">Job number</div>
+          <Box fz="xs" className={classes.c2}>Job number</Box>
           <div>{jobNumber ?? `#${jobId}`}</div>
         </div>
 
@@ -136,7 +137,7 @@ export function TopUpDialog({ jobId, jobNumber, onClose, onBooked }: Props) {
           ]}
         />
 
-        <div className="col-span-2">
+        <Box className={classes.c3}>
           <TextInput
             size="sm"
             label="Courier"
@@ -145,25 +146,25 @@ export function TopUpDialog({ jobId, jobNumber, onClose, onBooked }: Props) {
             onChange={(e) => { setCourierQuery(e.currentTarget.value); setCourierId(null); }}
           />
           {courierQ.data && courierQ.data.length > 0 && (
-            <div className="max-h-32 overflow-auto border border-[color:var(--mantine-color-default-border)] rounded mt-1">
+            <Box mah={128} bd="1px solid var(--dd-outline-variant)" bdrs="sm" mt={4} className={classes.c4}>
               {courierQ.data.map((c) => (
                 <button
                   key={c.courierId}
                   type="button"
                   onClick={() => { setCourierId(c.courierId); setCourierQuery(`${c.name} (${c.code})`); }}
-                  className={`w-full text-left px-2 py-1 text-xs ${
-                    courierId === c.courierId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:var(--dd-surface-container)]'
+                  className={`${classes.c7} ${
+                    courierId === c.courierId ? classes.c5 : classes.c6
                   }`}
                 >
                   {c.name} ({c.code})
                 </button>
               ))}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <TextInput
-          className="col-span-2"
+          className={classes.c3}
           size="sm"
           label="Your name"
           value={yourName}
@@ -171,16 +172,16 @@ export function TopUpDialog({ jobId, jobNumber, onClose, onBooked }: Props) {
         />
 
         <Textarea
-          className="col-span-2"
+          className={classes.c3}
           size="sm"
           label="Notes"
           value={notes}
           onChange={(e) => setNotes(e.currentTarget.value)}
           rows={2}
         />
-      </div>
+      </SimpleGrid>
 
-      {error && <div className="mt-2 text-xs text-error">{error}</div>}
+      {error && <Box mt={8} fz="xs" c="red">{error}</Box>}
     </Modal>
   );
 }

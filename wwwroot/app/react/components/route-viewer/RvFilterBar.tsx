@@ -5,8 +5,9 @@ import { routeViewerService } from '../../services/routeViewerService';
 import { regionFilterOptions } from '../../lib/regionOptions';
 import { MultiSelect } from '../common/MultiSelect';
 import { SingleSelect } from '../common/SingleSelect';
-import { Checkbox, TextInput } from '@mantine/core';
+import { Checkbox, TextInput, Group, Text } from '@mantine/core';
 import { Button } from '../common/Button';
+import classes from './RvFilterBar.module.css';
 
 // Route Viewer Home pickDate filter row. Matches the Routes cockpit
 // FiltersBar exactly (2026-08-08 standardisation): plural labels,
@@ -59,7 +60,7 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
   });
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+    <Group gap={8} px="sm" py={6} className={classes.c1}>
       <TextInput
         size="xs"
         type="date"
@@ -132,8 +133,8 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
         />
       )}
 
-      <div className="ml-auto flex items-center gap-2">
-        {isLoading && <span className="text-xs text-[color:var(--mantine-color-dimmed)]">Loading lookups...</span>}
+      <Group gap={8} wrap="nowrap" ml="auto">
+        {isLoading && <Text component="span" fz="xs" className={classes.c2}>Loading lookups...</Text>}
         <Button
           variant="primary"
           size="sm"
@@ -143,8 +144,8 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
           {isRefreshing ? 'Refreshing...' : 'Refresh'}
         </Button>
         {extraActions}
-      </div>
-    </div>
+      </Group>
+    </Group>
   );
 }
 
