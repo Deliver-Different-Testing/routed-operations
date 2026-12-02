@@ -63,7 +63,7 @@ describe('Sidebar', () => {
   it('puts each page in its section, in order', () => {
     renderWithProviders(<Sidebar />);
     expect(linksUnder('Run the day')).toEqual(
-      ['Route Viewer', 'Linehaul', 'Scan Manager', 'Print Manager', 'Customer Services']);
+      ['Route Viewer', 'Linehaul', 'Scan Manager', 'Print Manager', 'Customer Services', 'Message Centre']);
     expect(linksUnder('Plan')).toEqual(
       ['Recurring Routes', 'Schedules', 'Client Overrides', 'Driver Rostering', 'Polygon Builder']);
     expect(linksUnder('Tools')).toEqual(
@@ -199,7 +199,7 @@ describe('Sidebar', () => {
 
   it('drops a section left with no pages', async () => {
     grant(RO_FEATURE_KEYS.filter((k) => !['ro-route-viewer-runs', 'ro-linehaul', 'ro-scan-manager',
-      'ro-print-manager', 'ro-customer-services'].includes(k)));
+      'ro-print-manager', 'ro-customer-services', 'ro-message-centre'].includes(k)));
     renderWithProviders(<Sidebar />);
     await waitFor(() => expect(noSection('Run the day')).toBeNull());
     expect(section('Plan')).toBeInTheDocument();

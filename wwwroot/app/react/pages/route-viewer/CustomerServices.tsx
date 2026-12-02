@@ -590,10 +590,11 @@ export default function CustomerServices() {
           )}
           <Stack gap={0} flex={1} mih={0} className={classes.c30}>
             <Box className={classes.c31}>
+              {/* TODO(1134-R5-CS): legacy has no tabs here; Steve may ask for loading tabs instead */}
               <RvJobDetail
                 bulkJobId={selectedJobId}
                 initialJob={null}
-                onPickSibling={() => { /* CS doesn't cross-navigate; ignore */ }}
+                showSiblingTabs={false}
               />
             </Box>
             {/* Delivery-address map (legacy csView.html:120-122). Uses

@@ -24,11 +24,11 @@ describe('access switch governance', () => {
     }
   });
 
-  it('matches the keys in dbmigrationsv2 20261009180000 exactly', () => {
+  it('matches the keys in dbmigrationsv2 20261009180000 (+ 20261202140000 Message Centre) exactly', () => {
     // Hard-coded mirror of the migration, so a rename on either side fails here.
     expect([...RO_FEATURE_KEYS].sort()).toEqual([
       'ro-auto-assign-log', 'ro-bulk-import', 'ro-client-overrides', 'ro-customer-services',
-      'ro-dashboard', 'ro-driver-rostering', 'ro-historic-archive', 'ro-linehaul', 'ro-mobile',
+      'ro-dashboard', 'ro-driver-rostering', 'ro-historic-archive', 'ro-linehaul', 'ro-message-centre', 'ro-mobile',
       'ro-polygon-builder', 'ro-print-manager', 'ro-quoting', 'ro-recurring-routes',
       'ro-route-builder', 'ro-route-viewer', 'ro-route-viewer-runs', 'ro-scan-manager',
       'ro-schedules', 'ro-schedules-new',

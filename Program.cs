@@ -1,4 +1,4 @@
-﻿using System.Security.AccessControl;
+using System.Security.AccessControl;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -206,7 +206,10 @@ var appSettings = new AppSettings
     ReportUsername = builder.Configuration["ReportUsername"] ?? string.Empty,
     ReportPassword = builder.Configuration["ReportPassword"] ?? string.Empty,
     ReportDomain = builder.Configuration["ReportDomain"] ?? string.Empty,
-    SslCertificate = builder.Configuration["SSL_CERTIFICATE"] ?? string.Empty
+    SslCertificate = builder.Configuration["SSL_CERTIFICATE"] ?? string.Empty,
+    // Message Centre: receiver calls through DFRNT Voice's outbound API.
+    DfrntVoiceBaseUrl = (builder.Configuration["DfrntVoiceBaseUrl"] ?? string.Empty).TrimEnd('/'),
+    DfrntVoiceOutboundKey = builder.Configuration["DfrntVoiceOutboundKey"] ?? string.Empty,
 };
 builder.Services.AddSingleton(appSettings);
 
@@ -353,6 +356,17 @@ builder.Services.AddHttpClient<HereGeocodeService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(5);
 });
+// Message Centre (Run the day): texts and emails through the tenant Outbox,
+// calls through DFRNT Voice's outbound API. 10 s so a slow voice API never
+// holds a page load; the page shows the call as "unknown" and retries.
+builder.Services.AddHttpClient<RoutedOperations.Core.Application.Services.MessageCentre.DfrntVoiceClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddScoped<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreService>();
+builder.Services.AddScoped<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreRefreshService>();
+builder.Services.AddSingleton<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreTenantRegistry>();
+builder.Services.AddHostedService<RoutedOperations.Infrastructure.MessageCentreRefreshWorker>();
 // Stage 2 - sibling modules.
 builder.Services.AddScoped<QuoteService>();
 builder.Services.AddScoped<RecurringRouteService>();

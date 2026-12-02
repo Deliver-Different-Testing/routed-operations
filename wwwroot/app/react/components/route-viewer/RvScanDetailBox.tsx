@@ -50,10 +50,10 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
   const byBulk = !byNumber && selectedJobId != null;
   const hasSelection = byBulk || byNumber;
   const query = useQuery({
-    queryKey: byBulk ? ['rv-scan-detail', selectedJobId] : ['rv-scan-detail', 'job', jobNumber, runDate],
-    queryFn: () => routeViewerService.getScanDetail(
-      byBulk ? selectedJobId! : { scan: jobNumber!, runDate },
-    ),
+    queryKey: byBulk ? ['rv-scan-detail', selectedJobId, runDate] : ['rv-scan-detail', 'job', jobNumber, runDate],
+    queryFn: () => (byBulk
+      ? routeViewerService.getScanDetail(selectedJobId!, runDate)
+      : routeViewerService.getScanDetail({ scan: jobNumber!, runDate })),
     enabled: hasSelection,
     staleTime: 5_000,
   });

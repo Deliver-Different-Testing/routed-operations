@@ -21,7 +21,9 @@ public class RequireFeatureGovernanceTests
         "ro-route-viewer-runs", "ro-linehaul", "ro-scan-manager", "ro-print-manager",
         "ro-customer-services", "ro-mobile", "ro-quoting", "ro-recurring-routes",
         "ro-schedules", "ro-schedules-new", "ro-client-overrides", "ro-driver-rostering",
-        "ro-polygon-builder", "ro-auto-assign-log", "ro-historic-archive"
+        "ro-polygon-builder", "ro-auto-assign-log", "ro-historic-archive",
+        // dbmigrationsv2 20261202140000_RoutedOpsMessageCentreSwitch.sql
+        "ro-message-centre"
     ];
 
     private static IEnumerable<RequireFeatureAttribute> AllDeclarations()
