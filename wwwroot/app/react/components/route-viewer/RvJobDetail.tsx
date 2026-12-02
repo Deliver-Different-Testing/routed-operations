@@ -204,7 +204,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         </IconButton>
         {/* Send POD posts by bulk job id; a job with no tblBulkJob row
             (LH legs, *LHP) has none, so the icon is hidden like the
-            other header icons when the job has nothing for them (#1134). */}
+            other header icons when the job has nothing for them (UC 1134). */}
         {job.bulkJobId > 0 && (
           <IconButton title="Send" ariaLabel="Send" onClick={() => onSend?.(job)}>
             <SendIcon />
