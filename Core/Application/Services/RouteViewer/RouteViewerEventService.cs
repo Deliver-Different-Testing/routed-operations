@@ -231,7 +231,7 @@ public class RouteViewerEventService(
         // Uses SqlQuery with OUTPUT parameter binding via SqlParameter -
         // EF Core 8 SqlQueryRaw doesn't surface output params, so wrap
         // the call directly through the connection.
-        await using var connection = Context.Database.GetDbConnection();
+        using var connection = GetCommandConnection();
         await connection.OpenAsync();
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = "[RVW_stpCreateBulkEvent]";
@@ -254,6 +254,9 @@ public class RouteViewerEventService(
         await cmd.ExecuteNonQueryAsync();
         return outParam.Value is int id ? id : 0;
     }
+
+    // Test seam: tests override this to hand back a fake connection for the stored-proc call.
+    protected virtual System.Data.Common.DbConnection GetCommandConnection() => Context.Database.GetDbConnection();
 
     /// <summary>The tblBulkJob.BulkJobID an event attaches to.
     /// tblBulkEvent.BulkJobID has an FK to tblBulkJob, and Route Viewer

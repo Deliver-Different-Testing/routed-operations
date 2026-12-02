@@ -1262,7 +1262,7 @@ public partial class BulkImportServiceV2
     /// Fuel / MFV factor for the linehaul legs (UTL_fncMFV_FAF_Rates), read once per
     /// booking. Was inside the per-leg GetLinehaulAmount before UC #1115 M3.
     /// </summary>
-    private decimal GetLinehaulMfv(int clientId, DateTime? bookDate, int jobTypeId, int? vehicleSize = null)
+    protected virtual decimal GetLinehaulMfv(int clientId, DateTime? bookDate, int jobTypeId, int? vehicleSize = null)
     {
         // UTL_fncMFV_FAF_Rates returns a single scalar wrapped in a Rates row.
         // If the function returns no row (missing rate config for this client

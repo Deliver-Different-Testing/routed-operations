@@ -273,36 +273,7 @@ public class BulkPolygonService(
             // reads as "interior = everything outside the shape").
             try
             {
-                var stream = Context.Database
-                    .SqlQueryRaw<int>(
-                        """
-                        DECLARE @Geog geography = geography::STGeomFromText(@wkt, 4326).MakeValid();
-                        IF @Geog.EnvelopeAngle() > 90 SET @Geog = @Geog.ReorientObject();
-                        INSERT INTO dbo.tblBulkRunPolygon
-                            (Name, SourceType, SourceCode, TagLocation,
-                             CentroidLatitude, CentroidLongitude,
-                             GeographyData, Active,
-                             CreatedUtc, CreatedBy)
-                        OUTPUT INSERTED.PolygonId AS Value
-                        VALUES
-                            (@name, @sourceType, @sourceCode, @layer,
-                             @lat, @lng,
-                             @Geog, 1,
-                             GETUTCDATE(), @createdBy);
-                        """,
-                        new SqlParameter("@name", req.Name.Trim()),
-                        new SqlParameter("@sourceType", req.SourceType),
-                        new SqlParameter("@sourceCode",
-                            (object?)req.SourceCode?.Trim() ?? DBNull.Value),
-                        new SqlParameter("@layer", (object?)layer ?? DBNull.Value),
-                        new SqlParameter("@lat", req.CentroidLatitude),
-                        new SqlParameter("@lng", req.CentroidLongitude),
-                        new SqlParameter("@wkt", wkt),
-                        new SqlParameter("@createdBy", createdBy))
-                    .AsAsyncEnumerable();
-
-                newId = 0;
-                await foreach (var id in stream) { newId = id; break; }
+                newId = await InsertPolygonRowAsync(req, layer, wkt, createdBy);
                 if (newId == 0)
                     throw new InvalidOperationException("BulkRunPolygon insert did not return an id.");
             }
@@ -337,6 +308,44 @@ public class BulkPolygonService(
             "BulkRunPolygon {Id} ({Name}) created; source={Src}, code={Code}, points={PointCount}, apps={Apps}",
             newId, req.Name, req.SourceType, req.SourceCode ?? "(null)", req.Points.Count, string.Join(",", apps));
         return (await GetByIdAsync(newId))! with { PerimeterChanged = apps.Contains(PolygonApps.Perimeter) };
+    }
+
+    /// <summary>Raw geography INSERT ... OUTPUT. Protected virtual so a test subclass can stand in
+    /// for the SQL-Server-only geography statement. Returns 0 when no id came back.</summary>
+    protected virtual async Task<int> InsertPolygonRowAsync(
+        CreateBulkPolygonRequest req, string? layer, string wkt, string createdBy)
+    {
+        var stream = Context.Database
+            .SqlQueryRaw<int>(
+                """
+                DECLARE @Geog geography = geography::STGeomFromText(@wkt, 4326).MakeValid();
+                IF @Geog.EnvelopeAngle() > 90 SET @Geog = @Geog.ReorientObject();
+                INSERT INTO dbo.tblBulkRunPolygon
+                    (Name, SourceType, SourceCode, TagLocation,
+                     CentroidLatitude, CentroidLongitude,
+                     GeographyData, Active,
+                     CreatedUtc, CreatedBy)
+                OUTPUT INSERTED.PolygonId AS Value
+                VALUES
+                    (@name, @sourceType, @sourceCode, @layer,
+                     @lat, @lng,
+                     @Geog, 1,
+                     GETUTCDATE(), @createdBy);
+                """,
+                new SqlParameter("@name", req.Name.Trim()),
+                new SqlParameter("@sourceType", req.SourceType),
+                new SqlParameter("@sourceCode",
+                    (object?)req.SourceCode?.Trim() ?? DBNull.Value),
+                new SqlParameter("@layer", (object?)layer ?? DBNull.Value),
+                new SqlParameter("@lat", req.CentroidLatitude),
+                new SqlParameter("@lng", req.CentroidLongitude),
+                new SqlParameter("@wkt", wkt),
+                new SqlParameter("@createdBy", createdBy))
+            .AsAsyncEnumerable();
+
+        var newId = 0;
+        await foreach (var id in stream) { newId = id; break; }
+        return newId;
     }
 
     public async Task<BulkPolygonDto?> UpdateShapeAsync(int id, UpdateBulkPolygonShapeRequest req)
@@ -520,7 +529,7 @@ public class BulkPolygonService(
 
     // ─── HELPERS ───────────────────────────────────────────────────────────
 
-    private async Task InsertPointsAsync(int polygonId, List<PolygonPointDto> points)
+    protected virtual async Task InsertPointsAsync(int polygonId, List<PolygonPointDto> points)
     {
         // Small batches (< 1k vertices in normal use) - individual INSERTs
         // are simpler than table-valued params and adequate at this volume.
@@ -696,7 +705,7 @@ public class BulkPolygonService(
         return ids.Count;
     }
 
-    private async Task RefreshPartiallyIncludedZipsAsync(int polygonId)
+    protected virtual async Task RefreshPartiallyIncludedZipsAsync(int polygonId)
     {
         var overlaps = new List<ZipOverlapRow>();
         try
