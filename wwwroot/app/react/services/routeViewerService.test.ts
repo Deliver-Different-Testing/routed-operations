@@ -374,6 +374,15 @@ describe('routeViewerService - assignment / actions', () => {
     expect(seen.searchParams.get('bulkJobId')).toBeNull();
   });
 
+  it('getScanDetail by bulk job id also sends the picker run date (#1134 N1)', async () => {
+    let seen!: URL;
+    server.use(wrapGet('/api/runviewer/scans/detail', [], (u) => (seen = u)));
+    await routeViewerService.getScanDetail(7970, '2026-11-30');
+    expect(seen.searchParams.get('bulkJobId')).toBe('7970');
+    expect(seen.searchParams.get('runDate')).toBe('2026-11-30');
+    expect(seen.searchParams.get('scan')).toBeNull();
+  });
+
   it('getLinehaulJobs GETs /runviewer/jobs/linehaul', async () => {
     let seen!: URL;
     server.use(wrapGet('/api/runviewer/jobs/linehaul', [], (u) => (seen = u)));
@@ -614,8 +623,9 @@ describe('routeViewerService - assignment / actions', () => {
         { id: 9, name: null, area: null },
       ],
     }));
-    const rows = await routeViewerService.getTransferContext();
-    expect(rows).toEqual([
+    const ctx = await routeViewerService.getTransferContext();
+    expect(ctx.currentRouteId).toBe(15);
+    expect(ctx.routes).toEqual([
       { routeId: 5, label: 'RNO200' },
       { routeId: 15, label: 'Burbank to Lab' },
       { routeId: 9, label: 'Route 9' },

@@ -62,21 +62,27 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
   const [fetchedJobs, setFetchedJobs] = useState<TransferJobPreview[] | null>(null);
   const [jobsLoading, setJobsLoading] = useState(false);
 
+  // #1134 N3: a job-scoped dialog anchors on its first job, like legacy
+  // transferRouteDialogController (anchorJobId = jobIds[0]); the server then
+  // reports that job's own route, which holds when several runs are selected
+  // and there is no single run id to derive it from.
+  const anchorJobId = jobs && jobs.length > 0 && jobs[0].jobId > 0 ? jobs[0].jobId : undefined;
+
   useEffect(() => {
     setLoading(true);
     setError(null);
-    routeViewerService.getTransferContext(undefined).then((rows) => {
+    routeViewerService.getTransferContext(anchorJobId).then((ctx) => {
       // Exclude the current route so the operator cannot transfer a run to
       // itself. A synthetic route run's id is -RouteId (RVW_stpBulkRuns_2),
       // so the current route is -runId; a real bulk run (id >= 0) is not a
       // route and excludes nothing. (Before #1004 this compared the run id
       // itself, which never matched a route run and could hide an unrelated
-      // route whose id equalled a bulk run id.)
-      const currentRouteId = runId < 0 ? -runId : null;
-      setRoutes(rows.filter((r) => r.routeId !== currentRouteId));
+      // route whose id equalled a bulk run id.) The anchor job's route wins.
+      const currentRouteId = ctx.currentRouteId ?? (runId < 0 ? -runId : null);
+      setRoutes(ctx.routes.filter((r) => r.routeId !== currentRouteId));
     }).catch((e) => setError((e as Error).message))
       .finally(() => setLoading(false));
-  }, [runId]);
+  }, [runId, anchorJobId]);
 
   // Run-scoped preview: when the caller (RvRunContextMenu) does not
   // hand us a jobs array, hydrate one from the run's job list so the

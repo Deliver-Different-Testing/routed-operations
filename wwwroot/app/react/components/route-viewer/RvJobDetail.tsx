@@ -50,9 +50,12 @@ interface Props {
    *  parent. Cleared when a job row is picked. Search query = code +
    *  name because the DTO does not carry a base address. */
   selectedCourier?: { code: string; name: string } | null;
+  /** Related-jobs tab strip. Default true. Customer Services passes false:
+   *  legacy CS Detail (components/CS/tpls/jobDetail.tpl) has no tabs (#1134). */
+  showSiblingTabs?: boolean;
 }
 
-export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRoute, onPrint, onSend, onJumpToClientIntel, selectedCourier }: Props) {
+export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRoute, onPrint, onSend, onJumpToClientIntel, selectedCourier, showSiblingTabs = true }: Props) {
   const user = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -197,9 +200,14 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         <IconButton title="Print" ariaLabel="Print" onClick={() => onPrint?.(job)}>
           <PrinterIcon />
         </IconButton>
-        <IconButton title="Send" ariaLabel="Send" onClick={() => onSend?.(job)}>
-          <SendIcon />
-        </IconButton>
+        {/* Send POD posts by bulk job id; a job with no tblBulkJob row
+            (LH legs, *LHP) has none, so the icon is hidden like the
+            other header icons when the job has nothing for them (#1134). */}
+        {job.bulkJobId > 0 && (
+          <IconButton title="Send" ariaLabel="Send" onClick={() => onSend?.(job)}>
+            <SendIcon />
+          </IconButton>
+        )}
       </div>
 
       <div className="flex-1 overflow-auto">
@@ -217,11 +225,13 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         {/* 3. Related-jobs tab strip - keyed on tucJob.ucjbID so LH
             legs (which have no tblBulkJob row and thus bulkJobId=0)
             still render + stay clickable. */}
-        <SiblingTabs
-          currentJobId={job.jobId}
-          siblings={siblingsQ.data ?? []}
-          onPick={onPickSibling}
-        />
+        {showSiblingTabs && (
+          <SiblingTabs
+            currentJobId={job.jobId}
+            siblings={siblingsQ.data ?? []}
+            onPick={onPickSibling}
+          />
+        )}
 
         {/* 4. Metric tiles */}
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 border-b border-border">

@@ -594,10 +594,11 @@ export default function CustomerServices() {
           )}
           <div className="flex-1 min-h-0 overflow-auto flex flex-col">
             <div className="flex-shrink-0">
+              {/* TODO(1134-R5-CS): legacy has no tabs here; Steve may ask for loading tabs instead */}
               <RvJobDetail
                 bulkJobId={selectedJobId}
                 initialJob={null}
-                onPickSibling={() => { /* CS doesn't cross-navigate; ignore */ }}
+                showSiblingTabs={false}
               />
             </div>
             {/* Delivery-address map (legacy csView.html:120-122). Uses
