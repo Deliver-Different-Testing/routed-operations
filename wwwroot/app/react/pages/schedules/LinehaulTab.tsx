@@ -8,7 +8,8 @@ import {
   type LinehaulSpeedCell,
 } from '../../services/linehaulRateService';
 import { ClientPicker } from '../../components/common/ClientPicker';
-import { NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
+import { NativeSelect, TextInput, UnstyledButton, Group, Text, Box } from '@mantine/core';
+import styles from './LinehaulTab.module.css';
 
 const money = (v: number | null | undefined) =>
   v == null ? '' : v.toFixed(2);
@@ -146,9 +147,9 @@ export function LinehaulTab() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label className="text-[color:var(--mantine-color-dimmed)]">From</label>
+      <Group gap={8} justify="space-between" mb={8}>
+        <Group gap={8} fz="xs">
+          <label className={styles.s1}>From</label>
           <NativeSelect
             value={fromDepotId ?? ''}
             data-testid="lh-from-depot"
@@ -159,7 +160,7 @@ export function LinehaulTab() {
               <option key={d.depotId} value={d.depotId}>{d.name}</option>
             ))}
           </NativeSelect>
-          <label className="text-[color:var(--mantine-color-dimmed)]">To</label>
+          <label className={styles.s1}>To</label>
           <NativeSelect
             value={toDepotId ?? ''}
             data-testid="lh-to-depot"
@@ -170,47 +171,47 @@ export function LinehaulTab() {
               <option key={d.depotId} value={d.depotId}>{d.name}</option>
             ))}
           </NativeSelect>
-          <label className="text-[color:var(--mantine-color-dimmed)]">Client</label>
+          <label className={styles.s1}>Client</label>
           <ClientPicker
             value={clientId}
             defaultLabel="Default"
             testId="lh-client"
             onChange={(id, label) => { setClientId(id); setClientName(label); }}
           />
-        </div>
-        <TextInput className="w-48"
+        </Group>
+        <TextInput w={192}
           type="text"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search runs..."
         />
-      </div>
+      </Group>
 
-      <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mb-2">
+      <Text component="p" mb={8} className={styles.s2}>
         {loading ? 'Loading...' : `${filtered.length} run${filtered.length === 1 ? '' : 's'}`}
-        {' '}- prices shown for <span className="font-medium">{clientLabel}</span>. A run also carries
+        {' '}- prices shown for <Text component="span" fw={500}>{clientLabel}</Text>. A run also carries
         per-schedule prices; open a run to see and edit them.
-      </p>
+      </Text>
 
-      <div className="overflow-x-auto rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
-        <table className="min-w-[900px] w-full text-xs">
-          <thead className="bg-[color:var(--dd-surface)]">
-            <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-              <th className="px-3 py-2 font-medium">Run</th>
-              <th className="px-3 py-2 font-medium">From</th>
-              <th className="px-3 py-2 font-medium">To</th>
-              <th className="px-3 py-2 font-medium text-right">Any speed</th>
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s3}>
+        <table className={styles.s4}>
+          <thead className={styles.s5}>
+            <tr className={styles.s6}>
+              <th className={styles.s7}>Run</th>
+              <th className={styles.s7}>From</th>
+              <th className={styles.s7}>To</th>
+              <th className={styles.s8}>Any speed</th>
               {speedColumns.map((c) => (
-                <th key={c.speedId} className="px-3 py-2 font-medium text-right">{c.name}</th>
+                <th key={c.speedId} className={styles.s8}>{c.name}</th>
               ))}
-              <th className="px-3 py-2 font-medium">Schedule prices</th>
-              <th className="px-3 py-2 font-medium">Used by</th>
-              <th className="px-3 py-2 font-medium w-24" />
+              <th className={styles.s7}>Schedule prices</th>
+              <th className={styles.s7}>Used by</th>
+              <th className={styles.s9} />
             </tr>
           </thead>
           <tbody>
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={8 + speedColumns.length} className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)] italic">
+              <tr><td colSpan={8 + speedColumns.length} className={styles.s10}>
                 No linehaul runs match these filters.
               </td></tr>
             )}
@@ -218,26 +219,26 @@ export function LinehaulTab() {
               const open = expanded === r.runId;
               return (
                 <Fragment key={r.runId}>
-                  <tr className="border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]">
-                    <td className="px-3 py-1.5">
+                  <tr className={styles.s11}>
+                    <td className={styles.s12}>
                       <UnstyledButton
                         type="button"
                         data-testid={`lh-run-toggle-${r.runId}`}
                         onClick={() => void toggleRun(r.runId)}
-                        className="text-left font-medium text-[color:var(--mantine-color-text)] hover:text-[color:var(--mantine-primary-color-light-color)]"
+                        ta="left" fw={500} className={styles.s13}
                       >
-                        <span className="text-[color:var(--mantine-color-dimmed)] mr-1">{open ? '-' : '+'}</span>
+                        <Text component="span" mr={4} className={styles.s1}>{open ? '-' : '+'}</Text>
                         {r.runName}
                       </UnstyledButton>
                       {(r.startTime || r.despatchTime) && (
-                        <span className="ml-2 text-[10px] text-[color:var(--mantine-color-dimmed)] tabular-nums">
+                        <Text component="span" ml={8} className={styles.s14}>
                           {r.startTime ?? '--:--'} / {r.despatchTime ?? '--:--'}
-                        </span>
+                        </Text>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)]">{r.fromDepotName}</td>
-                    <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)]">{r.toDepotName}</td>
-                    <td className="px-3 py-1.5 text-right">
+                    <td className={styles.s15}>{r.fromDepotName}</td>
+                    <td className={styles.s15}>{r.toDepotName}</td>
+                    <td className={styles.s16}>
                       <RunCell run={r} cell={r.anySpeed} clientId={clientId}
                         busyKey={busyKey} onCommit={commit} />
                     </td>
@@ -245,32 +246,32 @@ export function LinehaulTab() {
                       const cell = r.speedCells.find((x) => x.speedId === c.speedId)
                         ?? { speedId: c.speedId, speedName: c.name, rateId: null, amount: null, amountPercentage: null };
                       return (
-                        <td key={c.speedId} className="px-3 py-1.5 text-right">
+                        <td key={c.speedId} className={styles.s16}>
                           <RunCell run={r} cell={cell} clientId={clientId}
                             busyKey={busyKey} onCommit={commit} />
                         </td>
                       );
                     })}
-                    <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)] tabular-nums">
+                    <td className={styles.s17}>
                       {r.scheduleRateCount === 0 ? (
-                        <span className="text-[color:var(--mantine-color-dimmed)]">none</span>
+                        <Text component="span" className={styles.s1}>none</Text>
                       ) : (
                         <>
                           {r.scheduleRateCount}
                           {r.scheduleMinAmount != null && r.scheduleMaxAmount != null && (
-                            <span className="ml-1 text-[color:var(--mantine-color-dimmed)]">
+                            <Text component="span" ml={4} className={styles.s1}>
                               ({money(r.scheduleMinAmount)} to {money(r.scheduleMaxAmount)})
-                            </span>
+                            </Text>
                           )}
                         </>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-[color:var(--mantine-color-dimmed)] max-w-[18rem] truncate"
+                    <td className={styles.s18}
                       title={r.usedBySchedules.join(', ')}>
                       {r.usedBySchedules.length === 0 ? 'none' : r.usedBySchedules.join(', ')}
                       {r.scheduleRateCount > r.usedBySchedules.length && ' ...'}
                     </td>
-                    <td className="px-3 py-1.5 text-right">
+                    <td className={styles.s16}>
                       {addingSpeedFor === r.runId ? (
                         <NativeSelect
                           autoFocus
@@ -289,7 +290,7 @@ export function LinehaulTab() {
                         <UnstyledButton
                           type="button"
                           onClick={() => setAddingSpeedFor(r.runId)}
-                          className="text-[11px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
+                          className={styles.s19}
                         >
                           + Speed
                         </UnstyledButton>
@@ -297,23 +298,23 @@ export function LinehaulTab() {
                     </td>
                   </tr>
                   {open && (
-                    <tr className="bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)]">
-                      <td colSpan={8 + speedColumns.length} className="px-3 py-2">
+                    <tr className={styles.s20}>
+                      <td colSpan={8 + speedColumns.length} className={styles.s21}>
                         {scheduleLoading ? (
-                          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">Loading schedule prices...</p>
+                          <Text component="p" fs="italic" className={styles.s2}>Loading schedule prices...</Text>
                         ) : scheduleRates.length === 0 ? (
-                          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+                          <Text component="p" fs="italic" className={styles.s2}>
                             No schedule carries its own price on this run, so every schedule using it
                             pays the run price above.
-                          </p>
+                          </Text>
                         ) : (
-                          <table className="w-full text-[11px]" data-testid={`lh-schedules-${r.runId}`}>
+                          <table className={styles.s22} data-testid={`lh-schedules-${r.runId}`}>
                             <thead>
-                              <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-                                <th className="py-1 font-medium">Schedule</th>
-                                <th className="py-1 font-medium">Speed</th>
-                                <th className="py-1 font-medium">Client</th>
-                                <th className="py-1 font-medium text-right w-28">Price</th>
+                              <tr className={styles.s6}>
+                                <th className={styles.s23}>Schedule</th>
+                                <th className={styles.s23}>Speed</th>
+                                <th className={styles.s23}>Client</th>
+                                <th className={styles.s24}>Price</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -338,13 +339,13 @@ export function LinehaulTab() {
             })}
           </tbody>
         </table>
-      </div>
+      </Box>
 
-      <p className="mt-2 text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+      <Text component="p" mt={8} fs="italic" className={styles.s2}>
         A price resolves most specific first: the schedule's own price, then the run's price for that
         speed, then its any-speed price, and a client row beats the default at every level. Clearing a
         box removes that price and lets the next one up apply.
-      </p>
+      </Text>
     </div>
   );
 }
@@ -369,7 +370,7 @@ function RunCell({ run, cell, clientId, busyKey, onCommit }: {
   const [draft, setDraft] = useState(money(cell.amount));
   useEffect(() => { setDraft(money(cell.amount)); }, [cell.amount]);
   return (
-    <TextInput className="w-20" classNames={{ input: 'text-right tabular-nums' }}
+    <TextInput w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums' } }}
       type="text"
       value={draft}
       disabled={busyKey === key}
@@ -403,16 +404,16 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
   const [draft, setDraft] = useState(money(row.amount));
   useEffect(() => { setDraft(money(row.amount)); }, [row.amount]);
   return (
-    <tr className="border-t border-[color:var(--dd-outline-variant)]">
-      <td className="py-1 text-[color:var(--mantine-color-text)]">{row.scheduleName}</td>
-      <td className="py-1 text-[color:var(--mantine-color-dimmed)]">{row.speedName}</td>
-      <td className="py-1 text-[color:var(--mantine-color-dimmed)]">
+    <tr className={styles.s25}>
+      <td className={styles.s26}>{row.scheduleName}</td>
+      <td className={styles.s27}>{row.speedName}</td>
+      <td className={styles.s27}>
         {row.clientId == null
-          ? <span className="text-[color:var(--mantine-color-dimmed)]">Default</span>
+          ? <Text component="span" className={styles.s1}>Default</Text>
           : (row.clientCode ?? `#${row.clientId}`)}
       </td>
-      <td className="py-1 text-right">
-        <TextInput className="w-20" classNames={{ input: 'text-right tabular-nums' }}
+      <td className={styles.s28}>
+        <TextInput w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums' } }}
           type="text"
           value={draft}
           disabled={busyKey === key}

@@ -28,7 +28,6 @@ const ALLOW = [
   [/^components\/cockpit\/CockpitPage\.tsx$/, 'legacy: pending phase 6 cleanup'],
   [/^components\/polygon\/PolygonBulkHeader\.tsx$/, 'legacy: pending phase 8 cleanup'],
   [/^components\/schedules-new\/(ChainBuilder|ScheduleDetailModal)\.tsx$/, 'legacy: pending phase 7 cleanup'],
-  [/^lib\/linehaulLegRules\.ts$/, 'legacy: leg colour rules pending cleanup'],
 ];
 
 function* walk(dir) {

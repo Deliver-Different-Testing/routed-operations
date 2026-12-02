@@ -22,9 +22,10 @@ import {
   LinehaulMode,
   LinehaulModeValue,
 } from '@/services/linehaulService';
-import { Checkbox, NativeSelect, TextInput, UnstyledButton } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
+import styles from './LinehaulTab.module.css';
 
 // Linehaul tab (Recurring Routes spec 3). Full inline CRUD over depot-to-depot
 // middle-mile runs. Mirrors the Routes tab's table/lozenge/modal chrome. No
@@ -104,21 +105,21 @@ export function LinehaulTab() {
   };
 
   if (loading) {
-    return <div className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Loading...</div>;
+    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading...</Box>;
   }
 
   return (
     <div>
       {error && (
-        <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        <Box mb="md" bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s2}>{error}</Box>
       )}
 
-      <div className="flex items-center justify-between mb-2">
-        <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+      <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
+        <Text component="p" fz="xs" className={styles.s3}>
           {visible.length} linehaul run{visible.length === 1 ? '' : 's'}
-        </p>
-        <div className="flex items-center gap-2">
-          <label className="inline-flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)]">
+        </Text>
+        <Group gap={8} wrap="nowrap">
+          <label className={styles.s4}>
             <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
           </label>
@@ -127,28 +128,28 @@ export function LinehaulTab() {
           >
             + Add Linehaul Run
           </Button>
-        </div>
-      </div>
+        </Group>
+      </Group>
 
-      <div className="bg-[color:var(--dd-surface-container)] rounded-xl border border-[color:var(--dd-outline-variant)] overflow-x-auto">
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s5}>
         {visible.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">
+          <Box p={40} ta="center" fz="sm" className={styles.s3}>
             No middle-mile runs yet - click <strong>+ Add Linehaul Run</strong> to create your first.
-          </div>
+          </Box>
         ) : (
-          <table className="w-full text-xs min-w-[900px]">
-            <thead className="bg-[color:var(--dd-surface)] border-b border-[color:var(--dd-outline-variant)]">
-              <tr className="text-left text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)]">
-                <th className="px-2 py-1.5">Name</th>
-                <th className="px-2 py-1.5">Type</th>
-                <th className="px-2 py-1.5">Origin {'→'} Destination</th>
-                <th className="px-2 py-1.5">Start</th>
-                <th className="px-2 py-1.5">Despatch</th>
-                <th className="px-2 py-1.5">Default</th>
-                <th className="px-2 py-1.5">Used by Schedules</th>
-                <th className="px-2 py-1.5">Mapped Stops</th>
-                <th className="px-2 py-1.5">Status</th>
-                <th className="px-2 py-1.5 text-right">Actions</th>
+          <table className={styles.s6}>
+            <thead className={styles.s7}>
+              <tr className={styles.s8}>
+                <th className={styles.s9}>Name</th>
+                <th className={styles.s9}>Type</th>
+                <th className={styles.s9}>Origin {'→'} Destination</th>
+                <th className={styles.s9}>Start</th>
+                <th className={styles.s9}>Despatch</th>
+                <th className={styles.s9}>Default</th>
+                <th className={styles.s9}>Used by Schedules</th>
+                <th className={styles.s9}>Mapped Stops</th>
+                <th className={styles.s9}>Status</th>
+                <th className={styles.s10}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -159,57 +160,57 @@ export function LinehaulTab() {
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing(r); } }}
                   role="button"
                   tabIndex={0}
-                  className="border-b border-[color:var(--dd-outline-variant)] last:border-b-0 cursor-pointer hover:bg-[color:var(--dd-surface)] focus:bg-[color:var(--dd-surface)] focus:outline-none"
+                  className={styles.s11}
                 >
-                  <td className="px-2 py-1.5 font-medium text-[color:var(--mantine-color-text)]">{r.runName}</td>
-                  <td className="px-2 py-1.5">
-                    <div className="flex items-center gap-1">
+                  <td className={styles.s12}>{r.runName}</td>
+                  <td className={styles.s9}>
+                    <Group gap={4} wrap="nowrap">
                       <RouteTypeChip kind="middle" />
                       {r.mode === LinehaulMode.Flight && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] text-[10px] font-medium px-1.5 py-0.5" title="Flight-mode run">
+                        <Text component="span" display="inline-flex" fw={500} px={6} py={2} className={styles.s13} title="Flight-mode run">
                           <span aria-hidden>{'✈'}</span>Flight
-                        </span>
+                        </Text>
                       )}
-                    </div>
+                    </Group>
                   </td>
-                  <td className="px-2 py-1.5 text-[color:var(--mantine-color-text)]">
-                    {r.fromDepotName || '-'} <span className="text-[color:var(--mantine-color-dimmed)]">{'→'}</span> {r.toDepotName || '-'}
+                  <td className={styles.s14}>
+                    {r.fromDepotName || '-'} <Text component="span" className={styles.s3}>{'→'}</Text> {r.toDepotName || '-'}
                   </td>
-                  <td className="px-2 py-1.5 text-[color:var(--mantine-color-dimmed)]">{r.startTime || '-'}</td>
-                  <td className="px-2 py-1.5 text-[color:var(--mantine-color-dimmed)]">{r.despatchTime || '-'}</td>
-                  <td className="px-2 py-1.5">
+                  <td className={styles.s15}>{r.startTime || '-'}</td>
+                  <td className={styles.s15}>{r.despatchTime || '-'}</td>
+                  <td className={styles.s9}>
                     {r.defaultTargetName ? (
                       <div>
-                        <div className="text-[color:var(--mantine-color-text)] flex items-center gap-1">
+                        <Group gap={4} wrap="nowrap" className={styles.s16}>
                           {r.defaultTargetName}
                           {r.defaultTargetType && <TargetTypeChip type={r.defaultTargetType} />}
-                        </div>
-                        {r.defaultTargetHint && <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{r.defaultTargetHint}</div>}
+                        </Group>
+                        {r.defaultTargetHint && <Box className={styles.s17}>{r.defaultTargetHint}</Box>}
                       </div>
-                    ) : <span className="text-[color:var(--mantine-color-dimmed)]">- Unbound -</span>}
+                    ) : <Text component="span" className={styles.s3}>- Unbound -</Text>}
                   </td>
-                  <td className="px-2 py-1.5">
+                  <td className={styles.s9}>
                     <Button type="submit" variant="ghost" size="sm"
                       onClick={(e) => { e.stopPropagation(); setSchedRun(r); }}
                       disabled={r.usedBySchedulesCount === 0}
                       title={r.usedBySchedulesCount === 0 ? 'Not bound to any schedule' : 'View schedules using this run'}
                     >
-                      <span className="text-[color:var(--mantine-color-text)] font-semibold">{r.usedBySchedulesCount}</span>
-                      <span className="text-[10px] ml-1">schedule{r.usedBySchedulesCount === 1 ? '' : 's'}</span>
+                      <Text component="span" fw={600} className={styles.s16}>{r.usedBySchedulesCount}</Text>
+                      <Text component="span" ml={4} className={styles.s18}>schedule{r.usedBySchedulesCount === 1 ? '' : 's'}</Text>
                     </Button>
                   </td>
-                  <td className="px-2 py-1.5">
+                  <td className={styles.s9}>
                     <Button type="submit" variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setDrillRun(r); }} title="View mapped stops">
-                      <span className="text-[color:var(--mantine-color-text)] font-semibold">{r.mappedStopsCount}</span>
-                      <span className="text-[10px] ml-1">stop{r.mappedStopsCount === 1 ? '' : 's'}</span>
+                      <Text component="span" fw={600} className={styles.s16}>{r.mappedStopsCount}</Text>
+                      <Text component="span" ml={4} className={styles.s18}>stop{r.mappedStopsCount === 1 ? '' : 's'}</Text>
                     </Button>
                   </td>
-                  <td className="px-2 py-1.5">
+                  <td className={styles.s9}>
                     {r.active
-                      ? <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-green-100 text-green-800">Active</span>
-                      : <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-slate-200 text-slate-700">Inactive</span>}
+                      ? <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s19}>Active</Text>
+                      : <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s20}>Inactive</Text>}
                   </td>
-                  <td className="px-2 py-1.5 text-right">
+                  <td className={styles.s10}>
                     <RowActionsMenu
                       actions={[
                         { label: 'Edit', onClick: () => setEditing(r) },
@@ -223,7 +224,7 @@ export function LinehaulTab() {
             </tbody>
           </table>
         )}
-      </div>
+      </Box>
 
       {editing && lookups && (
         <LinehaulEditModal
@@ -272,29 +273,29 @@ function LinehaulSchedulesList({ runId }: { runId: number }) {
     return () => { alive = false; };
   }, [runId]);
 
-  if (error) return <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>;
-  if (rows === null) return <div className="py-6 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Loading...</div>;
-  if (rows.length === 0) return <div className="py-6 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Not bound to any schedule.</div>;
+  if (error) return <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} fz="sm" className={styles.s2}>{error}</Box>;
+  if (rows === null) return <Box py={24} ta="center" fz="sm" className={styles.s3}>Loading...</Box>;
+  if (rows.length === 0) return <Box py={24} ta="center" fz="sm" className={styles.s3}>Not bound to any schedule.</Box>;
 
   return (
-    <ul className="divide-y divide-border">
+    <ul className={styles.s21}>
       {rows.map((s, i) => (
-        <li key={`${s.scheduleId ?? 'x'}-${i}`} className="flex items-center justify-between gap-3 py-2.5">
-          <div className="min-w-0">
-            <div className="text-sm text-[color:var(--mantine-color-text)] truncate">{s.name}</div>
-            {s.weekDay && <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">{s.weekDay}</div>}
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${s.active ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'}`}>
+        <li key={`${s.scheduleId ?? 'x'}-${i}`} className={styles.s22}>
+          <Box miw={0}>
+            <Box fz="sm" className={styles.s23}>{s.name}</Box>
+            {s.weekDay && <Box className={styles.s24}>{s.weekDay}</Box>}
+          </Box>
+          <Group gap={8} wrap="nowrap" className={styles.s25}>
+            <span className={`${styles.pill} ${s.active ? styles.pillOn : styles.pillOff}`}>
               {s.active ? 'Active' : 'Inactive'}
             </span>
             {scheduleEditorUrl && (
               <a href={scheduleEditorUrl} target="_blank" rel="noopener noreferrer"
-                className="text-[12px] text-[color:var(--mantine-primary-color-light-color)] hover:underline whitespace-nowrap" title="Open in DespatchWeb">
+                className={styles.s26} title="Open in DespatchWeb">
                 Open {'↗'}
               </a>
             )}
-          </div>
+          </Group>
         </li>
       ))}
     </ul>
@@ -303,21 +304,21 @@ function LinehaulSchedulesList({ runId }: { runId: number }) {
 
 function LinehaulSchedulesDrilldown({ run, onClose }: { run: TenantLinehaulRun; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <div className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="relative w-full max-w-md bg-[color:var(--dd-surface-container)] h-full shadow-xl flex flex-col">
-        <div className="px-6 py-4 border-b border-[color:var(--dd-outline-variant)] flex items-start justify-between">
+    <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap" pos="fixed" inset={0} className={styles.s27}>
+      <Box pos="absolute" inset={0} className={styles.s28} onClick={onClose} />
+      <Stack gap={0} pos="relative" w="100%" maw="28rem" h="100%" className={styles.s29}>
+        <Group gap={0} align="flex-start" justify="space-between" wrap="nowrap" px={24} py="md" className={styles.s30}>
           <div>
-            <h2 className="text-lg font-semibold text-[color:var(--mantine-color-text)]">Schedules using this run</h2>
-            <p className="text-[12px] text-[color:var(--mantine-color-dimmed)] mt-0.5">{run.runName}</p>
+            <h2 className={styles.s31}>Schedules using this run</h2>
+            <Text component="p" mt={2} className={styles.s32}>{run.runName}</Text>
           </div>
           <ModalCloseButton onClose={onClose} />
-        </div>
-        <div className="flex-1 overflow-y-auto px-6 py-3">
+        </Group>
+        <Box flex={1} px={24} py="sm" className={styles.s33}>
           <LinehaulSchedulesList runId={run.id} />
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Stack>
+    </Group>
   );
 }
 
@@ -474,101 +475,97 @@ function LinehaulEditModal({
       title={run ? 'Edit Linehaul Run' : 'New Linehaul Run'}
       size="2xl"
       footer={
-        <div className="flex w-full items-center justify-between gap-2">
+        <Group gap={8} justify="space-between" wrap="nowrap" w="100%">
           <div>
             {run && (
               <UnstyledButton onClick={remove} disabled={saving || run.usedBySchedulesCount > 0}
                 title={run.usedBySchedulesCount > 0 ? 'Remove this run from its schedule(s) before deleting' : undefined}
-                className="px-5 py-2 text-[13px] text-red-600 hover:bg-red-50 rounded-full font-medium disabled:text-slate-400 disabled:cursor-not-allowed disabled:hover:bg-transparent">
+                px="lg" py={8} fw={500} className={styles.s34}>
                 Delete
               </UnstyledButton>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <Group gap={8} wrap="nowrap">
             {!valid && blockingReason && (
-              <span className="text-[11px] text-amber-600 max-w-[220px] text-right">{blockingReason}</span>
+              <Text component="span" ta="right" className={styles.s35}>{blockingReason}</Text>
             )}
             <Button variant="neutral" size="md" onClick={onClose}>Cancel</Button>
             <Button variant="primary" size="md" onClick={save} disabled={!valid || saving}>
               {saving ? 'Saving...' : run ? 'Save Changes' : 'Create Run'}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Group>
       }
     >
-        <div className="space-y-4">
-          {err && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
+        <Box className={styles.s36}>
+          {err && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} fz="sm" className={styles.s2}>{err}</Box>}
 
           <div>
-            <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Run name *</label>
-            <TextInput className="w-full" value={runName} onChange={(e) => setRunName(e.target.value)} placeholder="e.g. Auckland to Hamilton AM" maxLength={50} />
+            <label className={styles.s37}>Run name *</label>
+            <TextInput w="100%" value={runName} onChange={(e) => setRunName(e.target.value)} placeholder="e.g. Auckland to Hamilton AM" maxLength={50} />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <SimpleGrid cols={2} spacing="md">
             <div>
-              <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">From depot *</label>
-              <NativeSelect className="w-full" value={fromDepotId} onChange={(e) => setFromDepotId(Number(e.target.value))}>
+              <label className={styles.s37}>From depot *</label>
+              <NativeSelect w="100%" value={fromDepotId} onChange={(e) => setFromDepotId(Number(e.target.value))}>
                 <option value={0}>- Select -</option>
                 {depotOptions(lookups.depots, fromDepotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
               </NativeSelect>
             </div>
             <div>
-              <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">To depot *</label>
-              <NativeSelect className="w-full" value={toDepotId} onChange={(e) => setToDepotId(Number(e.target.value))}>
+              <label className={styles.s37}>To depot *</label>
+              <NativeSelect w="100%" value={toDepotId} onChange={(e) => setToDepotId(Number(e.target.value))}>
                 <option value={0}>- Select -</option>
                 {depotOptions(lookups.depots, toDepotId).map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
               </NativeSelect>
             </div>
-          </div>
-          {sameDepot && <p className="text-[11px] text-amber-600">From and To depots must be different.</p>}
+          </SimpleGrid>
+          {sameDepot && <Text component="p" className={styles.s38}>From and To depots must be different.</Text>}
 
-          <div className="grid grid-cols-2 gap-4">
+          <SimpleGrid cols={2} spacing="md">
             <div>
-              <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Start time</label>
+              <label className={styles.s37}>Start time</label>
               <TimeField value={startTime} onChange={setStartTime} ariaLabel="Start time" />
             </div>
             <div>
-              <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Despatch time</label>
+              <label className={styles.s37}>Despatch time</label>
               <TimeField value={despatchTime} onChange={setDespatchTime} ariaLabel="Despatch time" />
             </div>
-          </div>
-          {despatchBeforeStart && <p className="text-[11px] text-amber-600">Despatch time must be at or after the start time.</p>}
+          </SimpleGrid>
+          {despatchBeforeStart && <Text component="p" className={styles.s38}>Despatch time must be at or after the start time.</Text>}
 
           <div>
-            <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Mode</label>
-            <div className="inline-flex rounded-lg border border-[color:var(--dd-outline-variant)] p-0.5 bg-slate-50" role="group" aria-label="Linehaul mode">
+            <label className={styles.s37}>Mode</label>
+            <Box display="inline-flex" bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={2} className={styles.s39} role="group" aria-label="Linehaul mode">
               {([
                 { value: LinehaulMode.Road, label: 'Road', icon: '\u{1F69A}' },
                 { value: LinehaulMode.Flight, label: 'Flight', icon: '✈' },
               ] as const).map((opt) => (
                 <UnstyledButton key={opt.value} type="button" onClick={() => setMode(opt.value)}
                   aria-pressed={mode === opt.value}
-                  className={`px-4 py-1.5 text-sm rounded-md transition-colors ${
-                    mode === opt.value
-                      ? 'bg-[color:var(--dd-surface-container)] shadow-sm font-medium text-[color:var(--mantine-color-text)]'
-                      : 'text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'
-                  }`}>
-                  <span className="mr-1" aria-hidden>{opt.icon}</span>{opt.label}
+                  className={`${styles.modeBtn} ${mode === opt.value ? styles.modeBtnOn : styles.modeBtnOff}`}>
+                  <Text component="span" mr={4} aria-hidden>{opt.icon}</Text>{opt.label}
                 </UnstyledButton>
               ))}
-            </div>
-            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">
+            </Box>
+            <Text component="p" mt={4} className={styles.s24}>
               {isFlight
                 ? "Flight - this run's master linehaul job books through the existing domestic/nationwide flight flow. Choose a Flight service level below; no other flight details are entered here."
                 : 'Road - books as a normal linehaul run.'}
-            </p>
+            </Text>
           </div>
 
           <div>
-            <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Default assigned to</label>
+            <label className={styles.s37}>Default assigned to</label>
             <AssignTargetPicker targets={targets} value={target} onChange={setTarget} />
-            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">The run's default Courier, Agent, or Network Partner. Day-by-day overrides live on the Linehaul Roster.</p>
+            <Text component="p" mt={4} className={styles.s24}>The run's default Courier, Agent, or Network Partner. Day-by-day overrides live on the Linehaul Roster.</Text>
           </div>
 
           <div>
-            <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">
+            <label className={styles.s37}>
               {isFlight ? 'Flight service level' : 'Speed (service level)'}
-              {isFlight && <span className="text-red-600"> *</span>}
+              {isFlight && <Text component="span" className={styles.s40}> *</Text>}
             </label>
             <NativeSelect value={speedId} onChange={(e) => setSpeedId(Number(e.target.value))}
               disabled={noFlightSpeeds} error={flightSpeedMissing ? true : undefined}>
@@ -582,29 +579,29 @@ function LinehaulEditModal({
               ))}
             </NativeSelect>
             {noFlightSpeeds ? (
-              <p className="text-[11px] text-red-600 mt-1">No Flight service levels are configured for this tenant, so this run can't be saved as Flight. Switch to Road or add a Flight-grouped speed.</p>
+              <Text component="p" mt={4} className={styles.s41}>No Flight service levels are configured for this tenant, so this run can't be saved as Flight. Switch to Road or add a Flight-grouped speed.</Text>
             ) : isFlight ? (
-              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">A Flight run must ride a Flight service level - this is what routes its master job through the domestic/nationwide flight flow. Only Flight-grouped speeds are shown.</p>
+              <Text component="p" mt={4} className={styles.s24}>A Flight run must ride a Flight service level - this is what routes its master job through the domestic/nationwide flight flow. Only Flight-grouped speeds are shown.</Text>
             ) : (
-              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">Default service class for legs riding this run - individual schedules can override it per leg. Leave on default to inherit from the schedule.</p>
+              <Text component="p" mt={4} className={styles.s24}>Default service class for legs riding this run - individual schedules can override it per leg. Leave on default to inherit from the schedule.</Text>
             )}
           </div>
 
           <div>
-            <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Master job</label>
+            <label className={styles.s37}>Master job</label>
             {masterBookingId ? (
-              <div className="flex items-center justify-between gap-2 border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-2 text-sm">
-                <span className="truncate font-medium text-[color:var(--mantine-color-text)]">{masterLabel ?? `Booking #${masterBookingId}`}</span>
-                <Button className="shrink-0" variant="ghost" size="sm" type="button" onClick={() => { setMasterBookingId(null); setMasterLabel(null); }}>Clear</Button>
-              </div>
+              <Group gap={8} justify="space-between" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} fz="sm" >
+                <Text component="span" truncate fw={500} className={styles.s16}>{masterLabel ?? `Booking #${masterBookingId}`}</Text>
+                <Button className={styles.s25} variant="ghost" size="sm" type="button" onClick={() => { setMasterBookingId(null); setMasterLabel(null); }}>Clear</Button>
+              </Group>
             ) : (
               <>
-                <TextInput className="w-full" value={bookingQuery} onChange={(e) => setBookingQuery(e.target.value)}
+                <TextInput w="100%" value={bookingQuery} onChange={(e) => setBookingQuery(e.target.value)}
                   placeholder="Search by job number, name, client, or address..." />
                 {bookingQuery.trim().length >= 2 && (
-                  <div className="mt-1 border border-[color:var(--dd-outline-variant)] rounded-lg divide-y divide-border max-h-48 overflow-y-auto">
-                    {searchingBookings && <div className="px-3 py-2 text-[12px] text-[color:var(--mantine-color-dimmed)]">Searching...</div>}
-                    {!searchingBookings && bookingResults.length === 0 && <div className="px-3 py-2 text-[12px] text-[color:var(--mantine-color-dimmed)]">No matching bookings.</div>}
+                  <Box mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={192} className={styles.s42}>
+                    {searchingBookings && <Box px="sm" py={8} className={styles.s32}>Searching...</Box>}
+                    {!searchingBookings && bookingResults.length === 0 && <Box px="sm" py={8} className={styles.s32}>No matching bookings.</Box>}
                     {!searchingBookings && bookingResults.map((b) => {
                       const linkedElsewhere = b.linkedRunId != null && !b.linkedToThisRun;
                       return (
@@ -616,32 +613,32 @@ function LinehaulEditModal({
                             setBookingQuery('');
                             setBookingResults([]);
                           }}
-                          className="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 flex items-center justify-between gap-2">
-                          <span className="truncate">
-                            <span className="font-medium text-[color:var(--mantine-color-text)]">{b.jobNumber}</span>
-                            {(b.jobName || b.clientName) && <span className="text-[color:var(--mantine-color-dimmed)]"> - {b.jobName ?? b.clientName}</span>}
-                          </span>
-                          {linkedElsewhere && <span className="text-[10.5px] text-amber-600 shrink-0 rounded-full bg-amber-50 px-2 py-0.5">linked elsewhere</span>}
+                          w="100%" ta="left" px="sm" py={8} fz="sm" display="flex" className={styles.s43}>
+                          <Text component="span" truncate>
+                            <Text component="span" fw={500} className={styles.s16}>{b.jobNumber}</Text>
+                            {(b.jobName || b.clientName) && <Text component="span" className={styles.s3}> - {b.jobName ?? b.clientName}</Text>}
+                          </Text>
+                          {linkedElsewhere && <Text component="span" px={8} py={2} className={styles.s44}>linked elsewhere</Text>}
                         </UnstyledButton>
                       );
                     })}
-                  </div>
+                  </Box>
                 )}
               </>
             )}
-            <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">The booking that represents this run's master job. Search by job number (most reliable), name, client, or address.</p>
+            <Text component="p" mt={4} className={styles.s24}>The booking that represents this run's master job. Search by job number (most reliable), name, client, or address.</Text>
           </div>
 
           {run && (
             <div>
-              <label className="block text-[12.5px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Used by schedules</label>
-              <div className="border border-[color:var(--dd-outline-variant)] rounded-lg px-3">
+              <label className={styles.s37}>Used by schedules</label>
+              <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" >
                 <LinehaulSchedulesList runId={run.id} />
-              </div>
-              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-1">Bindings are managed in the Schedule editor (DespatchWeb).</p>
+              </Box>
+              <Text component="p" mt={4} className={styles.s24}>Bindings are managed in the Schedule editor (DespatchWeb).</Text>
             </div>
           )}
-        </div>
+        </Box>
     </Modal>
   );
 }

@@ -10,8 +10,9 @@ import {
 import { ClientPicker } from '../../components/common/ClientPicker';
 import { depotLabel } from '../../lib/tenantLabels';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
-import { Checkbox, TextInput } from '@mantine/core';
+import { Checkbox, TextInput, Text, Box, Group } from '@mantine/core';
 import { Button } from '../../components/common/Button';
+import styles from './DepotsTab.module.css';
 
 /**
  * Depots / Locations tab. Lists TblBulkRegion rows and lets operators
@@ -146,14 +147,12 @@ export function DepotsTab() {
   const columns: DataTableColumn<DepotClientLimit>[] = [
     { key: 'id', label: 'Id', sortable: true, sortValue: (d) => d.id,
       headerClassName: 'w-16',
-      render: (d) => <span className="text-[color:var(--mantine-color-dimmed)] tabular-nums">{d.id}</span> },
+      render: (d) => <Text component="span" className={styles.s1}>{d.id}</Text> },
     { key: 'name', label: 'Name', sortable: true, sortValue: (d) => d.name ?? '',
-      render: (d) => <span className="font-medium text-[color:var(--mantine-color-text)]">{d.name ?? '-'}</span> },
+      render: (d) => <Text component="span" fw={500} className={styles.s2}>{d.name ?? '-'}</Text> },
     { key: 'status', label: 'Status', sortable: true, sortValue: (d) => d.active ? 1 : 0,
       render: (d) => (
-        <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-          d.active ? 'bg-green-100 text-green-800' : 'bg-slate-200 text-slate-700'
-        }`}>
+        <span className={`${styles.pill} ${d.active ? styles.pillOn : styles.pillOff}`}>
           {d.active ? 'Active' : 'Inactive'}
         </span>
       ) },
@@ -165,7 +164,7 @@ export function DepotsTab() {
       sortValue: (d) => d.offForClient ? 0 : 1,
       headerClassName: 'w-44',
       render: (d) => (
-        <label className="inline-flex items-center gap-2 text-[11px]">
+        <label className={styles.s3}>
           <Checkbox
             size="xs"
             checked={!d.offForClient}
@@ -174,10 +173,10 @@ export function DepotsTab() {
             onChange={(e) => setLimit(d, !e.target.checked)}
           />
           {!d.active
-            ? <span className="text-[color:var(--mantine-color-dimmed)]">Off everywhere</span>
+            ? <Text component="span" className={styles.s4}>Off everywhere</Text>
             : d.offForClient
-              ? <span className="text-red-600">Off for this client</span>
-              : <span className="text-[color:var(--mantine-color-dimmed)]">Available</span>}
+              ? <Text component="span" className={styles.s5}>Off for this client</Text>
+              : <Text component="span" className={styles.s4}>Available</Text>}
         </label>
       ),
     });
@@ -186,7 +185,7 @@ export function DepotsTab() {
   columns.push({
     key: 'actions', label: '', headerClassName: 'w-28 text-right',
     render: (d) => (
-      <div className="text-right">
+      <Box ta="right">
         {d.active ? (
           <Button variant="ghost" size="sm"
             type="button"
@@ -204,44 +203,44 @@ export function DepotsTab() {
             {busyId === d.id ? 'Working...' : 'Reactivate'}
           </Button>
         )}
-      </div>
+      </Box>
     ),
   });
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2 gap-2">
-        <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+      <Group gap={8} justify="space-between" wrap="nowrap" mb={8}>
+        <Text component="p" fz="xs" className={styles.s4}>
           {loading || limitsLoading
             ? 'Loading...'
             : `${rows.length} ${rows.length === 1 ? depotSingular.toLowerCase() : depotPlural.toLowerCase()}${q.trim() || !showInactive ? ` (filtered from ${total})` : ''}`}
           {clientId != null && !limitsLoading && (
-            <span className="ml-2 text-[color:var(--mantine-color-dimmed)]">
+            <Text component="span" ml={8} className={styles.s4}>
               {offCount === 0
                 ? `No ${depotPlural.toLowerCase()} switched off for ${clientLabel}.`
                 : `${offCount} switched off for ${clientLabel}.`}
-            </span>
+            </Text>
           )}
-        </p>
-        <div className="flex items-center gap-2">
+        </Text>
+        <Group gap={8} wrap="nowrap">
           <ClientPicker
             value={clientId}
             defaultLabel="All clients (global on/off)"
             testId="depot-client-picker"
             onChange={(id, label) => { setClientId(id); setClientLabel(label ?? ''); }}
           />
-          <label className="inline-flex items-center gap-1 text-[11px] text-[color:var(--mantine-color-dimmed)]">
+          <label className={styles.s6}>
             <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
           </label>
-          <TextInput className="w-48"
+          <TextInput w={192}
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search..."
           />
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       <DataTable
         rows={rows}
@@ -253,11 +252,11 @@ export function DepotsTab() {
         defaultSort={{ key: 'name', dir: 'asc' }}
       />
 
-      <p className="mt-2 text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+      <Text component="p" mt={8} fs="italic" className={styles.s7}>
         {clientId == null
           ? `Full ${depotSingular.toLowerCase()} maintenance (address, GPS, audit) stays in the AdminManager - this tab surfaces the on/off toggle only.`
           : `Unticking hides this ${depotSingular.toLowerCase()} from ${clientLabel} only. The global switch on the right hides it from everybody, and a ${depotSingular.toLowerCase()} that is off everywhere cannot be turned on for one client.`}
-      </p>
+      </Text>
     </div>
   );
 }

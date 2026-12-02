@@ -16,7 +16,8 @@ import { Button } from '../../components/common/Button';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { depotLabel, postcodeLabel, postcodeGroupLabel } from '../../lib/tenantLabels';
 import { depotFilterOptions, depotOptions, hasInactiveDepot, INACTIVE_DEPOT_MESSAGE } from '../../lib/depotOptions';
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Group, Text, SimpleGrid, Box } from '@mantine/core';
+import styles from './ZonesTab.module.css';
 
 // Tenant-switched Zones tab. NZ path edits BulkZonePostcode rows; US path
 // edits ZoneZip rows. The two sub-grids share the same shell (search,
@@ -94,12 +95,12 @@ export function ZonesTab() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-2 gap-2">
-        <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+      <Group gap={8} justify="space-between" wrap="nowrap" mb={8}>
+        <Text component="p" fz="xs" className={styles.s1}>
           {loading ? 'Loading...' : `${count} ${noun}${count === 1 ? '' : 's'}${q.trim() || depotFilter !== 'all' ? ` (filtered from ${total})` : ''}`}
-          {bootstrap && <span className="ml-2 text-[color:var(--mantine-color-dimmed)]">Tenant: <span className="font-semibold text-[color:var(--mantine-color-dimmed)]">{bootstrap.countryCode}</span></span>}
-        </p>
-        <div className="flex items-center gap-2">
+          {bootstrap && <Text component="span" ml={8} className={styles.s1}>Tenant: <Text component="span" fw={600} className={styles.s1}>{bootstrap.countryCode}</Text></Text>}
+        </Text>
+        <Group gap={8} wrap="nowrap">
           {!isUs && (
             <NativeSelect
               value={depotFilter === 'all' ? '' : String(depotFilter)}
@@ -111,7 +112,7 @@ export function ZonesTab() {
               ))}
             </NativeSelect>
           )}
-          <TextInput className="w-48"
+          <TextInput w={192}
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -122,22 +123,22 @@ export function ZonesTab() {
           >
             + Add {postcodeSingular}
           </Button>
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       {isUs ? (
         <DataTable
           rows={filteredUs}
           columns={[
             { key: 'zip', label: 'Zip', sortable: true, sortValue: (z) => z.zip ?? '',
-              render: (z) => <span className="font-mono text-[color:var(--mantine-color-text)]">{z.zip}</span> },
+              render: (z) => <Text component="span" className={styles.s2}>{z.zip}</Text> },
             { key: 'zone', label: 'Zone', sortable: true, align: 'right',
               sortValue: (z) => z.zoneNumber ?? 999999,
-              render: (z) => <span className="text-[color:var(--mantine-color-dimmed)]">{z.zoneNumber ?? '-'}</span> },
+              render: (z) => <Text component="span" className={styles.s1}>{z.zoneNumber ?? '-'}</Text> },
             { key: 'zoneName', label: 'Zone Name', sortable: true, sortValue: (z) => z.zoneName ?? '',
-              render: (z) => <span className="text-[color:var(--mantine-color-dimmed)]">{z.zoneName ?? '-'}</span> },
+              render: (z) => <Text component="span" className={styles.s1}>{z.zoneName ?? '-'}</Text> },
             { key: 'zoneGroup', label: 'Zone Group', sortable: true, sortValue: (z) => z.zoneGroupName ?? '',
-              render: (z) => <span className="text-[color:var(--mantine-color-dimmed)]">{z.zoneGroupName ?? '-'}</span> },
+              render: (z) => <Text component="span" className={styles.s1}>{z.zoneGroupName ?? '-'}</Text> },
             // No zip-group column on US. ZoneZip.ZoneZipGroupId stays null
             // there by design (Steve 23 Oct), so the column was always "-",
             // and the groups it names are no longer shown anywhere on this
@@ -145,9 +146,7 @@ export function ZonesTab() {
             { key: 'congestion', label: 'Congestion', sortable: true,
               sortValue: (z) => z.applyCongestion ? 1 : 0,
               render: (z) => (
-                <span className={`inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium ${
-                  z.applyCongestion ? 'bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)]' : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)]'
-                }`}>
+                <span className={`${styles.pill} ${z.applyCongestion ? styles.pillOn : styles.pillOff}`}>
                   {z.applyCongestion ? 'Yes' : 'No'}
                 </span>
               ) },
@@ -173,15 +172,15 @@ export function ZonesTab() {
           rows={filteredNz}
           columns={[
             { key: 'postcode', label: postcodeSingular, sortable: true, sortValue: (p) => p.postCode,
-              render: (p) => <span className="font-mono text-[color:var(--mantine-color-text)]">{String(p.postCode).padStart(4, '0')}</span> },
+              render: (p) => <Text component="span" className={styles.s2}>{String(p.postCode).padStart(4, '0')}</Text> },
             { key: 'zone', label: 'Zone', sortable: true, align: 'right', sortValue: (p) => p.zone,
-              render: (p) => <span className="text-[color:var(--mantine-color-dimmed)]">{p.zone}</span> },
+              render: (p) => <Text component="span" className={styles.s1}>{p.zone}</Text> },
             { key: 'depot', label: depotSingular, sortable: true, sortValue: (p) => p.depotName ?? '',
-              render: (p) => <span className="text-[color:var(--mantine-color-dimmed)]">{p.depotName ?? '-'}</span> },
+              render: (p) => <Text component="span" className={styles.s1}>{p.depotName ?? '-'}</Text> },
             { key: 'postcodeGroup', label: groupSingular, sortable: true, sortValue: (p) => p.postcodeGroupName ?? '',
-              render: (p) => <span className="text-[color:var(--mantine-color-dimmed)]">{p.postcodeGroupName ?? '-'}</span> },
+              render: (p) => <Text component="span" className={styles.s1}>{p.postcodeGroupName ?? '-'}</Text> },
             { key: 'name', label: 'Name', sortable: true, sortValue: (p) => p.name ?? '',
-              render: (p) => <span className="text-[color:var(--mantine-color-dimmed)]">{p.name ?? '-'}</span> },
+              render: (p) => <Text component="span" className={styles.s1}>{p.name ?? '-'}</Text> },
             { key: 'actions', label: 'Actions', align: 'right',
               render: (p) => (
                 <RowActionsMenu
@@ -267,15 +266,15 @@ function NzPostcodeEditModal({
       title={row ? `Edit ${postcodeSingular.toLowerCase()} ${row.postCode}` : `New ${postcodeSingular.toLowerCase()}`}
       size="2xl"
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={save} disabled={saving}>
             {saving ? 'Saving...' : (row ? 'Save' : 'Create')}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="grid grid-cols-2 gap-3 text-sm">
+      <SimpleGrid cols={2} spacing="sm" fz="sm">
         <Fld label={postcodeSingular} required>
           <TextInput type="number" value={form.postCode || ''}
             onChange={(e) => setForm({ ...form, postCode: Number(e.target.value) })} />
@@ -307,7 +306,7 @@ function NzPostcodeEditModal({
             depot's warehouse coords). Not operator-editable in the
             legacy ClientManager modal either - preserve existing
             values on save via the form state but hide the inputs. */}
-      </div>
+      </SimpleGrid>
     </Modal>
   );
 }
@@ -367,15 +366,15 @@ function UsZipZoneEditModal({
       title={row ? `Edit zip ${row.zip}` : 'New zip'}
       size="2xl"
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={save} disabled={saving}>
             {saving ? 'Saving...' : (row ? 'Save' : 'Create')}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="grid grid-cols-2 gap-3 text-sm">
+      <SimpleGrid cols={2} spacing="sm" fz="sm">
         <Fld label="Zip" required>
           <TextInput value={form.zip}
             onChange={(e) => setForm({ ...form, zip: e.target.value })} />
@@ -399,13 +398,13 @@ function UsZipZoneEditModal({
             group does not silently clear it; only the way to SET one is
             gone. */}
         <Fld label="Apply Congestion">
-          <label className="inline-flex items-center gap-2 text-sm py-1.5">
+          <label className={styles.s3}>
             <Checkbox size="xs" checked={form.applyCongestion ?? false}
               onChange={(e) => setForm({ ...form, applyCongestion: e.target.checked })} />
             Enabled
           </label>
         </Fld>
-      </div>
+      </SimpleGrid>
     </Modal>
   );
 }
@@ -416,9 +415,9 @@ function UsZipZoneEditModal({
 function Fld({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">
-        {label}{required && <span className="text-red-600"> *</span>}
-      </div>
+      <Box fw={600} mb={2} className={styles.s4}>
+        {label}{required && <Text component="span" className={styles.s5}> *</Text>}
+      </Box>
       {children}
     </div>
   );
