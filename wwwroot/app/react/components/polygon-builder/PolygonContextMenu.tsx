@@ -47,6 +47,7 @@ export function PolygonContextMenu(props: PolygonContextMenuProps) {
   return (
     <div
       ref={menuRef}
+      data-testid="polygon-context-menu"
       className="fixed z-[3000] min-w-[200px] bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg py-1 text-xs"
       style={{ left: clamped.left, top: clamped.top }}
       onContextMenu={(e) => e.preventDefault()}

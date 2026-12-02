@@ -256,7 +256,7 @@ test.describe('Final-mile route setup - schedules filtered by coverage', () => {
     await expect(scheduleRow(page, 'Delta run')).toContainText('no postcodes in common');
     await expect(scheduleRow(page, 'Delta run').getByRole('checkbox')).toBeChecked();
 
-    const order = await page.locator('li').filter({ hasText: / run/ }).locator('span.font-medium.truncate').allTextContents();
+    const order = await page.locator('li').getByText(/^(Alpha|Bravo|Delta) run$/).allTextContents();
     expect(order).toEqual(['Bravo run', 'Alpha run', 'Delta run']);
     expect(coverageCalls[0].direction).toBe(2);
     expect(coverageCalls[0].zipPolygonIds).toHaveLength(40);

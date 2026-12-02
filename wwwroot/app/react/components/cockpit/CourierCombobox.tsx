@@ -129,8 +129,8 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
       {open && (
         <ul
           role="listbox"
-          className="fixed z-50 max-h-64 overflow-auto bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs"
-          style={pos ? { top: pos.top, left: pos.left, minWidth: pos.minWidth } : undefined}
+          className="z-50 max-h-64 overflow-auto bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs"
+          style={{ position: 'fixed', ...(pos ? { top: pos.top, left: pos.left, minWidth: pos.minWidth } : {}) }}
           onMouseDown={(e) => e.preventDefault()}
         >
           <li

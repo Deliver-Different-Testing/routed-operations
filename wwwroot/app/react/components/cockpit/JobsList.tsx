@@ -138,6 +138,7 @@ export function JobsList({
               key={j.bulkJobId}
               draggable
               onDragStart={(e) => handleDragStart(e, j.bulkJobId)}
+              data-selected={selectedJobId === j.bulkJobId ? "true" : undefined}
               onClick={() => onSelectJob(j.bulkJobId)}
               onContextMenu={(e) => {
                 // stopPropagation prevents ancestor / body-level listeners

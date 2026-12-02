@@ -47,7 +47,7 @@ describe('CourierCombobox', () => {
       ({ left: 300, right: 400, top: 100, bottom: 120, width: 100, height: 20, x: 300, y: 100, toJSON: () => ({}) }) as DOMRect;
     fireEvent.focus(input);
     const list = screen.getByRole('listbox');
-    expect(list.className).toContain('fixed');
+    expect(list.style.position).toBe('fixed');
     expect(list.style.top).toBe('122px');
     expect(list.style.left).toBe('300px');
     expect(list.style.minWidth).toBe('160px');

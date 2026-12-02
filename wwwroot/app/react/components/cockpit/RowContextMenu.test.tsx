@@ -49,7 +49,7 @@ describe('RowContextMenu', () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.getByRole('menuitem', { name: 'Delete' }).className).toContain('text-error');
+    expect(screen.getByRole('menuitem', { name: 'Delete' }).dataset.danger).toBe('true');
   });
 
   it('disables the button when item.disabled is true', () => {

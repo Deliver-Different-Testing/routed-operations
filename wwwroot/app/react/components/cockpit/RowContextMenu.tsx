@@ -69,6 +69,7 @@ export function RowContextMenu({ clientX, clientY, title, items, onClose }: Prop
             <Menu.Item
               disabled={item.disabled}
               onClick={() => { item.onClick(); onClose(); }}
+              data-danger={item.danger ? 'true' : undefined}
               className={item.danger ? 'text-error' : undefined}
             >
               {item.label}

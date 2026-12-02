@@ -193,7 +193,7 @@ describe('JobsList', () => {
     // Find the <tr> containing SELECTED - it should carry the selection bg class.
     const cell = screen.getByText('SELECTED');
     const row = cell.closest('tr');
-    expect(row?.className).toMatch(/primary-color-light/);
+    expect(row?.dataset.selected).toBe('true');
     expect(container).toBeTruthy();
   });
 

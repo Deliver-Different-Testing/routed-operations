@@ -2044,7 +2044,7 @@ export function CockpitPage() {
         <BusyOverlay label={state.busyCount > 0 ? 'Working...' : 'Loading...'} />
       )}
       {state.error && (
-        <div className="px-3 py-1 text-xs text-error bg-error-bg border-t border-error/30">
+        <div data-testid="cockpit-error-strip" className="px-3 py-1 text-xs text-error bg-error-bg border-t border-error/30">
           {state.error}
         </div>
       )}
