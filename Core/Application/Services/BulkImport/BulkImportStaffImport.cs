@@ -22,6 +22,7 @@
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain.Despatch;
 using Serilog;
@@ -224,11 +225,18 @@ public partial class BulkImportServiceV2
                     }
                     if (!courierId.HasValue && !string.IsNullOrWhiteSpace(courierCode))
                     {
+                        // M4d: prefer a courier this client may use when a code is shared.
+                        int? ownAgentId = await Context.OwnClientDriverAgentIdAsync((int)client.Id);
                         courierId = await Context.TucCouriers
                             .Where(c => c.Code == courierCode.Trim() && c.Active)
+                            .OrderBy(c => c.NpAgentId == ownAgentId
+                                || !Context.TucAgents.Any(a => a.UcagId == c.NpAgentId && a.AgentKind == AgentKinds.ClientDriver) ? 0 : 1)
                             .Select(c => (int?)c.UccrId)
                             .FirstOrDefaultAsync();
                     }
+                    // M4d: a Client Driver can't take tenant work (allowed only on its own type-7 client).
+                    if (courierId.HasValue && await Context.IsRefusedForClientAsync((int)client.Id, courierId.Value))
+                        throw new Exception(CourierCandidateFilter.RefusalMessage);
 
                     var ourRef = GetStringValue(jobData, "OurRef", "Our Ref", "ourref");
                     var notes = GetStringValue(jobData, "Notes", "notes");

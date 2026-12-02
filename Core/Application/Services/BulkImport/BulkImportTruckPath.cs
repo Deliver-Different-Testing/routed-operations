@@ -5,6 +5,7 @@
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain.Despatch;
 using Serilog;
@@ -29,9 +30,9 @@ public partial class BulkImportServiceV2
     private async Task<TruckSplit> SplitTruckRows(BulkImportRequest request)
     {
         var jobs = request.Jobs!.ToList();
-        var split = new TruckSplit(new List<BulkImportJobCreateDto>(), new List<BulkImportJobCreateDto>(), new List<BulkImportJobCreateDto>(), new List<string>());
-        var anyRowSpeed = jobs.Any(j => j.SpeedId.HasValue || !string.IsNullOrWhiteSpace(j.Speed));
-        var batchIsTruck = await Context.TucJobTypes
+        var split = new TruckSplit(new(), new(), new(), new());
+        bool anyRowSpeed = jobs.Any(j => j.SpeedId.HasValue || !string.IsNullOrWhiteSpace(j.Speed));
+        bool batchIsTruck = await Context.TucJobTypes
             .AnyAsync(t => t.UcjtId == request.SpeedId && t.TruckJobEntry == true);
 
         if (!anyRowSpeed && !batchIsTruck && request.TruckDefaults == null)
@@ -45,22 +46,24 @@ public partial class BulkImportServiceV2
             .Where(t => t.TruckJobEntry == true)
             .Select(t => new ClientSpeed(t.UcjtId, t.UcjtName, t.ShortName, t.SystemName, true))
             .ToListAsync();
+        ClientSpeed? Resolve(BulkImportJobCreateDto j, IReadOnlyList<ClientSpeed> list) =>
+            j.SpeedId.HasValue ? list.FirstOrDefault(s => s.Id == j.SpeedId.Value) : ClientSpeedCatalog.Match(list, j.Speed);
 
         // UC #881 option B (Kevin). A point-to-point file (no row names a truck
         // speed, not even one the client lacks, the batch speed is not a truck and
         // no truck defaults) books an unknown Speed on the batch speed, as it did
         // before the wizard sent the column. Anywhere else an unknown name is
         // refused, because a wrong speed could book a truck as a van.
-        var p2pFile = !batchIsTruck && request.TruckDefaults == null
-                                    && !jobs.Any(j => Resolve(j, truckSpeeds) != null);
+        bool p2pFile = !batchIsTruck && request.TruckDefaults == null
+            && !jobs.Any(j => Resolve(j, truckSpeeds) != null);
         // Mirrors the validator, which skips its size caps only for an on-demand
         // request carrying TruckDefaults; otherwise it has already applied them.
-        var validatorSkippedCaps = request.TruckDefaults != null
-                                   && string.Equals(request.JobType, "ondemand", StringComparison.OrdinalIgnoreCase);
+        bool validatorSkippedCaps = request.TruckDefaults != null
+            && string.Equals(request.JobType, "ondemand", StringComparison.OrdinalIgnoreCase);
 
         foreach (var job in jobs)
         {
-            var rowHasSpeed = job.SpeedId.HasValue || !string.IsNullOrWhiteSpace(job.Speed);
+            bool rowHasSpeed = job.SpeedId.HasValue || !string.IsNullOrWhiteSpace(job.Speed);
             ClientSpeed? rowSpeed = null;
             if (rowHasSpeed)
             {
@@ -83,8 +86,8 @@ public partial class BulkImportServiceV2
                 }
             }
 
-            var speedId = job.SpeedId ?? request.SpeedId;
-            var isTruck = rowSpeed?.TruckJobEntry ?? batchIsTruck;
+            int speedId = job.SpeedId ?? request.SpeedId;
+            bool isTruck = rowSpeed?.TruckJobEntry ?? batchIsTruck;
             if (!isTruck)
             {
                 var overCap = validatorSkippedCaps ? DimensionCapError(job) : null;
@@ -113,9 +116,6 @@ public partial class BulkImportServiceV2
             split.TruckRows.Add(job);
         }
         return split;
-
-        ClientSpeed? Resolve(BulkImportJobCreateDto j, IReadOnlyList<ClientSpeed> list) =>
-            j.SpeedId.HasValue ? list.FirstOrDefault(s => s.Id == j.SpeedId.Value) : ClientSpeedCatalog.Match(list, j.Speed);
     }
 
     // Truck pallets legitimately exceed the P2P caps (prod job 26448453 has a
@@ -173,8 +173,8 @@ public partial class BulkImportServiceV2
     {
         await GeocodeTruckPickups(rows, request.MessageId, contactId);
 
-        var couriers = await TruckCourierIds(rows.Select(j => j.CourierCode));
-        var completedAt = request.ImportAsCompleted ? TimeZoneUtility.GetTenantNow(httpContextAccessor) : (DateTime?)null; // #881 F3
+        var couriers = await TruckCourierIds(request.ClientId, rows.Select(j => j.CourierCode));
+        var completedAt = request.ImportAsCompleted ? TimeZoneUtility.GetTenantNow(_httpContextAccessor) : (DateTime?)null; // #881 F3
         return rows.Select((job, i) =>
         {
             ApplyTruckDefaults(job, request.TruckDefaults);
@@ -193,7 +193,7 @@ public partial class BulkImportServiceV2
                     : couriers.GetValueOrDefault(job.CourierCode.Trim().ToUpperInvariant()),
                 PickupTimeZone = GetTimeZoneCode(job.FromLatitude, job.FromLongitude),
                 DeliverByTimeZone = GetTimeZoneCode(job.ToLatitude, job.ToLongitude),
-                RowNo = i
+                RowNo = i,
             };
         }).ToList();
     }
@@ -213,15 +213,15 @@ public partial class BulkImportServiceV2
 
         try
         {
-            var geocoded = await addressService.Geocode(new GeocodeRequest
+            var geocoded = await _addressService.Geocode(new GeocodeRequest
             {
                 MessageId = messageId,
                 Addresses = pickups.Select(g => new AddressDto
                 {
                     Address = g[0].FromAddress,
                     Suburb = g[0].FromSuburb,
-                    PostCode = g[0].FromPostCode
-                }).ToList()
+                    PostCode = g[0].FromPostCode,
+                }).ToList(),
             });
             var found = geocoded.Addresses?.ToList();
             if (!geocoded.Success || found == null)
@@ -248,12 +248,15 @@ public partial class BulkImportServiceV2
         }
     }
 
-    private async Task<Dictionary<string, int>> TruckCourierIds(IEnumerable<string?> codes)
+    private async Task<Dictionary<string, int>> TruckCourierIds(int clientId, IEnumerable<string?> codes)
     {
         var wanted = codes.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!.Trim().ToUpperInvariant()).Distinct().ToList();
-        if (wanted.Count == 0) return new Dictionary<string, int>();
+        if (wanted.Count == 0) return new();
+        // M4d: never resolve a code to a Client Driver this client may not use (refused rows are split out earlier).
+        var ownAgentId = await Context.OwnClientDriverAgentIdAsync(clientId);
         var found = await Context.TucCouriers
             .Where(c => wanted.Contains(c.Code.ToUpper()) && c.Active)
+            .AllowedForClient(Context, ownAgentId)
             .Select(c => new { c.Code, c.UccrId })
             .ToListAsync();
         return found.GroupBy(c => c.Code.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().UccrId);
@@ -270,10 +273,10 @@ public partial class BulkImportServiceV2
         {
             var ready = (await PlanTruckRows(inputs, failed)).Ready;
 
-            var created = 0;
+            int created = 0;
             if (ready.Count > 0)
             {
-                var outcomes = await truckInserter.InsertAsync(ready, TimeZoneUtility.GetTenantNow(httpContextAccessor));
+                var outcomes = await _truckInserter.InsertAsync(ready, TimeZoneUtility.GetTenantNow(_httpContextAccessor));
                 foreach (var outcome in outcomes)
                 {
                     if (outcome.JobId.HasValue)
@@ -311,7 +314,7 @@ public partial class BulkImportServiceV2
     // The preview stops here, so its price is the amount the insert would be given.
     private async Task<TruckPlan> PlanTruckRows(IReadOnlyList<TruckRowInput> inputs, List<(int RowNo, string Error)> failed)
     {
-        var clients = await truckPreflight.LoadClientsAsync(inputs.Select(i => i.ClientId).Distinct().ToList());
+        var clients = await _truckPreflight.LoadClientsAsync(inputs.Select(i => i.ClientId).Distinct().ToList());
         var stockByClient = new Dictionary<int, List<TblGssstockSize>>();
         var plans = new List<TruckRowPlan>();
         var clientOf = new Dictionary<int, TruckClientFacts>();
@@ -350,7 +353,7 @@ public partial class BulkImportServiceV2
                     if (input.Job.Length <= 0) input.Job.Length = (decimal)size.Length;
                     if (input.Job.Width <= 0) input.Job.Width = (decimal)size.Width;
                     if (input.Job.Height <= 0) input.Job.Height = (decimal)size.Height;
-                    if (input.Job is { Weight: <= 0, TotalWeight: not > 0 }) input.Job.Weight = (decimal)size.Weight;
+                    if (input.Job.Weight <= 0 && input.Job.TotalWeight is not > 0) input.Job.Weight = (decimal)size.Weight;
                 }
             }
 
@@ -364,7 +367,7 @@ public partial class BulkImportServiceV2
             clientOf[input.RowNo] = client;
         }
 
-        var preflight = (await truckPreflight.RunAsync(plans)).ToDictionary(p => p.RowNo);
+        var preflight = (await _truckPreflight.RunAsync(plans)).ToDictionary(p => p.RowNo);
         var ready = new List<TruckInsertRow>();
         foreach (var plan in plans)
         {

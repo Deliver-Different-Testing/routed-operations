@@ -19,11 +19,18 @@ describe('CourierCombobox', () => {
     expect(getInput(container).value).toBe('Bob Brown');
   });
 
-  it('shows a placeholder dash when nothing is selected', () => {
+  it('shows an Assign courier placeholder when nothing is selected', () => {
     const { container } = render(<CourierCombobox value={null} couriers={couriers} onChange={vi.fn()} />);
     const input = getInput(container);
     expect(input.value).toBe('');
-    expect(input.placeholder).toBe('-');
+    expect(input.placeholder).toBe('Assign courier...');
+  });
+
+  it('shows the fallback label when the assigned courier is not in the list', () => {
+    const { container } = render(
+      <CourierCombobox value={99} couriers={couriers} onChange={vi.fn()} fallbackLabel="Inactive Ian" />,
+    );
+    expect(getInput(container).value).toBe('Inactive Ian');
   });
 
   it('opens the listbox on focus', () => {
@@ -31,6 +38,19 @@ describe('CourierCombobox', () => {
     fireEvent.focus(getInput(container));
     expect(screen.getByRole('listbox')).toBeInTheDocument();
     expect(screen.getByText('- unassign')).toBeInTheDocument();
+  });
+
+  it('positions the listbox fixed under the input so a scrolling panel cannot clip it', () => {
+    const { container } = render(<CourierCombobox value={null} couriers={couriers} onChange={vi.fn()} />);
+    const input = getInput(container);
+    input.getBoundingClientRect = () =>
+      ({ left: 300, right: 400, top: 100, bottom: 120, width: 100, height: 20, x: 300, y: 100, toJSON: () => ({}) }) as DOMRect;
+    fireEvent.focus(input);
+    const list = screen.getByRole('listbox');
+    expect(list.className).toContain('fixed');
+    expect(list.style.top).toBe('122px');
+    expect(list.style.left).toBe('300px');
+    expect(list.style.minWidth).toBe('160px');
   });
 
   it('filters the option list by typed query', () => {

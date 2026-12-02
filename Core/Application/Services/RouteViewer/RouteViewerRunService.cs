@@ -590,6 +590,208 @@ public class RouteViewerRunService(
         ];
     }
 
+    /// <summary>
+    /// GET /api/runviewer/runs/linehaul/{linehaulRunId}/assignable-jobs -
+    /// the tucJob ids the Linehaul page's "Assign Courier" sends to
+    /// /runviewer/jobs/assign.
+    ///
+    /// The Linehaul run list is keyed by TblbulkLinehaulRun.Id, not by a
+    /// bulk run id, so the Route Viewer bulk-run jobs endpoint
+    /// (RVW_stpBulkRunJobs) can't resolve it and came back with nothing
+    /// assignable ("No assignable jobs on this run."). The job that needs
+    /// a driver is today's instance of the run's master booking:
+    /// tucJob.BookingParentID = tucJobBooking.ucbkID where the booking is
+    /// IsLinehaulMaster for this run (the same link MARS uses to surface
+    /// the master, see 20261111170500_FinalMileDelDispatchOnLastLinehaul).
+    /// The leg jobs stamped with tucJob.LinehaulRunId for the day ride
+    /// along so the courier gets the whole run. Master ids come first.
+    /// NP callers only get jobs on their own agent.
+    /// </summary>
+    public async Task<List<int>> GetLinehaulAssignableJobIdsAsync(int linehaulRunId, DateTime runDate)
+    {
+        var (masterIds, legIds, _, _) = await ResolveLinehaulRunJobIdsAsync(linehaulRunId, runDate);
+        var ids = masterIds.Concat(legIds).Distinct().ToList();
+        logger.LogInformation(
+            "GetLinehaulAssignableJobIdsAsync run={RunId} date={Date} masters={Masters} legs={Legs}",
+            linehaulRunId, runDate.Date, masterIds.Count, legIds.Count);
+        return ids;
+    }
+
+    /// <summary>
+    /// GET /api/runviewer/runs/linehaul/{linehaulRunId}/master-jobs -
+    /// today's job(s) from the run's master booking, as full detail rows,
+    /// for the top of the Linehaul page's expanded run panel.
+    ///
+    /// RVW_stpLinehaulJobs only lists the LH legs (ucjbNumber LIKE '%LH%'),
+    /// so the master job (e.g. P7206CRT) never showed up there and could
+    /// not be selected. The detail row comes from RVW_stpJobSiblings, the
+    /// same wide row the Related tabs render; if the SP does not return
+    /// the anchor, a narrow row is built from tucJob so the job still
+    /// lists. BulkJobId is the tblBulkJob row when one exists, else 0.
+    /// </summary>
+    public async Task<List<BulkJobDto>> GetLinehaulMasterJobsAsync(int linehaulRunId, DateTime runDate)
+    {
+        var (masterIds, _, archiveBookingIds, npAgentId) = await ResolveLinehaulRunJobIdsAsync(linehaulRunId, runDate);
+        var result = new List<BulkJobDto>();
+        if (masterIds.Count == 0)
+        {
+            // After the nightly archive the master is only in tucJobArchive.
+            // Detail row only: it is never handed to Assign. Branch guard
+            // (B2): the family lookup reads tucJob, so an archived row is
+            // judged by its own client / courier, as a bulk job with no
+            // tucJob is.
+            if (archiveBookingIds.Count == 0) return result;
+            var archived = await LoadArchivedLinehaulMastersAsync(archiveBookingIds, runDate.Date, npAgentId);
+            archived = await branchGuard.FilterJobRowsAsync(archived, _ => null, a => a.ClientId, a => a.CourierId);
+            return archived.Select(a => new BulkJobDto
+            {
+                JobId = a.JobId,
+                JobNumber = a.JobNumber,
+                ClientId = a.ClientId,
+                ClientCode = a.ClientCode,
+                FromAddress = a.FromAddress,
+                ToAddress = a.ToAddress,
+                CourierId = a.CourierId,
+                AgentId = a.AgentId,
+                Qty = a.Qty,
+            }).ToList();
+        }
+
+        var fallback = await Context.TucJobs.AsNoTracking()
+            .Where(j => masterIds.Contains(j.UcjbId))
+            .Select(j => new BulkJobDto
+            {
+                JobId = j.UcjbId,
+                JobNumber = j.UcjbNumber,
+                ClientId = j.UcjbClientId,
+                ClientCode = j.UcjbClientCode,
+                FromAddress = j.UcjbFromAddr,
+                ToAddress = j.UcjbToAddr,
+                CourierId = j.UcjbCourierId,
+                AgentId = j.AgentId,
+                Qty = j.UcjbQty,
+            })
+            .ToDictionaryAsync(d => d.JobId);
+        var bulkIds = (await Context.TblBulkJobs.AsNoTracking()
+                .Where(b => b.JobId != null && masterIds.Contains(b.JobId!.Value))
+                .Select(b => new { JobId = b.JobId!.Value, b.BulkJobId })
+                .ToListAsync())
+            .GroupBy(x => x.JobId)
+            .ToDictionary(g => g.Key, g => g.First().BulkJobId);
+
+        foreach (var id in masterIds)
+        {
+            BulkJobDto? row = null;
+            try
+            {
+                var family = await GetJobSiblingsAsync(id);
+                row = family.FirstOrDefault(f => f.JobId == id)?.Job;
+            }
+            catch (Exception ex) when (ex is not NpLabelScopeException and not OperationCanceledException)
+            {
+                logger.LogWarning(ex, "Linehaul master job {JobId}: sibling lookup failed, using tucJob row", id);
+            }
+            row ??= fallback.GetValueOrDefault(id);
+            if (row == null) continue;
+            row.JobId = id;
+            row.BulkJobId = bulkIds.GetValueOrDefault(id);
+            result.Add(row);
+        }
+        return result;
+    }
+
+    /// <summary>Today's master-booking job ids and the leg ids stamped
+    /// with this run (see GetLinehaulAssignableJobIdsAsync).
+    /// Live tucJob only: Assign writes tucJob, so an archived master is not
+    /// assignable (GetLinehaulMasterJobsAsync reads the archive for the
+    /// detail row). Also returns the master booking ids to look up in the
+    /// archive (only when no live master job exists for the day, before
+    /// the branch filter) and the NP agent filter (null = admin).</summary>
+    private async Task<(List<int> MasterIds, List<int> LegIds, List<int> ArchiveBookingIds, int? NpAgentId)> ResolveLinehaulRunJobIdsAsync(
+        int linehaulRunId, DateTime runDate)
+    {
+        var scope = await scopeResolver.ResolveAsync();
+        if (linehaulRunId <= 0) return (new List<int>(), new List<int>(), new List<int>(), null);
+        if (!scope.IsAdmin && scope.NpAgentId == null) return (new List<int>(), new List<int>(), new List<int>(), null);
+
+        var day = runDate.Date;
+        var next = day.AddDays(1);
+
+        var masterBookingIds = await Context.TucJobBookings.AsNoTracking()
+            .Where(b => b.LinehaulRunId == linehaulRunId && b.IsLinehaulMaster)
+            .Select(b => b.UcbkId)
+            .ToListAsync();
+
+        var dayJobs = Context.TucJobs.AsNoTracking()
+            .Where(j => !j.UcjbVoid && j.UcjbDate >= day && j.UcjbDate < next);
+        if (!scope.IsAdmin)
+            dayJobs = dayJobs.Where(j => j.NpAgentId == scope.NpAgentId);
+
+        var masterIds = masterBookingIds.Count == 0
+            ? new List<int>()
+            : await dayJobs
+                .Where(j => j.BookingParentId != null && masterBookingIds.Contains(j.BookingParentId.Value))
+                .OrderBy(j => j.UcjbId)
+                .Select(j => j.UcjbId)
+                .ToListAsync();
+
+        var legIds = await dayJobs
+            .Where(j => j.LinehaulRunId == linehaulRunId)
+            .OrderBy(j => j.UcjbId)
+            .Select(j => j.UcjbId)
+            .ToListAsync();
+
+        var archiveBookingIds = masterIds.Count == 0 ? masterBookingIds : new List<int>();
+
+        // Branches B2: branch-limited staff only get the jobs whose family is theirs.
+        if (branchGuard.IsRestricted && masterIds.Count + legIds.Count > 0)
+        {
+            var visible = await branchGuard.VisibleJobIdsAsync(masterIds.Concat(legIds).Distinct().ToList());
+            masterIds = masterIds.Where(visible.Contains).ToList();
+            legIds = legIds.Where(visible.Contains).ToList();
+        }
+
+        return (masterIds, legIds, archiveBookingIds, scope.IsAdmin ? null : scope.NpAgentId);
+    }
+
+    /// <summary>The master-booking jobs for the day that the nightly
+    /// sp_JobArchive has moved to tucJobArchive (and that are no longer in
+    /// tucJob). Raw SQL because the TucJobArchive entity does not map
+    /// BookingParentID / NpAgentId. npAgentId null = admin (no NP filter).</summary>
+    protected virtual Task<List<ArchivedLinehaulMasterRow>> LoadArchivedLinehaulMastersAsync(
+        IReadOnlyList<int> masterBookingIds, DateTime day, int? npAgentId)
+    {
+        var names = masterBookingIds.Select((_, i) => "@b" + i).ToList();
+        var parameters = masterBookingIds.Select((id, i) => (object)SpParam.Of("@b" + i, id)).ToList();
+        parameters.Add(SpParam.Of("@Day", day));
+        parameters.Add(SpParam.Of("@Next", day.AddDays(1)));
+        parameters.Add(SpParam.Of("@NpAgentId", npAgentId));
+        var sql =
+            @"SELECT a.ucjbID AS JobId, a.ucjbNumber AS JobNumber, a.ucjbClientID AS ClientId,
+                     a.ucjbClientCode AS ClientCode, a.ucjbFromAddr AS FromAddress, a.ucjbToAddr AS ToAddress,
+                     a.ucjbCourierID AS CourierId, a.AgentID AS AgentId, a.ucjbQty AS Qty
+              FROM dbo.tucJobArchive a WITH (NOLOCK)
+              WHERE a.ucjbVoid = 0 AND a.ucjbDate >= @Day AND a.ucjbDate < @Next
+                AND a.BookingParentID IN (" + string.Join(", ", names) + @")
+                AND (@NpAgentId IS NULL OR a.NpAgentId = @NpAgentId)
+                AND NOT EXISTS (SELECT 1 FROM dbo.tucJob l WITH (NOLOCK) WHERE l.ucjbID = a.ucjbID)
+              ORDER BY a.ucjbID";
+        return Context.Database.SqlQueryRaw<ArchivedLinehaulMasterRow>(sql, parameters.ToArray()).ToListAsync();
+    }
+
+    public class ArchivedLinehaulMasterRow
+    {
+        public int JobId { get; set; }
+        public string? JobNumber { get; set; }
+        public int? ClientId { get; set; }
+        public string? ClientCode { get; set; }
+        public string? FromAddress { get; set; }
+        public string? ToAddress { get; set; }
+        public int? CourierId { get; set; }
+        public int? AgentId { get; set; }
+        public short? Qty { get; set; }
+    }
+
     // Actual RVW_stpLineHaulRuns output columns (verified 2026-08-07
     // via OBJECT_DEFINITION inspection - the SP builds a #t1 temp
     // table from the CTE then SELECTs it). No Percent / class / CourierId

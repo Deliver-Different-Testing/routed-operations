@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -14,7 +14,7 @@ import { MultiSelect } from '../../components/common/MultiSelect';
 import { RowContextMenu, type ContextMenuItem } from '../../components/cockpit/RowContextMenu';
 import { nextSortDirection, sortIndicator } from '../../lib/sortLists';
 import type { ListSort } from '../../components/cockpit/CockpitState';
-import type { SiblingJob } from '../../services/routeViewerService';
+import type { BulkJob, SiblingJob } from '../../services/routeViewerService';
 
 // Linehaul page (master Section 9). Cross-city trunk-move runs with
 // pallet counts, scanned/expected item reconciliation, and a load
@@ -71,11 +71,16 @@ interface RunRow {
 
 interface JobRow {
   bulkJobId: number;
+  /** tucJob id. Legs with no tblBulkJob row have bulkJobId = 0, so this
+   *  is the row key, the selection key and the id sent to assign. */
+  jobId: number;
   jobNumber: string | null;
   clientCode: string | null;
   toAddress: string | null;
   pallet: string | null;
-  items: number;
+  /** BulkJobDto.Qty, mapped from the proc's Items column. The DTO has no
+   *  `items` property, so reading `items` left the column blank. */
+  qty: number | null;
   pickedUp: string | null;
   /** JSON string emitted by RVW_stpLinehaulJobs (2026-07-01). Parsed
    *  once per row by `parseScanHistory` and rendered as chips in the
@@ -173,7 +178,7 @@ function jobFieldGetter(row: JobRow, field: string): unknown {
     case 'jobNumber': return row.jobNumber ?? '';
     case 'toAddress': return row.toAddress ?? '';
     case 'pallet': return row.pallet ?? '';
-    case 'items': return row.items;
+    case 'items': return row.qty ?? 0;
     case 'pickedUp': return row.pickedUp ?? '';
     default: return '';
   }
@@ -247,8 +252,36 @@ async function printLinehaulLabels(payload: {
 // AssignRouteDialog uses `anchorJobId` for its NP scope guard on the
 // agent search endpoint.
 type LinehaulCtxTarget =
-  | { kind: 'run'; runId: number; runName: string | null }
-  | { kind: 'job'; runId: number; bulkJobId: number; jobNumber: string | null };
+  | { kind: 'run'; runId: number; runName: string | null; toDepotId: number | null }
+  | { kind: 'job'; runId: number; bulkJobId: number; jobId: number; jobNumber: string | null };
+
+/** What the right-hand panes show. bulkJobId > 0 fetches the full row;
+ *  otherwise (master job or LH leg with no tblBulkJob row) the row we
+ *  already hold is rendered directly and Scan Detail searches by job
+ *  number. */
+export interface LinehaulPick {
+  jobId: number;
+  bulkJobId: number;
+  jobNumber: string | null;
+  job: BulkJob | null;
+}
+
+/** Turn a picked row into the pane state: real bulk rows go through
+ *  focusedJobId (fetched), everything else through the snapshot. */
+export function pickToPaneState(pick: LinehaulPick): { focusedJobId: number | null; override: SiblingJob | null } {
+  if (pick.bulkJobId > 0) return { focusedJobId: pick.bulkJobId, override: null };
+  return {
+    focusedJobId: null,
+    override: {
+      jobId: pick.jobId,
+      bulkJobId: 0,
+      jobNumber: pick.jobNumber,
+      jobStatus: pick.job?.jobStatus ?? null,
+      tabLabel: pick.jobNumber ?? '',
+      job: pick.job,
+    },
+  };
+}
 
 interface LinehaulCtxState {
   x: number;
@@ -272,7 +305,7 @@ export function linehaulCtxMenuItems(
 ): { title: string; items: ContextMenuItem[] } {
   const title = target.kind === 'run'
     ? `Run ${target.runName ?? `#${target.runId}`}`
-    : `Job ${target.jobNumber ?? `#${target.bulkJobId}`}`;
+    : `Job ${target.jobNumber ?? `#${target.jobId}`}`;
   const items: ContextMenuItem[] = isNetworkPartner
     ? [
         { label: 'Assign Courier', onClick: () => openAssign(target) },
@@ -290,9 +323,19 @@ export default function Linehaul() {
   const initialDate = tenantTodayYmd({ isUsTenant: user.isUsTenant, timeZone: user.timeZone });
   const [runDate, setRunDate] = useState(initialDate);
   const [expandedIds, setExpandedIds] = useState<number[]>([]);
-  const toggleExpanded = (id: number) => setExpandedIds((prev) =>
-    prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]
-  );
+  // Run whose master (or first job) should be selected as soon as its
+  // rows load, so Job Detail + Scan Detail fill in on expand.
+  const [autoSelectRunId, setAutoSelectRunId] = useState<number | null>(null);
+  // Decide expand vs collapse first, then call each setter on its own, so no
+  // setter runs inside another's updater (StrictMode calls updaters twice).
+  const toggleExpanded = (id: number) => {
+    if (expandedIds.includes(id)) {
+      setExpandedIds((prev) => prev.filter((v) => v !== id));
+      return;
+    }
+    setExpandedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setAutoSelectRunId(id);
+  };
 
   // Right-click ctx menu state. Lifted to the top-level page (rather
   // than local to LinehaulRow) so the resulting AssignRouteDialog sits
@@ -325,9 +368,13 @@ export default function Linehaul() {
   // Linehaul page's left-hand run list stays as-is; only the right
   // detail pane swaps to the sibling's data.
   const [siblingOverride, setSiblingOverride] = useState<SiblingJob | null>(null);
-  const onSelectJob = (id: number) => {
-    setFocusedJobId(id);
-    setSiblingOverride(null);
+  // tucJob id of the highlighted row (master or leg).
+  const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
+  const onSelectJob = (pick: LinehaulPick) => {
+    const next = pickToPaneState(pick);
+    setFocusedJobId(next.focusedJobId);
+    setSiblingOverride(next.override);
+    setSelectedJobId(pick.jobId);
   };
 
   // Filter state. All four are multi-select and applied client-side
@@ -660,7 +707,9 @@ export default function Linehaul() {
                   clientLabelSet={selectedClientLabels}
                   onToggle={() => toggleExpanded(r.id)}
                   onSelectJob={onSelectJob}
-                  focusedJobId={focusedJobId}
+                  selectedJobId={selectedJobId}
+                  autoSelect={autoSelectRunId === r.id}
+                  onAutoSelected={() => setAutoSelectRunId(null)}
                   clientIds={clientIds}
                   speedIds={speedIds}
                   onOpenContextMenu={openContextMenu}
@@ -706,11 +755,16 @@ export default function Linehaul() {
                 } else {
                   setSiblingOverride(sib);
                 }
+                setSelectedJobId(sib.jobId);
               }}
             />
           </div>
           <div className="h-64 overflow-auto">
-            <RvScanDetailBox selectedJobId={siblingOverride?.bulkJobId ?? focusedJobId} />
+            <RvScanDetailBox
+              selectedJobId={siblingOverride ? null : focusedJobId}
+              jobNumber={siblingOverride?.jobNumber ?? null}
+              runDate={runDate}
+            />
           </div>
         </div>
       </div>
@@ -753,12 +807,29 @@ export default function Linehaul() {
 }
 
 // Linehaul does not have an Inbound/Outbound viewMode toggle, so the
-// Assign flow only needs to fetch the run's jobs and drop unmaterialised
-// rows (jobId == 0) before handing the tucJob ids to the dialog. This
-// bridge component owns the fetch so the dialog itself stays dumb
-// (legacy Run Viewer pattern - caller supplies jobIds). Errors surface
-// via toast + auto-close, matching how the RvRunContextMenu handles the
-// same failure mode.
+// Assign flow only needs the tucJob ids before handing them to the
+// dialog. A run sends today's master job first, then every leg: the legs
+// stamped with the run id (assignable-jobs) plus the legs the expanded
+// panel lists (RVW_stpLinehaulJobs), so nothing the operator can see is
+// left behind. A job right-click sends just that job. Errors surface via
+// toast + auto-close, matching RvRunContextMenu.
+export async function resolveLinehaulAssignIds(
+  target: LinehaulCtxTarget,
+  runDate: string,
+  runName: string | null,
+  loadListedJobs: (depotId: number, name: string) => Promise<Array<{ jobId?: number | null }>>,
+): Promise<number[]> {
+  if (target.kind === 'job') return target.jobId > 0 ? [target.jobId] : [];
+  const [assignable, listed] = await Promise.all([
+    routeViewerService.getLinehaulAssignableJobIds(target.runId, runDate),
+    target.toDepotId != null && runName
+      ? loadListedJobs(target.toDepotId, runName)
+      : Promise.resolve([]),
+  ]);
+  const ids = [...assignable, ...listed.map((j) => j.jobId ?? 0)].filter((id) => id > 0);
+  return Array.from(new Set(ids));
+}
+
 function LinehaulAssignBridge({
   target,
   runDate,
@@ -771,15 +842,21 @@ function LinehaulAssignBridge({
   onSuccess: (summary: string) => void;
 }) {
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [jobIds, setJobIds] = useState<number[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const jobs = await routeViewerService.getRunJobs(target.runId, runDate);
+        const runName = target.kind === 'run' ? target.runName : null;
+        const ids = await resolveLinehaulAssignIds(target, runDate, runName, (depotId, name) =>
+          queryClient.fetchQuery({
+            queryKey: ['lh-jobs', depotId, name, runDate],
+            queryFn: () => routeViewerService.getLinehaulJobs(depotId, name, runDate),
+            staleTime: 15_000,
+          }) as Promise<Array<{ jobId?: number | null }>>);
         if (cancelled) return;
-        const ids = jobs.map((j) => j.jobId).filter((id) => id > 0);
         if (ids.length === 0) {
           toast.show('No assignable jobs on this run.', 'error');
           onClose();
@@ -793,17 +870,17 @@ function LinehaulAssignBridge({
       }
     })();
     return () => { cancelled = true; };
-  }, [target.runId, runDate, toast, onClose]);
+  }, [target, runDate, toast, onClose, queryClient]);
 
   if (!jobIds) return null;
   const runLabel = target.kind === 'run'
     ? `Run ${target.runName ?? `#${target.runId}`}`
-    : `Job ${target.jobNumber ?? `#${target.bulkJobId}`}`;
+    : `Job ${target.jobNumber ?? `#${target.jobId}`}`;
   return (
     <AssignRouteDialog
       jobIds={jobIds}
       runLabel={runLabel}
-      anchorJobId={target.kind === 'job' ? target.bulkJobId : undefined}
+      anchorJobId={target.kind === 'job' ? target.jobId : undefined}
       onClose={onClose}
       onSuccess={onSuccess}
     />
@@ -842,7 +919,8 @@ function SortableTh({
 
 function LinehaulRow({
   row, expanded, runDate, jobSort, onJobHeader, searchNeedle, clientLabelSet,
-  onToggle, onSelectJob, focusedJobId, clientIds, speedIds, onOpenContextMenu,
+  onToggle, onSelectJob, selectedJobId, autoSelect, onAutoSelected,
+  clientIds, speedIds, onOpenContextMenu,
 }: {
   row: RunRow;
   expanded: boolean;
@@ -852,8 +930,11 @@ function LinehaulRow({
   searchNeedle: string;
   clientLabelSet: Set<string>;
   onToggle: () => void;
-  onSelectJob: (id: number) => void;
-  focusedJobId: number | null;
+  onSelectJob: (pick: LinehaulPick) => void;
+  selectedJobId: number | null;
+  /** Select the master (or first job) once this run's rows load. */
+  autoSelect: boolean;
+  onAutoSelected: () => void;
   clientIds: string[];
   speedIds: string[];
   onOpenContextMenu: (target: LinehaulCtxTarget, x: number, y: number) => void;
@@ -896,6 +977,36 @@ function LinehaulRow({
     [filteredJobs, jobSort],
   );
 
+  // Today's job(s) from the run's master booking (e.g. P7206CRT). The
+  // legs SP above only lists LH-numbered jobs, so the master is fetched
+  // separately and pinned to the top of the panel.
+  const masterQ = useQuery({
+    queryKey: ['lh-master-jobs', row.id, runDate],
+    queryFn: () => routeViewerService.getLinehaulMasterJobs(row.id, runDate),
+    enabled: expanded,
+    staleTime: 15_000,
+  });
+  const masters = masterQ.data ?? [];
+
+  const pickLeg = (j: JobRow): LinehaulPick => ({
+    jobId: j.jobId, bulkJobId: j.bulkJobId, jobNumber: j.jobNumber,
+    job: j as unknown as BulkJob,
+  });
+  const pickMaster = (m: BulkJob): LinehaulPick => ({
+    jobId: m.jobId, bulkJobId: m.bulkJobId ?? 0, jobNumber: m.jobNumber ?? null, job: m,
+  });
+
+  // Auto-select on expand: master first, else the first listed leg.
+  const mastersSettled = !masterQ.isLoading;
+  const legsSettled = !canLoad || !jobsQ.isLoading;
+  useEffect(() => {
+    if (!autoSelect || !expanded || !mastersSettled || !legsSettled) return;
+    if (masters.length > 0) onSelectJob(pickMaster(masters[0]));
+    else if (sortedJobs.length > 0) onSelectJob(pickLeg(sortedJobs[0]));
+    onAutoSelected();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSelect, expanded, mastersSettled, legsSettled]);
+
   return (
     <>
       <tr
@@ -907,7 +1018,7 @@ function LinehaulRow({
           e.preventDefault();
           e.stopPropagation();
           onOpenContextMenu(
-            { kind: 'run', runId: row.id, runName: row.name },
+            { kind: 'run', runId: row.id, runName: row.name, toDepotId: row.toDepotId },
             e.clientX,
             e.clientY,
           );
@@ -981,16 +1092,19 @@ function LinehaulRow({
       {expanded && (
         <tr>
           <td colSpan={11} className="px-3 py-2 bg-slate-50/60 border-b border-border">
-            {!canLoad && (
+            {!canLoad && masters.length === 0 && !masterQ.isLoading && (
               <div className="text-text-muted text-[11px]">No depot lookup keys for this run.</div>
             )}
-            {canLoad && jobsQ.isLoading && (
+            {((canLoad && jobsQ.isLoading) || masterQ.isLoading) && (
               <div className="text-text-muted text-[11px]">Loading run jobs...</div>
             )}
-            {canLoad && !jobsQ.isLoading && jobs.length === 0 && (
+            {canLoad && !jobsQ.isLoading && !masterQ.isLoading && !masterQ.isError && jobs.length === 0 && masters.length === 0 && (
               <div className="text-text-muted text-[11px]">No jobs on this run yet.</div>
             )}
-            {jobs.length > 0 && (
+            {masterQ.isError && (
+              <div className="text-text-muted text-[11px]">Master job could not load.</div>
+            )}
+            {(jobs.length > 0 || masters.length > 0) && (
               <table className="w-full text-[11px]">
                 <thead>
                   <tr className="text-left text-text-muted select-none">
@@ -1004,10 +1118,48 @@ function LinehaulRow({
                   </tr>
                 </thead>
                 <tbody>
+                  {masters.map((m) => (
+                    <tr
+                      key={`master-${m.jobId}`}
+                      data-testid="lh-master-row"
+                      onClick={() => onSelectJob(pickMaster(m))}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onOpenContextMenu(
+                          {
+                            kind: 'job',
+                            runId: row.id,
+                            bulkJobId: m.bulkJobId ?? 0,
+                            jobId: m.jobId,
+                            jobNumber: m.jobNumber ?? null,
+                          },
+                          e.clientX,
+                          e.clientY,
+                        );
+                      }}
+                      className={`cursor-pointer border-t border-border/40 font-medium ${
+                        selectedJobId === m.jobId ? 'bg-brand-cyan/20' : 'bg-brand-cyan/5 hover:bg-surface-cream/60'
+                      }`}
+                    >
+                      <td className="px-1 py-0.5">{m.clientCode ?? '-'}</td>
+                      <td className="px-1 py-0.5 font-mono">
+                        {m.jobNumber ?? '-'}
+                        <span className="ml-1 inline-block bg-brand-cyan text-white text-[10px] px-1 rounded font-sans">Master</span>
+                      </td>
+                      <td className="px-1 py-0.5 truncate max-w-[16rem]" title={m.toAddress ?? undefined}>
+                        {m.toAddress ?? '-'}
+                      </td>
+                      <td className="px-1 py-0.5">-</td>
+                      <td className="px-1 py-0.5 text-center">{m.qty ?? '-'}</td>
+                      <td className="px-1 py-0.5">-</td>
+                      <td className="px-1 py-0.5">-</td>
+                    </tr>
+                  ))}
                   {sortedJobs.map((j) => (
                     <tr
-                      key={j.bulkJobId}
-                      onClick={() => onSelectJob(j.bulkJobId)}
+                      key={j.jobId || `b${j.bulkJobId}`}
+                      onClick={() => onSelectJob(pickLeg(j))}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -1016,6 +1168,7 @@ function LinehaulRow({
                             kind: 'job',
                             runId: row.id,
                             bulkJobId: j.bulkJobId,
+                            jobId: j.jobId,
                             jobNumber: j.jobNumber,
                           },
                           e.clientX,
@@ -1023,7 +1176,7 @@ function LinehaulRow({
                         );
                       }}
                       className={`cursor-pointer border-t border-border/40 ${
-                        focusedJobId === j.bulkJobId ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+                        selectedJobId === j.jobId ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
                       }`}
                     >
                       <td className="px-1 py-0.5">{j.clientCode ?? '-'}</td>
@@ -1032,14 +1185,14 @@ function LinehaulRow({
                         {j.toAddress ?? '-'}
                       </td>
                       <td className="px-1 py-0.5">{j.pallet ?? '-'}</td>
-                      <td className="px-1 py-0.5 text-center">{j.items}</td>
+                      <td className="px-1 py-0.5 text-center">{j.qty ?? '-'}</td>
                       <td className="px-1 py-0.5">{j.pickedUp ?? '-'}</td>
                       <td className="px-1 py-0.5">
                         <ScanHistoryChips raw={j.scanHistory} />
                       </td>
                     </tr>
                   ))}
-                  {sortedJobs.length === 0 && (
+                  {sortedJobs.length === 0 && masters.length === 0 && (
                     <tr>
                       <td className="px-1 py-2 text-text-muted italic" colSpan={7}>
                         No jobs match the current filters.

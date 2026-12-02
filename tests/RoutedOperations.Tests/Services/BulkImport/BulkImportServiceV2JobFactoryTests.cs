@@ -386,6 +386,105 @@ public class BulkImportServiceV2JobFactoryTests
         Assert.Equal(expected, BulkImportServiceV2.OriginPostCodeAfterGeocode(sheet, suggested, geocoded));
     }
 
+    // ---------------- Schedule must be bookable (bulk-import-schedule-client-links) -----------------
+
+    // Hub Group's schedule (linked to 84 only, not a default), as Cheetah's
+    // will be once Steve sets them to Specific clients.
+    private static void SeedHubGroupSchedule(DynamicDespatchDbContext seed, DateTime bookDate, string originType = "depot", TimeSpan? startTime = null)
+    {
+        short dow = bookDate.DayOfWeek == DayOfWeek.Sunday ? (short)7 : (short)bookDate.DayOfWeek;
+        seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 3, Name = "KC", FromCompany = "Depot", FromAddress = "1 Depot Rd", FromSuburb = "KC", FromPostCode = 64101, Active = true });
+        seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader { ScheduleId = 30, Name = "Hub Group Residential", IsActive = true, OriginType = originType, OriginRegionId = originType == "client" ? 3 : null });
+        seed.TblBulkRunSchedules.Add(new TblBulkRunSchedule { BulkRunScheduleId = 300, ScheduleId = 30, Name = "Hub Group Residential", Region = 3, SpeedId = 1, DayOfWeek = dow, StartTime = startTime ?? new TimeSpan(9, 0, 0), CutoffHours = 0 });
+        seed.ScheduleClients.Add(new ScheduleClient { ScheduleId = 30, ClientId = 84, CreatedUtc = DateTime.UtcNow, CreatedBy = "test" });
+    }
+
+    private static BulkImportRequest RoutedFor(int clientId, DateTime bookDate, int? scheduleId) => new()
+    {
+        ClientId = clientId,
+        SpeedId = 1,
+        ScheduleId = scheduleId,
+        BookDate = bookDate,
+        JobType = "routed",
+        Jobs = new List<BulkImportJobCreateDto> { new() { JobNumber = "J1", ToAddress = "T", ToContact = "C" } }
+    };
+
+    // The Cheetah bug at the submit check: a stale tab or an API call that
+    // sends Hub Group's schedule for EFW is refused. Before, any ClientId
+    // NULL day row passed.
+    [Fact]
+    public async Task Import_Routed_AnotherClientsLinkedSchedule_ReturnsInvalidSchedule()
+    {
+        var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
+        SeedMinimalClient(seed, 86, speedId: 1);
+        var bookDate = DateTime.UtcNow.Date.AddDays(10);
+        SeedHubGroupSchedule(seed, bookDate);
+        await seed.SaveChangesAsync();
+
+        var resp = await svc.Import(contactId: 1, RoutedFor(86, bookDate, scheduleId: 300));
+
+        Assert.False(resp.Success);
+        Assert.Contains(resp.Messages, m => m.Message == "Invalid schedule.");
+    }
+
+    // Control: the linked client gets past the schedule check with the same
+    // schedule (it fails later on rating origin, which is not the point).
+    [Fact]
+    public async Task Import_Routed_OwnLinkedSchedule_PassesTheScheduleCheck()
+    {
+        var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
+        SeedMinimalClient(seed, 84, speedId: 1);
+        var bookDate = DateTime.UtcNow.Date.AddDays(10);
+        SeedHubGroupSchedule(seed, bookDate);
+        await seed.SaveChangesAsync();
+
+        var resp = await svc.Import(contactId: 1, RoutedFor(84, bookDate, scheduleId: 300));
+
+        Assert.DoesNotContain(resp.Messages, m => m.Message == "Invalid schedule.");
+    }
+
+    // Auto-select (no ScheduleId sent) picks only a schedule the client can
+    // book, and runs before the OriginType read: Hub Group's client-origin
+    // schedule is auto-picked and its "no geocoded site" guard fires.
+    [Fact]
+    public async Task Import_Routed_AutoSelect_PicksOwnSchedule_AndAppliesItsOrigin()
+    {
+        var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
+        SeedMinimalClient(seed, 84, speedId: 1);
+        var bookDate = DateTime.UtcNow.Date.AddDays(10);
+        SeedHubGroupSchedule(seed, bookDate, originType: "client");
+        await seed.SaveChangesAsync();
+
+        var resp = await svc.Import(contactId: 1, RoutedFor(84, bookDate, scheduleId: null));
+
+        Assert.False(resp.Success);
+        Assert.Contains(resp.Messages, m => m.Message?.Contains("has no geocoded site address") == true);
+    }
+
+    // Same data, EFW: Hub Group's schedule is not auto-picked, so its
+    // client-origin guard does not fire.
+    [Fact]
+    public async Task Import_Routed_AutoSelect_DoesNotPickAnotherClientsSchedule()
+    {
+        // Hub Group's schedule runs today and its cutoff (today 00:00,
+        // tenant time UTC) has passed. Before the fix EFW's auto-select
+        // picked it (its day row has ClientId NULL) and the import died on
+        // "Schedule cutoff exceeded."; now nothing is picked, so the cutoff
+        // check never runs for EFW.
+        var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
+        SeedMinimalClient(seed, 86, speedId: 1);
+        var bookDate = DateTime.UtcNow.Date;
+        SeedHubGroupSchedule(seed, bookDate, startTime: TimeSpan.Zero);
+        await seed.SaveChangesAsync();
+
+        var request = RoutedFor(86, bookDate, scheduleId: null);
+        var resp = await svc.Import(contactId: 1, request);
+
+        Assert.Null(request.ScheduleId);
+        Assert.DoesNotContain(resp.Messages, m => m.Message == "Schedule cutoff exceeded.");
+        Assert.DoesNotContain(resp.Messages, m => m.Message == "Invalid schedule.");
+    }
+
     internal static void SeedMinimalClient(DynamicDespatchDbContext seed, int clientId, int speedId)
     {
         seed.TucClients.Add(new TucClient

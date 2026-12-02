@@ -18,9 +18,12 @@
 // /assignable-targets/agents. NP-scoped sessions get couriers only on
 // the initial bucket read; agent searches short-circuit to empty.
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
+using RoutedOperations.Core.Application.Services;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -46,14 +49,15 @@ public class RouteViewerAssignmentService(
         // Branches B2: branch-limited staff pick only couriers in their branches, applied in SQL before Take so the 200-row page is right.
         var couriers = await (await branchGuard.WhereCourierVisibleAsync(Context.TucCouriers
             .Where(c => c.Active)
-            .Where(c => scope.IsAdmin || c.NpAgentId == scope.NpAgentId)))
+            .Where(c => scope.IsAdmin || c.NpAgentId == scope.NpAgentId)
+            .ExcludeClientDrivers(Context)))
             .OrderBy(c => c.UccrName)
             .Take(200)
             .Select(c => new AssignableTargetDto
             {
                 Id = c.UccrId,
                 Name = $"{c.UccrName} {c.UccrSurname}".Trim(),
-                Hint = c.Code
+                Hint = c.Code,
             })
             .ToListAsync();
 
@@ -68,7 +72,7 @@ public class RouteViewerAssignmentService(
             {
                 Id = a.UcagId,
                 Name = a.UcagName,
-                Hint = null
+                Hint = null,
             })
             .ToListAsync();
 
@@ -80,7 +84,7 @@ public class RouteViewerAssignmentService(
             {
                 Id = a.UcagId,
                 Name = a.UcagName,
-                Hint = null
+                Hint = null,
             })
             .ToListAsync();
 
@@ -94,7 +98,7 @@ public class RouteViewerAssignmentService(
         await scopeGuard.EnsureTucJobInScopeAsync(jobId);
         var scope = await scopeResolver.ResolveAsync();
 
-        var query = Context.TucCouriers.Where(c => c.Active);
+        var query = Context.TucCouriers.Where(c => c.Active).ExcludeClientDrivers(Context);
         if (!scope.IsAdmin)
             query = query.Where(c => c.NpAgentId == scope.NpAgentId);
         query = await branchGuard.WhereCourierVisibleAsync(query);   // Branches B2
@@ -115,7 +119,7 @@ public class RouteViewerAssignmentService(
             {
                 Id = c.UccrId,
                 Name = $"{c.UccrName} {c.UccrSurname}".Trim(),
-                Hint = c.Code
+                Hint = c.Code,
             })
             .ToListAsync();
     }
@@ -126,7 +130,7 @@ public class RouteViewerAssignmentService(
     {
         await scopeGuard.EnsureTucJobInScopeAsync(jobId);
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return [];
+        if (!scope.IsAdmin) return new List<AssignableTargetDto>();
 
         var query = Context.TucAgents.Where(a => a.IsNetworkPartner == isNetworkPartner);
         if (!string.IsNullOrWhiteSpace(q))
@@ -142,7 +146,7 @@ public class RouteViewerAssignmentService(
             {
                 Id = a.UcagId,
                 Name = a.UcagName,
-                Hint = null
+                Hint = null,
             })
             .ToListAsync();
     }
@@ -159,6 +163,13 @@ public class RouteViewerAssignmentService(
         switch (request.TargetType)
         {
             case "Courier":
+                // M4d: a Client Driver courier never takes tenant work. Refused before any restore / EXEC.
+                if (await Context.IsClientDriverCourierAsync(request.TargetId))
+                {
+                    result.Errors.Add(CourierCandidateFilter.RefusalMessage + ".");
+                    result.Failed = request.JobIds.Count;
+                    break;
+                }
                 await MoveJobsToCourierAsync(request.JobIds, request.TargetId, result);
                 break;
 
@@ -173,8 +184,8 @@ public class RouteViewerAssignmentService(
                     .ExecuteUpdateAsync(u => u
                         .SetProperty(j => j.AgentId, request.TargetId)
                         .SetProperty(j => j.UcjbStatus, StatusGroundAgentAssigned)
-                        .SetProperty(j => j.UcjbDispDate, now.Date)
-                        .SetProperty(j => j.UcjbDispTime, now));
+                        .SetProperty(j => j.UcjbDispDate, (DateTime?)now.Date)
+                        .SetProperty(j => j.UcjbDispTime, (DateTime?)now));
                 result.Succeeded = updatedAgent;
                 break;
 
@@ -192,11 +203,11 @@ public class RouteViewerAssignmentService(
                     .Where(j => request.JobIds.Contains(j.UcjbId)
                         || (j.ParentId != null && request.JobIds.Contains(j.ParentId.Value)))
                     .ExecuteUpdateAsync(u => u
-                        .SetProperty(j => j.AgentId, request.TargetId)
-                        .SetProperty(j => j.NpAgentId, request.TargetId)
+                        .SetProperty(j => j.AgentId, (int?)request.TargetId)
+                        .SetProperty(j => j.NpAgentId, (int?)request.TargetId)
                         .SetProperty(j => j.UcjbStatus, StatusGroundAgentAssigned)
-                        .SetProperty(j => j.UcjbDispDate, nowNp.Date)
-                        .SetProperty(j => j.UcjbDispTime, nowNp));
+                        .SetProperty(j => j.UcjbDispDate, (DateTime?)nowNp.Date)
+                        .SetProperty(j => j.UcjbDispTime, (DateTime?)nowNp));
                 result.Succeeded = updatedNp;
                 break;
 
@@ -238,6 +249,7 @@ public class RouteViewerAssignmentService(
             .Where(c => courierIds.Contains(c.UccrId))
             .Select(c => new { c.UccrId, c.Code })
             .ToDictionaryAsync(c => c.UccrId, c => c.Code);
+        string CodeOf(int id) => codes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c.Trim() : $"#{id}";
         result.TargetCode = CodeOf(targetCourierId);
 
         foreach (var jobId in ids)
@@ -296,14 +308,10 @@ public class RouteViewerAssignmentService(
                 {
                     JobId = jobId,
                     JobNumber = job.UcjbNumber,
-                    NowUnassigned = restored || job.UcjbCourierId == null
+                    NowUnassigned = restored || job.UcjbCourierId == null,
                 });
             }
         }
-
-        return;
-
-        string CodeOf(int id) => codes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c.Trim() : $"#{id}";
     }
 
     /// <summary>uspRestoreJob: voids the job on the current courier's phone
@@ -415,15 +423,12 @@ public class RouteViewerAssignmentService(
     {
         if (runId < 0 && runDate == null)
             throw new RunCourierRejectedException("Pick a run date first.");
-        List<(string Name, object? Value)> parameters =
-        [
-            ("@RunID", runId),
-            .. args
-        ];
+        var parameters = new List<(string Name, object? Value)> { ("@RunID", runId) };
+        parameters.AddRange(args);
         if (runId < 0)
             parameters.Add(("@RunDate", runDate!.Value.Date));
         var sql = $"EXEC dbo.{proc} " + string.Join(", ", parameters.Select(p => $"{p.Name} = {p.Name}"));
-        return (sql, [.. parameters.Select(p => (object)SpParam.Of(p.Name, p.Value))]);
+        return (sql, parameters.Select(p => (object)SpParam.Of(p.Name, p.Value)).ToArray());
     }
 
     /// <summary>Fix round 1 F1 (Kevin, 2026-11-28, option A): on a CAPS route

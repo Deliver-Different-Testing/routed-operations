@@ -59,8 +59,11 @@ public class RouteViewerCourierServiceTests
     }
 
     [Fact]
-    public async Task GetCourierPositionAsync_Admin_HitsSp()
+    public async Task GetCourierPositionAsync_Admin_HitsSql()
     {
+        // The job-to-courier lookup is raw SQL (it calls the legacy UTL_ functions), so it throws
+        // under InMemory like the other SP branches. Unknown-job / no-courier nulls are covered
+        // with a fake SQL Server result set in RouteViewerCourierPositionsTests.
         var sut = NewSvc(new NpScope(true, null));
         await Assert.ThrowsAnyAsync<Exception>(() => sut.GetCourierPositionAsync(1));
     }

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using RoutedOperations.Core.Application.Dtos.RecurringRoute;
 using RoutedOperations.Core.Application.Services.BulkPolygon;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
 using Serilog;
@@ -484,6 +485,7 @@ public class RecurringRouteService(
     {
         ValidateUpsert(req);
         var (courierId, agentId) = SplitTarget(req.DefaultTargetType, req.DefaultTargetId);
+        await EnsureNotClientDriverAsync(courierId);
 
         var route = new RouteEntity
         {
@@ -522,6 +524,7 @@ public class RecurringRouteService(
         if (route is null) return null;
 
         var (courierId, agentId) = SplitTarget(req.DefaultTargetType, req.DefaultTargetId);
+        await EnsureNotClientDriverAsync(courierId);
 
         route.Name = req.Name.Trim();
         route.Area = req.Area?.Trim() ?? string.Empty;
@@ -578,6 +581,8 @@ public class RecurringRouteService(
         ValidateDirection(source.Direction, source.DepotId, BuildOrigin(source));
 
         var (courierId, agentId) = SplitTarget(req.DefaultTargetType, req.DefaultTargetId);
+        // Checks the effective default, so a copy cannot carry a Client Driver over from the source.
+        await EnsureNotClientDriverAsync(courierId ?? source.DefaultCourierId);
 
         var copy = new RouteEntity
         {
@@ -793,6 +798,7 @@ public class RecurringRouteService(
         foreach (var c in colliding) c.IsActive = false;
 
         var (courierId, agentId) = SplitTarget(req.TargetType, req.TargetId);
+        await EnsureNotClientDriverAsync(courierId);
         var entry = new DispatchRouteRoster
         {
             RouteId = routeId,
@@ -947,7 +953,8 @@ public class RecurringRouteService(
 
     public async Task<AssignableTargetsResponse> GetAssignableTargetsAsync()
     {
-        var couriers = await (branchGuard is null ? Context.TucCouriers.AsNoTracking().Where(c => c.Active) : await branchGuard.WhereCourierVisibleAsync(Context.TucCouriers.AsNoTracking().Where(c => c.Active)))   // Branches B2c
+        var active = Context.TucCouriers.AsNoTracking().Where(c => c.Active).ExcludeClientDrivers(Context);   // M4d
+        var couriers = await (branchGuard is null ? active : await branchGuard.WhereCourierVisibleAsync(active))   // Branches B2c
             .OrderBy(c => c.Code)
             .Select(c => new AssignableTargetDto(c.UccrId, $"{c.Code} {c.UccrName}".Trim(), c.Code ?? string.Empty))
             .ToListAsync();
@@ -1325,6 +1332,14 @@ public class RecurringRouteService(
                     pt?.CreatedTimeUtc);
             })
         ];
+    }
+
+    /// <summary>M4d. Route auto-assign stamps COALESCE(roster.CourierId, Routes.DefaultCourierId)
+    /// with no courier check, so refusing these writes is what keeps Client Drivers off tenant work.</summary>
+    private async Task EnsureNotClientDriverAsync(int? courierId)
+    {
+        if (courierId is int id && await Context.IsClientDriverCourierAsync(id))
+            throw new InvalidOperationException(CourierCandidateFilter.RefusalMessage + ".");
     }
 
     private static void ValidateUpsert(UpsertRouteRequest req)

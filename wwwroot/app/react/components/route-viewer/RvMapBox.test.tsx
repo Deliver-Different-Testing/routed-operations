@@ -33,6 +33,9 @@ function installFakeGoogle() {
       Point: class {
         constructor(public x: number, public y: number) {}
       },
+      Size: class {
+        constructor(public width: number, public height: number) {}
+      },
       MapTypeId: { ROADMAP: 'ROADMAP' },
       Map: class {
         constructor(_el: any, _opts: any) {}
@@ -59,6 +62,8 @@ function installFakeGoogle() {
         }
         setMap(v: any) { this._map = v; }
         setPosition(p: any) { this._position = p; }
+        setLabel(l: any) { this.opts = { ...this.opts, label: l }; }
+        setTitle(t: string) { this.opts = { ...this.opts, title: t }; }
         setAnimation(v: any) { this._animation = v; }
         addListener(name: string, fn: Function) {
           this._handlers[name] = (this._handlers[name] ?? []).concat(fn);
@@ -326,6 +331,121 @@ describe('RvMapBox', () => {
       const car = markerInstances.find((m) => m.opts?.title === 'Courier DRV');
       expect(car).toBeDefined();
     });
+  });
+
+  // urgent prod 1 Dec 2026: the selected run's driver was a thin flag at
+  // zIndex 4, under the run's own job pins (5/10), so operators saw no
+  // driver. It is the legacy car now, above every pin.
+  it('draws the selected run driver as the legacy car above the job pins', async () => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
+    installFakeGoogle();
+    server.use(
+      http.get('/api/runviewer/couriers/last-position', () => HttpResponse.json({
+        response: {
+          courierId: 5856, courierCode: '133', vehicleType: 'T',
+          latitude: -36.8692518, longitude: 174.7648581, timestamp: '2026-12-01T10:25:35.73',
+        },
+      })),
+    );
+    renderMap({
+      runJobs: [mkJob({ toLat: -36.87, toLng: 174.765 })],
+      runCourierId: 5856,
+    });
+
+    let car: any;
+    await waitFor(() => {
+      car = markerInstances.find((m) => m.opts?.title === 'Run driver 133 T 10:25');
+      expect(car).toBeDefined();
+    });
+    expect(car.opts.icon.url).toBe('/images/car3.png');
+    expect(car.opts.label.text).toBe('133 T 10:25');
+    const pinZ = markerInstances.filter((m) => m !== car).map((m) => m.opts?.zIndex ?? 0);
+    expect(car.opts.zIndex).toBeGreaterThan(Math.max(999, ...pinZ));
+  });
+
+  // Review of the same fix: with All couriers on, the run driver must still
+  // be the car on top, not a flag under the pins (and not both).
+  it('keeps the run driver as the car when All couriers also has them', async () => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
+    installFakeGoogle();
+    const fix = { courierCode: '133', vehicleType: 'T', latitude: -36.8692518, longitude: 174.7648581, timestamp: '2026-12-01T10:25:35.73' };
+    server.use(
+      http.get('/api/runviewer/couriers/last-position', () => HttpResponse.json({ response: { courierId: 5856, ...fix } })),
+      http.get('/api/runviewer/couriers/available', () => HttpResponse.json({
+        response: [{ courierId: 5856, ...fix }, { courierId: 1, courierCode: '007', vehicleType: 'Van', latitude: -36.9, longitude: 174.8, timestamp: null }],
+      })),
+    );
+    renderMap({
+      runJobs: [mkJob({ toLat: -36.87, toLng: 174.765 })],
+      runCourierId: 5856,
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole('checkbox')[0]);
+
+    // Wait for both requests: the driver fix and the envelope land in either order.
+    let car: any;
+    await waitFor(() => {
+      expect(markerInstances.find((m) => m.opts?.label?.text === '007 Van')).toBeDefined();
+      car = markerInstances.find((m) => m.opts?.title === 'Run driver 133 T 10:25');
+      expect(car).toBeDefined();
+    });
+    expect(car._map).not.toBeNull();
+    expect(car.opts.zIndex).toBe(1000);
+    const driverFlags = markerInstances.filter((m) => m.opts?.label?.text === '133 T' && m._map != null);
+    expect(driverFlags).toHaveLength(0);
+  });
+
+  // Tracking a job on the selected run tracks that run's driver: one car, not
+  // two stacked on the same spot. Another courier still gets the tracked car.
+  it('does not stack a tracked car on the run driver car', async () => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
+    installFakeGoogle();
+    let trackedId = 5856;
+    let trackCalls = 0;
+    const fix = { courierCode: '133', vehicleType: 'T', latitude: -36.8692518, longitude: 174.7648581, timestamp: '2026-12-01T10:25:35.73' };
+    server.use(
+      http.get('/api/runviewer/couriers/last-position', () => HttpResponse.json({ response: { courierId: 5856, ...fix } })),
+      http.get('/api/runviewer/couriers/position', () => {
+        trackCalls += 1;
+        return HttpResponse.json({ response: { ...fix, courierId: trackedId, courierCode: trackedId === 5856 ? '133' : '777' } });
+      }),
+    );
+    const { rerender, client, ...props } = renderMap({
+      runJobs: [mkJob({ toLat: -36.87, toLng: 174.765 })],
+      runCourierId: 5856,
+      selectedJobId: 1,
+    });
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole('checkbox')[2]);
+
+    await waitFor(() => {
+      expect(client.getQueryData(['rv-map-tracked-courier', 1])).toBeDefined();
+      expect(markerInstances.find((m) => m.opts?.title === 'Run driver 133 T 10:25')).toBeDefined();
+    });
+    // Let React Query notify and React commit the tracked data before asserting.
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    expect(trackCalls).toBeGreaterThan(0);
+    expect(markerInstances.find((m) => m.opts?.title === 'Courier 133')).toBeUndefined();
+    const cars = () => markerInstances.filter((m) => m.opts?.icon?.url === '/images/car3.png' && m._map != null);
+    expect(cars()).toHaveLength(1);
+
+    // A job whose courier is not the run driver: the tracked car is drawn too.
+    trackedId = 777;
+    rerender(
+      <QueryClientProvider client={client}>
+        <RvMapBox
+          runDate={props.runDate}
+          viewMode={props.viewMode}
+          runJobs={[mkJob({ toLat: -36.87, toLng: 174.765 }), mkJob({ bulkJobId: 2, jobId: 2, jobNumber: 'J-2' })]}
+          runCourierId={5856}
+          selectedJobId={2}
+        />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => {
+      expect(markerInstances.find((m) => m.opts?.title === 'Courier 777' && m._map != null)).toBeDefined();
+    });
+    expect(cars()).toHaveLength(2);
   });
 
   // Cheetah M3: an empty CAPS route run opens on its route origin instead

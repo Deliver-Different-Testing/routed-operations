@@ -21,6 +21,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.DriverScheduling;
 using RoutedOperations.Core.Application.Services.Branches;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -69,7 +70,7 @@ public class DriverSchedulingService(
             .Where(t => t.BookDateTime.Date == date)
             .ToListAsync();
 
-        var couriers = await Context.TucCouriers
+        var couriers = await Context.TucCouriers.ExcludeClientDrivers(Context)   // M4d
             .Where(c => c.Active && !c.UccrInternal)
             .ToListAsync();
 
@@ -145,7 +146,7 @@ public class DriverSchedulingService(
         // Not notified yet = no courier picker.
         if (!schedule.NotificationSent.HasValue) return new List<CourierByScheduleDto>();
 
-        var couriers = await (await Narrow(Context.TucCouriers
+        var couriers = await (await Narrow(Context.TucCouriers.ExcludeClientDrivers(Context)   // M4d
             .Where(c => c.Active
                 && !c.UccrInternal
                 && c.RegionId == schedule.LocationId)))
@@ -210,7 +211,7 @@ public class DriverSchedulingService(
 
         if (statusId == 0)
         {
-            var couriers = await (await Narrow(Context.TucCouriers
+            var couriers = await (await Narrow(Context.TucCouriers.ExcludeClientDrivers(Context)   // M4d
                 .Where(c => c.Active && !c.UccrInternal)))
                 .ToListAsync();
 
@@ -368,7 +369,7 @@ public class DriverSchedulingService(
             if (s.LocationId.HasValue) locationIds.Add(s.LocationId.Value);
         }
 
-        var courierMobiles = await Context.TucCouriers
+        var courierMobiles = await Context.TucCouriers.ExcludeClientDrivers(Context)   // M4d: no tenant shift SMS to Client Drivers
             .Where(c => c.Active
                 && !c.UccrInternal
                 && c.RegionId.HasValue

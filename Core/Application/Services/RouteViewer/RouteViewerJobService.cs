@@ -21,9 +21,11 @@
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
+using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -113,7 +115,7 @@ public class RouteViewerJobService(
             BookDate = r.DeliveryDate,
             BookTime = r.ReadyTime,
             FromPostCode = r.FromPostCode,
-            ToPostCode = r.ToPostCode
+            ToPostCode = r.ToPostCode,
         };
     }
 
@@ -222,10 +224,10 @@ public class RouteViewerJobService(
     public async Task<List<BulkJobDto>> GetPrintJobListAsync(BulkRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<BulkJobDto>();
 
-        var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
-        var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
+        int? effectiveClientId = scope.IsAdmin ? request.ClientId : null;
+        string? effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
         var sql = @"EXEC dbo.RVW_stpPrintJobsV2
                 @ClientID = @ClientID,
@@ -242,7 +244,7 @@ public class RouteViewerJobService(
             // NP leak K1 (2026-11-13, migration 20261113140200): NP sessions
             // pass their agent so the SP keeps only their jobs; admin NULL = all.
             // B2: branch scope (BranchIds) joins here once B2 lands.
-            SpParam.Of("@NpAgentId", scope.IsAdmin ? null : scope.NpAgentId)
+            SpParam.Of("@NpAgentId", scope.IsAdmin ? null : scope.NpAgentId),
         };
         // #880: the "Include on-demand" toggle adds the tucJob-only jobs
         // (BulkJobId 0). Sent only when on, as the SP's last parameter
@@ -254,52 +256,55 @@ public class RouteViewerJobService(
             parameters.Add(new SqlParameter("@IncludeOnDemand", SqlDbType.Bit) { Value = true });
         }
 
-        var rows = await Context.Database.SqlQueryRaw<RawPrintJobRow>(sql, [.. parameters])
+        var rows = await Context.Database.SqlQueryRaw<RawPrintJobRow>(sql, parameters.ToArray())
             .ToListAsync();
 
         // Branches B2: branch-limited staff see only the jobs whose family is theirs (the procedure takes no branch parameter).
         rows = await branchGuard.FilterJobRowsAsync(rows, r => r.JobID, r => r.ClientID, _ => null);
 
-        return
-        [
-            .. rows.Select(r => new BulkJobDto
-            {
-                JobId = r.JobID ?? 0,
-                BulkJobId = r.BulkJobID,
-                ClientId = r.ClientID,
-                ClientCode = r.ClientCode,
-                JobNumber = r.JobNumber,
-                BookDate = r.DeliveryDate,
-                BookTime = r.ReadyTime,
-                ReadyTime = r.ReadyTime,
-                ToCompany = r.CompanyName,
-                DeliverToContact = r.ContactName,
-                ToAddress = r.ToAddress,
-                ToSuburb = r.ToSuburb,
-                Qty = r.Items == null ? null : (short)r.Items.Value,
-                RefA = r.ClientRefa,
-                RefB = r.ClientRefb,
-                MultiBox = r.Multibox ?? false,
-                TrackingEmail = r.Email,
-                ProofOfDeliveryEmail = r.Email,
-                ProofOfDeliveryMobile = r.Mobile,
-                DeliverToPhone = r.Mobile,
-                Notes = r.Notes,
-                Speed = r.Speed,
-                SpeedID = r.SpeedID,
-                OurRef = r.OurRef,
-                PickUpLatitude = ParseCoord(r.PickUpLatitude),
-                PickUpLongitude = ParseCoord(r.PickUpLongitude),
-                ToLat = ParseCoord(r.DeliveryLatitude),
-                ToLng = ParseCoord(r.DeliveryLongitude)
-            })
-        ];
+        return rows.Select(r => new BulkJobDto
+        {
+            JobId = r.JobID ?? 0,
+            BulkJobId = r.BulkJobID,
+            ClientId = r.ClientID,
+            ClientCode = r.ClientCode,
+            JobNumber = r.JobNumber,
+            BookDate = r.DeliveryDate,
+            BookTime = r.ReadyTime,
+            ReadyTime = r.ReadyTime,
+            ToCompany = r.CompanyName,
+            DeliverToContact = r.ContactName,
+            ToAddress = r.ToAddress,
+            ToSuburb = r.ToSuburb,
+            Qty = ToShortQty(r.Items),
+            RefA = r.ClientRefa,
+            RefB = r.ClientRefb,
+            MultiBox = r.Multibox ?? false,
+            TrackingEmail = r.Email,
+            ProofOfDeliveryEmail = r.Email,
+            ProofOfDeliveryMobile = r.Mobile,
+            DeliverToPhone = r.Mobile,
+            Notes = r.Notes,
+            Speed = r.Speed,
+            SpeedID = r.SpeedID,
+            OurRef = r.OurRef,
+            PickUpLatitude = ParseCoord(r.PickUpLatitude),
+            PickUpLongitude = ParseCoord(r.PickUpLongitude),
+            ToLat = ParseCoord(r.DeliveryLatitude),
+            ToLng = ParseCoord(r.DeliveryLongitude),
+        }).ToList();
     }
 
     // tblBulkJob lat/lng columns are nvarchar(50); blank or junk -> null.
     private static decimal? ParseCoord(string? raw) =>
         decimal.TryParse(raw, System.Globalization.NumberStyles.Float,
             System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    /// <summary>Print procs return Items as int; BulkJobDto.Qty is short (the
+    /// smallint ucjbQty / Qty columns). Clamp instead of an unchecked cast,
+    /// which wrapped 40000 to -25536.</summary>
+    public static short? ToShortQty(int? items) =>
+        items == null ? null : (short)Math.Clamp(items.Value, short.MinValue, short.MaxValue);
 
     /// <summary>Exact column shape of RVW_stpPrintJobsV2 output. Kept
     /// separate from BulkJobDto so EF's strict FromSql column-match
@@ -345,7 +350,9 @@ public class RouteViewerJobService(
     {
         await scopeGuard.EnsureBulkJobInScopeAsync(bulkJobId);
 
-        return await Context.Database.SqlQueryRaw<BulkJobDto>(
+        // Own 23-column row type: straight into BulkJobDto EF threw "The
+        // required column 'AgentId' was not present" on every chevron expand.
+        var children = await Context.Database.SqlQueryRaw<RawPrintJobChildRow>(
             // Named, not positional: the SP declares (@BulkJobID, @RunDate)
             // in that order, and this call passed them the other way round.
             // datetime -> int is not an implicit assignment conversion, so
@@ -356,6 +363,65 @@ public class RouteViewerJobService(
             SpParam.Of("@RunDate", runDate),
             SpParam.Of("@BulkJobID", bulkJobId))
             .ToListAsync();
+
+        // Same field mapping as GetPrintJobListAsync, so a child row reads
+        // like its parent row in Print Manager.
+        return children.Select(r => new BulkJobDto
+        {
+            JobId = r.JobID ?? 0,
+            BulkJobId = r.BulkJobID ?? 0,
+            ClientId = r.ClientID,
+            ClientCode = r.ClientCode,
+            JobNumber = r.JobNumber,
+            BookDate = r.DeliveryDate,
+            BookTime = r.ReadyTime,
+            ReadyTime = r.ReadyTime,
+            ToCompany = r.CompanyName,
+            DeliverToContact = r.ContactName,
+            ToAddress = r.ToAddress,
+            ToSuburb = r.ToSuburb,
+            Qty = ToShortQty(r.Items),
+            RefA = r.ClientRefa,
+            RefB = r.ClientRefb,
+            MultiBox = r.Multibox ?? false,
+            TrackingEmail = r.Email,
+            ProofOfDeliveryEmail = r.Email,
+            ProofOfDeliveryMobile = r.Mobile,
+            DeliverToPhone = r.Mobile,
+            Notes = r.Notes,
+            Speed = r.Speed,
+            SpeedID = r.SpeedID,
+            OurRef = r.OurRef,
+        }).ToList();
+    }
+
+    /// <summary>Exact column shape of RVW_stpPrintJobChildren (23 columns).
+    /// Edit together with the proc.</summary>
+    private class RawPrintJobChildRow
+    {
+        public int? ClientID { get; set; }
+        public string? ClientCode { get; set; }
+        public string? JobNumber { get; set; }
+        public string? DeliveryDate { get; set; }
+        public string? ReadyTime { get; set; }
+        public string? CompanyName { get; set; }
+        public string? ContactName { get; set; }
+        public string? ToAddress { get; set; }
+        public string? ToSuburb { get; set; }
+        public int? JobID { get; set; }
+        public int? BulkJobID { get; set; }
+        public int? Items { get; set; }
+        public DateTime? BookTime { get; set; }
+        public string? ClientRefa { get; set; }
+        public string? ClientRefb { get; set; }
+        public bool? Multibox { get; set; }
+        public string? Email { get; set; }
+        public string? Mobile { get; set; }
+        public string? Notes { get; set; }
+        public string? Speed { get; set; }
+        public int? SpeedID { get; set; }
+        public string? OurRef { get; set; }
+        public int? ItemID { get; set; }
     }
 
     /// <summary>GET /api/runviewer/jobs/items?bulkJobId=&runDate= -
@@ -399,7 +465,7 @@ public class RouteViewerJobService(
             Mobile = mobile,
             Dog = r.Dog ?? false,
             Notes = r.Notes,
-            HasPhoto = r.DeliveryPhoto is { Length: > 0 }
+            HasPhoto = r.DeliveryPhoto is { Length: > 0 },
         };
     }
 
@@ -416,7 +482,7 @@ public class RouteViewerJobService(
     /// `{mobile}-ClientIntel*`.</summary>
     public async Task<List<ClientIntelImageDto>> GetClientIntelImagesAsync(string mobile)
     {
-        if (string.IsNullOrWhiteSpace(mobile)) return [];
+        if (string.IsNullOrWhiteSpace(mobile)) return new List<ClientIntelImageDto>();
         // NP leak K6: same mobile scope as GetClientIntelAsync. B2: see above.
         await scopeGuard.EnsureMobileInScopeAsync(mobile);
         try
@@ -427,7 +493,7 @@ public class RouteViewerJobService(
         {
             // S3Bucket env var not configured - return empty rather
             // than 500. Client Intel box renders "no photos" state.
-            return [];
+            return new List<ClientIntelImageDto>();
         }
     }
 
@@ -455,7 +521,7 @@ public class RouteViewerJobService(
             .ToListAsync();
         var podInfo = podRows.FirstOrDefault();
         if (podInfo == null || podInfo.JobId == null || podInfo.PodTime == null)
-            return [];
+            return new List<byte[]>();
 
         try
         {
@@ -469,7 +535,7 @@ public class RouteViewerJobService(
             // S3Bucket env var not set on this tenant / this dev box -
             // fail soft with an empty carousel rather than a 500 that
             // pollutes the console every time the JobDetail renders.
-            return [];
+            return new List<byte[]>();
         }
     }
 
@@ -488,13 +554,13 @@ public class RouteViewerJobService(
     /// deduped by S3 key and labelled with the leg's job number.</summary>
     public async Task<List<PodMediaDto>> GetJobPodMediaAsync(int jobId)
     {
-        if (jobId <= 0) return [];
+        if (jobId <= 0) return new List<PodMediaDto>();
         await scopeGuard.EnsureTucJobInScopeAsync(jobId);
         await branchGuard.EnsureTucJobInScopeAsync(jobId);
 
         var rows = await LoadPodLegsAsync(jobId);
         var self = rows.FirstOrDefault(r => r.JobId == jobId);
-        if (self == null) return [];
+        if (self == null) return new List<PodMediaDto>();
 
         var isChild = self.ParentId != null && self.ParentId != self.JobId;
         var legs = new List<PodLegRow> { self };
@@ -529,7 +595,7 @@ public class RouteViewerJobService(
             // Env S3Bucket not set on this tenant: empty carousel, as the
             // bulkJobId path does, but say so in the log.
             logger.LogWarning(ex, "POD media for job {JobId} skipped: {Message}", jobId, ex.Message);
-            return [];
+            return new List<PodMediaDto>();
         }
 
         return media;
@@ -574,12 +640,15 @@ public class RouteViewerJobService(
         int? depotId, string? name, BulkRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<BulkJobDto>();
 
-        var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
-        var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
+        int? effectiveClientId = scope.IsAdmin ? request.ClientId : null;
+        string? effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
-        var linehaul = await Context.Database.SqlQueryRaw<BulkJobDto>(
+        // Read into the proc's own 54-column shape: straight into BulkJobDto
+        // EF threw "The required column 'AgentType' was not present" on every
+        // call (the 500 on /jobs/linehaul), because the DTO has 83 properties.
+        var linehaul = await Context.Database.SqlQueryRaw<RawLinehaulJobRow>(
             @"EXEC dbo.RVW_stpLinehaulJobs
                 @DepotID, @Name, @RunDate, @ClientID,
                 @SpeedIds, @ClientIds, @NpAgentId",
@@ -593,7 +662,127 @@ public class RouteViewerJobService(
             .ToListAsync();
 
         // Branches B2: branch-limited staff see only the jobs whose family is theirs.
-        return await branchGuard.FilterJobRowsAsync(linehaul, r => r.JobId, r => r.ClientId, _ => null);
+        var visible = await branchGuard.FilterJobRowsAsync(linehaul, r => r.JobID ?? 0, r => r.ClientID, _ => null);
+
+        // No IsRouteMaster flag here: the proc lists LH legs only (never LHP)
+        // and no LH leg is a route master (0 rows on Medical and Urgent prod,
+        // 90 days, 2026-12-01). The linehaul master job comes from
+        // /runs/linehaul/{id}/master-jobs instead.
+        return visible.Select(MapLinehaulRow).ToList();
+    }
+
+    private static BulkJobDto MapLinehaulRow(RawLinehaulJobRow r) => new()
+    {
+        JobId = r.JobID ?? 0,
+        BulkJobId = r.BulkJobID ?? 0,
+        JobNumber = r.JobNumber,
+        ClientCode = r.ClientCode,
+        ClientId = r.ClientID,
+        ReadyTime = r.ReadyTime,
+        BookDate = r.DeliveryDate,
+        BookTime = r.ReadyTime,
+        FromAddress = r.FromAddress,
+        ToAddress = r.ToAddress,
+        FromSuburb = r.FromSuburb,
+        ToSuburb = r.ToSuburb,
+        FromCity = r.FromCity,
+        ToCity = r.ToCity,
+        FromPostCode = r.FromPostCode,
+        ToPostCode = r.ToPostCode,
+        PickUpLatitude = (decimal?)r.fromLat,
+        PickUpLongitude = (decimal?)r.fromLng,
+        ToLat = (decimal?)r.toLat,
+        ToLng = (decimal?)r.toLng,
+        ToCompany = r.CompanyName,
+        DeliverToContact = r.ContactName,
+        Amount = r.Amount,
+        Speed = r.Speed,
+        SpeedID = r.SpeedID,
+        Size = r.Size?.ToString(),
+        Qty = r.Items,
+        RefA = r.ClientRefa,
+        RefB = r.ClientRefb,
+        OurRef = r.OurRef,
+        Notes = r.Notes,
+        TrackingEmail = r.Email,
+        ProofOfDeliveryMobile = r.Mobile,
+        JobStatus = r.JobStatus,
+        RunOrder = r.RunOrder,
+        PODName = r.PODName,
+        PODTime = r.PODTime,
+        CourierId = r.CourierID,
+        CourierName = r.CourierName,
+        CourierPhone = r.CourierPhone,
+        CourierCode = r.CourierCode,
+        AgentId = r.AgentID,
+        AgentName = r.AgentName,
+        IsNpAgent = r.IsNpAgent ?? false,
+        Return = r.Return ?? false,
+        ClientIntel = r.ClientIntel ?? false,
+        TrackingLink = r.TrackingLink,
+        TransitScanned = (byte)(r.TransitScanned == true ? 1 : 0),
+        ScanHistory = r.ScanHistory,
+    };
+
+    /// <summary>Exact column shape of RVW_stpLinehaulJobs (54 columns, both
+    /// branches). Every value column is nullable so a NULL from either UNION
+    /// branch maps instead of throwing. Edit together with the proc.</summary>
+    private class RawLinehaulJobRow
+    {
+        public int? ClientID { get; set; }
+        public string? ClientCode { get; set; }
+        public string? ClientName { get; set; }
+        public string? JobNumber { get; set; }
+        public string? Barcode { get; set; }
+        public string? DeliveryDate { get; set; }
+        public string? ReadyTime { get; set; }
+        public string? CompanyName { get; set; }
+        public string? ToAddress { get; set; }
+        public string? ToSuburb { get; set; }
+        public string? Destination { get; set; }
+        public int? CourierID { get; set; }
+        public string? FromAddress { get; set; }
+        public string? FromSuburb { get; set; }
+        public string? ContactName { get; set; }
+        public decimal? Amount { get; set; }
+        public string? Speed { get; set; }
+        public int? Size { get; set; }
+        public short? Items { get; set; }
+        public string? ClientRefa { get; set; }
+        public string? ClientRefb { get; set; }
+        public string? OurRef { get; set; }
+        public int? Ok_To_Leave { get; set; }
+        public int? Location { get; set; }
+        public string? Notes { get; set; }
+        public string? Email { get; set; }
+        public string? Mobile { get; set; }
+        public double? fromLat { get; set; }
+        public double? fromLng { get; set; }
+        public double? toLat { get; set; }
+        public double? toLng { get; set; }
+        public string? JobStatus { get; set; }
+        public byte? RunOrder { get; set; }
+        public int? JobID { get; set; }
+        public string? PODName { get; set; }
+        public DateTime? PODTime { get; set; }
+        public string? CourierName { get; set; }
+        public string? CourierPhone { get; set; }
+        public string? CourierCode { get; set; }
+        public int? BulkJobID { get; set; }
+        public string? FromCity { get; set; }
+        public string? ToCity { get; set; }
+        public int? FromPostCode { get; set; }
+        public int? ToPostCode { get; set; }
+        public int? SpeedID { get; set; }
+        public bool? Return { get; set; }
+        public bool? ClientIntel { get; set; }
+        public string? TrackingLink { get; set; }
+        public bool? TransitScanned { get; set; }
+        public int? AgentID { get; set; }
+        public string? AgentName { get; set; }
+        public bool? IsNpAgent { get; set; }
+        public string? OriginAddress { get; set; }
+        public string? ScanHistory { get; set; }
     }
 
     /// <summary>GET /api/runviewer/jobs/search-data - topbar search
@@ -602,14 +791,16 @@ public class RouteViewerJobService(
     public async Task<List<BulkJobDto>> GetJobSearchDataAsync(BulkRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return [];
+        if (!scope.IsAdmin) return new List<BulkJobDto>();
 
         // Override the command timeout for this one SP - 90s per legacy.
         var priorTimeout = Context.Database.GetCommandTimeout();
         Context.Database.SetCommandTimeout(90);
         try
         {
-            var searchRows = await Context.Database.SqlQueryRaw<BulkJobDto>(
+            // Own 5-column row type: straight into BulkJobDto EF threw "The
+            // required column 'AgentId' was not present" on every call.
+            var raw = await Context.Database.SqlQueryRaw<RawJobSearchRow>(
                 // Named, not positional. The SP declares exactly
                 // (@RunDate, @ClientID, @Regions, @ClientIDs, @SpeedIDs) and has
                 // no @Group at all, so the previous 6-argument positional call
@@ -629,12 +820,33 @@ public class RouteViewerJobService(
                 SpParam.Of("@SpeedIDs", request.SpeedIds))
                 .ToListAsync();
 
+            var searchRows = raw.Select(r => new BulkJobDto
+            {
+                JobNumber = r.JobNumber,
+                RunName = r.RunName,
+                BulkRunId = r.RunID,
+                CourierId = r.CourierID,
+                ToAddress = r.ToAddress,
+            }).ToList();
+
             // Branches B2: branch-limited staff search only the jobs whose family is theirs.
+            // The proc returns no job or client id, so these lambdas see 0 / null as before.
             return await branchGuard.FilterJobRowsAsync(searchRows, r => r.JobId, r => r.ClientId, _ => null);
         }
         finally
         {
             Context.Database.SetCommandTimeout(priorTimeout);
         }
+    }
+
+    /// <summary>Exact column shape of RVW_stpBulkJobSearchData (5 columns).
+    /// Edit together with the proc.</summary>
+    private class RawJobSearchRow
+    {
+        public string? JobNumber { get; set; }
+        public string? RunName { get; set; }
+        public int? RunID { get; set; }
+        public int? CourierID { get; set; }
+        public string? ToAddress { get; set; }
     }
 }

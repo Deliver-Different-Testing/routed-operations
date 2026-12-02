@@ -426,7 +426,7 @@ export const routeViewerService = {
       })}`,
     ),
 
-  /** Cheetah R3: one courier's latest GPS fix (any day), so the selected
+  /** Cheetah R3: one courier's latest GPS fix today, so the selected
    *  run's driver shows on the map even when the envelope set lacks them.
    *  Null when there is no fix. Wraps RVW_stpCourierLastPosition. */
   getCourierLastPosition: (courierId: number) =>
@@ -440,7 +440,7 @@ export const routeViewerService = {
   /** Detail-box scan history. The selected id is a tblBulkJob.BulkJobId;
    *  the server resolves job number + book date from it (the old `jobId`
    *  query param was not bound by the API, so the box was always empty). */
-  getScanDetail: (bulkJobId: number) =>
+  getScanDetail: (bulkJobId: number | { scan: string; runDate?: string }) =>
     unwrap<Array<{
       scanId?: number;
       scanDateTime?: string | null;
@@ -460,7 +460,13 @@ export const routeViewerService = {
       scanType?: string;
       courierName?: string;
     }>>(
-      `/runviewer/scans/detail${buildQuery({ bulkJobId })}`,
+      `/runviewer/scans/detail${buildQuery(
+        typeof bulkJobId === 'number'
+          ? { bulkJobId }
+          // Jobs with no tblBulkJob row (linehaul master / LH legs): the
+          // server resolves the root job from the job number.
+          : { scan: bulkJobId.scan, runDate: bulkJobId.runDate },
+      )}`,
     ),
 
   /** Print Manager grid. Wraps RVW_stpPrintJobsV2 via
@@ -657,6 +663,20 @@ export const routeViewerService = {
       active: boolean;
     }>>(`/runviewer/runs/linehaul/overview${buildQuery({ runDate, clientIds, speedIds })}`),
 
+  /** tucJob ids the Linehaul run-level Assign sends: today's master
+   *  job(s) first, then the legs stamped with the run. */
+  getLinehaulAssignableJobIds: (linehaulRunId: number, runDate: string) =>
+    unwrap<number[]>(
+      `/runviewer/runs/linehaul/${linehaulRunId}/assignable-jobs${buildQuery({ runDate })}`,
+    ),
+
+  /** Today's job(s) from a linehaul run's master booking, as detail rows.
+   *  bulkJobId is 0 when the job has no tblBulkJob row. */
+  getLinehaulMasterJobs: (linehaulRunId: number, runDate: string) =>
+    unwrap<BulkJob[]>(
+      `/runviewer/runs/linehaul/${linehaulRunId}/master-jobs${buildQuery({ runDate })}`,
+    ),
+
   /** Linehaul jobs for a run (used by the expandable Linehaul sub-panel).
    *  Wraps RVW_stpLineHaulJobs (depotId + name required). `scanHistory`
    *  is a JSON string (array of { ScanDateTime, ScanType, Courier }, most
@@ -667,11 +687,12 @@ export const routeViewerService = {
   getLinehaulJobs: (depotId: number, name: string, runDate: string) =>
     unwrap<Array<{
       bulkJobId: number;
+      jobId: number;
       jobNumber: string | null;
       clientCode: string | null;
       toAddress: string | null;
       pallet: string | null;
-      items: number;
+      qty: number | null;
       pickedUp: string | null;
       scanHistory: string | null;
     }>>(`/runviewer/jobs/linehaul${buildQuery({ depotId, name, runDate })}`),
