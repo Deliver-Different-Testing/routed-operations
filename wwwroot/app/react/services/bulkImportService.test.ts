@@ -17,10 +17,14 @@ describe('bulkImportService', () => {
 
   describe('uploadFile', () => {
     it('POSTs multipart to /bulk-import/upload and parses a dictionary-list response', async () => {
-      let contentType: string | null = null;
+      const realFetch = globalThis.fetch;
+      let sentBody: unknown = null;
+      globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+        sentBody = init?.body;
+        return realFetch(input, init);
+      }) as typeof fetch;
       server.use(
-        http.post('/api/bulk-import/upload', ({ request }) => {
-          contentType = request.headers.get('content-type');
+        http.post('/api/bulk-import/upload', () => {
           const payload = JSON.stringify([
             { A: 'a1', B: 'b1' },
             { A: 'a2', B: 'b2', C: 'c2' },
@@ -29,8 +33,14 @@ describe('bulkImportService', () => {
         }),
       );
       const file = new File(['hello'], 'a.csv', { type: 'text/csv' });
-      const r = await bulkImportService.uploadFile(file);
-      expect(contentType).toMatch(/multipart\/form-data/);
+      let r: Awaited<ReturnType<typeof bulkImportService.uploadFile>>;
+      try {
+        r = await bulkImportService.uploadFile(file);
+      } finally {
+        globalThis.fetch = realFetch;
+      }
+      expect(sentBody).toBeInstanceOf(FormData);
+      expect((sentBody as FormData).get('file')).toBe(file);
       expect(r.response.headers).toEqual(['A', 'B', 'C']);
       expect(r.response.rows).toEqual([
         { A: 'a1', B: 'b1', C: '' },

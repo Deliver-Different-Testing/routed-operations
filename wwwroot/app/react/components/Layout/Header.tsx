@@ -36,6 +36,7 @@ const PAGE_NAMES: Array<[string, string]> = [
   ['/route-viewer/scans', 'Scan Manager'],
   ['/route-viewer/print', 'Print Manager'],
   ['/route-viewer/cs', 'Customer Services'],
+  ['/route-viewer/messages', 'Message Centre'],
   ['/route-viewer/linehaul', 'Linehaul'],
   ['/route-viewer', 'Route Viewer'], // must come AFTER the /route-viewer/* children
 ];
