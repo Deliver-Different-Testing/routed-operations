@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import { GlobalSearchProvider } from './context/GlobalSearchContext';
+import { PwaUpdatePrompt } from './components/common/PwaUpdatePrompt';
 // Plus Jakarta Sans, the DFRNT brand font, bundled like the Settings app
 // (Configurator) so no Google Fonts request is needed. 300 is the light body
 // text of the home page and menu.
@@ -56,6 +57,7 @@ if (container) {
                   <ConfirmProvider>
                     <GlobalSearchProvider>
                       <App />
+                      <PwaUpdatePrompt />
                     </GlobalSearchProvider>
                   </ConfirmProvider>
                 </ToastProvider>

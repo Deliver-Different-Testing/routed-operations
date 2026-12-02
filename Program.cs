@@ -650,6 +650,17 @@ app.UseStaticFiles(new StaticFileOptions
     // string on the <script src> in Views/Home/Index.cshtml.
     OnPrepareResponse = ctx =>
     {
+        // The service worker entry points must be re-fetched on every update check, or a
+        // cached sw.js hides new builds and the "Update available" prompt never appears.
+        // Served from /dist/, it needs Service-Worker-Allowed to control the whole app.
+        var swName = ctx.File.Name;
+        if (swName == "sw.js" || swName == "registerSW.js" || swName.StartsWith("workbox-", StringComparison.Ordinal))
+        {
+            ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+            ctx.Context.Response.Headers.Pragma = "no-cache";
+            ctx.Context.Response.Headers.Expires = "0";
+            if (swName == "sw.js") ctx.Context.Response.Headers["Service-Worker-Allowed"] = "/";
+        }
         if (app.Environment.IsDevelopment())
         {
             ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";

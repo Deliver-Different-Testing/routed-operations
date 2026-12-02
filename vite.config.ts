@@ -1,10 +1,27 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: '/dist/',
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Update signal only. 'prompt' leaves a new worker waiting so the user picks when to reload.
+    // The app is Razor-hosted (no index.html shell), so there is no navigateFallback: every page
+    // navigation stays on the network. Requests carry ?v=<ticks>, which the precache does not
+    // match, so assets still load over the network; the worker exists to detect a new build.
+    VitePWA({
+      registerType: 'prompt',
+      manifest: false,
+      scope: '/',
+      workbox: {
+        globPatterns: ['app.js', 'app.css', 'assets/**/*.woff2'],
+        cleanupOutdatedCaches: true,
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+      },
+    }),
+  ],
   resolve: {
     alias: { '@': path.resolve(__dirname, 'wwwroot/app/react') },
     // Phase 6 perf: enforce single React copy across all code-split chunks.

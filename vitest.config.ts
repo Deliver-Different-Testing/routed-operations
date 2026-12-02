@@ -10,7 +10,10 @@ import path from 'path';
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: { '@': path.resolve(__dirname, 'wwwroot/app/react') },
+    alias: {
+      '@': path.resolve(__dirname, 'wwwroot/app/react'),
+      'virtual:pwa-register/react': path.resolve(__dirname, 'wwwroot/app/react/test/mocks/pwaRegisterMock.ts'),
+    },
   },
   test: {
     environment: 'jsdom',
