@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.RecurringLinehaul;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
 
@@ -52,12 +53,12 @@ public class RecurringLinehaulService(
             {
                 Id = d.BulkRegionId,
                 Name = d.Name ?? string.Empty,
-                Active = d.Active ?? true,
+                Active = d.Active ?? true
             })
             .ToListAsync();
 
         // Branches B2c: branch-limited staff pick only couriers in their branches.
-        var courierQuery = Context.TucCouriers.AsNoTracking().Where(c => c.Active);
+        var courierQuery = Context.TucCouriers.AsNoTracking().Where(c => c.Active).ExcludeClientDrivers(Context);   // M4d
         if (branchGuard is not null) courierQuery = await branchGuard.WhereCourierVisibleAsync(courierQuery);
         var couriers = await courierQuery
             .OrderBy(c => c.UccrName).ThenBy(c => c.UccrSurname)
@@ -211,6 +212,8 @@ public class RecurringLinehaulService(
     {
         var src = await Context.TblbulkLinehaulRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
         if (src is null) return RecurringLinehaulMutationResult.NotFoundResult();
+        if (src.CourierId is int srcCourier && await Context.IsClientDriverCourierAsync(srcCourier))
+            return RecurringLinehaulMutationResult.Invalid(CourierCandidateFilter.RefusalMessage + ".");
 
         var baseName = $"{src.RunName} (copy)";
         var name = baseName;
@@ -251,30 +254,32 @@ public class RecurringLinehaulService(
                 BindingName = s.Name,
                 SchedName = s.BulkRunSchedule != null ? s.BulkRunSchedule.Name : null,
                 ClientId = s.BulkRunSchedule != null ? s.BulkRunSchedule.ClientId : null,
-                DayOfWeek = s.BulkRunSchedule != null ? (short?)s.BulkRunSchedule.DayOfWeek : null
+                DayOfWeek = s.BulkRunSchedule != null ? s.BulkRunSchedule.DayOfWeek : null
             })
             .ToListAsync();
 
-        return rows
-            .GroupBy(r => r.SchedName != null ? $"s|{r.SchedName}|{r.ClientId}" : $"b|{r.BindingName}")
-            .Select(g =>
-            {
-                var first = g.First();
-                var days = g.Where(x => x.DayOfWeek.HasValue)
-                    .Select(x => (int)x.DayOfWeek!.Value).Distinct().OrderBy(d => d)
-                    .Select(WeekdayShort).ToList();
-                return new RecurringLinehaulScheduleBindingDto
+        return
+        [
+            .. rows
+                .GroupBy(r => r.SchedName != null ? $"s|{r.SchedName}|{r.ClientId}" : $"b|{r.BindingName}")
+                .Select(g =>
                 {
-                    ScheduleId = g.Min(x => x.BulkRunScheduleId),
-                    Name = !string.IsNullOrWhiteSpace(first.SchedName) ? first.SchedName!
-                         : !string.IsNullOrWhiteSpace(first.BindingName) ? first.BindingName!
-                         : "(unnamed schedule)",
-                    Active = true,
-                    WeekDay = days.Count > 0 ? string.Join(", ", days) : null
-                };
-            })
-            .OrderBy(d => d.Name)
-            .ToList();
+                    var first = g.First();
+                    var days = g.Where(x => x.DayOfWeek.HasValue)
+                        .Select(x => (int)x.DayOfWeek!.Value).Distinct().OrderBy(d => d)
+                        .Select(WeekdayShort).ToList();
+                    return new RecurringLinehaulScheduleBindingDto
+                    {
+                        ScheduleId = g.Min(x => x.BulkRunScheduleId),
+                        Name = !string.IsNullOrWhiteSpace(first.SchedName) ? first.SchedName!
+                            : !string.IsNullOrWhiteSpace(first.BindingName) ? first.BindingName!
+                            : "(unnamed schedule)",
+                        Active = true,
+                        WeekDay = days.Count > 0 ? string.Join(", ", days) : null
+                    };
+                })
+                .OrderBy(d => d.Name)
+        ];
     }
 
     private static string WeekdayShort(int dow) => dow switch
@@ -298,7 +303,9 @@ public class RecurringLinehaulService(
         // Branches B2c: a roster cell for a courier outside the caller's branches is not shown (agent and network partner cells are not branch data).
         if (branchGuard is { IsRestricted: true })
         {
-            var cellCouriers = await branchGuard.VisibleCourierIdsAsync(cells.Where(c => c.CourierId.HasValue).Select(c => c.CourierId!.Value).Distinct().ToList());
+            var cellCouriers = await branchGuard.VisibleCourierIdsAsync([
+                .. cells.Where(c => c.CourierId.HasValue).Select(c => c.CourierId!.Value).Distinct()
+            ]);
             cells = [.. cells.Where(c => !c.CourierId.HasValue || cellCouriers.Contains(c.CourierId.Value))];
         }
 
@@ -352,6 +359,8 @@ public class RecurringLinehaulService(
 
         var (targetType, courierId, agentId) = MapTarget(dto.TargetType, dto.TargetId);
         if (targetType is null || dto.TargetId <= 0) return null;
+        // M4d: a Client Driver courier never takes tenant work.
+        if (courierId is int cid && await Context.IsClientDriverCourierAsync(cid)) return null;
 
         if (!await Context.TblbulkLinehaulRuns.AnyAsync(r => r.Id == dto.LinehaulRunId)) return null;
 
@@ -423,6 +432,10 @@ public class RecurringLinehaulService(
         var dupe = await Context.TblbulkLinehaulRuns.AsNoTracking()
             .AnyAsync(r => r.RunName == name && (id == null || r.Id != id));
         if (dupe) return $"A linehaul run named \"{name}\" already exists.";
+
+        var (_, courierId, _) = MapTarget(dto.DefaultTargetType, dto.DefaultTargetId);
+        if (courierId is int cid && await Context.IsClientDriverCourierAsync(cid))
+            return CourierCandidateFilter.RefusalMessage + ".";
 
         if (NormalizeMode(dto.Mode) == ModeFlight)
         {
@@ -512,14 +525,6 @@ public class RecurringLinehaulService(
 
             var counts = new Dictionary<int, int>();
 
-            void Add(IEnumerable<KeyValuePair<int, int>> part)
-            {
-                foreach (var kv in part)
-                {
-                    counts[kv.Key] = counts.TryGetValue(kv.Key, out var n) ? n + kv.Value : kv.Value;
-                }
-            }
-
             Add(await ctx.TblBulkJobs.AsNoTracking()
                 .Where(j => j.LinehaulRunId != null && runIds.Contains(j.LinehaulRunId.Value) && !j.Void)
                 .GroupBy(j => j.LinehaulRunId!.Value)
@@ -538,6 +543,14 @@ public class RecurringLinehaulService(
                 .ToDictionaryAsync(x => x.RunId, x => x.Count));
 
             return counts;
+
+            void Add(IEnumerable<KeyValuePair<int, int>> part)
+            {
+                foreach (var kv in part)
+                {
+                    counts[kv.Key] = counts.TryGetValue(kv.Key, out var n) ? n + kv.Value : kv.Value;
+                }
+            }
         });
         var bindingRowsTask = Task.Run(async () =>
         {
@@ -585,38 +598,45 @@ public class RecurringLinehaulService(
             .GroupBy(m => m.RunId)
             .ToDictionary(g => g.Key, g => g.First());
 
-        return runs.Select(r =>
-        {
-            var usedBy = activeBindingCounts.GetValueOrDefault(r.Id);
-            var master = masters.GetValueOrDefault(r.Id);
-            var type = TargetTypeName(r.DefaultTargetType) ?? (r.CourierId > 0 ? "Courier" : null);
-            var (targetId, targetName, targetHint) = ResolveTarget(type, r.CourierId > 0 ? r.CourierId : null, r.DefaultAgentId, courierNames, agents);
-            return new RecurringLinehaulRunDto
+        return
+        [
+            .. runs.Select(r =>
             {
-                Id = r.Id,
-                RunName = r.RunName ?? string.Empty,
-                FromDepotId = r.FromDepotId,
-                ToDepotId = r.ToDepotId,
-                FromDepotName = depotNames.GetValueOrDefault(r.FromDepotId, string.Empty),
-                ToDepotName = depotNames.GetValueOrDefault(r.ToDepotId, string.Empty),
-                StartTime = FormatTime(r.StartTime),
-                DespatchTime = FormatTime(r.DespatchTime),
-                CourierId = r.CourierId > 0 ? r.CourierId : null,
-                DefaultDriverName = r.CourierId > 0 ? courierNames.GetValueOrDefault(r.CourierId!.Value).Name : null,
-                DefaultAgentId = r.DefaultAgentId,
-                DefaultTargetType = type,
-                DefaultTargetId = targetId,
-                DefaultTargetName = targetName,
-                DefaultTargetHint = targetHint,
-                SpeedId = r.SpeedId,
-                Mode = r.Mode == 0 ? ModeRoad : r.Mode,
-                MasterBookingId = master?.UcbkId,
-                MasterBookingLabel = master is null ? null : BookingLabel(master.UcbkJobNumber, master.CustomJobName, master.ClientName),
-                MappedStopsCount = stopCounts.GetValueOrDefault(r.Id),
-                UsedBySchedulesCount = usedBy,
-                Active = usedBy > 0
-            };
-        }).ToList();
+                var usedBy = activeBindingCounts.GetValueOrDefault(r.Id);
+                var master = masters.GetValueOrDefault(r.Id);
+                var type = TargetTypeName(r.DefaultTargetType) ?? (r.CourierId > 0 ? "Courier" : null);
+                var (targetId, targetName, targetHint) = ResolveTarget(type, r.CourierId > 0 ? r.CourierId : null,
+                    r.DefaultAgentId, courierNames, agents);
+                return new RecurringLinehaulRunDto
+                {
+                    Id = r.Id,
+                    RunName = r.RunName ?? string.Empty,
+                    FromDepotId = r.FromDepotId,
+                    ToDepotId = r.ToDepotId,
+                    FromDepotName = depotNames.GetValueOrDefault(r.FromDepotId, string.Empty),
+                    ToDepotName = depotNames.GetValueOrDefault(r.ToDepotId, string.Empty),
+                    StartTime = FormatTime(r.StartTime),
+                    DespatchTime = FormatTime(r.DespatchTime),
+                    CourierId = r.CourierId > 0 ? r.CourierId : null,
+                    DefaultDriverName =
+                        r.CourierId > 0 ? courierNames.GetValueOrDefault(r.CourierId!.Value).Name : null,
+                    DefaultAgentId = r.DefaultAgentId,
+                    DefaultTargetType = type,
+                    DefaultTargetId = targetId,
+                    DefaultTargetName = targetName,
+                    DefaultTargetHint = targetHint,
+                    SpeedId = r.SpeedId,
+                    Mode = r.Mode == 0 ? ModeRoad : r.Mode,
+                    MasterBookingId = master?.UcbkId,
+                    MasterBookingLabel = master is null
+                        ? null
+                        : BookingLabel(master.UcbkJobNumber, master.CustomJobName, master.ClientName),
+                    MappedStopsCount = stopCounts.GetValueOrDefault(r.Id),
+                    UsedBySchedulesCount = usedBy,
+                    Active = usedBy > 0
+                };
+            })
+        ];
     }
 
     private static string BookingLabel(string? jobNo, string? jobName, string? client)

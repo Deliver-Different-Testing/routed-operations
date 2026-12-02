@@ -9,8 +9,9 @@ namespace RoutedOperations.Tests.Services.Routing;
 /// </summary>
 internal sealed class TestHttpMessageHandler : HttpMessageHandler
 {
-    private readonly List<(Func<HttpRequestMessage, bool> Predicate, Func<HttpRequestMessage, HttpResponseMessage> Response)> _rules = new();
-    public List<HttpRequestMessage> Requests { get; } = new();
+    private readonly List<(Func<HttpRequestMessage, bool> Predicate, Func<HttpRequestMessage, HttpResponseMessage> Response)> _rules =
+        [];
+    public List<HttpRequestMessage> Requests { get; } = [];
 
     public TestHttpMessageHandler Respond(Func<HttpRequestMessage, bool> match, HttpResponseMessage response)
     {
@@ -29,7 +30,7 @@ internal sealed class TestHttpMessageHandler : HttpMessageHandler
     {
         _rules.Add((match, _ => new HttpResponseMessage(status)
         {
-            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json")
         }));
         return this;
     }
@@ -43,7 +44,7 @@ internal sealed class TestHttpMessageHandler : HttpMessageHandler
         }
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
         {
-            Content = new StringContent(string.Empty),
+            Content = new StringContent(string.Empty)
         });
     }
 }

@@ -23,7 +23,7 @@ public class RecurringRouteServiceTests
         if (email is not null) claims.Add(new Claim(ClaimTypes.Email, email));
         var ctx = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims)),
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims))
         };
         accessor.HttpContext.Returns(ctx);
         return new RecurringRouteService(CockpitTestHarness.Factory(opts), accessor);
@@ -45,13 +45,13 @@ public class RecurringRouteServiceTests
         var svc = NewSvc(out var seed);
         seed.TucCouriers.Add(new TucCourier
         {
-            UccrId = 1, Code = "C1", UccrName = "Bob", Active = true,
+            UccrId = 1, Code = "C1", UccrName = "Bob", Active = true
         });
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 10, Name = "R", Area = "SF",
             DefaultTargetType = 1, DefaultCourierId = 1,
-            Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -72,7 +72,7 @@ public class RecurringRouteServiceTests
         {
             RouteId = 1, Name = "R", Area = "",
             DefaultTargetType = 2, DefaultAgentId = 5,
-            Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -90,7 +90,7 @@ public class RecurringRouteServiceTests
         {
             RouteId = 1, Name = "R", Area = "",
             DefaultTargetType = null, Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -107,7 +107,7 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 42, Name = "R", Area = "",
-            Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -135,8 +135,8 @@ public class RecurringRouteServiceTests
         var created = await svc.CreateAsync(new UpsertRouteRequest(
             Name: "New route", Area: "SF",
             DefaultTargetType: null, DefaultTargetId: null,
-            ScheduleIds: new List<int>(), Active: true,
-            ZipPolygonIds: new List<int>()));
+            ScheduleIds: [], Active: true,
+            ZipPolygonIds: []));
 
         Assert.NotNull(created);
         Assert.Equal("New route", created!.Name);
@@ -150,7 +150,7 @@ public class RecurringRouteServiceTests
         Assert.Throws<InvalidOperationException>(() =>
             svc.CreateAsync(new UpsertRouteRequest(
                 Name: string.Empty, Area: "", null, null,
-                new List<int>(), true, new List<int>())).GetAwaiter().GetResult());
+                [], true, [])).GetAwaiter().GetResult());
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class RecurringRouteServiceTests
         Assert.Throws<InvalidOperationException>(() =>
             svc.CreateAsync(new UpsertRouteRequest(
                 "R", "", DefaultTargetType: 9, DefaultTargetId: 1,
-                new List<int>(), true, new List<int>())).GetAwaiter().GetResult());
+                [], true, [])).GetAwaiter().GetResult());
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public class RecurringRouteServiceTests
         Assert.Throws<InvalidOperationException>(() =>
             svc.CreateAsync(new UpsertRouteRequest(
                 "R", "", DefaultTargetType: 1, DefaultTargetId: null,
-                new List<int>(), true, new List<int>())).GetAwaiter().GetResult());
+                [], true, [])).GetAwaiter().GetResult());
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public class RecurringRouteServiceTests
 
         var created = await svc.CreateAsync(new UpsertRouteRequest(
             "R", "", null, null,
-            new List<int>(), true, new List<int> { 1 }));
+            [], true, [1]));
 
         Assert.Single(created!.Zipcodes);
     }
@@ -196,7 +196,7 @@ public class RecurringRouteServiceTests
 
         var updated = await svc.UpdateAsync(999, new UpsertRouteRequest(
             "R", "", null, null,
-            new List<int>(), true, new List<int>()));
+            [], true, []));
 
         Assert.Null(updated);
     }
@@ -208,13 +208,13 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 1, Name = "Old", Area = "", Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
         var updated = await svc.UpdateAsync(1, new UpsertRouteRequest(
             "New", "New Area", null, null,
-            new List<int>(), false, new List<int>()));
+            [], false, []));
 
         Assert.NotNull(updated);
         Assert.Equal("New", updated!.Name);
@@ -239,7 +239,7 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 1, Name = "Src", Area = "A", Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -265,7 +265,7 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 1, Name = "R", Area = "", Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -289,7 +289,7 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 1, Name = "R", Area = "", Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         seed.TucCouriers.Add(new TucCourier { UccrId = 5, Code = "5", UccrName = "C5", Active = true });
         seed.TucAgents.Add(new TucAgent { UcagId = 8, UcagName = "A8" });
@@ -298,13 +298,13 @@ public class RecurringRouteServiceTests
             {
                 RouteRosterId = 1, RouteId = 1, TargetType = 1, CourierId = 5,
                 RosterDate = new DateTime(2026, 8, 20), IsActive = true,
-                CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+                CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
             },
             new DispatchRouteRoster
             {
                 RouteRosterId = 2, RouteId = 1, TargetType = 2, AgentId = 8,
                 DayOfWeek = 3, IsActive = true,
-                CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+                CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
             });
         await seed.SaveChangesAsync();
 
@@ -352,7 +352,7 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 1, Name = "R", Area = "", Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -372,7 +372,7 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 1, Name = "R", Area = "", Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         seed.TucCouriers.Add(new TucCourier { UccrId = 5, Code = "5", UccrName = "X", Active = true });
         await seed.SaveChangesAsync();
@@ -381,7 +381,7 @@ public class RecurringRouteServiceTests
             TargetType: 1, TargetId: 5, RosterDate: null, DayOfWeek: dow));
 
         Assert.NotNull(row);
-        Assert.Equal((byte?)dow, row!.DayOfWeek);
+        Assert.Equal(dow, row!.DayOfWeek);
     }
 
     [Fact]
@@ -391,14 +391,14 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 1, Name = "R", Area = "", Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         seed.TucCouriers.Add(new TucCourier { UccrId = 5, Code = "5", UccrName = "X", Active = true });
         seed.DispatchRouteRosters.Add(new DispatchRouteRoster
         {
             RouteRosterId = 1, RouteId = 1, TargetType = 1, CourierId = 5,
             RosterDate = new DateTime(2026, 8, 20), IsActive = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -424,7 +424,7 @@ public class RecurringRouteServiceTests
         seed.DispatchRouteRosters.Add(new DispatchRouteRoster
         {
             RouteRosterId = 1, RouteId = 1, TargetType = 1, CourierId = 5, IsActive = true,
-            RosterDate = DateTime.Today, CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            RosterDate = DateTime.Today, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         await seed.SaveChangesAsync();
 
@@ -462,7 +462,7 @@ public class RecurringRouteServiceTests
     {
         var svc = NewSvc(out _);
 
-        var rows = await svc.GetPolygonShapesAsync(Array.Empty<int>());
+        var rows = await svc.GetPolygonShapesAsync([]);
 
         Assert.Empty(rows);
     }
@@ -474,7 +474,7 @@ public class RecurringRouteServiceTests
         seed.ZipPolygons.Add(new ZipPolygon { ZipPolygonId = 1, Zip = "941", Wkt = "POLYGON((0 0))" });
         await seed.SaveChangesAsync();
 
-        var rows = await svc.GetPolygonShapesAsync(new[] { 1, 1 });
+        var rows = await svc.GetPolygonShapesAsync([1, 1]);
 
         Assert.Single(rows);
     }
@@ -512,14 +512,14 @@ public class RecurringRouteServiceTests
         BulkRunScheduleId = id, ScheduleId = headerId, Name = $"view name {headerId}",
         ClientId = clientId, Region = 1, SpeedId = 1, DayOfWeek = day,
         StartTime = new TimeSpan(startHour, 0, 0), EndTime = new TimeSpan(startHour + 2, 0, 0),
-        AutoBook = autoBook,
+        AutoBook = autoBook
     };
 
     private static BulkRunScheduleHeader Header(int id, string name,
         bool isActive = true, DateTime? retiredUtc = null) => new()
     {
         ScheduleId = id, Name = name, IsDefault = true, IsActive = isActive,
-        RetiredUtc = retiredUtc, CreatedUtc = DateTime.UtcNow, CreatedBy = "test",
+        RetiredUtc = retiredUtc, CreatedUtc = DateTime.UtcNow, CreatedBy = "test"
     };
 
     [Fact]
@@ -633,7 +633,7 @@ public class RecurringRouteServiceTests
         var route = new RouteEntity
         {
             RouteId = 1, Name = "R", Area = "", Active = true,
-            CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         };
         route.Schedules.Add(bound);
         seed.Routes.Add(route);
@@ -657,8 +657,8 @@ public class RecurringRouteServiceTests
             BulkJobId = 1, JobNumber = "J1", BookDate = new DateTime(2026, 8, 13),
             BookTime = new DateTime(2026, 8, 13), ClientId = 1, Speed = 1,
             FromAddress = "F", ToAddress = "T", JobStatus = 0,
+            RouteId = 5
         };
-        job.RouteId = 5;
         seed.TblBulkJobs.Add(job);
         await seed.SaveChangesAsync();
 
@@ -679,7 +679,7 @@ public class RecurringRouteServiceTests
             UcbkActive = true, UcbkDone = false,
             UcbkTime = new DateTime(2026, 8, 13),
             RouteId = 42,
-            UcbkDays = "Mon",
+            UcbkDays = "Mon"
         });
         await seed.SaveChangesAsync();
 
@@ -698,7 +698,7 @@ public class RecurringRouteServiceTests
         UcbkActive = active, UcbkDone = done,
         UcbkTime = new DateTime(2026, 8, 13),
         RouteId = routeId,
-        UcbkDays = "Mon",
+        UcbkDays = "Mon"
     };
 
     [Fact]
@@ -737,7 +737,7 @@ public class RecurringRouteServiceTests
         seed.Routes.Add(new RouteEntity
         {
             RouteId = 42, Name = "R", Area = "",
-            Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+            Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         seed.TucJobBookings.AddRange(
             RouteBooking(1, 42, active: true, done: true),

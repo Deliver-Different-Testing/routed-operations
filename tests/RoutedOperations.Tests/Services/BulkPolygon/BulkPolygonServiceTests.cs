@@ -32,7 +32,7 @@ public class BulkPolygonServiceTests
         if (name is not null) claims.Add(new Claim(ClaimTypes.Name, name));
         var ctx = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims)),
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims))
         };
         accessor.HttpContext.Returns(ctx);
         return new BulkPolygonService(CockpitTestHarness.Factory(opts), accessor);
@@ -84,7 +84,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed);
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         seed.BulkRunPolygonPoints.AddRange(
             new BulkRunPolygonPoint { PolygonId = 1, RingIndex = 0, OrderIndex = 0, Lat = 1, Lng = 1 },
@@ -136,11 +136,11 @@ public class BulkPolygonServiceTests
 
         var corridor = rows.Single(r => r.PolygonId == 30);
         // Full first, then partly covered by overlap descending; slivers kept.
-        Assert.Equal(new[] { "3200", "3410", "3494", "3495" }, corridor.TouchedZips!.Select(z => z.Zip));
+        Assert.Equal(["3200", "3410", "3494", "3495"], corridor.TouchedZips!.Select(z => z.Zip));
         Assert.True(corridor.TouchedZips![0].IsFull);
         Assert.Equal(8.31m, corridor.TouchedZips!.Single(z => z.Zip == "3494").OverlapPct);
         // Rows never leak across polygons.
-        Assert.Equal(new[] { "1010" }, rows.Single(r => r.PolygonId == 31).TouchedZips!.Select(z => z.Zip));
+        Assert.Equal(["1010"], rows.Single(r => r.PolygonId == 31).TouchedZips!.Select(z => z.Zip));
         // Packed resolver column is passed through untouched.
         Assert.Equal(",3410,3484,", corridor.PartiallyIncludedZips);
     }
@@ -157,7 +157,7 @@ public class BulkPolygonServiceTests
         var fresh = await svc.GetByIdAsync(32);
 
         Assert.Equal(4, corridor!.TouchedZips!.Count);
-        Assert.Equal(new[] { "3410", "3494", "3495" },
+        Assert.Equal(["3410", "3494", "3495"],
             corridor.TouchedZips!.Where(z => !z.IsFull).Select(z => z.Zip));
         Assert.Empty(fresh!.TouchedZips!);
     }
@@ -168,7 +168,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed, email: "kev@x");
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "Old", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "Old", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 
@@ -184,7 +184,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed, email: "kev@x");
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "AD Deep East", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "AD Deep East", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 
@@ -204,7 +204,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed);
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 
@@ -238,7 +238,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed);
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "Old", Active = false, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "Old", Active = false, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 
@@ -263,7 +263,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed);
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 
@@ -278,7 +278,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed);
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "A", Active = false, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "A", Active = false, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 
@@ -304,10 +304,9 @@ public class BulkPolygonServiceTests
 
         var req = new CreateBulkPolygonRequest(
             string.Empty, 0, 0,
-            new List<PolygonPointDto>
-            {
-                new(0, 0, 1, 1), new(0, 1, 2, 2), new(0, 2, 3, 3),
-            });
+            [
+                new PolygonPointDto(0, 0, 1, 1), new PolygonPointDto(0, 1, 2, 2), new PolygonPointDto(0, 2, 3, 3)
+            ]);
 
         Assert.Throws<InvalidOperationException>(() =>
             svc.CreateAsync(req).GetAwaiter().GetResult());
@@ -319,10 +318,9 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out _);
         var req = new CreateBulkPolygonRequest(
             new string('x', 201), 0, 0,
-            new List<PolygonPointDto>
-            {
-                new(0, 0, 1, 1), new(0, 1, 2, 2), new(0, 2, 3, 3),
-            });
+            [
+                new PolygonPointDto(0, 0, 1, 1), new PolygonPointDto(0, 1, 2, 2), new PolygonPointDto(0, 2, 3, 3)
+            ]);
 
         Assert.Throws<InvalidOperationException>(() =>
             svc.CreateAsync(req).GetAwaiter().GetResult());
@@ -334,10 +332,9 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out _);
         var req = new CreateBulkPolygonRequest(
             "OK", 0, 0,
-            new List<PolygonPointDto>
-            {
-                new(0, 0, 1, 1), new(0, 1, 2, 2),
-            });
+            [
+                new PolygonPointDto(0, 0, 1, 1), new PolygonPointDto(0, 1, 2, 2)
+            ]);
 
         Assert.Throws<InvalidOperationException>(() =>
             svc.CreateAsync(req).GetAwaiter().GetResult());
@@ -358,7 +355,7 @@ public class BulkPolygonServiceTests
     {
         var svc = NewSvc(out _);
         var req = new UpdateBulkPolygonShapeRequest(
-            0, 0, new List<PolygonPointDto>());
+            0, 0, []);
 
         Assert.Throws<InvalidOperationException>(() =>
             svc.UpdateShapeAsync(1, req).GetAwaiter().GetResult());
@@ -370,7 +367,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed, email: "e@x", name: "n");
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 
@@ -386,7 +383,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed, name: "name-only");
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 
@@ -401,7 +398,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed);
         seed.BulkRunPolygons.Add(new BulkRunPolygon
         {
-            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+            PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
         await seed.SaveChangesAsync();
 

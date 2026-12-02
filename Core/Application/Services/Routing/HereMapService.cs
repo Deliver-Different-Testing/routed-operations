@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Http.Json;
 using System.Text.Json;
 using RoutedOperations.Core.Application.Dtos.Route;
 using RoutedOperations.Infrastructure;
@@ -59,7 +58,7 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
         //                    and pin it as `end` so HERE keeps it last.
         var parts = new List<string>
         {
-            $"start={FormatWaypoint(request.Start)}",
+            $"start={FormatWaypoint(request.Start)}"
         };
         var middleDestinations = request.Destinations.ToList();
         HereSequenceStop? fixedEnd = null;
@@ -104,8 +103,8 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
         }
 
         var first = results[0];
-        var waypoints = first.waypoints ?? new List<HereRawWaypoint>();
-        var interconnections = first.interconnections ?? new List<HereRawInterconnection>();
+        var waypoints = first.waypoints ?? [];
+        var interconnections = first.interconnections ?? [];
         var totalMinutes = (double.TryParse(first.time, NumberStyles.Any, CultureInfo.InvariantCulture, out var tSec) ? tSec : 0) / 60.0;
 
         // Map waypoint id -> name for the exact shape we sent HERE.
@@ -113,7 +112,7 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
         // `end` is either the fixed-end pin, or the Start when returnToStart is set.
         var idToName = new Dictionary<string, string>(waypoints.Count)
         {
-            ["start"] = request.Start.Name,
+            ["start"] = request.Start.Name
         };
         for (var i = 0; i < middleDestinations.Count; i++)
             idToName[$"destination{i}"] = middleDestinations[i].Name;
@@ -144,7 +143,7 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
             OrderedWaypointIds = orderedIds,
             OrderedNames = orderedNames,
             TotalMinutes = totalMinutes,
-            LegMinutes = legMinutes,
+            LegMinutes = legMinutes
         };
     }
 
@@ -184,7 +183,7 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
                 $"transportMode=car",
                 $"origin={FormatLatLng(origin)}",
                 $"destination={FormatLatLng(destination)}",
-                $"return=polyline",
+                $"return=polyline"
             };
             foreach (var v in vias) parts.Add($"via={FormatLatLng(v)}");
 

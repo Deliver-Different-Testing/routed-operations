@@ -56,24 +56,24 @@ public class ScheduleBundleTests
         seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader
         {
             ScheduleId = id, Name = name, IsDefault = isDefault, IsActive = true,
-            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
         });
         seed.TblBulkRunSchedules.Add(new TblBulkRunSchedule
         {
             Name = name, ScheduleId = id, DayOfWeek = 1, Region = 1, SpeedId = 2,
-            StartTime = TimeSpan.Parse("08:00"), EndTime = TimeSpan.Parse("17:00"), MaxJobs = 10000,
+            StartTime = TimeSpan.Parse("08:00"), EndTime = TimeSpan.Parse("17:00"), MaxJobs = 10000
         });
         seed.TblBulkRunSchedules.Add(new TblBulkRunSchedule
         {
             Name = name, ScheduleId = id, DayOfWeek = 3, Region = 1, SpeedId = 2,
-            StartTime = TimeSpan.Parse("08:00"), EndTime = TimeSpan.Parse("17:00"), MaxJobs = 10000,
+            StartTime = TimeSpan.Parse("08:00"), EndTime = TimeSpan.Parse("17:00"), MaxJobs = 10000
         });
     }
 
     private static void Link(DynamicDespatchDbContext seed, int scheduleId, int clientId) =>
         seed.ScheduleClients.Add(new ScheduleClient
         {
-            ScheduleId = scheduleId, ClientId = clientId, CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+            ScheduleId = scheduleId, ClientId = clientId, CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
         });
 
     /// <summary>Bundle of one default + two client-specific schedules.
@@ -99,7 +99,7 @@ public class ScheduleBundleTests
         seed.BulkRunScheduleBundles.Add(new BulkRunScheduleBundle
         {
             BundleId = BundleId, Name = "Medical nationwide", Description = "desc", IsActive = true,
-            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
         });
         foreach (var id in new[] { DefaultSched, MedicalWlg, MedicalChc })
             seed.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember { BundleId = BundleId, ScheduleId = id });
@@ -174,7 +174,7 @@ public class ScheduleBundleTests
         Header(seed, NewDefault, "WLG Same day", isDefault: true);
         await seed.SaveChangesAsync();
 
-        var added = await svc.AddBundleMembersAsync(BundleId, new[] { NewSpecific, NewDefault }, linkExistingClients: true);
+        var added = await svc.AddBundleMembersAsync(BundleId, [NewSpecific, NewDefault], linkExistingClients: true);
 
         Assert.Equal(2, added);
         var links = await seed.ScheduleClients.AsNoTracking().ToListAsync();
@@ -200,7 +200,7 @@ public class ScheduleBundleTests
         Header(seed, NewSpecific, "Medical HAM 8am", isDefault: false);
         await seed.SaveChangesAsync();
 
-        var added = await svc.AddBundleMembersAsync(BundleId, new[] { NewSpecific });
+        var added = await svc.AddBundleMembersAsync(BundleId, [NewSpecific]);
 
         Assert.Equal(1, added);
         Assert.DoesNotContain(await seed.ScheduleClients.AsNoTracking().ToListAsync(), l => l.ScheduleId == NewSpecific);
@@ -227,19 +227,19 @@ public class ScheduleBundleTests
         Header(seed, 1002, "AKL Overnight", isDefault: true);
         seed.BulkRunScheduleBundles.Add(new BulkRunScheduleBundle
         {
-            BundleId = BundleId, Name = "Defaults", IsActive = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+            BundleId = BundleId, Name = "Defaults", IsActive = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
         });
         seed.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember { BundleId = BundleId, ScheduleId = DefaultSched });
         seed.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember { BundleId = BundleId, ScheduleId = 1002 });
         await seed.SaveChangesAsync();
 
-        var added = await svc.AttachClientsToBundleAsync(BundleId, new[] { Zimmer });
+        var added = await svc.AttachClientsToBundleAsync(BundleId, [Zimmer]);
 
         Assert.Equal(2, added);
         var links = await seed.ScheduleClients.AsNoTracking().ToListAsync();
-        Assert.Equal(new[] { DefaultSched, 1002 }, links.Where(l => l.ClientId == Zimmer).Select(l => l.ScheduleId).OrderBy(x => x));
+        Assert.Equal([DefaultSched, 1002], links.Where(l => l.ClientId == Zimmer).Select(l => l.ScheduleId).OrderBy(x => x));
         // Idempotent: a second attach adds nothing.
-        Assert.Equal(0, await svc.AttachClientsToBundleAsync(BundleId, new[] { Zimmer }));
+        Assert.Equal(0, await svc.AttachClientsToBundleAsync(BundleId, [Zimmer]));
         // And the bundle modal shows the client, on 2 of 2 members.
         var d = await svc.GetBundleDetailAsync(BundleId);
         var zim = Assert.Single(d.Clients);
@@ -257,12 +257,12 @@ public class ScheduleBundleTests
         seed.TucClients.Add(new TucClient { UcclId = Smith, UcclCode = "SMI", UcclName = "Smith" });
         await seed.SaveChangesAsync();
 
-        var added = await svc.AttachClientsToBundleAsync(BundleId, new[] { Smith });
+        var added = await svc.AttachClientsToBundleAsync(BundleId, [Smith]);
 
         Assert.Equal(3, added);
         var onSmith = (await seed.ScheduleClients.AsNoTracking().Where(l => l.ClientId == Smith).ToListAsync())
             .Select(l => l.ScheduleId).OrderBy(x => x);
-        Assert.Equal(new[] { DefaultSched, MedicalWlg, MedicalChc }, onSmith);
+        Assert.Equal([DefaultSched, MedicalWlg, MedicalChc], onSmith);
         Assert.StartsWith("RoutedOps:bundle-attach:", (await seed.ScheduleClients.AsNoTracking().FirstAsync(l => l.ClientId == Smith)).CreatedBy);
     }
 
@@ -274,24 +274,24 @@ public class ScheduleBundleTests
         var svc = NewSvc(out var seed);
         seed.BulkRunScheduleBundles.Add(new BulkRunScheduleBundle
         {
-            BundleId = BundleId, Name = "Medical Nationwide", IsActive = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+            BundleId = BundleId, Name = "Medical Nationwide", IsActive = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
         });
         await seed.SaveChangesAsync();
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => svc.AttachClientsToBundleAsync(BundleId, new[] { Zimmer }));
+            () => svc.AttachClientsToBundleAsync(BundleId, [Zimmer]));
         Assert.Equal(EmptyBundleMessage, ex.Message);
 
         // A bundle whose only member is retired is empty too.
         seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader
         {
             ScheduleId = 1020, Name = "Gone", IsDefault = false, IsActive = true,
-            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed", RetiredUtc = DateTime.UtcNow,
+            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed", RetiredUtc = DateTime.UtcNow
         });
         seed.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember { BundleId = BundleId, ScheduleId = 1020 });
         await seed.SaveChangesAsync();
         ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => svc.AttachClientsToBundleAsync(BundleId, new[] { Zimmer }));
+            () => svc.AttachClientsToBundleAsync(BundleId, [Zimmer]));
         Assert.Equal(EmptyBundleMessage, ex.Message);
     }
 
@@ -318,7 +318,7 @@ public class ScheduleBundleTests
 
         // Nothing removed anywhere, including the member where it was not the last.
         var nuva = await seed.ScheduleClients.AsNoTracking().Where(l => l.ClientId == NuVasive).ToListAsync();
-        Assert.Equal(new[] { MedicalChc, MedicalHam }, nuva.Select(l => l.ScheduleId).OrderBy(x => x));
+        Assert.Equal([MedicalChc, MedicalHam], nuva.Select(l => l.ScheduleId).OrderBy(x => x));
     }
 
     /// <summary>The guard does not fire on a default member: a default is

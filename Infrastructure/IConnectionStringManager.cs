@@ -1,5 +1,3 @@
-using System.Threading.Tasks;
-
 namespace RoutedOperations.Infrastructure;
 
 public interface IConnectionStringManager

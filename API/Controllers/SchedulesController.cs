@@ -49,12 +49,12 @@ public class SchedulesController(ScheduleService svc) : BaseController
     {
         try
         {
-            List<Core.Application.Dtos.Schedule.ScheduleGroupSummaryDto> list;
+            List<ScheduleGroupSummaryDto> list;
             if (!string.IsNullOrWhiteSpace(clientCode))
                 list = await svc.ListSummaryByClientCodeAsync(clientCode);
             else
             {
-                var normalized = clientId.HasValue && clientId.Value > 0 ? clientId : null;
+                var normalized = clientId is > 0 ? clientId : null;
                 list = await svc.ListSummaryAsync(normalized, includeClientSpecific);
             }
             return Ok(new { response = list });
@@ -80,7 +80,7 @@ public class SchedulesController(ScheduleService svc) : BaseController
         try
         {
             ScheduleGroupDto group;
-            if (scheduleId.HasValue && scheduleId.Value > 0)
+            if (scheduleId is > 0)
                 group = await svc.GetDetailAsync(scheduleId.Value);
             else if (!string.IsNullOrWhiteSpace(name))
                 group = await svc.GetDetailAsync(name, legacyClientId);
@@ -158,7 +158,7 @@ public class SchedulesController(ScheduleService svc) : BaseController
     {
         try
         {
-            if (scheduleId.HasValue && scheduleId.Value > 0)
+            if (scheduleId is > 0)
                 await svc.DeleteAsync(scheduleId.Value);
             else if (!string.IsNullOrWhiteSpace(name))
                 await svc.DeleteAsync(name, legacyClientId);
@@ -212,7 +212,7 @@ public class SchedulesController(ScheduleService svc) : BaseController
         try
         {
             bool now;
-            if (scheduleId.HasValue && scheduleId.Value > 0)
+            if (scheduleId is > 0)
                 now = await svc.ToggleAutoBookAsync(scheduleId.Value);
             else if (!string.IsNullOrWhiteSpace(name))
                 now = await svc.ToggleAutoBookAsync(name, legacyClientId);

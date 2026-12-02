@@ -147,14 +147,14 @@ public static class HistoricArchiveField
         CourierPayment, CourierFuel, CourierBonus, CourierPercentage, FuelSurchargeAmount,
         PpdAmount, PpdExclusiveAmount, RawBaseAmount,
         // Service / booking metadata
-        Speed, ServiceName, VehicleName, BookedBy, RunName, ScheduleName,
+        Speed, ServiceName, VehicleName, BookedBy, RunName, ScheduleName
     ];
 
     /// <summary>Fields the operator MUST map for the commit to proceed.
     /// The rest are optional and default to null.</summary>
     public static readonly string[] Required =
     [
-        JobNumber, JobDate, ClientCode,
+        JobNumber, JobDate, ClientCode
     ];
 }
 

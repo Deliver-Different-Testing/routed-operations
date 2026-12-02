@@ -12,9 +12,9 @@ public partial class BulkP2PJobPinTests
     private static IBulkTruckPreflight ReferenceFacts(bool aMandatory = true, bool aList = false, params string[] listA)
     {
         var preflight = Substitute.For<IBulkTruckPreflight>();
-        preflight.LoadClientsAsync(default!).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyDictionary<int, TruckClientFacts>>(
+        preflight.LoadClientsAsync(null!).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyDictionary<int, TruckClientFacts>>(
             call.Arg<IReadOnlyCollection<int>>().ToDictionary(c => c, c => new TruckClientFacts(c, "ACME", null, false, aMandatory, aMandatory ? "cat" : null, false, null, aList))));
-        preflight.ReferenceListsAsync(default!).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyDictionary<int, ReferenceListResult>>(
+        preflight.ReferenceListsAsync(null!).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyDictionary<int, ReferenceListResult>>(
             call.Arg<IReadOnlyList<ReferenceCheckRow>>().ToDictionary(r => r.RowNo, r => new ReferenceListResult(listA.Contains(r.ReferenceA), true))));
         return preflight;
     }
@@ -24,7 +24,7 @@ public partial class BulkP2PJobPinTests
         var row = new Dictionary<string, object>
         {
             { "ClientID", ClientId }, { "JobNumber", jobNumber }, { "Speed", Speed }, { "Qty", 1 }, { "Weight", 5 },
-            { "FromAddress", "1 From St" }, { "FromSuburb", "Otahuhu" }, { "ToAddress", "2 To St" }, { "ToSuburb", "Albany" },
+            { "FromAddress", "1 From St" }, { "FromSuburb", "Otahuhu" }, { "ToAddress", "2 To St" }, { "ToSuburb", "Albany" }
         };
         foreach (var (column, value) in extra) row[column] = value;
         return row;
@@ -43,7 +43,7 @@ public partial class BulkP2PJobPinTests
     public async Task Staff_refused_row_never_reaches_the_proc_and_the_rest_still_book(string country)
     {
         var rig = NewRig(country, preflight: ReferenceFacts());
-        var request = new StaffImportRequest { Jobs = new[] { StaffRow("S1"), StaffRow("S2", ("ClientRefA", "PO1")) } };
+        var request = new StaffImportRequest { Jobs = [StaffRow("S1"), StaffRow("S2", ("ClientRefA", "PO1"))] };
 
         var resp = await rig.Svc.StaffImport(ContactId, request);
 
@@ -69,7 +69,7 @@ public partial class BulkP2PJobPinTests
         // call to it would replace the refusal below with a different error.
         var rig = NewRig(country, preflight: ReferenceFacts());
 
-        var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { StaffRow(jobNumber) } });
+        var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [StaffRow(jobNumber)] });
 
         Assert.Equal(RefusedA, Assert.Single(resp.FailedJobs).Error);
         Assert.False(resp.Success);
@@ -87,7 +87,9 @@ public partial class BulkP2PJobPinTests
     {
         var rig = NewRig(country, preflight: ReferenceFacts());
 
-        var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { StaffRow("S1", (header, "PO1")) } });
+        var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [StaffRow("S1", (header, "PO1"))
+            ]
+        });
 
         Assert.Empty(resp.FailedJobs);
         Assert.Equal("PO1", BookedReferenceA(country, Assert.Single(CallsTo(rig.Procs, StaffProc(country)))));
@@ -98,7 +100,9 @@ public partial class BulkP2PJobPinTests
     {
         var rig = NewRig("NZ", preflight: ReferenceFacts());
 
-        var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { StaffRow("S1", ("ClientRefA", ""), ("Ref A", "PO1")) } });
+        var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [StaffRow("S1", ("ClientRefA", ""), ("Ref A", "PO1"))
+            ]
+        });
 
         Assert.Empty(resp.FailedJobs);
         Assert.Equal("PO1", Assert.Single(CallsTo(rig.Procs, "INT_stpJob_BulkInsertAsync"))["clientRefa"]);
@@ -110,11 +114,13 @@ public partial class BulkP2PJobPinTests
     public async Task Staff_define_list_refuses_a_value_outside_it_and_a_blank_on_an_optional_reference(string country)
     {
         var rig = NewRig(country, preflight: ReferenceFacts(aMandatory: false, aList: true, listA: "GOOD"));
-        var request = new StaffImportRequest { Jobs = new[] { StaffRow("S1", ("Ref A", "NOPE")), StaffRow("S2"), StaffRow("S3", ("Ref A", "GOOD")) } };
+        var request = new StaffImportRequest { Jobs = [StaffRow("S1", ("Ref A", "NOPE")), StaffRow("S2"), StaffRow("S3", ("Ref A", "GOOD"))
+            ]
+        };
 
         var resp = await rig.Svc.StaffImport(ContactId, request);
 
-        Assert.Equal(new[] { "\"Reference A\" - \"NOPE\" not in defined list.", "\"Reference A\" - \"\" not in defined list." }, resp.FailedJobs.Select(f => f.Error));
+        Assert.Equal(["\"Reference A\" - \"NOPE\" not in defined list.", "\"Reference A\" - \"\" not in defined list."], resp.FailedJobs.Select(f => f.Error));
         Assert.Equal("S3", BookedNumber(Assert.Single(CallsTo(rig.Procs, StaffProc(country)))));
     }
 
@@ -124,10 +130,12 @@ public partial class BulkP2PJobPinTests
         var preflight = ReferenceFacts();
         var rig = NewRig("NZ", preflight: preflight);
 
-        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { StaffRow("S1", ("Ref A", "A")), StaffRow("S2", ("Ref A", "B")) } });
+        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [StaffRow("S1", ("Ref A", "A")), StaffRow("S2", ("Ref A", "B"))
+            ]
+        });
 
-        await preflight.ReceivedWithAnyArgs(1).LoadClientsAsync(default!);
-        await preflight.DidNotReceiveWithAnyArgs().ReferenceListsAsync(default!);
+        await preflight.ReceivedWithAnyArgs(1).LoadClientsAsync(null!);
+        await preflight.DidNotReceiveWithAnyArgs().ReferenceListsAsync(null!);
     }
 
     [Fact]
@@ -139,7 +147,7 @@ public partial class BulkP2PJobPinTests
         good.ClientRefA = "PO1";
         good.Notes = null;
         var bad = new BulkImportJobCreateDto { JobNumber = "US2", FromContact = "Sender", ToZipCode = "73301" };
-        request.Jobs = new[] { bad, good };
+        request.Jobs = [bad, good];
 
         var resp = await rig.Svc.Import(ContactId, request);
 

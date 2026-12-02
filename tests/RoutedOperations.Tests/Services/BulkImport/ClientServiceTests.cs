@@ -155,7 +155,7 @@ public class ClientServiceTests
     public async Task Search_CapsAt20Results()
     {
         var svc = NewSvc(out var seed, countryCode: "US", clientTypeId: "4");
-        for (int i = 0; i < 25; i++)
+        for (var i = 0; i < 25; i++)
             seed.TucClients.Add(new TucClient { UcclId = i + 1, UcclCode = $"C{i:D2}", UcclName = $"Match{i:D2}", UcclActive = true });
         await seed.SaveChangesAsync();
 
@@ -320,7 +320,7 @@ public class ClientServiceTests
         Assert.True(resp.Success);
         Assert.Equal(
             new[] { "Legacy", "Live", "OnForClient", "WeekdaysOnly Mon" },
-            resp.Settings.Schedules.Select(s => s.Name).OrderBy(n => n).ToArray());
+            resp.Settings.Schedules.Select(s => s.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
     }
 
     [Fact]

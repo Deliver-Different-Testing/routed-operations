@@ -35,7 +35,7 @@ public class UsBulkRatingTests
         Length = 50m,
         Width = 40m,
         Height = 30m,
-        Size = 3,
+        Size = 3
     };
 
     private static ExceleratorRateRow Rate(int speed, decimal? rate) => new() { JobTypeID = speed, Rate = rate };
@@ -74,7 +74,7 @@ public class UsBulkRatingTests
 
     [Fact]
     public void A_zero_rate_is_no_rate() =>
-        Assert.Null(UsBulkRating.PickRate(new[] { Rate(421, 0m) }, 421));
+        Assert.Null(UsBulkRating.PickRate([Rate(421, 0m)], 421));
 
     // ---- origin / distance ----
 
@@ -82,9 +82,9 @@ public class UsBulkRatingTests
     public async Task Distance_is_measured_from_the_rows_pickup_point()
     {
         var asked = new List<(string From, string To)>();
-        await UsBulkRating.RateAsync(new[] { Row() }, Region, Speeds, UsBulkRating.StateName,
+        await UsBulkRating.RateAsync([Row()], Region, Speeds, UsBulkRating.StateName,
             (f, t) => { asked.Add((f, t)); return Task.FromResult<int?>(480); },
-            _ => Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(new[] { Rate(421, 50m) }));
+            _ => Task.FromResult<IReadOnlyList<ExceleratorRateRow>>([Rate(421, 50m)]));
 
         Assert.Equal(("39.5287132,-119.8175988", "33.5873885,-117.7268957"), Assert.Single(asked));
     }
@@ -93,9 +93,9 @@ public class UsBulkRatingTests
     public async Task Without_a_pickup_point_distance_is_from_the_schedule_region_not_the_delivery_zip()
     {
         var asked = new List<string>();
-        await UsBulkRating.RateAsync(new[] { Row(pickupLat: null, pickupLng: null) }, Region, Speeds, UsBulkRating.StateName,
+        await UsBulkRating.RateAsync([Row(pickupLat: null, pickupLng: null)], Region, Speeds, UsBulkRating.StateName,
             (f, _) => { asked.Add(f); return Task.FromResult<int?>(12); },
-            _ => Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(new[] { Rate(421, 50m) }));
+            _ => Task.FromResult<IReadOnlyList<ExceleratorRateRow>>([Rate(421, 50m)]));
 
         Assert.Equal("38.9,-94.5", Assert.Single(asked));
     }
@@ -103,10 +103,10 @@ public class UsBulkRatingTests
     [Fact]
     public async Task No_distance_at_all_is_a_no_rate_row_with_a_reason_and_no_proc_call()
     {
-        int procCalls = 0;
-        var outcome = (await UsBulkRating.RateAsync(new[] { Row(pickupLat: null, pickupLng: null) }, null, Speeds, UsBulkRating.StateName,
+        var procCalls = 0;
+        var outcome = (await UsBulkRating.RateAsync([Row(pickupLat: null, pickupLng: null)], null, Speeds, UsBulkRating.StateName,
             (_, _) => Task.FromResult<int?>(5),
-            _ => { procCalls++; return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(Array.Empty<ExceleratorRateRow>()); })).Values.Single();
+            _ => { procCalls++; return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>([]); })).Values.Single();
 
         Assert.Null(outcome.Rate);
         Assert.StartsWith("No rate for Same Day to 92656", outcome.Error);
@@ -117,9 +117,9 @@ public class UsBulkRatingTests
     [Fact]
     public async Task No_route_from_HERE_is_a_no_rate_row()
     {
-        var outcome = (await UsBulkRating.RateAsync(new[] { Row() }, Region, Speeds, UsBulkRating.StateName,
+        var outcome = (await UsBulkRating.RateAsync([Row()], Region, Speeds, UsBulkRating.StateName,
             (_, _) => Task.FromResult<int?>(null),
-            _ => Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(new[] { Rate(421, 50m) }))).Values.Single();
+            _ => Task.FromResult<IReadOnlyList<ExceleratorRateRow>>([Rate(421, 50m)]))).Values.Single();
 
         Assert.Null(outcome.Rate);
         Assert.Contains("distance", outcome.Error);
@@ -131,9 +131,9 @@ public class UsBulkRatingTests
     public async Task Proc_inputs_mirror_the_booking_page()
     {
         ExceleratorRateRequest? sent = null;
-        await UsBulkRating.RateAsync(new[] { Row() }, Region, Speeds, UsBulkRating.StateName,
+        await UsBulkRating.RateAsync([Row()], Region, Speeds, UsBulkRating.StateName,
             (_, _) => Task.FromResult<int?>(480),
-            r => { sent = r; return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(new[] { Rate(421, 50m) }); });
+            r => { sent = r; return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>([Rate(421, 50m)]); });
 
         Assert.NotNull(sent);
         Assert.Equal(1, sent!.ClientId);
@@ -155,9 +155,9 @@ public class UsBulkRatingTests
     {
         int miles = 0, proc = 0;
         var a = Row(); var b = Row(); b.JobNumber = "J2";
-        var outcomes = await UsBulkRating.RateAsync(new[] { a, b }, Region, Speeds, UsBulkRating.StateName,
+        var outcomes = await UsBulkRating.RateAsync([a, b], Region, Speeds, UsBulkRating.StateName,
             (_, _) => { miles++; return Task.FromResult<int?>(480); },
-            _ => { proc++; return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(new[] { Rate(421, 50m) }); });
+            _ => { proc++; return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>([Rate(421, 50m)]); });
 
         Assert.Equal(1, miles);
         Assert.Equal(1, proc);
@@ -200,9 +200,9 @@ public class UsBulkRatingTests
     {
         ExceleratorRateRequest? sent = null;
         var row = Row(zip: "92656-0001"); row.PickupAddressLine7 = " 89501 ";
-        var outcomes = await UsBulkRating.RateAsync(new[] { row }, Region, Speeds, UsBulkRating.StateName,
+        var outcomes = await UsBulkRating.RateAsync([row], Region, Speeds, UsBulkRating.StateName,
             (_, _) => Task.FromResult<int?>(480),
-            r => { sent = r; return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(new[] { Rate(421, 50m) }); });
+            r => { sent = r; return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>([Rate(421, 50m)]); });
 
         Assert.Equal(89501, sent!.FromZipCode);
         Assert.Equal(92656, sent.ToZipCode);

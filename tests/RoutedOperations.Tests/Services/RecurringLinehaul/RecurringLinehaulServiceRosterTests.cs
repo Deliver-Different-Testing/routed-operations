@@ -270,7 +270,7 @@ public class RecurringLinehaulServiceRosterTests
             LinehaulRunId = 1, DayOfWeek = 4, TargetType = "Courier", TargetId = 6
         });
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         var rows = verify.DispatchLinehaulRunRosters.OrderBy(r => r.LinehaulRunRosterId).ToList();
         Assert.Equal(2, rows.Count);
         Assert.False(rows[0].IsActive);
@@ -353,7 +353,7 @@ public class RecurringLinehaulServiceRosterTests
         var ok = await svc.DeleteRosterCellAsync(1);
 
         Assert.True(ok);
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         Assert.False(verify.DispatchLinehaulRunRosters.Single().IsActive);
     }
 }

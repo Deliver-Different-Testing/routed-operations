@@ -49,7 +49,7 @@ public class TemplatesController(
         return response.Success ? Ok(response) : BadRequest(response);
     }
 
-    private IActionResult HandleBulkInvalidModelState(System.Guid messageId)
+    private IActionResult HandleBulkInvalidModelState(Guid messageId)
     {
         var response = new BaseResponse(messageId);
         var messages = ModelState
@@ -66,12 +66,12 @@ public class TemplatesController(
     {
         try
         {
-            var messageId = System.Guid.NewGuid();
+            var messageId = Guid.NewGuid();
             Log.Information("({Method} {Path})({ContactId})({MessageId})",
                 Request.Method, Request.Path, GetCurrentContactId(), messageId);
             return HandleBulkResponse(await templateService.Get(messageId, GetCurrentContactId()));
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
             logger.LogError(e, "Templates.Get failed");
             throw;
@@ -90,7 +90,7 @@ public class TemplatesController(
                 return HandleBulkInvalidModelState(request.MessageId);
             return HandleBulkResponse(await templateService.Create(GetCurrentContactId(), request));
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
             logger.LogError(e, "Templates.Create failed");
             throw;
@@ -112,7 +112,7 @@ public class TemplatesController(
                 return HandleBulkInvalidModelState(request.MessageId);
             return HandleBulkResponse(await templateService.Delete(GetCurrentContactId(), request));
         }
-        catch (System.Exception e)
+        catch (Exception e)
         {
             logger.LogError(e, "Templates.Delete failed");
             throw;

@@ -40,7 +40,7 @@ public class BulkImportLinehaulSplitTests
     private static TblBulkScheduleLinehaul Leg(int id, int runId, bool? tick, decimal? amount = 25M, decimal? pct = 0M, bool? applyDiscount = false) => new()
     {
         Id = id, BulkRunScheduleId = DayRowId, LinehaulRunId = runId, Active = true,
-        Amount = amount, AmountPercentage = pct, ApplyDiscount = applyDiscount, ApplyAddOnPercentage = tick,
+        Amount = amount, AmountPercentage = pct, ApplyDiscount = applyDiscount, ApplyAddOnPercentage = tick
     };
 
     private static BulkLinehaulRate RunRate(int runId, decimal amount) =>
@@ -62,7 +62,7 @@ public class BulkImportLinehaulSplitTests
     {
         var svc = Svc(runRate.HasValue ? s => s.BulkLinehaulRates.Add(RunRate(RunA, (decimal)runRate.Value)) : null);
 
-        var weights = svc.GetLinehaulLegWeights(new[] { Leg(1, RunA, tick, pct: (decimal)pct) }, Job(3), Schedule, ZoneBase, mfv: 0M);
+        var weights = svc.GetLinehaulLegWeights([Leg(1, RunA, tick, pct: (decimal)pct)], Job(3), Schedule, ZoneBase, mfv: 0M);
 
         Assert.True((decimal)expected == weights[0], $"repro case {reproCase}: expected {expected}, got {weights[0]}");
     }
@@ -75,7 +75,7 @@ public class BulkImportLinehaulSplitTests
     public void Repro_case_7_8_single_leg_child_gets_the_whole_fnc_total(bool tick, double fncLinehaulSum)
     {
         var svc = Svc();
-        var weights = svc.GetLinehaulLegWeights(new[] { Leg(1, RunA, tick) }, Job(3), Schedule, ZoneBase, mfv: 0M);
+        var weights = svc.GetLinehaulLegWeights([Leg(1, RunA, tick)], Job(3), Schedule, ZoneBase, mfv: 0M);
 
         var split = BulkImportServiceV2.SplitLinehaulSum((decimal)fncLinehaulSum, weights);
 
@@ -87,7 +87,7 @@ public class BulkImportLinehaulSplitTests
     {
         // fnc total for this booking: 50 (tick on) + 75 (tick off) = 125.
         var svc = Svc();
-        var weights = svc.GetLinehaulLegWeights(new[] { Leg(1, RunA, true), Leg(2, RunB, false) }, Job(3), Schedule, ZoneBase, mfv: 0M);
+        var weights = svc.GetLinehaulLegWeights([Leg(1, RunA, true), Leg(2, RunB, false)], Job(3), Schedule, ZoneBase, mfv: 0M);
 
         var split = BulkImportServiceV2.SplitLinehaulSum(125M, weights);
 
@@ -100,7 +100,7 @@ public class BulkImportLinehaulSplitTests
     {
         // Leg A has run rate 20 (charged 40), leg B has none (charged 50); fnc total 90.
         var svc = Svc(s => s.BulkLinehaulRates.Add(RunRate(RunA, 20M)));
-        var weights = svc.GetLinehaulLegWeights(new[] { Leg(1, RunA, true), Leg(2, RunB, true) }, Job(3), Schedule, ZoneBase, mfv: 0M);
+        var weights = svc.GetLinehaulLegWeights([Leg(1, RunA, true), Leg(2, RunB, true)], Job(3), Schedule, ZoneBase, mfv: 0M);
 
         var split = BulkImportServiceV2.SplitLinehaulSum(90M, weights);
 
@@ -113,7 +113,7 @@ public class BulkImportLinehaulSplitTests
     {
         // SPEC test 7: one item prices exactly as before on every schedule.
         var svc = Svc();
-        var weights = svc.GetLinehaulLegWeights(new[] { Leg(1, RunA, true), Leg(2, RunB, false) }, Job(1), Schedule, ZoneBase, mfv: 0M);
+        var weights = svc.GetLinehaulLegWeights([Leg(1, RunA, true), Leg(2, RunB, false)], Job(1), Schedule, ZoneBase, mfv: 0M);
 
         Assert.Equal(new[] { 25.00M, 25.00M }, weights);
     }
@@ -123,7 +123,8 @@ public class BulkImportLinehaulSplitTests
     {
         // SPEC test 5: Discount 10%, ticked: 25 / 1.10 = 22.7273, 3 items at 50% = 45.45.
         var svc = Svc(clientDiscount: 0.10M);
-        var weights = svc.GetLinehaulLegWeights(new[] { Leg(1, RunA, true, applyDiscount: true), Leg(2, RunB, true, applyDiscount: false) }, Job(3), Schedule, ZoneBase, mfv: 0M);
+        var weights = svc.GetLinehaulLegWeights([Leg(1, RunA, true, applyDiscount: true), Leg(2, RunB, true, applyDiscount: false)
+        ], Job(3), Schedule, ZoneBase, mfv: 0M);
 
         Assert.Equal(new[] { 45.45M, 50.00M }, weights);
     }

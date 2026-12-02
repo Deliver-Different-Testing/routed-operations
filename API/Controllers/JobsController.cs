@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using DeliverDifferent.AccessControl.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
-using RoutedOperations.Core.Application.Dtos.Common;
 using RoutedOperations.Core.Application.Dtos.Job;
 using RoutedOperations.Core.Application.Services.Job;
 using Serilog;

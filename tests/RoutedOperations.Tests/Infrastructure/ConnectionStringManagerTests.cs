@@ -62,8 +62,13 @@ public class ConnectionStringManagerTests
     [Fact]
     public async Task GetAsync_MemoryMissDistributedHit_PromotesToMemory()
     {
-        var distributed = new FakeDistributedCache();
-        distributed.Store["t2"] = "connFromRedis";
+        var distributed = new FakeDistributedCache
+        {
+            Store =
+            {
+                ["t2"] = "connFromRedis"
+            }
+        };
         var (sut, _, memory) = NewSut(distributed);
 
         var v = await sut.GetConnectionStringAsync("t2");
@@ -89,8 +94,11 @@ public class ConnectionStringManagerTests
         var distributed = new FakeDistributedCache
         {
             FailReadsFirstN = 1,
+            Store =
+            {
+                ["retry"] = "ok"
+            }
         };
-        distributed.Store["retry"] = "ok";
         var (sut, _, _) = NewSut(distributed);
 
         var v = await sut.GetConnectionStringAsync("retry");
@@ -114,8 +122,13 @@ public class ConnectionStringManagerTests
     [Fact]
     public async Task GetAsync_MemoryHitButEmptyString_FallsThroughToDistributed()
     {
-        var distributed = new FakeDistributedCache();
-        distributed.Store["k"] = "fromRedis";
+        var distributed = new FakeDistributedCache
+        {
+            Store =
+            {
+                ["k"] = "fromRedis"
+            }
+        };
         var (sut, _, memory) = NewSut(distributed);
         memory.Set("k", string.Empty);
 

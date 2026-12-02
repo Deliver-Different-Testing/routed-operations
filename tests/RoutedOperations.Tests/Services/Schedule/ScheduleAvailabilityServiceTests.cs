@@ -51,7 +51,7 @@ public class ScheduleAvailabilityServiceTests
             IsDefault = true,
             IsActive = true,
             CreatedUtc = DateTime.UtcNow,
-            CreatedBy = "seed",
+            CreatedBy = "seed"
         });
         // Mon..Fri = DayOfWeek 1..5 (ISO). Each row's cutoff pair is
         // (own DoW, 14:00) so "cutoff on day X" = "X at 14:00".
@@ -67,7 +67,7 @@ public class ScheduleAvailabilityServiceTests
                 EndTime = new TimeSpan(17, 0, 0),
                 CutoffDay = (byte)dow,
                 CutoffTime = new TimeSpan(14, 0, 0),
-                CutoffHours = 0,
+                CutoffHours = 0
             });
         }
         await seed.SaveChangesAsync();
@@ -134,7 +134,7 @@ public class ScheduleAvailabilityServiceTests
             Name = "Test Holiday",
             SiteID = 1,
             Date = Mon,
-            CanBook = false,
+            CanBook = false
         });
         await seed.SaveChangesAsync();
 
@@ -159,7 +159,7 @@ public class ScheduleAvailabilityServiceTests
             Name = "Test Holiday",
             SiteID = 1,
             Date = Mon,
-            CanBook = false,
+            CanBook = false
         });
         await seed.SaveChangesAsync();
 

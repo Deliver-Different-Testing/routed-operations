@@ -24,12 +24,12 @@ public class PolygonAppAutoTagTests
 {
     private static BulkRunPolygon Poly(int id, string name, bool active = true) => new()
     {
-        PolygonId = id, Name = name, Active = active, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+        PolygonId = id, Name = name, Active = active, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
     };
 
     private static BulkRunPolygonApp App(int id, string code) => new()
     {
-        PolygonId = id, AppCode = code, CreatedUtc = DateTime.UtcNow,
+        PolygonId = id, AppCode = code, CreatedUtc = DateTime.UtcNow
     };
 
     private static IHttpContextAccessor Accessor()
@@ -38,8 +38,8 @@ public class PolygonAppAutoTagTests
         accessor.HttpContext.Returns(new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([
-                new Claim("CountryCode", "NZ"), new Claim(ClaimTypes.Email, "kev@x"),
-            ])),
+                new Claim("CountryCode", "NZ"), new Claim(ClaimTypes.Email, "kev@x")
+            ]))
         });
         return accessor;
     }
@@ -47,10 +47,12 @@ public class PolygonAppAutoTagTests
     private static async Task<List<(int Id, string App)>> TagsAsync(DbContextOptions<DespatchContext> opts)
     {
         await using var db = CockpitTestHarness.Context(opts);
-        return (await db.BulkRunPolygonApps.AsNoTracking().ToListAsync())
+        return
+        [
+            .. (await db.BulkRunPolygonApps.AsNoTracking().ToListAsync())
             .Select(a => (a.PolygonId, a.AppCode))
-            .OrderBy(t => t.PolygonId).ThenBy(t => t.AppCode)
-            .ToList();
+            .OrderBy(t => t.PolygonId).ThenBy(t => t.AppCode, StringComparer.Ordinal)
+        ];
     }
 
     // ─── PolygonAppTags.EnsureAsync ───────────────────────────────────────
@@ -161,7 +163,7 @@ public class PolygonAppAutoTagTests
 
         var created = await svc.CreateAsync(Route([1, 2, 3]));
 
-        Assert.Equal(new[] { 1, 2 }, created.BulkPolygons.Select(p => p.PolygonId).OrderBy(i => i));
+        Assert.Equal([1, 2], created.BulkPolygons.Select(p => p.PolygonId).OrderBy(i => i));
         Assert.Equal(new[] { (1, "ROUTES"), (1, "SCHEDULES"), (2, "ROUTES") }, await TagsAsync(opts));
     }
 
@@ -205,6 +207,6 @@ public class PolygonAppAutoTagTests
 
         var hits = await svc.SearchCoverageAsync("Albany");
 
-        Assert.Equal(new[] { 1, 4 }, hits.Where(h => h.Kind == "polygon").Select(h => h.Id).OrderBy(i => i));
+        Assert.Equal([1, 4], hits.Where(h => h.Kind == "polygon").Select(h => h.Id).OrderBy(i => i));
     }
 }

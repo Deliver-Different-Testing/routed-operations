@@ -71,7 +71,7 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
         {
             var id = !string.IsNullOrWhiteSpace(clientCode)
                 ? await svc.ResolveClientCodeAsync(clientCode)
-                : (clientId.HasValue && clientId.Value > 0 ? clientId : null);
+                : (clientId is > 0 ? clientId : null);
             return Ok(new { response = await svc.GetDepotsAsync(id) });
         }
         catch (InvalidOperationException ex)
@@ -134,7 +134,7 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
         {
             var id = !string.IsNullOrWhiteSpace(clientCode)
                 ? await svc.ResolveClientCodeAsync(clientCode)
-                : (clientId.HasValue && clientId.Value > 0 ? clientId : null);
+                : (clientId is > 0 ? clientId : null);
             return Ok(new { response = await svc.GetPostcodeGroupsAsync(id) });
         }
         catch (InvalidOperationException ex)
@@ -380,7 +380,7 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
             return BadRequest(new
             {
                 message = "Nothing was saved. The database refused the change; quote the reference to support.",
-                messageId,
+                messageId
             });
         }
         catch (System.Data.Common.DbException ex)
@@ -396,7 +396,7 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
                 message = writes
                     ? "Nothing was saved. The database refused the change; quote the reference to support."
                     : "The group could not be read. The database refused the request; quote the reference to support.",
-                messageId,
+                messageId
             });
         }
     }
@@ -406,9 +406,9 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
         ZoneGroupCsvImport.ZoneGroupImportPreview p => new
         {
             Added = p.Added.Count, Moved = p.Moved.Count, Removed = p.Removed.Count,
-            Unrecognised = p.Unrecognised.Count, p.Unchanged, Errors = p.Errors.Count,
+            Unrecognised = p.Unrecognised.Count, p.Unchanged, Errors = p.Errors.Count
         },
-        _ => result,
+        _ => result
     };
 
     private async Task<IActionResult> WrapVoid(Func<Task> op)

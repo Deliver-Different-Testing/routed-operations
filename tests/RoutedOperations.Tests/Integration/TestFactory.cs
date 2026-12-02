@@ -13,7 +13,7 @@
 // / RedisConfig / SQLCredentials directly from Environment, not from
 // IConfiguration). Data protection is redirected to in-memory so the shared
 // cookie ring does not need to be provisioned on the test host.
-using System.Collections.Generic;
+
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
@@ -22,8 +22,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -92,8 +90,8 @@ public class AuthenticatedTestFactory : TestFactory
 {
     // Overridable claim set so a per-test customization can inject variants
     // (US tenant, missing GoogleMapsKey, etc.).
-    public static readonly List<Claim> DefaultClaims = new()
-    {
+    public static readonly List<Claim> DefaultClaims =
+    [
         new Claim(ClaimTypes.Name, "test@nz.test"),
         new Claim(ClaimTypes.Email, "test@nz.test"),
         new Claim("Connection", "Server=test;Database=X;"),
@@ -101,8 +99,8 @@ public class AuthenticatedTestFactory : TestFactory
         new Claim("TimeZone", "Pacific/Auckland"),
         new Claim("CountryCode", "NZ"),
         new Claim("FirstName", "Test"),
-        new Claim("Surname", "User"),
-    };
+        new Claim("Surname", "User")
+    ];
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -135,14 +133,12 @@ public class AuthenticatedTestFactory : TestFactory
 // request so [Authorize] passes and HomeController.Index sees a valid
 // tenant + connection claim, letting it advance to the View(bootstrap)
 // call and render Index.cshtml end-to-end.
-public sealed class StubAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+public sealed class StubAuthHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options,
+    ILoggerFactory logger,
+    UrlEncoder encoder)
+    : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-    public StubAuthHandler(
-        IOptionsMonitor<AuthenticationSchemeOptions> options,
-        ILoggerFactory logger,
-        UrlEncoder encoder)
-        : base(options, logger, encoder) { }
-
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var identity = new ClaimsIdentity(AuthenticatedTestFactory.DefaultClaims, "Test");

@@ -7,17 +7,13 @@ using System.Net;
 namespace RoutedOperations.Tests.Integration;
 
 [Collection("EnvVarMutating")]
-public class IndexViewRenderingTests
+public class IndexViewRenderingTests(IndexViewRenderingTests.SharedFactory factory)
     : IClassFixture<IndexViewRenderingTests.SharedFactory>
 {
-    private readonly SharedFactory _factory;
-
-    public IndexViewRenderingTests(SharedFactory factory) => _factory = factory;
-
     [Fact]
     public async Task Root_Authenticated_RendersIndexViewWithBootstrapPayload()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/");
 
@@ -33,7 +29,7 @@ public class IndexViewRenderingTests
     [Fact]
     public async Task Root_Authenticated_IncludesModulePreloadAndDistLinks()
     {
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/");
 
@@ -48,7 +44,7 @@ public class IndexViewRenderingTests
     {
         // TestFactory sets GoogleMapsKey = "test-google" via config, and
         // AppSettings picks it up via `builder.Configuration["GoogleMapsKey"]`.
-        using var client = _factory.CreateClient();
+        using var client = factory.CreateClient();
 
         var res = await client.GetAsync("/");
 

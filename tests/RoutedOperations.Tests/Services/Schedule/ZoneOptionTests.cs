@@ -46,14 +46,16 @@ public class ZoneOptionTests
             .Returns(_ => Task.FromResult(new DynamicDespatchDbContext(opts)));
 
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext();
-        // Literal "US" is the only value that takes the US path; anything
-        // else, including a missing claim, is NZ.
-        ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+        var ctx = new DefaultHttpContext
         {
-            new("CountryCode", isUs ? "US" : "NZ"),
-            new("CurrentTenantID", "1"),
-        }));
+            // Literal "US" is the only value that takes the US path; anything
+            // else, including a missing claim, is NZ.
+            User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+            {
+                new("CountryCode", isUs ? "US" : "NZ"),
+                new("CurrentTenantID", "1")
+            }))
+        };
         accessor.HttpContext.Returns(ctx);
 
         return new ScheduleService(
@@ -137,7 +139,7 @@ public class ZoneOptionTests
 
         // 94012 sits on Hayward with no number. It must not inflate Hayward's
         // count, because a tick cannot address it.
-        var hayward = Assert.Single(zones, z => z.DepotId == 36 && z.Zone == 1);
+        var hayward = Assert.Single(zones, z => z is { DepotId: 36, Zone: 1 });
         Assert.Equal(2, hayward.ZipCount);
     }
 
@@ -201,13 +203,13 @@ public class ZoneOptionTests
         // schedule on a retired depot into a blank select. Null Active is active
         // here, as it was under the old (Active ?? true) filter.
         var opts = NewOptions();
-        using (var db = new DynamicDespatchDbContext(opts))
+        await using (var db = new DynamicDespatchDbContext(opts))
         {
             db.TblBulkRegions.AddRange(
                 new TblBulkRegion { BulkRegionId = 8, Name = "Auckland", Active = true },
                 new TblBulkRegion { BulkRegionId = 3, Name = "Tauranga", Active = false },
                 new TblBulkRegion { BulkRegionId = 4, Name = "Hamilton", Active = null });
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         var depots = (await Svc(opts, isUs: false).GetLookupsAsync()).Depots;

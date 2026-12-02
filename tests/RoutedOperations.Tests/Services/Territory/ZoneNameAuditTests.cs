@@ -39,8 +39,8 @@ public class ZoneNameAuditTests
             User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
             {
                 new("CountryCode", "US"),
-                new(ClaimTypes.Email, Who),
-            })),
+                new(ClaimTypes.Email, Who)
+            }))
         });
         return new TerritoryService(factory, accessor);
     }
@@ -51,7 +51,7 @@ public class ZoneNameAuditTests
         var opts = NewOptions();
         var dto = await Svc(opts).CreateZoneNameAsync(new ZoneNameUpsertRequest { Name = "Inner West" });
 
-        using var db = new DynamicDespatchDbContext(opts);
+        await using var db = new DynamicDespatchDbContext(opts);
         var row = await db.ZoneNames.SingleAsync(z => z.ZoneNameId == dto.Id);
         Assert.NotNull(row.LastModified);
         Assert.Equal(row.Created, row.LastModified);
@@ -65,7 +65,7 @@ public class ZoneNameAuditTests
         var opts = NewOptions();
         var dto = await Svc(opts).CreateZoneGroupAsync(new ZoneGroupUpsertRequest { Name = "Metro" });
 
-        using var db = new DynamicDespatchDbContext(opts);
+        await using var db = new DynamicDespatchDbContext(opts);
         var row = await db.ZoneGroups.SingleAsync(g => g.ZoneGroupId == dto.Id);
         Assert.NotNull(row.LastModified);
         Assert.Equal(row.Created, row.LastModified);
@@ -79,7 +79,7 @@ public class ZoneNameAuditTests
         var opts = NewOptions();
         var dto = await Svc(opts).CreateUsZipZoneAsync(new UsZipZoneUpsertRequest { Zip = "90210", ZoneNumber = 3 });
 
-        using var db = new DynamicDespatchDbContext(opts);
+        await using var db = new DynamicDespatchDbContext(opts);
         var row = await db.ZoneZips.SingleAsync(z => z.ZoneZipId == dto.Id);
         Assert.NotNull(row.LastModified);
         Assert.Equal(row.Created, row.LastModified);

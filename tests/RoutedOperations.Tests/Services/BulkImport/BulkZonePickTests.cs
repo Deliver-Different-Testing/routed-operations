@@ -12,7 +12,7 @@ namespace RoutedOperations.Tests.Services.BulkImport;
 public class BulkZonePickTests
 {
     private const int Schedule = 50, Group11 = 11, Depot4 = 4;
-    private static readonly BulkZonePick.ActiveZone[] NoActive = Array.Empty<BulkZonePick.ActiveZone>();
+    private static readonly BulkZonePick.ActiveZone[] NoActive = [];
 
     private static ResolvedBulkZone Row(int? depot, int? group, int? zone) =>
         new() { DepotId = depot, PostcodeGroupId = group, Zone = zone };
@@ -83,7 +83,7 @@ public class BulkZonePickTests
         var rows = new[] { Row(2, Group11, 9), Row(Depot4, 12, 4) };
 
         Assert.Null(BulkZonePick.PricingRow(rows, Schedule, Group11, Depot4, NoActive));
-        Assert.Null(BulkZonePick.PricingRow(Array.Empty<ResolvedBulkZone>(), Schedule, Group11, Depot4, NoActive));
+        Assert.Null(BulkZonePick.PricingRow([], Schedule, Group11, Depot4, NoActive));
     }
 
     [Fact]
@@ -113,13 +113,13 @@ public class BulkZonePickTests
     {
         var active = new[] { new BulkZonePick.ActiveZone(6, Depot4, Group11) };
 
-        Assert.True(BulkZonePick.IsInActiveZone(new[] { Row(Depot4, Group11, 6) }, active));
-        Assert.False(BulkZonePick.IsInActiveZone(new[] { Row(2, Group11, 6) }, active));
-        Assert.False(BulkZonePick.IsInActiveZone(new[] { Row(Depot4, 12, 6) }, active));
-        Assert.False(BulkZonePick.IsInActiveZone(new[] { Row(Depot4, Group11, 2) }, active));
+        Assert.True(BulkZonePick.IsInActiveZone([Row(Depot4, Group11, 6)], active));
+        Assert.False(BulkZonePick.IsInActiveZone([Row(2, Group11, 6)], active));
+        Assert.False(BulkZonePick.IsInActiveZone([Row(Depot4, 12, 6)], active));
+        Assert.False(BulkZonePick.IsInActiveZone([Row(Depot4, Group11, 2)], active));
         // 3496 without coordinates: only its no-group row comes back, so a group-11 schedule is not zone-priced.
-        Assert.False(BulkZonePick.IsInActiveZone(new[] { Row(Depot4, null, 3) }, active));
-        Assert.False(BulkZonePick.IsInActiveZone(Array.Empty<ResolvedBulkZone>(), active));
+        Assert.False(BulkZonePick.IsInActiveZone([Row(Depot4, null, 3)], active));
+        Assert.False(BulkZonePick.IsInActiveZone([], active));
     }
 
     [Fact]
@@ -127,8 +127,8 @@ public class BulkZonePickTests
     {
         var active = new[] { new BulkZonePick.ActiveZone(3, Depot4, null) };
 
-        Assert.True(BulkZonePick.IsInActiveZone(new[] { Row(Depot4, null, 3) }, active));
-        Assert.False(BulkZonePick.IsInActiveZone(new[] { Row(Depot4, Group11, 3) }, active));
+        Assert.True(BulkZonePick.IsInActiveZone([Row(Depot4, null, 3)], active));
+        Assert.False(BulkZonePick.IsInActiveZone([Row(Depot4, Group11, 3)], active));
     }
 
     [Theory]

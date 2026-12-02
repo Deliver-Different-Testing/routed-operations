@@ -55,6 +55,10 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         return (await branchGuard.VisibleCourierIdsAsync([courierId.Value])).Contains(courierId.Value);
     }
 
+    // Test seam: tests override this to answer the region-filter T-SQL (not runnable on InMemory/SQLite).
+    protected virtual Task<List<int>> QueryRegionJobIdsAsync(string sql, SqlParameter[] parameters) =>
+        Context.Database.SqlQueryRaw<int>(sql, parameters).ToListAsync();
+
     /// <summary>
     /// Read-side lift of `UTL_stpJob_tblBulkRunWithFilter`: returns all jobs that
     /// belong to an existing run for the filter set, grouped into RunDto rows.
@@ -199,7 +203,7 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                                       j.RegionID) IN ({inList}) ) )
                      AND ISNULL(j.Done, 0) = 0
                      {dateClause}";
-            var jobIds = await Context.Database.SqlQueryRaw<int>(sql, parameters.ToArray()).ToListAsync();
+            var jobIds = await QueryRegionJobIdsAsync(sql, parameters.ToArray());
             jobQuery = jobQuery.Where(j => jobIds.Contains(j.BulkJobId));
         }
 
@@ -289,9 +293,9 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         // those jobs). A run with no jobs and no courier is not branch data and stays visible.
         if (branchGuard.IsRestricted)
         {
-            var visibleJobIds = await branchGuard.VisibleBulkJobIdsAsync(jobs.Select(j => j.BulkJobId).ToList());
+            var visibleJobIds = await branchGuard.VisibleBulkJobIdsAsync([.. jobs.Select(j => j.BulkJobId)]);
             var courierIdsOfRuns = await branchGuard.VisibleCourierIdsAsync(
-                runs.Where(r => r.CourierId.HasValue).Select(r => r.CourierId!.Value).Distinct().ToList());
+                [.. runs.Where(r => r.CourierId.HasValue).Select(r => r.CourierId!.Value).Distinct()]);
             var jobsByRun = jobs.Where(j => j.BulkRunId.HasValue).GroupBy(j => j.BulkRunId!.Value).ToDictionary(g => g.Key, g => g.ToList());
             var keptRuns = new List<TblBulkRun>();
             var hiddenJobIds = new HashSet<int>();
@@ -360,64 +364,69 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
             x => (x.RunId!.Value, x.BulkJobId!.Value),
             x => (x.IsStart, x.IsEnd));
 
-        return runs
-            .OrderBy(r => r.Id) // Legacy SP: ORDER BY r.ID
-            .Select(r => new RunDto
-            {
-                Id = r.Id,
-                Name = r.Name,
-                Mins = r.Mins,
-                Kms = r.Kms,
-                CourierId = r.CourierId,
-                CourierName = r.CourierId.HasValue && courierById.TryGetValue(r.CourierId.Value, out var cn)
-                    ? cn
-                    : null,
-                Fleet = r.CourierId.HasValue && fleetByCourier.TryGetValue(r.CourierId.Value, out var flt)
-                    ? flt
-                    : null,
-                Status = r.Status,
-                Revenue = r.Revenue,
-                Payout = r.Payout,
-                CourierPercentage = r.CourierPercentage,
-                GoogleRouteResponse = r.GoogleRouteResponse,
-                DespatchDateTime = r.DespatchDateTime,
-                NoReroute = r.NoReroute,
-                RoutingMode = r.RoutingMode,
-                FinishAtBulkJobId = r.FinishAtBulkJobId,
-                IsVoidRun = r.IsVoidRun,
-                // Filter out invisible parent EH/HD jobs so the Run Builder
-                // panel only shows the child rows the operator can actually see
-                // in the Jobs list. Matches the parent filter in JobService.
-                Jobs = jobs
-                    .Where(j => j.BulkRunId == r.Id)
-                    .Where(j => !parentSet.Contains(j.BulkJobId))
-                    // NULL RunOrder placed FIRST to match SQL ASC NULLS FIRST
-                    // (legacy SP behaviour) - unassigned rows sit above the
-                    // ordered ones. See R2.5 for the JobService equivalent.
-                    .OrderBy(j => j.RunOrder ?? int.MinValue)
-                    .Select(j => new RunJobDto
-                    {
-                        BulkJobId = j.BulkJobId,
-                        BuilderIndex = j.RunOrder,
-                        JobNumber = j.JobNumber,
-                        IsStart = startEndByRunJob.TryGetValue((r.Id, j.BulkJobId), out var se) && se.IsStart,
-                        IsEnd = startEndByRunJob.TryGetValue((r.Id, j.BulkJobId), out var se2) && se2.IsEnd,
-                        ClientCode = j.ClientCode,
-                        DeliveryDate = j.BookDate,
-                        BookTime = j.BookTime.ToString("HH:mm:ss"),
-                        ToAddress = j.ToAddress,
-                        ToSuburb = j.ToSuburb,
-                        ToPostCode = j.ToPostCode,
-                        CourierName = j.CourierId.HasValue && courierById.TryGetValue(j.CourierId.Value, out var jcn)
-                            ? jcn
-                            : null,
-                        SpeedName = speedNames.TryGetValue(j.Speed, out var sn) ? sn : null,
-                        DeliveryLatitude = j.DeliveryLatitude,
-                        Amount = j.Amount,
-                    })
-                    .ToList()
-            })
-            .ToList();
+        return
+        [
+            .. runs
+                .OrderBy(r => r.Id) // Legacy SP: ORDER BY r.ID
+                .Select(r => new RunDto
+                {
+                    Id = r.Id,
+                    Name = r.Name,
+                    Mins = r.Mins,
+                    Kms = r.Kms,
+                    CourierId = r.CourierId,
+                    CourierName = r.CourierId.HasValue && courierById.TryGetValue(r.CourierId.Value, out var cn)
+                        ? cn
+                        : null,
+                    Fleet = r.CourierId.HasValue && fleetByCourier.TryGetValue(r.CourierId.Value, out var flt)
+                        ? flt
+                        : null,
+                    Status = r.Status,
+                    Revenue = r.Revenue,
+                    Payout = r.Payout,
+                    CourierPercentage = r.CourierPercentage,
+                    GoogleRouteResponse = r.GoogleRouteResponse,
+                    DespatchDateTime = r.DespatchDateTime,
+                    NoReroute = r.NoReroute,
+                    RoutingMode = r.RoutingMode,
+                    FinishAtBulkJobId = r.FinishAtBulkJobId,
+                    IsVoidRun = r.IsVoidRun,
+                    // Filter out invisible parent EH/HD jobs so the Run Builder
+                    // panel only shows the child rows the operator can actually see
+                    // in the Jobs list. Matches the parent filter in JobService.
+                    Jobs =
+                    [
+                        .. jobs
+                            .Where(j => j.BulkRunId == r.Id)
+                            .Where(j => !parentSet.Contains(j.BulkJobId))
+                            // NULL RunOrder placed FIRST to match SQL ASC NULLS FIRST
+                            // (legacy SP behaviour) - unassigned rows sit above the
+                            // ordered ones. See R2.5 for the JobService equivalent.
+                            .OrderBy(j => j.RunOrder ?? int.MinValue)
+                            .Select(j => new RunJobDto
+                            {
+                                BulkJobId = j.BulkJobId,
+                                BuilderIndex = j.RunOrder,
+                                JobNumber = j.JobNumber,
+                                IsStart = startEndByRunJob.TryGetValue((r.Id, j.BulkJobId), out var se) && se.IsStart,
+                                IsEnd = startEndByRunJob.TryGetValue((r.Id, j.BulkJobId), out var se2) && se2.IsEnd,
+                                ClientCode = j.ClientCode,
+                                DeliveryDate = j.BookDate,
+                                BookTime = j.BookTime.ToString("HH:mm:ss"),
+                                ToAddress = j.ToAddress,
+                                ToSuburb = j.ToSuburb,
+                                ToPostCode = j.ToPostCode,
+                                CourierName = j.CourierId.HasValue &&
+                                              courierById.TryGetValue(j.CourierId.Value, out var jcn)
+                                    ? jcn
+                                    : null,
+                                SpeedName = speedNames.TryGetValue(j.Speed, out var sn) ? sn : null,
+                                DeliveryLatitude = j.DeliveryLatitude,
+                                Amount = j.Amount
+                            })
+                    ]
+                })
+        ];
     }
 
     /// <summary>
@@ -653,7 +662,7 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
             {
                 // #1018 C4: ReadCommitted plus row locks (RunAssignLocks), not Serializable.
                 await using var tx = await Context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
-                run.Jobs = new List<RunJobDto>();
+                run.Jobs = [];
                 var (result, message) = await InsertOrUpdateRunAsync(run);
                 if (result != "Success") return (result, message);
                 var runId = int.Parse(message, CultureInfo.InvariantCulture);
@@ -964,20 +973,24 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     private static List<int> ParseIntList(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return new List<int>();
-        return csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim())
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
+        if (string.IsNullOrWhiteSpace(csv)) return [];
+        return
+        [
+            .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => int.TryParse(s, out _))
+                .Select(int.Parse)
+        ];
     }
 
     private static List<string> ParseStringList(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return new List<string>();
-        return csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim())
-            .Where(s => !string.IsNullOrEmpty(s))
-            .ToList();
+        if (string.IsNullOrWhiteSpace(csv)) return [];
+        return
+        [
+            .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => !string.IsNullOrEmpty(s))
+        ];
     }
 }

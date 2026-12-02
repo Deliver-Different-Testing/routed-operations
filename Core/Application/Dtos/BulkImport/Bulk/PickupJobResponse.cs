@@ -1,25 +1,13 @@
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
-namespace RoutedOperations.Core.Application.Dtos.BulkImport.Bulk
+namespace RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
+
+public class PickupJobResponse(Guid messageId) : BaseResponse(messageId)
 {
-    public class PickupJobResponse : BaseResponse
-    {
-        public PickupJobResponse(Guid messageId) : base(messageId)
-        {
-            JobId = new List<int>();
-        }
-        public List<int> JobId { get; set; }
-    }
+    public List<int> JobId { get; set; } = new();
+}
 
-    public class PickupJobRateResponse : BaseResponse
-    {
-        public PickupJobRateResponse(Guid messageId) : base(messageId)
-        {
-        }
-        public decimal? Amount { get; set; }
-    }
+public class PickupJobRateResponse(Guid messageId) : BaseResponse(messageId)
+{
+    public decimal? Amount { get; set; }
 }

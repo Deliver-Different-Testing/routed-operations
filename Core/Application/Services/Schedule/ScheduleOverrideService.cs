@@ -1,6 +1,5 @@
 ﻿using System.Globalization;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.Schedule;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -39,12 +38,12 @@ public class ScheduleOverrideService(
     private readonly ILogger<ScheduleOverrideService> _logger = logger;
 
     private static readonly string[] ValidScopes =
-    {
+    [
         BulkRunScheduleOverride.ScopeSchedule,
         BulkRunScheduleOverride.ScopeCollection,
         BulkRunScheduleOverride.ScopeDelivery,
-        BulkRunScheduleOverride.ScopeDepot,
-    };
+        BulkRunScheduleOverride.ScopeDepot
+    ];
 
     // ─── READS ──────────────────────────────────────────────────────────
 
@@ -60,7 +59,7 @@ public class ScheduleOverrideService(
             .AnyAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null);
         if (!headerExists)
         {
-            return new List<ScheduleOverrideDto>();
+            return [];
         }
 
         var rows = await Context.BulkRunScheduleOverrides.AsNoTracking()
@@ -68,7 +67,7 @@ public class ScheduleOverrideService(
             .ToListAsync();
         if (rows.Count == 0)
         {
-            return new List<ScheduleOverrideDto>();
+            return [];
         }
 
         var clientIds = rows.Select(r => r.ClientId).Distinct().ToList();
@@ -77,31 +76,33 @@ public class ScheduleOverrideService(
             .Select(c => new { c.UcclId, c.UcclCode, c.UcclName })
             .ToDictionaryAsync(c => c.UcclId);
 
-        return rows
-            .GroupBy(r => r.ClientId)
-            .Select(g =>
-            {
-                var scheduleRow  = g.FirstOrDefault(r => r.Scope == BulkRunScheduleOverride.ScopeSchedule);
-                var collectionRow = g.FirstOrDefault(r => r.Scope == BulkRunScheduleOverride.ScopeCollection);
-                var deliveryRow  = g.FirstOrDefault(r => r.Scope == BulkRunScheduleOverride.ScopeDelivery);
-                var updatedUtc = g.Max(r => r.UpdatedUtc ?? r.CreatedUtc);
-                var updatedBy  = g.OrderByDescending(r => r.UpdatedUtc ?? r.CreatedUtc)
-                                  .Select(r => r.UpdatedBy ?? r.CreatedBy)
-                                  .FirstOrDefault();
-                clientLookup.TryGetValue(g.Key, out var client);
-                return new ScheduleOverrideDto(
-                    scheduleId,
-                    g.Key,
-                    client?.UcclCode,
-                    client?.UcclName,
-                    MapScheduleScope(scheduleRow),
-                    MapLegScope(collectionRow),
-                    MapLegScope(deliveryRow),
-                    updatedUtc,
-                    updatedBy);
-            })
-            .OrderBy(d => d.ClientCode ?? "~")
-            .ToList();
+        return
+        [
+            .. rows
+                .GroupBy(r => r.ClientId)
+                .Select(g =>
+                {
+                    var scheduleRow = g.FirstOrDefault(r => r.Scope == BulkRunScheduleOverride.ScopeSchedule);
+                    var collectionRow = g.FirstOrDefault(r => r.Scope == BulkRunScheduleOverride.ScopeCollection);
+                    var deliveryRow = g.FirstOrDefault(r => r.Scope == BulkRunScheduleOverride.ScopeDelivery);
+                    var updatedUtc = g.Max(r => r.UpdatedUtc ?? r.CreatedUtc);
+                    var updatedBy = g.OrderByDescending(r => r.UpdatedUtc ?? r.CreatedUtc)
+                        .Select(r => r.UpdatedBy ?? r.CreatedBy)
+                        .FirstOrDefault();
+                    clientLookup.TryGetValue(g.Key, out var client);
+                    return new ScheduleOverrideDto(
+                        scheduleId,
+                        g.Key,
+                        client?.UcclCode,
+                        client?.UcclName,
+                        MapScheduleScope(scheduleRow),
+                        MapLegScope(collectionRow),
+                        MapLegScope(deliveryRow),
+                        updatedUtc,
+                        updatedBy);
+                })
+                .OrderBy(d => d.ClientCode ?? "~")
+        ];
     }
 
     /// <summary>
@@ -116,7 +117,7 @@ public class ScheduleOverrideService(
             .ToListAsync();
         if (rows.Count == 0)
         {
-            return new List<ClientOverrideRefDto>();
+            return [];
         }
 
         var scheduleIds = rows.Select(r => r.ScheduleId).Distinct().ToList();
@@ -125,22 +126,24 @@ public class ScheduleOverrideService(
             .Select(h => new { h.ScheduleId, h.Name, h.DisplayName })
             .ToDictionaryAsync(h => h.ScheduleId);
 
-        return rows
-            .GroupBy(r => r.ScheduleId)
-            .Where(g => scheduleLookup.ContainsKey(g.Key))
-            .Select(g =>
-            {
-                var header = scheduleLookup[g.Key];
-                var scopes = g.Select(r => r.Scope).Distinct().OrderBy(s => s).ToArray();
-                var updatedUtc = g.Max(r => r.UpdatedUtc ?? r.CreatedUtc);
-                return new ClientOverrideRefDto(
-                    g.Key,
-                    header.DisplayName ?? header.Name,
-                    scopes,
-                    updatedUtc);
-            })
-            .OrderByDescending(d => d.UpdatedUtc)
-            .ToList();
+        return
+        [
+            .. rows
+                .GroupBy(r => r.ScheduleId)
+                .Where(g => scheduleLookup.ContainsKey(g.Key))
+                .Select(g =>
+                {
+                    var header = scheduleLookup[g.Key];
+                    var scopes = g.Select(r => r.Scope).Distinct().OrderBy(s => s).ToArray();
+                    var updatedUtc = g.Max(r => r.UpdatedUtc ?? r.CreatedUtc);
+                    return new ClientOverrideRefDto(
+                        g.Key,
+                        header.DisplayName ?? header.Name,
+                        scopes,
+                        updatedUtc);
+                })
+                .OrderByDescending(d => d.UpdatedUtc)
+        ];
     }
 
     /// <summary>
@@ -150,7 +153,7 @@ public class ScheduleOverrideService(
     /// </summary>
     public async Task<IReadOnlyDictionary<int, int>> GetOverrideCountsAsync(IEnumerable<int> scheduleIds)
     {
-        var ids = scheduleIds?.Distinct().ToList() ?? new List<int>();
+        var ids = scheduleIds?.Distinct().ToList() ?? [];
         if (ids.Count == 0)
         {
             return new Dictionary<int, int>();
@@ -323,7 +326,7 @@ public class ScheduleOverrideService(
             DisplayName        = string.IsNullOrEmpty(scope.DisplayName) ? null : scope.DisplayName,
             DisplayDescription = string.IsNullOrEmpty(scope.DisplayDescription) ? null : scope.DisplayDescription,
             CreatedUtc         = now,
-            CreatedBy          = actor,
+            CreatedBy          = actor
         };
     }
 
@@ -358,16 +361,16 @@ public class ScheduleOverrideService(
             AdditionalItemChargingLogic = string.IsNullOrEmpty(scope.AdditionalItemChargingLogic)
                 ? null : scope.AdditionalItemChargingLogic,
             CreatedUtc                  = now,
-            CreatedBy                   = actor,
+            CreatedBy                   = actor
         };
     }
 
     private static TimeSpan? ParseNullableTime(string value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        return TimeSpan.TryParseExact(value, new[] { @"hh\:mm", @"hh\:mm\:ss" }, CultureInfo.InvariantCulture, out var t)
+        return TimeSpan.TryParseExact(value, [@"hh\:mm", @"hh\:mm\:ss"], CultureInfo.InvariantCulture, out var t)
             ? t
-            : (TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out var loose) ? loose : (TimeSpan?)null);
+            : (TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out var loose) ? loose : null);
     }
 
     private static ScheduleScopeOverrideDto MapScheduleScope(BulkRunScheduleOverride row)
@@ -377,7 +380,7 @@ public class ScheduleOverrideService(
         // entity column stays for legacy read-back but does not project
         // into the wire shape.
         return new ScheduleScopeOverrideDto(
-            row.CutoffDay.HasValue ? (int?)row.CutoffDay.Value : null,
+            row.CutoffDay.HasValue ? row.CutoffDay.Value : null,
             FormatNullableTime(row.CutoffTime),
             row.WeekDays,
             row.IsActive,

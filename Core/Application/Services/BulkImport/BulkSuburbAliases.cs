@@ -19,7 +19,7 @@ public static class BulkSuburbAliases
     {
         if (string.IsNullOrWhiteSpace(suburb)) return string.Empty;
         var words = StripMarks(suburb).ToLowerInvariant()
-            .Split(new[] { ' ', '.' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Split([' ', '.'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(w => w switch { "mt" => "mount", "st" => "saint", "pt" => "point", _ => w });
         return string.Join(' ', words);
     }
@@ -78,7 +78,7 @@ public static class BulkSuburbAliases
         {
             exact.TryAdd(ExactKey(name), name);
             var key = Normalise(name);
-            if (!normalised.TryGetValue(key, out var set)) normalised[key] = set = new HashSet<string>();
+            if (!normalised.TryGetValue(key, out var set)) normalised[key] = set = [];
             set.Add(ExactKey(name));
         }
         return raw =>
@@ -119,7 +119,7 @@ public static class BulkSuburbAliases
     // import loads them once per request and matches in memory.
     public static Task<List<TblBulkSuburbAlias>> LoadAsync(DynamicDespatchDbContext context, IEnumerable<int> clientIds)
     {
-        var ids = clientIds?.Distinct().ToList() ?? new List<int>();
+        var ids = clientIds?.Distinct().ToList() ?? [];
         return context.TblBulkSuburbAliases.AsNoTracking()
             .Where(a => a.ClientId == null || ids.Contains(a.ClientId.Value))
             .ToListAsync();

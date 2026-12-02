@@ -55,6 +55,7 @@ using Newtonsoft.Json;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -905,6 +906,10 @@ public partial class BulkImportServiceV2 : BaseService
         var failedJobs = new List<string>();
         const int CompleteJobStatusId = 6;
 
+        // M4d: codes that match only a Client Driver this client may not use. Those rows are refused.
+        var cdOwnAgentId = await Context.OwnClientDriverAgentIdAsync(request.ClientId);
+        var cdRefusedCodes = await Context.RefusedCourierCodesAsync(request.ClientId, request.Jobs.Select(j => j.CourierCode));
+
         if (request.JobType.ToLower() == "ondemand")
         {
             var contact = await Context.TucClientContacts
@@ -924,7 +929,12 @@ public partial class BulkImportServiceV2 : BaseService
                 .Where(j => j.UcjbClientId == request.ClientId)
                 .ToListAsync();
 
-            var children = allJobs.Where(j => j.ParentId.HasValue && jobIds.Contains(j.ParentId.Value)).ToList();
+            // M4d: a refused parent's children are left alone too.
+            var cdRefusedJobIds = request.Jobs
+                .Where(j => cdRefusedCodes.Contains(j.CourierCode?.Trim().ToUpperInvariant() ?? string.Empty))
+                .Select(j => j.JobId).ToHashSet();
+            var children = allJobs.Where(j => j.ParentId.HasValue && jobIds.Contains(j.ParentId.Value)
+                && !cdRefusedJobIds.Contains(j.ParentId.Value)).ToList();
             var parents = allJobs.Where(j => jobIds.Contains(j.UcjbId)).ToList();
 
             foreach (var child in children)
@@ -963,6 +973,13 @@ public partial class BulkImportServiceV2 : BaseService
                     {
                         if (!tucJob.UcjbJobDone && !tucJob.UcjbVoid)
                         {
+                            // M4d: a Client Driver can't take tenant work. Refused before the job is completed.
+                            if (cdRefusedCodes.Contains(jobItem.CourierCode?.Trim().ToUpperInvariant() ?? string.Empty))
+                            {
+                                failedJobs.Add($"{tucJob.UcjbNumber}: {CourierCandidateFilter.RefusalMessage}");
+                                continue;
+                            }
+
                             var completionNote = $"\n[BulkImport] Job completed from client upload by {userName} on {BulkImportNoteTime.Format(tenantNow)}.";
 
                             tucJob.UcjbStatus = CompleteJobStatusId;
@@ -977,6 +994,7 @@ public partial class BulkImportServiceV2 : BaseService
                             {
                                 var courier = await Context.TucCouriers
                                     .Where(c => c.Code == jobItem.CourierCode && c.Active)
+                                    .AllowedForClient(Context, cdOwnAgentId)
                                     .FirstOrDefaultAsync();
 
                                 if (courier != null)
@@ -1062,11 +1080,19 @@ public partial class BulkImportServiceV2 : BaseService
                     {
                         if (!bulkJob.Done)
                         {
+                            // M4d: a Client Driver can't take tenant work.
+                            if (cdRefusedCodes.Contains(jobItem.CourierCode?.Trim().ToUpperInvariant() ?? string.Empty))
+                            {
+                                failedJobs.Add($"{bulkJob.JobNumber}: {CourierCandidateFilter.RefusalMessage}");
+                                continue;
+                            }
+
                             int? courierId = null;
                             if (!string.IsNullOrEmpty(jobItem.CourierCode))
                             {
                                 var courier = await Context.TucCouriers
                                     .Where(c => c.Code == jobItem.CourierCode && c.Active)
+                                    .AllowedForClient(Context, cdOwnAgentId)
                                     .FirstOrDefaultAsync();
 
                                 if (courier != null)
@@ -1129,14 +1155,7 @@ public partial class BulkImportServiceV2 : BaseService
             {
                 try
                 {
-                    var spResult = await Context.Procedures.UTL_stpJob_InsertFromRunBuilderAsync(
-                        bulkJobID: bulkJob.BulkJobId,
-                        courierID: courierId,
-                        runName: runName,
-                        runOrder: processOrder,
-                        courierPercentage: null,
-                        runStatus: 0
-                    );
+                    await InsertFromRunBuilderAsync(bulkJob.BulkJobId, courierId, runName, processOrder);
 
                     successCount++;
                     processOrder++;
@@ -1169,6 +1188,19 @@ public partial class BulkImportServiceV2 : BaseService
         Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Bulk complete finished: {successCount} successful, {failedJobs.Count} failed.");
 
         return response;
+    }
+
+    // Stored-proc call isolated so a test subclass can stand in for it.
+    protected virtual async Task InsertFromRunBuilderAsync(int bulkJobId, int? courierId, string runName, int runOrder)
+    {
+        await Context.Procedures.UTL_stpJob_InsertFromRunBuilderAsync(
+            bulkJobID: bulkJobId,
+            courierID: courierId,
+            runName: runName,
+            runOrder: runOrder,
+            courierPercentage: null,
+            runStatus: 0
+        );
     }
 
     // ---- notes / items helpers (shared with JobFactory) -------------------

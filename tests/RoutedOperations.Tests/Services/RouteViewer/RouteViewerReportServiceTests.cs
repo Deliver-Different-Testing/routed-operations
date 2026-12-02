@@ -157,7 +157,7 @@ public class RouteViewerReportServiceTests
             {
                 FromDate = DateTime.Today,
                 ToDate = DateTime.Today,
-                GroupId = 100,
+                GroupId = 100
             }));
     }
 

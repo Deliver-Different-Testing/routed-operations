@@ -1,4 +1,3 @@
-using System.Net.Http;
 using System.Text;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -109,7 +108,7 @@ public class BulkImportControllerTests
         var (ctl, _) = NewCtl();
         var ok = Assert.IsType<OkObjectResult>(await ctl.CheckReferences(new BulkReferenceCheckRequest
         {
-            Rows = new() { new BulkReferenceCheckRow { RowNumber = 1, ClientId = 999 } },
+            Rows = [new BulkReferenceCheckRow { RowNumber = 1, ClientId = 999 }]
         }));
         var body = Assert.IsType<BulkReferenceCheckResponse>(ok.Value!);
         Assert.Equal(1, Assert.Single(body.Errors).RowNumber);
@@ -130,11 +129,6 @@ public class BulkImportControllerTests
     public async Task PreviewTruckRows_ClientOutOfScope_ReturnsTheSame400AsImport()
     {
         var (ctl, _) = NewCtl(countryCode: "NZ", clientTypeId: "2");
-        BulkImportRequest Req() => new()
-        {
-            ClientId = 999, SpeedId = 52, JobType = "ondemand", BookDate = DateTime.UtcNow.AddDays(1),
-            Jobs = new[] { new BulkImportJobCreateDto { JobNumber = "T1" } },
-        };
 
         var preview = Assert.IsType<BadRequestObjectResult>(await ctl.PreviewTruckRows(Req()));
         var import = Assert.IsType<BadRequestObjectResult>(await ctl.Import(Req()));
@@ -143,6 +137,13 @@ public class BulkImportControllerTests
         var importBody = Assert.IsType<BulkImportResponse>(import.Value!);
         Assert.Equal("Invalid client.", Assert.Single(previewBody.Messages).Message);
         Assert.Equal(Assert.Single(importBody.Messages).Message, previewBody.Messages[0].Message);
+        return;
+
+        BulkImportRequest Req() => new()
+        {
+            ClientId = 999, SpeedId = 52, JobType = "ondemand", BookDate = DateTime.UtcNow.AddDays(1),
+            Jobs = [new BulkImportJobCreateDto { JobNumber = "T1" }]
+        };
     }
 
     // ── POST /staff-import ────────────────────────────────────────────────

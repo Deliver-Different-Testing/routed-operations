@@ -24,7 +24,7 @@ public class RunServiceTests
     {
         var opts = CockpitTestHarness.NewInMemoryOptions();
         seed = CockpitTestHarness.Context(opts);
-        return new RunService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+        return new RunService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted());
     }
 
     private static TblBulkJob NewJob(int id, DateTime date, int clientId = 1, int speed = 1,
@@ -34,7 +34,7 @@ public class RunServiceTests
             BulkJobId = id, JobNumber = "J" + id, ClientId = clientId, ClientCode = "C",
             BookDate = date, BookTime = date, JobStatus = 0, Speed = speed,
             FromAddress = "F", ToAddress = "T", BulkRunId = bulkRunId, RunOrder = runOrder,
-            Done = done,
+            Done = done
         };
 
     [Fact]
@@ -161,13 +161,13 @@ public class RunServiceTests
         var date = new DateTime(2026, 8, 13);
         seed.TucCouriers.Add(new TucCourier
         {
-            UccrId = 10, Code = "10", UccrName = "Bob", Active = true, CourierFleetId = 2,
+            UccrId = 10, Code = "10", UccrName = "Bob", Active = true, CourierFleetId = 2
         });
         seed.TucCourierFleets.Add(new TucCourierFleet { UccfId = 2, UccfName = "North Fleet" });
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 3, UcjtName = "Express" });
         seed.TblBulkRuns.Add(new TblBulkRun
         {
-            Id = 5, Name = "R5", Status = 1, DespatchDateTime = date, CourierId = 10,
+            Id = 5, Name = "R5", Status = 1, DespatchDateTime = date, CourierId = 10
         });
         var j = NewJob(1, date, bulkRunId: 5, speed: 3);
         j.CourierId = 10;
@@ -191,7 +191,7 @@ public class RunServiceTests
         seed.TblBulkJobs.Add(NewJob(1, date, bulkRunId: 5));
         seed.TblBulkJobRuns.Add(new TblBulkJobRun
         {
-            Id = 1, BulkJobId = 1, RunId = 5, IsStart = true, IsEnd = false,
+            Id = 1, BulkJobId = 1, RunId = 5, IsStart = true, IsEnd = false
         });
         await seed.SaveChangesAsync();
 
@@ -227,8 +227,8 @@ public class RunServiceTests
         {
             Id = null, Name = "NewRun", Mins = 30, Kms = 10,
             CourierPercent = "25%",
-            Jobs = new List<RunJobDto>(),
-            DespatchDateTime = new DateTime(2026, 8, 13),
+            Jobs = [],
+            DespatchDateTime = new DateTime(2026, 8, 13)
         });
 
         Assert.Equal("Success", res);
@@ -246,7 +246,7 @@ public class RunServiceTests
         var (res, msg) = await svc.InsertOrUpdateRunAsync(new InsertOrUpdateRunRequest
         {
             Id = 42, Name = "Renamed", Mins = 20, Kms = 5,
-            Jobs = new List<RunJobDto>(),
+            Jobs = []
         });
 
         Assert.Equal("Success", res);
@@ -260,7 +260,7 @@ public class RunServiceTests
 
         var (res, msg) = await svc.InsertOrUpdateRunAsync(new InsertOrUpdateRunRequest
         {
-            Id = 9999, Name = "R", Jobs = new List<RunJobDto>(),
+            Id = 9999, Name = "R", Jobs = []
         });
 
         Assert.Equal("Failed", res);
@@ -274,7 +274,7 @@ public class RunServiceTests
 
         var (res, _) = await svc.InsertOrUpdateRunAsync(new InsertOrUpdateRunRequest
         {
-            Name = "R", CourierPercent = "NaN%", Jobs = new List<RunJobDto>(),
+            Name = "R", CourierPercent = "NaN%", Jobs = []
         });
 
         Assert.Equal("Success", res);
@@ -289,7 +289,7 @@ public class RunServiceTests
         {
             Name = "R",
             GoogleRouteResponse = "already-serialised",
-            Jobs = new List<RunJobDto>(),
+            Jobs = []
         });
 
         Assert.Equal("Success", res);
@@ -303,7 +303,7 @@ public class RunServiceTests
 
         var (res, msg) = await svc.UpdateRunAsync(new InsertOrUpdateRunRequest
         {
-            Id = 999, Name = "R",
+            Id = 999, Name = "R"
         });
 
         Assert.Equal("Failed", res);
@@ -317,7 +317,7 @@ public class RunServiceTests
 
         var (res, msg) = await svc.UpdateRunAsync(new InsertOrUpdateRunRequest
         {
-            Id = null, Name = "R",
+            Id = null, Name = "R"
         });
 
         Assert.Equal("Failed", res);
@@ -335,7 +335,7 @@ public class RunServiceTests
         {
             Id = 1, Name = "New", CourierPercent = "10%",
             GoogleRouteResponse = "route",
-            NoReroute = true, RoutingMode = 2, FinishAtBulkJobId = 42,
+            NoReroute = true, RoutingMode = 2, FinishAtBulkJobId = 42
         });
 
         Assert.Equal("Success", res);

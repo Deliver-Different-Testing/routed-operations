@@ -26,7 +26,7 @@ namespace RoutedOperations.Tests.Controllers;
 // 501" path, but environment variables are process-global and xUnit runs test
 // classes in parallel, so that null used to reach NwShipBookingServiceTests
 // mid-flight and fail it. See NwShipEnvironment for the full note.
-[Collection(RoutedOperations.Tests.Services.RouteViewer.NwShipEnvironment.CollectionName)]
+[Collection(Services.RouteViewer.NwShipEnvironment.CollectionName)]
 public class RunViewerBookingControllerTests : IDisposable
 {
     public RunViewerBookingControllerTests()
@@ -50,7 +50,7 @@ public class RunViewerBookingControllerTests : IDisposable
     {
         public HttpResponseMessage Response { get; set; } = new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+            Content = new StringContent("{}", Encoding.UTF8, "application/json")
         };
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -65,7 +65,7 @@ public class RunViewerBookingControllerTests : IDisposable
         {
             handler.Response = new HttpResponseMessage(status)
             {
-                Content = new StringContent(responseJson, Encoding.UTF8, "application/json"),
+                Content = new StringContent(responseJson, Encoding.UTF8, "application/json")
             };
         }
         var client = new HttpClient(handler);

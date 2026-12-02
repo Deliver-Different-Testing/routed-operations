@@ -442,7 +442,7 @@ public class RecurringLinehaulJobsServiceTests
 
         Assert.NotNull(res);
         Assert.Equal(20, res!.SpeedId);
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         Assert.Equal(20, verify.TblBulkJobs.Single().Speed);
     }
 
@@ -828,7 +828,7 @@ public class RecurringLinehaulJobsServiceTests
 
         Assert.Equal(20, res!.SpeedId);
         Assert.Equal("tuc", res.Source);
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         Assert.Equal(20, verify.TucJobs.Single().UcjbSpeed);
         Assert.Equal(10, verify.TblBulkJobs.Single().Speed);
     }
@@ -843,7 +843,7 @@ public class RecurringLinehaulJobsServiceTests
 
         await svc.UpdateSpeedAsync(5, 20);
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         Assert.Equal(20, verify.TblBulkJobs.Single().Speed);
         Assert.Equal(10, verify.TucJobs.Single().UcjbSpeed);
     }
@@ -860,7 +860,7 @@ public class RecurringLinehaulJobsServiceTests
 
         await svc.UpdateSpeedAsync(5, 20, "archive");
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         Assert.Equal(20, verify.TblBulkJobs.Single().Speed);
         Assert.Equal(10, verify.TucJobs.Single().UcjbSpeed);
     }

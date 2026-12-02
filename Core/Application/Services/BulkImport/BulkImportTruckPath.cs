@@ -5,6 +5,7 @@
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain.Despatch;
 using Serilog;
@@ -172,7 +173,7 @@ public partial class BulkImportServiceV2
     {
         await GeocodeTruckPickups(rows, request.MessageId, contactId);
 
-        var couriers = await TruckCourierIds(rows.Select(j => j.CourierCode));
+        var couriers = await TruckCourierIds(request.ClientId, rows.Select(j => j.CourierCode));
         var completedAt = request.ImportAsCompleted ? TimeZoneUtility.GetTenantNow(_httpContextAccessor) : (DateTime?)null; // #881 F3
         return rows.Select((job, i) =>
         {
@@ -247,12 +248,15 @@ public partial class BulkImportServiceV2
         }
     }
 
-    private async Task<Dictionary<string, int>> TruckCourierIds(IEnumerable<string?> codes)
+    private async Task<Dictionary<string, int>> TruckCourierIds(int clientId, IEnumerable<string?> codes)
     {
         var wanted = codes.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!.Trim().ToUpperInvariant()).Distinct().ToList();
         if (wanted.Count == 0) return new();
+        // M4d: never resolve a code to a Client Driver this client may not use (refused rows are split out earlier).
+        var ownAgentId = await Context.OwnClientDriverAgentIdAsync(clientId);
         var found = await Context.TucCouriers
             .Where(c => wanted.Contains(c.Code.ToUpper()) && c.Active)
+            .AllowedForClient(Context, ownAgentId)
             .Select(c => new { c.Code, c.UccrId })
             .ToListAsync();
         return found.GroupBy(c => c.Code.ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().UccrId);

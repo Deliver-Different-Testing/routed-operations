@@ -16,11 +16,8 @@ using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.Logging;
-using Microsoft.AspNetCore.Http;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -259,8 +256,7 @@ public class RouteViewerJobActionService(
 
         // Ensure address lines has at least 8 slots so SP call doesn't
         // NRE on missing indices.
-        var lines = req.AddressLines ?? Array.Empty<string>();
-        string L(int i) => (i < lines.Length ? lines[i] : null) ?? string.Empty;
+        var lines = req.AddressLines ?? [];
 
         var isPickup = string.Equals(req.Leg, "pickup", StringComparison.OrdinalIgnoreCase);
         logger.LogInformation(
@@ -333,6 +329,10 @@ public class RouteViewerJobActionService(
                 SpParam.Of("@AddressLine7", L(6)),
                 SpParam.Of("@AddressLine8", L(7)));
         }
+
+        return;
+
+        string L(int i) => (i < lines.Length ? lines[i] : null) ?? string.Empty;
     }
 
     // -----------------------------------------------------------------
@@ -401,12 +401,12 @@ public class RouteViewerJobActionService(
                 patch.Notes != null ? "notes" : null,
                 patch.RefA != null ? "refA" : null,
                 patch.RefB != null ? "refB" : null,
-                patch.OurRef != null ? "ourRef" : null,
+                patch.OurRef != null ? "ourRef" : null
             }.Where(s => s != null)));
 
         var spMessage = new SqlParameter("@Message", SqlDbType.NVarChar, 1000)
         {
-            Direction = ParameterDirection.Output,
+            Direction = ParameterDirection.Output
         };
 
         var (sql, parameters) = BuildUpdateTextFieldsCommand(
@@ -444,8 +444,7 @@ public class RouteViewerJobActionService(
                 @OurRef = @OurRef,
                 @Message = @Message OUTPUT,
                 @BulkJobID = @BulkJobID",
-        new object[]
-        {
+        [
             SpParam.Of("@ClientID", clientId),
             SpParam.Of("@JobNumber", jobNumber),
             // Unset fields go as NULL so the SP's own
@@ -457,8 +456,8 @@ public class RouteViewerJobActionService(
             SpParam.Of("@ClientRefB", patch.RefB),
             SpParam.Of("@OurRef", patch.OurRef),
             message,
-            SpParam.Of("@BulkJobID", bulkJobId),
-        });
+            SpParam.Of("@BulkJobID", bulkJobId)
+        ]);
 
     public async Task AddBulkJobNoteAsync(int bulkJobId, string notes)
     {

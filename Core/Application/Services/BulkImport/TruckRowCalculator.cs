@@ -158,7 +158,7 @@ public sealed class TruckInsertRow
     public string? DeliveryNote { get; init; }
     public int? BookingStaffId { get; init; }
     public int? DeliveryNoteTypeId { get; init; }
-    public IReadOnlyList<TruckItemRow> Items { get; init; } = Array.Empty<TruckItemRow>();
+    public IReadOnlyList<TruckItemRow> Items { get; init; } = [];
 
     public string ucjbNumber { get; init; } = "";
     public DateTime ucjbDate { get; init; }
@@ -263,9 +263,9 @@ public static class TruckRowCalculator
     private static readonly HashSet<string> SingleRowClientCodes = new(StringComparer.OrdinalIgnoreCase)
     {
         "ZIMCH", "STRCH", "SCSDA", "ROREE", "DRIVE",
-        "UCLBC", "DASCH", "UCLBD", "UCLBW", "SIMGW", "WOOPW", "KAIBO", "TFRCA", "FRAWE",
+        "UCLBC", "DASCH", "UCLBD", "UCLBW", "SIMGW", "WOOPW", "KAIBO", "TFRCA", "FRAWE"
     };
-    private static readonly HashSet<int> SingleRowClientIds = new() { 287, 3191 };
+    private static readonly HashSet<int> SingleRowClientIds = [287, 3191];
 
     public static bool IsSingleRowClient(int clientId, string? code)
     {
@@ -294,16 +294,16 @@ public static class TruckRowCalculator
         if (referenceRefusal != null)
             return Fail(referenceRefusal);
 
-        short qty = job.Quantity ?? 1;
+        var qty = job.Quantity ?? 1;
         if (qty < 1) return Fail("Pallet count must be at least 1.");
 
         var weight = ResolveWeight(job.Weight, job.TotalWeight, qty);
 
-        int dgClass = job.DgClass ?? 0;
+        var dgClass = job.DgClass ?? 0;
         // The WS note prefix casts the class to one character, so only 1-9 survive.
         if (dgClass < 0 || dgClass > 9)
             return Fail($"DG class must be between 1 and 9. This row has {dgClass}.");
-        bool dangerous = job.DangerousGoods == true || dgClass > 0;
+        var dangerous = job.DangerousGoods == true || dgClass > 0;
 
         DateTime? truckStart = null;
         if (!string.IsNullOrWhiteSpace(job.TruckStart))
@@ -313,15 +313,15 @@ public static class TruckRowCalculator
                 return Fail($"Truck start '{job.TruckStart}' is not a time or date.");
         }
 
-        string pickupNote = " " + PalletSizeString(qty, job.Length, job.Width, job.Height, weight.PerPallet);
-        string? notes = ComposeNotes(ComposeJobNotes(pickupNote, job.Notes), dgClass, job.DgDocument == true);
-        if (notes != null && notes.Length > MaxNotesLength)
+        var pickupNote = " " + PalletSizeString(qty, job.Length, job.Width, job.Height, weight.PerPallet);
+        var notes = ComposeNotes(ComposeJobNotes(pickupNote, job.Notes), dgClass, job.DgDocument == true);
+        if (notes is { Length: > MaxNotesLength })
             return Fail($"Notes are too long once the pallet and DG lines are added (limit {MaxNotesLength}).");
 
-        bool pu = job.TailLiftPickup == true;
-        bool dO = job.TailLiftDropoff == true;
-        int limit = client.TruckWeightLimit ?? DefaultTruckWeightLimit;
-        string jobNumber = job.JobNumber?.Trim() ?? "";
+        var pu = job.TailLiftPickup == true;
+        var dO = job.TailLiftDropoff == true;
+        var limit = client.TruckWeightLimit ?? DefaultTruckWeightLimit;
+        var jobNumber = job.JobNumber?.Trim() ?? "";
 
         return new TruckPrepareResult(new TruckRowPlan
         {
@@ -346,7 +346,7 @@ public static class TruckRowCalculator
             WarningLevel = MissingSizeOrWeight(job, weight).Count > 0 ? TruckWarningLevel.Amber : null,
             VanOk = IsVanOk(qty, weight.PerPallet, job.Length, job.Width, job.Height, pu, dO),
             StaffAmount = job.Amount is > 0 ? job.Amount : null,
-            Items = BuildItems(jobNumber, qty, weight.PerPallet, job, pu, dO, dgClass),
+            Items = BuildItems(jobNumber, qty, weight.PerPallet, job, pu, dO, dgClass)
         }, null);
 
         static TruckPrepareResult Fail(string message) => new(null, message);
@@ -361,9 +361,9 @@ public static class TruckRowCalculator
     /// </summary>
     public static WeightResult ResolveWeight(decimal perPallet, decimal? total, short qty)
     {
-        if (perPallet > 0) return new(perPallet, perPallet * qty);
-        if (total is > 0) return new(Math.Round(total.Value / qty, 4, MidpointRounding.AwayFromZero), total.Value);
-        return new(0, 0);
+        if (perPallet > 0) return new WeightResult(perPallet, perPallet * qty);
+        if (total is > 0) return new WeightResult(Math.Round(total.Value / qty, 4, MidpointRounding.AwayFromZero), total.Value);
+        return new WeightResult(0, 0);
     }
 
     // Zero is what the row's own parsing leaves for an empty cell, after any stock
@@ -381,7 +381,7 @@ public static class TruckRowCalculator
     private static string? RowWarning(BulkImportJobCreateDto job, WeightResult weight)
     {
         var parts = new List<string>();
-        if (job.Weight > 0 && job.TotalWeight is > 0)
+        if (job is { Weight: > 0, TotalWeight: > 0 })
             parts.Add($"Weight and Total weight are both given. Weight was used ({Js(job.Weight)} per pallet).");
         var missing = MissingSizeOrWeight(job, weight);
         if (missing.Count > 0)
@@ -441,7 +441,7 @@ public static class TruckRowCalculator
     /// </summary>
     public static (string Number, string Name) SplitStreet(string street)
     {
-        int firstSpace = street.IndexOf(' ');
+        var firstSpace = street.IndexOf(' ');
         if (firstSpace < 0)
             return ("", street.Length > 99 ? street[..99] : street);
         var number = street[..(firstSpace + 1)];
@@ -455,7 +455,7 @@ public static class TruckRowCalculator
         var name = string.IsNullOrWhiteSpace(job.PalletType) ? DefaultPalletName : job.PalletType!.Trim();
         var cubic = job.Length * job.Width * job.Height / 1000000m;
         var items = new List<TruckItemRow>(qty);
-        for (int i = 0; i < qty; i++)
+        for (var i = 0; i < qty; i++)
         {
             items.Add(new TruckItemRow
             {
@@ -473,7 +473,7 @@ public static class TruckRowCalculator
                 Cubic = cubic,
                 // JobRepository.PrepareJobItems: a number that already carries
                 // a dash is used as it is.
-                Barcode = jobNumber.Contains('-') ? jobNumber : $"{jobNumber}-{i + 1}",
+                Barcode = jobNumber.Contains('-') ? jobNumber : $"{jobNumber}-{i + 1}"
             });
         }
         return items;
@@ -511,7 +511,7 @@ public static class TruckRowCalculator
 
         // Steve decision 4: never insert at $0. Decision 1: staff Amount is the exception.
         decimal amount;
-        bool ratedManually = plan.StaffAmount.HasValue;
+        var ratedManually = plan.StaffAmount.HasValue;
         if (ratedManually)
         {
             amount = plan.StaffAmount!.Value;
@@ -525,7 +525,7 @@ public static class TruckRowCalculator
 
         var fromAddress = CompanyAddress(job.FromCompany, job.FromAddress);
         var toAddress = CompanyAddress(job.ToCompany, job.ToAddress);
-        string? warning = plan.Warning;
+        var warning = plan.Warning;
         // WS_stpJob_Insert:593-599: an unknown suburb keeps the typed name in the address.
         if (pre.FromUnknown)
         {
@@ -540,23 +540,23 @@ public static class TruckRowCalculator
         if (fromAddress.Length > MaxAddressLength) return Fail($"From address is over {MaxAddressLength} characters with the company name.");
         if (toAddress.Length > MaxAddressLength) return Fail($"To address is over {MaxAddressLength} characters with the company name.");
 
-        int? courierId = input.CourierId ?? pre.AfterHoursCourierId ?? pre.AutoDespatchCourierId;
+        var courierId = input.CourierId ?? pre.AfterHoursCourierId ?? pre.AutoDespatchCourierId;
         // The contact's own staff id, or NULL. Used to fall back to 126, an
         // Urgent staff id that means nothing (or someone else) on another
         // tenant. tucJob.ucjbOpID is nullable and the tucJob triggers only
         // compare it (= 33) or ISNULL it, so NULL is safe (US spec M0.2).
-        int? opId = input.OpId;
-        int status = ResolveStatus(courierId, pre.AfterHoursAmount, pre.AfterHoursStatusId, input.Completed, job.OnHold == true);
+        var opId = input.OpId;
+        var status = ResolveStatus(courierId, pre.AfterHoursAmount, pre.AfterHoursStatusId, input.Completed, job.OnHold == true);
 
-        string? proofEmail = input.Completed ? null : Blank(job.TrackingEmail);
-        string? proofMobile = input.Completed ? null : Blank(job.ToContactPhone);
-        string? trackEmail = input.Completed ? null : Blank(job.TrackingEmail);
+        var proofEmail = input.Completed ? null : Blank(job.TrackingEmail);
+        var proofMobile = input.Completed ? null : Blank(job.ToContactPhone);
+        var trackEmail = input.Completed ? null : Blank(job.TrackingEmail);
         // Steve ruling 2: a delivery phone turns on text tracking. It goes in
         // TrackingMobile because that is the column SMPP_qdfJobUpdatesPickup_
         // TrakingNoticationSend texts. The booking page does not reach it: WS_stpJob_Insert
         // passes email then mobile into UTL_stpJob_Truck_Insert's @TrackingMobile,
         // @TrackingEmail, so its truck jobs hold the phone in TrackingEmail.
-        string? trackMobile = input.Completed ? null : Blank(job.TrackingMobile) ?? Blank(job.ToContactPhone);
+        var trackMobile = input.Completed ? null : Blank(job.TrackingMobile) ?? Blank(job.ToContactPhone);
         var (fromNumber, fromName) = SplitStreet(job.FromAddress!);
         var (toNumber, toName) = SplitStreet(job.ToAddress!);
         var book = input.BookDateTime;
@@ -649,7 +649,7 @@ public static class TruckRowCalculator
             DeliveryAddressLine6 = pre.ToCity,
             DeliveryAddressLine7 = pre.ToPostCode,
             PickupTimeZoneID = pre.PickupTimeZoneId,
-            DeliverByTimeZoneID = pre.DeliverByTimeZoneId,
+            DeliverByTimeZoneID = pre.DeliverByTimeZoneId
         }, null);
 
         static TruckFinalizeResult Fail(string message) => new(null, message);
@@ -672,7 +672,7 @@ public static class TruckRowCalculator
             var parts = line.Split('=');
             if (parts.Length < 2) continue;
             var value = parts[1];
-            int tilde = value.LastIndexOf('~');
+            var tilde = value.LastIndexOf('~');
             if (tilde >= 0) value = value[..tilde];
             if (decimal.TryParse(value.Replace("$", "").Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
                 lines.Add(new BulkTruckPriceLine { Label = parts[0].Trim(), Amount = Math.Round(amount, 2, MidpointRounding.AwayFromZero) });
@@ -682,7 +682,7 @@ public static class TruckRowCalculator
 
     public static int ResolveStatus(int? courierId, decimal? afterHoursAmount, int? afterHoursStatusId, bool completed, bool onHold)
     {
-        int status = courierId.HasValue ? DespatchedStatus : 0;
+        var status = courierId.HasValue ? DespatchedStatus : 0;
         if (afterHoursAmount is > 0) status = afterHoursStatusId ?? DefaultAfterHoursStatus;
         if (completed) status = CompletedStatus;
         if (onHold) status = OnHoldStatus;
@@ -692,8 +692,8 @@ public static class TruckRowCalculator
     /// <summary>INT_stpJob_BulkInsert:117-131. Always non-null, which keeps the trigger's POD branch off the batch.</summary>
     public static int NotifyMethod(string? email, string? mobile)
     {
-        bool hasEmail = !string.IsNullOrEmpty(email);
-        bool hasMobile = !string.IsNullOrEmpty(mobile);
+        var hasEmail = !string.IsNullOrEmpty(email);
+        var hasMobile = !string.IsNullOrEmpty(mobile);
         return hasEmail && hasMobile ? 3 : hasEmail ? 1 : hasMobile ? 2 : 0;
     }
 

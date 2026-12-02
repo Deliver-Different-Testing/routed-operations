@@ -64,7 +64,7 @@ public class ReviewFixesBranchTests
         new TucCourier { UccrId = 100, UccrName = "Syd", UccrSurname = "Driver", Code = "S1", Active = true, BranchId = Sydney },
         new TucCourier { UccrId = 200, UccrName = "Mel", UccrSurname = "Driver", Code = "M1", Active = true, BranchId = Melbourne },
         new TucJob { UcjbId = 1, UcjbNumber = "SYD1", UcjbClientId = 10 },
-        new TucJob { UcjbId = 2, UcjbNumber = "MEL1", UcjbClientId = 20 },
+        new TucJob { UcjbId = 2, UcjbNumber = "MEL1", UcjbClientId = 20 }
     ];
 
     // Clients 10 Sydney / 20 Melbourne; couriers 100 Sydney / 200 Melbourne; tucJobs 1 (Sydney) and 2 (Melbourne).
@@ -73,7 +73,7 @@ public class ReviewFixesBranchTests
     private static TblBulkJob BulkJob(int id, int client, int? jobId = null, int? run = null) => new()
     {
         BulkJobId = id, JobNumber = $"J{id}", BookDate = Day, BookTime = Day, ClientId = client, ClientCode = $"C{client}",
-        Speed = 1, FromAddress = "F", ToAddress = "T", JobId = jobId, BulkRunId = run,
+        Speed = 1, FromAddress = "F", ToAddress = "T", JobId = jobId, BulkRunId = run
     };
 
     private static TblBulkJobRun OnRun(int run, int job) => new() { RunId = run, BulkJobId = job };
@@ -174,7 +174,7 @@ public class ReviewFixesBranchTests
 
         Assert.Equal("Failed", (await svc.UpdateJobToRunAsync(22, null, 5)).Result);
         Assert.Equal("Failed", (await svc.RemoveJobFromRunAsync(22)).Result);
-        Assert.Equal("Failed", (await svc.AssignJobsToRunAsync(5, [new() { JobId = 22 }])).Result);
+        Assert.Equal("Failed", (await svc.AssignJobsToRunAsync(5, [new AssignJobItem { JobId = 22 }])).Result);
         Assert.Equal("Success", (await svc.RemoveJobFromRunAsync(21)).Result);   // their own client's job comes off the mixed run
     }
 
@@ -283,7 +283,7 @@ public class ReviewFixesBranchTests
 
         Assert.Equal("Courier not found", Assert.Single(jobs).Message);
         Assert.Equal("Courier not found", Assert.Single(runs).Message);
-        await mgr.DidNotReceiveWithAnyArgs().GetConnectionStringAsync(default!);
+        await mgr.DidNotReceiveWithAnyArgs().GetConnectionStringAsync(null!);
     }
 
     // ---- informational: send-sms-run applies the NP run check to a real NP ----
@@ -331,7 +331,7 @@ public class ReviewFixesBranchTests
         Assert.All(jobs.Concat(runs), r => Assert.Equal("Failed", r.Result));
         Assert.Single(jobs);
         Assert.Single(runs);
-        await mgr.DidNotReceiveWithAnyArgs().GetConnectionStringAsync(default!);
+        await mgr.DidNotReceiveWithAnyArgs().GetConnectionStringAsync(null!);
     }
 
     [Fact]
@@ -380,7 +380,7 @@ public class ReviewFixesBranchTests
         var assignment = new RouteViewerAssignmentService(Factory(), AdminScope(), Substitute.For<INpScopeGuard>(), MelbourneGuard(),
             NullLogger<RouteViewerAssignmentService>.Instance);
         var controller = new RunViewerAssignmentController(assignment);
-        RoutedOperations.Tests.Controllers.ControllerTestHarness.AttachHttpContext(controller);
+        Controllers.ControllerTestHarness.AttachHttpContext(controller);
 
         var results = new[]
         {
@@ -388,7 +388,7 @@ public class ReviewFixesBranchTests
             await controller.TransferRun(new TransferRunRequest { RunId = 7, FromCourierCode = "S1", ToCourierCode = "M1" }),
             await controller.ReleaseRun(new ReleaseRunRequest { RunId = 7, CourierCode = "S1" }),
             await controller.UnAssignRun(new UnAssignRunRequest { RunId = 7, CourierCode = "S1" }),
-            await controller.TransferOriginalRunOrder(new TransferOriginalRunOrderRequest { RunId = 7, ToCourierCode = "M1" }),
+            await controller.TransferOriginalRunOrder(new TransferOriginalRunOrderRequest { RunId = 7, ToCourierCode = "M1" })
         };
 
         Assert.All(results, r => Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsType<ObjectResult>(r).StatusCode));

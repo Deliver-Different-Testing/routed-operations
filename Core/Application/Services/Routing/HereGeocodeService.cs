@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Net.Http.Json;
 using System.Text.Json;
 using RoutedOperations.Infrastructure;
 using Serilog;
@@ -26,7 +25,7 @@ public class HereGeocodeService(HttpClient httpClient, AppSettings appSettings)
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = false,
-        PropertyNameCaseInsensitive = true,
+        PropertyNameCaseInsensitive = true
     };
 
     public async Task<HereGeocodeResult?> GeocodeAsync(string address, string? countryCode = null)
@@ -71,7 +70,7 @@ public class HereGeocodeService(HttpClient httpClient, AppSettings appSettings)
                 FormattedAddress = top.Address?.Label,
                 Suburb = top.Address?.District ?? top.Address?.City,
                 PostCode = top.Address?.PostalCode,
-                CountryCode = top.Address?.CountryCode,
+                CountryCode = top.Address?.CountryCode
             };
         }
         catch (Exception ex)
@@ -123,7 +122,7 @@ public class HereGeocodeService(HttpClient httpClient, AppSettings appSettings)
             "US" => "USA",
             "AU" => "AUS",
             _ when code.Length == 3 => code,
-            _ => null,
+            _ => null
         };
         if (alpha3 == null)
         {
@@ -173,7 +172,7 @@ public class HereGeocodeService(HttpClient httpClient, AppSettings appSettings)
                 FormattedAddress = top.Address?.Label,
                 Suburb = top.Address?.District ?? top.Address?.City,
                 PostCode = top.Address?.PostalCode,
-                CountryCode = top.Address?.CountryCode,
+                CountryCode = top.Address?.CountryCode
             };
         }
         catch (Exception ex)

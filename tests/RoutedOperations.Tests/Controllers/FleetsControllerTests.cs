@@ -14,7 +14,7 @@ public class FleetsControllerTests
         var seed = ControllerTestHarness.Context(opts);
         var accessor = ControllerTestHarness.Accessor();
         var svc = new CourierService(ControllerTestHarness.Factory(opts),
-            ControllerTestHarness.Cache(accessor), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+            ControllerTestHarness.Cache(accessor), Branches.BranchTestDoubles.Unrestricted());
         var controller = new FleetsController(svc);
         ControllerTestHarness.AttachHttpContext(controller);
         return (controller, seed);
@@ -40,7 +40,7 @@ public class FleetsControllerTests
         seed.TucCourierFleets.Add(new TucCourierFleet { UccfId = 1, UccfName = "Blue" });
         seed.TucCouriers.Add(new TucCourier
         {
-            UccrId = 1, Code = "1", UccrName = "A", CourierFleetId = 1, Active = true,
+            UccrId = 1, Code = "1", UccrName = "A", CourierFleetId = 1, Active = true
         });
         await seed.SaveChangesAsync();
 

@@ -16,6 +16,7 @@ using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -36,14 +37,22 @@ public class RouteViewerCourierService(
         var scope = await scopeResolver.ResolveAsync();
         if (!scope.IsAdmin) return new List<CourierListDto>();
 
-        var raw = await Context.Database.SqlQueryRaw<RawCourierRow>(
+        var raw = await RunActiveCouriersSpAsync(runDate);
+
+        // M4d: the proc does not know AgentKind, so drop Client Driver couriers here.
+        var clientDrivers = await Context.ClientDriverCourierIdsAsync(raw.Select(r => r.courierID));
+
+        // Branches B2: branch-limited staff see only couriers in their branches.
+        return await branchGuard.FilterCourierRowsAsync(
+            raw.Where(r => !clientDrivers.Contains(r.courierID)).Select(MapCourier).ToList(), c => c.CourierId);
+    }
+
+    /// <summary>Runs RVW_stpActiveCouriers. Virtual so tests can supply rows.</summary>
+    protected virtual Task<List<RawCourierRow>> RunActiveCouriersSpAsync(DateTime? runDate) =>
+        Context.Database.SqlQueryRaw<RawCourierRow>(
             @"EXEC dbo.RVW_stpActiveCouriers @RunDate = @RunDate",
             SpParam.Of("@RunDate", runDate))
             .ToListAsync();
-
-        // Branches B2: branch-limited staff see only couriers in their branches.
-        return await branchGuard.FilterCourierRowsAsync(raw.Select(MapCourier).ToList(), c => c.CourierId);
-    }
 
     /// <summary>GET /api/runviewer/couriers/search?q= - typeahead
     /// search for the Top Up dialog + Assign Route dialog.
@@ -58,6 +67,10 @@ public class RouteViewerCourierService(
         // row class avoids trying to bind ActiveJobs / Fleet / Available
         // which aren't returned here.
         var raw = await RunCourierSearchSpAsync(searchTerm);
+
+        // M4d: the proc does not know AgentKind, so drop Client Driver couriers here.
+        var clientDrivers = await Context.ClientDriverCourierIdsAsync(raw.Select(r => r.ID));
+        raw = raw.Where(r => !clientDrivers.Contains(r.ID)).ToList();
 
         // #816: the SP returns only ID + Text, but the run menu's
         // Re-assign / Pre-assign picker needs each courier's code (the
@@ -105,7 +118,7 @@ public class RouteViewerCourierService(
         IsAvailable = r.Available,
     };
 
-    private class RawCourierRow
+    protected class RawCourierRow
     {
         public int courierID { get; set; }
         public string? courierCode { get; set; }

@@ -31,8 +31,10 @@ public class RouteViewerJobActionServiceTests
     private static IHttpContextAccessor AccessorWith(params Claim[] claims)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext();
-        ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "test"));
+        var ctx = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, authenticationType: "test"))
+        };
         accessor.HttpContext.Returns(ctx);
         return accessor;
     }
@@ -137,7 +139,7 @@ public class RouteViewerJobActionServiceTests
     public async Task CancelJobsAsync_EmptyArray_NoOp()
     {
         var (sut, guard, _) = NewSvc(new NpScope(true, null));
-        await sut.CancelJobsAsync(Array.Empty<int>());
+        await sut.CancelJobsAsync([]);
         await guard.DidNotReceive().EnsureBulkJobInScopeAsync(Arg.Any<int>());
     }
 
@@ -153,7 +155,7 @@ public class RouteViewerJobActionServiceTests
     public async Task CancelJobsAsync_Np_GuardsEachBulkId()
     {
         var (sut, guard, _) = NewSvc(new NpScope(false, 42));
-        await Assert.ThrowsAnyAsync<Exception>(() => sut.CancelJobsAsync(new[] { 1, 2, 3 }));
+        await Assert.ThrowsAnyAsync<Exception>(() => sut.CancelJobsAsync([1, 2, 3]));
         await guard.Received(1).EnsureBulkJobInScopeAsync(1);
         await guard.Received(1).EnsureBulkJobInScopeAsync(2);
         await guard.Received(1).EnsureBulkJobInScopeAsync(3);
@@ -163,7 +165,7 @@ public class RouteViewerJobActionServiceTests
     public async Task MoveJobsBackToRunBuilderAsync_EmptyArray_NoOp()
     {
         var (sut, guard, _) = NewSvc(new NpScope(true, null));
-        await sut.MoveJobsBackToRunBuilderAsync(Array.Empty<int>(), DateTime.UtcNow, 1, false);
+        await sut.MoveJobsBackToRunBuilderAsync([], DateTime.UtcNow, 1, false);
         await guard.DidNotReceive().EnsureBulkJobInScopeAsync(Arg.Any<int>());
     }
 
@@ -180,7 +182,7 @@ public class RouteViewerJobActionServiceTests
     {
         var (sut, guard, _) = NewSvc(new NpScope(false, 42));
         await Assert.ThrowsAnyAsync<Exception>(() =>
-            sut.MoveJobsBackToRunBuilderAsync(new[] { 5, 6 }, DateTime.UtcNow, 1, true));
+            sut.MoveJobsBackToRunBuilderAsync([5, 6], DateTime.UtcNow, 1, true));
         await guard.Received(1).EnsureBulkJobInScopeAsync(5);
         await guard.Received(1).EnsureBulkJobInScopeAsync(6);
     }
@@ -215,7 +217,7 @@ public class RouteViewerJobActionServiceTests
                 BulkJobId = 5,
                 Leg = "pickup",
                 Address = "1 Main",
-                AddressLines = new[] { "1", "2" },
+                AddressLines = ["1", "2"]
             }));
         await guard.Received(1).EnsureBulkJobInScopeAsync(5);
     }
@@ -229,7 +231,7 @@ public class RouteViewerJobActionServiceTests
             {
                 BulkJobId = 6,
                 Leg = "delivery",
-                Address = "2 Second",
+                Address = "2 Second"
             }));
         await guard.Received(1).EnsureBulkJobInScopeAsync(6);
     }
@@ -245,7 +247,7 @@ public class RouteViewerJobActionServiceTests
                 BulkJobId = 7,
                 Leg = "delivery",
                 Address = "x",
-                AddressLines = null!,
+                AddressLines = null!
             }));
     }
 
@@ -267,7 +269,7 @@ public class RouteViewerJobActionServiceTests
         // wrong row. The row the user is editing must reach the SP by id.
         var message = new Microsoft.Data.SqlClient.SqlParameter("@Message", System.Data.SqlDbType.NVarChar, 1000)
         {
-            Direction = System.Data.ParameterDirection.Output,
+            Direction = System.Data.ParameterDirection.Output
         };
         var (sql, parameters) = RouteViewerJobActionService.BuildUpdateTextFieldsCommand(
             20262, 16867, "FED123", new UpdateJobTextFieldsRequest { Quantity = 2 }, message);

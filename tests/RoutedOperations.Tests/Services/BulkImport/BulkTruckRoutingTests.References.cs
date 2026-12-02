@@ -14,9 +14,9 @@ public partial class BulkTruckRoutingTests
 
     private static void ReferenceClient(Rig rig, bool aMandatory = true, bool bMandatory = false, bool aList = false, params string[] listA)
     {
-        rig.Preflight.Configure().LoadClientsAsync(default!).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyDictionary<int, TruckClientFacts>>(
+        rig.Preflight.Configure().LoadClientsAsync(null!).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyDictionary<int, TruckClientFacts>>(
             call.Arg<IReadOnlyCollection<int>>().ToDictionary(c => c, c => new TruckClientFacts(c, "ACME", null, false, aMandatory, null, bMandatory, "cost centre", aList))));
-        rig.Preflight.Configure().ReferenceListsAsync(default!).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyDictionary<int, ReferenceListResult>>(
+        rig.Preflight.Configure().ReferenceListsAsync(null!).ReturnsForAnyArgs(call => Task.FromResult<IReadOnlyDictionary<int, ReferenceListResult>>(
             call.Arg<IReadOnlyList<ReferenceCheckRow>>().ToDictionary(r => r.RowNo, r => new ReferenceListResult(listA.Contains(r.ReferenceA), true))));
     }
 
@@ -38,7 +38,7 @@ public partial class BulkTruckRoutingTests
         Assert.True(resp.Success);
         Assert.Equal("P2", Assert.Single(rig.CallsTo("INT_stpJob_BulkInsertAsync"))["jobNumber"]);
         Assert.Equal("T2", Assert.Single(rig.Inserted).ucjbNumber);
-        Assert.Equal(new[] { "P1", "T1" }, resp.Jobs.Select(j => j.JobNumber));
+        Assert.Equal(["P1", "T1"], resp.Jobs.Select(j => j.JobNumber));
         Assert.All(resp.Jobs, j => Assert.Equal(RequireA, j.ErrorMessage));
         Assert.All(resp.Jobs, j => Assert.True(j.TruckRejected));
     }
@@ -81,7 +81,7 @@ public partial class BulkTruckRoutingTests
 
         var noList = NewRig();
         await noList.Svc.Import(ContactId, OnDemand(P2PSpeed, Row("P1")));
-        await noList.Preflight.DidNotReceiveWithAnyArgs().ReferenceListsAsync(default!);
+        await noList.Preflight.DidNotReceiveWithAnyArgs().ReferenceListsAsync(null!);
         Assert.Single(noList.CallsTo("INT_stpJob_BulkInsertAsync"));
     }
 
@@ -102,7 +102,7 @@ public partial class BulkTruckRoutingTests
 
     // ---- POST /reference-check --------------------------------------------------
 
-    private static BulkReferenceCheckRequest Check(params BulkReferenceCheckRow[] rows) => new() { Rows = rows.ToList() };
+    private static BulkReferenceCheckRequest Check(params BulkReferenceCheckRow[] rows) => new() { Rows = [.. rows] };
 
     [Fact]
     public async Task Check_returns_only_the_refused_rows_under_the_numbers_sent_and_writes_nothing()
@@ -116,7 +116,7 @@ public partial class BulkTruckRoutingTests
             new BulkReferenceCheckRow { RowNumber = 9, ClientCode = " acme ", ReferenceA = null }));
 
         Assert.True(resp.Success);
-        Assert.Equal(new[] { 7, 9 }, resp.Errors.Select(e => e.RowNumber));
+        Assert.Equal([7, 9], resp.Errors.Select(e => e.RowNumber));
         Assert.All(resp.Errors, e => Assert.Equal(RequireA, e.Error));
         Assert.Empty(rig.Procs.ReceivedCalls());
         Assert.Empty(rig.Inserted);
@@ -129,7 +129,8 @@ public partial class BulkTruckRoutingTests
 
         var resp = await rig.Svc.CheckReferences(ContactId, Check(new BulkReferenceCheckRow { RowNumber = 2, ClientId = 999 }, new BulkReferenceCheckRow { RowNumber = 3, ClientCode = "NOPE" }));
 
-        Assert.Equal(new[] { "Client not found. ClientID: 999, ClientCode: ", "Client not found. ClientID: , ClientCode: NOPE" }, resp.Errors.Select(e => e.Error));
+        Assert.Equal(["Client not found. ClientID: 999, ClientCode: ", "Client not found. ClientID: , ClientCode: NOPE"
+        ], resp.Errors.Select(e => e.Error));
     }
 
     [Fact]
@@ -138,7 +139,7 @@ public partial class BulkTruckRoutingTests
         var rig = NewRig(clientTypeId: "2");
         ReferenceClient(rig);
         rig.Seed.TucClients.Add(new TucClient { UcclId = 6, UcclCode = "OTHER", UcclName = "Other", UcclActive = true });
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync();
 
         var resp = await rig.Svc.CheckReferences(ContactId, Check(
             new BulkReferenceCheckRow { RowNumber = 1, ClientId = ClientId },
@@ -156,6 +157,6 @@ public partial class BulkTruckRoutingTests
         var resp = await rig.Svc.CheckReferences(ContactId, new BulkReferenceCheckRequest());
         Assert.True(resp.Success);
         Assert.Empty(resp.Errors);
-        await rig.Preflight.DidNotReceiveWithAnyArgs().LoadClientsAsync(default!);
+        await rig.Preflight.DidNotReceiveWithAnyArgs().LoadClientsAsync(null!);
     }
 }

@@ -1,14 +1,8 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 
-namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address
+public class LocationZipcodesDto
 {
-    public class LocationZipcodesDto
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public IEnumerable<string> ZipCodes { get; set; }
-    }
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public IEnumerable<string> ZipCodes { get; set; }
 }

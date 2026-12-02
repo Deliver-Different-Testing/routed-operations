@@ -266,6 +266,8 @@ describe('performance', () => {
     const elapsed = performance.now() - t0;
     expect(net.nodeCount).toBe(21 * 21 + 2 * 20 * 21); // corners + edge midpoints
     expect(path.length).toBeGreaterThan(10);
-    expect(elapsed).toBeLessThan(500);
+    // Guards against an O(n^2) regression (seconds), not a tight budget: CI runs
+    // this under coverage on a shared runner, where 500 ms failed at 510 ms.
+    expect(elapsed).toBeLessThan(2000);
   });
 });

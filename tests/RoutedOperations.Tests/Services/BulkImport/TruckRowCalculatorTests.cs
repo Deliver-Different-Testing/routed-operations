@@ -28,7 +28,7 @@ public class TruckRowCalculatorTests
             Length = 120,
             Width = 100,
             Height = 180,
-            Weight = 250,
+            Weight = 250
         };
         change?.Invoke(job);
         return job;
@@ -40,7 +40,7 @@ public class TruckRowCalculatorTests
         ClientId = 5,
         SpeedId = 52,
         BookDateTime = Book,
-        CourierId = courier,
+        CourierId = courier
     };
 
     private static TruckRowPlan Plan(BulkImportJobCreateDto job, int? courier = null, TruckClientFacts? client = null)
@@ -60,7 +60,7 @@ public class TruckRowCalculatorTests
             EffectiveSpeedId = 52,
             Rate = 41.4287m,
             Fuel = 3.0657m,
-            ServerNow = new DateTime(2031, 3, 1, 8, 0, 0),
+            ServerNow = new DateTime(2031, 3, 1, 8, 0, 0)
         };
         change?.Invoke(pre);
         return pre;
@@ -87,7 +87,7 @@ public class TruckRowCalculatorTests
     {
         // Super, Express, Standard, Hourly, Bulk, Economy. 46, 124, 125 and 150-156
         // always rate $0 or can be swapped by the WS speed check.
-        Assert.Equal(new[] { 41, 42, 43, 44, 51, 52 }, BulkTruckSpeeds.Allowed.OrderBy(s => s));
+        Assert.Equal([41, 42, 43, 44, 51, 52], BulkTruckSpeeds.Allowed.OrderBy(s => s));
     }
 
     // ---- weight (decision 2) ------------------------------------------------
@@ -184,7 +184,7 @@ public class TruckRowCalculatorTests
     public void The_rate_function_receives_the_total_weight_as_its_average_weight()
     {
         // WS_stpJob_Insert passes the row total to @AverageWeight despite the name.
-        using var doc = JsonDocument.Parse(BulkTruckPreflight.BuildRowsJson(new[] { Plan(Row()) }));
+        using var doc = JsonDocument.Parse(BulkTruckPreflight.BuildRowsJson([Plan(Row())]));
         Assert.Equal(500m, doc.RootElement[0].GetProperty("TotalWeight").GetDecimal());
     }
 
@@ -194,7 +194,7 @@ public class TruckRowCalculatorTests
         // INT_stpJob_BulkInsert passes an unset @Date, which misses client fuel
         // rates. That P2P bug must not be copied onto trucks.
         Assert.Contains("UTL_fncFuelSurcharge_ExclusiveAmount(r.ClientId, CONVERT(date, r.BookDate)", BulkTruckPreflight.RowsSql);
-        using var doc = JsonDocument.Parse(BulkTruckPreflight.BuildRowsJson(new[] { Plan(Row()) }));
+        using var doc = JsonDocument.Parse(BulkTruckPreflight.BuildRowsJson([Plan(Row())]));
         Assert.Equal("2031-03-04T09:30:15.000", doc.RootElement[0].GetProperty("BookDate").GetString());
     }
 
@@ -315,11 +315,11 @@ public class TruckRowCalculatorTests
         var withNote = Finalized(Row(j => { j.Quantity = 1; j.Height = 90; j.Notes = "Call on arrival"; }), pre);
         var noNote = Finalized(Row(j => { j.JobNumber = "T2"; j.Quantity = 1; j.Height = 90; }), pre);
 
-        using var doc = JsonDocument.Parse(BulkTruckBatchSql.BuildNotesJson(new[] { withNote, noNote }));
+        using var doc = JsonDocument.Parse(BulkTruckBatchSql.BuildNotesJson([withNote, noNote]));
         var notes = doc.RootElement.EnumerateArray().ToList();
 
-        Assert.Equal(new[] { 6, 7, 6 }, notes.Select(n => n.GetProperty("NoteTypeId").GetInt32()));
-        Assert.Equal(new[] { "T1", "T1", "T2" }, notes.Select(n => n.GetProperty("JobNumber").GetString()));
+        Assert.Equal([6, 7, 6], notes.Select(n => n.GetProperty("NoteTypeId").GetInt32()));
+        Assert.Equal(["T1", "T1", "T2"], notes.Select(n => n.GetProperty("JobNumber").GetString()));
         Assert.Equal(" " + Bk1001Pallet, notes[0].GetProperty("NoteText").GetString());
         Assert.Equal("Call on arrival", notes[1].GetProperty("NoteText").GetString());
         Assert.All(notes, n => Assert.Equal(417, n.GetProperty("CreatedBy").GetInt32()));
@@ -390,8 +390,8 @@ public class TruckRowCalculatorTests
     {
         var lines = TruckRowCalculator.ParsePriceLines("Truck Standard = $59.54\rPallet Excess = $50.58\rTail Lift Surcharge = 19.826~x\rno amount here");
 
-        Assert.Equal(new[] { "Truck Standard", "Pallet Excess", "Tail Lift Surcharge" }, lines.Select(l => l.Label));
-        Assert.Equal(new[] { 59.54m, 50.58m, 19.83m }, lines.Select(l => l.Amount));
+        Assert.Equal(["Truck Standard", "Pallet Excess", "Tail Lift Surcharge"], lines.Select(l => l.Label));
+        Assert.Equal([59.54m, 50.58m, 19.83m], lines.Select(l => l.Amount));
         Assert.Empty(TruckRowCalculator.ParsePriceLines(null));
     }
 
@@ -559,7 +559,7 @@ public class TruckRowCalculatorTests
     [Fact]
     public void Job_json_dates_fit_a_datetime_column()
     {
-        using var doc = JsonDocument.Parse(BulkTruckBatchSql.BuildJobsJson(new[] { Finalized(Row()) }));
+        using var doc = JsonDocument.Parse(BulkTruckBatchSql.BuildJobsJson([Finalized(Row())]));
         Assert.Equal("2031-03-04T00:00:00.000", doc.RootElement[0].GetProperty("ucjbDate").GetString());
     }
 
