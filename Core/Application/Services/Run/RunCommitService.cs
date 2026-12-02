@@ -64,8 +64,7 @@ public class RunCommitService(
         }
         var connectionString = await ResolveTenantConnectionAsync();
 
-        await using var conn = new SqlConnection(connectionString);
-        await conn.OpenAsync();
+        await using var conn = await OpenConnectionAsync(connectionString);
 
         foreach (var run in runs)
         {
@@ -154,8 +153,7 @@ public class RunCommitService(
                 System.Globalization.CultureInfo.InvariantCulture) / 100f;
         }
 
-        await using var conn = new SqlConnection(connectionString);
-        await conn.OpenAsync();
+        await using var conn = await OpenConnectionAsync(connectionString);
 
         var runOrder = 1;
         foreach (var jobId in request.JobIds)
@@ -194,6 +192,14 @@ public class RunCommitService(
         }
 
         return results;
+    }
+
+    // Test seam: tests override this to hand back a fake connection (no real SQL Server).
+    protected virtual async Task<System.Data.Common.DbConnection> OpenConnectionAsync(string connectionString)
+    {
+        var conn = new SqlConnection(connectionString);
+        await conn.OpenAsync();
+        return conn;
     }
 
     private async Task<string> ResolveTenantConnectionAsync()
