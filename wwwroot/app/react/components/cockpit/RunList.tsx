@@ -1,4 +1,4 @@
-import { Checkbox, TextInput } from '@mantine/core';
+import { Checkbox, TextInput, Group, Text, Box } from '@mantine/core';
 import { Fragment, useMemo, useState } from 'react';
 import type { BulkJob, Courier, Run } from '../../types';
 import { CourierCombobox } from './CourierCombobox';
@@ -13,6 +13,7 @@ import { runAreas } from '../../lib/runAreas';
 // L2.P3.1 Same palette the map uses for multi-selected run pins - shared
 // so the RunList row tint and the map pin colour are identically indexed.
 import { MULTI_RUN_COLOURS } from './GoogleMap';
+import classes from './RunList.module.css';
 
 interface Props {
   runs: Run[];
@@ -193,7 +194,7 @@ export function RunList({
     <Panel
       title={`Runs (${runs.length}) - ${selectedRunIds.length} selected`}
       actions={
-        <div className="flex gap-1 items-center">
+        <Group gap={4} wrap="nowrap">
           <TextInput
             type="text"
             size="xs"
@@ -201,7 +202,7 @@ export function RunList({
             value={search}
             onChange={(e) => onSetSearch(e.currentTarget.value)}
             placeholder="Filter..."
-            className="w-24"
+            w={96}
           />
           {/* Prebook button hidden pending real spec. Legacy sendTo('prebook')
               POSTed to a dead endpoint; the existing Status=2 staging path is
@@ -228,10 +229,10 @@ export function RunList({
           >
             Send to Live ({locked.length})
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="p-2 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--mantine-color-default-hover)] flex gap-2">
+      <Group gap={8} align="stretch" wrap="nowrap" p={8} className={classes.c1}>
         <TextInput
           type="text"
           size="xs"
@@ -241,7 +242,7 @@ export function RunList({
             if (e.key === 'Enter') submitCreateRun();
           }}
           placeholder={`New run name... (blank = auto-named "${nextRunAutoName()}")`}
-          className="flex-1"
+          flex={1}
         />
         <Button
           variant="primary"
@@ -251,12 +252,12 @@ export function RunList({
         >
           + Create
         </Button>
-      </div>
+      </Group>
 
-      <table className="w-full text-xs">
-        <thead className="bg-[color:var(--mantine-color-default-hover)] sticky top-0">
-          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-            <th className="px-2 py-1 w-8">
+      <table className={classes.c2}>
+        <thead className={classes.c3}>
+          <tr className={classes.c4}>
+            <th className={classes.c5}>
               <Checkbox
                 size="xs"
                 aria-label="Select all runs"
@@ -268,23 +269,23 @@ export function RunList({
               <th
                 key={c.field}
                 onClick={() => c.field !== 'area' && onSetSort(nextSortDirection(sort, c.field))}
-                className={`px-2 py-1 select-none ${c.width ?? ''} ${
-                  c.field !== 'area' ? 'cursor-pointer hover:bg-[color:var(--mantine-color-default-hover)]' : ''
+                className={`${classes.c7} ${c.width ?? ''} ${
+                  c.field !== 'area' ? classes.c6 : ''
                 }`}
                 title={c.field !== 'area' ? 'Click to sort' : ''}
               >
                 {c.label}{c.field !== 'area' ? sortIndicator(sort, c.field) : ''}
               </th>
             ))}
-            <th className="px-2 py-1 w-12"></th>
+            <th className={classes.c8}></th>
           </tr>
         </thead>
         <tbody>
           {/* Section headers only render when both groups have members - a
               single-group day should not waste the operator's screen space. */}
           {hasBothGroups && (
-            <tr className="bg-[color:var(--mantine-color-default-hover)]">
-              <td colSpan={columns.length + 2} className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-semibold">
+            <tr className={classes.c9}>
+              <td colSpan={columns.length + 2} className={classes.c10}>
                 Ready ({unlockedRuns.length})
               </td>
             </tr>
@@ -292,8 +293,8 @@ export function RunList({
           {[...unlockedRuns, ...lockedRuns].map((r, idx) => (
             <Fragment key={r.id}>
             {hasBothGroups && idx === unlockedRuns.length && (
-              <tr className="bg-success-bg">
-                <td colSpan={columns.length + 2} className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-success font-semibold">
+              <tr className={classes.c11}>
+                <td colSpan={columns.length + 2} className={classes.c12}>
                   Locked ({lockedRuns.length}) - queued for dispatch
                 </td>
               </tr>
@@ -308,10 +309,10 @@ export function RunList({
               onDragOver={r.isVoidRun ? undefined : (e) => handleDragOver(e, r.id)}
               onDragLeave={r.isVoidRun ? undefined : handleDragLeave}
               onDrop={r.isVoidRun ? undefined : (e) => handleDrop(e, r.id)}
-              className={`cursor-pointer border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--mantine-color-default-hover)] ${
-                selectedRunId === r.id ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
-              } ${dropTargetId === r.id ? 'ring-2 ring-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : ''} ${
-                r.isVoidRun ? 'bg-error/5 text-[color:var(--mantine-color-dimmed)]' : ''
+              className={`${classes.c16} ${
+                selectedRunId === r.id ? classes.c13 : ''
+              } ${dropTargetId === r.id ? classes.c14 : ''} ${
+                r.isVoidRun ? classes.c15 : ''
               }`}
               // L2.P3.1 Inline tint from the multi-run palette. Kept out of
               // the className string above because Tailwind can't compile an
@@ -328,7 +329,7 @@ export function RunList({
                   ? 'Multi-selected. Same colour on the map.'
                   : 'Right-click for more actions'}
             >
-              <td className="px-2 py-1" onClick={(e) => e.stopPropagation()}>
+              <td className={classes.c17} onClick={(e) => e.stopPropagation()}>
                 <Checkbox
                   size="xs"
                   aria-label={`Select run ${r.name}`}
@@ -336,7 +337,7 @@ export function RunList({
                   onChange={() => onToggleRunMultiselect(r.id)}
                 />
               </td>
-              <td className="px-2 py-1 font-medium">
+              <td className={classes.c18}>
                 {renamingId === r.id ? (
                   <TextInput
                     autoFocus
@@ -350,49 +351,49 @@ export function RunList({
                       if (e.key === 'Escape') { setRenamingId(null); setRenameValue(''); }
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    className="w-full"
+                    w="100%"
                   />
                 ) : (
-                  <span className="inline-flex items-center gap-1">
+                  <Text component="span" display="inline-flex" className={classes.c19}>
                     {r.isVoidRun && (
-                      <span
-                        className="text-error"
+                      <Text
+                        component="span" c="red"
                         title="Void Jobs run - operators cannot dispatch or modify"
-                      >⊘</span>
+                      >⊘</Text>
                     )}
                     <span>{r.name}</span>
                     {/* Routing-mode + no-reroute indicator badges. Tooltips
                         spell out the meaning; icons stay compact. */}
                     {r.routingMode === 1 && (
-                      <span
-                        className="text-[9px] px-1 rounded bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)] font-semibold"
+                      <Text
+                        component="span" px={4} bdrs="sm" fw={600} className={classes.c20}
                         title="Circuit route (A-A): returns to depot"
-                      >A-A</span>
+                      >A-A</Text>
                     )}
                     {r.routingMode === 2 && (
-                      <span
-                        className="text-[9px] px-1 rounded bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)] font-semibold"
+                      <Text
+                        component="span" px={4} bdrs="sm" fw={600} className={classes.c20}
                         title={`Finish at nominated stop${r.finishAtBulkJobId ? ` (job #${r.finishAtBulkJobId})` : ''}`}
-                      >FA</span>
+                      >FA</Text>
                     )}
                     {r.noReroute && (
-                      <span
-                        className="text-[9px] px-1 rounded bg-error/15 text-error font-semibold"
+                      <Text
+                        component="span" px={4} bdrs="sm" bg="var(--mantine-color-red-light)" c="red" fw={600} className={classes.c21}
                         title="Route locked - driver app cannot reroute"
-                      >NR</span>
+                      >NR</Text>
                     )}
-                  </span>
+                  </Text>
                 )}
               </td>
-              <td className="px-2 py-1 truncate max-w-40 text-[color:var(--mantine-color-dimmed)]">{runAreas(r, allJobs)}</td>
-              <td className="px-2 py-1">{r.jobs.length}</td>
-              <td className="px-2 py-1">{r.mins ?? 0}</td>
-              <td className="px-2 py-1">{r.kms?.toFixed(1) ?? '0.0'}</td>
-              <td className={`px-2 py-1 ${
-                r.courierPercentage != null && r.courierPercentage * 100 > 75 ? 'text-error font-medium'
-                  : r.courierPercentage != null && r.courierPercentage * 100 > 65 ? 'text-warning font-medium'
-                  : r.courierPercentage != null ? 'text-success font-medium'
-                  : 'text-[color:var(--mantine-color-dimmed)]'
+              <td className={classes.c22}>{runAreas(r, allJobs)}</td>
+              <td className={classes.c17}>{r.jobs.length}</td>
+              <td className={classes.c17}>{r.mins ?? 0}</td>
+              <td className={classes.c17}>{r.kms?.toFixed(1) ?? '0.0'}</td>
+              <td className={`${classes.c17} ${
+                r.courierPercentage != null && r.courierPercentage * 100 > 75 ? classes.c23
+                  : r.courierPercentage != null && r.courierPercentage * 100 > 65 ? classes.c24
+                  : r.courierPercentage != null ? classes.c25
+                  : classes.c26
               }`}>
                 {r.courierPercentage != null ? `${(r.courierPercentage * 100).toFixed(0)}%` : '-'}
               </td>
@@ -403,11 +404,11 @@ export function RunList({
                   which was pushed off-screen on narrow layouts and repeated the
                   name). No `truncate`/overflow here: it would clip the popover. */}
               <td
-                className={`px-2 py-1 min-w-36 max-w-48 ${r.status === 18 ? 'bg-warning-bg' : ''}`}
+                className={`${classes.c28} ${r.status === 18 ? classes.c27 : ''}`}
                 onClick={(e) => e.stopPropagation()}
               >
                 {r.isVoidRun ? (
-                  <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] italic">no courier</span>
+                  <Text component="span" fs="italic" className={classes.c29}>no courier</Text>
                 ) : (
                   <CourierCombobox
                     value={r.courierId ?? null}
@@ -417,18 +418,18 @@ export function RunList({
                   />
                 )}
                 {r.fleet && (
-                  <div className="text-[10px] text-[color:var(--mantine-color-dimmed)] truncate" title={`Fleet: ${r.fleet}`}>
+                  <Box className={classes.c30} title={`Fleet: ${r.fleet}`}>
                     {r.fleet}
-                  </div>
+                  </Box>
                 )}
               </td>
-              <td className="px-2 py-1">
+              <td className={classes.c17}>
                 <StatusBadge
                   label={r.isVoidRun ? 'Void' : r.status && r.status > 0 ? 'Locked' : 'Ready'}
                   kind={r.isVoidRun ? 'error' : r.status && r.status > 0 ? 'success' : 'info'}
                 />
               </td>
-              <td className="px-2 py-1" onClick={(e) => e.stopPropagation()}>
+              <td className={classes.c17} onClick={(e) => e.stopPropagation()}>
                 {!r.isVoidRun && selectedJobCount > 0 && (
                   <Button
                     variant="secondary"
@@ -445,7 +446,7 @@ export function RunList({
           ))}
           {runs.length === 0 && (
             <tr>
-              <td colSpan={columns.length + 2} className="px-2 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
+              <td colSpan={columns.length + 2} className={classes.c31}>
                 No runs yet. Enter a name above and click Create.
               </td>
             </tr>
@@ -471,7 +472,7 @@ export function RunList({
         title="Assign courier"
         size="sm"
         footer={preassignPrompt && (
-          <div data-modal-open="true" className="contents">
+          <Box data-modal-open="true" display="contents">
             <Button variant="neutral" size="sm" onClick={() => setPreassignPrompt(null)}>
               Cancel
             </Button>
@@ -496,19 +497,19 @@ export function RunList({
             >
               Preassign (Status 18)
             </Button>
-          </div>
+          </Box>
         )}
       >
         {preassignPrompt && (
-          <div className="text-sm">
+          <Box fz="sm">
             Attach <b>{preassignPrompt.courierName}</b> to this run as:
-            <ul className="mt-2 text-xs text-[color:var(--mantine-color-dimmed)] list-disc list-inside space-y-1">
+            <ul className={classes.c32}>
               <li><b>Preassigned</b> tags the run with Status 18 (amber badge) so
                   dispatchers see it's earmarked for this courier ahead of lock.</li>
               <li><b>Assign only</b> leaves the courier attached at Status 0
                   (Ready) with no preassign tag.</li>
             </ul>
-          </div>
+          </Box>
         )}
       </Modal>
     </Panel>

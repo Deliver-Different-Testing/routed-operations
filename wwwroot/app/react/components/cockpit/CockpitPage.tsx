@@ -1,4 +1,4 @@
-import { Checkbox } from '@mantine/core';
+import { Checkbox, Stack, Group, Text, Box } from '@mantine/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';
 import { RvResizeHandle } from '../route-viewer/RvResizeHandle';
@@ -45,6 +45,7 @@ import { RunActionToolbar } from './RunActionToolbar';
 import type { ContextMenuItem } from './RowContextMenu';
 import { useHotkeys } from '../../hooks/useHotkeys';
 import { useGlobalSearch } from '../../context/GlobalSearchContext';
+import classes from './CockpitPage.module.css';
 
 interface ClientOption { id: number; label: string; }
 
@@ -1702,7 +1703,7 @@ export function CockpitPage() {
   ];
 
   return (
-    <div className="relative h-full flex flex-col">
+    <Stack gap={0} pos="relative" h="100%">
       <FiltersBar
         filters={state.filters}
         regions={state.regions}
@@ -1717,8 +1718,8 @@ export function CockpitPage() {
       {/* Build mode indicator + Build Runs button. Mode button opens the
           config modal to tweak settings; Build Runs opens the same modal and
           confirms it triggers the actual build against the selected jobs. */}
-      <div className="flex items-center gap-2 px-3 py-1.5 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] text-xs">
-        <span className="text-[color:var(--mantine-color-dimmed)]">Build mode:</span>
+      <Group gap={8} wrap="nowrap" px="sm" py={6} fz="xs" className={classes.c1}>
+        <Text component="span" className={classes.c2}>Build mode:</Text>
         <Button
           variant="primary"
           size="sm"
@@ -1732,7 +1733,7 @@ export function CockpitPage() {
           size="sm"
           onClick={() => openBuildConfig(true)}
           disabled={state.selectedJobIds.length === 0}
-          className="ml-2"
+          className={classes.c3}
           title={state.selectedJobIds.length === 0
             ? 'Select one or more jobs first'
             : `Build runs from ${state.selectedJobIds.length} selected job(s)`}
@@ -1740,17 +1741,17 @@ export function CockpitPage() {
           Build Runs
         </Button>
         {state.selectedJobIds.length > 0 && (
-          <span className="text-[color:var(--mantine-color-dimmed)] ml-2">
+          <Text component="span" ml={8} className={classes.c2}>
             ({state.selectedJobIds.length} job{state.selectedJobIds.length === 1 ? '' : 's'} selected)
-          </span>
+          </Text>
         )}
-        <div className="flex-1" />
+        <Box flex={1} />
         {/* Auto route: when off, Build Runs skips HERE optimisation and just
             partitions/sorts by postcode or time. Operators use "Optimise" per
             run instead. Legacy routeSetting.autoRoute (homeControl.js:435). */}
         <Checkbox
           size="xs"
-          className="mr-2 select-none"
+          mr={8} className={classes.c4}
           title="When off, Build Runs skips HERE optimisation - useful for slow HERE responses or offline dev"
           label="Auto route"
           checked={autoRoute}
@@ -1768,7 +1769,7 @@ export function CockpitPage() {
           onLoad={handleLoadLayout}
           onDelete={handleDeleteLayout}
         />
-      </div>
+      </Group>
 
       <ActionToolbar
         selectedJobCount={state.selectedJobIds.length}
@@ -1779,12 +1780,12 @@ export function CockpitPage() {
         onClearSelection={() => dispatch({ type: 'CLEAR_MULTISELECT' })}
       />
 
-      <div className="flex-1 min-h-0">
+      <Box flex={1} mih={0}>
         <PanelGroup direction="horizontal" ref={horizontalRef}>
           <Panel defaultSize={28} minSize={15}>
             <PanelGroup direction="vertical" ref={leftVerticalRef}>
               <Panel defaultSize={25} minSize={15}>
-                <div className="h-full" onMouseDownCapture={() => setActivePane('groups')}>
+                <Box h="100%" onMouseDownCapture={() => setActivePane('groups')}>
                 <GroupedJobs
                   jobs={displayedJobs}
                   search={state.groupSearch}
@@ -1799,11 +1800,11 @@ export function CockpitPage() {
                   onContextMenuItems={(ids, label, isTime) => groupContextMenu(ids, label, isTime)}
                   onDragStart={(ids) => dispatch({ type: 'REPLACE_MULTISELECT', payload: ids })}
                 />
-                </div>
+                </Box>
               </Panel>
               <RvResizeHandle direction="vertical" />
               <Panel defaultSize={45} minSize={20}>
-                <div className="h-full" onMouseDownCapture={() => setActivePane('jobs')}>
+                <Box h="100%" onMouseDownCapture={() => setActivePane('jobs')}>
                 <JobsList
                   jobs={displayedJobs}
                   sort={state.jobSort}
@@ -1819,7 +1820,7 @@ export function CockpitPage() {
                   onToggleAllMultiselect={handleToggleAllMultiselect}
                   onContextMenuItems={(job) => jobContextMenu(job)}
                 />
-                </div>
+                </Box>
               </Panel>
               <RvResizeHandle direction="vertical" />
               <Panel defaultSize={30} minSize={15}>
@@ -1839,7 +1840,7 @@ export function CockpitPage() {
           <Panel defaultSize={26} minSize={15}>
             <PanelGroup direction="vertical" ref={runVerticalRef}>
               <Panel defaultSize={50} minSize={20}>
-                <div className="h-full flex flex-col" onMouseDownCapture={() => setActivePane('runs')}>
+                <Stack gap={0} h="100%" onMouseDownCapture={() => setActivePane('runs')}>
                 <RunActionToolbar
                   selectedRunCount={state.selectedRunIds.length}
                   hasLockedInSelection={state.runs.some((r) => state.selectedRunIds.includes(r.id) && (r.status ?? 0) > 0)}
@@ -1875,7 +1876,7 @@ export function CockpitPage() {
                   onContextMenuItems={(run, helpers) => runContextMenu(run, helpers)}
                   selectedJobCount={state.selectedJobIds.length}
                 />
-                </div>
+                </Stack>
               </Panel>
               <RvResizeHandle direction="vertical" />
               <Panel defaultSize={50} minSize={20}>
@@ -1931,7 +1932,7 @@ export function CockpitPage() {
             />
           </Panel>
         </PanelGroup>
-      </div>
+      </Box>
 
       <BulkMoveDateModal
         open={bulkMoveOpen}
@@ -2044,11 +2045,11 @@ export function CockpitPage() {
         <BusyOverlay label={state.busyCount > 0 ? 'Working...' : 'Loading...'} />
       )}
       {state.error && (
-        <div className="px-3 py-1 text-xs text-error bg-error-bg border-t border-error/30">
+        <Box data-testid="cockpit-error-strip" px="sm" py={4} fz="xs" c="red" bg="var(--mantine-color-red-light)" className={classes.c5}>
           {state.error}
-        </div>
+        </Box>
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -2064,16 +2065,16 @@ function filtersKey(f: JobFilters): string {
  */
 function BusyOverlay({ label }: { label: string }) {
   return (
-    <div
+    <Group
       role="status"
       aria-live="polite"
-      className="absolute inset-0 z-40 flex items-center justify-center bg-white/50"
+      gap={0} justify="center" wrap="nowrap" pos="absolute" inset={0} className={classes.c6}
     >
-      <div className="flex flex-col items-center gap-2 rounded-lg bg-[color:var(--dd-surface-container)] px-6 py-4 shadow-lg border border-[color:var(--dd-outline-variant)]">
-        <div className="w-10 h-10 border-4 border-[color:var(--mantine-primary-color-filled)] border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm text-[color:var(--mantine-color-text)]">{label}</p>
-      </div>
-    </div>
+      <Stack gap={8} align="center" bdrs="sm" px={24} py="md" bd="1px solid var(--dd-outline-variant)" className={classes.c7}>
+        <Box w={40} h={40} className={classes.c8} />
+        <Text component="p" fz="sm" className={classes.c9}>{label}</Text>
+      </Stack>
+    </Group>
   );
 }
 

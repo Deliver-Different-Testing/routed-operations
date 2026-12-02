@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkJob } from '../../types';
-import { TextInput, UnstyledButton } from '@mantine/core';
+import { TextInput, UnstyledButton, Group, Box } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
 import { Button } from '../common/Button';
 import { addressService } from '../../services/addressService';
+import classes from './FixGpsModal.module.css';
 
 interface Props {
   open: boolean;
@@ -271,7 +272,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
       onClose={onClose}
       title={`Fix GPS - ${job.jobNumber}`}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button
             variant="secondary"
@@ -281,21 +282,21 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
           >
             {saving ? 'Saving...' : `Apply to ${leg === 'ToAddress' ? 'delivery' : 'pickup'}`}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={classes.c1}>
         {/* Segmented radio pair matches BuildConfigModal PillRadio style so the
             Delivery/Pickup toggle uses the same cyan-selected pattern as the
             rest of the cockpit. */}
-        <div className="inline-flex border border-[color:var(--dd-outline-variant)] rounded-lg overflow-hidden whitespace-nowrap">
+        <Box display="inline-flex" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c2}>
           {(['ToAddress', 'FromAddress'] as const).map((k) => (
             <label
               key={k}
-              className={`px-3 py-1.5 cursor-pointer text-sm transition-all ${
+              className={`${classes.c5} ${
                 leg === k
-                  ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
-                  : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
+                  ? classes.c3
+                  : classes.c4
               }`}
             >
               <input
@@ -303,23 +304,23 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
                 name="leg"
                 checked={leg === k}
                 onChange={() => setLeg(k)}
-                className="sr-only"
+                className={classes.c6}
               />
               {k === 'ToAddress' ? 'Delivery' : 'Pickup'}
             </label>
           ))}
-        </div>
+        </Box>
 
         <div>
-          <label htmlFor="fixgps-address-search" className="block text-[color:var(--mantine-color-dimmed)] text-xs mb-1">Address search</label>
-          <div className="flex gap-2">
+          <label htmlFor="fixgps-address-search" className={classes.c7}>Address search</label>
+          <Group gap={8} align="stretch" wrap="nowrap">
             <TextInput
               id="fixgps-address-search"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.currentTarget.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') doSearch(); }}
-              className="flex-1"
+              flex={1}
               placeholder="Street, city, state"
             />
             <Button
@@ -339,44 +340,44 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
             >
               {searching ? 'Searching...' : 'Search'}
             </Button>
-          </div>
-          {error && <div className="mt-2 text-error text-xs">{error}</div>}
+          </Group>
+          {error && <Box mt={8} c="red" fz="xs">{error}</Box>}
           {!apiKey && (
-            <div className="mt-2 text-error text-xs">
+            <Box mt={8} c="red" fz="xs">
               Google Maps API key is not set (GoogleMapsKey env var).
-            </div>
+            </Box>
           )}
         </div>
 
         <div>
-          <div
+          <Box
             ref={mapContainerRef}
-            className="h-64 w-full bg-[color:var(--mantine-color-default-hover)] border border-[color:var(--dd-outline-variant)] rounded"
+            h={256} w="100%" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c8}
           />
         </div>
 
         {candidate && (
-          <div className="p-2 bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded text-xs">
+          <Box p={8} bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" className={classes.c9}>
             <div><strong>Found:</strong> {candidate.label}</div>
             <div><strong>Coordinates:</strong> {candidate.lat.toFixed(6)}, {candidate.lng.toFixed(6)}</div>
             {candidate.postCode && <div><strong>Postcode:</strong> {candidate.postCode}</div>}
             <UnstyledButton
               type="button"
               onClick={copyGeocodedAddress}
-              className="mt-1 text-xs text-[color:var(--mantine-color-grape-text)] hover:underline"
+              mt={4} fz="xs" className={classes.c10}
             >
               Copy this address back to the search box
             </UnstyledButton>
-          </div>
+          </Box>
         )}
 
-        <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
+        <Box fz="xs" className={classes.c11}>
           Current on file: <em>{currentAddress || '(none)'}</em>
-        </div>
-        <div className="text-[10px] text-[color:var(--mantine-color-dimmed)] italic">
+        </Box>
+        <Box fs="italic" className={classes.c12}>
           Tip: drag the pin, or right-click the map to drop the pin somewhere else.
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Modal>
   );
 }

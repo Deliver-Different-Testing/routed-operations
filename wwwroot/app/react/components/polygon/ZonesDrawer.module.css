@@ -1,0 +1,146 @@
+.c1 {
+  z-index: 40;
+}
+
+.c2 {
+  background-color: color-mix(in srgb, var(--mantine-color-black) 30%, transparent);
+}
+
+.c3 {
+  border-left-width: 1px;
+  border-style: solid;
+  background-color: var(--dd-surface-container);
+  border-color: var(--dd-outline-variant);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.c4 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+  flex-shrink: 0;
+}
+
+.c5 {
+  color: var(--mantine-color-text);
+}
+
+.c6 {
+  font-size: rem(10px);
+  color: var(--mantine-color-dimmed);
+}
+
+.c7 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+  flex-shrink: 0;
+
+  > * + * {
+    margin-top: 0.5rem;
+  }
+}
+
+.c8 {
+  overflow-y: auto;
+
+  > * + * {
+    margin-top: 0.75rem;
+  }
+}
+
+.c9 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c10 {
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface);
+}
+
+.c11 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.c12 {
+  font-size: rem(9px);
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-color-text);
+}
+
+.c13 {
+
+  > * + * {
+    margin-top: 0.5rem;
+  }
+}
+
+.c14 {
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface-container);
+}
+
+.c15 {
+  font-size: rem(11px);
+  color: var(--mantine-color-text);
+}
+
+.c16 {
+  font-size: rem(9px);
+  color: var(--mantine-color-dimmed);
+}
+
+.c17 {
+
+  > * + * {
+    margin-top: 0.25rem;
+  }
+}
+
+.c18 {
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--mantine-primary-color-light);
+  }
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+  }
+}
+
+.c19 {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  font-size: rem(10px);
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: 0.25rem;
+  padding-block: 0.125rem;
+}
+
+.c20 {
+  flex-shrink: 0;
+  color: var(--mantine-color-text);
+}
+
+.c21 {
+  color: var(--mantine-color-text);
+  word-break: break-all;
+}
+
+.c22 {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  vertical-align: middle;
+}
+
+.c23 {
+  align-items: center;
+  gap: 0.25rem;
+  font-size: rem(9px);
+}
+

@@ -1,6 +1,7 @@
-import { Menu } from '@mantine/core';
+import { Menu, Text } from '@mantine/core';
 import { useEffect } from 'react';
 import type { Run } from '../../types';
+import classes from './MapContextMenu.module.css';
 
 export interface MapContextTarget {
   bulkJobId: number;
@@ -74,12 +75,12 @@ export function MapContextMenu({
         />
       </Menu.Target>
       <Menu.Dropdown
-        className="min-w-56 text-xs"
+        className={classes.c1}
         onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
       >
-        <Menu.Label className="font-medium">
+        <Menu.Label className={classes.c2}>
           {target.jobNumber ?? `Job ${target.bulkJobId}`}
-          <span className="ml-2 font-normal">({target.kind})</span>
+          <Text component="span" ml={8} fw={400}>({target.kind})</Text>
         </Menu.Label>
 
         <Menu.Item onClick={() => { onSelectJob(target.bulkJobId); onClose(); }}>
@@ -94,23 +95,23 @@ export function MapContextMenu({
               </Menu.Item>
             )}
             <Menu.Item
-              className="text-error"
+              className={classes.c3}
               onClick={() => { onRemoveFromRun(target.bulkJobId); onClose(); }}
             >
               Remove from current run
             </Menu.Item>
             <Menu.Divider />
-            <Menu.Label className="uppercase tracking-wide">Transfer to run</Menu.Label>
+            <Menu.Label className={classes.c4}>Transfer to run</Menu.Label>
           </>
         ) : (
           <>
             <Menu.Divider />
-            <Menu.Label className="uppercase tracking-wide">Add to run</Menu.Label>
+            <Menu.Label className={classes.c4}>Add to run</Menu.Label>
           </>
         )}
 
         {otherRuns.length === 0 && (
-          <Menu.Label className="italic">No other runs available.</Menu.Label>
+          <Menu.Label className={classes.c5}>No other runs available.</Menu.Label>
         )}
         {otherRuns.map((r) => (
           <Menu.Item

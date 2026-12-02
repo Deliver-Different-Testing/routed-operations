@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { ActionIcon, Button } from '@mantine/core';
+import { ActionIcon, Button, Box, Group, SimpleGrid, Text } from '@mantine/core';
 import type { BulkPolygon, PolygonAppCode } from '../../services/bulkPolygonService';
 import { appsOf, isPerimeter, zoneText, POLYGON_CARD_HINT } from '../../lib/polygonFilters';
 import { PolygonUsedByToggles } from './PolygonUsedBy';
+import classes from './PolygonCard.module.css';
 
 interface PolygonCardProps {
   polygon: BulkPolygon;
@@ -39,28 +40,28 @@ export function PolygonCard({
     rootRef.current?.focus({ preventScroll: true });
   }, [p.polygonId]);
   return (
-    <div ref={rootRef} tabIndex={-1} data-testid="pb-polygon-card" role="region" aria-label={`Polygon ${p.name}`}
-      className="absolute left-3 bottom-24 z-20 w-80 rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] shadow-lg p-3 text-xs space-y-2">
-      <div className="flex items-center gap-2">
+    <Box ref={rootRef} tabIndex={-1} data-testid="pb-polygon-card" role="region" aria-label={`Polygon ${p.name}`}
+      pos="absolute" left={12} bottom={96} w={320} bdrs="sm" bd="1px solid var(--dd-outline-variant)" p="sm" fz="xs" className={classes.c1}>
+      <Group gap={8} wrap="nowrap">
         <span data-testid="pb-polygon-card-swatch" data-perimeter={perimeter}
-          className={`w-3 h-3 rounded-sm shrink-0 ${perimeter ? 'border border-dashed' : ''}`}
+          className={`${classes.c3} ${perimeter ? classes.c2 : ''}`}
           style={perimeter
             ? { borderColor: colour, background: 'transparent' }
             : { background: colour }} />
-        <h3 className="flex-1 truncate font-semibold text-sm" title={p.name}
+        <h3 className={classes.c4} title={p.name}
           data-testid="pb-polygon-card-name">{p.name}</h3>
         <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Close polygon card" onClick={onClose}>&times;</ActionIcon>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
+      </Group>
+      <SimpleGrid cols={2} spacing={8}>
         <div data-testid="pb-polygon-card-layer">
-          <span className="block text-[9px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Layer</span>
-          {p.layer ? <span className="truncate">{p.layer}</span> : <i className="text-[color:var(--mantine-color-dimmed)]">No layer</i>}
+          <Text component="span" display="block" tt="uppercase" className={classes.c5}>Layer</Text>
+          {p.layer ? <Text component="span" truncate>{p.layer}</Text> : <i className={classes.c6}>No layer</i>}
         </div>
         <div data-testid="pb-polygon-card-zone">
-          <span className="block text-[9px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Zone</span>
-          {zone ? <span className="truncate" title={zone}>{zone}</span> : <i className="text-[color:var(--mantine-color-dimmed)]">not in a zone</i>}
+          <Text component="span" display="block" tt="uppercase" className={classes.c5}>Zone</Text>
+          {zone ? <Text component="span" truncate title={zone}>{zone}</Text> : <i className={classes.c6}>not in a zone</i>}
         </div>
-      </div>
+      </SimpleGrid>
       <PolygonUsedByToggles
         variant="chip"
         apps={appsOf(p)}
@@ -69,8 +70,8 @@ export function PolygonCard({
         disabled={saving}
         onToggle={onToggleApp}
       />
-      <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{POLYGON_CARD_HINT}</div>
-      <div className="flex items-center gap-2">
+      <Box className={classes.c7}>{POLYGON_CARD_HINT}</Box>
+      <Group gap={8} wrap="nowrap">
         <Button type="button" variant="outline" color="grape" size="compact-xs" onClick={onEditShape} disabled={editDisabledReason != null}
           title={editDisabledReason}>
           Edit shape
@@ -78,10 +79,10 @@ export function PolygonCard({
         <Button type="button" variant="default" size="compact-xs" onClick={onZoom}>
           Zoom
         </Button>
-        <span className="flex-1" />
-        <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]" title={updatedTitle}
-          data-testid="pb-polygon-card-updated">{updatedText}</span>
-      </div>
-    </div>
+        <Text component="span" flex={1} />
+        <Text component="span" className={classes.c7} title={updatedTitle}
+          data-testid="pb-polygon-card-updated">{updatedText}</Text>
+      </Group>
+    </Box>
   );
 }

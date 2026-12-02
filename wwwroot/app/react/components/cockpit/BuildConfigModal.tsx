@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Group, Box, Text } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAlert } from '../../context/ConfirmContext';
 import type { BuildConfig, BulkJob, RoutingMode, VehicleSize } from '../../types';
+import classes from './BuildConfigModal.module.css';
 
 interface Props {
   open: boolean;
@@ -70,7 +71,7 @@ export function BuildConfigModal({
       onClose={onClose}
       title="Build Runs Configuration"
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button
             variant="secondary"
@@ -80,12 +81,12 @@ export function BuildConfigModal({
           >
             {onConfirm ? 'Build' : 'Save'}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-4 text-sm">
+      <Box fz="sm" className={classes.c1}>
         <div>
-          <div className="font-semibold mb-2">Build Parameter</div>
+          <Box fw={600} mb={8}>Build Parameter</Box>
           <PillRadio
             name="bp"
             value={draft.buildParameter}
@@ -98,7 +99,7 @@ export function BuildConfigModal({
         </div>
 
         <div>
-          <div className="font-semibold mb-2">Minutes per stop / drop</div>
+          <Box fw={600} mb={8}>Minutes per stop / drop</Box>
           <TextInput
             type="number"
             min={0}
@@ -106,14 +107,14 @@ export function BuildConfigModal({
             size="xs"
             value={draft.minutesPerStop}
             onChange={(e) => setDraft({ ...draft, minutesPerStop: Number(e.currentTarget.value) })}
-            className="inline-block w-24"
+            display="inline-block" w={96}
             styles={{ input: { textAlign: 'center' } }}
           />
-          <span className="ml-2 text-[color:var(--mantine-color-dimmed)]">min</span>
+          <Text component="span" ml={8} className={classes.c2}>min</Text>
         </div>
 
-        <div className="border-t border-[color:var(--dd-outline-variant)] pt-3">
-          <div className="font-semibold mb-2">Routing mode</div>
+        <Box pt="sm" className={classes.c3}>
+          <Box fw={600} mb={8}>Routing mode</Box>
           <PillRadio
             name="rm"
             value={draft.routingMode}
@@ -123,12 +124,12 @@ export function BuildConfigModal({
           {/* Visible helper below the pills - the tooltip only shows on hover,
               which is easy to miss. Legacy legend text always visible so the
               operator can see what the current mode does at a glance. */}
-          <div className="mt-1 text-xs text-[color:var(--mantine-color-dimmed)] italic">
+          <Box mt={4} fz="xs" fs="italic" className={classes.c2}>
             {ROUTING_MODE_OPTIONS.find((o) => o.key === draft.routingMode)?.title}
-          </div>
+          </Box>
           {draft.routingMode === 'finishAtStop' && (
-            <div className="mt-2 flex items-center gap-2">
-              <span className="text-[color:var(--mantine-color-dimmed)] text-xs">Finish at:</span>
+            <Group gap={8} wrap="nowrap" mt={8}>
+              <Text component="span" fz="xs" className={classes.c2}>Finish at:</Text>
               <NativeSelect
                 size="xs"
                 value={draft.finishAtBulkJobId ?? ''}
@@ -136,7 +137,7 @@ export function BuildConfigModal({
                   ...draft,
                   finishAtBulkJobId: e.currentTarget.value ? Number(e.currentTarget.value) : null,
                 })}
-                className="flex-1"
+                flex={1}
                 data={[
                   { value: '', label: '- pick a stop -' },
                   ...selectedJobs.map((j) => ({
@@ -146,14 +147,14 @@ export function BuildConfigModal({
                 ]}
               />
               {selectedJobs.length === 0 && (
-                <span className="text-xs text-warning">Select jobs first</span>
+                <Text component="span" fz="xs" c="orange">Select jobs first</Text>
               )}
-            </div>
+            </Group>
           )}
           {/* Full-width `flex` (not inline-flex) forces both checkboxes onto
               their own lines instead of trailing the routing-mode pill row. */}
           <Checkbox
-            className="mt-3"
+            mt="sm"
             size="xs"
             title="When ticked, the driver app cannot recalculate the sequence after dispatch."
             label="Fix route (driver app cannot reroute)"
@@ -161,16 +162,16 @@ export function BuildConfigModal({
             onChange={(e) => setDraft({ ...draft, noReroute: e.currentTarget.checked })}
           />
           <Checkbox
-            className="mt-1"
+            mt={4}
             size="xs"
             title="Cap each run so its pickup leg clears within the schedule's PickupCutoff hours."
             label="Respect pickup cutoff (schedule.PickupCutoff)"
             checked={draft.respectPickupCutoff}
             onChange={(e) => setDraft({ ...draft, respectPickupCutoff: e.currentTarget.checked })}
           />
-        </div>
+        </Box>
 
-        <div className="border-t border-[color:var(--dd-outline-variant)] pt-3">
+        <Box pt="sm" className={classes.c3}>
           <Checkbox
             size="xs"
             label="Vehicle Capacity"
@@ -180,8 +181,8 @@ export function BuildConfigModal({
           />
 
           {draft.vehicleCapacityEnabled && (
-            <div className="mt-2 flex items-center gap-2 flex-wrap">
-              <span className="text-[color:var(--mantine-color-dimmed)]">Vehicle:</span>
+            <Group gap={8} mt={8}>
+              <Text component="span" className={classes.c2}>Vehicle:</Text>
               <NativeSelect
                 size="xs"
                 value={String(draft.vehicleSizeId)}
@@ -206,24 +207,24 @@ export function BuildConfigModal({
                     size="xs"
                     value={draft.vehicleCubicCap}
                     onChange={(e) => setDraft({ ...draft, vehicleCubicCap: Number(e.currentTarget.value) })}
-                    className="w-24"
+                    w={96}
                     styles={{ input: { textAlign: 'center' } }}
                   />
-                  <span className="text-[color:var(--mantine-color-dimmed)]">m3</span>
+                  <Text component="span" className={classes.c2}>m3</Text>
                 </>
               ) : (
                 <span>Cubic: <strong>{draft.vehicleCubicCap}</strong> m3</span>
               )}
-            </div>
+            </Group>
           )}
-        </div>
+        </Box>
 
         {onConfirm && selectedJobCount === 0 && (
-          <div className="mt-2 p-3 bg-warning-bg border-l-4 border-warning text-xs text-[color:var(--mantine-color-dimmed)]">
+          <Box mt={8} p="sm" bg="var(--mantine-color-orange-light)" fz="xs" className={classes.c4}>
             <strong>Select at least one job</strong> in the Jobs pane before building.
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }
@@ -258,15 +259,15 @@ function PillRadio<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex border border-[color:var(--dd-outline-variant)] rounded-lg overflow-hidden whitespace-nowrap">
+    <Box display="inline-flex" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c5}>
       {options.map((opt) => (
         <label
           key={opt.key}
           title={opt.title}
-          className={`px-3 py-1.5 cursor-pointer text-sm transition-all ${
+          className={`${classes.c8} ${
             value === opt.key
-              ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
-              : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
+              ? classes.c6
+              : classes.c7
           }`}
         >
           <input
@@ -275,11 +276,11 @@ function PillRadio<T extends string>({
             value={opt.key}
             checked={value === opt.key}
             onChange={() => onChange(opt.key)}
-            className="sr-only"
+            className={classes.c9}
           />
           {opt.label}
         </label>
       ))}
-    </div>
+    </Box>
   );
 }

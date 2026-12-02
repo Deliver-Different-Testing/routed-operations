@@ -3,7 +3,8 @@ import { zoneService, type RatingZoneDepot } from '../../services/zoneService';
 import { useToast } from '../../context/ToastContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
 import { Button } from '../common/Button';
-import { ActionIcon, TextInput } from '@mantine/core';
+import { ActionIcon, TextInput, Box, Stack, Group, Text } from '@mantine/core';
+import classes from './ZonesDrawer.module.css';
 /** Depot-level label helper. Each depot carries its own countryCode so we
  *  can render US and NZ tenants side-by-side (rare but supported) with
  *  the right wording per row. Lowercase output for use in count phrases
@@ -127,73 +128,73 @@ export function ZonesDrawer({ open, onClose, onShowZipsOnMap, prefetchedDepots }
   if (!open) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-40"
+    <Box
+      pos="fixed" inset={0} className={classes.c1}
       role="dialog"
       aria-label="Rating postcodes / ZIPs"
     >
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/30"
+      <Box
+        pos="absolute" inset={0} className={classes.c2}
         onClick={onClose}
         data-zones-drawer-backdrop="true"
       />
       {/* Panel */}
-      <div
-        className="absolute top-0 right-0 h-full w-96 bg-[color:var(--dd-surface-container)] border-l border-[color:var(--dd-outline-variant)] shadow-lg flex flex-col"
+      <Stack
+        gap={0} pos="absolute" top={0} right={0} h="100%" w={384} className={classes.c3}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-3 py-2 border-b border-[color:var(--dd-outline-variant)] shrink-0">
+        <Group gap={0} justify="space-between" wrap="nowrap" px="sm" py={8} className={classes.c4}>
           <div>
-            <div className="text-sm font-semibold text-[color:var(--mantine-color-text)]">
+            <Box fz="sm" fw={600} className={classes.c5}>
               Rating postcodes / ZIPs
-            </div>
-            <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
+            </Box>
+            <Box className={classes.c6}>
               Live rating postcode / ZIP mappings from Client Manager for this tenant.
-            </div>
+            </Box>
           </div>
           <ActionIcon variant="subtle" color="gray" size="sm" onClick={onClose} aria-label="Close">
             X
           </ActionIcon>
-        </div>
+        </Group>
 
-        <div className="px-3 py-2 border-b border-[color:var(--dd-outline-variant)] shrink-0 space-y-2">
-          <TextInput type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search depot, group, zone, ZIP or postcode…" size="xs" className="w-full" />
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
+        <Box px="sm" py={8} className={classes.c7}>
+          <TextInput type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search depot, group, zone, ZIP or postcode…" size="xs" w="100%" />
+          <Group gap={8} wrap="nowrap">
+            <Text component="span" className={classes.c6}>
               {depots === null
                 ? 'Loading…'
                 : `${filtered.length} depot${filtered.length === 1 ? '' : 's'} shown / ${depots.length} total`}
-            </span>
-            <div className="flex-1" />
+            </Text>
+            <Box flex={1} />
             <Button variant="neutral" size="sm" onClick={load} disabled={loading}>
               {loading ? 'Loading…' : 'Refresh'}
             </Button>
-          </div>
-        </div>
+          </Group>
+        </Box>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-3">
+        <Box flex={1} p="sm" className={classes.c8}>
           {depots === null && loading && (
-            <div className="text-center text-[color:var(--mantine-color-dimmed)] italic text-xs py-6">
+            <Box ta="center" fs="italic" fz="xs" py={24} className={classes.c9}>
               Fetching rating geography…
-            </div>
+            </Box>
           )}
           {depots !== null && depots.length === 0 && (
-            <div className="text-center text-[color:var(--mantine-color-dimmed)] italic text-xs py-6">
+            <Box ta="center" fs="italic" fz="xs" py={24} className={classes.c9}>
               No rating geography configured for this tenant.
-            </div>
+            </Box>
           )}
           {depots !== null && depots.length > 0 && filtered.length === 0 && (
-            <div className="text-center text-[color:var(--mantine-color-dimmed)] italic text-xs py-6">
+            <Box ta="center" fs="italic" fz="xs" py={24} className={classes.c9}>
               No matches for "{search}"
-            </div>
+            </Box>
           )}
           {filtered.map((d) => (
             <DepotCard key={d.depotId} depot={d} onShowZipsOnMap={onShowZipsOnMap} />
           ))}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Stack>
+    </Box>
   );
 }
 
@@ -205,22 +206,22 @@ function DepotCard({
   onShowZipsOnMap?: (zips: string[], contextLabel: string) => void;
 }) {
   return (
-    <div className="border border-[color:var(--dd-outline-variant)] rounded-lg bg-[color:var(--dd-surface)]">
-      <div className="px-2 py-1.5 border-b border-[color:var(--dd-outline-variant)]">
-        <div className="flex items-center gap-2">
-          <div className="text-xs font-semibold text-[color:var(--mantine-color-text)]">
+    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c10}>
+      <Box px={8} py={6} className={classes.c11}>
+        <Group gap={8} wrap="nowrap">
+          <Box fz="xs" fw={600} className={classes.c5}>
             {depot.depotName}
-          </div>
-          <span className="text-[9px] px-1.5 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]">
+          </Box>
+          <Text component="span" px={6} py={2} bdrs="sm" className={classes.c12}>
             {depot.countryCode}
-          </span>
-          <div className="flex-1" />
-          <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
+          </Text>
+          <Box flex={1} />
+          <Text component="span" className={classes.c6}>
             {depot.postcodeCount} {zipTermForDepot(depot.countryCode, depot.postcodeCount)}
-          </span>
-        </div>
-      </div>
-      <div className="p-2 space-y-2">
+          </Text>
+        </Group>
+      </Box>
+      <Box p={8} className={classes.c13}>
         {depot.groups.map((g) => {
           // Pick the best "primary label" for this group card. US tenants
           // usually don't populate ZoneZipGroupId so `groupName` falls back
@@ -233,24 +234,24 @@ function DepotCard({
           const primaryLabel = g.zoneName ?? (hasRealGroup ? g.groupName : null);
           const secondaryLabel = g.zoneName && hasRealGroup ? g.groupName : null;
           return (
-            <div
+            <Box
               key={`${g.groupId ?? 'ungrouped'}-${g.zoneName ?? ''}`}
-              className="border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)]"
+              bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c14}
             >
               {primaryLabel && (
-                <div className="px-2 py-1 border-b border-[color:var(--dd-outline-variant)]">
-                  <div className="text-[11px] font-medium text-[color:var(--mantine-color-text)]">
+                <Box px={8} py={4} className={classes.c11}>
+                  <Box fw={500} className={classes.c15}>
                     {primaryLabel}
-                  </div>
+                  </Box>
                   {secondaryLabel && (
-                    <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{secondaryLabel}</div>
+                    <Box className={classes.c6}>{secondaryLabel}</Box>
                   )}
-                  <div className="text-[9px] text-[color:var(--mantine-color-dimmed)]">
+                  <Box className={classes.c16}>
                     {g.postcodeCount} {zipTermForDepot(depot.countryCode, g.postcodeCount)}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               )}
-              <div className="p-1.5 space-y-1">
+              <Box p={6} className={classes.c17}>
                 {g.zones.map((z) => {
                   // Whole row is clickable when the parent wired
                   // onShowZipsOnMap. Click focuses the map on this zone's
@@ -277,16 +278,16 @@ function DepotCard({
                             }
                           }
                         : undefined}
-                      className={`flex items-start gap-1 text-[10px] rounded px-1 py-0.5 ${
+                      className={`${classes.c19} ${
                         clickable
-                          ? 'cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)] focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]'
+                          ? classes.c18
                           : ''
                       }`}
                     >
-                      <div className="shrink-0 px-1.5 py-0.5 rounded bg-warning/15 text-[color:var(--mantine-color-text)] font-medium">
+                      <Box px={6} py={2} bdrs="sm" bg="var(--mantine-color-orange-light)" fw={500} className={classes.c20}>
                         Zone {z.zone}
-                      </div>
-                      <div className="flex-1 text-[color:var(--mantine-color-text)] break-all">
+                      </Box>
+                      <Box flex={1} className={classes.c21}>
                         {z.postcodes.join(', ')}
                         {/* Polygon members, after the postcodes, so the zone
                             reads as one coverage set (custom-polygons spec
@@ -294,31 +295,31 @@ function DepotCard({
                             whose postcode is in no zone at all; it never
                             overrides a postcode that already has one. */}
                         {(z.polygons?.length ?? 0) > 0 && (
-                          <span className="inline-flex flex-wrap gap-1 ml-1 align-middle">
+                          <Text component="span" display="inline-flex" ml={4} className={classes.c22}>
                             {z.polygons!.map((poly) => (
-                              <span key={poly.polygonId}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9px]"
+                              <Text key={poly.polygonId}
+                                component="span" display="inline-flex" px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.c23}
                                 style={{
                                   backgroundColor: `${poly.colorHex ?? '#7c3aed'}26`,
                                   borderColor: `${poly.colorHex ?? '#7c3aed'}80`,
                                 }}
                                 title={`Custom polygon "${poly.name}" is in this zone`}>
-                                <span className="inline-block w-2 h-2 rounded-sm"
+                                <Text component="span" display="inline-block" w={8} h={8} bdrs="xs"
                                   style={{ backgroundColor: poly.colorHex ?? '#7c3aed' }} />
                                 {poly.name}
-                              </span>
+                              </Text>
                             ))}
-                          </span>
+                          </Text>
                         )}
-                      </div>
+                      </Box>
                     </div>
                   );
                 })}
-              </div>
-            </div>
+              </Box>
+            </Box>
           );
         })}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

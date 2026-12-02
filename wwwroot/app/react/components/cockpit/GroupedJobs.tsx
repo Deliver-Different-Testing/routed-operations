@@ -1,4 +1,4 @@
-import { TextInput, UnstyledButton } from '@mantine/core';
+import { TextInput, UnstyledButton, Group, Box, Text } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import type { BulkJob } from '../../types';
 import { Panel } from '../common/Panel';
@@ -6,6 +6,7 @@ import { Button } from '../common/Button';
 import { RowContextMenu, type ContextMenuItem } from './RowContextMenu';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
+import classes from './GroupedJobs.module.css';
 
 export type GroupMode = 'postcode' | 'time';
 
@@ -78,27 +79,27 @@ export function GroupedJobs({
     <Panel
       title={mode === 'time' ? 'Grouped by Time' : `Grouped by ${zipLabel} / Suburb`}
       actions={
-        <div className="flex items-center gap-1">
-          <div className="inline-flex border border-[color:var(--dd-outline-variant)] rounded-lg overflow-hidden text-[10px]">
+        <Group gap={4} wrap="nowrap">
+          <Box display="inline-flex" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c1}>
             <UnstyledButton
               type="button"
               onClick={() => onSetMode('postcode')}
-              className={`px-2 py-0.5 ${
-                mode === 'postcode' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
-                : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
+              className={`${classes.c4} ${
+                mode === 'postcode' ? classes.c2
+                : classes.c3
               }`}
               title={`Group jobs by ${zipLabel.toLowerCase()} / suburb (default)`}
             >{zipLabel}</UnstyledButton>
             <UnstyledButton
               type="button"
               onClick={() => onSetMode('time')}
-              className={`px-2 py-0.5 ${
-                mode === 'time' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
-                : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
+              className={`${classes.c4} ${
+                mode === 'time' ? classes.c2
+                : classes.c3
               }`}
               title="Group jobs by ready time (30 min buckets)"
             >Time</UnstyledButton>
-          </div>
+          </Box>
           <TextInput
             type="text"
             size="xs"
@@ -106,12 +107,12 @@ export function GroupedJobs({
             value={search}
             onChange={(e) => onSetSearch(e.currentTarget.value)}
             placeholder={mode === 'time' ? 'Filter time...' : `Filter ${zipLabel.toLowerCase()}...`}
-            className="w-20"
+            w={80}
           />
-        </div>
+        </Group>
       }
     >
-      <ul className="divide-y divide-[color:var(--dd-outline-variant)]">
+      <ul className={classes.c5}>
         {groups.map(([key, items]) => {
           const jobIds = items.map((j) => j.bulkJobId);
           return (
@@ -119,8 +120,8 @@ export function GroupedJobs({
               key={key}
               draggable={!!onDragStart}
               onDragStart={onDragStart ? (e) => handleDragStart(e, jobIds) : undefined}
-              className={`px-3 py-2 ${onSelectGroup ? 'cursor-pointer hover:bg-[color:var(--mantine-color-default-hover)]' : ''} ${
-                onDragStart ? 'cursor-move' : ''
+              className={`${classes.c8} ${onSelectGroup ? classes.c6 : ''} ${
+                onDragStart ? classes.c7 : ''
               }`}
               onClick={() => onSelectGroup?.(jobIds)}
               onContextMenu={(e) => {
@@ -133,8 +134,8 @@ export function GroupedJobs({
                 ? 'Drag to a run to assign, or click to multi-select. Right-click for more.'
                 : (onSelectGroup ? 'Click to multi-select; right-click for more' : undefined)}
             >
-              <div className="flex items-center justify-between">
-                <span className="font-medium text-[color:var(--mantine-color-text)]">
+              <Group gap={0} justify="space-between" wrap="nowrap">
+                <Text component="span" fw={500} className={classes.c9}>
                   {key}
                   {/* Postcode-mode suburb tail (P1.6, legacy groupedJobs.tpl:47).
                       Show up to 3 distinct suburb names so operators can
@@ -148,16 +149,16 @@ export function GroupedJobs({
                     const shown = suburbs.slice(0, 3);
                     const tail = suburbs.length > 3 ? `, +${suburbs.length - 3}` : '';
                     return (
-                      <span className="ml-1 text-[10px] text-[color:var(--mantine-color-dimmed)] font-normal">
+                      <Text component="span" ml={4} fw={400} className={classes.c10}>
                         ({shown.join(', ')}{tail})
-                      </span>
+                      </Text>
                     );
                   })()}
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-[color:var(--mantine-color-dimmed)]">
+                </Text>
+                <Group gap={8} wrap="nowrap">
+                  <Text component="span" fz="xs" className={classes.c11}>
                     {items.length} job{items.length === 1 ? '' : 's'}
-                  </span>
+                  </Text>
                   {onBulkMoveGroup && (
                     <Button
                       variant="secondary"
@@ -168,13 +169,13 @@ export function GroupedJobs({
                       Move date
                     </Button>
                   )}
-                </div>
-              </div>
+                </Group>
+              </Group>
             </li>
           );
         })}
         {groups.length === 0 && (
-          <li className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
+          <li className={classes.c12}>
             {search.trim() ? 'No groups match the filter.' : 'No jobs to group.'}
           </li>
         )}

@@ -7,6 +7,8 @@ import { Button } from '../common/Button';
 import { signedRingArea } from './geometry';
 import { ShapeInputPicker } from './ShapeInputPicker';
 import { DrawingToolsMenu } from './DrawingToolsMenu';
+import { Group, Text, Box } from '@mantine/core';
+import classes from './PolygonToolbar.module.css';
 
 export interface PolygonToolbarProps {
   PENDING_ID: -1;
@@ -94,8 +96,8 @@ export function PolygonToolbar({
   zipShortLower,
 }: PolygonToolbarProps) {
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 bg-[color:var(--dd-surface-container)] border-b border-[color:var(--dd-outline-variant)] text-xs">
-        <span className="text-[color:var(--mantine-color-dimmed)]">
+    <Group gap={8} wrap="nowrap" px="sm" py={6} fz="xs" className={classes.c1}>
+        <Text component="span" className={classes.c2}>
           {(() => {
             const total = zipCentroidsRef.current.length;
             if (!zipCentroidsReady) return `loading ${zipLongLower}s...`;
@@ -107,13 +109,13 @@ export function PolygonToolbar({
             return `${visibleCentroidCount.toLocaleString()} of ${totalFmt} ${zipLongLower}s in view`;
           })()}
           , {loadedShapes.length} loaded, {selected.length} selected, {polygons.length} coverage, {selectedPolygons.size} coverage selected
-        </span>
-        <div className="flex-1" />
+        </Text>
+        <Box flex={1} />
         {mode === 'drawing' ? (
           <>
-            <span className="text-[color:var(--mantine-color-dimmed)]">
+            <Text component="span" className={classes.c2}>
               Click to add points ({drawingVertices.length}). The cursor snaps to {zipShortLower} boundaries and other polygons; two clicks on the same boundary follow it (hold Alt for a straight line). Click the first point or press Enter to finish (Alt for a straight close). Esc cancels, Del undoes the last click.
-            </span>
+            </Text>
             <Button variant="neutral" size="sm" onClick={undoVertex} disabled={drawingVertices.length === 0}>Undo</Button>
             <Button variant="neutral" size="sm" onClick={cancelDraw}>Cancel</Button>
             <Button variant="secondary" size="sm" onClick={(e) => finishDraw(e.altKey)} disabled={drawingVertices.length < 3}>
@@ -122,35 +124,35 @@ export function PolygonToolbar({
           </>
         ) : mode === 'lassoing' ? (
           <>
-            <span className="text-[color:var(--mantine-color-dimmed)]">
+            <Text component="span" className={classes.c2}>
               Hold mouse and drag around an area, release to save. Esc cancels.
-            </span>
+            </Text>
             <Button variant="neutral" size="sm" onClick={cancelLasso}>Cancel</Button>
           </>
         ) : mode === 'rectangling' ? (
           <>
-            <span className="text-[color:var(--mantine-color-dimmed)]">
+            <Text component="span" className={classes.c2}>
               Click and drag to draw a rectangle. Release to save. Esc cancels.
-            </span>
+            </Text>
             <Button variant="neutral" size="sm" onClick={cancelRect}>Cancel</Button>
           </>
         ) : mode === 'circling' ? (
           <>
-            <span className="text-[color:var(--mantine-color-dimmed)]">
+            <Text component="span" className={classes.c2}>
               Click the centre and drag out to set the radius. Release to save. Esc cancels.
-            </span>
+            </Text>
             <Button variant="neutral" size="sm" onClick={cancelCircle}>Cancel</Button>
           </>
         ) : mode === 'pending' ? (
           <>
-            <span className="text-[color:var(--mantine-color-dimmed)]">
+            <Text component="span" className={classes.c2}>
               {(() => {
                 const totalVerts = (pendingPolygon ?? []).reduce((n, r) => n + r.length, 0);
                 const pieceCount = (pendingPolygon ?? []).filter((r) => signedRingArea(r) > 0).length || 1;
                 const pieceLabel = pieceCount === 1 ? '1 piece' : `${pieceCount} pieces`;
                 return `Drag the purple squares to refine (${totalVerts} vertices, ${pieceLabel}). Click white circles to insert, right-click a square to delete. Pick a shape below to Add / Cut / Clip / Split. Click "Finish drawing" to name + save.`;
               })()}
-            </span>
+            </Text>
             {/* Same tool-set as edit mode - Shape picker + Add / Cut /
                 Clip / Split + Undo. Both surfaces share applyBooleanOp
                 and the undo stack; the pending draft is targeted via
@@ -160,7 +162,7 @@ export function PolygonToolbar({
               value={editShapeInput}
               onChange={setEditShapeInput}
             />
-            <div className="inline-flex items-center gap-1">
+            <Box display="inline-flex" className={classes.c3}>
               {(() => {
                 const shapeLabel = editShapeInput === 'freehand'
                   ? 'freehand region'
@@ -203,7 +205,7 @@ export function PolygonToolbar({
                   </Button>
                 );
               })()}
-            </div>
+            </Box>
             <Button variant="neutral" size="sm" onClick={discardPending}>Discard</Button>
             <Button variant="secondary" size="sm" onClick={openSaveForPending}
               disabled={!pendingPolygon || pendingPolygon.length === 0 || pendingPolygon[0].length < 3}>
@@ -212,9 +214,9 @@ export function PolygonToolbar({
           </>
         ) : editingId != null ? (
           <>
-            <span className="text-[color:var(--mantine-color-dimmed)]">
+            <Text component="span" className={classes.c2}>
               Drag squares to reshape; click a white circle to insert a vertex; right-click a square to delete it. Pick a shape below, then use Add / Cut / Clip to reshape by drawn region; Split cuts the polygon in two with a freehand line.
-            </span>
+            </Text>
             {/* Shape-input picker: the boolean-op buttons below use this
                 to decide what tool to hand the operator when they click
                 Add / Cut / Clip. Freehand covers the widest range; the
@@ -226,7 +228,7 @@ export function PolygonToolbar({
               value={editShapeInput}
               onChange={setEditShapeInput}
             />
-            <div className="inline-flex items-center gap-1">
+            <Box display="inline-flex" className={classes.c3}>
               {(() => {
                 const shapeLabel = editShapeInput === 'freehand'
                   ? 'freehand region'
@@ -275,7 +277,7 @@ export function PolygonToolbar({
                   </Button>
                 );
               })()}
-            </div>
+            </Box>
             <Button variant="secondary" size="sm" onClick={stopEdit}>Done editing</Button>
           </>
         ) : (
@@ -311,6 +313,6 @@ export function PolygonToolbar({
             />
           </>
         )}
-      </div>
+      </Group>
   );
 }

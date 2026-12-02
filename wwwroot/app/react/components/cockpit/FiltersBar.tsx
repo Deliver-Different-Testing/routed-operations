@@ -1,7 +1,8 @@
-import { TextInput } from '@mantine/core';
+import { TextInput, Group, Box } from '@mantine/core';
 import type { JobFilters, Region, Speed } from '../../types';
 import { Button } from '../common/Button';
 import { MultiSelect } from '../common/MultiSelect';
+import classes from './FiltersBar.module.css';
 
 interface ClientOption { id: number; label: string; }
 
@@ -18,8 +19,8 @@ interface Props {
 
 export function FiltersBar({ filters, regions, speeds, clients, ourRefs, onChange, onRefresh, onSyncHd }: Props) {
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 bg-[color:var(--dd-surface-container)] border-b border-[color:var(--dd-outline-variant)] flex-wrap text-xs">
-      <label className="text-[color:var(--mantine-color-dimmed)] flex items-center gap-1">
+    <Group gap={8} px="sm" py={6} fz="xs" className={classes.c1}>
+      <label className={classes.c2}>
         Date
         <TextInput
           type="date"
@@ -27,7 +28,7 @@ export function FiltersBar({ filters, regions, speeds, clients, ourRefs, onChang
           styles={{ input: { height: 24, minHeight: 24 } }}
           value={filters.date}
           onChange={(e) => onChange({ date: e.currentTarget.value })}
-          className="inline-block"
+          display="inline-block"
         />
       </label>
 
@@ -59,11 +60,11 @@ export function FiltersBar({ filters, regions, speeds, clients, ourRefs, onChang
         onChange={(vs) => onChange({ ourRefs: vs })}
       />
 
-      <div className="flex-1" />
+      <Box flex={1} />
 
       <Button variant="primary" size="sm" onClick={onRefresh}>Refresh</Button>
       <Button variant="secondary" size="sm" onClick={onSyncHd}>Sync EH/HD</Button>
-    </div>
+    </Group>
   );
 }
 

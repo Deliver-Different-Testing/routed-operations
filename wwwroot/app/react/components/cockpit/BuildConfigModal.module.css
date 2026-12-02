@@ -1,0 +1,57 @@
+.c1 {
+
+  > * + * {
+    margin-top: 1rem;
+  }
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c3 {
+  border-top-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.c4 {
+  border-left-width: 4px;
+  border-style: solid;
+  border-color: var(--mantine-color-orange-filled);
+  color: var(--mantine-color-dimmed);
+}
+
+.c5 {
+  border-color: var(--dd-outline-variant);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.c6 {
+  background-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  font-weight: 500;
+}
+
+.c7 {
+  background-color: var(--dd-surface-container);
+  color: var(--mantine-color-dimmed);
+
+  &:hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.c8 {
+  padding-inline: 0.75rem;
+  padding-block: 0.375rem;
+  cursor: pointer;
+  font-size: 0.875rem; line-height: 1.25rem;
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.c9 {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0;
+}
+

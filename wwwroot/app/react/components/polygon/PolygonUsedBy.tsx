@@ -1,24 +1,25 @@
 import { POLYGON_APPS, type BulkPolygon, type PolygonAppCode } from '../../services/bulkPolygonService';
 import { APP_META, appsOf, remainingBinding, PERIMETER_CONFIRM_TEXT } from '../../lib/polygonFilters';
-import { UnstyledButton } from '@mantine/core';
+import { UnstyledButton, Text, Group, Box } from '@mantine/core';
+import classes from './PolygonUsedBy.module.css';
 
 /** Small app badges on a list row (Sch, AD, Rt, Zr, CB), or "not used" in
  *  italics when the polygon has no app (spec 4.4.2). */
 export function PolygonAppBadges({ apps }: { apps?: PolygonAppCode[] | null }) {
   const own = appsOf({ apps });
   if (own.length === 0) {
-    return <span className="text-[9px] italic text-[color:var(--mantine-color-dimmed)] whitespace-nowrap" data-testid="pb-app-badges">not used</span>;
+    return <Text component="span" fs="italic" className={classes.c1} data-testid="pb-app-badges">not used</Text>;
   }
   return (
-    <span className="inline-flex flex-wrap justify-end gap-0.5" data-testid="pb-app-badges">
+    <Text component="span" display="inline-flex" className={classes.c2} data-testid="pb-app-badges">
       {POLYGON_APPS.filter((a) => own.includes(a)).map((a) => (
-        <span key={a} title={APP_META[a].label}
-          className="inline-block px-1 rounded text-[9px] font-bold text-white leading-[14px]"
+        <Text key={a} title={APP_META[a].label}
+          component="span" display="inline-block" px={4} bdrs="sm" fw={700} c="white" className={classes.c3}
           style={{ background: APP_META[a].colour }}>
           {APP_META[a].badge}
-        </span>
+        </Text>
       ))}
-    </span>
+    </Text>
   );
 }
 
@@ -67,8 +68,8 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
     : [];
   return (
     <div data-testid="pb-used-by">
-      <div className="flex flex-wrap items-center gap-1">
-        <span className="text-[9px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mr-0.5">Used by</span>
+      <Group gap={4}>
+        <Text component="span" tt="uppercase" mr={2} className={classes.c4}>Used by</Text>
         {POLYGON_APPS.map((a) => {
           const on = apps.includes(a);
           if (variant === 'chip') {
@@ -79,14 +80,14 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
                 onClick={() => onToggle(a, !on)}
                 title={APP_META[a].hint}
                 data-testid="pb-used-by-chip"
-                className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border disabled:opacity-40 ${on
-                  ? 'font-semibold text-[color:var(--mantine-color-text)]'
-                  : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'} ${a === 'PERIMETER' && on ? 'border-dashed' : ''}`}
+                className={`${classes.c8} ${on
+                  ? classes.c5
+                  : classes.c6} ${a === 'PERIMETER' && on ? classes.c7 : ''}`}
                 style={on ? { borderColor: APP_META[a].colour, background: `${APP_META[a].colour}22` } : undefined}>
-                <span aria-hidden="true"
-                  className="inline-flex items-center justify-center w-3 h-3 rounded-sm border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] text-[9px] leading-none">
+                <Text aria-hidden="true"
+                  component="span" display="inline-flex" w={12} h={12} bdrs="xs" bd="1px solid var(--dd-outline-variant)" lh={1} className={classes.c9}>
                   {on ? '✓' : ''}
-                </span>
+                </Text>
                 {APP_META[a].label}
               </UnstyledButton>
             );
@@ -97,19 +98,19 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
               aria-label={nameSuffix ? `${APP_META[a].label} for ${nameSuffix}` : APP_META[a].label}
               onClick={() => onToggle(a, !on)}
               title={APP_META[a].hint}
-              className={`text-[9px] px-1.5 py-0.5 rounded-full border disabled:opacity-40 ${on
-                ? 'text-white font-semibold'
-                : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'} ${a === 'PERIMETER' && on ? 'border-dashed' : ''}`}
+              className={`${classes.c11} ${on
+                ? classes.c10
+                : classes.c6} ${a === 'PERIMETER' && on ? classes.c7 : ''}`}
               style={on ? { background: APP_META[a].colour, borderColor: APP_META[a].colour } : undefined}>
               {APP_META[a].label}
             </UnstyledButton>
           );
         })}
-      </div>
+      </Group>
       {notes.map(({ a, binding }) => (
-        <div key={a} className="mt-0.5 text-[9px] text-warning italic" data-testid="pb-used-by-note">
+        <Box key={a} mt={2} c="orange" fs="italic" className={classes.c12} data-testid="pb-used-by-note">
           {APP_META[a].label} is off but this polygon still has {binding}; availability still uses the binding.
-        </div>
+        </Box>
       ))}
     </div>
   );

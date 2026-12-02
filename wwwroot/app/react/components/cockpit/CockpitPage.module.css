@@ -1,0 +1,54 @@
+.c1 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  background-color: var(--mantine-color-default-hover);
+  border-color: var(--dd-outline-variant);
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c3 {
+  margin-left: 0.5rem;
+}
+
+.c4 {
+  user-select: none;
+}
+
+.c5 {
+  border-top-width: 1px;
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--mantine-color-red-filled) 30%, transparent);
+}
+
+.c6 {
+  z-index: 40;
+  background-color: color-mix(in srgb, var(--mantine-color-white) 50%, transparent);
+}
+
+.c7 {
+  background-color: var(--dd-surface-container);
+  box-shadow: var(--mantine-shadow-md);
+  border-color: var(--dd-outline-variant);
+}
+
+.c8 {
+  border-width: 4px;
+  border-style: solid;
+  border-color: var(--mantine-primary-color-filled);
+  border-top-color: transparent;
+  border-radius: var(--mantine-radius-sm);
+  animation: tw-spin 1s linear infinite;
+}
+
+.c9 {
+  color: var(--mantine-color-text);
+}
+
+@keyframes tw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Checkbox, UnstyledButton } from '@mantine/core';
+import { Checkbox, UnstyledButton, Box, Text } from '@mantine/core';
+import classes from './FilterDropdown.module.css';
 
 interface FilterDropdownProps {
   /** Small uppercase caption before the value, e.g. "Used by". */
@@ -41,27 +42,27 @@ export function FilterDropdown({ caption, value, active = false, ariaLabel, chil
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative inline-block" data-testid={testId}>
+    <Box ref={rootRef} pos="relative" display="inline-block" data-testid={testId}>
       <UnstyledButton type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="true" aria-expanded={open}
         aria-label={ariaLabel ?? `${caption}: ${value}`}
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs whitespace-nowrap ${
+        className={`${classes.c3} ${
           active
-            ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
-            : 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)] hover:border-[color:var(--mantine-primary-color-filled)]'}`}>
-        <span className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{caption}:</span>
-        <span className="font-semibold max-w-[10rem] truncate">{value}</span>
-        <span aria-hidden="true" className="text-[9px] text-[color:var(--mantine-color-dimmed)]">▾</span>
+            ? classes.c1
+            : classes.c2}`}>
+        <Text component="span" tt="uppercase" className={classes.c4}>{caption}:</Text>
+        <Text component="span" fw={600} truncate className={classes.c5}>{value}</Text>
+        <Text aria-hidden="true" component="span" className={classes.c6}>▾</Text>
       </UnstyledButton>
       {open && (
-        <div role="dialog" aria-label={caption}
-          className="absolute left-0 top-full mt-1 z-50 rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] shadow-lg py-1 text-xs"
+        <Box role="dialog" aria-label={caption}
+          pos="absolute" left={0} mt={4} bdrs="sm" bd="1px solid var(--dd-outline-variant)" py={4} fz="xs" className={classes.c7}
           style={{ minWidth: width }}>
           {children(() => setOpen(false))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -81,16 +82,16 @@ export function DropdownCheckRow({ label, checked, onChange, count, hint, colour
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { if (ref.current) ref.current.indeterminate = indeterminate && !checked; }, [indeterminate, checked]);
   return (
-    <label className="flex items-start gap-2 px-3 py-1.5 hover:bg-[color:var(--dd-surface)] cursor-pointer">
-      <Checkbox ref={ref} size="xs" checked={checked} onChange={onChange} className="mt-0.5" aria-label={label} />
-      <span className="flex-1 min-w-0">
-        <span className="flex items-center gap-1.5">
-          {colour && <span aria-hidden="true" className="w-2 h-2 rounded-sm shrink-0" style={{ background: colour }} />}
-          <span className="text-[color:var(--mantine-color-text)]">{label}</span>
-        </span>
-        {hint && <span className="block text-[10px] text-[color:var(--mantine-color-dimmed)] leading-tight">{hint}</span>}
-      </span>
-      {count != null && <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] tabular-nums">{count}</span>}
+    <label className={classes.c8}>
+      <Checkbox ref={ref} size="xs" checked={checked} onChange={onChange} mt={2} aria-label={label} />
+      <Text component="span" flex={1} miw={0}>
+        <Text component="span" display="flex" className={classes.c9}>
+          {colour && <Text aria-hidden="true" component="span" w={8} h={8} bdrs="xs" className={classes.c10} style={{ background: colour }} />}
+          <Text component="span" className={classes.c11}>{label}</Text>
+        </Text>
+        {hint && <Text component="span" display="block" lh={1.25} className={classes.c12}>{hint}</Text>}
+      </Text>
+      {count != null && <Text component="span" className={classes.c13}>{count}</Text>}
     </label>
   );
 }

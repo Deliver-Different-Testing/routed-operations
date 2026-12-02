@@ -1,0 +1,163 @@
+.c1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c2 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  background-color: var(--mantine-color-default-hover);
+  border-color: var(--dd-outline-variant);
+  font-size: rem(11px);
+}
+
+.c3 {
+  width: 100%;
+  font-size: 0.75rem; line-height: 1rem;
+}
+
+.c4 {
+  background-color: var(--mantine-color-default-hover);
+  position: sticky;
+  top: 0;
+}
+
+.c5 {
+  text-align: left;
+  color: var(--mantine-color-dimmed);
+}
+
+.c6 {
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+  width: 1.5rem;
+}
+
+.c7 {
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+  width: 2rem;
+}
+
+.c8 {
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+}
+
+.c9 {
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+  width: 3rem;
+}
+
+.c10 {
+  color: var(--mantine-color-red-text);
+}
+
+.c11 {
+  background-color: var(--mantine-primary-color-light);
+}
+
+.c12 {
+  opacity: 0.4;
+}
+
+.c13 {
+  box-shadow: 0 0 0 2px var(--mantine-primary-color-filled);
+}
+
+.c14 {
+  border-top-width: 1px;
+  border-style: solid;
+  cursor: pointer;
+  border-color: var(--dd-outline-variant);
+
+  &:hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.c15 {
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+  cursor: grab;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.c16 {
+  color: var(--mantine-primary-color-light-color);
+}
+
+.c17 {
+  color: var(--mantine-color-orange-text);
+}
+
+.c18 {
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+  font-weight: 500;
+}
+
+.c19 {
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 8rem;
+}
+
+.c20 {
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 6rem;
+}
+
+.c21 {
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.c22 {
+  padding-inline: 0.5rem;
+  padding-block: 1rem;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
+
+.c23 {
+  color: var(--mantine-color-dimmed);
+  letter-spacing: 0.025em;
+  font-size: rem(9px);
+}
+
+.c24 {
+  color: var(--mantine-color-text);
+}
+
+.c25 {
+  font-weight: 600;
+}
+
+
+.pctError {
+  color: var(--mantine-color-red-text);
+}
+
+.pctWarn {
+  color: var(--mantine-color-orange-text);
+}
+
+.pctOk {
+  color: var(--mantine-color-green-text);
+}
+
+.pctMuted {
+  color: var(--mantine-color-dimmed);
+}

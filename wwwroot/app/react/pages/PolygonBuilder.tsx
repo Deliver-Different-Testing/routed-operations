@@ -48,6 +48,7 @@ import { SaveNewPolygonModal, SaveAsRouteModal } from '../components/polygon-bui
 import { PolygonContextMenu } from '../components/polygon-builder/PolygonContextMenu';
 import { PolygonToolbar } from '../components/polygon-builder/PolygonToolbar';
 import { PolygonSidebar } from '../components/polygon-builder/PolygonSidebar';
+import { Box, Stack, Group } from '@mantine/core';
 
 
 /**
@@ -2950,11 +2951,11 @@ export default function PolygonBuilder() {
 
   if (!apiKey) {
     return (
-      <div className="h-full p-6">
-        <div className="text-error text-sm">
+      <Box h="100%" p={24}>
+        <Box c="red" fz="sm">
           Google Maps API key is not set (GoogleMapsKey env var).
-        </div>
-      </div>
+        </Box>
+      </Box>
     );
   }
 
@@ -2962,7 +2963,7 @@ export default function PolygonBuilder() {
   const selectedPolygonList = polygons.filter((p) => selectedPolygons.has(p.polygonId));
 
   return (
-    <div className="h-full flex flex-col">
+    <Stack gap={0} h="100%">
       <PolygonToolbar
         PENDING_ID={PENDING_ID}
         cancelCircle={cancelCircle}
@@ -3017,7 +3018,7 @@ export default function PolygonBuilder() {
         zipShortLower={zipShortLower}
       />
 
-      <div className="flex-1 flex min-h-0">
+      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0}>
         <PolygonSidebar
         bulkAppsBusy={bulkAppsBusy}
         commitLayer={commitLayer}
@@ -3059,8 +3060,8 @@ export default function PolygonBuilder() {
         zoomToPolygon={zoomToPolygon}
       />
 
-        <div className="flex-1 relative">
-          <div ref={mapContainerRef} className="h-full w-full" />
+        <Box flex={1} pos="relative">
+          <Box ref={mapContainerRef} h="100%" w="100%" />
           <PolygonMapLegend />
           {(() => {
             // Polygon card (review C6). The close effect clears openCardId
@@ -3090,8 +3091,8 @@ export default function PolygonBuilder() {
               />
             );
           })()}
-        </div>
-      </div>
+        </Box>
+      </Group>
 
       {contextMenu && (
         <PolygonContextMenu
@@ -3157,6 +3158,6 @@ export default function PolygonBuilder() {
         onShowZipsOnMap={(zips, ctx) => showZipStringsOnMap(zips, ctx)}
         prefetchedDepots={prefetchedZones}
       />
-    </div>
+    </Stack>
   );
 }

@@ -510,7 +510,7 @@ describe('PolygonBuilder - polygon card, Kevin addendum 1', () => {
     await screen.findByText('Auckland metro boundary');
     const card = await openCard('Auckland metro boundary');
     const swatch = within(card).getByTestId('pb-polygon-card-swatch');
-    expect(swatch.className).toContain('border-dashed');
+    expect(swatch.dataset.perimeter).toBe('true');
     expect(swatch.style.borderColor).toBe('rgb(18, 58, 188)');
   });
 

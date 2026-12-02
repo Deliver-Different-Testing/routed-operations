@@ -1,4 +1,4 @@
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Box, Text, Group } from '@mantine/core';
 import type { BulkPolygon, PolygonAppCode } from '../../services/bulkPolygonService';
 import type { ZipcodeLookup } from '../../services/recurringRouteService';
 import type { RatingZoneDepot } from '../../services/zoneService';
@@ -11,6 +11,7 @@ import { MAX_EDIT_HANDLE_VERTICES, POLYGON_PALETTE } from './constants';
 import { PolygonAppBadges } from '../polygon/PolygonUsedBy';
 import { bulkPolygonService, formatOverlapPct, parsePartiallyIncludedZips, splitTouchedZips } from '../../services/bulkPolygonService';
 import { formatAuditDate } from './geometry';
+import classes from './PolygonSidebar.module.css';
 
 export interface PolygonSidebarProps {
   bulkAppsBusy: boolean;
@@ -94,26 +95,26 @@ export function PolygonSidebar({
   zoomToPolygon,
 }: PolygonSidebarProps) {
   return (
-    <div className="w-72 border-r border-[color:var(--dd-outline-variant)] overflow-y-auto">
-          <div className="p-3 space-y-4 text-xs">
+    <Box w={288} className={classes.c1}>
+          <Box p="sm" fz="xs" className={classes.c2}>
             <div>
-              <div className="text-[color:var(--mantine-color-text)] text-[10px] uppercase tracking-wide mb-1">
+              <Box tt="uppercase" mb={4} className={classes.c3}>
                 Search {zipLongLower}s
-              </div>
+              </Box>
               <TextInput
                 size="xs" value={zipSearch} onChange={(e) => setZipSearch(e.target.value)}
                 placeholder={`Type a ${zipShortLower} prefix...`}
               />
               {zipResults.length > 0 && (
-                <ul className="mt-1 max-h-40 overflow-auto border border-[color:var(--dd-outline-variant)] rounded bg-[color:var(--dd-surface-container)]">
+                <ul className={classes.c4}>
                   {zipResults.map((z) => (
                     <li key={z.zipPolygonId}>
                       <button type="button" onClick={() => loadZip(z)}
-                        className="w-full text-left px-2 py-1 hover:bg-[color:var(--dd-surface)]">
+                        className={classes.c5}>
                         {z.zip}
-                        {z.latitude != null && <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] ml-1">
+                        {z.latitude != null && <Text component="span" ml={4} className={classes.c6}>
                           ({Number(z.latitude).toFixed(2)}, {Number(z.longitude).toFixed(2)})
-                        </span>}
+                        </Text>}
                       </button>
                     </li>
                   ))}
@@ -122,25 +123,25 @@ export function PolygonSidebar({
             </div>
 
             <div>
-              <div className="text-[color:var(--mantine-color-text)] text-[10px] uppercase tracking-wide mb-1">
+              <Box tt="uppercase" mb={4} className={classes.c3}>
                 Selected {zipLongLower}s ({selected.length})
-              </div>
+              </Box>
               {selected.length === 0 && (
-                <div className="text-[color:var(--mantine-color-dimmed)] italic text-[10px]">No {zipShortLower}s selected yet.</div>
+                <Box fs="italic" className={classes.c7}>No {zipShortLower}s selected yet.</Box>
               )}
-              <ul className="space-y-1">
+              <ul className={classes.c8}>
                 {selected.map((z) => (
-                  <li key={z.zipPolygonId} className="px-2 py-1 rounded bg-[color:var(--mantine-primary-color-light)] space-y-1">
-                    <div className="flex items-center gap-1">
-                      <span className="flex-1 truncate">{z.zip}</span>
+                  <li key={z.zipPolygonId} className={classes.c9}>
+                    <Group gap={4} wrap="nowrap">
+                      <Text component="span" flex={1} truncate>{z.zip}</Text>
                       <button type="button" onClick={() => removeSelection(z.zipPolygonId)}
-                        className="text-[color:var(--mantine-color-dimmed)] hover:text-error text-xs" title="Remove">x</button>
-                    </div>
+                        className={classes.c10} title="Remove">x</button>
+                    </Group>
                     <button
                       type="button"
                       onClick={() => useZipAsStartingShape(z)}
                       disabled={converting?.zipPolygonId === z.zipPolygonId || mode === 'drawing' || editingId != null}
-                      className="w-full text-[10px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline disabled:opacity-40 disabled:no-underline text-left"
+                      className={classes.c11}
                       title="Copy this ZIP boundary into a new editable coverage polygon. The source ZIP is not modified."
                     >
                       {converting?.zipPolygonId === z.zipPolygonId
@@ -153,18 +154,18 @@ export function PolygonSidebar({
             </div>
 
             <div>
-              <div className="flex items-center gap-1 mb-1">
-                <span className="text-[color:var(--mantine-color-text)] text-[10px] uppercase tracking-wide flex-1">
+              <Group gap={4} wrap="nowrap" mb={4}>
+                <Text component="span" tt="uppercase" flex={1} className={classes.c3}>
                   Coverage polygons ({polygons.length})
-                </span>
-              </div>
+                </Text>
+              </Group>
               {polygons.length === 0 && (
-                <div className="text-[color:var(--mantine-color-dimmed)] italic text-[10px]">
+                <Box fs="italic" className={classes.c7}>
                   None yet. Click "+ Draw new polygon" or "Use as starting shape" on a loaded {zipShortLower}.
-                </div>
+                </Box>
               )}
               {polygons.length > 0 && (
-                <div className="mb-1">
+                <Box mb={4}>
                   <PolygonBulkHeader
                     matchingIds={matchingPolygons.map((p) => p.polygonId)}
                     selected={selectedPolygonList.filter((p) => matchingIds.has(p.polygonId))}
@@ -174,16 +175,16 @@ export function PolygonSidebar({
                     onSetApp={(app, on) => { void setAppOnSelected(app, on); }}
                     busy={bulkAppsBusy}
                   />
-                </div>
+                </Box>
               )}
               {polygons.length > 0 && matchingPolygons.length === 0 && (
-                <div className="text-[color:var(--mantine-color-dimmed)] italic text-[10px]" data-testid="pb-no-match">
+                <Box fs="italic" className={classes.c7} data-testid="pb-no-match">
                   No polygons match.{' '}
                   <button type="button" onClick={() => setFilters((f) => clearFilters(f))}
-                    className="not-italic font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline">
+                    className={classes.c12}>
                     Clear
                   </button>
-                </div>
+                </Box>
               )}
               {/* Layer names offered by every layer input on the page. */}
               <datalist id="pb-layer-names">
@@ -191,21 +192,21 @@ export function PolygonSidebar({
               </datalist>
               {/* Grouped by layer (2026-11-12), showing only the polygons
                   that pass the filter bar, with a count per group. */}
-              <ul className="space-y-2">
+              <ul className={classes.c13}>
                 {groupByLayer(matchingPolygons).map((group) => {
                   const layerLabel = group.layer === NO_LAYER ? 'No layer' : group.layer;
                   return (
                     <li key={group.layer === NO_LAYER ? '\u0000no-layer' : group.layer}
                       data-testid="pb-layer-group" data-layer={group.layer}>
-                      <div className="flex items-center gap-1 px-1 py-0.5 rounded bg-[color:color-mix(in_srgb,var(--dd-surface)_60%,transparent)]">
-                        <span className="flex-1 truncate font-semibold text-[11px] uppercase tracking-wide" title={layerLabel}>
+                      <Group gap={4} wrap="nowrap" px={4} py={2} bdrs="sm" className={classes.c14}>
+                        <Text component="span" flex={1} truncate fw={600} tt="uppercase" className={classes.c15} title={layerLabel}>
                           {layerLabel}
-                        </span>
-                        <span className="text-[9px] text-[color:var(--mantine-color-dimmed)]" data-testid="pb-layer-count">
+                        </Text>
+                        <Text component="span" className={classes.c16} data-testid="pb-layer-count">
                           {group.polygons.length}
-                        </span>
-                      </div>
-                      <ul className="space-y-1 mt-1">
+                        </Text>
+                      </Group>
+                      <ul className={classes.c17}>
                 {group.polygons.map((p) => {
                   const color = polygonColour(p, POLYGON_PALETTE);
                   const isChecked = selectedPolygons.has(p.polygonId);
@@ -216,18 +217,18 @@ export function PolygonSidebar({
                     <li key={p.polygonId}
                       data-testid="pb-polygon-row"
                       data-card-open={isCardOpen}
-                      className={`px-2 py-1 rounded border ${isEditing
-                        ? 'border-warning bg-warning/10'
-                        : isCardOpen ? 'border-[color:var(--mantine-color-grape-filled)] bg-[color:var(--mantine-color-grape-light)]' : 'border-[color:var(--dd-outline-variant)]'}`}>
-                      <label className="flex items-start gap-1.5">
-                        <Checkbox size="xs" checked={isChecked} className="mt-0.5"
+                      className={`${classes.c21} ${isEditing
+                        ? classes.c18
+                        : isCardOpen ? classes.c19 : classes.c20}`}>
+                      <label className={classes.c22}>
+                        <Checkbox size="xs" checked={isChecked} mt={2}
                           onChange={() => togglePolygonSelected(p.polygonId)} />
                         <span data-testid="pb-polygon-swatch" data-perimeter={isPerimeter(p)}
-                          className={`mt-0.5 w-2.5 h-2.5 rounded-sm shrink-0 ${isPerimeter(p) ? 'border border-dashed' : ''}`}
+                          className={`${classes.c24} ${isPerimeter(p) ? classes.c23 : ''}`}
                           style={isPerimeter(p)
                             ? { borderColor: APP_META.PERIMETER.colour, background: 'transparent' }
                             : { background: color }} />
-                        <span className="flex-1 min-w-0">
+                        <Text component="span" flex={1} miw={0}>
                           <button
                             type="button"
                             onClick={(e) => {
@@ -245,19 +246,19 @@ export function PolygonSidebar({
                               if (mode === 'view') setOpenCardId(p.polygonId);
                             }}
                             data-pb-row-name={p.polygonId}
-                            className="block w-full truncate font-medium text-left hover:underline"
+                            className={classes.c25}
                             title="Click to select this polygon, zoom the map to it and open its card"
                           >{p.name}</button>
                           {zone && (
-                            <span className="block truncate text-[10px] text-[color:var(--mantine-color-dimmed)]" title={zone}>{zone}</span>
+                            <Text component="span" display="block" truncate className={classes.c6} title={zone}>{zone}</Text>
                           )}
-                        </span>
+                        </Text>
                         <PolygonAppBadges apps={p.apps} />
                       </label>
                       {/* Layer chip + inline "move to layer" editor. */}
-                      <div className="ml-5 mt-0.5 flex items-center gap-1">
+                      <Group gap={4} wrap="nowrap" ml="lg" mt={2}>
                         {layerEditing?.polygonId === p.polygonId ? (
-                          <form className="flex items-center gap-1"
+                          <form className={classes.c26}
                             onSubmit={(e) => { e.preventDefault(); void commitLayer(p, layerEditing.value); }}>
                             <TextInput size="xs" list="pb-layer-names" autoFocus
                               aria-label={`Layer for ${p.name}`}
@@ -266,27 +267,27 @@ export function PolygonSidebar({
                               onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setLayerEditing(null); } }}
                               placeholder="Layer name (blank = none)"
                               w={144} />
-                            <button type="submit" className="text-[10px] px-1.5 py-0.5 rounded bg-[color:var(--mantine-primary-color-filled)] text-white">Save</button>
+                            <button type="submit" className={classes.c27}>Save</button>
                             <button type="button" onClick={() => setLayerEditing(null)}
-                              className="text-[10px] px-1 py-0.5 text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]">Cancel</button>
+                              className={classes.c28}>Cancel</button>
                           </form>
                         ) : (
                           <button type="button"
                             onClick={() => setLayerEditing({ polygonId: p.polygonId, value: layerOf(p) })}
-                            className="text-[9px] px-1.5 py-0.5 rounded border border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]"
+                            className={classes.c29}
                             title="Move this polygon to a layer (type a new name or pick an existing one)">
                             {layerOf(p) === NO_LAYER ? '+ Layer' : `Layer: ${layerOf(p)}`}
                           </button>
                         )}
-                      </div>
+                      </Group>
                       {p.sourceType === 1 && p.sourceCode && (
-                        <div className="ml-5 mt-0.5">
-                          <span className="inline-block px-1.5 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] text-[9px] font-semibold">
+                        <Box ml="lg" mt={2}>
+                          <Text component="span" display="inline-block" px={6} py={2} bdrs="sm" fw={600} className={classes.c30}>
                             from ZIP {p.sourceCode}
-                          </span>
-                        </div>
+                          </Text>
+                        </Box>
                       )}
-                      <div className="ml-5 mt-0.5 text-[10px] text-[color:var(--mantine-color-dimmed)]">
+                      <Box ml="lg" mt={2} className={classes.c6}>
                         {p.attachedRoutes && p.attachedRoutes.length > 0 ? (
                           <>
                             <span>attached to </span>
@@ -298,7 +299,7 @@ export function PolygonSidebar({
                                     via the ?edit=<id> URL param. */}
                                 <a
                                   href={`/recurring-routes?edit=${r.routeId}`}
-                                  className="text-[color:var(--mantine-color-grape-text)] hover:underline font-semibold"
+                                  className={classes.c31}
                                   title={`Open route "${r.routeName}" in the Recurring Routes editor`}
                                 >
                                   {r.routeName || `Route #${r.routeId}`}
@@ -314,39 +315,39 @@ export function PolygonSidebar({
                         ) : (
                           <span>not attached to any route</span>
                         )}
-                      </div>
+                      </Box>
                       {/* Zone memberships (custom-polygons spec 3.1). A shape
                           is a member of a zone number inside a zone group,
                           exactly like a postcode; this is what makes it affect
                           bookability at all. Attaching a polygon to a SCHEDULE
                           never did (no SP read tblSchedulePolygon). */}
-                      <div className="ml-5 mt-0.5 flex flex-wrap items-center gap-1">
+                      <Group gap={4} ml="lg" mt={2}>
                         {(p.zoneMemberships ?? []).map((m) => (
-                          <span key={m.id}
-                            className="inline-flex items-center gap-0.5 rounded bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-text)] text-[9px]">
-                            <span className="pl-1.5 py-0.5"
+                          <Text key={m.id}
+                            component="span" display="inline-flex" bdrs="sm" className={classes.c32}>
+                            <Text component="span" pl={6} py={2}
                               title={`Zone ${m.zone} in ${m.depotName} / ${m.postcodeGroupName}`}>
                               Zone {m.zone} in {m.depotName} / {m.postcodeGroupName}
-                            </span>
+                            </Text>
                             <button type="button"
                               onClick={async () => {
                                 await bulkPolygonService.removeFromZone(m.id);
                                 await reloadPolygons();
                               }}
-                              className="px-1.5 py-0.5 hover:text-error font-bold"
+                              className={classes.c33}
                               title="Remove from this zone">x</button>
-                          </span>
+                          </Text>
                         ))}
                         {zonePlacing?.polygonId !== p.polygonId && (
                           <button type="button"
                             onClick={() => { setZonePlaceError(null); setZonePlacing({ polygonId: p.polygonId, groupId: null, zone: null }); }}
-                            className="text-[9px] px-1.5 py-0.5 rounded border border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]">
+                            className={classes.c29}>
                             + Add to zone
                           </button>
                         )}
-                      </div>
+                      </Group>
                       {zonePlacing?.polygonId === p.polygonId && (
-                        <div className="ml-5 mt-1 p-1.5 border border-[color:var(--dd-outline-variant)] rounded bg-[color:color-mix(in_srgb,var(--dd-surface)_50%,transparent)] flex flex-wrap items-center gap-1">
+                        <Group gap={4} ml="lg" mt={4} p={6} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c34}>
                           <NativeSelect
                             size="xs"
                             value={zonePlacing.groupId ?? ''}
@@ -397,18 +398,18 @@ export function PolygonSidebar({
                                 setZonePlaceError(err instanceof Error ? err.message : 'Could not add to zone.');
                               }
                             }}
-                            className="text-[10px] px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-filled)] text-white disabled:opacity-40">
+                            className={classes.c35}>
                             Add
                           </button>
                           <button type="button"
                             onClick={() => { setZonePlacing(null); setZonePlaceError(null); }}
-                            className="text-[10px] px-1.5 py-0.5 text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]">
+                            className={classes.c36}>
                             Cancel
                           </button>
                           {zonePlaceError && (
-                            <div className="w-full text-[10px] text-error mt-0.5">{zonePlaceError}</div>
+                            <Box w="100%" c="red" mt={2} className={classes.c37}>{zonePlaceError}</Box>
                           )}
-                        </div>
+                        </Group>
                       )}
                       {/* Zone / postcode-group / schedule bindings.
                           Populated by BulkPolygonService.GetAllAsync
@@ -419,26 +420,26 @@ export function PolygonSidebar({
                           are defensively defaulted because existing
                           test fixtures (pre-Phase-8) omit them. */}
                       {(p.zoneNameId != null || p.postcodeGroupId != null || (p.attachedScheduleNames?.length ?? 0) > 0) && (
-                        <div className="ml-5 mt-0.5 flex flex-wrap gap-1">
+                        <Group gap={4} align="stretch" ml="lg" mt={2}>
                           {p.zoneNameId != null && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]"
+                            <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.c38}
                               title={`Bound to zone: ${p.zoneNameName ?? `#${p.zoneNameId}`}`}>
                               zone {p.zoneNameName ?? `#${p.zoneNameId}`}
-                            </span>
+                            </Text>
                           )}
                           {p.postcodeGroupId != null && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)]"
+                            <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.c39}
                               title={`Bound to group: ${p.postcodeGroupName ?? `#${p.postcodeGroupId}`}`}>
                               group {p.postcodeGroupName ?? `#${p.postcodeGroupId}`}
-                            </span>
+                            </Text>
                           )}
                           {(p.attachedScheduleNames?.length ?? 0) > 0 && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)]"
+                            <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.c40}
                               title={`Bound to schedules: ${p.attachedScheduleNames.join(', ')}`}>
                               {p.attachedScheduleNames.length} schedule{p.attachedScheduleNames.length === 1 ? '' : 's'}
-                            </span>
+                            </Text>
                           )}
-                        </div>
+                        </Group>
                       )}
                       {(() => {
                         // Touched postcodes (spec 4.3): every BulkRunPolygonZip
@@ -448,87 +449,87 @@ export function PolygonSidebar({
                         if (full.length + partial.length > 0) {
                           const plural = (n: number) => `${zipShortLower}${n === 1 ? '' : 's'}`;
                           return (
-                            <div className="ml-5 mt-1" data-testid={`touched-zips-${p.polygonId}`}>
-                              <div className="flex items-center gap-1 mb-0.5">
-                                <span className="text-[9px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+                            <Box ml="lg" mt={4} data-testid={`touched-zips-${p.polygonId}`}>
+                              <Group gap={4} wrap="nowrap" mb={2}>
+                                <Text component="span" tt="uppercase" className={classes.c41}>
                                   Fully covers {full.length} {plural(full.length)} · partly covers {partial.length}
-                                </span>
+                                </Text>
                                 <button type="button"
                                   onClick={() => showIncludedZipsOnMap(p)}
-                                  className="text-[9px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline"
+                                  className={classes.c42}
                                   title={`Load the ${full.length + partial.length} ${zipShortLower} boundar${full.length + partial.length === 1 ? 'y' : 'ies'} onto the map. Partly covered ones are shaded lighter.`}>
                                   Show on map
                                 </button>
-                              </div>
+                              </Group>
                               {full.length > 0 && (
-                                <div className="flex flex-wrap gap-0.5">
+                                <Group gap={2} align="stretch">
                                   {full.slice(0, 12).map((z) => (
-                                    <span key={z}
-                                      className="inline-block px-1 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] text-[9px]"
-                                    >{z}</span>
+                                    <Text key={z}
+                                      component="span" display="inline-block" px={4} py={2} bdrs="sm" className={classes.c30}
+                                    >{z}</Text>
                                   ))}
                                   {full.length > 12 && (
-                                    <span className="inline-block px-1 py-0.5 text-[color:var(--mantine-color-dimmed)] text-[9px]"
+                                    <Text component="span" display="inline-block" px={4} py={2} className={classes.c43}
                                       title={full.slice(12).join(', ')}
-                                    >+{full.length - 12} more</span>
+                                    >+{full.length - 12} more</Text>
                                   )}
-                                </div>
+                                </Group>
                               )}
                               {partial.length > 0 && (
                                 <>
-                                  <div className="mt-0.5 text-[9px] text-[color:var(--mantine-color-dimmed)] italic">
+                                  <Box mt={2} fs="italic" className={classes.c16}>
                                     Partly covered, address checked against the line:
-                                  </div>
-                                  <div className="flex flex-wrap gap-0.5">
+                                  </Box>
+                                  <Group gap={2} align="stretch">
                                     {partial.slice(0, 12).map((z) => (
-                                      <span key={z.zip}
-                                        className="inline-block px-1 py-0.5 rounded border border-dashed border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)] text-[9px]"
+                                      <Text key={z.zip}
+                                        component="span" display="inline-block" px={4} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.c44}
                                         title={`${z.zip}: ${formatOverlapPct(z.overlapPct)} inside the shape. Address checked against the line.`}
-                                      >{z.zip} {formatOverlapPct(z.overlapPct)}</span>
+                                      >{z.zip} {formatOverlapPct(z.overlapPct)}</Text>
                                     ))}
                                     {partial.length > 12 && (
-                                      <span className="inline-block px-1 py-0.5 text-[color:var(--mantine-color-dimmed)] text-[9px]"
+                                      <Text component="span" display="inline-block" px={4} py={2} className={classes.c43}
                                         title={partial.slice(12).map((z) => `${z.zip} ${formatOverlapPct(z.overlapPct)}`).join(', ')}
-                                      >+{partial.length - 12} more</span>
+                                      >+{partial.length - 12} more</Text>
                                     )}
-                                  </div>
+                                  </Group>
                                 </>
                               )}
-                            </div>
+                            </Box>
                           );
                         }
                         const includedZips = parsePartiallyIncludedZips(p.partiallyIncludedZips);
                         if (includedZips.length === 0) return null;
                         return (
-                          <div className="ml-5 mt-1">
-                            <div className="flex items-center gap-1 mb-0.5">
-                              <span className="text-[9px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">
+                          <Box ml="lg" mt={4}>
+                            <Group gap={4} wrap="nowrap" mb={2}>
+                              <Text component="span" tt="uppercase" className={classes.c41}>
                                 Covers {includedZips.length} {zipShortLower}{includedZips.length === 1 ? '' : 's'}
-                              </span>
+                              </Text>
                               <button type="button"
                                 onClick={() => showIncludedZipsOnMap(p)}
-                                className="text-[9px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline"
+                                className={classes.c42}
                                 title={`Load the ${includedZips.length} ${zipShortLower} boundar${includedZips.length === 1 ? 'y' : 'ies'} onto the map for visual confirmation`}>
                                 Show on map
                               </button>
-                            </div>
-                            <div className="flex flex-wrap gap-0.5">
+                            </Group>
+                            <Group gap={2} align="stretch">
                               {includedZips.slice(0, 12).map((z) => (
-                                <span key={z}
-                                  className="inline-block px-1 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] text-[9px]"
-                                >{z}</span>
+                                <Text key={z}
+                                  component="span" display="inline-block" px={4} py={2} bdrs="sm" className={classes.c30}
+                                >{z}</Text>
                               ))}
                               {includedZips.length > 12 && (
-                                <span className="inline-block px-1 py-0.5 text-[color:var(--mantine-color-dimmed)] text-[9px]"
+                                <Text component="span" display="inline-block" px={4} py={2} className={classes.c43}
                                   title={includedZips.slice(12).join(', ')}
-                                >+{includedZips.length - 12} more</span>
+                                >+{includedZips.length - 12} more</Text>
                               )}
-                            </div>
-                          </div>
+                            </Group>
+                          </Box>
                         );
                       })()}
-                      <div
-                        className="ml-5 mt-0.5 text-[10px] text-[color:var(--mantine-color-dimmed)]"
+                      <Box
+                        ml="lg" mt={2} className={classes.c6}
                         title={
                           `Created by ${p.createdBy} on ${formatAuditDate(p.createdUtc)}`
                           + (p.lastModifiedUtc
@@ -539,23 +540,23 @@ export function PolygonSidebar({
                         {p.lastModifiedUtc
                           ? `updated by ${p.updatedBy ?? '(unknown)'} - ${formatAuditDate(p.lastModifiedUtc)}`
                           : `created by ${p.createdBy} - ${formatAuditDate(p.createdUtc)}`}
-                      </div>
+                      </Box>
                       {p.points.length > MAX_EDIT_HANDLE_VERTICES && (
-                        <div className="ml-5 mt-0.5 text-[10px] text-warning italic">
+                        <Box ml="lg" mt={2} c="orange" fs="italic" className={classes.c37}>
                           {p.points.length} vertices - too many for direct edit. Reshape via Cut / Add / Clip.
-                        </div>
+                        </Box>
                       )}
-                      <div className="ml-5 mt-1 flex flex-wrap gap-1">
+                      <Group gap={4} align="stretch" ml="lg" mt={4}>
                         {isEditing
-                          ? <button className="text-[10px] font-semibold text-success"
+                          ? <button className={classes.c45}
                               onClick={stopEdit}>Done editing</button>
-                          : <button className="text-[10px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline"
+                          : <button className={classes.c46}
                               onClick={() => startEdit(p.polygonId)}
                               disabled={mode === 'drawing' || p.points.length > MAX_EDIT_HANDLE_VERTICES}
                               title={p.points.length > MAX_EDIT_HANDLE_VERTICES ? 'Too many vertices - use Cut/Add/Clip in edit mode instead' : undefined}>Edit shape</button>}
-                        <button className="text-[10px] text-error hover:underline"
+                        <button className={classes.c47}
                           onClick={() => removePolygon(p)}>Remove</button>
-                      </div>
+                      </Group>
                     </li>
                   );
                 })}
@@ -565,7 +566,7 @@ export function PolygonSidebar({
                 })}
               </ul>
             </div>
-          </div>
-        </div>
+          </Box>
+        </Box>
   );
 }

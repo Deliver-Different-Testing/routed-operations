@@ -190,7 +190,7 @@ describe('PolygonBuilder - extra branch coverage', () => {
     });
     // Menu Use-as-starting-shape click; sidebar also has this label so match by scope.
     const menuItems = await screen.findAllByRole('button', { name: /Use as starting shape/ });
-    const menuItem = menuItems.find((b) => b.className.includes('w-full text-left'));
+    const menuItem = menuItems.find((b) => b.closest('[data-testid="polygon-context-menu"]'));
     fireEvent.click(menuItem!);
     await waitFor(() => expect(posted).toBe(true));
   });
@@ -401,7 +401,7 @@ describe('PolygonBuilder - extra branch coverage', () => {
     });
     // Menu Edit shape button is disabled because vertices > cap.
     const editBtns = await screen.findAllByRole('button', { name: /Edit shape/ });
-    const menuEdit = editBtns.find((b) => b.className.includes('w-full text-left'));
+    const menuEdit = editBtns.find((b) => b.closest('[data-testid="polygon-context-menu"]'));
     expect(menuEdit).toBeDisabled();
   });
 

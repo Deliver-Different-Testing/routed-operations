@@ -1,0 +1,14 @@
+.c1 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  background-color: var(--dd-surface-container);
+  border-color: var(--dd-outline-variant);
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+

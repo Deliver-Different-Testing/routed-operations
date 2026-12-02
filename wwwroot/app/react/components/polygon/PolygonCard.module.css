@@ -1,0 +1,47 @@
+.c1 {
+  z-index: 20;
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface-container);
+  box-shadow: var(--mantine-shadow-md);
+
+  > * + * {
+    margin-top: 0.5rem;
+  }
+}
+
+.c2 {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+  border-style: dashed;
+}
+
+.c3 {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--mantine-radius-xs);
+  flex-shrink: 0;
+}
+
+.c4 {
+  flex: 1 1 0%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.875rem; line-height: 1.25rem;
+}
+
+.c5 {
+  font-size: rem(9px);
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+
+.c6 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c7 {
+  font-size: rem(10px);
+  color: var(--mantine-color-dimmed);
+}
+

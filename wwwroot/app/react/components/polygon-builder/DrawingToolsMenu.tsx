@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../common/Button';
+import { Box, Text } from '@mantine/core';
+import classes from './DrawingToolsMenu.module.css';
 
 export interface DrawingToolsMenuProps {
   onStartLasso: () => void;
@@ -44,34 +46,34 @@ export function DrawingToolsMenu({ onStartLasso, onStartRect, onStartCircle, onS
     { label: 'Draw by points (snaps to boundaries)', shortcut: 'P', onClick: onStartPoints, icon: <IconPolygon /> },
   ];
   return (
-    <div ref={wrapRef} className="relative">
+    <Box ref={wrapRef} pos="relative">
       <Button variant="primary" size="sm" onClick={() => setOpen((o) => !o)}
         title="Start a new coverage polygon - pick a drawing tool to lay down the initial shape, then refine with Add / Cut / Clip / Split before saving.">
-        <span className="inline-flex items-center gap-1">
+        <Text component="span" display="inline-flex" className={classes.c1}>
           <IconNewDrawing />
           New Drawing
           <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M2 3 L5 7 L8 3" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
-        </span>
+        </Text>
       </Button>
       {open && (
-        <div className="absolute right-0 mt-1 z-[3000] min-w-[220px] bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg py-1 text-xs">
+        <Box pos="absolute" right={0} mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" py={4} fz="xs" className={classes.c2}>
           {items.map((it) => (
             <button
               key={it.label}
               type="button"
               onClick={() => fire(it.onClick)}
-              className={`w-full text-left px-3 py-2 flex items-center gap-2 ${it.primary ? 'text-[color:var(--mantine-color-grape-text)] font-semibold' : 'text-[color:var(--mantine-color-text)]'} hover:bg-[color:var(--dd-surface)]`}
+              className={`${classes.c5} ${it.primary ? classes.c3 : classes.c4} ${classes.c6}`}
             >
-              <span className="w-5 h-5 flex items-center justify-center text-[color:var(--mantine-color-text)]">{it.icon}</span>
-              <span className="flex-1">{it.label}</span>
-              <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] font-mono border border-[color:var(--dd-outline-variant)] rounded px-1 py-0.5">{it.shortcut}</span>
+              <Text component="span" w={20} h={20} display="flex" className={classes.c7}>{it.icon}</Text>
+              <Text component="span" flex={1}>{it.label}</Text>
+              <Text component="span" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={4} py={2} className={classes.c8}>{it.shortcut}</Text>
             </button>
           ))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { TextInput } from '@mantine/core';
+import { TextInput, Group, Box, Text } from '@mantine/core';
 import type { Courier } from '../../types';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import classes from './SendSelectedModal.module.css';
 
 interface Props {
   open: boolean;
@@ -56,7 +57,7 @@ export function SendSelectedModal({ open, jobCount, couriers, onClose, onConfirm
       onClose={onClose}
       title={`Send ${jobCount} job${jobCount === 1 ? '' : 's'} to Live`}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose} disabled={busy}>Cancel</Button>
           <Button
             variant="warning"
@@ -69,15 +70,15 @@ export function SendSelectedModal({ open, jobCount, couriers, onClose, onConfirm
           >
             {busy ? 'Dispatching...' : 'Send to Live'}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-3 text-sm">
-        <div className="text-[color:var(--mantine-color-dimmed)] text-xs">
+      <Box fz="sm" className={classes.c1}>
+        <Box fz="xs" className={classes.c2}>
           Pick a courier to attach the jobs to on dispatch, or leave blank to
           send them unassigned. The jobs will be wrapped in a fresh run named
           after today's date.
-        </div>
+        </Box>
         <TextInput
           type="text"
           label="Filter couriers"
@@ -88,12 +89,12 @@ export function SendSelectedModal({ open, jobCount, couriers, onClose, onConfirm
           data-autofocus
           autoFocus
         />
-        <label className="block">
-          <span className="block text-[color:var(--mantine-color-dimmed)] text-xs mb-1">Courier</span>
+        <label className={classes.c3}>
+          <Text component="span" display="block" fz="xs" mb={4} className={classes.c2}>Courier</Text>
           <select
             value={courierId ?? ''}
             onChange={(e) => setCourierId(e.target.value ? Number(e.target.value) : null)}
-            className="w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-1.5 text-sm bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)]"
+            className={classes.c4}
             size={Math.min(10, Math.max(3, filteredCouriers.length + 1))}
           >
             <option value="">(no courier - dispatch unassigned)</option>
@@ -105,11 +106,11 @@ export function SendSelectedModal({ open, jobCount, couriers, onClose, onConfirm
           </select>
         </label>
         {filter.trim() && filteredCouriers.length === 0 && (
-          <div className="text-warning text-xs">
+          <Box c="orange" fz="xs">
             No couriers match "{filter.trim()}". Clear the filter to see all {couriers.length}.
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </Modal>
   );
 }

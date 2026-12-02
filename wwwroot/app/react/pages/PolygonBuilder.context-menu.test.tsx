@@ -160,7 +160,7 @@ describe('PolygonBuilder - context menu', () => {
     });
     // Click the context-menu Remove (has class w-full text-left ...).
     const removes = await screen.findAllByRole('button', { name: 'Remove' });
-    const menuRemove = removes.find((b) => b.className.includes('w-full text-left'));
+    const menuRemove = removes.find((b) => b.closest('[data-testid="polygon-context-menu"]'));
     fireEvent.click(menuRemove!);
     // Confirm dialog appears - find the modal's Remove (data-primary="true").
     await waitFor(() =>
@@ -189,7 +189,7 @@ describe('PolygonBuilder - context menu', () => {
     await screen.findByRole('button', { name: 'CtxPoly' });
     // Sidebar Remove button - only one on screen.
     const sidebarRemove = screen.getAllByRole('button', { name: 'Remove' })
-      .find((b) => b.className.includes('text-[10px]'));
+      .find((b) => !b.closest('[data-testid="polygon-context-menu"]'));
     fireEvent.click(sidebarRemove!);
     // Confirm modal appears.
     await waitFor(() =>
@@ -231,7 +231,7 @@ describe('PolygonBuilder - context menu', () => {
     renderWithProviders(<PolygonBuilder />);
     await screen.findByRole('button', { name: 'CtxPoly' });
     const sidebarRemove = screen.getAllByRole('button', { name: 'Remove' })
-      .find((b) => b.className.includes('text-[10px]'));
+      .find((b) => !b.closest('[data-testid="polygon-context-menu"]'));
     fireEvent.click(sidebarRemove!);
     await waitFor(() =>
       expect(screen.getByText(/Remove coverage polygon/)).toBeInTheDocument(),

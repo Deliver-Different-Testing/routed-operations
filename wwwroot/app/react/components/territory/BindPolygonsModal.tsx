@@ -5,7 +5,8 @@ import { useToast } from '../../context/ToastContext';
 import { bulkPolygonService, type BulkPolygon, type PolygonAppCode } from '../../services/bulkPolygonService';
 import { polygonsForApp } from '../../lib/polygonAppFilter';
 import { territoryService } from '../../services/territoryService';
-import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Group, Box, Text } from '@mantine/core';
+import classes from './BindPolygonsModal.module.css';
 type Target =
   | { kind: 'zoneName'; id: number; label: string }
   | { kind: 'postcodeGroup'; id: number; label: string };
@@ -136,32 +137,32 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
         : `Bind polygons to ${target.label}`}
       size="2xl"
       footer={
-        <div className="flex justify-end">
+        <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Close</Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={classes.c1}>
         {target.kind === 'postcodeGroup' && (
-          <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
+          <Text component="p" fz="xs" className={classes.c2}>
             Pick which zone of this group each shape belongs to. A shape can be in a
             different zone of another group at the same time, so choosing a zone here
             does not take it out of anywhere else.
-          </p>
+          </Text>
         )}
-        <TextInput type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search polygons..." data-testid="bind-polygon-search" size="xs" className="w-full" />
+        <TextInput type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search polygons..." data-testid="bind-polygon-search" size="xs" w="100%" />
         {target.kind === 'postcodeGroup' && !loading && zones.length === 0 && (
-          <p className="text-xs text-[color:var(--mantine-color-orange-text)]">
+          <Text component="p" fz="xs" className={classes.c3}>
             This group has no zones yet. Add postcodes to a zone first, then a shape
             has somewhere to join.
-          </p>
+          </Text>
         )}
-        <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-[color:var(--dd-outline-variant)] bg-white">
-          {loading && <div className="p-6 text-center text-xs text-[color:var(--mantine-color-dimmed)] italic">Loading...</div>}
+        <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" bg="var(--dd-surface-container)" className={classes.c4}>
+          {loading && <Box p={24} ta="center" fz="xs" fs="italic" className={classes.c2}>Loading...</Box>}
           {!loading && filtered.length === 0 && (
-            <div className="p-6 text-center text-xs text-[color:var(--mantine-color-dimmed)] italic">
+            <Box p={24} ta="center" fz="xs" fs="italic" className={classes.c2}>
               No polygons available to {app === 'ZONE_RATING' ? 'Zone rating' : 'Schedules'}.
-            </div>
+            </Box>
           )}
           {filtered.map((p) => {
             const busy = saving === p.polygonId;
@@ -177,10 +178,10 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
                 ? `also bound to zone ${p.zoneNameId}`
                 : null;
             return (
-              <div
+              <Group
                 key={p.polygonId}
                 data-testid={`bind-polygon-row-${p.polygonId}`}
-                className="flex items-center gap-3 px-3 py-2 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 hover:bg-[color:var(--dd-surface)]"
+                gap="sm" wrap="nowrap" px="sm" py={8} className={classes.c5}
               >
                 {target.kind === 'zoneName' ? (
                   <Checkbox checked={p.zoneNameId === target.id} disabled={busy} aria-label={`Bind ${p.name}`} onChange={(e) => toggleZoneNameBind(p, e.target.checked)} size="xs" />
@@ -190,33 +191,33 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
                     {zones.map((z) => <option key={z} value={z}>Zone {z}</option>)}
                   </NativeSelect>
                 )}
-                <span className="text-sm font-medium text-[color:var(--mantine-color-text)] flex-1">{p.name}</span>
+                <Text component="span" fz="sm" fw={500} flex={1} className={classes.c6}>{p.name}</Text>
                 {elsewhere.length > 0 && (
-                  <span
-                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] whitespace-nowrap"
+                  <Text
+                    component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.c7}
                     title={elsewhere.map((m) => `${m.postcodeGroupName}: zone ${m.zone}`).join(', ')}>
                     also in {elsewhere.length} other group{elsewhere.length === 1 ? '' : 's'}
-                  </span>
+                  </Text>
                 )}
                 {otherAxisChip && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)] whitespace-nowrap">
+                  <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.c8}>
                     {otherAxisChip}
-                  </span>
+                  </Text>
                 )}
                 {p.attachedScheduleNames.length > 0 && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)] whitespace-nowrap"
+                  <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.c9}
                     title={p.attachedScheduleNames.join(', ')}>
                     {p.attachedScheduleNames.length} schedule{p.attachedScheduleNames.length === 1 ? '' : 's'}
-                  </span>
+                  </Text>
                 )}
-                <span className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
+                <Text component="span" className={classes.c10}>
                   {p.attachedRouteCount} route{p.attachedRouteCount === 1 ? '' : 's'}
-                </span>
-              </div>
+                </Text>
+              </Group>
             );
           })}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Modal>
   );
 }

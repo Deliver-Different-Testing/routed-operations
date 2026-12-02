@@ -1,5 +1,7 @@
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import { Group, Box } from '@mantine/core';
+import classes from './BuildAlertModal.module.css';
 
 export interface BuildBucketPreview {
   key: string;
@@ -51,7 +53,7 @@ export function BuildAlertModal({
       onClose={onCancel}
       title={`Confirm build - ${buckets.length} run bucket(s), ${totalValid} valid job(s)`}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onCancel}>Cancel</Button>
           <Button
             variant="secondary"
@@ -62,13 +64,13 @@ export function BuildAlertModal({
           >
             {buckets.length === 0 ? 'Nothing to build' : `Build ${buckets.length} bucket(s)`}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={classes.c1}>
         {hasSkips && (
-          <div className="p-2 border border-warning bg-warning-bg rounded text-xs space-y-0.5">
-            <div className="font-medium text-warning">Skipped rows in this build:</div>
+          <Box p={8} bd="1px solid var(--mantine-color-orange-filled)" bg="var(--mantine-color-orange-light)" bdrs="sm" fz="xs" className={classes.c2}>
+            <Box fw={500} c="orange">Skipped rows in this build:</Box>
             {skips.missingWindow > 0 && (
               <div>- {skips.missingWindow} missing schedule window</div>
             )}
@@ -78,43 +80,43 @@ export function BuildAlertModal({
             {skips.missingPostcode > 0 && (
               <div>- {skips.missingPostcode} missing postcode (max boxes mode)</div>
             )}
-          </div>
+          </Box>
         )}
         {buckets.length === 0 ? (
-          <div className="text-warning text-xs">
+          <Box c="orange" fz="xs">
             No buckets formed. Adjust the selection or the build config and try again.
-          </div>
+          </Box>
         ) : (
-          <table className="w-full text-xs border-collapse">
-            <thead className="bg-[color:var(--mantine-color-default-hover)]">
-              <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
-                <th className="px-2 py-1 border-b border-[color:var(--dd-outline-variant)]">Bucket</th>
+          <table className={classes.c3}>
+            <thead className={classes.c4}>
+              <tr className={classes.c5}>
+                <th className={classes.c6}>Bucket</th>
                 {buckets.some((b) => b.windowLabel) && (
-                  <th className="px-2 py-1 border-b border-[color:var(--dd-outline-variant)]">Window</th>
+                  <th className={classes.c6}>Window</th>
                 )}
-                <th className="px-2 py-1 border-b border-[color:var(--dd-outline-variant)] text-right">Jobs</th>
+                <th className={classes.c7}>Jobs</th>
               </tr>
             </thead>
             <tbody>
               {buckets.map((b) => (
-                <tr key={`${b.key}-${b.hhmm ?? ''}`} className="border-b border-[color:var(--dd-outline-variant)]">
-                  <td className="px-2 py-1 font-medium">
+                <tr key={`${b.key}-${b.hhmm ?? ''}`} className={classes.c8}>
+                  <td className={classes.c9}>
                     {b.hhmm ? `DW${b.hhmm}` : b.key}
                   </td>
                   {buckets.some((x) => x.windowLabel) && (
-                    <td className="px-2 py-1 text-[color:var(--mantine-color-dimmed)]">{b.windowLabel ?? ''}</td>
+                    <td className={classes.c10}>{b.windowLabel ?? ''}</td>
                   )}
-                  <td className="px-2 py-1 text-right">{b.jobCount}</td>
+                  <td className={classes.c11}>{b.jobCount}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
+        <Box className={classes.c12}>
           Each bucket may split into multiple runs after the vehicle-capacity /
           max-boxes / window-fit checks. This preview shows the pre-split shape.
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Modal>
   );
 }

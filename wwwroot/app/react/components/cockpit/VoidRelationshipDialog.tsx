@@ -1,5 +1,7 @@
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import { Group, Box } from '@mantine/core';
+import classes from './VoidRelationshipDialog.module.css';
 
 export interface VoidRelationshipContext {
   selectedIds: number[];
@@ -43,7 +45,7 @@ export function VoidRelationshipDialog({ context, onConfirm, onCancel }: Props) 
       onClose={onCancel}
       title={`${verb} multibox family?`}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onCancel}>Cancel</Button>
           <Button
             variant="neutral"
@@ -59,28 +61,28 @@ export function VoidRelationshipDialog({ context, onConfirm, onCancel }: Props) 
           >
             {verb} full family ({context.expandedIds.length})
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={classes.c1}>
         <p>
           The {selectedCount} job(s) you selected are part of a multibox family with{' '}
           {extraCount} sibling(s). Choose whether to {verb.toLowerCase()} the
           selection only, or the entire family together.
         </p>
-        <div className="border border-[color:var(--dd-outline-variant)] rounded p-2 bg-[color:var(--mantine-color-default-hover)]">
-          <div className="font-medium text-[color:var(--mantine-color-text)] mb-1">
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} className={classes.c2}>
+          <Box fw={500} mb={4} className={classes.c3}>
             Selected ({selectedCount})
-          </div>
-          <div className="text-xs text-[color:var(--mantine-color-dimmed)] break-words">{selectedNames}</div>
-        </div>
-        <div className="border border-[color:var(--dd-outline-variant)] rounded p-2 bg-[color:var(--mantine-color-default-hover)]">
-          <div className="font-medium text-[color:var(--mantine-color-text)] mb-1">
+          </Box>
+          <Box fz="xs" className={classes.c4}>{selectedNames}</Box>
+        </Box>
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} className={classes.c2}>
+          <Box fw={500} mb={4} className={classes.c3}>
             Multibox siblings ({extraCount})
-          </div>
-          <div className="text-xs text-[color:var(--mantine-color-dimmed)] break-words">{extraNames}</div>
-        </div>
-      </div>
+          </Box>
+          <Box fz="xs" className={classes.c4}>{extraNames}</Box>
+        </Box>
+      </Box>
     </Modal>
   );
 }

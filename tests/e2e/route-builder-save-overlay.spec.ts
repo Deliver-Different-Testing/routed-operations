@@ -410,7 +410,7 @@ test('A background reload that succeeds clears the error strip a failed load lef
     if (r.request().method() !== 'POST') return r.fallback();
     return json(r, { ...env, response: { result: 'Success', message: '30', runs: [run(30, 'Fast lane')] } });
   });
-  const strip = page.locator('div.bg-error-bg');
+  const strip = page.getByTestId('cockpit-error-strip');
 
   await page.goto('/routes');
   failJobs = true;

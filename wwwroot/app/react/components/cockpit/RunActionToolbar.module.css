@@ -1,0 +1,11 @@
+.c1 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  background-color: var(--mantine-color-grape-light);
+  border-color: var(--mantine-color-grape-filled);
+}
+
+.c2 {
+  color: var(--mantine-color-text);
+}
+

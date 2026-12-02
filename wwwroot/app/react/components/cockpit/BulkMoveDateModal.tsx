@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { TextInput } from '@mantine/core';
+import { TextInput, Group, Box } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { todayIso } from '../../lib/formatters';
+import classes from './BulkMoveDateModal.module.css';
 
 interface Props {
   open: boolean;
@@ -21,7 +22,7 @@ export function BulkMoveDateModal({ open, jobCount, onClose, onConfirm }: Props)
       onClose={onClose}
       title={`Move ${jobCount} job${jobCount === 1 ? '' : 's'} to another date`}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onClose}>
             Cancel
           </Button>
@@ -37,10 +38,10 @@ export function BulkMoveDateModal({ open, jobCount, onClose, onConfirm }: Props)
           >
             {busy ? 'Moving...' : 'Move jobs'}
           </Button>
-        </div>
+        </Group>
       }
     >
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={classes.c1}>
         <TextInput
           type="date"
           label="New book date"
@@ -56,7 +57,7 @@ export function BulkMoveDateModal({ open, jobCount, onClose, onConfirm }: Props)
           onChange={(e) => setRunName(e.currentTarget.value)}
           placeholder="e.g. Rescheduled - client request"
         />
-      </div>
+      </Box>
     </Modal>
   );
 }
