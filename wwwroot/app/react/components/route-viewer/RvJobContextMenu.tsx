@@ -224,7 +224,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
         <div className="px-3 py-1 text-[10px] uppercase text-text-muted border-b border-border">
           {isBulk ? `${jobs.length} jobs selected` : primary.jobNumber ?? `Job #${primary.bulkJobId}`}
           {running && (
-            <span className="ml-2 text-brand-cyan">Running... {progress.done}/{progress.total}</span>
+            <span className="ml-2 text-[color:var(--mantine-primary-color-light-color)]">Running... {progress.done}/{progress.total}</span>
           )}
         </div>
 
@@ -409,7 +409,7 @@ function MenuItem({
       className={`w-full text-left px-3 py-1.5 ${
         disabled
           ? 'text-text-muted cursor-not-allowed'
-          : 'text-text-primary hover:bg-brand-cyan/10 cursor-pointer'
+          : 'text-text-primary hover:bg-[color:var(--mantine-primary-color-light)] cursor-pointer'
       }`}
     >
       {children}

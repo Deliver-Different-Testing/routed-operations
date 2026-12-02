@@ -225,7 +225,7 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
                 type="radio"
                 checked={bucket === b}
                 onChange={() => { setBucket(b); setPicked(null); }}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               <span className="capitalize">
                 {b === 'np' ? 'Network Partner' : b}
@@ -257,7 +257,7 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
             type="button"
             onClick={() => setPicked(r)}
             className={`w-full text-left px-2 py-1.5 text-sm border-b border-border/50 ${
-              picked?.id === r.id ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream'
+              picked?.id === r.id ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream'
             }`}
           >
             <div className="font-medium">{r.label}</div>

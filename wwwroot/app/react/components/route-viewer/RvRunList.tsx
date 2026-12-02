@@ -292,14 +292,14 @@ export function RvRunList({
                   className={`cursor-pointer border-b border-border/50 ${
                     dropHover ? 'bg-emerald-100 outline outline-2 outline-emerald-400' : ''
                   } ${
-                    !dropHover && (tint ? '' : selected ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60')
+                    !dropHover && (tint ? '' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60')
                   } ${run.isMissing && !tint ? 'border-l-4 border-l-amber-400' : ''}`}
                   title={run.suburbs ?? undefined}
                 >
                   <td className="px-2 py-1 font-medium">
                     {run.name ?? '-'}
                     {run.preAssigned === 1 && (
-                      <span className="ml-1 inline-block bg-brand-purple text-white text-[10px] px-1 rounded">P</span>
+                      <span className="ml-1 inline-block bg-[color:var(--mantine-color-grape-filled)] text-white text-[10px] px-1 rounded">P</span>
                     )}
                   </td>
                   <td className="px-2 py-1 max-w-[10rem] truncate" title={fromValue || undefined}>
@@ -325,7 +325,7 @@ export function RvRunList({
                   <td className="px-2 py-1">
                     {run.agentName || <span className="text-text-muted">-</span>}
                     {run.isNpAgent && (
-                      <span className="ml-1 inline-block bg-brand-orange text-white text-[10px] px-1 rounded">NP</span>
+                      <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">NP</span>
                     )}
                   </td>
                   <td className="px-2 py-1">

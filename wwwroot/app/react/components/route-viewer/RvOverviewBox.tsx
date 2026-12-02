@@ -64,7 +64,7 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
             <th className="px-2 py-1">Sort Scan</th>
             <th className="px-2 py-1">Run Scan</th>
             <th className="px-2 py-1">Picked Up</th>
-            <th className="px-2 py-1 text-brand-orange">Todo</th>
+            <th className="px-2 py-1 text-[color:var(--mantine-color-orange-text)]">Todo</th>
           </tr>
         </thead>
         <tbody>
@@ -96,7 +96,7 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
                 <td className="px-2 py-1">{r.sortScan}</td>
                 <td className="px-2 py-1">{r.runScan}</td>
                 <td className="px-2 py-1">{r.pickedUp}</td>
-                <td className="px-2 py-1 text-brand-orange font-medium">{r.toDo}</td>
+                <td className="px-2 py-1 text-[color:var(--mantine-color-orange-text)] font-medium">{r.toDo}</td>
               </tr>
             );
           })}

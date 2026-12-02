@@ -144,7 +144,7 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
                 onContextMenu={onContextMenu ? (e) => onContextMenu(e, r) : undefined}
                 style={tint ? { backgroundColor: tint + '33' /* 20% alpha */, borderLeft: `4px solid ${tint}` } : undefined}
                 className={`cursor-pointer border-b border-border/50 ${
-                  tint ? '' : selected ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+                  tint ? '' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60'
                 }`}
               >
                 <td className="px-2 py-1 font-medium">{r.name ?? '-'}</td>

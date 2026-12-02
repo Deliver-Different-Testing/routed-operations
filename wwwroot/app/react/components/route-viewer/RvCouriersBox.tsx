@@ -88,7 +88,7 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
   const backAction = activeFleet ? (
     <button
       type="button"
-      className="text-xs text-brand-cyan hover:underline"
+      className="text-xs text-[color:var(--mantine-primary-color-light-color)] hover:underline"
       onClick={() => setSelectedFleet(null)}
       title="Back to Fleets"
     >
@@ -162,7 +162,7 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
                   onClick={onPick ? () => onPick(c) : undefined}
                   className={`border-b border-border/50 ${
                     onPick ? 'cursor-pointer hover:bg-surface-cream/60' : ''
-                  } ${lightLoad ? 'bg-brand-cyan/5' : ''}`}
+                  } ${lightLoad ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}
                   title="Drag onto a run in the Run List to pre-assign"
                 >
                   <td className="px-2 py-1">

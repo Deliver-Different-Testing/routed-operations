@@ -340,7 +340,7 @@ export default function CustomerServices() {
             type="checkbox"
             checked={includeClosed}
             onChange={(e) => setIncludeClosed(e.target.checked)}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Include closed
         </label>
@@ -354,7 +354,7 @@ export default function CustomerServices() {
                   name="cs-followup"
                   checked={followup === f}
                   onChange={() => setFollowup(f)}
-                  className="accent-brand-cyan"
+                  className="accent-[color:var(--mantine-primary-color-filled)]"
                 />
                 {f}
               </label>
@@ -416,7 +416,7 @@ export default function CustomerServices() {
                         setJobHits([]);
                         setJobSearchFocused(false);
                       }}
-                      className="w-full text-left px-3 py-1.5 hover:bg-brand-cyan/10 text-xs"
+                      className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-primary-color-light)] text-xs"
                     >
                       <div className="font-medium text-text-primary">
                         {hit.jobNumber ?? `Job #${hit.bulkJobId}`}
@@ -499,7 +499,7 @@ export default function CustomerServices() {
                         setCtx({ x: e.clientX, y: e.clientY, event: r });
                       }}
                       className={`cursor-pointer border-b border-border/50 ${
-                        active ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+                        active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60'
                       }`}
                     >
                       <td className="px-2 py-1 font-mono">{tenantDateTime(r.created, tzOpts)}</td>
@@ -540,7 +540,7 @@ export default function CustomerServices() {
                               e.stopPropagation();
                               copyDirectLink(r);
                             }}
-                            className="text-text-muted hover:text-brand-cyan p-0.5 rounded focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+                            className="text-text-muted hover:text-[color:var(--mantine-primary-color-light-color)] p-0.5 rounded focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
                           >
                             {/* clipboard-copy SVG (16x16) - inline to
                                 avoid an icon-pack dependency for one glyph. */}
@@ -827,7 +827,7 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
           aria-label="Track it"
           title="Open the courier tracking page for this job"
           onClick={() => window.open(trackingLink, '_blank')}
-          className="inline-flex items-center gap-1 border border-border rounded px-2 py-1 text-[11px] text-text-secondary hover:text-brand-cyan hover:border-brand-cyan/60 focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+          className="inline-flex items-center gap-1 border border-border rounded px-2 py-1 text-[11px] text-text-secondary hover:text-[color:var(--mantine-primary-color-light-color)] hover:border-[color:var(--mantine-primary-color-filled)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
         >
           {/* Globe icon (legacy fa-globe). Inline SVG so we don't pull
               in an icon-pack dependency for this one glyph. */}

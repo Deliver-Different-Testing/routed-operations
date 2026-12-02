@@ -244,7 +244,7 @@ export function FragmentRow({
         onClick={onSelect}
         onContextMenu={(e) => onContextMenu(e, row)}
         className={`cursor-pointer border-b border-border/50 ${
-          active ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+          active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60'
         }`}
       >
         <td className="px-2 py-1 text-center">
@@ -291,7 +291,7 @@ export function FragmentRow({
               <span
                 key={i}
                 className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${chipTint(l.State, !!row.currentLeg && l.Leg === row.currentLeg)} ${
-                  row.currentLeg && l.Leg === row.currentLeg ? 'ring-1 ring-brand-cyan' : ''
+                  row.currentLeg && l.Leg === row.currentLeg ? 'ring-1 ring-[color:var(--mantine-primary-color-filled)]' : ''
                 }`}
                 title={l.LinehaulRunName ? `${l.Leg}: ${l.LinehaulRunName} (${l.State ?? '?'})` : `${l.Leg}: ${l.State ?? '?'}`}
               >
@@ -350,7 +350,7 @@ export function FragmentRow({
                             <span
                               key={i}
                               className={`inline-flex items-center px-1 py-0.5 rounded text-[9px] font-medium ${chipTint(it.state, it.isCurrent)} ${
-                                it.isCurrent ? 'ring-1 ring-brand-cyan' : ''
+                                it.isCurrent ? 'ring-1 ring-[color:var(--mantine-primary-color-filled)]' : ''
                               }`}
                               title={it.tote ? `${it.leg}: ${it.state ?? '?'} (${it.tote})` : `${it.leg}: ${it.state ?? '?'}`}
                             >
@@ -476,7 +476,7 @@ function BulkFragmentRow({
         onClick={() => onSelect(parent.bulkJobId)}
         onContextMenu={(e) => onContextMenu(e, parent)}
         className={`cursor-pointer border-b border-border/50 ${
-          active ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+          active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60'
         }`}
       >
         <td className="px-2 py-1">{parent.clientCode ?? '-'}</td>
@@ -560,7 +560,7 @@ function BulkChildRow({
         onClick={onSelect}
         onContextMenu={(e) => onContextMenu(e, child)}
         className={`cursor-pointer border-b border-border/50 ${
-          active ? 'bg-brand-cyan/20' : 'hover:bg-slate-100/70'
+          active ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-slate-100/70'
         } bg-slate-50/60`}
       >
         <td className="px-2 py-1"></td>
@@ -1183,7 +1183,7 @@ export default function ScanManager() {
                       <td className="px-2 py-1">
                         {s.courier ?? '-'}
                         {s.isNpAgent && (
-                          <span className="ml-1 inline-block bg-brand-orange text-white text-[10px] px-1 rounded">NP</span>
+                          <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">NP</span>
                         )}
                       </td>
                     </tr>

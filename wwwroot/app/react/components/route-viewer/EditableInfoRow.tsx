@@ -73,11 +73,11 @@ export function EditableInfoRow({
             if (e.key === 'Enter') commit();
             if (e.key === 'Escape') { setEditing(false); setDraft(value ?? ''); }
           }}
-          className="border border-brand-cyan rounded px-1 py-0 text-xs text-right w-32"
+          className="border border-[color:var(--mantine-primary-color-filled)] rounded px-1 py-0 text-xs text-right w-32"
         />
       ) : (
         <span
-          className="text-text-primary cursor-pointer border-b border-dashed border-transparent hover:border-brand-cyan"
+          className="text-text-primary cursor-pointer border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)]"
           title="Click to edit"
           onClick={() => { setDraft(value ?? ''); setEditing(true); }}
         >
@@ -176,7 +176,7 @@ export function EditableRow({
           type="button"
           onClick={() => { setDraft(editValue); setEditing(true); }}
           aria-label={`Edit ${label}`}
-          className="flex-1 text-left text-text-primary min-h-[36px] py-1 px-1 -mx-1 rounded hover:bg-black/5 active:bg-brand-cyan/10 border-b border-dashed border-transparent hover:border-brand-cyan"
+          className="flex-1 text-left text-text-primary min-h-[36px] py-1 px-1 -mx-1 rounded hover:bg-black/5 active:bg-[color:var(--mantine-primary-color-light)] border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)]"
           title={`Tap to edit ${label}`}
         >
           {displayValue || <span className="text-text-muted">-</span>}
@@ -202,7 +202,7 @@ export function EditableRow({
           }}
           rows={3}
           aria-label={`Edit ${label}`}
-          className="flex-1 border border-brand-cyan rounded px-2 py-1 text-sm min-h-[72px]"
+          className="flex-1 border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-sm min-h-[72px]"
         />
       </div>
     );
@@ -223,7 +223,7 @@ export function EditableRow({
           if (e.key === 'Escape') cancel();
         }}
         aria-label={`Edit ${label}`}
-        className="flex-1 border border-brand-cyan rounded px-2 py-1 text-sm min-h-[36px]"
+        className="flex-1 border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-sm min-h-[36px]"
         inputMode={kind === 'number' ? 'numeric' : undefined}
       />
     </div>

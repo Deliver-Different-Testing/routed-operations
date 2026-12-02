@@ -160,7 +160,7 @@ export function TopUpDialog({ jobId, jobNumber, onClose, onBooked }: Props) {
                   type="button"
                   onClick={() => { setCourierId(c.courierId); setCourierQuery(`${c.name} (${c.code})`); }}
                   className={`w-full text-left px-2 py-1 text-xs ${
-                    courierId === c.courierId ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream'
+                    courierId === c.courierId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream'
                   }`}
                 >
                   {c.name} ({c.code})

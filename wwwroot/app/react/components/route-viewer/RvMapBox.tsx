@@ -515,7 +515,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
               type="checkbox"
               checked={allCouriers}
               onChange={(e) => setAllCouriers(e.target.checked)}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             All Couriers
           </label>
@@ -524,7 +524,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
               type="checkbox"
               checked={allRuns}
               onChange={(e) => onToggleAllRuns(e.target.checked)}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
               title="Show pins from every run (busy days can render 500+ pins - use sparingly)"
             />
             All Runs
@@ -535,7 +535,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
               checked={trackCourier}
               onChange={(e) => setTrackCourier(e.target.checked)}
               disabled={selectedJobId == null}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
               title={selectedJobId == null
                 ? 'Select a job to track its courier'
                 : 'Poll the selected job courier GPS every 15s'}

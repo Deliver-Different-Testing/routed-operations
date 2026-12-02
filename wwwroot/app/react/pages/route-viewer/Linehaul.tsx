@@ -564,7 +564,7 @@ export default function Linehaul() {
             const params = new URLSearchParams({ bookDate: runDate });
             window.open(`/api/runviewer/labels/linehaul-manifest?${params}`, '_blank');
           }}
-          className="text-xs px-3 py-1 rounded bg-surface-cream border border-border hover:bg-brand-cyan/10"
+          className="text-xs px-3 py-1 rounded bg-surface-cream border border-border hover:bg-[color:var(--mantine-primary-color-light)]"
         >
           Export manifest CSV
         </button>
@@ -594,7 +594,7 @@ export default function Linehaul() {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
           }}
-          className="text-xs px-3 py-1 rounded bg-surface-cream border border-border hover:bg-brand-cyan/10"
+          className="text-xs px-3 py-1 rounded bg-surface-cream border border-border hover:bg-[color:var(--mantine-primary-color-light)]"
         >
           Download Linehaul Report
         </button>
@@ -609,7 +609,7 @@ export default function Linehaul() {
               speedIds: speedIds.join(',') || undefined,
             });
           }}
-          className="text-xs px-3 py-1 rounded bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30 hover:bg-brand-cyan/20"
+          className="text-xs px-3 py-1 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border border-[color:var(--mantine-primary-color-filled)] hover:bg-[color:var(--mantine-primary-color-light)]"
         >
           Print labels (Mode 6)
         </button>
@@ -636,7 +636,7 @@ export default function Linehaul() {
                   <th className="px-2 py-1">Run Scan</th>
                   <th className="px-2 py-1">Picked Up</th>
                   <th className="px-2 py-1">Pallet</th>
-                  <th className="px-2 py-1 text-brand-orange">Todo</th>
+                  <th className="px-2 py-1 text-[color:var(--mantine-color-orange-text)]">Todo</th>
                 </tr>
               </thead>
               <tbody>
@@ -660,7 +660,7 @@ export default function Linehaul() {
                       <td className="px-2 py-1">{r.runScan}</td>
                       <td className="px-2 py-1">{r.pickedUp}</td>
                       <td className="px-2 py-1">{r.pallet ?? '-'}</td>
-                      <td className="px-2 py-1 text-brand-orange font-medium">{r.toDo}</td>
+                      <td className="px-2 py-1 text-[color:var(--mantine-color-orange-text)] font-medium">{r.toDo}</td>
                     </tr>
                   );
                 })}
@@ -1063,7 +1063,7 @@ function LinehaulRow({
         <td className="px-2 py-1">
           {row.agentName ?? '-'}
           {row.isNpAgent && (
-            <span className="ml-1 inline-block bg-brand-orange text-white text-[10px] px-1 rounded">NP</span>
+            <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">NP</span>
           )}
         </td>
         <td className="px-2 py-1">
@@ -1083,7 +1083,7 @@ function LinehaulRow({
                 speedIds: speedIds.join(',') || undefined,
               });
             }}
-            className="text-[11px] px-2 py-0.5 rounded bg-brand-cyan/10 text-brand-cyan border border-brand-cyan/30 hover:bg-brand-cyan/20 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="text-[11px] px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border border-[color:var(--mantine-primary-color-filled)] hover:bg-[color:var(--mantine-primary-color-light)] disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Labels
           </button>
@@ -1139,13 +1139,13 @@ function LinehaulRow({
                         );
                       }}
                       className={`cursor-pointer border-t border-border/40 font-medium ${
-                        selectedJobId === m.jobId ? 'bg-brand-cyan/20' : 'bg-brand-cyan/5 hover:bg-surface-cream/60'
+                        selectedJobId === m.jobId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'bg-[color:var(--mantine-primary-color-light)] hover:bg-surface-cream/60'
                       }`}
                     >
                       <td className="px-1 py-0.5">{m.clientCode ?? '-'}</td>
                       <td className="px-1 py-0.5 font-mono">
                         {m.jobNumber ?? '-'}
-                        <span className="ml-1 inline-block bg-brand-cyan text-white text-[10px] px-1 rounded font-sans">Master</span>
+                        <span className="ml-1 inline-block bg-[color:var(--mantine-primary-color-filled)] text-white text-[10px] px-1 rounded font-sans">Master</span>
                       </td>
                       <td className="px-1 py-0.5 truncate max-w-[16rem]" title={m.toAddress ?? undefined}>
                         {m.toAddress ?? '-'}
@@ -1176,7 +1176,7 @@ function LinehaulRow({
                         );
                       }}
                       className={`cursor-pointer border-t border-border/40 ${
-                        selectedJobId === j.jobId ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+                        selectedJobId === j.jobId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60'
                       }`}
                     >
                       <td className="px-1 py-0.5">{j.clientCode ?? '-'}</td>

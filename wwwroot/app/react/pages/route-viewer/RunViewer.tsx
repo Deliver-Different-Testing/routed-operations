@@ -870,7 +870,7 @@ export default function RunViewer() {
                           type="checkbox"
                           checked={rjShowCancelled}
                           onChange={(e) => setRjShowCancelled(e.target.checked)}
-                          className="accent-brand-cyan"
+                          className="accent-[color:var(--mantine-primary-color-filled)]"
                         />
                         Cancelled
                       </label>
@@ -879,7 +879,7 @@ export default function RunViewer() {
                           type="checkbox"
                           checked={rjShowMultibox}
                           onChange={(e) => setRjShowMultibox(e.target.checked)}
-                          className="accent-brand-cyan"
+                          className="accent-[color:var(--mantine-primary-color-filled)]"
                         />
                         Multibox
                       </label>
@@ -1062,9 +1062,9 @@ export default function RunViewer() {
                               onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
                               className={`cursor-pointer border-b border-border/50 ${j.isRouteMaster ? 'opacity-60 italic ' : ''}${
                                 active
-                                  ? 'bg-brand-cyan/30'
+                                  ? 'bg-[color:var(--mantine-primary-color-light)]'
                                   : multiSel
-                                    ? 'bg-brand-cyan/10'
+                                    ? 'bg-[color:var(--mantine-primary-color-light)]'
                                     : 'hover:bg-surface-cream/60'
                               }`}
                             >
@@ -1103,7 +1103,7 @@ export default function RunViewer() {
                               <td className="px-2 py-1">
                                 {j.agentName || '-'}
                                 {j.isNpAgent && (
-                                  <span className="ml-1 inline-block bg-brand-orange text-white text-[10px] px-1 rounded">NP</span>
+                                  <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">NP</span>
                                 )}
                               </td>
                               <td className="px-2 py-1">

@@ -57,7 +57,7 @@ export function LabelsSortPickerModal({ open, onClose, onPrint, initialSortMode 
               value={opt.value}
               checked={sortMode === opt.value}
               onChange={() => setSortMode(opt.value)}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             <span>{opt.label}</span>
           </label>

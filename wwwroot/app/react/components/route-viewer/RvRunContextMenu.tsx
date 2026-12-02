@@ -405,7 +405,7 @@ function MenuItem({
       className={`w-full text-left px-3 py-1.5 ${
         disabled
           ? 'text-text-muted cursor-not-allowed'
-          : 'text-text-primary hover:bg-brand-cyan/10 cursor-pointer'
+          : 'text-text-primary hover:bg-[color:var(--mantine-primary-color-light)] cursor-pointer'
       }`}
     >
       {children}

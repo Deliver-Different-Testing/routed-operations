@@ -128,7 +128,7 @@ export function CreateEventDialog({
       }
     >
       {chainedFromBooking && (
-        <div className="mb-2 text-xs bg-brand-cyan/10 border border-brand-cyan/40 rounded px-2 py-1 text-text-primary">
+        <div className="mb-2 text-xs bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-text-primary">
           Booking succeeded - log the event so the customer service thread stays complete.
         </div>
       )}
@@ -155,7 +155,7 @@ export function CreateEventDialog({
                 type="radio"
                 checked={!followupClient}
                 onChange={() => setFollowupClient(false)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               Team
             </label>
@@ -164,7 +164,7 @@ export function CreateEventDialog({
                 type="radio"
                 checked={followupClient}
                 onChange={() => setFollowupClient(true)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               Client
             </label>
@@ -188,7 +188,7 @@ export function CreateEventDialog({
                 type="checkbox"
                 checked={clientVisible}
                 onChange={(e) => setClientVisible(e.target.checked)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               Client visible
             </label>
@@ -197,7 +197,7 @@ export function CreateEventDialog({
                 type="checkbox"
                 checked={notifyClient}
                 onChange={(e) => setNotifyClient(e.target.checked)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               Notify client
             </label>

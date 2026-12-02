@@ -180,7 +180,7 @@ export default function Mobile() {
             type="checkbox"
             checked={groupRuns}
             onChange={(e) => setGroupRuns(e.target.checked)}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Group
         </label>
@@ -194,7 +194,7 @@ export default function Mobile() {
               {(overviewQ.data ?? []).map((r) => (
                 <li
                   key={r.regionId}
-                  className="px-3 py-3 cursor-pointer hover:bg-surface-cream/60 active:bg-brand-cyan/10"
+                  className="px-3 py-3 cursor-pointer hover:bg-surface-cream/60 active:bg-[color:var(--mantine-primary-color-light)]"
                   onClick={() => {
                     // Tap a region tile -> jump to Runs tab and rely
                     // on the region filter default (driver rarely
@@ -211,7 +211,7 @@ export default function Mobile() {
                     <span>Sort {r.sortScan}</span>
                     <span>Run {r.runScan}</span>
                     <span>Pick {r.pickedUp}</span>
-                    <span className="text-brand-orange">To do {r.toDo}</span>
+                    <span className="text-[color:var(--mantine-color-orange-text)]">To do {r.toDo}</span>
                   </div>
                 </li>
               ))}
@@ -229,7 +229,7 @@ export default function Mobile() {
                 <li
                   key={r.id}
                   onClick={() => { setSelectedRunId(r.id); setDrill('jobs'); }}
-                  className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-brand-cyan/10"
+                  className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-[color:var(--mantine-primary-color-light)]"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{r.name ?? '-'}</span>
@@ -255,7 +255,7 @@ export default function Mobile() {
                   <li
                     key={j.bulkJobId}
                     onClick={() => { setSelectedJobId(j.bulkJobId); setDrill('detail'); }}
-                    className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-brand-cyan/10"
+                    className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-[color:var(--mantine-primary-color-light)]"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-sm">{j.jobNumber ?? '-'}</span>
@@ -289,7 +289,7 @@ export default function Mobile() {
                         <li
                           key={j.bulkJobId}
                           onClick={() => { setSelectedJobId(j.bulkJobId); setDrill('detail'); }}
-                          className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-brand-cyan/10"
+                          className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-[color:var(--mantine-primary-color-light)]"
                         >
                           <div className="flex items-center justify-between">
                             <span className="font-mono text-sm">{j.jobNumber ?? '-'}</span>
@@ -351,7 +351,7 @@ export default function Mobile() {
                     type="button"
                     onClick={() => setGpsLeg('delivery')}
                     aria-label="Fix GPS To"
-                    className="px-2 py-1 text-xs font-medium text-brand-cyan border border-brand-cyan rounded hover:bg-brand-cyan/10 active:bg-brand-cyan/20"
+                    className="px-2 py-1 text-xs font-medium text-[color:var(--mantine-primary-color-light-color)] border border-[color:var(--mantine-primary-color-filled)] rounded hover:bg-[color:var(--mantine-primary-color-light)] active:bg-[color:var(--mantine-primary-color-light)]"
                   >
                     Fix GPS
                   </button>
@@ -528,7 +528,7 @@ export default function Mobile() {
                       href={`https://www.google.com/maps?q=${gpsQ.data.latitude},${gpsQ.data.longitude}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-brand-cyan hover:underline"
+                      className="text-xs text-[color:var(--mantine-primary-color-light-color)] hover:underline"
                     >
                       Open in Maps
                     </a>
@@ -643,7 +643,7 @@ export default function Mobile() {
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
-                className="text-xs px-3 py-1 rounded bg-brand-cyan text-brand-dark font-medium"
+                className="text-xs px-3 py-1 rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)] font-medium"
               >
                 Apply
               </button>
@@ -676,7 +676,7 @@ function MobileAddressRow({ k, v, onFixGps }: { k: string; v: string; onFixGps: 
         type="button"
         onClick={onFixGps}
         aria-label={`Fix GPS ${k}`}
-        className="flex-shrink-0 px-2 py-1 text-xs font-medium text-brand-cyan border border-brand-cyan rounded hover:bg-brand-cyan/10 active:bg-brand-cyan/20"
+        className="flex-shrink-0 px-2 py-1 text-xs font-medium text-[color:var(--mantine-primary-color-light-color)] border border-[color:var(--mantine-primary-color-filled)] rounded hover:bg-[color:var(--mantine-primary-color-light)] active:bg-[color:var(--mantine-primary-color-light)]"
       >
         Fix GPS
       </button>
@@ -716,7 +716,7 @@ function BottomTab({ active, label, onClick }: { active: boolean; label: string;
     <button
       type="button"
       onClick={onClick}
-      className={`py-3 text-xs font-medium ${active ? 'text-brand-cyan border-t-2 border-brand-cyan' : 'text-text-muted'}`}
+      className={`py-3 text-xs font-medium ${active ? 'text-[color:var(--mantine-primary-color-light-color)] border-t-2 border-[color:var(--mantine-primary-color-filled)]' : 'text-text-muted'}`}
     >
       {label}
     </button>

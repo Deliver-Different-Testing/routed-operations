@@ -96,7 +96,7 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
               type="checkbox"
               checked={value.activeRegionsOnly}
               onChange={(e) => onChange({ ...value, activeRegionsOnly: e.target.checked })}
-              className="accent-brand-cyan"
+              className="accent-[color:var(--mantine-primary-color-filled)]"
             />
             Active regions only
           </label>
@@ -132,7 +132,7 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
             type="checkbox"
             checked={value.availableCouriersOnly}
             onChange={(e) => onChange({ ...value, availableCouriersOnly: e.target.checked })}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           Available Couriers Only
         </label>

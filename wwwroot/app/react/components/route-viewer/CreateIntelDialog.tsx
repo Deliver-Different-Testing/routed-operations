@@ -73,7 +73,7 @@ export function CreateIntelDialog({ mobile, onClose, onCreated }: Props) {
           type="checkbox"
           checked={dangerousDog}
           onChange={(e) => setDangerousDog(e.target.checked)}
-          className="accent-brand-cyan"
+          className="accent-[color:var(--mantine-primary-color-filled)]"
         />
         Dangerous Dog
       </label>

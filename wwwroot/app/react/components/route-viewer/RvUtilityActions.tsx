@@ -126,7 +126,7 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
                   key={kind}
                   type="button"
                   onClick={() => pickPrintOption(kind)}
-                  className="w-full text-left px-3 py-1.5 text-xs hover:bg-brand-cyan/10"
+                  className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)]"
                 >
                   {label}
                 </button>
@@ -148,14 +148,14 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
               <button
                 type="button"
                 onClick={saveCurrent}
-                className="w-full text-left px-3 py-1.5 text-xs hover:bg-brand-cyan/10 border-b border-border font-medium"
+                className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)] border-b border-border font-medium"
               >
                 + Save current layout...
               </button>
               <button
                 type="button"
                 onClick={() => { onApplyLayout(DEFAULT_LAYOUT); setLayoutOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-xs hover:bg-brand-cyan/10 border-b border-border"
+                className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)] border-b border-border"
               >
                 Reset to default
               </button>
@@ -167,7 +167,7 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
                   <button
                     type="button"
                     onClick={() => { onApplyLayout(l); setLayoutOpen(false); }}
-                    className="flex-1 text-left px-3 py-1.5 text-xs hover:bg-brand-cyan/10"
+                    className="flex-1 text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)]"
                   >
                     {l.name}
                   </button>

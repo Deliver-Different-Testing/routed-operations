@@ -83,7 +83,7 @@ export function MultiSelectPill({
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggle(opt.id)}
-                    className="accent-brand-cyan"
+                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                   <span>{opt.label}</span>
                 </label>

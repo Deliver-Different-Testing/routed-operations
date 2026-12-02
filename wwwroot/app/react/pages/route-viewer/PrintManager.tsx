@@ -332,7 +332,7 @@ export default function PrintManager() {
               setIncludeOnDemand(e.target.checked);
               setSelectedIds((prev) => prev.filter((k) => !isOnDemandKey(k)));
             }}
-            className="accent-brand-cyan"
+            className="accent-[color:var(--mantine-primary-color-filled)]"
           />
           <span>Include on-demand</span>
         </label>
@@ -366,7 +366,7 @@ export default function PrintManager() {
                     type="checkbox"
                     checked={selectedIds.length > 0 && selectedIds.length === visible.length}
                     onChange={(e) => (e.target.checked ? selectAll() : clearAll())}
-                    className="accent-brand-cyan"
+                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                 </th>
                 {/* Chevron column - only meaningful for multibox parent
@@ -404,7 +404,7 @@ export default function PrintManager() {
                     <tr
                       onClick={() => { toggle(key); if (!isOnDemand) setFocusedJobId(r.bulkJobId); }}
                       className={`cursor-pointer border-b border-border/50 ${
-                        focused ? 'bg-brand-cyan/30' : selected ? 'bg-brand-cyan/20' : 'hover:bg-surface-cream/60'
+                        focused ? 'bg-[color:var(--mantine-primary-color-light)]' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60'
                       }`}
                     >
                       <td className="px-2 py-1">
@@ -413,7 +413,7 @@ export default function PrintManager() {
                           checked={selected}
                           onChange={() => toggle(key)}
                           onClick={(e) => e.stopPropagation()}
-                          className="accent-brand-cyan"
+                          className="accent-[color:var(--mantine-primary-color-filled)]"
                         />
                       </td>
                       <td className="px-1 py-1 text-center">
@@ -463,7 +463,7 @@ export default function PrintManager() {
                               e.stopPropagation();
                               setEditItemsFor({ bulkJobId: r.bulkJobId, qty: r.qty ?? 1 });
                             }}
-                            className="text-[10px] px-2 py-0.5 rounded border border-border hover:bg-brand-cyan/10"
+                            className="text-[10px] px-2 py-0.5 rounded border border-border hover:bg-[color:var(--mantine-primary-color-light)]"
                           >
                             Edit qty
                           </button>

@@ -219,7 +219,7 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
                 type="checkbox"
                 checked={transferBooking}
                 onChange={(e) => setTransferBooking(e.target.checked)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               <span>
                 Also transfer the recurring booking template
@@ -231,7 +231,7 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
                 type="checkbox"
                 checked={transferZipcodes}
                 onChange={(e) => setTransferZipcodes(e.target.checked)}
-                className="accent-brand-cyan"
+                className="accent-[color:var(--mantine-primary-color-filled)]"
               />
               <span>
                 Also transfer the zipcode polygon

@@ -97,7 +97,7 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
                       {leg && (
                         <span
                           data-testid="rv-scan-leg-badge"
-                          className="inline-block bg-brand-cyan text-white text-[10px] px-1 rounded uppercase"
+                          className="inline-block bg-[color:var(--mantine-primary-color-filled)] text-white text-[10px] px-1 rounded uppercase"
                         >
                           {leg}
                         </span>
@@ -130,7 +130,7 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
                     <div>
                       {courier}
                       {s.isNpAgent && (
-                        <span className="ml-1 inline-block bg-brand-orange text-white text-[10px] px-1 rounded">
+                        <span className="ml-1 inline-block bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1 rounded">
                           NP
                         </span>
                       )}

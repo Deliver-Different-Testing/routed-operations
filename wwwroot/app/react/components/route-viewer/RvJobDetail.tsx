@@ -357,7 +357,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             <InfoRow label="Type" value={job.agentType} />
             {job.isNpAgent && (
               <div className="pt-1">
-                <span className="bg-brand-orange text-white text-[10px] px-1.5 py-0.5 rounded">NP</span>
+                <span className="bg-[color:var(--mantine-color-orange-filled)] text-white text-[10px] px-1.5 py-0.5 rounded">NP</span>
               </div>
             )}
           </InfoCard>
@@ -699,7 +699,7 @@ function EditableNotesCard({
           <button
             type="button"
             onClick={() => { setDraft(text ?? ''); setEditing(true); }}
-            className="ml-auto text-[10px] text-brand-cyan hover:underline"
+            className="ml-auto text-[10px] text-[color:var(--mantine-primary-color-light-color)] hover:underline"
           >
             edit
           </button>
@@ -717,7 +717,7 @@ function EditableNotesCard({
               if (e.key === 'Escape') { setEditing(false); setDraft(text ?? ''); }
             }}
             rows={3}
-            className="w-full border border-brand-cyan rounded px-2 py-1 text-sm"
+            className="w-full border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-sm"
           />
         ) : (
           <div className="whitespace-pre-wrap">
