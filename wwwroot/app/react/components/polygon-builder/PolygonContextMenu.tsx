@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import type { ZipcodeLookup, ZipPolygonShape } from '../../services/recurringRouteService';
 import type { BulkPolygon } from '../../services/bulkPolygonService';
 import type { ContextMenuState } from './types';
+import { Box } from '@mantine/core';
+import classes from './PolygonContextMenu.module.css';
 
 // ─── PolygonContextMenu ─────────────────────────────────────────────────
 // Positioned overlay rendered at (x, y) with items tailored to the target
@@ -45,10 +47,10 @@ export function PolygonContextMenu(props: PolygonContextMenuProps) {
   };
 
   return (
-    <div
+    <Box
       ref={menuRef}
       data-testid="polygon-context-menu"
-      className="fixed z-[3000] min-w-[200px] bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg py-1 text-xs"
+      pos="fixed" bd="1px solid var(--dd-outline-variant)" bdrs="sm" py={4} fz="xs" className={classes.c1}
       style={{ left: clamped.left, top: clamped.top }}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -97,7 +99,7 @@ export function PolygonContextMenu(props: PolygonContextMenuProps) {
           <MenuItem label="Draw by points, snaps to boundaries (P)" onClick={props.onStartPoints} />
         </>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -112,7 +114,7 @@ export function MenuItem({ label, onClick, disabled, danger }: {
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`w-full text-left px-3 py-1.5 ${disabled ? 'text-[color:var(--mantine-color-dimmed)] cursor-not-allowed' : danger ? 'text-error hover:bg-error/10' : 'text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface)]'}`}
+      className={`${classes.c5} ${disabled ? classes.c2 : danger ? classes.c3 : classes.c4}`}
     >
       {label}
     </button>

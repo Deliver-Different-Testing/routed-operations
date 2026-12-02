@@ -1,7 +1,8 @@
 import { POLYGON_APPS, type PolygonAppCode } from '../../services/bulkPolygonService';
 import { APP_META, everyHasApp, someHaveApp } from '../../lib/polygonFilters';
 import { DropdownCheckRow, FilterDropdown } from './FilterDropdown';
-import { Anchor } from '@mantine/core';
+import { Anchor, Group, Text, Box } from '@mantine/core';
+import classes from './PolygonBulkHeader.module.css';
 
 interface BulkHeaderProps {
   /** Polygons that pass the filter (what "Select all" ticks). */
@@ -26,23 +27,23 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
   const total = selected.length + hiddenCount;
   if (total === 0) {
     return (
-      <div className="flex items-center justify-end" data-testid="pb-bulk-header">
+      <Group gap={0} justify="flex-end" wrap="nowrap" data-testid="pb-bulk-header">
         <Anchor component="button" type="button" size="xs" fw={600} onClick={onSelectAll} disabled={matchingIds.length === 0}
-          className="disabled:opacity-40">
+          className={classes.c1}>
           Select all {matchingIds.length}
         </Anchor>
-      </div>
+      </Group>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-1 py-1 rounded bg-[color:var(--mantine-primary-color-light)]" data-testid="pb-bulk-header">
-      <span className="font-semibold text-[11px]">
+    <Group gap={6} px={4} py={4} bdrs="sm" className={classes.c2} data-testid="pb-bulk-header">
+      <Text component="span" fw={600} className={classes.c3}>
         {hiddenCount > 0 ? `${total} selected (${hiddenCount} hidden by filters)` : `${total} selected`}
-      </span>
+      </Text>
       {/* With every ticked row hidden there is nothing Used by could act on. */}
       {selected.length > 0 && (
         <>
-          <span aria-hidden="true" className="text-[color:var(--mantine-color-dimmed)]">·</span>
+          <Text aria-hidden="true" component="span" className={classes.c4}>·</Text>
           <FilterDropdown caption="Used by" value={busy ? 'Saving…' : 'Set…'} width={220} testId="pb-bulk-usedby">
             {() => (
               <>
@@ -59,31 +60,31 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
           </FilterDropdown>
         </>
       )}
-      <span aria-hidden="true" className="text-[color:var(--mantine-color-dimmed)]">·</span>
+      <Text aria-hidden="true" component="span" className={classes.c4}>·</Text>
       <Anchor component="button" type="button" size="xs" fw={600} c="grape" onClick={onClearSelection}>
         Clear
       </Anchor>
-    </div>
+    </Group>
   );
 }
 
 /** Map legend, bottom left (spec 4.4.4). */
 export function PolygonMapLegend() {
   return (
-    <div data-testid="pb-map-legend"
-      className="absolute left-3 bottom-6 z-10 rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface-container)_95%,transparent)] shadow px-2.5 py-1.5 text-[10px] text-[color:var(--mantine-color-text)] space-y-0.5 pointer-events-none">
-      <div className="flex items-center gap-1.5">
-        <span className="inline-block w-4 h-2.5 rounded-sm border-2" style={{ borderColor: '#3bc7f4', background: 'rgba(59,199,244,0.2)' }} />
+    <Box data-testid="pb-map-legend"
+      pos="absolute" left={12} bottom={24} bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="xs" py={6} className={classes.c5}>
+      <Group gap={6} wrap="nowrap">
+        <Text component="span" display="inline-block" w={16} h={10} bdrs="xs" className={classes.c6} style={{ borderColor: '#3bc7f4', background: 'rgba(59,199,244,0.2)' }} />
         Matches filter
-      </div>
-      <div className="flex items-center gap-1.5">
-        <span className="inline-block w-4 h-2.5 rounded-sm border" style={{ borderColor: '#9ca3af' }} />
+      </Group>
+      <Group gap={6} wrap="nowrap">
+        <Text component="span" display="inline-block" w={16} h={10} bdrs="xs" bd="1px solid var(--dd-outline-variant)" style={{ borderColor: '#9ca3af' }} />
         Doesn't match (faded)
-      </div>
-      <div className="flex items-center gap-1.5">
-        <span className="inline-block w-4 h-2.5 rounded-sm border-2 border-dashed" style={{ borderColor: '#ef4444' }} />
+      </Group>
+      <Group gap={6} wrap="nowrap">
+        <Text component="span" display="inline-block" w={16} h={10} bdrs="xs" className={classes.c7} style={{ borderColor: '#ef4444' }} />
         City boundary
-      </div>
-    </div>
+      </Group>
+    </Box>
   );
 }

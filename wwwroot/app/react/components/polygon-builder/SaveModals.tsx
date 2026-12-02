@@ -8,11 +8,12 @@ import { DAYS_OF_WEEK } from './constants';
 import { polygonCentroid } from './geometry';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
-import { NativeSelect, TextInput } from '@mantine/core';
+import { NativeSelect, TextInput, Group, Box, Text, SimpleGrid } from '@mantine/core';
 import { recurringRouteService, type ZipcodeLookup, type ScheduleLookup, type AssignableTargets, type AssignableTarget } from '../../services/recurringRouteService';
 import { bulkPolygonService, savedZipsToastTrailer, type BulkPolygon, type PolygonAppCode, type PolygonPoint } from '../../services/bulkPolygonService';
 import { useToast } from '../../context/ToastContext';
 import type { LatLng } from './types';
+import classes from './SaveModals.module.css';
 
 // ─── SaveNewPolygonModal ────────────────────────────────────────────────
 
@@ -84,14 +85,14 @@ export function SaveNewPolygonModal({ rings, layers = [], onCancel, onCreated }:
   return (
     <Modal open={true} onClose={onCancel} title="Save coverage polygon"
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onCancel}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={commit} disabled={saving || !name.trim()}>
             {saving ? 'Saving...' : `Save (${totalVerts} vertices)`}
           </Button>
-        </div>
+        </Group>
       }>
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={classes.c1}>
         <TextInput size="sm" label="Name" value={name} onChange={(e) => setName(e.target.value)}
           autoFocus placeholder="e.g. Zimmer AM Med Auckland" />
         <div>
@@ -103,12 +104,12 @@ export function SaveNewPolygonModal({ rings, layers = [], onCancel, onCreated }:
           </datalist>
         </div>
         <PolygonUsedByToggles apps={apps} onToggle={(app, on) => { void toggleApp(app, on); }} />
-        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+        <Text component="p" fs="italic" className={classes.c2}>
           The shape is saved to tblBulkRunPolygon and can be attached to one or more Routes later.
           Bookings whose pickup falls inside this shape will auto-assign to those Routes via the
           prebook geometry fallback.
-        </p>
-      </div>
+        </Text>
+      </Box>
     </Modal>
   );
 }
@@ -187,14 +188,14 @@ export function SaveAsRouteModal({ zipSelection, polygonSelection, onClose, onSa
   return (
     <Modal open={true} onClose={onClose} title={`Save ${isPolygon ? 'coverage polygons' : 'zip selection'} as recurring route`}
       footer={
-        <div className="flex justify-end gap-2">
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={commit} disabled={saving || !name.trim()}>
             {saving ? 'Saving...' : `Create with ${count} ${noun}${count === 1 ? '' : 's'}`}
           </Button>
-        </div>
+        </Group>
       }>
-      <div className="space-y-3 text-sm">
+      <Box fz="sm" className={classes.c1}>
         <TextInput size="sm" label="Name" value={name} onChange={(e) => setName(e.target.value)}
           autoFocus placeholder="e.g. Central Valley Pick up Route" />
         <TextInput size="sm" label="Area / description" value={area} onChange={(e) => setArea(e.target.value)}
@@ -209,7 +210,7 @@ export function SaveAsRouteModal({ zipSelection, polygonSelection, onClose, onSa
               </option>
             ))}
         </NativeSelect>
-        <div className="grid grid-cols-2 gap-2">
+        <SimpleGrid cols={2} spacing={8}>
           <NativeSelect size="sm" label="Default target type" value={targetType ?? ''}
             onChange={(e) => { setTargetType(e.target.value ? Number(e.target.value) : null); setTargetId(null); }}>
             <option value="">- None -</option>
@@ -223,24 +224,24 @@ export function SaveAsRouteModal({ zipSelection, polygonSelection, onClose, onSa
             <option value="">- Pick target -</option>
             {options.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </NativeSelect>
-        </div>
-        <div className="border border-[color:var(--dd-outline-variant)] rounded p-2 bg-[color:var(--dd-surface)] text-xs">
-          <div className="font-medium mb-1">
+        </SimpleGrid>
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} fz="xs" className={classes.c3}>
+          <Box fw={500} mb={4}>
             {isPolygon ? `${polygonSelection.length} coverage polygon(s)` : `${zipSelection.length} ${zipLongLower}s`} will be attached:
-          </div>
-          <div className="flex flex-wrap gap-1">
+          </Box>
+          <Group gap={4} align="stretch">
             {isPolygon
               ? polygonSelection.map((p) => (
-                  <span key={p.polygonId} className="px-2 py-0.5 rounded bg-warning/15 text-[color:var(--mantine-color-text)]">
+                  <Text key={p.polygonId} component="span" px={8} py={2} bdrs="sm" bg="var(--mantine-color-orange-light)" className={classes.c4}>
                     {p.name}
-                  </span>))
+                  </Text>))
               : zipSelection.map((z) => (
-                  <span key={z.zipPolygonId} className="px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]">
+                  <Text key={z.zipPolygonId} component="span" px={8} py={2} bdrs="sm" className={classes.c5}>
                     {z.zip}
-                  </span>))}
-          </div>
-        </div>
-      </div>
+                  </Text>))}
+          </Group>
+        </Box>
+      </Box>
     </Modal>
   );
 }

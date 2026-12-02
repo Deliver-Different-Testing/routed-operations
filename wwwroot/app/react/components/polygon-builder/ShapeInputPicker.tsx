@@ -1,4 +1,6 @@
 import { IconLasso, IconRect, IconCircle } from './DrawingToolsMenu';
+import { Box, Text } from '@mantine/core';
+import classes from './ShapeInputPicker.module.css';
 
 export interface ShapeInputPickerProps {
   value: 'freehand' | 'rect' | 'circle';
@@ -17,8 +19,8 @@ export function ShapeInputPicker({ value, onChange }: ShapeInputPickerProps) {
     { key: 'circle',   label: 'Circle',    hint: 'Circle - drag from centre outward (C).',         icon: <IconCircle /> },
   ];
   return (
-    <div className="inline-flex items-center gap-1" role="radiogroup" aria-label="Input shape">
-      <span className="text-[color:var(--mantine-color-dimmed)] mr-1">Shape:</span>
+    <Box display="inline-flex" className={classes.c1} role="radiogroup" aria-label="Input shape">
+      <Text component="span" mr={4} className={classes.c2}>Shape:</Text>
       {options.map((opt) => {
         const active = opt.key === value;
         return (
@@ -29,18 +31,18 @@ export function ShapeInputPicker({ value, onChange }: ShapeInputPickerProps) {
             aria-checked={active}
             onClick={() => onChange(opt.key)}
             title={opt.hint}
-            className={`px-2 py-1 rounded border inline-flex items-center gap-1 text-xs transition-colors ${
+            className={`${classes.c5} ${
               active
-                ? 'border-[color:var(--mantine-color-grape-filled)] bg-[color:var(--mantine-color-grape-filled)] text-[color:var(--mantine-color-white)]'
-                : 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface)]'
+                ? classes.c3
+                : classes.c4
             }`}
           >
-            <span className="w-4 h-4 inline-flex items-center justify-center">{opt.icon}</span>
+            <Text component="span" w={16} h={16} display="inline-flex" className={classes.c6}>{opt.icon}</Text>
             <span>{opt.label}</span>
           </button>
         );
       })}
-    </div>
+    </Box>
   );
 }
 

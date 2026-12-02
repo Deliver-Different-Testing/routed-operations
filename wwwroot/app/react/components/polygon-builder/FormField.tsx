@@ -1,10 +1,10 @@
-
-export const INPUT_CLASS = 'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-1.5 text-sm bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)] focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:border-[color:var(--mantine-primary-color-filled)]';
+import { Text } from '@mantine/core';
+import classes from './FormField.module.css';
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="block">
-      <span className="block text-[color:var(--mantine-color-text)] text-xs mb-1">{label}</span>
+    <label className={classes.c1}>
+      <Text component="span" display="block" fz="xs" mb={4} className={classes.c2}>{label}</Text>
       {children}
     </label>
   );

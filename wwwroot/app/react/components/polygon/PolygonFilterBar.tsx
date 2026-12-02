@@ -7,7 +7,8 @@ import {
 } from '../../lib/polygonFilters';
 import { NO_LAYER } from '../../lib/polygonLayers';
 import { DropdownCheckRow, FilterDropdown } from './FilterDropdown';
-import { Anchor, TextInput, UnstyledButton } from '@mantine/core';
+import { Anchor, TextInput, UnstyledButton, Group, Box, Text } from '@mantine/core';
+import classes from './PolygonFilterBar.module.css';
 interface FilterablePolygon {
   polygonId: number;
   name: string;
@@ -38,9 +39,9 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
   const postcodeLabel = `${zipShortLower.charAt(0).toUpperCase()}${zipShortLower.slice(1)} lines`;
 
   return (
-    <div data-testid="pb-filter-bar"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 bg-[color:var(--dd-surface-container)] border-b border-[color:var(--dd-outline-variant)] text-xs">
-      <TextInput type="search" value={filters.search} onChange={(e) => set({ search: e.target.value })} aria-label="Search polygons" placeholder="Search polygons, zones or layers" size="xs" className="w-56" />
+    <Group data-testid="pb-filter-bar"
+      gap={0} px="sm" py={6} fz="xs" className={classes.c1}>
+      <TextInput type="search" value={filters.search} onChange={(e) => set({ search: e.target.value })} aria-label="Search polygons" placeholder="Search polygons, zones or layers" size="xs" w={224} />
 
       <FilterDropdown caption="Used by" value={usedByPillText(filters.apps)}
         active={filters.apps.length > 0} width={300} testId="pb-filter-usedby">
@@ -48,14 +49,14 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
           <>
             <DropdownCheckRow label="Any app" checked={filters.apps.length === 0}
               onChange={() => set({ apps: [] })} />
-            <div className="border-t border-[color:var(--dd-outline-variant)] my-1" />
+            <Box my={4} className={classes.c2} />
             {POLYGON_APPS.map((a) => (
               <DropdownCheckRow key={a} label={APP_META[a].label} hint={APP_META[a].hint}
                 colour={APP_META[a].colour} count={counts[a]}
                 checked={filters.apps.includes(a)}
                 onChange={() => set({ apps: toggleValue(filters.apps, a) })} />
             ))}
-            <div className="border-t border-[color:var(--dd-outline-variant)] my-1" />
+            <Box my={4} className={classes.c2} />
             <DropdownCheckRow label="Not used by any app" count={counts[NOT_USED]}
               checked={filters.apps.includes(NOT_USED)}
               onChange={() => set({ apps: toggleValue(filters.apps, NOT_USED) })} />
@@ -69,7 +70,7 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
           <>
             <DropdownCheckRow label="All layers" checked={filters.layers.length === 0}
               onChange={() => set({ layers: [] })} />
-            <div className="border-t border-[color:var(--dd-outline-variant)] my-1" />
+            <Box my={4} className={classes.c2} />
             {layers.map(({ layer, count }) => (
               <DropdownCheckRow key={layer === NO_LAYER ? '\u0000no-layer' : layer}
                 label={layer === NO_LAYER ? 'No layer' : layer} count={count}
@@ -80,8 +81,8 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
         )}
       </FilterDropdown>
 
-      <span className="inline-flex items-center gap-2">
-        <span className="text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Quick</span>
+      <Text component="span" display="inline-flex" className={classes.c3}>
+        <Text component="span" tt="uppercase" className={classes.c4}>Quick</Text>
         {QUICK_LINKS.map((q) => (
           <Anchor key={q.app} component="button" type="button" size="xs" fw={600}
             onClick={() => set({ apps: [q.app] })}
@@ -91,40 +92,40 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
             {q.label}
           </Anchor>
         ))}
-      </span>
+      </Text>
 
-      <div className="flex-1" />
+      <Box flex={1} />
 
-      <span className="inline-flex items-center rounded-lg border border-[color:var(--dd-outline-variant)] overflow-hidden" role="group" aria-label="Others">
-        <span className="px-2 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Others</span>
+      <Text component="span" display="inline-flex" bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.c5} role="group" aria-label="Others">
+        <Text component="span" px={8} tt="uppercase" className={classes.c4}>Others</Text>
         {(['faded', 'hidden'] as const).map((m) => (
           <UnstyledButton key={m} type="button" aria-pressed={filters.others === m}
             onClick={() => set({ others: m })}
-            className={`px-2 py-1 ${filters.others === m ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-semibold' : 'text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface)]'}`}
+            className={`${classes.c8} ${filters.others === m ? classes.c6 : classes.c7}`}
             title={m === 'faded'
               ? 'Draw polygons that do not match as thin grey outlines you cannot click'
               : 'Do not draw polygons that do not match'}>
             {m === 'faded' ? 'Faded' : 'Hidden'}
           </UnstyledButton>
         ))}
-      </span>
+      </Text>
 
       <UnstyledButton type="button" aria-pressed={filters.showPostcodes}
         onClick={() => set({ showPostcodes: !filters.showPostcodes })}
-        className={`px-2 py-1 rounded-lg border ${filters.showPostcodes
-          ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] font-semibold'
-          : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-text)] hover:border-[color:var(--mantine-primary-color-filled)]'}`}
+        className={`${classes.c11} ${filters.showPostcodes
+          ? classes.c9
+          : classes.c10}`}
         title={filters.showPostcodes
           ? `${zipShortLower} boundaries are shown and auto-load as you pan. Click to hide them and stop loading more.`
           : `${zipShortLower} boundaries are hidden. Click to show them again.`}>
         {filters.showPostcodes ? '✓ ' : ''}{postcodeLabel}
       </UnstyledButton>
 
-      <span data-testid="pb-filter-count" className="text-[color:var(--mantine-color-text)] whitespace-nowrap">
-        <strong className="text-[color:var(--mantine-color-text)]">{matchCount}</strong> of {polygons.length}
-      </span>
+      <Text data-testid="pb-filter-count" component="span" className={classes.c12}>
+        <strong className={classes.c13}>{matchCount}</strong> of {polygons.length}
+      </Text>
       <Anchor component="button" type="button" size="xs" fw={600} onClick={onZoomToResults} disabled={matchCount === 0}
-        className="disabled:opacity-40">
+        className={classes.c14}>
         {/* Same wording as the Design B mock: nothing narrowed = "all". */}
         {isFilterActive(filters) ? 'Zoom to results' : 'Zoom to all'}
       </Anchor>
@@ -134,6 +135,6 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
           Clear
         </Anchor>
       )}
-    </div>
+    </Group>
   );
 }
