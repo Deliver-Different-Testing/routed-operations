@@ -466,7 +466,7 @@ export function RunList({
           to Live. Status=0 leaves the courier on the run without any lock. */}
       {preassignPrompt && (
         <div
-          className="fixed inset-0 bg-brand-dark/40 flex items-center justify-center z-40"
+          className="fixed inset-0 bg-black/40 flex items-center justify-center z-40"
           onClick={() => setPreassignPrompt(null)}
           data-modal-open="true"
         >

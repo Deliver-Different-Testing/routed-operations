@@ -51,7 +51,7 @@ describe('ToastContext', () => {
     expect(screen.queryByText('bye soon')).not.toBeInTheDocument();
   });
 
-  it('renders info kind (default) with brand-purple background', () => {
+  it('renders info kind (default) with grape token background', () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ToastProvider>{children}</ToastProvider>
     );
@@ -60,7 +60,7 @@ describe('ToastContext', () => {
       result.current.show('info msg');
     });
     const node = screen.getByText('info msg');
-    expect(node.className).toContain('bg-brand-purple');
+    expect(node.className).toContain('grape-filled');
   });
 
   it('renders success kind with bg-success class', () => {

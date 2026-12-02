@@ -2069,7 +2069,7 @@ function BusyOverlay({ label }: { label: string }) {
       className="absolute inset-0 z-40 flex items-center justify-center bg-white/50"
     >
       <div className="flex flex-col items-center gap-2 rounded-lg bg-[color:var(--dd-surface-container)] px-6 py-4 shadow-lg border border-[color:var(--dd-outline-variant)]">
-        <div className="w-10 h-10 border-4 border-[color:var(--mantine-primary-color-filled)] border-t-brand-cyan rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-[color:var(--mantine-primary-color-filled)] border-t-transparent rounded-full animate-spin" />
         <p className="text-sm text-[color:var(--mantine-color-text)]">{label}</p>
       </div>
     </div>

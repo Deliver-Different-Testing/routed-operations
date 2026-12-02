@@ -246,7 +246,7 @@ export default function DriverScheduling() {
                 onClick={() => { setSelectedLocation(s.location); setSelectedScheduleId(null); }}
                 className={`px-3 py-1 text-xs rounded-full border transition-colors ${
                   s.location === effectiveLocation
-                    ? 'bg-brand-cyan text-brand-dark border-brand-cyan'
+                    ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] border-[color:var(--mantine-primary-color-filled)]'
                     : 'bg-[color:var(--dd-surface-container)] border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface)]'
                 }`}
               >
@@ -264,7 +264,7 @@ export default function DriverScheduling() {
                   key={s.id}
                   onClick={() => setSelectedScheduleId(s.id)}
                   className={`border rounded-lg p-3 cursor-pointer transition-shadow ${
-                    isSelected ? 'border-brand-cyan shadow-cyan-glow' : 'border-[color:var(--dd-outline-variant)] hover:shadow-sm'
+                    isSelected ? 'border-[color:var(--mantine-primary-color-filled)] ' : 'border-[color:var(--dd-outline-variant)] hover:shadow-sm'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -296,7 +296,7 @@ export default function DriverScheduling() {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); void doNotify(s); }}
-                        className="px-2 py-0.5 rounded bg-brand-cyan/20 text-brand-cyan hover:bg-brand-cyan/30"
+                        className="px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] hover:bg-[color:var(--mantine-primary-color-light)]"
                       >
                         Send notifications
                       </button>
@@ -308,7 +308,7 @@ export default function DriverScheduling() {
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); void doRemind(s); }}
-                          className="px-2 py-0.5 rounded bg-brand-cyan/20 text-brand-cyan hover:bg-brand-cyan/30"
+                          className="px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] hover:bg-[color:var(--mantine-primary-color-light)]"
                         >
                           Send reminders
                         </button>
@@ -359,7 +359,7 @@ export default function DriverScheduling() {
                   <button
                     type="button"
                     onClick={() => setEditingTimeSlot(t)}
-                    className="text-brand-cyan hover:text-brand-cyan-dark text-[11px]"
+                    className="text-[color:var(--mantine-primary-color-light-color)] hover:opacity-80 text-[11px]"
                     title="Edit time slot (reschedule + notify)"
                   >
                     Edit
@@ -397,7 +397,7 @@ export default function DriverScheduling() {
                     onClick={() => setResponseTab(k)}
                     className={`px-2 py-1 text-xs rounded-t border-b-2 transition-colors ${
                       responseTab === k
-                        ? 'border-brand-cyan text-brand-cyan font-medium'
+                        ? 'border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-light-color)] font-medium'
                         : 'border-transparent text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'
                     }`}
                   >
@@ -900,7 +900,7 @@ function AssignSlotModal({
           disabled={submitting || currentSlotId == null}
           className={`w-full text-left px-3 py-2 rounded border ${
             currentSlotId == null
-              ? 'bg-brand-cyan/10 border-brand-cyan text-brand-cyan font-medium'
+              ? 'bg-[color:var(--mantine-primary-color-light)] border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-light-color)] font-medium'
               : 'border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]'
           }`}
         >
@@ -927,7 +927,7 @@ function AssignSlotModal({
                 disabled={submitting || !fitsVehicle || isCurrent}
                 className={`text-left px-3 py-2 rounded border transition-colors ${
                   isCurrent
-                    ? 'bg-brand-cyan/10 border-brand-cyan text-brand-cyan font-medium'
+                    ? 'bg-[color:var(--mantine-primary-color-light)] border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-light-color)] font-medium'
                     : fitsVehicle
                       ? 'border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]'
                       : 'border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)] text-[color:var(--mantine-color-dimmed)] cursor-not-allowed'

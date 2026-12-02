@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 ? 'bg-warning'
                 : t.kind === 'success'
                 ? 'bg-success'
-                : 'bg-brand-purple'
+                : 'bg-[color:var(--mantine-color-grape-filled)]'
             }`}
           >
             {t.message}
