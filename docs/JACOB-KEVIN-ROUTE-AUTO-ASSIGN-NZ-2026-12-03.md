@@ -1,6 +1,6 @@
 # Route auto-assign on Urgent (NZ): why Rotorua and Taupō jobs are not reaching drivers
 
-**For:** Jacob (app side) and Kevin (database side). The work is split below.
+**For:** Jacob. Steve, 3 Dec: all of this goes to Jacob. The K items are database work (`dbmigrationsv2`) and the J items are app work; Kevin is the reviewer for the K items because he wrote the resolver and the booking-proc route stamping.
 **From:** Steve, 3 Dec 2026. Analysis by Claude from Akhil's emails (1 and 2 Dec), the Urgent prod auto-assign log, the recurring-routes API and the code on `dbmigrationsv2` master and `routed-operations` develop (`eadda1d`, 2 Dec).
 **Status:** Not started.
 
@@ -88,9 +88,9 @@ So the CH vs RHD difference is **not** in the leg stamping: the RHD bookings E25
 
 ---
 
-## 4. Changes, split by owner
+## 4. Changes (all Jacob; K = database, J = app)
 
-### Kevin — database (`dbmigrationsv2`)
+### Database (`dbmigrationsv2`), Kevin reviews
 
 Re-emit baselines: the latest emitter on master at build time, not any file named here.
 
@@ -100,20 +100,20 @@ Re-emit baselines: the latest emitter on master at build time, not any file name
 - **B:** pass `@DeliveryOriginDepotId` (the DEL leg's origin depot) so `FM-Depot` can fire. Needs every regional route's depot to equal the DEL leg's origin depot. Route 3 is Auckland, but its DEL legs leave from Frankton, so B alone would not fix Taupō.
 
 **K2. RHD bookings never reach the resolver.**
-M0: capture the `WS_stpJob_Insert` inputs for E2422CH (9799185) vs E2511RHD (9799254): `@SpeedID`, `@UrgentScheduleSpeedID`, `@FrequencyInt`, `@BulkRunScheduleId`. Find which gate skips the RHD booking and fix it. Expected: an RHD one-off on a Taupō schedule writes two log rows like the CH one.
+Start: capture the `WS_stpJob_Insert` inputs for E2422CH (9799185) vs E2511RHD (9799254): `@SpeedID`, `@UrgentScheduleSpeedID`, `@FrequencyInt`, `@BulkRunScheduleId`. Find which gate skips the RHD booking and fix it. Expected: an RHD one-off on a Taupō schedule writes two log rows like the CH one.
 
-**K3. Kind 6 in the NZ path.** Port the 27 Nov `DD_stpJob_InsertExcelerator` change (one-off on a plain `Routed = 1` speed calls the resolver, BookingKind 6) into `WS_stpJob_Insert`. M0: list the NZ plain speeds with `Routed = 1` on Urgent.
+**K3. Kind 6 in the NZ path.** Port the 27 Nov `DD_stpJob_InsertExcelerator` change (one-off on a plain `Routed = 1` speed calls the resolver, BookingKind 6) into `WS_stpJob_Insert`. Start: list the NZ plain speeds with `Routed = 1` on Urgent.
 
 **K4. Recurring and nightly on Urgent write no log rows.**
 5,096 log rows in eight days, none kind 1 and none from a nightly re-stamp (Medical shows `FunnelRestamp` rows each night). Akhil's first report was recurring jobs on the morning of 2 Dec. Confirm whether Urgent recurring bookings get `tucJobBooking.RouteId` at all, whether the nightly build re-resolves or only copies the stamped route, and what happens to bookings created before the route was set up or changed.
 
 **K5. Log the outcome that matters.**
-After the stamping in 2.6, write the leg result to `RouteAutoAssignLog`: leg job id, leg type (parent / LHP / DEL), route, driver id. Either new rows with `TriggerSource = 'LegStamp'`, or update `ResolvedCourierId` on the side row. Kevin picks; Jacob shows it (J2).
+After the stamping in 2.6, write the leg result to `RouteAutoAssignLog`: leg job id, leg type (parent / LHP / DEL), route, driver id. Either new rows with `TriggerSource = 'LegStamp'`, or update `ResolvedCourierId` on the side row. Pick one and show it in J2.
 
 **K6 (after K1–K5). One shared post-resolve proc.**
 Move "when to call, which depot to pass, how to stamp legs, which driver" into one proc that `WS_` and `DD_` both call, so a fix lands for every tenant at once. Before/after comparison on staging. Steve decides timing (D2).
 
-### Jacob — app (`routed-operations`, `api`)
+### App (`routed-operations`, `api`)
 
 **J1. Auto-assign log time is 13 h off.**
 `wwwroot/app/react/pages/AutoAssignLog.tsx` `formatDate()` does `new Date(iso).toISOString()`. The API returns `CreatedAtUtc` with no `Z` (e.g. `2026-12-02T01:41:55.2261174`), so the browser reads it as NZ local and subtracts 13 h. Fix at the source: `DateTime.SpecifyKind(..., Utc)` in `AutoAssignLogService` (or a JSON converter), so every consumer gets the `Z`. Check `formatDateShort` and the CSV export too.
@@ -128,7 +128,7 @@ Every layer holds postcodes as `int` (`PickupJobCreateDto.FromPostCode`, `BulkJo
 - AU goes through the non-NZ branches (`IsNzTenant()` false), so NT 0xxx postcodes get the US handling.
 - `AddressUtility.FormatPostCode` exists; give it the tenant country and use it at every int-to-text point in Bulk Import and the API.
 
-M0: reproduce with one real job number per path (bulk uploader, API) whose postcode starts with 0. Steve to supply one if possible. Show where the 3-digit value is compared or saved. Then grep both repos for `PostCode.ToString()` / `ZipCode.ToString()`.
+Start: reproduce with one real job number per path (bulk uploader, API) whose postcode starts with 0. Steve to supply one if possible. Show where the 3-digit value is compared or saved. Then grep both repos for `PostCode.ToString()` / `ZipCode.ToString()`.
 
 **J4. Make the route editor say what actually decides allocation.**
 - Rename "Mapped stops" to something like "Stops on bound schedules", and show coverage (postcode and polygon count) next to it.
@@ -143,6 +143,13 @@ M0: reproduce with one real job number per path (bulk uploader, API) whose postc
 
 ---
 
+## 5a. Existing cards this touches (checked 3 Dec)
+
+- **Kevin `kevin-oneoff-routed-speed-auto-assign-2026-11-26`** (In review): kind 6 on the DD path only; its migration says the NZ path is "a separate card". There is no such card, so K3 is new work here. Reuse Kevin's kind-6 block as the template.
+- **Kevin `kevin-final-mile-route-setup-master-optional-schedule-filter-2026-11-18`** (In review): adds `POST /api/recurring-routes/schedules/coverage-match`. J4's coverage warning should call it rather than build a second one.
+- **Jacob `au-postcode-padding-crisis`** (In review): the AU 5-digit padding fix. J3's AU part continues it; check what that branch already covers before changing the same code.
+- Nothing else on Kevin's or Jacob's board covers K1, K2, K4, K5, J1 or J2.
+
 ## 5. Decisions for Steve
 
 | # | Question | Recommendation |
@@ -156,15 +163,15 @@ M0: reproduce with one real job number per path (bulk uploader, API) whose postc
 
 | # | Owner | Milestone | Done when |
 |---|---|---|---|
-| M0 | Kevin | K2 cause found | Gate that skips E2511RHD named, with the input values |
+| M0 | Jacob | K2 cause found | Gate that skips E2511RHD named, with the input values |
 | M1 | Jacob | J1 log time fixed | Log screen time matches the JSON UTC time for job 9799249 (02 Dec 01:41) |
 | M2 | Jacob | J3 repro + fix | Bulk upload and API booking of a 0xxx postcode reach the resolver with the right postcode and schedule; tests cover NZ, AU (incl. NT 08xx) and US |
-| M3 | Kevin | K1 (after D1) + K2 fix | On staging, a CH and an RHD one-off Onehunga → Taupō both put the parent and DEL leg on route 3 with 908 |
-| M4 | Kevin | K3 kind 6 in NZ | One-off on an NZ `Routed = 1` plain speed writes kind 6 log rows and gets its route |
-| M5 | Kevin | K4 recurring/nightly | Written answer, plus a fix if Urgent recurring jobs are not re-stamped |
-| M6 | Kevin + Jacob | K5 + J2 leg logging | Log page shows each leg's route and driver, with job numbers |
+| M3 | Jacob | K1 (after D1) + K2 fix | On staging, a CH and an RHD one-off Onehunga → Taupō both put the parent and DEL leg on route 3 with 908 |
+| M4 | Jacob | K3 kind 6 in NZ | One-off on an NZ `Routed = 1` plain speed writes kind 6 log rows and gets its route |
+| M5 | Jacob | K4 recurring/nightly | Written answer, plus a fix if Urgent recurring jobs are not re-stamped |
+| M6 | Jacob | K5 + J2 leg logging | Log page shows each leg's route and driver, with job numbers |
 | M7 | Jacob | J4 route editor | Coverage, direction and the schedule-coverage warning visible on the route editor |
-| M8 | Kevin | K6 shared proc (after D2) | `WS_` and `DD_` call one post-resolve proc; staging before/after diff clean |
+| M8 | Jacob | K6 shared proc (after D2) | `WS_` and `DD_` call one post-resolve proc; staging before/after diff clean |
 
 ## 7. References
 
