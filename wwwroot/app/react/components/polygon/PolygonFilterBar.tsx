@@ -89,7 +89,7 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
         {QUICK_LINKS.map((q) => (
           <button key={q.app} type="button"
             onClick={() => set({ apps: [q.app] })}
-            className={`font-semibold hover:underline ${filters.apps.length === 1 && filters.apps[0] === q.app ? 'text-brand-dark underline' : 'text-brand-cyan'}`}
+            className={`font-semibold hover:underline ${filters.apps.length === 1 && filters.apps[0] === q.app ? 'text-[color:var(--mantine-color-text)] underline' : 'text-[color:var(--mantine-primary-color-light-color)]'}`}
             title={`Show only polygons used by ${APP_META[q.app].label}`}>
             {q.label}
           </button>
@@ -103,7 +103,7 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
         {(['faded', 'hidden'] as const).map((m) => (
           <button key={m} type="button" aria-pressed={filters.others === m}
             onClick={() => set({ others: m })}
-            className={`px-2 py-1 ${filters.others === m ? 'bg-brand-cyan text-brand-dark font-semibold' : 'text-text-secondary hover:bg-surface-cream'}`}
+            className={`px-2 py-1 ${filters.others === m ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-semibold' : 'text-text-secondary hover:bg-surface-cream'}`}
             title={m === 'faded'
               ? 'Draw polygons that do not match as thin grey outlines you cannot click'
               : 'Do not draw polygons that do not match'}>
@@ -115,8 +115,8 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
       <button type="button" aria-pressed={filters.showPostcodes}
         onClick={() => set({ showPostcodes: !filters.showPostcodes })}
         className={`px-2 py-1 rounded-lg border ${filters.showPostcodes
-          ? 'border-brand-cyan bg-brand-cyan/15 text-brand-dark font-semibold'
-          : 'border-border text-text-secondary hover:border-brand-cyan'}`}
+          ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] font-semibold'
+          : 'border-border text-text-secondary hover:border-[color:var(--mantine-primary-color-filled)]'}`}
         title={filters.showPostcodes
           ? `${zipShortLower} boundaries are shown and auto-load as you pan. Click to hide them and stop loading more.`
           : `${zipShortLower} boundaries are hidden. Click to show them again.`}>
@@ -127,13 +127,13 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
         <strong className="text-text-primary">{matchCount}</strong> of {polygons.length}
       </span>
       <button type="button" onClick={onZoomToResults} disabled={matchCount === 0}
-        className="font-semibold text-brand-cyan hover:underline disabled:opacity-40 disabled:no-underline">
+        className="font-semibold text-[color:var(--mantine-primary-color-light-color)] hover:underline disabled:opacity-40 disabled:no-underline">
         {/* Same wording as the Design B mock: nothing narrowed = "all". */}
         {isFilterActive(filters) ? 'Zoom to results' : 'Zoom to all'}
       </button>
       {isFilterActive(filters) && (
         <button type="button" onClick={() => onChange(clearFilters(filters))}
-          className="font-semibold text-brand-purple hover:underline"
+          className="font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline"
           title="Reset search, Used by and Layer (keeps Others and the postcode lines switch)">
           Clear
         </button>

@@ -580,7 +580,7 @@ export function PostcodeGroupDetailModal({
                     onClick={() => setSide(s)}
                     className={`px-2 py-0.5 rounded-full border ${
                       side === s
-                        ? 'border-brand-cyan bg-brand-cyan/15 text-text-primary font-medium'
+                        ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-text-primary font-medium'
                         : 'border-border text-text-muted hover:bg-surface-light'
                     }`}
                   >
@@ -707,7 +707,7 @@ function Stat({ label, value, active, onClick }: {
       aria-pressed={active}
       className={`text-left border rounded px-3 py-2 transition-colors ${
         active
-          ? 'border-brand-cyan bg-brand-cyan/10'
+          ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]'
           : 'border-border hover:bg-surface-light'
       }`}
     >

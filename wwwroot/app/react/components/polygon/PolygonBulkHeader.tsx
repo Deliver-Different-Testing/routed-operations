@@ -27,14 +27,14 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
     return (
       <div className="flex items-center justify-end" data-testid="pb-bulk-header">
         <button type="button" onClick={onSelectAll} disabled={matchingIds.length === 0}
-          className="text-[10px] font-semibold text-brand-cyan hover:underline disabled:opacity-40 disabled:no-underline">
+          className="text-[10px] font-semibold text-[color:var(--mantine-primary-color-light-color)] hover:underline disabled:opacity-40 disabled:no-underline">
           Select all {matchingIds.length}
         </button>
       </div>
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-1.5 px-1 py-1 rounded bg-brand-cyan/10" data-testid="pb-bulk-header">
+    <div className="flex flex-wrap items-center gap-1.5 px-1 py-1 rounded bg-[color:var(--mantine-primary-color-light)]" data-testid="pb-bulk-header">
       <span className="font-semibold text-[11px]">
         {hiddenCount > 0 ? `${total} selected (${hiddenCount} hidden by filters)` : `${total} selected`}
       </span>
@@ -60,7 +60,7 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
       )}
       <span aria-hidden="true" className="text-text-muted">·</span>
       <button type="button" onClick={onClearSelection}
-        className="text-[10px] font-semibold text-brand-purple hover:underline">
+        className="text-[10px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline">
         Clear
       </button>
     </div>

@@ -155,10 +155,10 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search polygons..."
           data-testid="bind-polygon-search"
-          className="w-full border border-border rounded-lg px-3 py-1.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-brand-cyan"
+          className="w-full border border-border rounded-lg px-3 py-1.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
         />
         {target.kind === 'postcodeGroup' && !loading && zones.length === 0 && (
-          <p className="text-xs text-brand-orange">
+          <p className="text-xs text-[color:var(--mantine-color-orange-text)]">
             This group has no zones yet. Add postcodes to a zone first, then a shape
             has somewhere to join.
           </p>
@@ -213,18 +213,18 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
                 <span className="text-sm font-medium text-text-primary flex-1">{p.name}</span>
                 {elsewhere.length > 0 && (
                   <span
-                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-cyan/15 text-brand-cyan whitespace-nowrap"
+                    className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] whitespace-nowrap"
                     title={elsewhere.map((m) => `${m.postcodeGroupName}: zone ${m.zone}`).join(', ')}>
                     also in {elsewhere.length} other group{elsewhere.length === 1 ? '' : 's'}
                   </span>
                 )}
                 {otherAxisChip && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-orange/15 text-brand-orange whitespace-nowrap">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)] whitespace-nowrap">
                     {otherAxisChip}
                   </span>
                 )}
                 {p.attachedScheduleNames.length > 0 && (
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-brand-purple/15 text-brand-purple whitespace-nowrap"
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)] whitespace-nowrap"
                     title={p.attachedScheduleNames.join(', ')}>
                     {p.attachedScheduleNames.length} schedule{p.attachedScheduleNames.length === 1 ? '' : 's'}
                   </span>

@@ -3289,7 +3289,7 @@ export default function PolygonBuilder() {
               )}
               <ul className="space-y-1">
                 {selected.map((z) => (
-                  <li key={z.zipPolygonId} className="px-2 py-1 rounded bg-brand-cyan/10 space-y-1">
+                  <li key={z.zipPolygonId} className="px-2 py-1 rounded bg-[color:var(--mantine-primary-color-light)] space-y-1">
                     <div className="flex items-center gap-1">
                       <span className="flex-1 truncate">{z.zip}</span>
                       <button type="button" onClick={() => removeSelection(z.zipPolygonId)}
@@ -3299,7 +3299,7 @@ export default function PolygonBuilder() {
                       type="button"
                       onClick={() => useZipAsStartingShape(z)}
                       disabled={converting?.zipPolygonId === z.zipPolygonId || mode === 'drawing' || editingId != null}
-                      className="w-full text-[10px] font-semibold text-brand-purple hover:underline disabled:opacity-40 disabled:no-underline text-left"
+                      className="w-full text-[10px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline disabled:opacity-40 disabled:no-underline text-left"
                       title="Copy this ZIP boundary into a new editable coverage polygon. The source ZIP is not modified."
                     >
                       {converting?.zipPolygonId === z.zipPolygonId
@@ -3339,7 +3339,7 @@ export default function PolygonBuilder() {
                 <div className="text-text-muted italic text-[10px]" data-testid="pb-no-match">
                   No polygons match.{' '}
                   <button type="button" onClick={() => setFilters((f) => clearFilters(f))}
-                    className="not-italic font-semibold text-brand-purple hover:underline">
+                    className="not-italic font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline">
                     Clear
                   </button>
                 </div>
@@ -3377,7 +3377,7 @@ export default function PolygonBuilder() {
                       data-card-open={isCardOpen}
                       className={`px-2 py-1 rounded border ${isEditing
                         ? 'border-warning bg-warning/10'
-                        : isCardOpen ? 'border-brand-purple bg-brand-purple/10' : 'border-border-light'}`}>
+                        : isCardOpen ? 'border-[color:var(--mantine-color-grape-filled)] bg-[color:var(--mantine-color-grape-light)]' : 'border-border-light'}`}>
                       <label className="flex items-start gap-1.5">
                         <input type="checkbox" checked={isChecked} className="mt-0.5"
                           onChange={() => togglePolygonSelected(p.polygonId)} />
@@ -3425,7 +3425,7 @@ export default function PolygonBuilder() {
                               onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setLayerEditing(null); } }}
                               placeholder="Layer name (blank = none)"
                               className="text-[10px] border border-border rounded px-1 py-0.5 w-36" />
-                            <button type="submit" className="text-[10px] px-1.5 py-0.5 rounded bg-brand-cyan text-white">Save</button>
+                            <button type="submit" className="text-[10px] px-1.5 py-0.5 rounded bg-[color:var(--mantine-primary-color-filled)] text-white">Save</button>
                             <button type="button" onClick={() => setLayerEditing(null)}
                               className="text-[10px] px-1 py-0.5 text-text-muted hover:text-text-primary">Cancel</button>
                           </form>
@@ -3440,7 +3440,7 @@ export default function PolygonBuilder() {
                       </div>
                       {p.sourceType === 1 && p.sourceCode && (
                         <div className="ml-5 mt-0.5">
-                          <span className="inline-block px-1.5 py-0.5 rounded bg-brand-cyan/20 text-brand-dark text-[9px] font-semibold">
+                          <span className="inline-block px-1.5 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] text-[9px] font-semibold">
                             from ZIP {p.sourceCode}
                           </span>
                         </div>
@@ -3457,7 +3457,7 @@ export default function PolygonBuilder() {
                                     via the ?edit=<id> URL param. */}
                                 <a
                                   href={`/recurring-routes?edit=${r.routeId}`}
-                                  className="text-brand-purple hover:underline font-semibold"
+                                  className="text-[color:var(--mantine-color-grape-text)] hover:underline font-semibold"
                                   title={`Open route "${r.routeName}" in the Recurring Routes editor`}
                                 >
                                   {r.routeName || `Route #${r.routeId}`}
@@ -3482,7 +3482,7 @@ export default function PolygonBuilder() {
                       <div className="ml-5 mt-0.5 flex flex-wrap items-center gap-1">
                         {(p.zoneMemberships ?? []).map((m) => (
                           <span key={m.id}
-                            className="inline-flex items-center gap-0.5 rounded bg-brand-purple/15 text-brand-dark text-[9px]">
+                            className="inline-flex items-center gap-0.5 rounded bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-text)] text-[9px]">
                             <span className="pl-1.5 py-0.5"
                               title={`Zone ${m.zone} in ${m.depotName} / ${m.postcodeGroupName}`}>
                               Zone {m.zone} in {m.depotName} / {m.postcodeGroupName}
@@ -3556,7 +3556,7 @@ export default function PolygonBuilder() {
                                 setZonePlaceError(err instanceof Error ? err.message : 'Could not add to zone.');
                               }
                             }}
-                            className="text-[10px] px-2 py-0.5 rounded bg-brand-cyan text-white disabled:opacity-40">
+                            className="text-[10px] px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-filled)] text-white disabled:opacity-40">
                             Add
                           </button>
                           <button type="button"
@@ -3580,19 +3580,19 @@ export default function PolygonBuilder() {
                       {(p.zoneNameId != null || p.postcodeGroupId != null || (p.attachedScheduleNames?.length ?? 0) > 0) && (
                         <div className="ml-5 mt-0.5 flex flex-wrap gap-1">
                           {p.zoneNameId != null && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-brand-cyan/15 text-brand-cyan"
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]"
                               title={`Bound to zone: ${p.zoneNameName ?? `#${p.zoneNameId}`}`}>
                               zone {p.zoneNameName ?? `#${p.zoneNameId}`}
                             </span>
                           )}
                           {p.postcodeGroupId != null && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-brand-orange/15 text-brand-orange"
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-[color:var(--mantine-color-orange-light)] text-[color:var(--mantine-color-orange-text)]"
                               title={`Bound to group: ${p.postcodeGroupName ?? `#${p.postcodeGroupId}`}`}>
                               group {p.postcodeGroupName ?? `#${p.postcodeGroupId}`}
                             </span>
                           )}
                           {(p.attachedScheduleNames?.length ?? 0) > 0 && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-brand-purple/15 text-brand-purple"
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-medium bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)]"
                               title={`Bound to schedules: ${p.attachedScheduleNames.join(', ')}`}>
                               {p.attachedScheduleNames.length} schedule{p.attachedScheduleNames.length === 1 ? '' : 's'}
                             </span>
@@ -3614,7 +3614,7 @@ export default function PolygonBuilder() {
                                 </span>
                                 <button type="button"
                                   onClick={() => showIncludedZipsOnMap(p)}
-                                  className="text-[9px] font-semibold text-brand-purple hover:underline"
+                                  className="text-[9px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline"
                                   title={`Load the ${full.length + partial.length} ${zipShortLower} boundar${full.length + partial.length === 1 ? 'y' : 'ies'} onto the map. Partly covered ones are shaded lighter.`}>
                                   Show on map
                                 </button>
@@ -3623,7 +3623,7 @@ export default function PolygonBuilder() {
                                 <div className="flex flex-wrap gap-0.5">
                                   {full.slice(0, 12).map((z) => (
                                     <span key={z}
-                                      className="inline-block px-1 py-0.5 rounded bg-brand-cyan/15 text-brand-dark text-[9px]"
+                                      className="inline-block px-1 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] text-[9px]"
                                     >{z}</span>
                                   ))}
                                   {full.length > 12 && (
@@ -3641,7 +3641,7 @@ export default function PolygonBuilder() {
                                   <div className="flex flex-wrap gap-0.5">
                                     {partial.slice(0, 12).map((z) => (
                                       <span key={z.zip}
-                                        className="inline-block px-1 py-0.5 rounded border border-dashed border-brand-cyan/40 text-brand-dark text-[9px]"
+                                        className="inline-block px-1 py-0.5 rounded border border-dashed border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)] text-[9px]"
                                         title={`${z.zip}: ${formatOverlapPct(z.overlapPct)} inside the shape. Address checked against the line.`}
                                       >{z.zip} {formatOverlapPct(z.overlapPct)}</span>
                                     ))}
@@ -3666,7 +3666,7 @@ export default function PolygonBuilder() {
                               </span>
                               <button type="button"
                                 onClick={() => showIncludedZipsOnMap(p)}
-                                className="text-[9px] font-semibold text-brand-purple hover:underline"
+                                className="text-[9px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline"
                                 title={`Load the ${includedZips.length} ${zipShortLower} boundar${includedZips.length === 1 ? 'y' : 'ies'} onto the map for visual confirmation`}>
                                 Show on map
                               </button>
@@ -3674,7 +3674,7 @@ export default function PolygonBuilder() {
                             <div className="flex flex-wrap gap-0.5">
                               {includedZips.slice(0, 12).map((z) => (
                                 <span key={z}
-                                  className="inline-block px-1 py-0.5 rounded bg-brand-cyan/15 text-brand-dark text-[9px]"
+                                  className="inline-block px-1 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] text-[9px]"
                                 >{z}</span>
                               ))}
                               {includedZips.length > 12 && (
@@ -3708,7 +3708,7 @@ export default function PolygonBuilder() {
                         {isEditing
                           ? <button className="text-[10px] font-semibold text-success"
                               onClick={stopEdit}>Done editing</button>
-                          : <button className="text-[10px] font-semibold text-brand-purple hover:underline"
+                          : <button className="text-[10px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline"
                               onClick={() => startEdit(p.polygonId)}
                               disabled={mode === 'drawing' || p.points.length > MAX_EDIT_HANDLE_VERTICES}
                               title={p.points.length > MAX_EDIT_HANDLE_VERTICES ? 'Too many vertices - use Cut/Add/Clip in edit mode instead' : undefined}>Edit shape</button>}
@@ -4058,11 +4058,11 @@ function SaveAsRouteModal({ zipSelection, polygonSelection, onClose, onSaved }: 
           <div className="flex flex-wrap gap-1">
             {isPolygon
               ? polygonSelection.map((p) => (
-                  <span key={p.polygonId} className="px-2 py-0.5 rounded bg-warning/15 text-brand-dark">
+                  <span key={p.polygonId} className="px-2 py-0.5 rounded bg-warning/15 text-[color:var(--mantine-color-text)]">
                     {p.name}
                   </span>))
               : zipSelection.map((z) => (
-                  <span key={z.zipPolygonId} className="px-2 py-0.5 rounded bg-brand-cyan/15 text-brand-dark">
+                  <span key={z.zipPolygonId} className="px-2 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]">
                     {z.zip}
                   </span>))}
           </div>
@@ -4305,7 +4305,7 @@ function segmentT(a: { x: number; y: number }, b: { x: number; y: number }, p: {
   return ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2;
 }
 
-const INPUT_CLASS = 'w-full border border-border rounded-lg px-3 py-1.5 text-sm bg-surface-white text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-cyan/30 focus:border-brand-cyan';
+const INPUT_CLASS = 'w-full border border-border rounded-lg px-3 py-1.5 text-sm bg-surface-white text-text-primary focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:border-[color:var(--mantine-primary-color-filled)]';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -4468,7 +4468,7 @@ function ShapeInputPicker({ value, onChange }: ShapeInputPickerProps) {
             title={opt.hint}
             className={`px-2 py-1 rounded border inline-flex items-center gap-1 text-xs transition-colors ${
               active
-                ? 'border-brand-purple bg-brand-purple text-surface-white'
+                ? 'border-[color:var(--mantine-color-grape-filled)] bg-[color:var(--mantine-color-grape-filled)] text-surface-white'
                 : 'border-border bg-surface-white text-text-secondary hover:bg-surface-cream'
             }`}
           >
@@ -4551,7 +4551,7 @@ function DrawingToolsMenu({ onStartLasso, onStartRect, onStartCircle, onStartPoi
               key={it.label}
               type="button"
               onClick={() => fire(it.onClick)}
-              className={`w-full text-left px-3 py-2 flex items-center gap-2 ${it.primary ? 'text-brand-purple font-semibold' : 'text-text-primary'} hover:bg-surface-cream`}
+              className={`w-full text-left px-3 py-2 flex items-center gap-2 ${it.primary ? 'text-[color:var(--mantine-color-grape-text)] font-semibold' : 'text-text-primary'} hover:bg-surface-cream`}
             >
               <span className="w-5 h-5 flex items-center justify-center text-text-secondary">{it.icon}</span>
               <span className="flex-1">{it.label}</span>

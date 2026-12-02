@@ -73,7 +73,7 @@ export function PolygonCard({
       <div className="flex items-center gap-2">
         <button type="button" onClick={onEditShape} disabled={editDisabledReason != null}
           title={editDisabledReason}
-          className="text-[10px] font-semibold px-2 py-0.5 rounded border border-brand-purple text-brand-purple hover:bg-brand-purple/10 disabled:opacity-40">
+          className="text-[10px] font-semibold px-2 py-0.5 rounded border border-[color:var(--mantine-color-grape-filled)] text-[color:var(--mantine-color-grape-text)] hover:bg-[color:var(--mantine-color-grape-light)] disabled:opacity-40">
           Edit shape
         </button>
         <button type="button" onClick={onZoom}

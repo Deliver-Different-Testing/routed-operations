@@ -47,8 +47,8 @@ export function FilterDropdown({ caption, value, active = false, ariaLabel, chil
         aria-label={ariaLabel ?? `${caption}: ${value}`}
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs whitespace-nowrap ${
           active
-            ? 'border-brand-cyan bg-brand-cyan/15 text-brand-dark'
-            : 'border-border bg-surface-white text-text-primary hover:border-brand-cyan'}`}>
+            ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
+            : 'border-border bg-surface-white text-text-primary hover:border-[color:var(--mantine-primary-color-filled)]'}`}>
         <span className="text-[10px] uppercase tracking-wide text-text-muted">{caption}:</span>
         <span className="font-semibold max-w-[10rem] truncate">{value}</span>
         <span aria-hidden="true" className="text-[9px] text-text-muted">▾</span>

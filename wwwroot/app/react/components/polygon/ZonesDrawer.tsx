@@ -134,7 +134,7 @@ export function ZonesDrawer({ open, onClose, onShowZipsOnMap, prefetchedDepots }
     >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-brand-dark/30"
+        className="absolute inset-0 bg-black/30"
         onClick={onClose}
         data-zones-drawer-backdrop="true"
       />
@@ -168,7 +168,7 @@ export function ZonesDrawer({ open, onClose, onShowZipsOnMap, prefetchedDepots }
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search depot, group, zone, ZIP or postcode…"
-            className="w-full border border-border rounded px-2 py-1 text-xs bg-surface-white text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-cyan/30 focus:border-brand-cyan"
+            className="w-full border border-border rounded px-2 py-1 text-xs bg-surface-white text-text-primary focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:border-[color:var(--mantine-primary-color-filled)]"
           />
           <div className="flex items-center gap-2">
             <span className="text-[10px] text-text-muted">
@@ -222,7 +222,7 @@ function DepotCard({
           <div className="text-xs font-semibold text-text-primary">
             {depot.depotName}
           </div>
-          <span className="text-[9px] px-1.5 py-0.5 rounded bg-brand-cyan/15 text-brand-dark">
+          <span className="text-[9px] px-1.5 py-0.5 rounded bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]">
             {depot.countryCode}
           </span>
           <div className="flex-1" />
@@ -290,11 +290,11 @@ function DepotCard({
                         : undefined}
                       className={`flex items-start gap-1 text-[10px] rounded px-1 py-0.5 ${
                         clickable
-                          ? 'cursor-pointer hover:bg-brand-cyan/10 focus:outline-none focus:ring-2 focus:ring-brand-cyan/40'
+                          ? 'cursor-pointer hover:bg-[color:var(--mantine-primary-color-light)] focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]'
                           : ''
                       }`}
                     >
-                      <div className="shrink-0 px-1.5 py-0.5 rounded bg-warning/15 text-brand-dark font-medium">
+                      <div className="shrink-0 px-1.5 py-0.5 rounded bg-warning/15 text-[color:var(--mantine-color-text)] font-medium">
                         Zone {z.zone}
                       </div>
                       <div className="flex-1 text-text-secondary break-all">

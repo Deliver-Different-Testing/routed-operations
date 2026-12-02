@@ -94,7 +94,7 @@ export function ZoneGroupMapPanel({ postcodeGroupId, highlightZone, memberWord }
   return (
     <div className="space-y-2" data-testid="zone-map-panel">
       {!apiKey && (
-        <p className="text-[11px] text-brand-orange">
+        <p className="text-[11px] text-[color:var(--mantine-color-orange-text)]">
           No Google Maps key is configured for this environment, so the outlines cannot be
           drawn. The zone list beside it is unaffected.
         </p>
