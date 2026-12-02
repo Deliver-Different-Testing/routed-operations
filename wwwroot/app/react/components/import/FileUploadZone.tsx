@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
-import { Loader, Paper, Stack, Text } from '@mantine/core';
+import { Loader, Stack, Text } from '@mantine/core';
+import { Dropzone } from '@mantine/dropzone';
+import { useToast } from '../../context/ToastContext';
 
 /**
  * FileUploadZone - drop zone + click-to-browse for BulkImport.
@@ -27,6 +28,19 @@ interface Props {
   disabled?: boolean;
 }
 
+const ACCEPT = {
+  'text/csv': ['.csv'],
+  'application/vnd.ms-excel': ['.xls', '.csv'],
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+  'application/vnd.ms-excel.sheet.macroEnabled.12': ['.xlsm'],
+};
+
+const formatSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+};
+
 export default function FileUploadZone({
   onFileSelected,
   isLoading = false,
@@ -34,70 +48,23 @@ export default function FileUploadZone({
   fileSize = null,
   disabled = false,
 }: Props) {
-  const [isDragOver, setIsDragOver] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const handleFile = useCallback((file: File) => {
-    onFileSelected(file);
-  }, [onFileSelected]);
-
-  const onDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    if (disabled || isLoading) return;
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  }, [handleFile, disabled, isLoading]);
-
-  const formatSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / 1048576).toFixed(1)} MB`;
-  };
-
+  const toast = useToast();
   const inert = disabled || isLoading;
 
   return (
-    <Paper
-      onDrop={onDrop}
-      onDragOver={(e: React.DragEvent) => { e.preventDefault(); if (!inert) setIsDragOver(true); }}
-      onDragLeave={() => setIsDragOver(false)}
-      onClick={() => !inert && inputRef.current?.click()}
-      role="button"
-      tabIndex={inert ? -1 : 0}
-      onKeyDown={(e: React.KeyboardEvent) => {
-        if (inert) return;
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          inputRef.current?.click();
-        }
-      }}
-      p="xl"
-      radius="md"
-      ta="center"
+    <Dropzone
+      onDrop={(files) => { if (files[0]) onFileSelected(files[0]); }}
+      onReject={() => toast.show('Unsupported file type. Use .csv, .xlsx or .xlsm.', 'warning')}
+      accept={ACCEPT}
+      multiple={false}
+      disabled={inert}
       aria-label="Upload file drop zone"
       aria-disabled={inert}
-      style={{
-        border: `2px dashed ${isDragOver ? 'var(--mantine-primary-color-filled)' : 'var(--dd-outline-variant)'}`,
-        background: isDragOver ? 'var(--mantine-primary-color-light)' : undefined,
-        cursor: inert ? 'not-allowed' : 'pointer',
-        opacity: inert ? 0.6 : 1,
-        transition: 'border-color 120ms, background 120ms',
-      }}
+      radius="md"
+      p="xl"
+      ta="center"
+      styles={{ root: { opacity: inert ? 0.6 : 1, cursor: inert ? 'not-allowed' : 'pointer' } }}
     >
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".csv,text/csv,.xlsx,.xlsm,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (f) handleFile(f);
-        }}
-        style={{ display: 'none' }}
-        disabled={inert}
-      />
-
       {isLoading ? (
         <Stack align="center" gap="sm">
           <Loader size="md" />
@@ -119,7 +86,7 @@ export default function FileUploadZone({
           <Text fz="xs" c="dimmed">Supports .csv, .xlsx, .xlsm (up to 20 MB, 10,000 rows)</Text>
         </Stack>
       )}
-    </Paper>
+    </Dropzone>
   );
 }
 

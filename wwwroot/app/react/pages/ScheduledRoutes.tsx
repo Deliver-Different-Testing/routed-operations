@@ -2160,7 +2160,7 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
                 {ROUTE_ROSTER_DOW_OPTIONS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
               </NativeSelect>
             ) : (
-              <input type="date" value={addDate} onChange={(e) => setAddDate(e.target.value)} className={INPUT_CLASS} />
+              <TextInput type="date" value={addDate} onChange={(e) => setAddDate(e.currentTarget.value)} />
             )}
           </div>
           <div className="mt-2 flex justify-end">
@@ -2208,8 +2208,6 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
     </Modal>
   );
 }
-
-const INPUT_CLASS = 'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-1.5 text-sm bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)] focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:border-[color:var(--mantine-primary-color-filled)]';
 
 /** Same visual shell as Field, but a div rather than a label.
  *

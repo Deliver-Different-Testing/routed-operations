@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { TextInput } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
@@ -959,15 +960,14 @@ export default function ScanManager() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
-        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
-          <span>Date</span>
-          <input
-            type="date"
-            value={runDate}
-            onChange={(e) => setRunDate(e.target.value)}
-            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
-          />
-        </label>
+        <TextInput
+          type="date"
+          size="xs"
+          label="Date"
+          value={runDate}
+          onChange={(e) => setRunDate(e.target.value)}
+          styles={{ root: { display: 'flex', alignItems: 'center', gap: 4 }, label: { color: 'var(--mantine-color-dimmed)' } }}
+        />
         <div className="flex items-center gap-1">
           <span className="text-xs text-[color:var(--mantine-color-dimmed)] mr-1">Mode:</span>
           {(['Bulk', 'Routed'] as Mode[]).map((m) => (
@@ -1031,12 +1031,12 @@ export default function ScanManager() {
           onChange={setSpeedIds}
         />
 
-        <input
-          type="text"
+        <TextInput
+          size="xs"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Search jobs..."
-          className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)] min-w-[10rem]"
+          miw={160}
           aria-label="Search jobs"
         />
 

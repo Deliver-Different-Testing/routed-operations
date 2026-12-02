@@ -11,7 +11,7 @@ import {
 } from '@/services/recurringRouteService';
 import { useSharedTargets } from './SharedTargetsContext';
 import { ROUTE_ROSTER_DOW_LABELS as DOW_LABELS } from '@/lib/routeRosterDow';
-import { NativeSelect } from '@mantine/core';
+import { NativeSelect, TextInput } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 
 // Route Roster tab (Recurring Routes spec 4). Per-route weekly DOW pattern +
@@ -256,8 +256,7 @@ function DateOverrides({
         <div className="flex gap-2">
           <div className="w-44">
             <label className="block text-[12px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Date</label>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
-              className="w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none" />
+            <TextInput type="date" value={date} onChange={(e) => setDate(e.currentTarget.value)} />
           </div>
           <div className="flex-1">
             <label className="block text-[12px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Assignment</label>

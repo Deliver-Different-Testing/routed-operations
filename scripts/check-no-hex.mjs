@@ -10,7 +10,7 @@ const HEX = /(['"`(\s:,=])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/
 // Path patterns (regex on forward-slash relative path) where hex is allowed, and why.
 const ALLOW = [
   [/\.test\.tsx?$/, 'test fixtures assert on literal colours'],
-  [/^styles\/(mantineTheme|md3|colorMath|appearance|heroBackground|TailwindBridge)\.tsx?$/, 'theme definition and colour maths: the one place palettes live'],
+  [/^styles\/(mantineTheme|md3|colorMath|appearance|heroBackground)\.tsx?$/, 'theme definition and colour maths: the one place palettes live'],
   [/^styles\/highContrast\.css$/, 'theme definition: high-contrast palette'],
   [/^index\.css$/, 'global CSS fallbacks for tokens and map label halo'],
   [/^components\/cockpit\/(GoogleMap|mapPinDiff)\.tsx?$/, 'map code: Google marker/polyline colours must be literals'],

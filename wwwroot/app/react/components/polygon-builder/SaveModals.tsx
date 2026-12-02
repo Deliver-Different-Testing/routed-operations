@@ -8,7 +8,7 @@ import { DAYS_OF_WEEK } from './constants';
 import { polygonCentroid } from './geometry';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
-import { Field, INPUT_CLASS } from './FormField';
+import { NativeSelect, TextInput } from '@mantine/core';
 import { recurringRouteService, type ZipcodeLookup, type ScheduleLookup, type AssignableTargets, type AssignableTarget } from '../../services/recurringRouteService';
 import { bulkPolygonService, savedZipsToastTrailer, type BulkPolygon, type PolygonAppCode, type PolygonPoint } from '../../services/bulkPolygonService';
 import { useToast } from '../../context/ToastContext';
@@ -92,18 +92,16 @@ export function SaveNewPolygonModal({ rings, layers = [], onCancel, onCreated }:
         </div>
       }>
       <div className="space-y-3 text-sm">
-        <Field label="Name">
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)}
-            className={INPUT_CLASS} autoFocus placeholder="e.g. Zimmer AM Med Auckland" />
-        </Field>
-        <Field label="Layer (optional)">
-          <input type="text" list="pb-save-layer-names" value={layer}
+        <TextInput size="sm" label="Name" value={name} onChange={(e) => setName(e.target.value)}
+          autoFocus placeholder="e.g. Zimmer AM Med Auckland" />
+        <div>
+          <TextInput size="sm" label="Layer (optional)" list="pb-save-layer-names" value={layer}
             onChange={(e) => setLayer(e.target.value)}
-            className={INPUT_CLASS} placeholder="e.g. AD. Groups the sidebar and the Layer filter." />
+            placeholder="e.g. AD. Groups the sidebar and the Layer filter." />
           <datalist id="pb-save-layer-names">
             {layers.map((l) => <option key={l} value={l} />)}
           </datalist>
-        </Field>
+        </div>
         <PolygonUsedByToggles apps={apps} onToggle={(app, on) => { void toggleApp(app, on); }} />
         <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
           The shape is saved to tblBulkRunPolygon and can be attached to one or more Routes later.
@@ -197,17 +195,12 @@ export function SaveAsRouteModal({ zipSelection, polygonSelection, onClose, onSa
         </div>
       }>
       <div className="space-y-3 text-sm">
-        <Field label="Name">
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)}
-            className={INPUT_CLASS} autoFocus placeholder="e.g. Central Valley Pick up Route" />
-        </Field>
-        <Field label="Area / description">
-          <input type="text" value={area} onChange={(e) => setArea(e.target.value)}
-            className={INPUT_CLASS} placeholder="e.g. NeoGenomics Stockton / Modesto / Turlock evening wave" />
-        </Field>
-        <Field label="Schedule (optional)">
-          <select value={scheduleId ?? ''} onChange={(e) => setScheduleId(e.target.value ? Number(e.target.value) : null)}
-            className={INPUT_CLASS}>
+        <TextInput size="sm" label="Name" value={name} onChange={(e) => setName(e.target.value)}
+          autoFocus placeholder="e.g. Central Valley Pick up Route" />
+        <TextInput size="sm" label="Area / description" value={area} onChange={(e) => setArea(e.target.value)}
+          placeholder="e.g. NeoGenomics Stockton / Modesto / Turlock evening wave" />
+        <NativeSelect size="sm" label="Schedule (optional)" value={scheduleId ?? ''}
+          onChange={(e) => setScheduleId(e.target.value ? Number(e.target.value) : null)}>
             <option value="">- No schedule -</option>
             {schedules.map((s) => (
               <option key={s.id} value={s.id}>
@@ -215,26 +208,21 @@ export function SaveAsRouteModal({ zipSelection, polygonSelection, onClose, onSa
                 {s.days.length > 0 && ` (${s.days.map((d) => DAYS_OF_WEEK[d - 1] ?? d).join(',')})`}
               </option>
             ))}
-          </select>
-        </Field>
+        </NativeSelect>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Default target type">
-            <select value={targetType ?? ''}
-              onChange={(e) => { setTargetType(e.target.value ? Number(e.target.value) : null); setTargetId(null); }}
-              className={INPUT_CLASS}>
-              <option value="">- None -</option>
-              <option value="1">Courier</option>
-              <option value="2">Agent</option>
-              <option value="3">Network Partner</option>
-            </select>
-          </Field>
-          <Field label="Default target">
-            <select value={targetId ?? ''} onChange={(e) => setTargetId(e.target.value ? Number(e.target.value) : null)}
-              className={INPUT_CLASS} disabled={!targetType}>
-              <option value="">- Pick target -</option>
-              {options.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-          </Field>
+          <NativeSelect size="sm" label="Default target type" value={targetType ?? ''}
+            onChange={(e) => { setTargetType(e.target.value ? Number(e.target.value) : null); setTargetId(null); }}>
+            <option value="">- None -</option>
+            <option value="1">Courier</option>
+            <option value="2">Agent</option>
+            <option value="3">Network Partner</option>
+          </NativeSelect>
+          <NativeSelect size="sm" label="Default target" value={targetId ?? ''}
+            onChange={(e) => setTargetId(e.target.value ? Number(e.target.value) : null)}
+            disabled={!targetType}>
+            <option value="">- Pick target -</option>
+            {options.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </NativeSelect>
         </div>
         <div className="border border-[color:var(--dd-outline-variant)] rounded p-2 bg-[color:var(--dd-surface)] text-xs">
           <div className="font-medium mb-1">

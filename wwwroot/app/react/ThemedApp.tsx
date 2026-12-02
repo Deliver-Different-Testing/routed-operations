@@ -3,7 +3,6 @@ import { Center, Loader, MantineProvider } from '@mantine/core';
 import { useColorMode } from './hooks/useColorMode';
 import { usePrefersMoreContrast } from './hooks/usePrefersMoreContrast';
 import { parseAppearanceSettings, toThemeAppearance, type AppearanceSettings } from './styles/appearance';
-import { TailwindBridge } from './styles/TailwindBridge';
 import { createDfrntTheme, dfrntCssVariablesResolver, getSidebarColors } from './styles/mantineTheme';
 
 type TenantId = number | string;
@@ -82,7 +81,6 @@ export default function ThemedApp({
       forceColorScheme={DARK_MODE_READY ? mode : 'light'}
       cssVariablesResolver={dfrntCssVariablesResolver}
     >
-      <TailwindBridge />
       {waiting ? (
         <Center mih="100vh" w="100%">
           <Loader color="gray" aria-label="Loading" />

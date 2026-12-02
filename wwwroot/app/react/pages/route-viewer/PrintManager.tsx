@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
@@ -294,48 +295,43 @@ export default function PrintManager() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
-        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
-          <span>Date</span>
-          <input
-            type="date"
-            value={runDate}
-            onChange={(e) => setRunDate(e.target.value)}
-            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
-          />
-        </label>
-        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
-          <span>Sort</span>
-          <select
-            value={String(sortMode)}
-            onChange={(e) => { setSortMode(Number(e.target.value) as SortMode); setColumnSort(null); }}
-            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
-          >
-            <option value="1">Job #</option>
-            <option value="2">Client</option>
-            <option value="3">Delivery Date</option>
-            <option value="4">Ready Time</option>
-          </select>
-        </label>
-        <input
-          type="text"
+        <TextInput
+          type="date"
+          size="xs"
+          label="Date"
+          value={runDate}
+          onChange={(e) => setRunDate(e.target.value)}
+          styles={{ root: { display: 'flex', alignItems: 'center', gap: 4 }, label: { color: 'var(--mantine-color-dimmed)' } }}
+        />
+        <NativeSelect
+          size="xs"
+          label="Sort"
+          value={String(sortMode)}
+          onChange={(e) => { setSortMode(Number(e.target.value) as SortMode); setColumnSort(null); }}
+          data={[
+            { value: '1', label: 'Job #' },
+            { value: '2', label: 'Client' },
+            { value: '3', label: 'Delivery Date' },
+            { value: '4', label: 'Ready Time' },
+          ]}
+          styles={{ root: { display: 'flex', alignItems: 'center', gap: 4 }, label: { color: 'var(--mantine-color-dimmed)' } }}
+        />
+        <TextInput
+          size="xs"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Search jobs..."
           aria-label="Search jobs"
-          className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
         />
-        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
-          <input
-            type="checkbox"
-            checked={includeOnDemand}
-            onChange={(e) => {
-              setIncludeOnDemand(e.target.checked);
-              setSelectedIds((prev) => prev.filter((k) => !isOnDemandKey(k)));
-            }}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
-          />
-          <span>Include on-demand</span>
-        </label>
+        <Checkbox
+          size="xs"
+          label="Include on-demand"
+          checked={includeOnDemand}
+          onChange={(e) => {
+            setIncludeOnDemand(e.target.checked);
+            setSelectedIds((prev) => prev.filter((k) => !isOnDemandKey(k)));
+          }}
+        />
         <Button variant="neutral" size="sm" onClick={selectAll}>Select all</Button>
         <Button variant="neutral" size="sm" onClick={clearAll} disabled={selectedIds.length === 0}>Clear</Button>
         <Button variant="primary" size="sm" onClick={printSelected} disabled={selectedIds.length === 0 || submitting}>
@@ -362,11 +358,10 @@ export default function PrintManager() {
             <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
               <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                 <th className="px-2 py-1 w-6">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="xs"
                     checked={selectedIds.length > 0 && selectedIds.length === visible.length}
                     onChange={(e) => (e.target.checked ? selectAll() : clearAll())}
-                    className="accent-[color:var(--mantine-primary-color-filled)]"
                   />
                 </th>
                 {/* Chevron column - only meaningful for multibox parent
@@ -408,12 +403,11 @@ export default function PrintManager() {
                       }`}
                     >
                       <td className="px-2 py-1">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="xs"
                           checked={selected}
                           onChange={() => toggle(key)}
                           onClick={(e) => e.stopPropagation()}
-                          className="accent-[color:var(--mantine-primary-color-filled)]"
                         />
                       </td>
                       <td className="px-1 py-1 text-center">
@@ -548,16 +542,16 @@ export default function PrintManager() {
               Bulk job #{editItemsFor.bulkJobId}. Changing qty regenerates item barcodes and
               recalculates the price via WS_stpBulkJob_Update downstream.
             </p>
-            <label className="flex items-center gap-2 text-sm mb-4">
-              <span className="w-16 text-[color:var(--mantine-color-dimmed)]">Qty</span>
-              <input
-                type="number"
-                min={1}
-                value={editItemsFor.qty}
-                onChange={(e) => setEditItemsFor({ ...editItemsFor, qty: Math.max(1, Number(e.target.value) || 1) })}
-                className="flex-1 border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 text-sm"
-              />
-            </label>
+            <TextInput
+              type="number"
+              size="sm"
+              label="Qty"
+              min={1}
+              value={editItemsFor.qty}
+              onChange={(e) => setEditItemsFor({ ...editItemsFor, qty: Math.max(1, Number(e.target.value) || 1) })}
+              className="mb-4"
+              styles={{ root: { display: 'flex', alignItems: 'center', gap: 8 }, wrapper: { flex: 1 }, label: { width: 64, color: 'var(--mantine-color-dimmed)' } }}
+            />
             <div className="flex justify-end gap-2">
               <Button variant="neutral" size="sm" onClick={() => setEditItemsFor(null)} disabled={submitting}>
                 Cancel

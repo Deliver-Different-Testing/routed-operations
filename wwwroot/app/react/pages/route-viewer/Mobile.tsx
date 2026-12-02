@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Checkbox, TextInput } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -158,11 +159,11 @@ export default function Mobile() {
             </svg>
           </button>
         )}
-        <input
+        <TextInput
           type="date"
+          size="xs"
           value={runDate}
           onChange={(e) => setRunDate(e.target.value)}
-          className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 text-xs bg-[color:var(--mantine-color-body)]"
         />
         <button
           type="button"
@@ -175,15 +176,13 @@ export default function Mobile() {
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
           </svg>
         </button>
-        <label className="flex items-center gap-1 text-[10px] text-[color:var(--mantine-color-dimmed)]" title="Group jobs by delivery suburb">
-          <input
-            type="checkbox"
-            checked={groupRuns}
-            onChange={(e) => setGroupRuns(e.target.checked)}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
-          />
-          Group
-        </label>
+        <Checkbox
+          size="xs"
+          label="Group"
+          title="Group jobs by delivery suburb"
+          checked={groupRuns}
+          onChange={(e) => setGroupRuns(e.target.checked)}
+        />
         <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">{totals}</div>
       </div>
 
@@ -611,7 +610,8 @@ export default function Mobile() {
               onChange={(e) => setRegionIds(
                 Array.from(e.target.selectedOptions).map((o) => Number(o.value))
               )}
-              className="w-full border border-[color:var(--mantine-color-default-border)] rounded p-2 text-sm mb-3 h-24"
+              className="w-full rounded p-2 text-sm mb-3 h-24"
+              style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 'var(--mantine-radius-sm)', background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }}
             >
               {regions.map((r) => (
                 <option key={r.id} value={r.id}>{r.label}</option>
@@ -625,7 +625,8 @@ export default function Mobile() {
               onChange={(e) => setSpeedIds(
                 Array.from(e.target.selectedOptions).map((o) => Number(o.value))
               )}
-              className="w-full border border-[color:var(--mantine-color-default-border)] rounded p-2 text-sm mb-3 h-24"
+              className="w-full rounded p-2 text-sm mb-3 h-24"
+              style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 'var(--mantine-radius-sm)', background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }}
             >
               {speeds.map((s) => (
                 <option key={s.id} value={s.id}>{s.label}</option>

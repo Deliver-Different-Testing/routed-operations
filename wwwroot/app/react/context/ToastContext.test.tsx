@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, renderHook, act } from '@testing-library/react';
+import { notifications } from '@mantine/notifications';
 import { ToastProvider, useToast } from './ToastContext';
 
 describe('ToastContext', () => {
@@ -36,19 +37,17 @@ describe('ToastContext', () => {
     expect(screen.getByText('Saved successfully')).toBeInTheDocument();
   });
 
-  it('auto-removes a toast after 4000ms', () => {
+  it('asks Mantine to auto-close each toast after 4000ms', () => {
+    const spy = vi.spyOn(notifications, 'show');
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ToastProvider>{children}</ToastProvider>
     );
     const { result } = renderHook(() => useToast(), { wrapper });
     act(() => {
-      result.current.show('bye soon');
+      result.current.show('bye soon', 'warning');
     });
-    expect(screen.getByText('bye soon')).toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(4000);
-    });
-    expect(screen.queryByText('bye soon')).not.toBeInTheDocument();
+    expect(spy).toHaveBeenCalledWith(expect.objectContaining({ message: 'bye soon', autoClose: 4000, color: 'orange' }));
+    spy.mockRestore();
   });
 
   it('renders info kind (default) with grape token background', () => {
@@ -96,31 +95,17 @@ describe('ToastContext', () => {
     expect(screen.getByText('nope').closest('[data-kind]')).toHaveAttribute('data-kind', 'error');
   });
 
-  it('stacks multiple toasts and removes them independently', () => {
+  it('stacks multiple toasts', () => {
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <ToastProvider>{children}</ToastProvider>
     );
     const { result } = renderHook(() => useToast(), { wrapper });
     act(() => {
       result.current.show('first');
-    });
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    act(() => {
       result.current.show('second');
     });
     expect(screen.getByText('first')).toBeInTheDocument();
     expect(screen.getByText('second')).toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-    expect(screen.queryByText('first')).not.toBeInTheDocument();
-    expect(screen.getByText('second')).toBeInTheDocument();
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(screen.queryByText('second')).not.toBeInTheDocument();
   });
 
   it('returns a memoized api object across renders', () => {

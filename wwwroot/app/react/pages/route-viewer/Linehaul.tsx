@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { TextInput } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -500,15 +501,14 @@ export default function Linehaul() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
-        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
-          <span>Date</span>
-          <input
-            type="date"
-            value={runDate}
-            onChange={(e) => setRunDate(e.target.value)}
-            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
-          />
-        </label>
+        <TextInput
+          type="date"
+          size="xs"
+          label="Date"
+          value={runDate}
+          onChange={(e) => setRunDate(e.target.value)}
+          styles={{ root: { display: 'flex', alignItems: 'center', gap: 4 }, label: { color: 'var(--mantine-color-dimmed)' } }}
+        />
 
         {!user.isNetworkPartner && (
           <MultiSelect
@@ -537,13 +537,13 @@ export default function Linehaul() {
           onChange={setSpeedIds}
         />
 
-        <input
-          type="text"
+        <TextInput
+          size="xs"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="Search jobs..."
           aria-label="Search jobs"
-          className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)] w-40"
+          w={160}
         />
 
         {/* Three whole-day exports, all tenant-wide and all now refused

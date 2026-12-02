@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Checkbox } from '@mantine/core';
 import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels';
 import { useAuth } from '../../context/AuthContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -865,24 +866,20 @@ export default function RunViewer() {
                           Hidden by default (per master spec) so the
                           grid isn't cluttered with V-status jobs or
                           child boxes; operators opt in when needed. */}
-                      <label className="flex items-center gap-1 text-[10px] text-[color:var(--mantine-color-dimmed)] cursor-pointer" title="Show cancelled (V) jobs">
-                        <input
-                          type="checkbox"
-                          checked={rjShowCancelled}
-                          onChange={(e) => setRjShowCancelled(e.target.checked)}
-                          className="accent-[color:var(--mantine-primary-color-filled)]"
-                        />
-                        Cancelled
-                      </label>
-                      <label className="flex items-center gap-1 text-[10px] text-[color:var(--mantine-color-dimmed)] cursor-pointer" title="Show multibox child rows">
-                        <input
-                          type="checkbox"
-                          checked={rjShowMultibox}
-                          onChange={(e) => setRjShowMultibox(e.target.checked)}
-                          className="accent-[color:var(--mantine-primary-color-filled)]"
-                        />
-                        Multibox
-                      </label>
+                      <Checkbox
+                        size="xs"
+                        label="Cancelled"
+                        title="Show cancelled (V) jobs"
+                        checked={rjShowCancelled}
+                        onChange={(e) => setRjShowCancelled(e.target.checked)}
+                      />
+                      <Checkbox
+                        size="xs"
+                        label="Multibox"
+                        title="Show multibox child rows"
+                        checked={rjShowMultibox}
+                        onChange={(e) => setRjShowMultibox(e.target.checked)}
+                      />
                       {/* Both print controls are bulk-label flows, which the
                           server refuses for a partner
                           (EnsureBulkLabelFlowSupportedForNpAsync). Hiding them

@@ -18,6 +18,8 @@ import '@fontsource/plus-jakarta-sans/700.css';
 // Mantine first so Tailwind's base/utilities (index.css) still win where the
 // two overlap while screens are migrated to Mantine incrementally.
 import '@mantine/core/styles.css';
+import '@mantine/notifications/styles.css';
+import '@mantine/dropzone/styles.css';
 import './styles/highContrast.css';
 import './index.css';
 import { ColorModeProvider } from './hooks/useColorMode';

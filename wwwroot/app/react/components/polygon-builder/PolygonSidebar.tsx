@@ -1,3 +1,4 @@
+import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
 import type { BulkPolygon, PolygonAppCode } from '../../services/bulkPolygonService';
 import type { ZipcodeLookup } from '../../services/recurringRouteService';
 import type { RatingZoneDepot } from '../../services/zoneService';
@@ -99,9 +100,8 @@ export function PolygonSidebar({
               <div className="text-[color:var(--mantine-color-text)] text-[10px] uppercase tracking-wide mb-1">
                 Search {zipLongLower}s
               </div>
-              <input
-                type="text" value={zipSearch} onChange={(e) => setZipSearch(e.target.value)}
-                className="w-full border border-[color:var(--dd-outline-variant)] rounded px-2 py-1 text-xs"
+              <TextInput
+                size="xs" value={zipSearch} onChange={(e) => setZipSearch(e.target.value)}
                 placeholder={`Type a ${zipShortLower} prefix...`}
               />
               {zipResults.length > 0 && (
@@ -220,7 +220,7 @@ export function PolygonSidebar({
                         ? 'border-warning bg-warning/10'
                         : isCardOpen ? 'border-[color:var(--mantine-color-grape-filled)] bg-[color:var(--mantine-color-grape-light)]' : 'border-[color:var(--dd-outline-variant)]'}`}>
                       <label className="flex items-start gap-1.5">
-                        <input type="checkbox" checked={isChecked} className="mt-0.5"
+                        <Checkbox size="xs" checked={isChecked} className="mt-0.5"
                           onChange={() => togglePolygonSelected(p.polygonId)} />
                         <span data-testid="pb-polygon-swatch" data-perimeter={isPerimeter(p)}
                           className={`mt-0.5 w-2.5 h-2.5 rounded-sm shrink-0 ${isPerimeter(p) ? 'border border-dashed' : ''}`}
@@ -259,13 +259,13 @@ export function PolygonSidebar({
                         {layerEditing?.polygonId === p.polygonId ? (
                           <form className="flex items-center gap-1"
                             onSubmit={(e) => { e.preventDefault(); void commitLayer(p, layerEditing.value); }}>
-                            <input type="text" list="pb-layer-names" autoFocus
+                            <TextInput size="xs" list="pb-layer-names" autoFocus
                               aria-label={`Layer for ${p.name}`}
                               value={layerEditing.value}
                               onChange={(e) => setLayerEditing({ polygonId: p.polygonId, value: e.target.value })}
                               onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setLayerEditing(null); } }}
                               placeholder="Layer name (blank = none)"
-                              className="text-[10px] border border-[color:var(--dd-outline-variant)] rounded px-1 py-0.5 w-36" />
+                              w={144} />
                             <button type="submit" className="text-[10px] px-1.5 py-0.5 rounded bg-[color:var(--mantine-primary-color-filled)] text-white">Save</button>
                             <button type="button" onClick={() => setLayerEditing(null)}
                               className="text-[10px] px-1 py-0.5 text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]">Cancel</button>
@@ -347,8 +347,8 @@ export function PolygonSidebar({
                       </div>
                       {zonePlacing?.polygonId === p.polygonId && (
                         <div className="ml-5 mt-1 p-1.5 border border-[color:var(--dd-outline-variant)] rounded bg-[color:color-mix(in_srgb,var(--dd-surface)_50%,transparent)] flex flex-wrap items-center gap-1">
-                          <select
-                            className="text-[10px] border border-[color:var(--dd-outline-variant)] rounded px-1 py-0.5"
+                          <NativeSelect
+                            size="xs"
                             value={zonePlacing.groupId ?? ''}
                             onChange={(e) => setZonePlacing({
                               ...zonePlacing,
@@ -364,9 +364,9 @@ export function PolygonSidebar({
                                     {d.depotName} / {g.groupName}
                                   </option>
                                 )))}
-                          </select>
-                          <select
-                            className="text-[10px] border border-[color:var(--dd-outline-variant)] rounded px-1 py-0.5"
+                          </NativeSelect>
+                          <NativeSelect
+                            size="xs"
                             value={zonePlacing.zone ?? ''}
                             disabled={zonePlacing.groupId == null}
                             onChange={(e) => setZonePlacing({
@@ -380,7 +380,7 @@ export function PolygonSidebar({
                               ?.zones.map((z) => (
                                 <option key={z.zone} value={z.zone}>Zone {z.zone}</option>
                               ))}
-                          </select>
+                          </NativeSelect>
                           <button type="button"
                             disabled={zonePlacing.groupId == null || zonePlacing.zone == null}
                             onClick={async () => {

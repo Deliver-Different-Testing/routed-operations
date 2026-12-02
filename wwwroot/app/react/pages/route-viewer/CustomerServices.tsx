@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
+import { Checkbox, Radio, TextInput } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -326,38 +327,32 @@ export default function CustomerServices() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
-        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
-          <span>Date</span>
-          <input
-            type="date"
-            value={runDate}
-            onChange={(e) => setRunDate(e.target.value)}
-            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
-          />
-        </label>
-        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
-          <input
-            type="checkbox"
-            checked={includeClosed}
-            onChange={(e) => setIncludeClosed(e.target.checked)}
-            className="accent-[color:var(--mantine-primary-color-filled)]"
-          />
-          Include closed
-        </label>
+        <TextInput
+          type="date"
+          size="xs"
+          label="Date"
+          value={runDate}
+          onChange={(e) => setRunDate(e.target.value)}
+          styles={{ root: { display: 'flex', alignItems: 'center', gap: 4 }, label: { color: 'var(--mantine-color-dimmed)' } }}
+        />
+        <Checkbox
+          size="xs"
+          label="Include closed"
+          checked={includeClosed}
+          onChange={(e) => setIncludeClosed(e.target.checked)}
+        />
         {!user.isNetworkPartner && (
           <div className="flex items-center gap-2 text-xs text-[color:var(--mantine-color-dimmed)]">
             <span>Follow-up:</span>
             {(['All', 'Team', 'Client'] as Followup[]).map((f) => (
-              <label key={f} className="flex items-center gap-1 cursor-pointer">
-                <input
-                  type="radio"
-                  name="cs-followup"
-                  checked={followup === f}
-                  onChange={() => setFollowup(f)}
-                  className="accent-[color:var(--mantine-primary-color-filled)]"
-                />
-                {f}
-              </label>
+              <Radio
+                key={f}
+                size="xs"
+                name="cs-followup"
+                label={f}
+                checked={followup === f}
+                onChange={() => setFollowup(f)}
+              />
             ))}
           </div>
         )}
@@ -373,15 +368,15 @@ export default function CustomerServices() {
             toolbar controls, and so the dropdown positions relative to
             the input rather than the global header. */}
         <div className="relative">
-          <input
-            type="text"
+          <TextInput
+            size="xs"
             value={jobQuery}
             onChange={(e) => setJobQuery(e.target.value)}
             onFocus={() => setJobSearchFocused(true)}
             onBlur={() => setTimeout(() => setJobSearchFocused(false), 150)}
             placeholder="Search jobs..."
             aria-label="Search jobs"
-            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)] w-52"
+            w={208}
           />
           {jobQuery && (
             <button
@@ -656,12 +651,12 @@ export default function CustomerServices() {
             <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-2">
               Clipboard access is unavailable. Select the URL below and copy it manually.
             </div>
-            <input
-              type="text"
+            <TextInput
+              size="xs"
               readOnly
               value={clipboardFallback}
               onFocus={(e) => e.currentTarget.select()}
-              className="w-full border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 text-xs bg-[color:var(--mantine-color-body)] font-mono"
+              styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
             />
             <div className="flex justify-end mt-2">
               <Button variant="neutral" size="sm" onClick={() => setClipboardFallback(null)}>
@@ -734,26 +729,21 @@ function CloseEventModal({
       }
     >
       <div className="flex flex-col gap-2 text-xs">
-        <label className="flex flex-col gap-1">
-          <span className="text-[color:var(--mantine-color-dimmed)]">Event ID</span>
-          <input
-            type="text"
-            readOnly
-            value={event.bulkEventId}
-            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 bg-[color:var(--dd-surface-container)] font-mono text-[color:var(--mantine-color-text)]"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-[color:var(--mantine-color-dimmed)]">Closer name</span>
-          <input
-            type="text"
-            value={closerName}
-            onChange={(e) => setCloserName(e.target.value)}
-            disabled={submitting}
-            aria-label="Closer name"
-            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)]"
-          />
-        </label>
+        <TextInput
+          size="xs"
+          label="Event ID"
+          readOnly
+          value={event.bulkEventId}
+          styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)', background: 'var(--dd-surface-container)' } }}
+        />
+        <TextInput
+          size="xs"
+          label="Closer name"
+          value={closerName}
+          onChange={(e) => setCloserName(e.target.value)}
+          disabled={submitting}
+          aria-label="Closer name"
+        />
       </div>
     </Modal>
   );
@@ -807,13 +797,13 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
   return (
     <div className="border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] px-3 py-2 flex-shrink-0 flex flex-wrap items-center gap-2">
       <span className="text-xs text-[color:var(--mantine-color-dimmed)]">Event #{eventId}:</span>
-      <input
-        type="text"
+      <TextInput
+        size="xs"
         value={reply}
         onChange={(e) => setReply(e.target.value)}
         placeholder="Add reply / note..."
         disabled={submitting || isClosed}
-        className="flex-1 min-w-[12rem] border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 text-xs bg-[color:var(--mantine-color-body)] disabled:bg-[color:var(--dd-surface-container)]"
+        className="flex-1 min-w-[12rem]"
       />
       <Button variant="primary" size="sm" onClick={submitReply} disabled={submitting || !reply.trim() || isClosed}>
         Reply

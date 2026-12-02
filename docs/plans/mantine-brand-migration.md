@@ -98,15 +98,18 @@ PolygonBuilder 4,623 lines + `components/polygon/` (6, 0.9k) + `components/terri
 Map-drawing logic untouched. First split the page into panels/toolbars/dialogs in a refactor-only MR (no
 styling change), then migrate each piece. Do not combine the split and the re-skin.
 
-## Phase 9 - Cleanup [IN PROGRESS]
+## Phase 9 - Cleanup [DONE]
 
 Remove Tailwind brand colour entries and `@tailwindcss/forms` if nothing uses them, drop the bridge,
 delete dead CSS in `index.css`, add a CI grep gate (no hex in `wwwroot/app/react` outside map code and the
 theme files), and update `CLAUDE.md` frontend stack (Mantine, not Tailwind).
 
 Phase 9 notes: hex gate added (`npm run check:hex`, `scripts/check-no-hex.mjs`, wired into `test:frontend:lint`).
-Tailwind brand colours and `@tailwindcss/forms` stay until remaining brand-* usages are migrated and raw inputs
-(85 files) move to Mantine; `index.css` has no dead CSS.
+Tailwind `brand`/`dfrnt` colours, `cyan-glow`, `TailwindBridge` and `@tailwindcss/forms` are removed. Raw inputs are
+Mantine controls; kept raw (styled with tokens, no forms plugin dependency): courier listbox `<select size>`,
+`<select multiple>` in Mobile filters, sr-only radios and the hidden CSV file input. `FileUploadZone` uses
+`@mantine/dropzone`; `ToastContext` uses `@mantine/notifications`. Native date/time inputs remain (Mantine dates
+is a product decision). `index.css` has no dead CSS.
 
 ## Order and sizing
 

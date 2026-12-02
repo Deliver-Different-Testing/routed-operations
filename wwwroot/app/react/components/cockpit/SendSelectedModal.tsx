@@ -93,7 +93,7 @@ export function SendSelectedModal({ open, jobCount, couriers, onClose, onConfirm
           <select
             value={courierId ?? ''}
             onChange={(e) => setCourierId(e.target.value ? Number(e.target.value) : null)}
-            className="w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-1.5 text-sm"
+            className="w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-1.5 text-sm bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)]"
             size={Math.min(10, Math.max(3, filteredCouriers.length + 1))}
           >
             <option value="">(no courier - dispatch unassigned)</option>
