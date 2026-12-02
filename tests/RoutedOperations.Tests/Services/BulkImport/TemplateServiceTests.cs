@@ -32,6 +32,8 @@ public class TemplateServiceTests
         Assert.Empty(resp.Templates);
     }
 
+    private static readonly string[] Expected = ["Alpha", "Zeta"];
+
     [Fact]
     public async Task Get_ScopesToContactAndOrdersByName()
     {
@@ -40,11 +42,11 @@ public class TemplateServiceTests
             new BulkImportTemplate { Id = 1, ContactId = 1, Name = "Zeta", Created = DateTime.Now },
             new BulkImportTemplate { Id = 2, ContactId = 1, Name = "Alpha", Created = DateTime.Now },
             new BulkImportTemplate { Id = 3, ContactId = 2, Name = "OtherContact", Created = DateTime.Now });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Get(Guid.NewGuid(), contactId: 1);
 
-        Assert.Equal(new[] { "Alpha", "Zeta" }, resp.Templates.Select(t => t.Name).ToArray());
+        Assert.Equal(Expected, resp.Templates.Select(t => t.Name).ToArray());
     }
 
     [Fact]
@@ -63,13 +65,13 @@ public class TemplateServiceTests
                 new() { Id = 11, TemplateId = 1, UrgentField = "toAddress", ImportField = "Ship-To", Created = DateTime.Now }
             }
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Get(Guid.NewGuid(), contactId: 5);
 
         var tpl = resp.Templates.Single();
         Assert.Equal(2, tpl.Mappings.Count());
-        Assert.Contains(tpl.Mappings, m => m.UrgentField == "clientRef" && m.ImportField == "Ref");
+        Assert.Contains(tpl.Mappings, m => m is { UrgentField: "clientRef", ImportField: "Ref" });
     }
 
     [Fact]
@@ -84,7 +86,7 @@ public class TemplateServiceTests
 
         // Add a template AFTER the cache warmed with an empty list.
         seed.BulkImportTemplates.Add(new BulkImportTemplate { Id = 100, ContactId = 7, Name = "Post", Created = DateTime.Now });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var second = await svc.Get(mid, contactId: 7);
         Assert.Empty(second.Templates); // still empty -> served from cache
@@ -103,11 +105,11 @@ public class TemplateServiceTests
             Template = new TemplateCreateDto
             {
                 Name = "  My Template  ",
-                Mappings = new[]
-                {
+                Mappings =
+                [
                     new TemplateMappingDto { UrgentField = "clientRef", ImportField = "Ref" },
                     new TemplateMappingDto { UrgentField = "toAddress", ImportField = "Ship-To" }
-                }
+                ]
             }
         };
 
@@ -117,7 +119,7 @@ public class TemplateServiceTests
         Assert.Equal("My Template", resp.Template.Name); // trimmed
         Assert.Equal(2, resp.Template.Mappings.Count());
 
-        using var check = BulkImportTestHarness.Context(opts);
+        await using var check = BulkImportTestHarness.Context(opts);
         var stored = check.BulkImportTemplates.Include(t => t.BulkImportTemplateMappings).Single();
         Assert.Equal(9, stored.ContactId);
         Assert.Equal("My Template", stored.Name);
@@ -137,7 +139,7 @@ public class TemplateServiceTests
             Template = new TemplateCreateDto
             {
                 Name = "Fresh",
-                Mappings = new[] { new TemplateMappingDto { UrgentField = "a", ImportField = "b" } }
+                Mappings = [new TemplateMappingDto { UrgentField = "a", ImportField = "b" }]
             }
         });
 
@@ -161,7 +163,7 @@ public class TemplateServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.BulkImportTemplates.Add(new BulkImportTemplate { Id = 42, ContactId = 100, Name = "Theirs", Created = DateTime.Now });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Delete(contactId: 999, new IdRequest { Id = 42 });
 
@@ -177,7 +179,7 @@ public class TemplateServiceTests
         var cache = BulkImportTestHarness.Cache(accessor);
         var svc = new TemplateService(BulkImportTestHarness.Factory(opts), cache);
 
-        using (var seed = BulkImportTestHarness.Context(opts))
+        await using (var seed = BulkImportTestHarness.Context(opts))
         {
             seed.BulkImportTemplates.Add(new BulkImportTemplate
             {
@@ -190,13 +192,13 @@ public class TemplateServiceTests
                     new() { Id = 20, TemplateId = 5, UrgentField = "a", ImportField = "b", Created = DateTime.Now }
                 }
             });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var resp = await svc.Delete(contactId: 1, new IdRequest { Id = 5 });
 
         Assert.True(resp.Success);
-        using var check = BulkImportTestHarness.Context(opts);
+        await using var check = BulkImportTestHarness.Context(opts);
         Assert.Empty(check.BulkImportTemplates);
         Assert.Empty(check.BulkImportTemplateMappings);
     }
@@ -209,10 +211,10 @@ public class TemplateServiceTests
         var cache = BulkImportTestHarness.Cache(accessor);
         var svc = new TemplateService(BulkImportTestHarness.Factory(opts), cache);
 
-        using (var seed = BulkImportTestHarness.Context(opts))
+        await using (var seed = BulkImportTestHarness.Context(opts))
         {
             seed.BulkImportTemplates.Add(new BulkImportTemplate { Id = 7, ContactId = 1, Name = "Cached", Created = DateTime.Now });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var mid = Guid.NewGuid();

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.Schedule;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -1204,7 +1205,7 @@ public class ScheduleService(
             .Select(t => new LookupItemDto(t.UcjtId, t.UcjtName))
             .ToListAsync();
 
-        var couriers = await Context.TucCouriers.AsNoTracking()
+        var couriers = await Context.TucCouriers.AsNoTracking().ExcludeClientDrivers(Context)   // M4d
             .Where(c => c.Active)
             .OrderBy(c => c.Code)
             .Select(c => new LookupItemDto(c.UccrId, (c.Code ?? "") + " " + (c.UccrName ?? "")))

@@ -55,7 +55,7 @@ public class RouteUsagePolicyTests
             "roster" => Usage(roster: 1),
             "zipcodes" => Usage(zipcodes: 1),
             "schedules" => Usage(schedules: 1),
-            _ => Usage(polygons: 1),
+            _ => Usage(polygons: 1)
         };
         Assert.False(u.IsUnused);
         Assert.NotNull(u.BlockReason());

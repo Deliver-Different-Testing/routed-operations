@@ -20,11 +20,11 @@ public static class RowBookDate
 
     public static Result Resolve(string? rowDate, string? rowTime, DateTime batchDefault, bool isUsTenant, DateTime tenantNow)
     {
-        bool hasDate = !string.IsNullOrWhiteSpace(rowDate);
-        bool hasTime = !string.IsNullOrWhiteSpace(rowTime);
+        var hasDate = !string.IsNullOrWhiteSpace(rowDate);
+        var hasTime = !string.IsNullOrWhiteSpace(rowTime);
         if (!hasDate && !hasTime) return new Result(null, null);
 
-        DateTime date = batchDefault.Date;
+        var date = batchDefault.Date;
         if (hasDate)
         {
             var parsed = BulkImportDateParser.ParseDate(rowDate, isUsTenant);

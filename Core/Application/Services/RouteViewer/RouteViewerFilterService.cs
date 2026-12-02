@@ -10,13 +10,10 @@
 // leak but still crosses NP scope). Route Viewer preserves legacy
 // behaviour pending Kevin/George decision on whether to filter.
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Microsoft.AspNetCore.Http;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using DeliverDifferent.AccessControl;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -51,7 +48,7 @@ public class RouteViewerFilterService(
         // Fail closed: what the SP does with a NULL contact is its business
         // for staff, but a non-staff caller with no contact gets nothing.
         if (contactId is null && (user is null || !CallerLane.IsStaff(user)))
-            return new List<LookupDto>();
+            return [];
 
         logger.LogInformation("GetClientListAsync date={Date} contact={Contact}", runDate, contactId);
 
@@ -63,7 +60,7 @@ public class RouteViewerFilterService(
 
         // Branches B2: branch-limited staff pick only clients in their branches (and the house accounts).
         return await branchGuard.FilterClientRowsAsync(
-            raw.Select(r => new LookupDto { id = r.ClientID, label = r.ClientCode }).ToList(), c => c.id);
+            [.. raw.Select(r => new LookupDto { id = r.ClientID, label = r.ClientCode })], c => c.id);
     }
 
     /// <summary>GET /api/runviewer/filters/speeds - service-level
@@ -76,7 +73,7 @@ public class RouteViewerFilterService(
             SpParam.Of("@RunDate", runDate))
             .ToListAsync();
 
-        return raw.Select(r => new LookupDto { id = r.SpeedId, label = r.Name }).ToList();
+        return [.. raw.Select(r => new LookupDto { id = r.SpeedId, label = r.Name })];
     }
 
     /// <summary>GET /api/runviewer/filters/regions - region dropdown.
@@ -90,7 +87,7 @@ public class RouteViewerFilterService(
             SpParam.Of("@RunDate", runDate))
             .ToListAsync();
 
-        return raw.Select(r => ToRegionLookup(r.siteID, r.Name, r.Active)).ToList();
+        return [.. raw.Select(r => ToRegionLookup(r.siteID, r.Name, r.Active))];
     }
 
     /// <summary>Maps one RVW_stpBulkRegions row to the region dropdown DTO.
@@ -132,6 +129,6 @@ public class RouteViewerFilterService(
             @"EXEC dbo.RVW_stpTopUpServices")
             .ToListAsync();
 
-        return raw.Select(r => new LookupDto { id = r.TopUpServiceID, label = r.TopUpServiceName }).ToList();
+        return [.. raw.Select(r => new LookupDto { id = r.TopUpServiceID, label = r.TopUpServiceName })];
     }
 }

@@ -32,7 +32,7 @@ public class VehicleSizeService(
             {
                 VehicleSizeId = v.VehicleSizeId,
                 VehicleName = v.VehicleName ?? string.Empty,
-                CubicCapacity = v.CubicCapacity,
+                CubicCapacity = v.CubicCapacity
             })
             .ToListAsync();
 }

@@ -23,6 +23,7 @@ using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -48,7 +49,8 @@ public class RouteViewerAssignmentService(
         // Branches B2: branch-limited staff pick only couriers in their branches, applied in SQL before Take so the 200-row page is right.
         var couriers = await (await branchGuard.WhereCourierVisibleAsync(Context.TucCouriers
             .Where(c => c.Active)
-            .Where(c => scope.IsAdmin || c.NpAgentId == scope.NpAgentId)))
+            .Where(c => scope.IsAdmin || c.NpAgentId == scope.NpAgentId)
+            .ExcludeClientDrivers(Context)))
             .OrderBy(c => c.UccrName)
             .Take(200)
             .Select(c => new AssignableTargetDto
@@ -96,7 +98,7 @@ public class RouteViewerAssignmentService(
         await scopeGuard.EnsureTucJobInScopeAsync(jobId);
         var scope = await scopeResolver.ResolveAsync();
 
-        var query = Context.TucCouriers.Where(c => c.Active);
+        var query = Context.TucCouriers.Where(c => c.Active).ExcludeClientDrivers(Context);
         if (!scope.IsAdmin)
             query = query.Where(c => c.NpAgentId == scope.NpAgentId);
         query = await branchGuard.WhereCourierVisibleAsync(query);   // Branches B2
@@ -161,6 +163,13 @@ public class RouteViewerAssignmentService(
         switch (request.TargetType)
         {
             case "Courier":
+                // M4d: a Client Driver courier never takes tenant work. Refused before any restore / EXEC.
+                if (await Context.IsClientDriverCourierAsync(request.TargetId))
+                {
+                    result.Errors.Add(CourierCandidateFilter.RefusalMessage + ".");
+                    result.Failed = request.JobIds.Count;
+                    break;
+                }
                 await MoveJobsToCourierAsync(request.JobIds, request.TargetId, result);
                 break;
 

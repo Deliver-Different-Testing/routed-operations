@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkPolygon;
@@ -82,7 +81,7 @@ public class BulkPolygonService(
                 select new
                 {
                     zp.PolygonId, zp.Id, zp.PostcodeGroupId,
-                    GroupName = g.Name, g.DepotId, DepotName = d.Name, zp.Zone,
+                    GroupName = g.Name, g.DepotId, DepotName = d.Name, zp.Zone
                 }).ToListAsync())
             .GroupBy(x => x.PolygonId)
             .ToDictionary(
@@ -129,7 +128,7 @@ public class BulkPolygonService(
                     .OrderBy(pt => pt.RingIndex).ThenBy(pt => pt.OrderIndex)
                     .Select(pt => new PolygonPointDto(pt.RingIndex, pt.OrderIndex, pt.Lat, pt.Lng))
                     .ToList(),
-                Apps = p.Apps.Select(a => a.AppCode).ToList(),
+                Apps = p.Apps.Select(a => a.AppCode).ToList()
             })
             .ToListAsync();
 
@@ -143,30 +142,34 @@ public class BulkPolygonService(
             .GroupBy(z => z.PolygonId)
             .ToDictionary(grp => grp.Key, ToTouchedZipDtos);
 
-        return rows.Select(r => new BulkPolygonDto(
-            r.PolygonId, r.Name, r.ColorHex, r.SourceType, r.SourceCode,
-            r.CentroidLatitude, r.CentroidLongitude, r.Active,
-            r.Points, r.AttachedRouteCount, r.AttachedRoutes,
-            memberships.TryGetValue(r.PolygonId, out var ms) ? ms : new List<BulkPolygonZoneMembershipDto>(),
-            r.PartiallyIncludedZips,
-            r.CreatedUtc, r.CreatedBy, r.LastModifiedUtc, r.UpdatedBy,
-            r.ZoneNameId, r.PostcodeGroupId,
-            scheduleBindings.TryGetValue(r.PolygonId, out var names) ? names : new List<string>(),
-            r.ZoneNameId is int zid && zoneNames.TryGetValue(zid, out var zName) ? zName : null,
-            r.PostcodeGroupId is int gid && groupNames.TryGetValue(gid, out var gName) ? gName : null,
-            NormaliseLayer(r.TagLocation),
-            touchedZips.TryGetValue(r.PolygonId, out var tz) ? tz : new List<BulkPolygonZipDto>(),
-            PolygonApps.Order(r.Apps))).ToList();
+        return
+        [
+            .. rows.Select(r => new BulkPolygonDto(
+                r.PolygonId, r.Name, r.ColorHex, r.SourceType, r.SourceCode,
+                r.CentroidLatitude, r.CentroidLongitude, r.Active,
+                r.Points, r.AttachedRouteCount, r.AttachedRoutes,
+                memberships.TryGetValue(r.PolygonId, out var ms) ? ms : [],
+                r.PartiallyIncludedZips,
+                r.CreatedUtc, r.CreatedBy, r.LastModifiedUtc, r.UpdatedBy,
+                r.ZoneNameId, r.PostcodeGroupId,
+                scheduleBindings.TryGetValue(r.PolygonId, out var names) ? names : [],
+                r.ZoneNameId is int zid && zoneNames.TryGetValue(zid, out var zName) ? zName : null,
+                r.PostcodeGroupId is int gid && groupNames.TryGetValue(gid, out var gName) ? gName : null,
+                NormaliseLayer(r.TagLocation),
+                touchedZips.TryGetValue(r.PolygonId, out var tz) ? tz : [],
+                PolygonApps.Order(r.Apps)))
+        ];
     }
 
     /// <summary>BulkRunPolygonZip rows to DTOs: fully covered first, then by overlap
     /// descending, then zip, so every caller gets one stable order.</summary>
     private static List<BulkPolygonZipDto> ToTouchedZipDtos(IEnumerable<BulkRunPolygonZip> rows) =>
-        rows.OrderByDescending(z => z.IsFull)
+    [
+        .. rows.OrderByDescending(z => z.IsFull)
             .ThenByDescending(z => z.OverlapPct)
             .ThenBy(z => z.Zip, StringComparer.Ordinal)
             .Select(z => new BulkPolygonZipDto(z.Zip, z.IsFull, z.OverlapPct))
-            .ToList();
+    ];
 
     public async Task<BulkPolygonDto?> GetByIdAsync(int id)
     {
@@ -204,7 +207,7 @@ public class BulkPolygonService(
                     .OrderBy(pt => pt.RingIndex).ThenBy(pt => pt.OrderIndex)
                     .Select(pt => new PolygonPointDto(pt.RingIndex, pt.OrderIndex, pt.Lat, pt.Lng))
                     .ToList(),
-                Apps = p.Apps.Select(a => a.AppCode).ToList(),
+                Apps = p.Apps.Select(a => a.AppCode).ToList()
             })
             .FirstOrDefaultAsync();
 
@@ -270,36 +273,7 @@ public class BulkPolygonService(
             // reads as "interior = everything outside the shape").
             try
             {
-                var stream = Context.Database
-                    .SqlQueryRaw<int>(
-                        """
-                        DECLARE @Geog geography = geography::STGeomFromText(@wkt, 4326).MakeValid();
-                        IF @Geog.EnvelopeAngle() > 90 SET @Geog = @Geog.ReorientObject();
-                        INSERT INTO dbo.tblBulkRunPolygon
-                            (Name, SourceType, SourceCode, TagLocation,
-                             CentroidLatitude, CentroidLongitude,
-                             GeographyData, Active,
-                             CreatedUtc, CreatedBy)
-                        OUTPUT INSERTED.PolygonId AS Value
-                        VALUES
-                            (@name, @sourceType, @sourceCode, @layer,
-                             @lat, @lng,
-                             @Geog, 1,
-                             GETUTCDATE(), @createdBy);
-                        """,
-                        new SqlParameter("@name", req.Name.Trim()),
-                        new SqlParameter("@sourceType", req.SourceType),
-                        new SqlParameter("@sourceCode",
-                            (object?)req.SourceCode?.Trim() ?? DBNull.Value),
-                        new SqlParameter("@layer", (object?)layer ?? DBNull.Value),
-                        new SqlParameter("@lat", req.CentroidLatitude),
-                        new SqlParameter("@lng", req.CentroidLongitude),
-                        new SqlParameter("@wkt", wkt),
-                        new SqlParameter("@createdBy", createdBy))
-                    .AsAsyncEnumerable();
-
-                newId = 0;
-                await foreach (var id in stream) { newId = id; break; }
+                newId = await InsertPolygonRowAsync(req, layer, wkt, createdBy);
                 if (newId == 0)
                     throw new InvalidOperationException("BulkRunPolygon insert did not return an id.");
             }
@@ -315,7 +289,7 @@ public class BulkPolygonService(
             {
                 Context.BulkRunPolygonApps.AddRange(apps.Select(code => new BulkRunPolygonApp
                 {
-                    PolygonId = newId, AppCode = code, CreatedUtc = DateTime.UtcNow,
+                    PolygonId = newId, AppCode = code, CreatedUtc = DateTime.UtcNow
                 }));
                 await Context.SaveChangesAsync();
             }
@@ -334,6 +308,44 @@ public class BulkPolygonService(
             "BulkRunPolygon {Id} ({Name}) created; source={Src}, code={Code}, points={PointCount}, apps={Apps}",
             newId, req.Name, req.SourceType, req.SourceCode ?? "(null)", req.Points.Count, string.Join(",", apps));
         return (await GetByIdAsync(newId))! with { PerimeterChanged = apps.Contains(PolygonApps.Perimeter) };
+    }
+
+    /// <summary>Raw geography INSERT ... OUTPUT. Protected virtual so a test subclass can stand in
+    /// for the SQL-Server-only geography statement. Returns 0 when no id came back.</summary>
+    protected virtual async Task<int> InsertPolygonRowAsync(
+        CreateBulkPolygonRequest req, string? layer, string wkt, string createdBy)
+    {
+        var stream = Context.Database
+            .SqlQueryRaw<int>(
+                """
+                DECLARE @Geog geography = geography::STGeomFromText(@wkt, 4326).MakeValid();
+                IF @Geog.EnvelopeAngle() > 90 SET @Geog = @Geog.ReorientObject();
+                INSERT INTO dbo.tblBulkRunPolygon
+                    (Name, SourceType, SourceCode, TagLocation,
+                     CentroidLatitude, CentroidLongitude,
+                     GeographyData, Active,
+                     CreatedUtc, CreatedBy)
+                OUTPUT INSERTED.PolygonId AS Value
+                VALUES
+                    (@name, @sourceType, @sourceCode, @layer,
+                     @lat, @lng,
+                     @Geog, 1,
+                     GETUTCDATE(), @createdBy);
+                """,
+                new SqlParameter("@name", req.Name.Trim()),
+                new SqlParameter("@sourceType", req.SourceType),
+                new SqlParameter("@sourceCode",
+                    (object?)req.SourceCode?.Trim() ?? DBNull.Value),
+                new SqlParameter("@layer", (object?)layer ?? DBNull.Value),
+                new SqlParameter("@lat", req.CentroidLatitude),
+                new SqlParameter("@lng", req.CentroidLongitude),
+                new SqlParameter("@wkt", wkt),
+                new SqlParameter("@createdBy", createdBy))
+            .AsAsyncEnumerable();
+
+        var newId = 0;
+        await foreach (var id in stream) { newId = id; break; }
+        return newId;
     }
 
     public async Task<BulkPolygonDto?> UpdateShapeAsync(int id, UpdateBulkPolygonShapeRequest req)
@@ -481,7 +493,7 @@ public class BulkPolygonService(
         {
             Context.BulkRunPolygonApps.Add(new BulkRunPolygonApp
             {
-                PolygonId = polygonId, AppCode = code, CreatedUtc = DateTime.UtcNow,
+                PolygonId = polygonId, AppCode = code, CreatedUtc = DateTime.UtcNow
             });
             perimeter |= code == PolygonApps.Perimeter;
         }
@@ -517,7 +529,7 @@ public class BulkPolygonService(
 
     // ─── HELPERS ───────────────────────────────────────────────────────────
 
-    private async Task InsertPointsAsync(int polygonId, List<PolygonPointDto> points)
+    protected virtual async Task InsertPointsAsync(int polygonId, List<PolygonPointDto> points)
     {
         // Small batches (< 1k vertices in normal use) - individual INSERTs
         // are simpler than table-valued params and adequate at this volume.
@@ -570,7 +582,7 @@ public class BulkPolygonService(
 
         var existing = await Context.BulkZonePolygons
             .FirstOrDefaultAsync(z => z.PolygonId == polygonId && z.PostcodeGroupId == postcodeGroupId);
-        if (existing != null && existing.Active && existing.Zone == zone)
+        if (existing is { Active: true } && existing.Zone == zone)
             return (await GetZoneMembershipsAsync(polygonId)).First(m => m.Id == existing.Id);
 
         var clash = await FindZoneOverlapAsync(polygonId, postcodeGroupId, zone);
@@ -596,7 +608,7 @@ public class BulkPolygonService(
                 Zone = zone,
                 Active = true,
                 CreatedUtc = DateTime.UtcNow,
-                CreatedBy = actor,
+                CreatedBy = actor
             };
             Context.BulkZonePolygons.Add(existing);
         }
@@ -659,7 +671,9 @@ public class BulkPolygonService(
     /// </summary>
     private async Task<List<BulkPolygonZoneMembershipDto>> GetZoneMembershipsAsync(int polygonId)
     {
-        return (await (
+        return
+        [
+            .. (await (
                 from zp in Context.BulkZonePolygons.AsNoTracking()
                 join g in Context.BulkZonePostcodeGroups.AsNoTracking() on zp.PostcodeGroupId equals g.Id
                 join d in Context.TblBulkRegions.AsNoTracking() on g.DepotId equals d.BulkRegionId into dd
@@ -668,13 +682,13 @@ public class BulkPolygonService(
                 select new
                 {
                     zp.Id, zp.PostcodeGroupId, GroupName = g.Name,
-                    g.DepotId, DepotName = d.Name, zp.Zone,
+                    g.DepotId, DepotName = d.Name, zp.Zone
                 }).ToListAsync())
             .Select(x => new BulkPolygonZoneMembershipDto(
                 x.Id, x.PostcodeGroupId, x.GroupName, x.DepotId ?? 0,
                 x.DepotName ?? $"#{x.DepotId}", x.Zone))
             .OrderBy(x => x.DepotName).ThenBy(x => x.Zone)
-            .ToList();
+        ];
     }
 
     /// <summary>Re-run the overlay for every polygon that has a shape.
@@ -691,7 +705,7 @@ public class BulkPolygonService(
         return ids.Count;
     }
 
-    private async Task RefreshPartiallyIncludedZipsAsync(int polygonId)
+    protected virtual async Task RefreshPartiallyIncludedZipsAsync(int polygonId)
     {
         var overlaps = new List<ZipOverlapRow>();
         try
@@ -751,7 +765,7 @@ public class BulkPolygonService(
                     overlaps.Add(new ZipOverlapRow
                     {
                         Zip = z.Zip.Trim(),
-                        OverlapPct = Math.Min(z.OverlapPct, 100d),
+                        OverlapPct = Math.Min(z.OverlapPct, 100d)
                     });
             }
         }
@@ -812,7 +826,7 @@ public class BulkPolygonService(
             {
                 zip = o.Zip,
                 isFull = o.OverlapPct >= FullZipMinOverlapPct,
-                overlapPct = Math.Round(o.OverlapPct, 2),
+                overlapPct = Math.Round(o.OverlapPct, 2)
             })
             .ToList();
         if (rows.Count > 0)
@@ -902,7 +916,7 @@ public class BulkPolygonService(
         {
             var isCcw = SignedRingArea(ring) > 0;
             if (pieces.Count == 0 || isCcw)
-                pieces.Add(new List<List<PolygonPointDto>> { ring });
+                pieces.Add([ring]);
             else
                 pieces[^1].Add(ring); // CW ring - hole of the current piece.
         }
@@ -911,33 +925,16 @@ public class BulkPolygonService(
         var sb = new StringBuilder();
         var isMulti = pieces.Count > 1;
 
-        // Local helper: append one ring's coordinate sequence as `(x y, x y, ...)`,
-        // auto-closing if the ring doesn't already close.
-        void AppendRing(List<PolygonPointDto> ring)
-        {
-            sb.Append('(');
-            for (int i = 0; i < ring.Count; i++)
-            {
-                if (i > 0) sb.Append(", ");
-                sb.Append(ring[i].Lng.ToString(inv)).Append(' ').Append(ring[i].Lat.ToString(inv));
-            }
-            var first = ring[0];
-            var last = ring[^1];
-            if (first.Lat != last.Lat || first.Lng != last.Lng)
-                sb.Append(", ").Append(first.Lng.ToString(inv)).Append(' ').Append(first.Lat.ToString(inv));
-            sb.Append(')');
-        }
-
         if (isMulti)
         {
             // MULTIPOLYGON(((outer), (hole)), ((outer2)))
             sb.Append("MULTIPOLYGON(");
-            for (int p = 0; p < pieces.Count; p++)
+            for (var p = 0; p < pieces.Count; p++)
             {
                 if (p > 0) sb.Append(", ");
                 sb.Append('(');
                 var piece = pieces[p];
-                for (int r = 0; r < piece.Count; r++)
+                for (var r = 0; r < piece.Count; r++)
                 {
                     if (r > 0) sb.Append(", ");
                     AppendRing(piece[r]);
@@ -951,7 +948,7 @@ public class BulkPolygonService(
             // POLYGON((outer), (hole1), (hole2))
             sb.Append("POLYGON(");
             var piece = pieces[0];
-            for (int r = 0; r < piece.Count; r++)
+            for (var r = 0; r < piece.Count; r++)
             {
                 if (r > 0) sb.Append(", ");
                 AppendRing(piece[r]);
@@ -959,6 +956,23 @@ public class BulkPolygonService(
             sb.Append(')');
         }
         return sb.ToString();
+
+        // Local helper: append one ring's coordinate sequence as `(x y, x y, ...)`,
+        // auto-closing if the ring doesn't already close.
+        void AppendRing(List<PolygonPointDto> ring)
+        {
+            sb.Append('(');
+            for (var i = 0; i < ring.Count; i++)
+            {
+                if (i > 0) sb.Append(", ");
+                sb.Append(ring[i].Lng.ToString(inv)).Append(' ').Append(ring[i].Lat.ToString(inv));
+            }
+            var first = ring[0];
+            var last = ring[^1];
+            if (first.Lat != last.Lat || first.Lng != last.Lng)
+                sb.Append(", ").Append(first.Lng.ToString(inv)).Append(' ').Append(first.Lat.ToString(inv));
+            sb.Append(')');
+        }
     }
 
     /// <summary>Shoelace signed area. Positive = CCW, negative = CW. Uses
@@ -967,7 +981,7 @@ public class BulkPolygonService(
     private static double SignedRingArea(List<PolygonPointDto> ring)
     {
         double sum = 0;
-        for (int i = 0; i < ring.Count; i++)
+        for (var i = 0; i < ring.Count; i++)
         {
             var a = ring[i];
             var b = ring[(i + 1) % ring.Count];

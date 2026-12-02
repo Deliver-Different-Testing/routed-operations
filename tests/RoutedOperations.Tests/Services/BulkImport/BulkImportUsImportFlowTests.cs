@@ -1,4 +1,3 @@
-using System.Net.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
@@ -64,7 +63,7 @@ public class BulkImportUsImportFlowTests
                     UcclAddress = ClientSiteAddress,
                     UcclPostCode = ClientSiteAddress == null ? null : "91505",
                     Latitude = ClientSiteAddress == null ? null : 34.2m,
-                    Longitude = ClientSiteAddress == null ? null : -118.36m,
+                    Longitude = ClientSiteAddress == null ? null : -118.36m
                 })
                 : base.LoadImportClient(contactId, request);
     }
@@ -109,7 +108,7 @@ public class BulkImportUsImportFlowTests
         public ProcsContext(DbContextOptions options, List<int?> itemCalls, bool fail) : base(options)
         {
             var procs = Substitute.For<IDespatchContextProcedures>();
-            procs.NET_stpBulkJobItems_InsertAsync(default, default, default, default, default, default, default, default, default, default, default, default, default, default, default, default, default)
+            procs.NET_stpBulkJobItems_InsertAsync(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, CancellationToken.None)
                 .ReturnsForAnyArgs(async ci =>
                 {
                     itemCalls.Add(ci.ArgAt<int?>(0));
@@ -140,14 +139,14 @@ public class BulkImportUsImportFlowTests
         seed.TblBulkRegions.Add(new TblBulkRegion
         {
             BulkRegionId = OriginId, Name = "Depot", FromCompany = "Depot", FromAddress = "1 Depot Rd", Active = true,
-            PickupLatitude = 38.9m, PickupLongitude = -94.5m, AddressLine6 = "MO", AddressLine7 = "64030",
+            PickupLatitude = 38.9m, PickupLongitude = -94.5m, AddressLine6 = "MO", AddressLine7 = "64030"
         });
         seed.TucNoteTypes.Add(new TucNoteType { NoteTypeId = 3, NoteTypeName = "Delivery Notes" });
         seed.SaveChanges();
         return (new Svc(factory, accessor)
         {
             SuppliesClient = options.Extensions.Any(e => e.GetType().Name.StartsWith("Sqlite")),
-            ClientSiteAddress = clientSiteAddress,
+            ClientSiteAddress = clientSiteAddress
         }, seed, itemCalls);
     }
 
@@ -164,7 +163,7 @@ public class BulkImportUsImportFlowTests
         Quantity = 1,
         Weight = 4,
         Notes = "Leave at door",
-        Amount = amount,
+        Amount = amount
     };
 
     private static BulkImportRequest Request(bool secondPass, params BulkImportJobCreateDto[] rows) => new()
@@ -176,7 +175,7 @@ public class BulkImportUsImportFlowTests
         isKmRatedJobs = secondPass,
         BookDate = DateTime.Today.AddDays(10),
         JobType = "routed",
-        Jobs = rows.ToList(),
+        Jobs = [.. rows]
     };
 
     private static string Messages(BulkImportResponse r) => string.Join(" | ", r.Messages.Select(m => m.Message));
@@ -192,14 +191,14 @@ public class BulkImportUsImportFlowTests
 
         Assert.True(resp.Success, Messages(resp));
         seed.ChangeTracker.Clear();
-        var booked = Assert.Single(seed.TblBulkJobs.ToList());
+        var booked = Assert.Single([.. seed.TblBulkJobs]);
         Assert.Equal(("J1", 50m), (booked.JobNumber, booked.Amount));
         var returned = Assert.Single(resp.Jobs);
         Assert.Equal("J2", returned.JobNumber);
         Assert.Null(returned.Amount);
         Assert.Equal($"No rate for Speed to {UnratedZip}", returned.ErrorMessage);
         Assert.Equal(new int?[] { booked.BulkJobId }, itemCalls);          // no item row for the unbooked J2
-        Assert.Single(seed.TblBulkJobNotes.ToList());
+        Assert.Single([.. seed.TblBulkJobNotes]);
     }
 
     [Fact]
@@ -213,7 +212,7 @@ public class BulkImportUsImportFlowTests
 
         Assert.True(resp.Success, Messages(resp));
         seed.ChangeTracker.Clear();
-        var booked = Assert.Single(seed.TblBulkJobs.ToList());
+        var booked = Assert.Single([.. seed.TblBulkJobs]);
         Assert.Equal(("J1", 40m), (booked.JobNumber, booked.Amount));   // a staff-typed amount is still honoured
         Assert.Equal($"No rate for Speed to {UnratedZip}", Assert.Single(resp.Jobs).ErrorMessage);
     }

@@ -18,7 +18,7 @@ public class RouteViewerCourierSearchCodeTests
         IDbContextFactory<DynamicDespatchDbContext> factory,
         INpScopeResolver resolver,
         List<(int Id, string? Text)> rows)
-        : RouteViewerCourierService(factory, resolver, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), NullLogger<RouteViewerCourierService>.Instance)
+        : RouteViewerCourierService(factory, resolver, Branches.BranchTestDoubles.Unrestricted(), NullLogger<RouteViewerCourierService>.Instance)
     {
         protected override Task<List<RawCourierSearchRow>> RunCourierSearchSpAsync(string? searchTerm) =>
             Task.FromResult(rows.Select(r => new RawCourierSearchRow { ID = r.Id, Text = r.Text }).ToList());
@@ -47,8 +47,8 @@ public class RouteViewerCourierSearchCodeTests
 
         var result = await sut.SearchActiveCouriersAsync("1");
 
-        Assert.Equal(new[] { 193, 40 }, result.Select(r => r.CourierId));
-        Assert.Equal(new[] { "193", "40" }, result.Select(r => r.Code));
+        Assert.Equal([193, 40], result.Select(r => r.CourierId));
+        Assert.Equal(["193", "40"], result.Select(r => r.Code));
         Assert.Equal("193 Overnight Service", result[0].Name);
     }
 

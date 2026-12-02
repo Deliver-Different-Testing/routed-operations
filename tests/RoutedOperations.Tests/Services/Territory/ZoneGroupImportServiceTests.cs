@@ -35,12 +35,14 @@ public class ZoneGroupImportServiceTests
     private static TerritoryService Svc(DbContextOptions<DespatchContext> opts, string country)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext();
-        ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+        var ctx = new DefaultHttpContext
         {
-            new("CountryCode", country),
-            new(ClaimTypes.Email, "kevin@urgent.co.nz"),
-        }));
+            User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+            {
+                new("CountryCode", country),
+                new(ClaimTypes.Email, "kevin@urgent.co.nz")
+            }))
+        };
         accessor.HttpContext.Returns(ctx);
         return new TerritoryService(CockpitTestHarness.Factory(opts), accessor);
     }
@@ -65,9 +67,12 @@ public class ZoneGroupImportServiceTests
     private static List<(int Id, int Code, int Zone)> GroupRows(DbContextOptions<DespatchContext> opts, int groupId)
     {
         using var db = CockpitTestHarness.Context(opts);
-        return db.BulkZonePostcodes.AsNoTracking().Where(p => p.PostcodeGroupId == groupId)
-            .OrderBy(p => p.Id).Select(p => new { p.Id, p.PostCode, p.Zone }).ToList()
-            .Select(p => (p.Id, p.PostCode, p.Zone)).ToList();
+        return
+        [
+            .. db.BulkZonePostcodes.AsNoTracking().Where(p => p.PostcodeGroupId == groupId)
+                .OrderBy(p => p.Id).Select(p => new { p.Id, p.PostCode, p.Zone }).ToList()
+                .Select(p => (p.Id, p.PostCode, p.Zone))
+        ];
     }
 
     private static string Csv(params string[] rows) => "\uFEFF" + string.Join("\r\n", new[] { Header }.Concat(rows));
@@ -79,7 +84,7 @@ public class ZoneGroupImportServiceTests
     public async Task Spec_test_7_one_moved_postcode_previews_as_one_move_and_applies_as_one_zone_change()
     {
         var (opts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "NZ");
         var csv = Csv("1,0110,Whangarei", "1,1011,Ponsonby", "2,1024,\"Mt Eden, Auckland\"");
 
@@ -103,7 +108,7 @@ public class ZoneGroupImportServiceTests
     public async Task Spec_test_8_a_bad_row_is_named_and_nothing_is_written()
     {
         var (opts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "NZ");
         var before = GroupRows(opts, 5);
         // A good move on row 2 and a bad zone on row 3: the move must not land.
@@ -124,7 +129,7 @@ public class ZoneGroupImportServiceTests
     {
         // Review M1: 10240 is a typo, not an "unrecognised" postcode to add.
         var (opts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "NZ");
         var before = GroupRows(opts, 5);
         var csv = Csv("1,0110,Whangarei", "2,1011,Ponsonby", "2,1024,", "3,10240,Typo");
@@ -142,7 +147,7 @@ public class ZoneGroupImportServiceTests
     public async Task Missing_rows_stay_unless_the_remove_tick_was_given()
     {
         var (opts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "NZ");
         // 1011 left out; 1010 added to zone 3.
         var csv = Csv("1,0110,Whangarei", "2,1024,", "3,1010,");
@@ -166,14 +171,14 @@ public class ZoneGroupImportServiceTests
     public async Task An_added_postcode_inherits_its_suburb_when_the_file_leaves_it_blank()
     {
         var (opts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "NZ");
         var csv = Csv("1,0110,Whangarei", "2,1011,Ponsonby", "2,1024,", "3,1010,");
 
         var preview = await svc.PreviewZoneGroupImportAsync(5, Req(csv, null));
         await svc.ApplyZoneGroupImportAsync(5, Req(csv, preview.Token));
 
-        using var db = CockpitTestHarness.Context(opts);
+        await using var db = CockpitTestHarness.Context(opts);
         var row = db.BulkZonePostcodes.Single(p => p.PostcodeGroupId == 5 && p.PostCode == 1010);
         Assert.Equal(("Auckland Central", 3, 3), (row.Name, row.Zone, row.DepotId));
         // A blank suburb on an EXISTING row is not a request to clear it.
@@ -184,16 +189,16 @@ public class ZoneGroupImportServiceTests
     public async Task Apply_refuses_when_the_group_changed_after_the_preview()
     {
         var (opts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "NZ");
         var csv = Csv("1,0110,Whangarei", "1,1011,Ponsonby", "2,1024,");
         var preview = await svc.PreviewZoneGroupImportAsync(5, Req(csv, null));
 
         // Someone moves a postcode in another tab.
-        using (var db = CockpitTestHarness.Context(opts))
+        await using (var db = CockpitTestHarness.Context(opts))
         {
             db.BulkZonePostcodes.Single(p => p.Id == 12).Zone = 4;
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         // r3: the stale refusal is its own type so the controller can mark it.
@@ -227,7 +232,7 @@ public class ZoneGroupImportServiceTests
     public async Task Us_a_moved_and_an_added_zip_take_the_zone_name_from_the_groups_own_rows()
     {
         var (opts, conn) = SeedUs();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "US");
         // 64031 moves 1 -> 2, 7030 (07030) joins zone 2.
         var csv = Csv("1,64030,KC Mon+Thu", "2,64031,KC Mon+Thu", "2,65201,KC OUTER", "2,7030,");
@@ -239,21 +244,21 @@ public class ZoneGroupImportServiceTests
 
         await svc.ApplyZoneGroupImportAsync(7, Req(csv, preview.Token));
 
-        using var db = CockpitTestHarness.Context(opts);
+        await using var db = CockpitTestHarness.Context(opts);
         var moved = db.ZoneZips.Single(z => z.ZoneZipId == 2);
         Assert.Equal((2, 2, 7), (moved.ZoneNumber, moved.ZoneNameId, moved.ZoneZipGroupId));
         var added = db.ZoneZips.Single(z => z.Zip == "07030");
         Assert.Equal((2, 2, 7, false), (added.ZoneNumber, added.ZoneNameId, added.ZoneZipGroupId, added.ApplyCongestion));
         // The ungrouped pricing row for the same ZIP is untouched.
         var pricing = db.ZoneZips.Single(z => z.ZoneZipId == 4);
-        Assert.Equal((9, 2, (int?)null, true), (pricing.ZoneNumber, pricing.ZoneNameId, pricing.ZoneZipGroupId, pricing.ApplyCongestion));
+        Assert.Equal((9, 2, null, true), (pricing.ZoneNumber, pricing.ZoneNameId, pricing.ZoneZipGroupId, pricing.ApplyCongestion));
     }
 
     [Fact]
     public async Task Us_a_zone_number_the_group_does_not_have_is_an_error_not_a_guess()
     {
         var (opts, conn) = SeedUs();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "US");
         var csv = Csv("1,64030,", "1,64031,", "2,65201,", "5,66002,");
 
@@ -262,7 +267,7 @@ public class ZoneGroupImportServiceTests
         Assert.Contains(preview.Errors, e => e.StartsWith("Row 5:") && e.Contains("zone 5"));
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => svc.ApplyZoneGroupImportAsync(7, Req(csv, preview.Token)));
-        using var db = CockpitTestHarness.Context(opts);
+        await using var db = CockpitTestHarness.Context(opts);
         Assert.Equal(4, db.ZoneZips.Count());
     }
 
@@ -272,14 +277,14 @@ public class ZoneGroupImportServiceTests
         // Nit 1 / #980: CreateUsZipZoneAsync sets LastModified = Created, as
         // AdminManager does, and reports that sort by last change rely on it.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "US");
         var csv = Csv("1,64030,", "1,64031,", "2,65201,", "2,65202,");
 
         var preview = await svc.PreviewZoneGroupImportAsync(7, Req(csv, null));
         await svc.ApplyZoneGroupImportAsync(7, Req(csv, preview.Token));
 
-        using var db = CockpitTestHarness.Context(opts);
+        await using var db = CockpitTestHarness.Context(opts);
         var added = db.ZoneZips.Single(z => z.Zip == "65202");
         Assert.NotNull(added.LastModified);
         Assert.Equal(added.Created, added.LastModified);
@@ -293,7 +298,7 @@ public class ZoneGroupImportServiceTests
         // that zone, so the file cannot start a zone. The message says what
         // to do instead of only what is wrong.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "US");
 
         var preview = await svc.PreviewZoneGroupImportAsync(7, Req(Csv("1,64030,", "1,64031,", "2,65201,", "5,66002,"), null));
@@ -310,11 +315,11 @@ public class ZoneGroupImportServiceTests
         // Nit 4: on an empty US group every row would repeat the per-zone
         // message, so the user gets one message naming the way in.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
-        using (var db = CockpitTestHarness.Context(opts))
+        await using var _ = conn;
+        await using (var db = CockpitTestHarness.Context(opts))
         {
             db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 8, Name = "Empty", DepotId = 29 });
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
         var svc = Svc(opts, "US");
 
@@ -329,8 +334,11 @@ public class ZoneGroupImportServiceTests
     private static List<(int Id, string Zip, int? Zone, int? ZoneNameId, int? GroupId)> Zips(DbContextOptions<DespatchContext> opts)
     {
         using var db = CockpitTestHarness.Context(opts);
-        return db.ZoneZips.AsNoTracking().OrderBy(z => z.ZoneZipId).ToList()
-            .Select(z => (z.ZoneZipId, z.Zip, z.ZoneNumber, z.ZoneNameId, z.ZoneZipGroupId)).ToList();
+        return
+        [
+            .. db.ZoneZips.AsNoTracking().OrderBy(z => z.ZoneZipId).ToList()
+                .Select(z => (z.ZoneZipId, z.Zip, z.ZoneNumber, z.ZoneNameId, z.ZoneZipGroupId))
+        ];
     }
 
     [Fact]
@@ -340,7 +348,7 @@ public class ZoneGroupImportServiceTests
         // ticked. With the tick only the group's row goes; the ungrouped
         // pricing row for the same ZIP (id 4) is not the group's to delete.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "US");
         var csv = Csv("1,64030,", "2,65201,");
 
@@ -366,11 +374,11 @@ public class ZoneGroupImportServiceTests
         // because padded and unpadded rows would put one ZIP in two zones.
         // The upload pads too, so it stops the same way.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
-        using (var db = CockpitTestHarness.Context(opts))
+        await using var _ = conn;
+        await using (var db = CockpitTestHarness.Context(opts))
         {
             db.ZoneZips.Add(new ZoneZip { ZoneZipId = 5, Zip = "7030", ZoneNumber = 3, ZoneNameId = 2, ApplyCongestion = false });
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
         var svc = Svc(opts, "US");
         var before = Zips(opts);
@@ -393,12 +401,12 @@ public class ZoneGroupImportServiceTests
         // Review M3: the add used to copy ClientId from whichever row came
         // first. Two clients in one zone has no single answer.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
-        using (var db = CockpitTestHarness.Context(opts))
+        await using var _ = conn;
+        await using (var db = CockpitTestHarness.Context(opts))
         {
             db.ZoneZips.Single(z => z.ZoneZipId == 1).ClientId = 10;
             db.ZoneZips.Single(z => z.ZoneZipId == 2).ClientId = 11;
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
         var svc = Svc(opts, "US");
         var before = Zips(opts);
@@ -419,12 +427,12 @@ public class ZoneGroupImportServiceTests
     public async Task Us_an_added_zip_takes_the_client_its_zone_agrees_on()
     {
         var (opts, conn) = SeedUs();
-        using var _ = conn;
-        using (var db = CockpitTestHarness.Context(opts))
+        await using var _ = conn;
+        await using (var db = CockpitTestHarness.Context(opts))
         {
             db.ZoneZips.Single(z => z.ZoneZipId == 1).ClientId = 10;
             db.ZoneZips.Single(z => z.ZoneZipId == 2).ClientId = 10;
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
         var svc = Svc(opts, "US");
         var csv = Csv("1,64030,", "1,64031,", "2,65201,", "1,64032,");
@@ -433,7 +441,7 @@ public class ZoneGroupImportServiceTests
         Assert.Empty(preview.Errors);
         await svc.ApplyZoneGroupImportAsync(7, Req(csv, preview.Token));
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var added = read.ZoneZips.Single(z => z.Zip == "64032");
         Assert.Equal((1, 1, 10, 7), (added.ZoneNumber, added.ZoneNameId, added.ClientId, added.ZoneZipGroupId));
     }
@@ -446,7 +454,7 @@ public class ZoneGroupImportServiceTests
         // ZG-REPORT: one non-numeric ZoneZip.Zip fails every US rate lookup
         // (Msg 245), so it must never be written.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "US");
         var before = Zips(opts);
         var csv = Csv("1,64030,", "1,64031,", "2,65201,", $"2,{zip},");
@@ -479,7 +487,7 @@ public class ZoneGroupImportServiceTests
     {
         // Review m4: a missing grant on a tenant surfaced as a bare 500.
         var (baseOpts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var fail = new SaveFails();
         var opts = new DbContextOptionsBuilder<DespatchContext>(baseOpts).AddInterceptors(fail).Options;
         var svc = Svc(opts, "NZ");
@@ -515,15 +523,15 @@ public class ZoneGroupImportServiceTests
         // database refusal must not tell the operator "the preview below now
         // shows the group as it is" when nothing about the group changed.
         var (opts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var svc = Svc(opts, "NZ");
         var ctl = Ctl(svc, opts);
         var csv = Csv("1,0110,Whangarei", "1,1011,Ponsonby", "2,1024,");
         var preview = await svc.PreviewZoneGroupImportAsync(5, Req(csv, null));
-        using (var db = CockpitTestHarness.Context(opts))
+        await using (var db = CockpitTestHarness.Context(opts))
         {
             db.BulkZonePostcodes.Single(p => p.Id == 12).Zone = 4;
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         var stale = Assert.IsType<BadRequestObjectResult>(await ctl.ApplyZoneGroupImport(5, Req(csv, preview.Token))).Value!;
@@ -558,7 +566,7 @@ public class ZoneGroupImportServiceTests
         // or OTG, both unverified) is neither InvalidOperationException nor
         // DbUpdateException, so it escaped as "HTTP 500 at ...".
         var (baseOpts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var fail = new ReadFails();
         var opts = new DbContextOptionsBuilder<DespatchContext>(baseOpts).AddInterceptors(fail).Options;
         var svc = Svc(opts, "NZ");
@@ -572,7 +580,7 @@ public class ZoneGroupImportServiceTests
         foreach (var (result, opening) in new[]
                  {
                      (await ctl.PreviewZoneGroupImport(5, Req(csv, null)), "The group could not be read."),
-                     (await ctl.ApplyZoneGroupImport(5, Req(csv, token)), "Nothing was saved."),
+                     (await ctl.ApplyZoneGroupImport(5, Req(csv, token)), "Nothing was saved.")
                  })
         {
             var body = Assert.IsType<BadRequestObjectResult>(result).Value!;
@@ -595,7 +603,7 @@ public class ZoneGroupImportServiceTests
             req, new System.ComponentModel.DataAnnotations.ValidationContext(req), null, validateAllProperties: true));
 
         var (opts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var ok = Assert.IsType<OkObjectResult>(await Ctl(Svc(opts, "NZ"), opts).PreviewZoneGroupImport(5, req));
         var preview = Assert.IsType<ZoneGroupCsvImport.ZoneGroupImportPreview>(Prop(ok.Value!, "response"));
         Assert.StartsWith("Row 1:", Assert.Single(preview.Errors));
@@ -607,11 +615,11 @@ public class ZoneGroupImportServiceTests
         // r1 end to end: the detail shows a NULL ZoneNumber as zone 0, the
         // export writes it blank, and the upload of that file is no change.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
-        using (var db = CockpitTestHarness.Context(opts))
+        await using var _ = conn;
+        await using (var db = CockpitTestHarness.Context(opts))
         {
             db.ZoneZips.Add(new ZoneZip { ZoneZipId = 6, Zip = "64040", ZoneNumber = null, ZoneNameId = 1, ZoneZipGroupId = 7, ApplyCongestion = false });
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
         var svc = Svc(opts, "US");
         var csv = Csv("1,64030,", "1,64031,", "2,65201,", ",64040,", "2,65202,");
@@ -632,11 +640,11 @@ public class ZoneGroupImportServiceTests
         // unchanged is fine; leaving it out is "not in the file", and only
         // the tick deletes it.
         var (opts, conn) = SeedUs();
-        using var _ = conn;
-        using (var db = CockpitTestHarness.Context(opts))
+        await using var _ = conn;
+        await using (var db = CockpitTestHarness.Context(opts))
         {
             db.ZoneZips.Add(new ZoneZip { ZoneZipId = 6, Zip = "99895077", ZoneNumber = 1, ZoneNameId = 1, ZoneZipGroupId = 7, ApplyCongestion = false });
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
         var svc = Svc(opts, "US");
 
@@ -660,7 +668,7 @@ public class ZoneGroupImportServiceTests
     /// inside a transaction the service opened.</summary>
     private sealed class TxRecorder : DbCommandInterceptor
     {
-        public List<(string Sql, bool InTx)> Seen { get; } = new();
+        public List<(string Sql, bool InTx)> Seen { get; } = [];
 
         private void Note(System.Data.Common.DbCommand c)
         {
@@ -687,12 +695,12 @@ public class ZoneGroupImportServiceTests
         // SQLite skips the lock hint, so what is pinned here is the shape:
         // the reads that decide the write are in the write's transaction.
         var (baseOpts, conn) = SeedNz();
-        using var _ = conn;
+        await using var _ = conn;
         var rec = new TxRecorder();
         var opts = new DbContextOptionsBuilder<DespatchContext>(baseOpts).AddInterceptors(rec).Options;
         var svc = Svc(opts, "NZ");
 
-        await svc.PasteNzPostcodesAsync(5, 3, new NzPostcodePasteRequest { Postcodes = new() { "1010", "0110" } });
+        await svc.PasteNzPostcodesAsync(5, 3, new NzPostcodePasteRequest { Postcodes = ["1010", "0110"] });
         await svc.UpdateNzPostcodeAsync(12, new NzPostcodeUpsertRequest { PostCode = 1024, Zone = 3, DepotId = 3, PostcodeGroupId = 6, Name = "Mt Eden, Auckland" });
         await svc.DeleteNzPostcodeAsync(13);
 
@@ -706,7 +714,7 @@ public class ZoneGroupImportServiceTests
         // r2, US side: ZoneZip rows carry ZoneZipGroupId, so the US editors
         // can change a group's members too.
         var (baseOpts, conn) = SeedUs();
-        using var _ = conn;
+        await using var _ = conn;
         var rec = new TxRecorder();
         var opts = new DbContextOptionsBuilder<DespatchContext>(baseOpts).AddInterceptors(rec).Options;
         var svc = Svc(opts, "US");

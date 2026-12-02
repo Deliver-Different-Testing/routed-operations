@@ -1,11 +1,11 @@
 ﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using RoutedOperations.Core.Application.Dtos.RecurringRoute;
 using RoutedOperations.Core.Application.Services.BulkPolygon;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
 using Serilog;
@@ -49,7 +49,7 @@ public class RecurringRouteService(
         // 5x the round-trip latency of the slowest one; parallel we pay
         // roughly the slowest single query. Each Task uses its own context
         // because a single DbContext isn't thread-safe.
-        var courierIds = rows.Where(r => r.DefaultTargetType == 1 && r.DefaultCourierId.HasValue)
+        var courierIds = rows.Where(r => r is { DefaultTargetType: 1, DefaultCourierId: not null })
             .Select(r => r.DefaultCourierId!.Value).Distinct().ToList();
         var agentIds = rows.Where(r => r.DefaultTargetType is 2 or 3 && r.DefaultAgentId.HasValue)
             .Select(r => r.DefaultAgentId!.Value).Distinct().ToList();
@@ -130,7 +130,7 @@ public class RecurringRouteService(
                     b.UcbkJobNumber,
                     b.CustomJobName,
                     ClientName = b.UcbkClient != null ? b.UcbkClient.UcclName : null,
-                    b.FinalMileDeliveryMode,
+                    b.FinalMileDeliveryMode
                 })
                 .ToListAsync();
             return rows
@@ -155,58 +155,63 @@ public class RecurringRouteService(
         var mappedStopsCounts = mappedStopsTask.Result;
         var masters = mastersTask.Result;
 
-        return rows.Select(r =>
-        {
-            var (targetId, targetName) = ResolveTarget(r, couriers, agents);
-            var schedules = r.Schedules
-                .Select(s => scheduleMap.GetValueOrDefault(s.BulkRunScheduleId))
-                .Where(x => x is not null)
-                .Select(x => x!)
-                .OrderBy(x => x.Name)
-                .ToList();
-            var primary = schedules.FirstOrDefault();
-            return new RouteDto(
-                r.RouteId,
-                r.Name ?? string.Empty,
-                r.Area ?? string.Empty,
-                r.DefaultTargetType,
-                targetId,
-                targetName,
-                primary?.ScheduleId,
-                primary?.Name ?? string.Empty,
-                primary?.Window ?? string.Empty,
-                schedules,
-                r.Active,
-                r.ZipPolygons
-                    .OrderBy(z => z.Zip)
-                    .Select(z => new RouteZipcodeDto(z.ZipPolygonId, z.Zip ?? string.Empty))
-                    .ToList(),
-                r.BulkRunPolygons
-                    .Where(p => p.Active)
-                    .OrderBy(p => p.Name)
-                    .Select(p => new RouteBulkPolygonDto(
-                        p.PolygonId, p.Name ?? string.Empty,
-                        p.CentroidLatitude, p.CentroidLongitude))
-                    .ToList(),
-                r.DispatchRouteRosters.Count(rr => rr.IsActive),
-                bookingCounts.GetValueOrDefault(r.RouteId),
-                mappedStopsCounts.GetValueOrDefault(r.RouteId),
-                r.CreatedAt,
-                r.UpdatedAt,
-                // Feature 5.1
-                r.Direction,
-                r.DepotId,
-                r.DepotId.HasValue
-                    ? depots.GetValueOrDefault(r.DepotId.Value, string.Empty)
-                    : string.Empty,
-                BuildOrigin(r),
-                masters.TryGetValue(r.RouteId, out var fm) ? fm.Id : null,
-                masters.TryGetValue(r.RouteId, out var fml) ? fml.Label : null,
-                // 1 when the route has no master yet, which is what the column
-                // defaults to anyway, so the editor opens on "accept sealed
-                // totes" rather than on an empty radio pair.
-                masters.TryGetValue(r.RouteId, out var fmm) ? fmm.Mode : (byte)1);
-        }).ToList();
+        return
+        [
+            .. rows.Select(r =>
+            {
+                var (targetId, targetName) = ResolveTarget(r, couriers, agents);
+                var schedules = r.Schedules
+                    .Select(s => scheduleMap.GetValueOrDefault(s.BulkRunScheduleId))
+                    .Where(x => x is not null)
+                    .Select(x => x!)
+                    .OrderBy(x => x.Name)
+                    .ToList();
+                var primary = schedules.FirstOrDefault();
+                return new RouteDto(
+                    r.RouteId,
+                    r.Name ?? string.Empty,
+                    r.Area ?? string.Empty,
+                    r.DefaultTargetType,
+                    targetId,
+                    targetName,
+                    primary?.ScheduleId,
+                    primary?.Name ?? string.Empty,
+                    primary?.Window ?? string.Empty,
+                    schedules,
+                    r.Active,
+                    [
+                        .. r.ZipPolygons
+                            .OrderBy(z => z.Zip)
+                            .Select(z => new RouteZipcodeDto(z.ZipPolygonId, z.Zip ?? string.Empty))
+                    ],
+                    [
+                        .. r.BulkRunPolygons
+                            .Where(p => p.Active)
+                            .OrderBy(p => p.Name)
+                            .Select(p => new RouteBulkPolygonDto(
+                                p.PolygonId, p.Name ?? string.Empty,
+                                p.CentroidLatitude, p.CentroidLongitude))
+                    ],
+                    r.DispatchRouteRosters.Count(rr => rr.IsActive),
+                    bookingCounts.GetValueOrDefault(r.RouteId),
+                    mappedStopsCounts.GetValueOrDefault(r.RouteId),
+                    r.CreatedAt,
+                    r.UpdatedAt,
+                    // Feature 5.1
+                    r.Direction,
+                    r.DepotId,
+                    r.DepotId.HasValue
+                        ? depots.GetValueOrDefault(r.DepotId.Value, string.Empty)
+                        : string.Empty,
+                    BuildOrigin(r),
+                    masters.TryGetValue(r.RouteId, out var fm) ? fm.Id : null,
+                    masters.TryGetValue(r.RouteId, out var fml) ? fml.Label : null,
+                    // 1 when the route has no master yet, which is what the column
+                    // defaults to anyway, so the editor opens on "accept sealed
+                    // totes" rather than on an empty radio pair.
+                    masters.TryGetValue(r.RouteId, out var fmm) ? fmm.Mode : (byte)1);
+            })
+        ];
     }
 
     /// <summary>Live jobs materialised on this route (Mapped Stops drill-down
@@ -231,7 +236,7 @@ public class RecurringRouteService(
             from t in ts.DefaultIfEmpty()
             join g in Context.TucJobTypeGroupings.AsNoTracking() on t.GroupingId equals g.GroupingId into gs
             from g in gs.DefaultIfEmpty()
-            join s in Context.Set<Domain.Despatch.TucJobStatus>().AsNoTracking() on j.JobStatus equals s.UcjsId into ss
+            join s in Context.Set<TucJobStatus>().AsNoTracking() on j.JobStatus equals s.UcjsId into ss
             from s in ss.DefaultIfEmpty()
             orderby j.BookDate descending, j.BookTime descending
             select new Dtos.RecurringLinehaul.BulkJobListItemDto
@@ -244,7 +249,7 @@ public class RecurringRouteService(
                 SpeedId = j.Speed,
                 SpeedShortName = t == null ? string.Empty : (t.ShortName ?? string.Empty),
                 SpeedName = t == null ? string.Empty : (t.UcjtName ?? string.Empty),
-                SpeedGroupingId = t == null ? null : (int?)t.GroupingId,
+                SpeedGroupingId = t == null ? null : t.GroupingId,
                 SpeedGroupingName = g == null ? null : g.GroupingName,
                 BookDate = j.BookDate.ToString("yyyy-MM-dd"),
                 BookTime = j.BookTime.ToString("HH:mm"),
@@ -289,7 +294,7 @@ public class RecurringRouteService(
             .Select(s => new
             {
                 s.BulkRunScheduleId, s.Name, s.StartTime, s.EndTime,
-                s.ClientId, s.Region, s.SpeedId, s.DayOfWeek, s.ScheduleId,
+                s.ClientId, s.Region, s.SpeedId, s.DayOfWeek, s.ScheduleId
             })
             .ToListAsync();
 
@@ -306,7 +311,7 @@ public class RecurringRouteService(
             .Select(s => new
             {
                 s.BulkRunScheduleId, s.Name, s.StartTime, s.EndTime,
-                s.ClientId, s.Region, s.SpeedId, s.DayOfWeek,
+                s.ClientId, s.Region, s.SpeedId, s.DayOfWeek
             })
             .ToListAsync();
         var siblingsByKey = siblings
@@ -320,7 +325,7 @@ public class RecurringRouteService(
         {
             var days = siblingsByKey.GetValueOrDefault(
                 new { s.Name, s.StartTime, s.EndTime, s.ClientId, s.Region, s.SpeedId },
-                new List<int>());
+                []);
             result[s.BulkRunScheduleId] = new RouteScheduleDto(
                 s.BulkRunScheduleId,
                 s.Name ?? string.Empty,
@@ -367,24 +372,6 @@ public class RecurringRouteService(
             return;
         }
 
-        // Demoting clears RouteId as well as the flag, which is what makes the
-        // operation reversible from the UI. Promoting SETS RouteId (spec 4.1),
-        // and the Route editor's only booking list is read-only, so a demote
-        // that left the binding behind would be a field this app can set and
-        // never unset - which is exactly how the 21 Oct browser test left a
-        // test booking stuck on a route with no way back.
-        //
-        // The cost, stated rather than hidden: a booking that was ALREADY
-        // bound to this route before it was promoted loses that binding when
-        // it is demoted. Rare, and the symmetric behaviour is worth more than
-        // preserving it, but it is a real trade and not an oversight. The
-        // linehaul twin makes the same one with LinehaulRunId.
-        void Demote(TucJobBooking b)
-        {
-            b.IsLinehaulMaster = false;
-            b.RouteId = null;
-        }
-
         var wanted = masterBookingId.Value;
 
         if (wanted == 0)
@@ -403,7 +390,7 @@ public class RecurringRouteService(
         if (booking is null)
             throw new InvalidOperationException($"Booking {wanted} not found.");
 
-        if (booking.IsLinehaulMaster && booking.LinehaulRunId != null)
+        if (booking is { IsLinehaulMaster: true, LinehaulRunId: not null })
             throw new InvalidOperationException(
                 $"Booking {wanted} is the master job of a linehaul run. "
                 + "Clear it there first, or choose a different booking.");
@@ -415,6 +402,25 @@ public class RecurringRouteService(
         booking.IsLinehaulMaster = true;
         booking.LinehaulRunId = null;
         if (deliveryMode is not null) booking.FinalMileDeliveryMode = deliveryMode.Value;
+        return;
+
+        // Demoting clears RouteId as well as the flag, which is what makes the
+        // operation reversible from the UI. Promoting SETS RouteId (spec 4.1),
+        // and the Route editor's only booking list is read-only, so a demote
+        // that left the binding behind would be a field this app can set and
+        // never unset - which is exactly how the 21 Oct browser test left a
+        // test booking stuck on a route with no way back.
+        //
+        // The cost, stated rather than hidden: a booking that was ALREADY
+        // bound to this route before it was promoted loses that binding when
+        // it is demoted. Rare, and the symmetric behaviour is worth more than
+        // preserving it, but it is a real trade and not an oversight. The
+        // linehaul twin makes the same one with LinehaulRunId.
+        void Demote(TucJobBooking b)
+        {
+            b.IsLinehaulMaster = false;
+            b.RouteId = null;
+        }
     }
 
     /// <summary>Bookings the Route editor's master picker can offer, searched
@@ -455,7 +461,7 @@ public class RecurringRouteService(
                 LinkedRouteId = b.IsLinehaulMaster && b.LinehaulRunId == null ? b.RouteId : null,
                 IsMaster = b.IsLinehaulMaster,
                 LinkedToThisRoute = b.IsLinehaulMaster && b.LinehaulRunId == null && b.RouteId == routeId,
-                IsLinehaulMasterElsewhere = b.IsLinehaulMaster && b.LinehaulRunId != null,
+                IsLinehaulMasterElsewhere = b.IsLinehaulMaster && b.LinehaulRunId != null
             })
             .ToListAsync();
     }
@@ -479,6 +485,7 @@ public class RecurringRouteService(
     {
         ValidateUpsert(req);
         var (courierId, agentId) = SplitTarget(req.DefaultTargetType, req.DefaultTargetId);
+        await EnsureNotClientDriverAsync(courierId);
 
         var route = new RouteEntity
         {
@@ -489,12 +496,12 @@ public class RecurringRouteService(
             DefaultAgentId = agentId,
             Active = req.Active,
             CreatedAt = DateTime.UtcNow,
-            CreatedBy = CurrentUser(),
+            CreatedBy = CurrentUser()
         };
         ApplyDirection(route, req.Direction, req.DepotId, req.Origin);
         await AttachZipsAsync(route, req.ZipPolygonIds);
-        await AttachBulkPolygonsAsync(route, req.BulkPolygonIds ?? new List<int>());
-        await AttachSchedulesAsync(route, req.ScheduleIds ?? new List<int>());
+        await AttachBulkPolygonsAsync(route, req.BulkPolygonIds ?? []);
+        await AttachSchedulesAsync(route, req.ScheduleIds ?? []);
         Context.Routes.Add(route);
         await Context.SaveChangesAsync();
         // After the save, because the route needs an id before a booking can
@@ -517,6 +524,7 @@ public class RecurringRouteService(
         if (route is null) return null;
 
         var (courierId, agentId) = SplitTarget(req.DefaultTargetType, req.DefaultTargetId);
+        await EnsureNotClientDriverAsync(courierId);
 
         route.Name = req.Name.Trim();
         route.Area = req.Area?.Trim() ?? string.Empty;
@@ -541,7 +549,7 @@ public class RecurringRouteService(
         // Schedules: same replace-wholesale semantics. Empty list clears
         // every bound schedule.
         route.Schedules.Clear();
-        await AttachSchedulesAsync(route, req.ScheduleIds ?? new List<int>());
+        await AttachSchedulesAsync(route, req.ScheduleIds ?? []);
 
         // Throws on a booking that is already a linehaul master, so this sits
         // before the save: the route edit and the master move land together or
@@ -573,6 +581,8 @@ public class RecurringRouteService(
         ValidateDirection(source.Direction, source.DepotId, BuildOrigin(source));
 
         var (courierId, agentId) = SplitTarget(req.DefaultTargetType, req.DefaultTargetId);
+        // Checks the effective default, so a copy cannot carry a Client Driver over from the source.
+        await EnsureNotClientDriverAsync(courierId ?? source.DefaultCourierId);
 
         var copy = new RouteEntity
         {
@@ -583,7 +593,7 @@ public class RecurringRouteService(
             DefaultAgentId = agentId ?? source.DefaultAgentId,
             Active = true,
             CreatedAt = DateTime.UtcNow,
-            CreatedBy = CurrentUser(),
+            CreatedBy = CurrentUser()
         };
         // Direction and origin come from the SOURCE, not from the request.
         // CopyRouteRequest deliberately has no direction fields: a copy of a
@@ -599,7 +609,7 @@ public class RecurringRouteService(
         // Null ScheduleIds = inherit source's bound schedules; empty list
         // = start with no schedules; non-empty = start with those.
         var scheduleIds = req.ScheduleIds
-            ?? source.Schedules.Select(s => s.BulkRunScheduleId).ToList();
+            ?? [.. source.Schedules.Select(s => s.BulkRunScheduleId)];
         await AttachSchedulesAsync(copy, scheduleIds);
         Context.Routes.Add(copy);
         await Context.SaveChangesAsync();
@@ -718,11 +728,13 @@ public class RecurringRouteService(
         // Branches B2c: a roster entry for a courier outside the caller's branches is not shown (agent and network partner entries are not branch data).
         if (branchGuard is { IsRestricted: true })
         {
-            var rosterCouriers = await branchGuard.VisibleCourierIdsAsync(rows.Where(r => r.TargetType == 1 && r.CourierId.HasValue).Select(r => r.CourierId!.Value).Distinct().ToList());
-            rows = [.. rows.Where(r => !(r.TargetType == 1 && r.CourierId.HasValue) || rosterCouriers.Contains(r.CourierId!.Value))];
+            var rosterCouriers = await branchGuard.VisibleCourierIdsAsync([
+                .. rows.Where(r => r is { TargetType: 1, CourierId: not null }).Select(r => r.CourierId!.Value).Distinct()
+            ]);
+            rows = [.. rows.Where(r => !(r is { TargetType: 1, CourierId: not null }) || rosterCouriers.Contains(r.CourierId!.Value))];
         }
 
-        var courierIds = rows.Where(r => r.TargetType == 1 && r.CourierId.HasValue)
+        var courierIds = rows.Where(r => r is { TargetType: 1, CourierId: not null })
             .Select(r => r.CourierId!.Value).Distinct().ToList();
         var couriers = courierIds.Count == 0
             ? new Dictionary<int, string>()
@@ -737,18 +749,21 @@ public class RecurringRouteService(
                 .Where(a => agentIds.Contains(a.UcagId))
                 .ToDictionaryAsync(a => a.UcagId, a => a.UcagName ?? string.Empty);
 
-        return rows.Select(r =>
-        {
-            int? targetId = r.TargetType == 1 ? r.CourierId : r.AgentId;
-            string targetName = r.TargetType == 1 && r.CourierId.HasValue
-                ? couriers.GetValueOrDefault(r.CourierId.Value, string.Empty)
-                : r.TargetType is 2 or 3 && r.AgentId.HasValue
-                    ? agents.GetValueOrDefault(r.AgentId.Value, string.Empty)
-                    : string.Empty;
-            return new RouteRosterEntryDto(
-                r.RouteRosterId, r.RouteId, r.TargetType, targetId, targetName,
-                r.RosterDate, r.DayOfWeek, r.IsActive, r.CreatedAt);
-        }).ToList();
+        return
+        [
+            .. rows.Select(r =>
+            {
+                var targetId = r.TargetType == 1 ? r.CourierId : r.AgentId;
+                var targetName = r is { TargetType: 1, CourierId: not null }
+                    ? couriers.GetValueOrDefault(r.CourierId.Value, string.Empty)
+                    : r.TargetType is 2 or 3 && r.AgentId.HasValue
+                        ? agents.GetValueOrDefault(r.AgentId.Value, string.Empty)
+                        : string.Empty;
+                return new RouteRosterEntryDto(
+                    r.RouteRosterId, r.RouteId, r.TargetType, targetId, targetName,
+                    r.RosterDate, r.DayOfWeek, r.IsActive, r.CreatedAt);
+            })
+        ];
     }
 
     public async Task<RouteRosterEntryDto?> AddRosterAsync(int routeId, UpsertRouteRosterRequest req)
@@ -783,6 +798,7 @@ public class RecurringRouteService(
         foreach (var c in colliding) c.IsActive = false;
 
         var (courierId, agentId) = SplitTarget(req.TargetType, req.TargetId);
+        await EnsureNotClientDriverAsync(courierId);
         var entry = new DispatchRouteRoster
         {
             RouteId = routeId,
@@ -793,7 +809,7 @@ public class RecurringRouteService(
             DayOfWeek = req.DayOfWeek,
             IsActive = true,
             CreatedAt = DateTime.UtcNow,
-            CreatedBy = CurrentUser(),
+            CreatedBy = CurrentUser()
         };
         Context.DispatchRouteRosters.Add(entry);
         await Context.SaveChangesAsync();
@@ -851,9 +867,11 @@ public class RecurringRouteService(
                 """)
             .ToListAsync();
 
-        return rows
-            .Select(r => new ZipcodeLookupDto(r.ZipPolygonId, r.Zip, r.Latitude, r.Longitude))
-            .ToList();
+        return
+        [
+            .. rows
+                .Select(r => new ZipcodeLookupDto(r.ZipPolygonId, r.Zip, r.Latitude, r.Longitude))
+        ];
     }
 
     /// <summary>Row shape for the raw centroid query. Must have a parameterless
@@ -870,7 +888,7 @@ public class RecurringRouteService(
     public async Task<List<ZipcodeLookupDto>> SearchZipcodesAsync(string q, int max = 25)
     {
         if (string.IsNullOrWhiteSpace(q))
-            return new List<ZipcodeLookupDto>();
+            return [];
         var needle = q.Trim();
         return await Context.ZipPolygons
             .AsNoTracking()
@@ -895,7 +913,7 @@ public class RecurringRouteService(
     public async Task<List<CoverageLookupDto>> SearchCoverageAsync(string q, int max = 25)
     {
         if (string.IsNullOrWhiteSpace(q))
-            return new List<CoverageLookupDto>();
+            return [];
         var needle = q.Trim();
 
         var zips = await Context.ZipPolygons
@@ -919,13 +937,13 @@ public class RecurringRouteService(
                 "polygon", p.PolygonId, p.Name, p.ColorHex, p.CentroidLatitude, p.CentroidLongitude))
             .ToListAsync();
 
-        return zips.Concat(polygons).ToList();
+        return [.. zips, .. polygons];
     }
 
     public async Task<List<ZipPolygonShapeDto>> GetPolygonShapesAsync(IEnumerable<int> zipPolygonIds)
     {
         var ids = zipPolygonIds.Distinct().ToList();
-        if (ids.Count == 0) return new List<ZipPolygonShapeDto>();
+        if (ids.Count == 0) return [];
         return await Context.ZipPolygons
             .AsNoTracking()
             .Where(z => ids.Contains(z.ZipPolygonId))
@@ -935,7 +953,8 @@ public class RecurringRouteService(
 
     public async Task<AssignableTargetsResponse> GetAssignableTargetsAsync()
     {
-        var couriers = await (branchGuard is null ? Context.TucCouriers.AsNoTracking().Where(c => c.Active) : await branchGuard.WhereCourierVisibleAsync(Context.TucCouriers.AsNoTracking().Where(c => c.Active)))   // Branches B2c
+        var active = Context.TucCouriers.AsNoTracking().Where(c => c.Active).ExcludeClientDrivers(Context);   // M4d
+        var couriers = await (branchGuard is null ? active : await branchGuard.WhereCourierVisibleAsync(active))   // Branches B2c
             .OrderBy(c => c.Code)
             .Select(c => new AssignableTargetDto(c.UccrId, $"{c.Code} {c.UccrName}".Trim(), c.Code ?? string.Empty))
             .ToListAsync();
@@ -989,7 +1008,7 @@ public class RecurringRouteService(
                 select new
                 {
                     s.BulkRunScheduleId, s.ScheduleId, HeaderName = h.Name, h.IsActive,
-                    s.StartTime, s.EndTime, s.DayOfWeek,
+                    s.StartTime, s.EndTime, s.DayOfWeek
                 })
             .ToListAsync();
 
@@ -1009,25 +1028,29 @@ public class RecurringRouteService(
                 g => g.Key,
                 g => g.Select(x => x.UcclCode.Trim()).Distinct().OrderBy(c => c).ToList());
 
-        return rows
-            .GroupBy(s => s.ScheduleId)
-            .Select(g =>
-            {
-                var rep = g.OrderBy(x => x.BulkRunScheduleId).First();
-                return new ScheduleLookupDto(
-                    rep.BulkRunScheduleId,
-                    rep.HeaderName ?? string.Empty,
-                    rep.StartTime.HasValue ? rep.StartTime.Value.ToString(@"hh\:mm") : string.Empty,
-                    rep.EndTime.HasValue ? rep.EndTime.Value.ToString(@"hh\:mm") : string.Empty,
-                    g.Where(x => x.DayOfWeek.HasValue).Select(x => (int)x.DayOfWeek!.Value)
-                        .Distinct().OrderBy(x => x).ToList(),
-                    g.Key,
-                    rep.IsActive,
-                    clientCodesByHeader.GetValueOrDefault(g.Key, new List<string>()));
-            })
-            .OrderBy(s => s.Name)
-            .ThenBy(s => s.HeaderId)
-            .ToList();
+        return
+        [
+            .. rows
+                .GroupBy(s => s.ScheduleId)
+                .Select(g =>
+                {
+                    var rep = g.OrderBy(x => x.BulkRunScheduleId).First();
+                    return new ScheduleLookupDto(
+                        rep.BulkRunScheduleId,
+                        rep.HeaderName ?? string.Empty,
+                        rep.StartTime.HasValue ? rep.StartTime.Value.ToString(@"hh\:mm") : string.Empty,
+                        rep.EndTime.HasValue ? rep.EndTime.Value.ToString(@"hh\:mm") : string.Empty,
+                        [
+                            .. g.Where(x => x.DayOfWeek.HasValue).Select(x => (int)x.DayOfWeek!.Value)
+                                .Distinct().OrderBy(x => x)
+                        ],
+                        g.Key,
+                        rep.IsActive,
+                        clientCodesByHeader.GetValueOrDefault(g.Key, []));
+                })
+                .OrderBy(s => s.Name)
+                .ThenBy(s => s.HeaderId)
+        ];
     }
 
     // ── Coverage match (final-mile route setup spec 4.2) ────────────────
@@ -1074,12 +1097,13 @@ public class RecurringRouteService(
     /// the lookup would not list because it has no live day row) and orders by
     /// overlap, largest first, so the response reads the way the list does.</summary>
     public static List<CoverageMatchRowDto> ToCoverageMatchRows(IEnumerable<CoverageMatchSqlRow> rows) =>
-        rows
-            .Where(r => r.MatchedCount > 0 && r.ScheduleId.HasValue)
+    [
+        .. rows
+            .Where(r => r is { MatchedCount: > 0, ScheduleId: not null })
             .OrderByDescending(r => r.MatchedCount)
             .ThenBy(r => r.HeaderId)
             .Select(r => new CoverageMatchRowDto(r.ScheduleId!.Value, r.HeaderId, r.MatchedCount, r.DepotWide))
-            .ToList();
+    ];
 
     /// <summary>NZ vs US, read the same way ScheduleService and the zone
     /// lookups read it: the CountryCode claim. tblSetting.CountryCode is NULL
@@ -1116,10 +1140,10 @@ public class RecurringRouteService(
 
     public async Task<CoverageMatchResponse> MatchScheduleCoverageAsync(CoverageMatchRequest req)
     {
-        var zipIds = (req.ZipPolygonIds ?? new List<int>()).Distinct().ToList();
-        var polygonIds = (req.BulkPolygonIds ?? new List<int>()).Distinct().ToList();
+        var zipIds = (req.ZipPolygonIds ?? []).Distinct().ToList();
+        var polygonIds = (req.BulkPolygonIds ?? []).Distinct().ToList();
         if (zipIds.Count == 0 && polygonIds.Count == 0)
-            return new CoverageMatchResponse(0, new List<CoverageMatchRowDto>());
+            return new CoverageMatchResponse(0, []);
 
         var zips = new List<string>();
         if (zipIds.Count > 0)
@@ -1140,13 +1164,13 @@ public class RecurringRouteService(
         var isUs = IsUsTenant();
         var postcodes = NormaliseRoutePostcodes(zips, isUs);
         if (postcodes.Count == 0)
-            return new CoverageMatchResponse(0, new List<CoverageMatchRowDto>());
+            return new CoverageMatchResponse(0, []);
 
         // TODO(fmr-Q3): first-mile routes would compare the schedule's PICKUP
         // end. Not offered until Steve answers, so the editor keeps today's
         // unfiltered list for them.
         if (req.Direction != RouteDirections.FinalMile)
-            return new CoverageMatchResponse(postcodes.Count, new List<CoverageMatchRowDto>());
+            return new CoverageMatchResponse(postcodes.Count, []);
 
         var json = System.Text.Json.JsonSerializer.Serialize(postcodes);
         var rows = await Context.Database.GetDbConnection().QueryAsync<CoverageMatchSqlRow>(
@@ -1165,7 +1189,7 @@ public class RecurringRouteService(
             1 => (targetId, null),
             2 => (null, targetId),
             3 => (null, targetId),
-            _ => (null, null),
+            _ => (null, null)
         };
     }
 
@@ -1180,7 +1204,7 @@ public class RecurringRouteService(
                 (r.DefaultCourierId, couriers.GetValueOrDefault(r.DefaultCourierId.Value, string.Empty)),
             2 or 3 when r.DefaultAgentId.HasValue =>
                 (r.DefaultAgentId, agents.GetValueOrDefault(r.DefaultAgentId.Value, string.Empty)),
-            _ => (null, string.Empty),
+            _ => (null, string.Empty)
         };
     }
 
@@ -1261,13 +1285,13 @@ public class RecurringRouteService(
                 Street3 = j.PickupAddressLine3,
                 Street4 = j.PickupAddressLine4,
                 City = j.PickupAddressLine5,
-                Zip = j.PickupAddressLine7,
+                Zip = j.PickupAddressLine7
             })
             .Select(g => new
             {
                 g.Key,
                 UsageCount = g.Count(),
-                LatestJobId = g.Max(x => x.UcjbId),
+                LatestJobId = g.Max(x => x.UcjbId)
             })
             // Frequency first so a real depot outranks a one-off, recency as
             // the tiebreak.
@@ -1276,7 +1300,7 @@ public class RecurringRouteService(
             .Take(max)
             .ToListAsync();
 
-        if (grouped.Count == 0) return new List<PickupAddressSuggestionDto>();
+        if (grouped.Count == 0) return [];
 
         var latestIds = grouped.Select(x => x.LatestJobId).ToList();
         var points = await Context.TucJobs.AsNoTracking()
@@ -1284,27 +1308,38 @@ public class RecurringRouteService(
             .Select(j => new { j.UcjbId, j.PickUpLatitude, j.PickUpLongitude, j.CreatedTimeUtc })
             .ToDictionaryAsync(x => x.UcjbId);
 
-        return grouped.Select(g =>
-        {
-            var pt = points.GetValueOrDefault(g.LatestJobId);
-            var street = string.Join(" ",
-                new[] { g.Key.Street3, g.Key.Street4 }
-                    .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .Select(x => x!.Trim()));
-            var label = string.Join(", ",
-                new[] { g.Key.Company?.Trim(), street, g.Key.City?.Trim(), g.Key.Zip?.Trim() }
-                    .Where(x => !string.IsNullOrWhiteSpace(x)));
-            return new PickupAddressSuggestionDto(
-                label,
-                Trimmed(g.Key.Company),
-                string.IsNullOrWhiteSpace(street) ? null : street,
-                Trimmed(g.Key.City),
-                Trimmed(g.Key.Zip),
-                pt?.PickUpLatitude,
-                pt?.PickUpLongitude,
-                g.UsageCount,
-                pt?.CreatedTimeUtc);
-        }).ToList();
+        return
+        [
+            .. grouped.Select(g =>
+            {
+                var pt = points.GetValueOrDefault(g.LatestJobId);
+                var street = string.Join(" ",
+                    new[] { g.Key.Street3, g.Key.Street4 }
+                        .Where(x => !string.IsNullOrWhiteSpace(x))
+                        .Select(x => x!.Trim()));
+                var label = string.Join(", ",
+                    new[] { g.Key.Company?.Trim(), street, g.Key.City?.Trim(), g.Key.Zip?.Trim() }
+                        .Where(x => !string.IsNullOrWhiteSpace(x)));
+                return new PickupAddressSuggestionDto(
+                    label,
+                    Trimmed(g.Key.Company),
+                    string.IsNullOrWhiteSpace(street) ? null : street,
+                    Trimmed(g.Key.City),
+                    Trimmed(g.Key.Zip),
+                    pt?.PickUpLatitude,
+                    pt?.PickUpLongitude,
+                    g.UsageCount,
+                    pt?.CreatedTimeUtc);
+            })
+        ];
+    }
+
+    /// <summary>M4d. Route auto-assign stamps COALESCE(roster.CourierId, Routes.DefaultCourierId)
+    /// with no courier check, so refusing these writes is what keeps Client Drivers off tenant work.</summary>
+    private async Task EnsureNotClientDriverAsync(int? courierId)
+    {
+        if (courierId is int id && await Context.IsClientDriverCourierAsync(id))
+            throw new InvalidOperationException(CourierCandidateFilter.RefusalMessage + ".");
     }
 
     private static void ValidateUpsert(UpsertRouteRequest req)
@@ -1313,7 +1348,7 @@ public class RecurringRouteService(
             throw new InvalidOperationException("Route name is required.");
         if (req.DefaultTargetType is not (null or 1 or 2 or 3))
             throw new InvalidOperationException("DefaultTargetType must be 1, 2 or 3.");
-        if (req.DefaultTargetType.HasValue && !req.DefaultTargetId.HasValue)
+        if (req is { DefaultTargetType: not null, DefaultTargetId: null })
             throw new InvalidOperationException("DefaultTargetId is required when DefaultTargetType is set.");
         ValidateDirection(req.Direction, req.DepotId, req.Origin);
     }

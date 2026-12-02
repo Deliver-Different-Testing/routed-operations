@@ -49,8 +49,8 @@ public class NzPostcodePasteAndDuplicateTests
             User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
             {
                 new("CountryCode", "NZ"),
-                new(ClaimTypes.Email, "kevin@urgent.co.nz"),
-            })),
+                new(ClaimTypes.Email, "kevin@urgent.co.nz")
+            }))
         };
         accessor.HttpContext.Returns(ctx);
         return new TerritoryService(factory, accessor);
@@ -86,7 +86,7 @@ public class NzPostcodePasteAndDuplicateTests
         // 1's for every schedule ticking either zone.
         var opts = Seed();
         var result = await Svc(opts).PasteNzPostcodesAsync(1, 1,
-            new NzPostcodePasteRequest { Postcodes = new List<string> { "3200" } });
+            new NzPostcodePasteRequest { Postcodes = ["3200"] });
 
         Assert.Empty(result.Added);
         var skipped = Assert.Single(result.SkippedInOtherZone);
@@ -108,7 +108,7 @@ public class NzPostcodePasteAndDuplicateTests
         // rate depends on which one the function reaches first.
         var opts = Seed();
         var result = await Svc(opts).PasteNzPostcodesAsync(1, 1,
-            new NzPostcodePasteRequest { Postcodes = new List<string> { "0110" } });
+            new NzPostcodePasteRequest { Postcodes = ["0110"] });
 
         Assert.Empty(result.Added);
         Assert.Equal(new[] { "0110" }, result.AlreadyInThisZone);
@@ -135,7 +135,7 @@ public class NzPostcodePasteAndDuplicateTests
         }
 
         var result = await Svc(opts).PasteNzPostcodesAsync(1, 1,
-            new NzPostcodePasteRequest { Postcodes = new List<string> { "0112" } });
+            new NzPostcodePasteRequest { Postcodes = ["0112"] });
 
         Assert.Equal(new[] { "0112" }, result.Added);
 
@@ -159,7 +159,7 @@ public class NzPostcodePasteAndDuplicateTests
         // one happened to seed a label the new row could inherit.
         var opts = Seed();
         var result = await Svc(opts).PasteNzPostcodesAsync(1, 1,
-            new NzPostcodePasteRequest { Postcodes = new List<string> { "999" } });
+            new NzPostcodePasteRequest { Postcodes = ["999"] });
 
         Assert.Equal(new[] { "0999" }, result.Added);
 
@@ -178,7 +178,7 @@ public class NzPostcodePasteAndDuplicateTests
         var result = await Svc(opts).PasteNzPostcodesAsync(1, 1,
             new NzPostcodePasteRequest
             {
-                Postcodes = new List<string> { "0112, 3110\n3200;banana 99999" },
+                Postcodes = ["0112, 3110\n3200;banana 99999"]
             });
 
         Assert.Equal(new[] { "0112" }, result.Added);
@@ -196,7 +196,7 @@ public class NzPostcodePasteAndDuplicateTests
         var opts = Seed();
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Svc(opts).PasteNzPostcodesAsync(1, 0,
-                new NzPostcodePasteRequest { Postcodes = new List<string> { "0112" } }));
+                new NzPostcodePasteRequest { Postcodes = ["0112"] }));
         Assert.Contains("zone number is required", ex.Message);
     }
 
@@ -220,8 +220,8 @@ public class NzPostcodePasteAndDuplicateTests
         // a copy that renumbered zones would price differently from the
         // original it was made from.
         var copied = await db.BulkZonePostcodes.Where(p => p.PostcodeGroupId == copyId).ToListAsync();
-        Assert.Equal(new[] { 110, 3110, 3200 }, copied.OrderBy(p => p.PostCode).Select(p => p.PostCode));
-        Assert.Equal(new[] { 1, 1, 2 }, copied.OrderBy(p => p.PostCode).Select(p => p.Zone));
+        Assert.Equal([110, 3110, 3200], copied.OrderBy(p => p.PostCode).Select(p => p.PostCode));
+        Assert.Equal([1, 1, 2], copied.OrderBy(p => p.PostCode).Select(p => p.Zone));
         Assert.Equal("Whangarei", copied.Single(p => p.PostCode == 110).Name);
         // The original is untouched.
         Assert.Equal(3, await db.BulkZonePostcodes.CountAsync(p => p.PostcodeGroupId == 1));
@@ -238,7 +238,7 @@ public class NzPostcodePasteAndDuplicateTests
         {
             pre.TblBulkRunScheduleDays.Add(new TblBulkRunScheduleDay
             {
-                BulkRunScheduleId = 7447, ScheduleId = 694, DayOfWeek = 1, PostcodeGroupId = 1,
+                BulkRunScheduleId = 7447, ScheduleId = 694, DayOfWeek = 1, PostcodeGroupId = 1
             });
             await pre.SaveChangesAsync();
         }
@@ -277,7 +277,7 @@ public class NzPostcodePasteAndDuplicateTests
         Assert.Equal("Hamilton", map.DepotName);
         Assert.Equal(-37.78m, map.DepotLatitude);
         Assert.Equal(2, map.Shapes.Count);
-        Assert.Equal(new[] { "0110", "3110" }, map.Shapes.Select(x => x.Code).OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { "0110", "3110" }, map.Shapes.Select(x => x.Code).OrderBy(x => x, StringComparer.Ordinal).ToArray());
         // The zone travels with the shape, which is what the map shades by.
         Assert.Equal(1, map.Shapes.Single(x => x.Code == "0110").Zone);
     }
@@ -471,8 +471,8 @@ public class NzPostcodePasteAndDuplicateTests
 
         var zone1 = detail.Zones.Single(z => z.Zone == 1);
         Assert.Equal(2, zone1.MemberCount);
-        Assert.Equal(new[] { "0110", "3110" }, zone1.Members.Select(m => m.Code));
-        Assert.Equal(new[] { 110, 3110 }, zone1.Members.Select(m => m.Value));
+        Assert.Equal(["0110", "3110"], zone1.Members.Select(m => m.Code));
+        Assert.Equal([110, 3110], zone1.Members.Select(m => m.Value));
         Assert.Equal("Whangarei", zone1.Members.Single(m => m.Value == 110).Suburb);
     }
 }

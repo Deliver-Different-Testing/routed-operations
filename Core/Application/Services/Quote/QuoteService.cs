@@ -26,13 +26,15 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
             {
                 QuoteSetCode = g.Key,
                 Count = g.Count(),
-                LastUploaded = g.Max(x => (DateTime?)x.CreatedUtc),
+                LastUploaded = g.Max(x => (DateTime?)x.CreatedUtc)
             })
             .ToListAsync();
-        return groups
-            .OrderByDescending(g => g.LastUploaded)
-            .Select(g => new QuoteSetSummary(g.QuoteSetCode, g.Count, g.LastUploaded))
-            .ToList();
+        return
+        [
+            .. groups
+                .OrderByDescending(g => g.LastUploaded)
+                .Select(g => new QuoteSetSummary(g.QuoteSetCode, g.Count, g.LastUploaded))
+        ];
     }
 
     public async Task<QuoteUploadResult> UploadAsync(QuoteUploadRequest req)
@@ -49,7 +51,7 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
             WindowStart = r.WindowStart,
             WindowEnd = r.WindowEnd,
             IsPickup = r.IsPickup,
-            CreatedUtc = DateTime.UtcNow,
+            CreatedUtc = DateTime.UtcNow
         }).ToList();
 
         Context.TblQuoteJobs.AddRange(rows);
@@ -92,19 +94,19 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
             "premium"  => (18.50m, 1.60m, 28m),
             "standard" => (12.50m, 1.20m, 22m),
             "budget"   => (9.75m,  0.95m, 17m),
-            _ => (12.50m, 1.20m, 22m),
+            _ => (12.50m, 1.20m, 22m)
         };
         // Service-level multiplier stacked on top.
         var serviceMul = req.ServiceLevel.ToLowerInvariant() switch
         {
             "same-day" => 1.25m,
             "express"  => 1.15m,
-            _ => 1.0m,
+            _ => 1.0m
         };
 
         var avgShift = 8.5;
-        var estimatedKm = (decimal)jobCount * 3.8m;
-        var totalCost = ((decimal)jobCount * costPerJob + estimatedKm * costPerKm) * serviceMul;
+        var estimatedKm = jobCount * 3.8m;
+        var totalCost = (jobCount * costPerJob + estimatedKm * costPerKm) * serviceMul;
         var quote = totalCost * (1 + marginPct / 100m);
 
         Log.Information("Simulated quote {Set}: {Jobs} jobs, {Drivers} drivers, {RateCard}/{Service} -> ${Quote:F2}",

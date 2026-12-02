@@ -22,12 +22,12 @@ public static class BulkImportDateParser
     private static readonly CultureInfo Invariant20yy = BuildCulture();
 
     private static readonly string[] DayFirst =
-        { "d/M/yyyy", "d/M/yy", "d-M-yyyy", "d-M-yy" };
+        ["d/M/yyyy", "d/M/yy", "d-M-yyyy", "d-M-yy"];
 
     private static readonly string[] MonthFirst =
-        { "M/d/yyyy", "M/d/yy", "M-d-yyyy", "M-d-yy" };
+        ["M/d/yyyy", "M/d/yy", "M-d-yyyy", "M-d-yy"];
 
-    private static readonly string[] Iso = { "yyyy-M-d" };
+    private static readonly string[] Iso = ["yyyy-M-d"];
 
     private static readonly Regex DayMonthName = new(
         @"^([0-9]{1,2})(?:\s+|-)([A-Za-z]{3,9})\.?(?:\s+|-)([0-9]{4}|[0-9]{2})(?:\s.*)?$", RegexOptions.CultureInvariant);
@@ -36,16 +36,16 @@ public static class BulkImportDateParser
         @"^([A-Za-z]{3,9})\.?\s+([0-9]{1,2}),?\s+([0-9]{4})(?:\s.*)?$", RegexOptions.CultureInvariant);
 
     private static readonly string[] MonthNames =
-    {
+    [
         "january", "february", "march", "april", "may", "june",
-        "july", "august", "september", "october", "november", "december",
-    };
+        "july", "august", "september", "october", "november", "december"
+    ];
 
     private static readonly string[] TimeFormats =
-    {
+    [
         "H:mm", "H:mm:ss", "H:mm:ss.FFFFFFF",
-        "h:mm tt", "h:mm:ss tt", "h:mmtt", "h:mm:sstt",
-    };
+        "h:mm tt", "h:mm:ss tt", "h:mmtt", "h:mm:sstt"
+    ];
 
     /// <summary>The date part of a cell, or null when it cannot be read.</summary>
     public static DateTime? ParseDate(string? raw, bool isUsTenant)
@@ -55,7 +55,7 @@ public static class BulkImportDateParser
 
         // Only the date part decides the date; a trailing time is ignored.
         var isoLike = s.Length >= 5 && char.IsDigit(s[0]) && s.IndexOf('-') == 4;
-        var cut = isoLike ? s.IndexOfAny(new[] { 'T', ' ' }) : s.IndexOf(' ');
+        var cut = isoLike ? s.IndexOfAny(['T', ' ']) : s.IndexOf(' ');
         var datePart = cut > 0 ? s[..cut] : s;
 
         if (isoLike)
@@ -87,10 +87,10 @@ public static class BulkImportDateParser
         // Time carried on an ISO datetime, including Excel's 1899-12-31T08:30:00.
         if (s.Length >= 10 && char.IsDigit(s[0]) && s.IndexOf('-') == 4)
         {
-            var cut = s.IndexOfAny(new[] { 'T', ' ' });
+            var cut = s.IndexOfAny(['T', ' ']);
             if (cut < 0) return null;
             s = s[(cut + 1)..].TrimEnd('Z');
-            var offset = s.IndexOfAny(new[] { '+', '-' });
+            var offset = s.IndexOfAny(['+', '-']);
             if (offset > 0) s = s[..offset];
         }
 
@@ -102,11 +102,11 @@ public static class BulkImportDateParser
     private static DateTime? Named(string year, string monthName, string day)
     {
         var name = monthName.ToLowerInvariant();
-        int month = name == "sept" ? 9
+        var month = name == "sept" ? 9
             : Array.FindIndex(MonthNames, m => m == name || (name.Length == 3 && m.StartsWith(name, StringComparison.Ordinal))) + 1;
-        int y = int.Parse(year, CultureInfo.InvariantCulture);
+        var y = int.Parse(year, CultureInfo.InvariantCulture);
         if (y < 100) y += 2000;
-        int d = int.Parse(day, CultureInfo.InvariantCulture);
+        var d = int.Parse(day, CultureInfo.InvariantCulture);
         if (month < 1 || d < 1 || d > DateTime.DaysInMonth(y, month)) return null;
         return new DateTime(y, month, d);
     }

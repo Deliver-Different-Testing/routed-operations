@@ -251,7 +251,7 @@ public class RecurringLinehaulServiceCreateTests
 
         Assert.NotNull(res.Dto);
         Assert.Equal("NewRun", res.Dto!.RunName);
-        Assert.Single(seed.TblbulkLinehaulRuns.ToList());
+        Assert.Single([.. seed.TblbulkLinehaulRuns]);
     }
 
     [Fact]
@@ -348,7 +348,7 @@ public class RecurringLinehaulServiceCreateTests
 
         var res = await svc.CreateAsync(dto);
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         var booking = verify.TucJobBookings.Single();
         Assert.True(booking.IsLinehaulMaster);
         Assert.Equal(res.Dto!.Id, booking.LinehaulRunId);

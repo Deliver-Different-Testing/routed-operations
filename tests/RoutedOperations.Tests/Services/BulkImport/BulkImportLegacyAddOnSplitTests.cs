@@ -67,7 +67,7 @@ public class BulkImportLegacyAddOnSplitTests
         });
         var job = Job(ClientA, "A1");
 
-        Assert.Equal(0M, svc.ResolveAddOnPercentageLegacyBulkSplit(new List<TblBulkJob> { job }, job));
+        Assert.Equal(0M, svc.ResolveAddOnPercentageLegacyBulkSplit([job], job));
     }
 
     // Client figure above 1: develop ignores it and takes the speed's 0.4. The SQL rule takes 1.2.
@@ -77,6 +77,6 @@ public class BulkImportLegacyAddOnSplitTests
         var svc = Svc(s => s.TucClients.Local.Single(c => c.UcclId == ClientA).AddonPercentage = 1.2M);
         var job = Job(ClientA, "A1");
 
-        Assert.Equal(0.4M, svc.ResolveAddOnPercentageLegacyBulkSplit(new List<TblBulkJob> { job }, job));
+        Assert.Equal(0.4M, svc.ResolveAddOnPercentageLegacyBulkSplit([job], job));
     }
 }

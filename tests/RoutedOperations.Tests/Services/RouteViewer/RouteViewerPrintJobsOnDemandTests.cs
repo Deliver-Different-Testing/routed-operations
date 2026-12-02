@@ -66,7 +66,7 @@ public class RouteViewerPrintJobsOnDemandTests
         resolver.ResolveAsync().Returns(scope);
         var reader = new S3PhotoReader(Substitute.For<IAmazonS3>(), NullLogger<S3PhotoReader>.Instance);
         var sut = new RouteViewerJobService(factory, resolver, Substitute.For<INpScopeGuard>(),
-            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), reader,
+            Branches.BranchTestDoubles.Unrestricted(), reader,
             NullLogger<RouteViewerJobService>.Instance);
         return (sut, capture);
     }
@@ -80,7 +80,7 @@ public class RouteViewerPrintJobsOnDemandTests
         Microsoft.EntityFrameworkCore.Diagnostics.IDbCommandInterceptor
     {
         public string CommandText { get; private set; } = string.Empty;
-        public List<System.Data.Common.DbParameter> Parameters { get; } = new();
+        public List<System.Data.Common.DbParameter> Parameters { get; } = [];
 
         public Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult ConnectionOpening(
             System.Data.Common.DbConnection connection,

@@ -17,6 +17,7 @@ using DeliverDifferent.AccessControl;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
+using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain.Despatch;
 using RoutedOperations.Core.Domain.Models;
@@ -256,6 +257,32 @@ public partial class BulkImportServiceV2
         return refused;
     }
 
+    // M4d. Takes out rows whose courier code matches only a Client Driver this
+    // client may not use (it may use its own when it is the type-7 account).
+    // Runs before the truck split, so truck rows are covered too.
+    private async Task<List<BulkImportJobCreateDto>> SplitOutClientDriverRefusals(BulkImportRequest request)
+    {
+        var refused = new List<BulkImportJobCreateDto>();
+        if (request.Jobs == null) return refused;
+        var refusedCodes = await Context.RefusedCourierCodesAsync(request.ClientId, request.Jobs.Select(j => j.CourierCode));
+        if (refusedCodes.Count == 0) return refused;
+
+        var kept = new List<BulkImportJobCreateDto>();
+        foreach (var job in request.Jobs)
+        {
+            if (!string.IsNullOrWhiteSpace(job.CourierCode) && refusedCodes.Contains(job.CourierCode.Trim().ToUpperInvariant()))
+            {
+                job.ErrorMessage = CourierCandidateFilter.RefusalMessage;
+                job.TruckRejected = true;
+                refused.Add(job);
+                continue;
+            }
+            kept.Add(job);
+        }
+        request.Jobs = kept;
+        return refused;
+    }
+
     // ---- ProcessOnDemandJobs (all-tenant, per-job SP loop) ----------------
 
     private async Task<BulkImportResponse> ProcessOnDemandJobs(int contactId, BulkImportRequest request, BulkImportResponse response, dynamic client)
@@ -267,7 +294,10 @@ public partial class BulkImportServiceV2
         // Before job numbers are assigned, so a refused row uses none, and before
         // the truck split, because INT_stpJob_BulkInsert has no reference check.
         List<BulkImportJobCreateDto> refusedByDate = SplitOutBookDateRefusals(request, client);
-        var refusedByReference = refusedByDate.Concat(await SplitOutReferenceRefusals(request)).ToList();
+        var refusedByReference = refusedByDate.Concat(await SplitOutReferenceRefusals(request))
+            .Concat(await SplitOutClientDriverRefusals(request)).ToList();
+        // M4d: per-row courier lookups below only resolve couriers this client may use.
+        int? ownClientDriverAgentId = await Context.OwnClientDriverAgentIdAsync(request.ClientId);
 
         string podName = null;
         int? opId = null;
@@ -431,6 +461,7 @@ public partial class BulkImportServiceV2
                 {
                     courierId = await Context.TucCouriers
                         .Where(c => c.Code == job.CourierCode && c.Active)
+                        .AllowedForClient(Context, ownClientDriverAgentId)
                         .Select(c => c.UccrId)
                         .FirstOrDefaultAsync();
                 }
@@ -1203,8 +1234,25 @@ public partial class BulkImportServiceV2
 
             if (courierCodes.Any())
             {
+                // M4d: a Client Driver can't take tenant work. Refuse the import naming the rows,
+                // as ValidateRows does; the client's own Client Drivers are fine on a type-7 import.
+                var refusedCodes = await Context.RefusedCourierCodesAsync(request.ClientId, courierCodes);
+                if (refusedCodes.Count > 0)
+                {
+                    var rowNo = 0;
+                    foreach (var j in request.Jobs)
+                    {
+                        rowNo++;
+                        if (!string.IsNullOrWhiteSpace(j.CourierCode) && refusedCodes.Contains(j.CourierCode.Trim().ToUpperInvariant()))
+                            BulkImportResponseUtility.AddMessageAndReturnResponse(response,
+                                $"Row {rowNo}: {CourierCandidateFilter.RefusalMessage} (courier {j.CourierCode.Trim()})");
+                    }
+                    return response;
+                }
+                int? ownAgentId = await Context.OwnClientDriverAgentIdAsync(request.ClientId);
                 var couriers = await Context.TucCouriers
                     .Where(c => courierCodes.Contains(c.Code.ToUpper()) && c.Active)
+                    .AllowedForClient(Context, ownAgentId)
                     .Select(c => new { c.Code, c.UccrId })
                     .ToListAsync();
 

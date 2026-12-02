@@ -96,9 +96,9 @@ public static class UsBulkRating
     /// </summary>
     public static UsRateOrigin PickOrigin(TblBulkJob job, UsRateOrigin? region)
     {
-        int? rowZip = ParseZip(job.PickupAddressLine7) ?? (job.FromPostCode is > 0 ? job.FromPostCode : null);
-        string? rowState = string.IsNullOrWhiteSpace(job.PickupAddressLine6) ? null : job.PickupAddressLine6.Trim();
-        bool rowHasPoint = LatLng(job.PickUpLatitude, job.PickUpLongitude) != null;
+        var rowZip = ParseZip(job.PickupAddressLine7) ?? (job.FromPostCode is > 0 ? job.FromPostCode : null);
+        var rowState = string.IsNullOrWhiteSpace(job.PickupAddressLine6) ? null : job.PickupAddressLine6.Trim();
+        var rowHasPoint = LatLng(job.PickUpLatitude, job.PickUpLongitude) != null;
 
         return new UsRateOrigin(
             rowHasPoint ? job.PickUpLatitude : region?.Latitude,
@@ -123,12 +123,12 @@ public static class UsBulkRating
     public static ExceleratorRateRequest? BuildRequest(
         TblBulkJob job, UsRateOrigin origin, string? fromState, string? toState, int miles)
     {
-        int? toZip = ParseZip(job.DeliveryAddressLine7) ?? (job.ToPostCode is > 0 ? job.ToPostCode : null);
+        var toZip = ParseZip(job.DeliveryAddressLine7) ?? (job.ToPostCode is > 0 ? job.ToPostCode : null);
         if (origin.ZipCode is not int fromZip || toZip is not int toZipValue)
             return null;
 
-        int qty = job.Qty is > 0 ? job.Qty.Value : 1;
-        decimal unitCubic = UnitCubic(job.Length, job.Width, job.Height);
+        var qty = job.Qty is > 0 ? job.Qty.Value : 1;
+        var unitCubic = UnitCubic(job.Length, job.Width, job.Height);
 
         return new ExceleratorRateRequest(
             job.ClientId,
@@ -169,8 +169,8 @@ public static class UsBulkRating
 
         foreach (var job in jobs)
         {
-            string speedName = speedNames.TryGetValue(job.Speed, out var n) && !string.IsNullOrWhiteSpace(n) ? n : $"speed {job.Speed}";
-            string zip = !string.IsNullOrWhiteSpace(job.DeliveryAddressLine7) ? job.DeliveryAddressLine7.Trim() : job.ToPostCode?.ToString() ?? "(no ZIP)";
+            var speedName = speedNames.TryGetValue(job.Speed, out var n) && !string.IsNullOrWhiteSpace(n) ? n : $"speed {job.Speed}";
+            var zip = !string.IsNullOrWhiteSpace(job.DeliveryAddressLine7) ? job.DeliveryAddressLine7.Trim() : job.ToPostCode?.ToString() ?? "(no ZIP)";
 
             var origin = PickOrigin(job, regionOrigin);
             var from = LatLng(origin.Latitude, origin.Longitude);
@@ -242,7 +242,7 @@ public static class UsBulkRating
         ["NC"] = "North Carolina", ["ND"] = "North Dakota", ["OH"] = "Ohio", ["OK"] = "Oklahoma", ["OR"] = "Oregon",
         ["PA"] = "Pennsylvania", ["RI"] = "Rhode Island", ["SC"] = "South Carolina", ["SD"] = "South Dakota",
         ["TN"] = "Tennessee", ["TX"] = "Texas", ["UT"] = "Utah", ["VT"] = "Vermont", ["VA"] = "Virginia",
-        ["WA"] = "Washington", ["WV"] = "West Virginia", ["WI"] = "Wisconsin", ["WY"] = "Wyoming",
+        ["WA"] = "Washington", ["WV"] = "West Virginia", ["WI"] = "Wisconsin", ["WY"] = "Wyoming"
     };
 
     /// <summary>

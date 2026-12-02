@@ -9,11 +9,9 @@
 // short-circuits to empty. Consistent with legacy behaviour + Section 1
 // NP scope rules.
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -30,7 +28,7 @@ public class RouteViewerScanService(
     public async Task<List<BulkScanJobDto>> GetBulkScanJobsAsync(BulkRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return new List<BulkScanJobDto>();
+        if (!scope.IsAdmin) return [];
 
         // SP signature (verified 2026-08-11): 4 params.
         // SP output (verified via sp_describe_first_result_set):
@@ -56,23 +54,26 @@ public class RouteViewerScanService(
         // Branches B2: branch-limited staff scan only the jobs whose family is theirs.
         rows = await branchGuard.FilterJobRowsAsync(rows, r => r.JobID, r => r.ClientID, _ => null);
 
-        return rows.Select(r => new BulkScanJobDto
-        {
-            BulkJobId = r.BulkJobID,
-            BulkParentId = r.BulkParentID,
-            JobNumber = r.JobNumber,
-            ClientCode = r.ClientCode,
-            DeliveryDate = r.DeliveryDate,
-            ReadyTime = r.ReadyTime,
-            ToAddress = r.ToAddress,
-            Items = r.Items ?? 0,
-            SortScanned = (byte)(r.SortScanned ?? 0),
-            RunScanned = (byte)(r.RunScanned ?? 0),
-            PickScanned = (byte)(r.PickScanned ?? 0),
-            InvalidPickScanned = (byte)(r.InvalidPickScanned ?? 0),
-            TransferScanned = (byte)(r.TransferScanned ?? 0),
-            TransitScanned = (byte)(r.TransitScanned ?? 0),
-        }).ToList();
+        return
+        [
+            .. rows.Select(r => new BulkScanJobDto
+            {
+                BulkJobId = r.BulkJobID,
+                BulkParentId = r.BulkParentID,
+                JobNumber = r.JobNumber,
+                ClientCode = r.ClientCode,
+                DeliveryDate = r.DeliveryDate,
+                ReadyTime = r.ReadyTime,
+                ToAddress = r.ToAddress,
+                Items = r.Items ?? 0,
+                SortScanned = (byte)(r.SortScanned ?? 0),
+                RunScanned = (byte)(r.RunScanned ?? 0),
+                PickScanned = (byte)(r.PickScanned ?? 0),
+                InvalidPickScanned = (byte)(r.InvalidPickScanned ?? 0),
+                TransferScanned = (byte)(r.TransferScanned ?? 0),
+                TransitScanned = (byte)(r.TransitScanned ?? 0)
+            })
+        ];
     }
 
     /// <summary>Exact column shape of RVW_stpScanJobs output.</summary>
@@ -109,10 +110,10 @@ public class RouteViewerScanService(
     public async Task<List<RoutedScanJobDto>> GetRoutedScanJobsAsync(BulkRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<RoutedScanJobDto>();
+        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
 
-        int? effectiveClientId = scope.IsAdmin ? request.ClientId : null;
-        string? effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
+        var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
+        var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
         // SP signature: @ClientID / @RunDate / @Regions / @ClientIDs /
         // @NpAgentId (added 2026-11-13, migration 20261113140200, NP leak K2).
@@ -142,24 +143,27 @@ public class RouteViewerScanService(
 
         // Branches B2: branch-limited staff see only the shipments whose family is theirs.
         rows = await branchGuard.FilterJobRowsAsync(rows, r => r.JobID, r => r.ClientID, _ => null);
-        return rows.Select(r => new RoutedScanJobDto
-        {
-            JobId = r.JobID,
-            BulkJobId = 0, // SP doesn't project a BulkJobID column; caller derives from JobID via jobs endpoint
-            JobNumber = r.JobNumber,
-            ClientCode = r.ClientCode,
-            ToAddress = r.ToAddress,
-            Suburb = r.ToSuburb,
-            CompanyName = null,
-            Stage = r.Stage,
-            CurrentLeg = r.CurrentLeg,
-            ItemCount = r.ItemCount,
-            ScannedItems = r.ScannedItems,
-            ExpectedItems = r.ExpectedItems,
-            Legs = r.Legs,
-            HasShort = r.HasShort ?? false,
-            IsDivergent = r.IsDivergent ?? false,
-        }).ToList();
+        return
+        [
+            .. rows.Select(r => new RoutedScanJobDto
+            {
+                JobId = r.JobID,
+                BulkJobId = 0, // SP doesn't project a BulkJobID column; caller derives from JobID via jobs endpoint
+                JobNumber = r.JobNumber,
+                ClientCode = r.ClientCode,
+                ToAddress = r.ToAddress,
+                Suburb = r.ToSuburb,
+                CompanyName = null,
+                Stage = r.Stage,
+                CurrentLeg = r.CurrentLeg,
+                ItemCount = r.ItemCount,
+                ScannedItems = r.ScannedItems,
+                ExpectedItems = r.ExpectedItems,
+                Legs = r.Legs,
+                HasShort = r.HasShort ?? false,
+                IsDivergent = r.IsDivergent ?? false
+            })
+        ];
     }
 
     /// <summary>Exact column shape of RVW_stpScanJobsRouted output. Kept
@@ -200,7 +204,7 @@ public class RouteViewerScanService(
     public async Task<RoutedShipmentDetailDto?> GetRoutedShipmentDetailAsync(int rootJobId, DateTime? runDate)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return null;
+        if (scope is { IsAdmin: false, NpAgentId: null }) return null;
 
         // Branches B2: a shipment outside the caller's branches reads as not found.
         try { await branchGuard.EnsureTucJobInScopeAsync(rootJobId); }
@@ -229,7 +233,7 @@ public class RouteViewerScanService(
             Mismatches = r.Mismatches,
             Legs = r.Legs,
             Exceptions = r.Exceptions,
-            OpenTasks = r.OpenTasks,
+            OpenTasks = r.OpenTasks
         };
     }
 
@@ -269,14 +273,14 @@ public class RouteViewerScanService(
     public async Task<List<BulkScanDetailDto>> GetScanDetailAsync(DateTime? runDate, string? scan, int? rootJobId, int? bulkJobId = null)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<BulkScanDetailDto>();
+        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
 
         // Branches B2: routed-mode detail follows its root job; a bulk-job detail follows that bulk job.
         if (rootJobId is { } root && branchGuard.IsRestricted && !(await branchGuard.VisibleJobIdsAsync([root])).Contains(root))
-            return new List<BulkScanDetailDto>();
+            return [];
         if (bulkJobId is > 0 && branchGuard.IsRestricted
             && !(await branchGuard.VisibleBulkJobIdsAsync([bulkJobId.Value])).Contains(bulkJobId.Value))
-            return new List<BulkScanDetailDto>();
+            return [];
 
         var scanFromBulkJob = false;
         if (bulkJobId is > 0)
@@ -287,7 +291,7 @@ public class RouteViewerScanService(
                 .Where(b => b.BulkJobId == bulkJobId.Value)
                 .Select(b => new { b.JobNumber, b.BookDate })
                 .FirstOrDefaultAsync();
-            if (bulk == null) return new List<BulkScanDetailDto>();
+            if (bulk == null) return [];
             scan = bulk.JobNumber;
             runDate ??= bulk.BookDate.Date;
             scanFromBulkJob = true;
@@ -308,7 +312,7 @@ public class RouteViewerScanService(
             //    bulkJobId), so this only closes the direct-API path.
             //    A scan derived from bulkJobId above is already guarded.
             if (string.IsNullOrWhiteSpace(scan)) scan = null;
-            if (rootJobId == null && scan == null) return new List<BulkScanDetailDto>();
+            if (rootJobId == null && scan == null) return [];
             if (rootJobId != null)
                 await scopeGuard.EnsureTucJobInScopeAsync(rootJobId.Value);
             if (scan != null && !scanFromBulkJob)
@@ -334,20 +338,23 @@ public class RouteViewerScanService(
             SpParam.Of("@Scan", scan),
             SpParam.Of("@RootJobID", rootJobId))
             .ToListAsync();
-        return raw.Select(r => new BulkScanDetailDto
-        {
-            ScanId = r.BulkScanID,
-            ScanDateTime = r.ScanDateTime,
-            ScanDetail = r.ScanDetail,
-            Courier = r.Courier,
-            IsNpAgent = false,
-            Leg = r.Leg,
-            Location = r.Location,
-            Tote = r.Tote,
-            Run = r.Run,
-            ItemLabels = r.ItemLabels,
-            Role = r.Role,
-        }).ToList();
+        return
+        [
+            .. raw.Select(r => new BulkScanDetailDto
+            {
+                ScanId = r.BulkScanID,
+                ScanDateTime = r.ScanDateTime,
+                ScanDetail = r.ScanDetail,
+                Courier = r.Courier,
+                IsNpAgent = false,
+                Leg = r.Leg,
+                Location = r.Location,
+                Tote = r.Tote,
+                Run = r.Run,
+                ItemLabels = r.ItemLabels,
+                Role = r.Role
+            })
+        ];
     }
 
     // Row shape emitted by dbo.RVW_stpScanDetail. The DTO surface uses
@@ -374,11 +381,11 @@ public class RouteViewerScanService(
     public async Task<List<RoutedItemProgressDto>> GetItemProgressAsync(int rootJobId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<RoutedItemProgressDto>();
+        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
 
         // Branches B2: a shipment outside the caller's branches has no progress to show.
         if (branchGuard.IsRestricted && !(await branchGuard.VisibleJobIdsAsync([rootJobId])).Contains(rootJobId))
-            return new List<RoutedItemProgressDto>();
+            return [];
 
         // NP leak K5 (2026-11-13): root job must be in scope. No-op for admin.
         await scopeGuard.EnsureTucJobInScopeAsync(rootJobId);
@@ -390,16 +397,19 @@ public class RouteViewerScanService(
             @"EXEC dbo.RVW_stpScanManagerItemProgress @RootJobID",
             SpParam.Of("@RootJobID", rootJobId))
             .ToListAsync();
-        return rows.Select(r => new RoutedItemProgressDto
-        {
-            JobId = r.RootJobID,
-            ItemBarcode = r.ItemBarcode,
-            Leg = r.Leg,
-            State = r.State,
-            Tote = r.ToteBarcode,
-            IsCurrent = r.IsCurrent ?? false,
-            ScanTime = null,
-        }).ToList();
+        return
+        [
+            .. rows.Select(r => new RoutedItemProgressDto
+            {
+                JobId = r.RootJobID,
+                ItemBarcode = r.ItemBarcode,
+                Leg = r.Leg,
+                State = r.State,
+                Tote = r.ToteBarcode,
+                IsCurrent = r.IsCurrent ?? false,
+                ScanTime = null
+            })
+        ];
     }
 
     /// <summary>Exact column shape of RVW_stpScanManagerItemProgress.</summary>
@@ -424,7 +434,7 @@ public class RouteViewerScanService(
         var scope = await scopeResolver.ResolveAsync();
         if (!scope.IsAdmin)
         {
-            logger.LogWarning("RemoveMissingScanJobs blocked for NP session.");
+            logger.LogWarning("RemoveMissingScanJobs blocked for NP session");
             return false;
         }
         logger.LogInformation("RVW_stpRemoveMissingScanJobs runDate={RunDate} clientId={ClientId} clientIds={ClientIds} regions={Regions} speeds={Speeds}",

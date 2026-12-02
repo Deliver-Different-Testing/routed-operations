@@ -38,8 +38,8 @@ public class ClearListAreaAndZoneGroupTenantTests
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
             {
-                new("CountryCode", countryCode),
-            })),
+                new("CountryCode", countryCode)
+            }))
         });
         return new TerritoryService(factory, accessor);
     }

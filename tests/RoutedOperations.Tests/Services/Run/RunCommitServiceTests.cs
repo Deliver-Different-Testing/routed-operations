@@ -24,10 +24,9 @@ public class RunCommitServiceTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext();
         if (tenantId is not null)
-            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
-            {
-                new Claim("CurrentTenantID", tenantId),
-            }));
+            ctx.User = new ClaimsPrincipal(new ClaimsIdentity([
+                new Claim("CurrentTenantID", tenantId)
+            ]));
         accessor.HttpContext.Returns(ctx);
         return new RunCommitService(mgr, accessor);
     }
@@ -94,10 +93,9 @@ public class RunCommitServiceTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(new[]
-            {
-                new Claim("CurrentTenantID", "77"),
-            }))
+            User = new ClaimsPrincipal(new ClaimsIdentity([
+                new Claim("CurrentTenantID", "77")
+            ]))
         };
         accessor.HttpContext.Returns(ctx);
         var sut = new RunCommitService(mgr, accessor);
@@ -116,10 +114,9 @@ public class RunCommitServiceTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(new[]
-            {
-                new Claim("CurrentTenantID", "88"),
-            }))
+            User = new ClaimsPrincipal(new ClaimsIdentity([
+                new Claim("CurrentTenantID", "88")
+            ]))
         };
         accessor.HttpContext.Returns(ctx);
         var sut = new RunCommitService(mgr, accessor);

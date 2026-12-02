@@ -57,7 +57,7 @@ public class NpScopeGuard(
             .Where(b => b.BulkJobId == bulkJobId)
             .Select(b => context.TucJobs
                 .Where(j => j.UcjbId == b.JobId)
-                .Select(j => (int?)j.NpAgentId)
+                .Select(j => j.NpAgentId)
                 .FirstOrDefault())
             .FirstOrDefaultAsync();
 
@@ -119,7 +119,7 @@ public class NpScopeGuard(
             from r in context.TblBulkJobRuns.Where(r => r.RunId == runId)
             join b in context.TblBulkJobs on r.BulkJobId equals b.BulkJobId
             join j in context.TucJobs on b.JobId equals j.UcjbId
-            select (int?)j.NpAgentId
+            select j.NpAgentId
         ).AnyAsync(np => np != scope.NpAgentId);
 
         if (mixed)
@@ -143,7 +143,7 @@ public class NpScopeGuard(
             from b in context.TblBulkJobs
             where !b.Void
                && (b.ProofOfDeliveryMobile == trimmed || b.DeliverToPhone == trimmed)
-            join j in context.TucJobs on b.JobId equals (int?)j.UcjbId
+            join j in context.TucJobs on b.JobId equals j.UcjbId
             select j.NpAgentId
         ).AnyAsync(np => np == scope.NpAgentId);
 

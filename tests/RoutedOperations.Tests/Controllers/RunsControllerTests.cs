@@ -3,7 +3,7 @@
 // dispatch endpoints (which need Dapper -> SQL Server) are only covered on
 // the pre-service short-circuits (ModelState invalid + empty JobIds list),
 // since RunCommitService's SP call cannot execute against InMemory.
-using Microsoft.AspNetCore.Http;
+
 using Microsoft.AspNetCore.Mvc;
 using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.Run;
@@ -20,7 +20,7 @@ public class RunsControllerTests
     {
         var opts = ControllerTestHarness.NewOptions();
         var seed = ControllerTestHarness.Context(opts);
-        var runService = new RunService(ControllerTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+        var runService = new RunService(ControllerTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted());
 
         // RunCommitService needs IConnectionStringManager + IHttpContextAccessor.
         // Tests only exercise the controller's own short-circuits (ModelState
@@ -63,7 +63,7 @@ public class RunsControllerTests
         {
             BulkJobId = 1, JobNumber = "J1", ClientId = 1, ClientCode = "C",
             BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
-            FromAddress = "F", ToAddress = "T", BulkRunId = 5, RunOrder = 1,
+            FromAddress = "F", ToAddress = "T", BulkRunId = 5, RunOrder = 1
         });
         await seed.SaveChangesAsync();
 
@@ -96,7 +96,7 @@ public class RunsControllerTests
 
         var result = await ctl.InsertOrUpdate(new InsertOrUpdateRunRequest
         {
-            Name = "R", Jobs = new List<RunJobDto>(),
+            Name = "R", Jobs = []
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -112,7 +112,7 @@ public class RunsControllerTests
 
         var result = await ctl.InsertOrUpdate(new InsertOrUpdateRunRequest
         {
-            Id = 999, Name = "R", Jobs = new List<RunJobDto>(),
+            Id = 999, Name = "R", Jobs = []
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -188,7 +188,7 @@ public class RunsControllerTests
 
         var result = await ctl.AssignJob(7, new UpdateJobToRunRequest
         {
-            JobId = 100, FromRunId = 3,
+            JobId = 100, FromRunId = 3
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -219,7 +219,7 @@ public class RunsControllerTests
 
         var result = await ctl.SetJobStartEnd(1, 100, new SetJobStartEndRequest
         {
-            IsStart = true,
+            IsStart = true
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -236,7 +236,7 @@ public class RunsControllerTests
 
         var result = await ctl.SetJobStartEnd(5, 2, new SetJobStartEndRequest
         {
-            IsStart = true,
+            IsStart = true
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -275,7 +275,7 @@ public class RunsControllerTests
     {
         var (ctl, _, _, _) = NewCtl();
 
-        var result = await ctl.DispatchJobs(new DispatchJobsRequest { JobIds = new List<int>() });
+        var result = await ctl.DispatchJobs(new DispatchJobsRequest { JobIds = [] });
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var response = ok.Value!.GetType().GetProperty("response")!.GetValue(ok.Value)!;

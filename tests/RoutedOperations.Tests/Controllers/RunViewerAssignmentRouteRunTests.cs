@@ -32,7 +32,7 @@ public class RunViewerAssignmentRouteRunTests
 
     private sealed class CaptureExec : DbCommandInterceptor, IDbConnectionInterceptor
     {
-        public List<(string Sql, Dictionary<string, object?> Args)> Commands { get; } = new();
+        public List<(string Sql, Dictionary<string, object?> Args)> Commands { get; } = [];
 
         /// <summary>What RVW_stpTransferRun's route branch "returns".</summary>
         public DataTable Outcomes { get; } = NewOutcomeTable();
@@ -85,7 +85,7 @@ public class RunViewerAssignmentRouteRunTests
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(new NpScope(true, null));
         var svc = new RouteViewerAssignmentService(RouteViewerTestHarness.Factory(opts), resolver,
-            Substitute.For<INpScopeGuard>(), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+            Substitute.For<INpScopeGuard>(), Branches.BranchTestDoubles.Unrestricted(),
             NullLogger<RouteViewerAssignmentService>.Instance);
         var ctl = new RunViewerAssignmentController(svc);
         ControllerTestHarness.AttachHttpContext(ctl);
@@ -208,12 +208,11 @@ public class RunViewerAssignmentRouteRunTests
         Assert.IsType<OkObjectResult>(await ctl.ReleaseRun(new ReleaseRunRequest { RunId = -512, CourierCode = "22", RunDate = RunDate }));
 
         Assert.Equal(
-            new[]
-            {
+            [
                 "EXEC dbo.RVW_stpTransferRun @RunID = @RunID, @FromCourierCode = @FromCourierCode, @ToCourierCode = @ToCourierCode, @RunDate = @RunDate",
                 "EXEC dbo.RVW_stpUnAssignRun @RunID = @RunID, @CourierCode = @CourierCode, @RunDate = @RunDate",
-                "EXEC dbo.RVW_stpReleaseRun @RunID = @RunID, @CourierCode = @CourierCode, @RunDate = @RunDate",
-            },
+                "EXEC dbo.RVW_stpReleaseRun @RunID = @RunID, @CourierCode = @CourierCode, @RunDate = @RunDate"
+            ],
             capture.Commands.Select(c => c.Sql));
         Assert.All(capture.Commands, c => Assert.Equal(RunDate.Date, c.Args["@RunDate"]));
     }

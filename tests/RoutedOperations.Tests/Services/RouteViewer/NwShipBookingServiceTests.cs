@@ -5,7 +5,6 @@
 // NWSHIP_API_TOKEN, TopUpClientID / TopUp2ClientID / TopUp3ClientID are set
 // per test and cleared in Dispose.
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.Core.Application.Services.RouteViewer;
@@ -47,7 +46,7 @@ public class NwShipBookingServiceTests : IDisposable
         public string? LastBody;
         public HttpResponseMessage Response { get; set; } = new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{}", Encoding.UTF8, "application/json"),
+            Content = new StringContent("{}", Encoding.UTF8, "application/json")
         };
         public Exception? Throw { get; set; }
 
@@ -77,7 +76,7 @@ public class NwShipBookingServiceTests : IDisposable
         var (sut, handler) = NewSut();
         handler.Response = new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{\"jobID\":42,\"jobNumber\":\"NW-42\"}", Encoding.UTF8, "application/json"),
+            Content = new StringContent("{\"jobID\":42,\"jobNumber\":\"NW-42\"}", Encoding.UTF8, "application/json")
         };
 
         var result = await sut.BookOneOffAsync(new NwShipRequest { ContactId = 5 });
@@ -125,7 +124,7 @@ public class NwShipBookingServiceTests : IDisposable
         var (sut, handler) = NewSut();
         handler.Response = new HttpResponseMessage(HttpStatusCode.BadRequest)
         {
-            Content = new StringContent("bad", Encoding.UTF8, "text/plain"),
+            Content = new StringContent("bad", Encoding.UTF8, "text/plain")
         };
         var result = await sut.BookOneOffAsync(new NwShipRequest());
         Assert.Null(result);
@@ -234,7 +233,7 @@ public class NwShipBookingServiceTests : IDisposable
         var (sut, handler) = NewSut();
         handler.Response = new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new StringContent("{\"jobID\":7}", Encoding.UTF8, "application/json"),
+            Content = new StringContent("{\"jobID\":7}", Encoding.UTF8, "application/json")
         };
         var result = await sut.BookTopUpAsync(new NwShipRequest { PackageMap = 1 });
         Assert.NotNull(result);

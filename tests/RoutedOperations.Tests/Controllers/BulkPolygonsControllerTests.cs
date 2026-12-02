@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.BulkPolygon;
 using RoutedOperations.Core.Application.Services.BulkPolygon;
-using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Tests.Controllers;
 
@@ -45,7 +44,7 @@ public class BulkPolygonsControllerTests
     {
         var ctl = NewCtl();
         ctl.ModelState.AddModelError("Name", "required");
-        var req = new CreateBulkPolygonRequest("", 0, 0, new List<PolygonPointDto>());
+        var req = new CreateBulkPolygonRequest("", 0, 0, []);
         Assert.IsType<BadRequestObjectResult>(await ctl.Create(req));
     }
 
@@ -54,7 +53,7 @@ public class BulkPolygonsControllerTests
     {
         var ctl = NewCtl();
         ctl.ModelState.AddModelError("Points", "required");
-        var req = new UpdateBulkPolygonShapeRequest(0, 0, new List<PolygonPointDto>());
+        var req = new UpdateBulkPolygonShapeRequest(0, 0, []);
         Assert.IsType<BadRequestObjectResult>(await ctl.UpdateShape(1, req));
     }
 

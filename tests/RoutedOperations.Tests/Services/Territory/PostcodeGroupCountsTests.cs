@@ -44,14 +44,16 @@ public class PostcodeGroupCountsTests
             .Returns(_ => Task.FromResult(new DynamicDespatchDbContext(opts)));
 
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext();
-        // Literal "US" is the only value that takes the US path; anything
-        // else, including a missing claim, is NZ.
-        ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+        var ctx = new DefaultHttpContext
         {
-            new("CountryCode", isUs ? "US" : "NZ"),
-            new("CurrentTenantID", "1"),
-        }));
+            // Literal "US" is the only value that takes the US path; anything
+            // else, including a missing claim, is NZ.
+            User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
+            {
+                new("CountryCode", isUs ? "US" : "NZ"),
+                new("CurrentTenantID", "1")
+            }))
+        };
         accessor.HttpContext.Returns(ctx);
         return new TerritoryService(factory, accessor);
     }
@@ -113,14 +115,14 @@ public class PostcodeGroupCountsTests
         // one combined column this group shows as 0 and looks safe to
         // delete.
         var opts = NewOptions();
-        using (var db = new DynamicDespatchDbContext(opts))
+        await using (var db = new DynamicDespatchDbContext(opts))
         {
             db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 11, Name = "PU Regional Tauranga Z1" });
             db.TblBulkRunSchedules.AddRange(
                 Day(100, 501, dayOfWeek: 1, pickupGroup: 11),
                 Day(101, 501, dayOfWeek: 2, pickupGroup: 11),
                 Day(102, 502, dayOfWeek: 1, pickupGroup: 11));
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         var g = (await Svc(opts, isUs: false).GetPostcodeGroupsAsync()).Single();
@@ -134,13 +136,13 @@ public class PostcodeGroupCountsTests
     public async Task A_schedule_using_one_group_on_both_sides_counts_on_both()
     {
         var opts = NewOptions();
-        using (var db = new DynamicDespatchDbContext(opts))
+        await using (var db = new DynamicDespatchDbContext(opts))
         {
             db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 12, Name = "Auckland AH Zones" });
             var d = Day(200, 601, dayOfWeek: 1, deliveryGroup: 12);
             d.PickupPostcodeGroupId = 12;
             db.TblBulkRunSchedules.Add(d);
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         var g = (await Svc(opts, isUs: false).GetPostcodeGroupsAsync()).Single();
@@ -153,7 +155,7 @@ public class PostcodeGroupCountsTests
     public async Task Detail_reports_each_side_per_schedule_and_labels_the_zones()
     {
         var opts = NewOptions();
-        using (var db = new DynamicDespatchDbContext(opts))
+        await using (var db = new DynamicDespatchDbContext(opts))
         {
             db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 13, Name = "Std Regional Hamilton" });
             db.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader { ScheduleId = 701, Name = "Hamilton Morning" });
@@ -164,7 +166,7 @@ public class PostcodeGroupCountsTests
                 Day(300, 701, dayOfWeek: 1, deliveryGroup: 13),
                 Day(301, 701, dayOfWeek: 2, deliveryGroup: 13),
                 Day(302, 702, dayOfWeek: 1, pickupGroup: 13));
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         var detail = await Svc(opts, isUs: false).GetPostcodeGroupDetailAsync(13);
@@ -198,10 +200,10 @@ public class PostcodeGroupCountsTests
         // Eight of the 68 groups on Urgent production are in this state.
         // They must still list, or an operator cannot find them to clean up.
         var opts = NewOptions();
-        using (var db = new DynamicDespatchDbContext(opts))
+        await using (var db = new DynamicDespatchDbContext(opts))
         {
             db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 14, Name = "New Chilled" });
-            db.SaveChanges();
+            await db.SaveChangesAsync();
         }
 
         var g = (await Svc(opts, isUs: false).GetPostcodeGroupsAsync()).Single();
@@ -228,6 +230,6 @@ public class PostcodeGroupCountsTests
             DayOfWeek = dayOfWeek,
             Name = $"day {bulkRunScheduleId}",
             PostcodeGroupId = deliveryGroup,
-            PickupPostcodeGroupId = pickupGroup,
+            PickupPostcodeGroupId = pickupGroup
         };
 }

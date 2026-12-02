@@ -21,7 +21,7 @@ public class RequireFeatureGovernanceTests
         "ro-route-viewer-runs", "ro-linehaul", "ro-scan-manager", "ro-print-manager",
         "ro-customer-services", "ro-mobile", "ro-quoting", "ro-recurring-routes",
         "ro-schedules", "ro-schedules-new", "ro-client-overrides", "ro-driver-rostering",
-        "ro-polygon-builder", "ro-auto-assign-log", "ro-historic-archive",
+        "ro-polygon-builder", "ro-auto-assign-log", "ro-historic-archive"
     ];
 
     private static IEnumerable<RequireFeatureAttribute> AllDeclarations()
@@ -80,7 +80,7 @@ public class RequireFeatureGovernanceTests
     {
         var attr = Assert.Single(typeof(AddressController).GetCustomAttributes<RequireFeatureAttribute>(inherit: true));
         Assert.Equal(
-            new HashSet<string> { "ro-bulk-import", "ro-route-builder", "ro-recurring-routes" },
+            ["ro-bulk-import", "ro-route-builder", "ro-recurring-routes"],
             attr.FeatureKeys.ToHashSet());
     }
 
@@ -93,7 +93,7 @@ public class RequireFeatureGovernanceTests
         // Action-level declaration REPLACES the controller's (most specific wins).
         var geocode = typeof(ClientsController).GetMethod(nameof(ClientsController.GeocodeSite))!;
         var actionAttr = Assert.Single(geocode.GetCustomAttributes<RequireFeatureAttribute>(inherit: true));
-        Assert.Equal(new HashSet<string> { "ro-schedules-new", "ro-client-overrides" }, actionAttr.FeatureKeys.ToHashSet());
+        Assert.Equal(["ro-schedules-new", "ro-client-overrides"], actionAttr.FeatureKeys.ToHashSet());
     }
 
     // Step 3b-3. Each Route Viewer controller admits ANY of the sub-pages that
@@ -113,7 +113,7 @@ public class RequireFeatureGovernanceTests
         { typeof(RunViewerReportController), ["ro-route-viewer-runs", "ro-linehaul"] },
         { typeof(RunViewerEventController), ["ro-route-viewer-runs", "ro-customer-services"] },
         { typeof(RunViewerBookingController), ["ro-route-viewer-runs"] },
-        { typeof(RunViewerRouteTransferController), ["ro-route-viewer-runs"] },
+        { typeof(RunViewerRouteTransferController), ["ro-route-viewer-runs"] }
     };
 
     [Theory]
@@ -121,7 +121,7 @@ public class RequireFeatureGovernanceTests
     public void Route_viewer_controllers_admit_the_pages_that_call_them(Type controller, string[] keys)
     {
         var attr = Assert.Single(controller.GetCustomAttributes<RequireFeatureAttribute>(inherit: true));
-        Assert.Equal(keys.ToHashSet(), attr.FeatureKeys.ToHashSet());
+        Assert.Equal([.. keys], attr.FeatureKeys.ToHashSet());
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public class RequireFeatureGovernanceTests
         (typeof(TerritoryController), "", ["ro-schedules"]),
         (typeof(TerritoryController), nameof(TerritoryController.GetPostcodesForSchedule), ["ro-schedules", "ro-schedules-new", "ro-client-overrides"]),
         (typeof(TerritoryController), nameof(TerritoryController.GetNzPostcodes), ["ro-schedules-new", "ro-client-overrides"]),
-        (typeof(TerritoryController), nameof(TerritoryController.GetUsZipZones), ["ro-schedules-new", "ro-client-overrides"]),
+        (typeof(TerritoryController), nameof(TerritoryController.GetUsZipZones), ["ro-schedules-new", "ro-client-overrides"])
     ];
 
     public static TheoryData<Type, string, string[]> SchedulesClusterMap
@@ -205,7 +205,7 @@ public class RequireFeatureGovernanceTests
     {
         MemberInfo target = action == "" ? controller : controller.GetMethod(action)!;
         var attr = Assert.Single(target.GetCustomAttributes<RequireFeatureAttribute>(inherit: true));
-        Assert.Equal(keys.ToHashSet(), attr.FeatureKeys.ToHashSet());
+        Assert.Equal([.. keys], attr.FeatureKeys.ToHashSet());
     }
 
     [Fact]

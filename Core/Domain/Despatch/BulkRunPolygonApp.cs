@@ -57,13 +57,14 @@ public static class PolygonApps
                     $"Unknown polygon app \"{raw}\". Allowed: {string.Join(", ", All)}.");
             set.Add(code);
         }
-        return All.Where(set.Contains).ToList();
+        return [.. All.Where(set.Contains)];
     }
 
     /// <summary>Sorts stored codes into display order; unknown codes go last.</summary>
     public static List<string> Order(IEnumerable<string> codes) =>
-        codes.Distinct()
+    [
+        .. codes.Distinct()
             .OrderBy(c => All.Contains(c) ? All.ToList().IndexOf(c) : int.MaxValue)
             .ThenBy(c => c, StringComparer.Ordinal)
-            .ToList();
+    ];
 }

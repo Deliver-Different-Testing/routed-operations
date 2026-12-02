@@ -10,7 +10,7 @@
 //
 // Every INT_stpJob_BulkInsert argument is compared by parameter name, so adding,
 // dropping or changing any one of them fails.
-using System.Reflection;
+
 using Microsoft.EntityFrameworkCore;
 using NSubstitute.Core;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
@@ -103,7 +103,7 @@ public class BulkImportP2PGuardTests
         ClientRefB = "RB",
         OurRef = "OR",
         TrackingEmail = "track@example.invalid",
-        TrackingMobile = "000 001",
+        TrackingMobile = "000 001"
     };
 
     private static BulkImportRequest OnDemand(params BulkImportJobCreateDto[] rows) => new()
@@ -112,14 +112,15 @@ public class BulkImportP2PGuardTests
         SpeedId = P2PSpeed,
         BookDate = BookDate,
         JobType = "ondemand",
-        Jobs = rows.ToList(),
+        Jobs = [.. rows]
     };
 
     private static List<Dictionary<string, object?>> CallsTo(IDespatchContextProcedures procs, string method) =>
-        procs.ReceivedCalls()
+    [
+        .. procs.ReceivedCalls()
             .Where(c => c.GetMethodInfo().Name == method)
             .Select(ToArguments)
-            .ToList();
+    ];
 
     private static Dictionary<string, object?> ToArguments(ICall call)
     {
@@ -188,12 +189,12 @@ public class BulkImportP2PGuardTests
         ["deliverByTimeZone"] = "",
         ["opID"] = 77,
         ["returnValue"] = null,
-        ["cancellationToken"] = default(CancellationToken),
+        ["cancellationToken"] = CancellationToken.None
     };
 
     private static void AssertSameArguments(Dictionary<string, object?> expected, Dictionary<string, object?> actual)
     {
-        Assert.Equal(expected.Keys.OrderBy(k => k), actual.Keys.OrderBy(k => k));
+        Assert.Equal(expected.Keys.OrderBy(k => k, StringComparer.Ordinal), actual.Keys.OrderBy(k => k, StringComparer.Ordinal));
         foreach (var (name, value) in expected)
             Assert.True(Equals(value, actual[name]), $"{name}: expected <{value ?? "null"}> but was <{actual[name] ?? "null"}>");
     }
@@ -241,7 +242,7 @@ public class BulkImportP2PGuardTests
         // IBulkP2PItemInserter (BulkP2PJobPinTests and BulkP2PItemsTests).
         var rig = NewRig();
         rig.Seed.TucJobs.Add(new TucJob { UcjbId = 900, UcjbNumber = "ACME1" });
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync();
 
         await rig.Svc.Import(ContactId, OnDemand(P2PRow()));
 
@@ -299,9 +300,9 @@ public class BulkImportP2PGuardTests
         Assert.Equal(42.5m, Assert.Single(CallsTo(staff.Procs, "INT_stpJob_BulkInsertAsync"))["amount"]);
 
         var customer = NewRig("2");
-        customer.Seed.TucClientContacts.Find(ContactId)!.UcctClientId = ClientId;
-        customer.Seed.TucClientContacts.Find(ContactId)!.Active = true;
-        customer.Seed.SaveChanges();
+        (await customer.Seed.TucClientContacts.FindAsync(ContactId))!.UcctClientId = ClientId;
+        (await customer.Seed.TucClientContacts.FindAsync(ContactId))!.Active = true;
+        await customer.Seed.SaveChangesAsync();
         var customerRow = P2PRow();
         customerRow.Amount = 42.5m;
         await customer.Svc.Import(ContactId, OnDemand(customerRow));
@@ -326,7 +327,7 @@ public class BulkImportP2PGuardTests
         ["ToContact"] = "Receiver Name",
         ["ToContactPhone"] = "000 000",
         ["Qty"] = 2,
-        ["Weight"] = "12.5",
+        ["Weight"] = "12.5"
     };
 
     [Fact]
@@ -334,7 +335,7 @@ public class BulkImportP2PGuardTests
     {
         var rig = NewRig();
 
-        var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { StaffRow() } });
+        var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [StaffRow()] });
 
         Assert.Equal(1, resp.SuccessCount);
         var call = Assert.Single(CallsTo(rig.Procs, "INT_stpJob_BulkInsertAsync"));
@@ -358,7 +359,7 @@ public class BulkImportP2PGuardTests
         var row = StaffRow();
         row.Remove("Speed");
 
-        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { row } });
+        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [row] });
 
         Assert.Equal(1, Assert.Single(CallsTo(rig.Procs, "INT_stpJob_BulkInsertAsync"))["speed"]);
     }
@@ -371,12 +372,12 @@ public class BulkImportP2PGuardTests
         var rig = NewRig();
         rig.Seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Albany", PostCode = "0632" });
         rig.Seed.TblBulkSuburbAliases.Add(new TblBulkSuburbAlias { SuburbAliasId = 1, ClientId = ClientId, RawSuburb = "albanee", RawPostCode = "0632", SuburbId = 1 });
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync();
         var row = StaffRow();
         row["ToSuburb"] = "Albanee";
         row["ToPostCode"] = 632;
 
-        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { row } });
+        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [row] });
 
         Assert.Equal("Albany", Assert.Single(CallsTo(rig.Procs, "INT_stpJob_BulkInsertAsync"))["toSuburb"]);
     }
@@ -397,12 +398,12 @@ public class BulkImportP2PGuardTests
             new TucSuburb { UcsuId = 1, UcsuName = "St Albans", PostCode = "8014" },
             new TucSuburb { UcsuId = 3, UcsuName = "Saint Albans", PostCode = "8014" });
         rig.Seed.TblBulkSuburbAliases.Add(new TblBulkSuburbAlias { SuburbAliasId = 1, ClientId = ClientId, RawSuburb = "saint albans", RawPostCode = "8014", SuburbId = 3 });
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync();
         var row = StaffRow();
         row["ToSuburb"] = sheet;
         row["ToPostCode"] = 8014;
 
-        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { row } });
+        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [row] });
 
         Assert.Equal(booked, Assert.Single(CallsTo(rig.Procs, "INT_stpJob_BulkInsertAsync"))["toSuburb"]);
     }

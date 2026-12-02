@@ -105,7 +105,7 @@ public class RouteViewerMarkLostTests
     {
         private ConnectionState _state = ConnectionState.Closed;
         public string CommandText { get; set; } = string.Empty;
-        public List<DbParameter> Parameters { get; } = new();
+        public List<DbParameter> Parameters { get; } = [];
 
         [System.Diagnostics.CodeAnalysis.AllowNull]
         public override string ConnectionString { get; set; } = "Server=none;Database=none";
@@ -174,7 +174,7 @@ public class RouteViewerMarkLostTests
 
     private sealed class FakeParameters : DbParameterCollection
     {
-        public List<DbParameter> Items { get; } = new();
+        public List<DbParameter> Items { get; } = [];
         public override int Count => Items.Count;
         public override object SyncRoot => Items;
         public override int Add(object value) { Items.Add((DbParameter)value); return Items.Count - 1; }

@@ -120,7 +120,7 @@ public class RecurringLinehaulServiceUpdateTests
 
         await svc.UpdateAsync(1, dto);
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         var row = verify.TblbulkLinehaulRuns.Single();
         Assert.Equal("New", row.RunName);
         Assert.Equal(3, row.FromDepotId);
@@ -146,7 +146,7 @@ public class RecurringLinehaulServiceUpdateTests
 
         await svc.UpdateAsync(1, dto);
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         var row = verify.TblbulkLinehaulRuns.Single();
         Assert.Equal((byte?)2, row.DefaultTargetType);
         Assert.Equal(6, row.DefaultAgentId);
@@ -187,7 +187,7 @@ public class RecurringLinehaulServiceUpdateTests
 
         await svc.UpdateAsync(1, dto);
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         var old = verify.TucJobBookings.Single(b => b.UcbkId == 100);
         var newMaster = verify.TucJobBookings.Single(b => b.UcbkId == 200);
         Assert.False(old.IsLinehaulMaster);
@@ -213,7 +213,7 @@ public class RecurringLinehaulServiceUpdateTests
 
         await svc.UpdateAsync(1, dto);
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         var b = verify.TucJobBookings.Single();
         Assert.False(b.IsLinehaulMaster);
         Assert.Null(b.LinehaulRunId);
@@ -254,7 +254,7 @@ public class RecurringLinehaulServiceUpdateTests
 
         await svc.UpdateAsync(1, dto);
 
-        using var verify = RecurringLinehaulTestHarness.Verify(opts);
+        await using var verify = RecurringLinehaulTestHarness.Verify(opts);
         var b = verify.TucJobBookings.Single();
         Assert.True(b.IsLinehaulMaster);
         Assert.Equal(20, b.CourierId);

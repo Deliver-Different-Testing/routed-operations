@@ -89,7 +89,7 @@ public class RunViewerAssignmentController(
         try
         {
             var result = await assignmentService.AssignAsync(request);
-            if (result.Succeeded == 0 && result.Failed > 0)
+            if (result is { Succeeded: 0, Failed: > 0 })
                 return StatusCode(StatusCodes.Status500InternalServerError, new { response = result });
             return Ok(new { response = result });
         }

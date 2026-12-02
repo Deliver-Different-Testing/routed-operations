@@ -28,12 +28,13 @@ public class RunViewerJobActionControllerTests
         resolver.ResolveAsync().Returns(new NpScope(isAdmin, npAgentId));
         var guard = Substitute.For<INpScopeGuard>();
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext();
-        ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        var ctx = new DefaultHttpContext
         {
-            new Claim("FirstName", "Test"),
-            new Claim("Surname", "User"),
-        }, authenticationType: "test"));
+            User = new ClaimsPrincipal(new ClaimsIdentity([
+                new Claim("FirstName", "Test"),
+                new Claim("Surname", "User")
+            ], authenticationType: "test"))
+        };
         accessor.HttpContext.Returns(ctx);
         var svc = new RouteViewerJobActionService(factory, resolver, guard, accessor,
             NullLogger<RouteViewerJobActionService>.Instance);
@@ -98,7 +99,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.Complete(new CompleteJobRequest
         {
-            JobId = 5, PodName = "Kevin",
+            JobId = 5, PodName = "Kevin"
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -116,7 +117,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.Lmc(new LmcJobRequest
         {
-            JobId = 5, BulkJobId = 10, FromCourierCode = "CX",
+            JobId = 5, BulkJobId = 10, FromCourierCode = "CX"
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -149,7 +150,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.TransferCourier(new TransferJobRequest
         {
-            JobId = 5, FromCourierCode = "CX", ToCourierCode = "AB",
+            JobId = 5, FromCourierCode = "CX", ToCourierCode = "AB"
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -167,7 +168,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.SendSms(new SendSmsRequest
         {
-            JobId = 5, Mobile = "0210000000", Message = "hi",
+            JobId = 5, Mobile = "0210000000", Message = "hi"
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -185,7 +186,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.Cancel(new BulkJobActionRequest
         {
-            BulkJobIds = Array.Empty<int>(),
+            BulkJobIds = []
         });
 
         Assert.IsType<OkObjectResult>(result);
@@ -201,7 +202,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.Cancel(new BulkJobActionRequest
         {
-            BulkJobIds = new[] { 1 },
+            BulkJobIds = [1]
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -217,10 +218,10 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.MoveBack(new MoveJobsBackToRunBuilderRequest
         {
-            BulkJobIds = Array.Empty<int>(),
+            BulkJobIds = [],
             NewDateTime = DateTime.Today,
             NewSpeed = 1,
-            Void = false,
+            Void = false
         });
 
         Assert.IsType<OkObjectResult>(result);
@@ -236,10 +237,10 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.MoveBack(new MoveJobsBackToRunBuilderRequest
         {
-            BulkJobIds = new[] { 1 },
+            BulkJobIds = [1],
             NewDateTime = DateTime.Today,
             NewSpeed = 1,
-            Void = false,
+            Void = false
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -257,7 +258,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.AddJobNote(new AddJobNoteRequest
         {
-            JobId = 5, Notes = "note",
+            JobId = 5, Notes = "note"
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -275,7 +276,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.AddBulkNote(new AddBulkJobNoteRequest
         {
-            BulkJobId = 5, Notes = "note",
+            BulkJobId = 5, Notes = "note"
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -293,7 +294,7 @@ public class RunViewerJobActionControllerTests
 
         var result = await ctl.UpdateGps(new UpdateJobGpsRequest
         {
-            BulkJobId = 5, Leg = "delivery",
+            BulkJobId = 5, Leg = "delivery"
         });
 
         var r = Assert.IsType<ObjectResult>(result);
@@ -310,7 +311,7 @@ public class RunViewerJobActionControllerTests
     [InlineData(0, false)]
     public async Task MarkLost_Returns200WithWhatTheProcReported(int procUpdated, bool expected)
     {
-        var (svc, _, _) = RoutedOperations.Tests.Services.RouteViewer.RouteViewerMarkLostTests.NewSvc(updatedRows: [procUpdated]);
+        var (svc, _, _) = Services.RouteViewer.RouteViewerMarkLostTests.NewSvc(updatedRows: [procUpdated]);
         var ctl = new RunViewerJobActionController(svc);
         ControllerTestHarness.AttachHttpContext(ctl);
 

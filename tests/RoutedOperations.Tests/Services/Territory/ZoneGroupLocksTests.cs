@@ -16,7 +16,7 @@ public class ZoneGroupLocksTests
         // Nit 6: an ungrouped row has no group row to lock, so no SELECT runs
         // for it. Ascending order is what stops two writers that each touch
         // two groups from deadlocking.
-        Assert.Equal(new[] { 3, 7 }, ZoneGroupLocks.GroupIdsToLock(null, 7, 3, 7, null));
+        Assert.Equal([3, 7], ZoneGroupLocks.GroupIdsToLock(null, 7, 3, 7, null));
         Assert.Empty(ZoneGroupLocks.GroupIdsToLock(null, null));
     }
 
@@ -56,14 +56,14 @@ public class ZoneGroupLocksTests
         // Nit 5: the editor reads the row's group, then locks it. If another
         // writer moved the row in between, the lock is on the wrong group, so
         // the group is read again under the lock and the new one locked too.
-        var reads = new Queue<int?>(new int?[] { 5, 6 });
+        var reads = new Queue<int?>([5, 6]);
         var locked = new List<int?[]>();
 
         var final = await ZoneGroupLocks.LockRowGroupAsync(
             () => Task.FromResult(reads.Dequeue()), 9, ids => { locked.Add(ids); return Task.CompletedTask; });
 
         Assert.Equal(6, final);
-        Assert.Equal(new int?[] { 5, 9 }, locked[0]);
+        Assert.Equal([5, 9], locked[0]);
         Assert.Contains(locked.Skip(1), ids => ids.Contains(6));
     }
 
@@ -76,6 +76,6 @@ public class ZoneGroupLocksTests
             () => Task.FromResult<int?>(5), null, ids => { locked.Add(ids); return Task.CompletedTask; });
 
         Assert.Equal(5, final);
-        Assert.Equal(new int?[] { 5, null }, Assert.Single(locked));
+        Assert.Equal([5, null], Assert.Single(locked));
     }
 }

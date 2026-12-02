@@ -51,17 +51,16 @@ public class QuoteServiceTests
     public async Task UploadAsync_InsertsAllRowsAndReturnsCount()
     {
         var svc = NewSvc(out _, out var opts);
-        var req = new QuoteUploadRequest("SetX", new List<QuoteJobUploadRow>
-        {
-            new("cust1", "from1", "to1", 1000, 2000, 5m, new TimeOnly(9, 0), new TimeOnly(11, 0), true),
-            new("cust2", "from2", "to2", 1001, 2001, 6m, null, null, false),
-        });
+        var req = new QuoteUploadRequest("SetX", [
+            new QuoteJobUploadRow("cust1", "from1", "to1", 1000, 2000, 5m, new TimeOnly(9, 0), new TimeOnly(11, 0), true),
+            new QuoteJobUploadRow("cust2", "from2", "to2", 1001, 2001, 6m, null, null, false)
+        ]);
 
         var result = await svc.UploadAsync(req);
 
         Assert.Equal("SetX", result.QuoteSetCode);
         Assert.Equal(2, result.RowsUploaded);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal(2, verify.TblQuoteJobs.Count());
     }
 
@@ -78,7 +77,7 @@ public class QuoteServiceTests
         var deleted = await svc.DeleteSetAsync("A");
 
         Assert.Equal(2, deleted);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal(1, verify.TblQuoteJobs.Count());
     }
 
@@ -108,7 +107,7 @@ public class QuoteServiceTests
     public async Task SimulateAsync_DriversUsesCeilingOfJobsOverMaxStops()
     {
         var svc = NewSvc(out var seed);
-        for (int i = 1; i <= 25; i++)
+        for (var i = 1; i <= 25; i++)
             seed.TblQuoteJobs.Add(new TblQuoteJob { QuoteJobId = i, QuoteSetCode = "S" });
         await seed.SaveChangesAsync();
         var req = new QuoteSimulateRequest("S", "standard", "standard", 10, 80);
@@ -204,14 +203,14 @@ public class QuoteServiceTests
     public async Task SimulateAsync_RecommendedQuoteEqualsTotalTimesOnePlusMargin()
     {
         var svc = NewSvc(out var seed);
-        for (int i = 1; i <= 5; i++)
+        for (var i = 1; i <= 5; i++)
             seed.TblQuoteJobs.Add(new TblQuoteJob { QuoteJobId = i, QuoteSetCode = "S" });
         await seed.SaveChangesAsync();
         var req = new QuoteSimulateRequest("S", "standard", "standard", 10, 80);
 
         var r = await svc.SimulateAsync(req);
 
-        var expectedTotal = ((decimal)5 * 12.50m + (decimal)5 * 3.8m * 1.20m) * 1.0m;
+        var expectedTotal = (5 * 12.50m + 5 * 3.8m * 1.20m) * 1.0m;
         Assert.Equal(Math.Round(expectedTotal, 2), r.TotalCost);
         Assert.Equal(Math.Round(expectedTotal * 1.22m, 2), r.RecommendedQuote);
         Assert.Equal(8.5, r.AvgShiftHours);

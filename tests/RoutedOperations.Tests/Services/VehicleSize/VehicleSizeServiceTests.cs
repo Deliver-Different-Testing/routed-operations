@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
 using RoutedOperations.Core.Application.Services.VehicleSize;
 using RoutedOperations.Core.Application.Utilities;
-using RoutedOperations.Core.Domain.Despatch;
 
 namespace RoutedOperations.Tests.Services.VehicleSize;
 

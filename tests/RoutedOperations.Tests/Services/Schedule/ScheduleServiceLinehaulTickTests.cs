@@ -17,7 +17,7 @@ namespace RoutedOperations.Tests.Services.Schedule;
 /// </summary>
 public class ScheduleServiceLinehaulTickTests : IDisposable
 {
-    private readonly List<DbConnection> _connections = new();
+    private readonly List<DbConnection> _connections = [];
     public void Dispose() { foreach (var c in _connections) c.Dispose(); }
 
     private ScheduleService NewSvc()
@@ -34,21 +34,22 @@ public class ScheduleServiceLinehaulTickTests : IDisposable
     {
         Name = "ZB Wellington > Akl Returns",
         RegionId = 1,
-        DayWindows = new List<DayWindowUpsertRequest>
-        {
-            new() { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
-            new() { DayOfWeek = 2, StartTime = "08:00", EndTime = "17:00", CutoffDay = 2, CutoffTime = "15:00" },
-        },
-        Zones = new List<ScheduleZoneUpsertRequest> { new() { Zone = 1, Active = true } },
-        Linehauls = new List<ScheduleLinehaulUpsertRequest>
-        {
-            new()
+        DayWindows =
+        [
+            new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" },
+            new DayWindowUpsertRequest { DayOfWeek = 2, StartTime = "08:00", EndTime = "17:00", CutoffDay = 2, CutoffTime = "15:00" }
+        ],
+        Zones = [new ScheduleZoneUpsertRequest { Zone = 1, Active = true }],
+        Linehauls =
+        [
+
+            new ScheduleLinehaulUpsertRequest
             {
                 Name = "WLG to Mainfreight AKL", FromDepotId = 1, ToDepotId = 2,
-                WeekDay = new[] { 1, 1, 1, 1, 1, 0, 0 },
-                Amount = 30, AmountPercentage = pct, ApplyDiscount = true, ApplyAddOnPercentage = addOn,
-            },
-        },
+                WeekDay = [1, 1, 1, 1, 1, 0, 0],
+                Amount = 30, AmountPercentage = pct, ApplyDiscount = true, ApplyAddOnPercentage = addOn
+            }
+        ]
     };
 
     // A save without ScheduleId is a create, so a test that resaves without

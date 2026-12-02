@@ -10,7 +10,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
 using DeliverDifferent.AccessControl.Features;
 using RoutedOperations.Controllers;
@@ -45,13 +44,13 @@ public class HomeControllerBootstrapTests
         {
             HereMapsApiKey = "here-key",
             GoogleMapsKey = "google-key",
-            DespatchWebBaseUrl = "https://despatch.test",
+            DespatchWebBaseUrl = "https://despatch.test"
         };
 
         var ctl = new HomeController(fake, appSettings, new DfAdminByClientType());
 
         var identity = new ClaimsIdentity(
-            claims ?? Array.Empty<Claim>(),
+            claims ?? [],
             authenticationType: identityName == null ? null : "Test",
             nameType: ClaimTypes.Name,
             roleType: ClaimTypes.Role);
@@ -66,15 +65,18 @@ public class HomeControllerBootstrapTests
         var httpCtx = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(identity),
+            Request =
+            {
+                Path = "/",
+                Method = "GET"
+            }
         };
-        httpCtx.Request.Path = "/";
-        httpCtx.Request.Method = "GET";
 
         ctl.ControllerContext = new ControllerContext
         {
             HttpContext = httpCtx,
             RouteData = new RouteData(),
-            ActionDescriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor(),
+            ActionDescriptor = new Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor()
         };
 
         return (ctl, fake, appSettings);
@@ -104,10 +106,9 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_MissingConnectionClaim_RedirectsToPublicPath()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
-            new Claim("CurrentTenantID", "42"),
-        });
+        var (ctl, _, _) = NewCtl([
+            new Claim("CurrentTenantID", "42")
+        ]);
 
         var result = await ctl.Index();
 
@@ -118,10 +119,9 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_MissingTenantClaim_RedirectsToPublicPath()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
-            new Claim("Connection", ConnClaim),
-        });
+        var (ctl, _, _) = NewCtl([
+            new Claim("Connection", ConnClaim)
+        ]);
 
         var result = await ctl.Index();
 
@@ -169,11 +169,10 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_MissingSqlCredentialsEnv_Throws()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
-            new Claim("CurrentTenantID", "42"),
-        });
+            new Claim("CurrentTenantID", "42")
+        ]);
         var current = Environment.GetEnvironmentVariable("SQLCredentials");
         Environment.SetEnvironmentVariable("SQLCredentials", null);
         try
@@ -194,8 +193,7 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_FullClaimSet_CachesConnectionAndReturnsBootstrap()
     {
-        var (ctl, fake, settings) = NewCtl(new[]
-        {
+        var (ctl, fake, settings) = NewCtl([
             new Claim("Connection", ConnClaim),
             new Claim("CurrentTenantID", "42"),
             new Claim("TimeZone", "Pacific/Auckland"),
@@ -210,8 +208,8 @@ public class HomeControllerBootstrapTests
             new Claim("ContactID", "555"),
             new Claim("ClientID", "1234"),
             new Claim("ClientCount", "3"),
-            new Claim("ClientString", "1,2,3"),
-        });
+            new Claim("ClientString", "1,2,3")
+        ]);
 
         var result = await ctl.Index();
 
@@ -253,12 +251,11 @@ public class HomeControllerBootstrapTests
     [InlineData("AU", false)]
     public async Task Index_IsUsTenant_MatchesCountryCode(string country, bool expected)
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
             new Claim("CurrentTenantID", "1"),
-            new Claim("CountryCode", country),
-        });
+            new Claim("CountryCode", country)
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -268,11 +265,10 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_MissingCountryCode_IsUsTenantFalse()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
-            new Claim("CurrentTenantID", "1"),
-        });
+            new Claim("CurrentTenantID", "1")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -288,13 +284,13 @@ public class HomeControllerBootstrapTests
     public async Task Index_FirstNameAndSurname_ComposeFullName()
     {
         var (ctl, _, _) = NewCtl(
-            claims: new[]
-            {
+            claims:
+            [
                 new Claim("Connection", ConnClaim),
                 new Claim("CurrentTenantID", "1"),
                 new Claim("FirstName", "Alice"),
-                new Claim("Surname", "Smith"),
-            },
+                new Claim("Surname", "Smith")
+            ],
             identityName: "alice@test.com");
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
@@ -305,12 +301,11 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_OnlyFirstName_ComposeIgnoresBlank()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
             new Claim("CurrentTenantID", "1"),
-            new Claim("FirstName", "Alice"),
-        });
+            new Claim("FirstName", "Alice")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -320,12 +315,11 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_OnlySurname_ComposeIgnoresBlank()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
             new Claim("CurrentTenantID", "1"),
-            new Claim("Surname", "Smith"),
-        });
+            new Claim("Surname", "Smith")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -336,11 +330,11 @@ public class HomeControllerBootstrapTests
     public async Task Index_NoNameClaims_FallsBackToIdentityName()
     {
         var (ctl, _, _) = NewCtl(
-            claims: new[]
-            {
+            claims:
+            [
                 new Claim("Connection", ConnClaim),
-                new Claim("CurrentTenantID", "1"),
-            },
+                new Claim("CurrentTenantID", "1")
+            ],
             identityName: "bob@test.com");
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
@@ -352,13 +346,13 @@ public class HomeControllerBootstrapTests
     public async Task Index_BlankFirstAndSurname_FallsBackToIdentityName()
     {
         var (ctl, _, _) = NewCtl(
-            claims: new[]
-            {
+            claims:
+            [
                 new Claim("Connection", ConnClaim),
                 new Claim("CurrentTenantID", "1"),
                 new Claim("FirstName", "  "),
-                new Claim("Surname", "\t"),
-            },
+                new Claim("Surname", "\t")
+            ],
             identityName: "bob@test.com");
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
@@ -375,12 +369,12 @@ public class HomeControllerBootstrapTests
     public async Task Index_EmailClaim_IsPreferred()
     {
         var (ctl, _, _) = NewCtl(
-            claims: new[]
-            {
+            claims:
+            [
                 new Claim("Connection", ConnClaim),
                 new Claim("CurrentTenantID", "1"),
-                new Claim(ClaimTypes.Email, "explicit@test.com"),
-            },
+                new Claim(ClaimTypes.Email, "explicit@test.com")
+            ],
             identityName: "wrong@test.com");
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
@@ -392,11 +386,11 @@ public class HomeControllerBootstrapTests
     public async Task Index_NoEmailClaim_FallsBackToIdentityNameWhenItIsAnEmail()
     {
         var (ctl, _, _) = NewCtl(
-            claims: new[]
-            {
+            claims:
+            [
                 new Claim("Connection", ConnClaim),
-                new Claim("CurrentTenantID", "1"),
-            },
+                new Claim("CurrentTenantID", "1")
+            ],
             identityName: "fallback@test.com");
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
@@ -408,11 +402,11 @@ public class HomeControllerBootstrapTests
     public async Task Index_NoEmailClaimAndIdentityNameNotEmail_ReturnsNullEmail()
     {
         var (ctl, _, _) = NewCtl(
-            claims: new[]
-            {
+            claims:
+            [
                 new Claim("Connection", ConnClaim),
-                new Claim("CurrentTenantID", "1"),
-            },
+                new Claim("CurrentTenantID", "1")
+            ],
             identityName: "bob-no-at-sign");
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
@@ -423,11 +417,10 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_NoEmailAndNoIdentityName_ReturnsNullEmail()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
-            new Claim("CurrentTenantID", "1"),
-        });
+            new Claim("CurrentTenantID", "1")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -452,7 +445,7 @@ public class HomeControllerBootstrapTests
         {
             new("Connection", ConnClaim),
             new("CurrentTenantID", "1"),
-            new("ClientTypeId", clientTypeId),
+            new("ClientTypeId", clientTypeId)
         };
         if (internalClaim != null) claims.Add(new Claim("Internal", internalClaim));
 
@@ -466,11 +459,10 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_MissingInternalClaim_IsInternalFalse()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
-            new Claim("CurrentTenantID", "1"),
-        });
+            new Claim("CurrentTenantID", "1")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -486,13 +478,12 @@ public class HomeControllerBootstrapTests
     [InlineData("2", false)]
     public async Task Index_BypassesFeatureSwitches_IsDfAdminOnly(string clientTypeId, bool expected)
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
             new Claim("CurrentTenantID", "1"),
             new Claim("ClientTypeId", clientTypeId),
-            new Claim("UserGroupID", "1"),
-        });
+            new Claim("UserGroupID", "1")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -509,12 +500,11 @@ public class HomeControllerBootstrapTests
     [InlineData("nonsense", false)]
     public async Task Index_IsNetworkPartner_ParsedFromClaim(string raw, bool expected)
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
             new Claim("CurrentTenantID", "1"),
-            new Claim("IsNetworkPartner", raw),
-        });
+            new Claim("IsNetworkPartner", raw)
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -524,11 +514,10 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_MissingNpClaim_IsNetworkPartnerFalse()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
-            new Claim("CurrentTenantID", "1"),
-        });
+            new Claim("CurrentTenantID", "1")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -543,15 +532,14 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_IntClaims_ParseCleanValues()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
             new Claim("CurrentTenantID", "99"),
             new Claim("NpAgentId", "1"),
             new Claim("ContactID", "2"),
             new Claim("ClientID", "3"),
-            new Claim("ClientCount", "4"),
-        });
+            new Claim("ClientCount", "4")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -565,15 +553,14 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_IntClaims_ReturnNullOnBadValue()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
             new Claim("CurrentTenantID", "not-a-number"),
             new Claim("NpAgentId", "abc"),
             new Claim("ContactID", ""),
             new Claim("ClientID", "1.5"),
-            new Claim("ClientCount", "999999999999999999"), // overflows int
-        });
+            new Claim("ClientCount", "999999999999999999") // overflows int
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -587,11 +574,10 @@ public class HomeControllerBootstrapTests
     [Fact]
     public async Task Index_IntClaims_MissingReturnNull()
     {
-        var (ctl, _, _) = NewCtl(new[]
-        {
+        var (ctl, _, _) = NewCtl([
             new Claim("Connection", ConnClaim),
-            new Claim("CurrentTenantID", "1"),
-        });
+            new Claim("CurrentTenantID", "1")
+        ]);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
         var boot = Assert.IsType<AppUserBootstrap>(view.Model);
@@ -615,14 +601,13 @@ public class HomeControllerBootstrapTests
         {
             HereMapsApiKey = "k",
             GoogleMapsKey = "g",
-            DespatchWebBaseUrl = string.Empty,
+            DespatchWebBaseUrl = string.Empty
         };
         var (ctl, _, _) = NewCtl(
-            new[]
-            {
+            [
                 new Claim("Connection", ConnClaim),
-                new Claim("CurrentTenantID", "1"),
-            },
+                new Claim("CurrentTenantID", "1")
+            ],
             settings: settings);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());
@@ -635,11 +620,10 @@ public class HomeControllerBootstrapTests
     {
         var settings = new AppSettings { DespatchWebBaseUrl = "https://d.test" };
         var (ctl, _, _) = NewCtl(
-            new[]
-            {
+            [
                 new Claim("Connection", ConnClaim),
-                new Claim("CurrentTenantID", "1"),
-            },
+                new Claim("CurrentTenantID", "1")
+            ],
             settings: settings);
 
         var view = Assert.IsType<ViewResult>(await ctl.Index());

@@ -12,7 +12,6 @@
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
-using RoutedOperations.Core.Domain.Models;
 
 namespace RoutedOperations.Tests.Domain;
 
@@ -145,7 +144,7 @@ public class DespatchContextTests
             {
                 Id = 1, Name = "Box", Length = 30, Width = 20, Height = 10,
                 Volume = 6000, Weight = 1.5, Created = DateTime.UtcNow,
-                CreatedBy = "kev", LastModified = DateTime.UtcNow, LastModifiedBy = "kev",
+                CreatedBy = "kev", LastModified = DateTime.UtcNow, LastModifiedBy = "kev"
             });
             await ctx.SaveChangesAsync();
         }

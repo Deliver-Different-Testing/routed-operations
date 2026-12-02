@@ -62,7 +62,7 @@ public class QuoteControllerTests
     {
         var (ctl, _) = NewCtl();
 
-        var result = await ctl.Upload(new QuoteUploadRequest("", new List<QuoteJobUploadRow>()));
+        var result = await ctl.Upload(new QuoteUploadRequest("", []));
 
         var bad = Assert.IsType<BadRequestObjectResult>(result);
         var msg = bad.Value!.GetType().GetProperty("message")!.GetValue(bad.Value) as string;
@@ -74,7 +74,7 @@ public class QuoteControllerTests
     {
         var (ctl, _) = NewCtl();
 
-        var result = await ctl.Upload(new QuoteUploadRequest("   ", new List<QuoteJobUploadRow>()));
+        var result = await ctl.Upload(new QuoteUploadRequest("   ", []));
 
         Assert.IsType<BadRequestObjectResult>(result);
     }
@@ -84,10 +84,9 @@ public class QuoteControllerTests
     {
         var (ctl, seed) = NewCtl();
 
-        var result = await ctl.Upload(new QuoteUploadRequest("S1", new List<QuoteJobUploadRow>
-        {
-            new(null, "A", "B", null, null, 1m, null, null, true),
-        }));
+        var result = await ctl.Upload(new QuoteUploadRequest("S1", [
+            new QuoteJobUploadRow(null, "A", "B", null, null, 1m, null, null, true)
+        ]));
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var payload = ok.Value!.GetType().GetProperty("response")!.GetValue(ok.Value)

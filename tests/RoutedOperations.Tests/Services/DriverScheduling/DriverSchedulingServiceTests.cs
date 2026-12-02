@@ -19,7 +19,7 @@ namespace RoutedOperations.Tests.Services.DriverScheduling;
 public class DriverSchedulingServiceTests
 {
     private static DriverSchedulingService NewSvc(
-        Microsoft.EntityFrameworkCore.DbContextOptions<Core.Domain.DespatchContext> opts,
+        DbContextOptions<Core.Domain.DespatchContext> opts,
         string countryCode = "NZ",
         string? hubUrl = "https://hub.urgent.deliverdifferent.com/")
     {
@@ -28,12 +28,11 @@ public class DriverSchedulingServiceTests
         // normaliser, DriverHubUrl drives the hub-url provider. Both
         // stubbed here so the service composes without a real request.
         var ctx = new DefaultHttpContext();
-        var identity = new System.Security.Claims.ClaimsIdentity(new[]
-        {
+        var identity = new System.Security.Claims.ClaimsIdentity([
             new System.Security.Claims.Claim("CountryCode", countryCode),
             new System.Security.Claims.Claim("DriverHubUrl", hubUrl ?? string.Empty),
-            new System.Security.Claims.Claim("TimeZone", "Pacific/Auckland"),
-        }, "test");
+            new System.Security.Claims.Claim("TimeZone", "Pacific/Auckland")
+        ], "test");
         ctx.User = new System.Security.Claims.ClaimsPrincipal(identity);
         http.HttpContext.Returns(ctx);
 
@@ -43,7 +42,7 @@ public class DriverSchedulingServiceTests
     }
 
     private static async Task SeedLocation(
-        Microsoft.EntityFrameworkCore.DbContextOptions<Core.Domain.DespatchContext> opts,
+        DbContextOptions<Core.Domain.DespatchContext> opts,
         int regionId = 1, string name = "Auckland")
     {
         await using var ctx = new Core.Domain.DynamicDespatchDbContext(opts);
@@ -63,8 +62,9 @@ public class DriverSchedulingServiceTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.CreateAsync(new SchedulesCreateRequest
             {
-                Schedules = new()
-                {
+                Schedules =
+                [
+
                     new SchedulesCreateItem
                     {
                         BookDate = DateTime.Today.AddDays(1),
@@ -72,9 +72,9 @@ public class DriverSchedulingServiceTests
                         Name = "Morning",
                         StartTime = new TimeSpan(8, 0, 0),
                         EndTime = new TimeSpan(17, 0, 0),
-                        Wanted = 3,
-                    },
-                },
+                        Wanted = 3
+                    }
+                ]
             }));
 
         Assert.Contains("Unknown location", ex.Message);
@@ -97,17 +97,18 @@ public class DriverSchedulingServiceTests
                 LocationId = 1,
                 StartTime = new TimeOnly(8, 0),
                 EndTime = new TimeOnly(17, 0),
-                Wanted = 3,
+                Wanted = 3
             });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var svc = NewSvc(opts);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.CreateAsync(new SchedulesCreateRequest
             {
-                Schedules = new()
-                {
+                Schedules =
+                [
+
                     new SchedulesCreateItem
                     {
                         BookDate = DateTime.Today.AddDays(1),
@@ -115,9 +116,9 @@ public class DriverSchedulingServiceTests
                         Name = "Morning",
                         StartTime = new TimeSpan(8, 0, 0),
                         EndTime = new TimeSpan(17, 0, 0),
-                        Wanted = 3,
-                    },
-                },
+                        Wanted = 3
+                    }
+                ]
             }));
 
         Assert.Contains("already exists", ex.Message);
@@ -142,10 +143,10 @@ public class DriverSchedulingServiceTests
                 StartTime = new TimeOnly(8, 0),
                 EndTime = new TimeOnly(17, 0),
                 Wanted = 3,
-                NotificationSent = DateTime.UtcNow,
+                NotificationSent = DateTime.UtcNow
             };
             ctx.CourierSchedules.Add(s);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             id = s.Id;
         }
         var svc = NewSvc(opts);
@@ -170,17 +171,17 @@ public class DriverSchedulingServiceTests
                 LocationId = 1,
                 StartTime = new TimeOnly(8, 0),
                 EndTime = new TimeOnly(17, 0),
-                Wanted = 3,
+                Wanted = 3
             };
             ctx.CourierSchedules.Add(s);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             id = s.Id;
         }
         var svc = NewSvc(opts);
         await svc.DeleteAsync(id);
 
         await using var verifyCtx = new Core.Domain.DynamicDespatchDbContext(opts);
-        Assert.Null(await verifyCtx.CourierSchedules.FirstOrDefaultAsync(s => s.Id == id));
+        Assert.Null(await verifyCtx.CourierSchedules.FirstOrDefaultAsync(s => s.Id == id, cancellationToken: TestContext.Current.CancellationToken));
     }
 
     // ─── TimeSlotDeleteAsync ──────────────────────────────────────
@@ -198,10 +199,10 @@ public class DriverSchedulingServiceTests
                 Created = DateTime.UtcNow,
                 BookDateTime = DateTime.Now.AddHours(-1),   // past
                 LocationId = 1,
-                Wanted = 2,
+                Wanted = 2
             };
             ctx.CourierScheduleTimeSlots.Add(t);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             id = t.Id;
         }
         var svc = NewSvc(opts);
@@ -229,7 +230,7 @@ public class DriverSchedulingServiceTests
                 StartTime = new TimeOnly(8, 0),
                 EndTime = new TimeOnly(17, 0),
                 Wanted = 3,
-                NotificationSent = DateTime.UtcNow,
+                NotificationSent = DateTime.UtcNow
             };
             ctx.CourierSchedules.Add(schedule);
             var slot = new CourierScheduleTimeSlot
@@ -237,10 +238,10 @@ public class DriverSchedulingServiceTests
                 Created = DateTime.UtcNow,
                 BookDateTime = DateTime.Now.AddDays(1),
                 LocationId = 1,
-                Wanted = 2,
+                Wanted = 2
             };
             ctx.CourierScheduleTimeSlots.Add(slot);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             slotId = slot.Id;
 
             var response = new CourierScheduleResponse
@@ -250,10 +251,10 @@ public class DriverSchedulingServiceTests
                 StatusId = 1,
                 Created = DateTime.UtcNow,
                 Updated = DateTime.UtcNow,
-                TimeSlotId = slot.Id,
+                TimeSlotId = slot.Id
             };
             ctx.CourierScheduleResponses.Add(response);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             responseId = response.Id;
         }
 
@@ -261,9 +262,9 @@ public class DriverSchedulingServiceTests
         await svc.TimeSlotDeleteAsync(slotId);
 
         await using var verifyCtx = new Core.Domain.DynamicDespatchDbContext(opts);
-        Assert.Null(await verifyCtx.CourierScheduleTimeSlots.FirstOrDefaultAsync(t => t.Id == slotId));
+        Assert.Null(await verifyCtx.CourierScheduleTimeSlots.FirstOrDefaultAsync(t => t.Id == slotId, cancellationToken: TestContext.Current.CancellationToken));
         // The response's TimeSlotId got nulled - courier's now on reserve.
-        var response2 = await verifyCtx.CourierScheduleResponses.FirstAsync(r => r.Id == responseId);
+        var response2 = await verifyCtx.CourierScheduleResponses.FirstAsync(r => r.Id == responseId, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Null(response2.TimeSlotId);
     }
 
@@ -286,10 +287,10 @@ public class DriverSchedulingServiceTests
                 StartTime = new TimeOnly(8, 0),
                 EndTime = new TimeOnly(17, 0),
                 Wanted = 3,
-                NotificationSent = null,
+                NotificationSent = null
             };
             ctx.CourierSchedules.Add(s);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             id = s.Id;
         }
         var svc = NewSvc(opts);
@@ -304,11 +305,12 @@ public class DriverSchedulingServiceTests
     public void PhoneNormaliser_NZ_strips_plus64_and_whitespace()
     {
         var http = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext();
-        ctx.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]
+        var ctx = new DefaultHttpContext
         {
-            new System.Security.Claims.Claim("CountryCode", "NZ"),
-        }, "test"));
+            User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([
+                new System.Security.Claims.Claim("CountryCode", "NZ")
+            ], "test"))
+        };
         http.HttpContext.Returns(ctx);
         var norm = new PhoneNormaliser(http);
 
@@ -321,11 +323,12 @@ public class DriverSchedulingServiceTests
     public void PhoneNormaliser_US_strips_plus1_separators()
     {
         var http = Substitute.For<IHttpContextAccessor>();
-        var ctx = new DefaultHttpContext();
-        ctx.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]
+        var ctx = new DefaultHttpContext
         {
-            new System.Security.Claims.Claim("CountryCode", "US"),
-        }, "test"));
+            User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([
+                new System.Security.Claims.Claim("CountryCode", "US")
+            ], "test"))
+        };
         http.HttpContext.Returns(ctx);
         var norm = new PhoneNormaliser(http);
 
@@ -351,8 +354,9 @@ public class DriverSchedulingServiceTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.CreateAsync(new SchedulesCreateRequest
             {
-                Schedules = new()
-                {
+                Schedules =
+                [
+
                     new SchedulesCreateItem
                     {
                         BookDate = DateTime.Today.AddDays(1),
@@ -360,9 +364,9 @@ public class DriverSchedulingServiceTests
                         Name = "Zero Wanted",
                         StartTime = new TimeSpan(8, 0, 0),
                         EndTime = new TimeSpan(17, 0, 0),
-                        Wanted = 0,
-                    },
-                },
+                        Wanted = 0
+                    }
+                ]
             }));
 
         Assert.Contains("at least 1", ex.Message);
@@ -381,8 +385,9 @@ public class DriverSchedulingServiceTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.CreateAsync(new SchedulesCreateRequest
             {
-                Schedules = new()
-                {
+                Schedules =
+                [
+
                     new SchedulesCreateItem
                     {
                         BookDate = DateTime.Today.AddDays(1),
@@ -390,9 +395,9 @@ public class DriverSchedulingServiceTests
                         Name = "Backwards",
                         StartTime = new TimeSpan(17, 0, 0),
                         EndTime = new TimeSpan(8, 0, 0),
-                        Wanted = 3,
-                    },
-                },
+                        Wanted = 3
+                    }
+                ]
             }));
 
         Assert.Contains("before end time", ex.Message);
@@ -418,17 +423,17 @@ public class DriverSchedulingServiceTests
                 LocationId = 1,
                 StartTime = new TimeOnly(8, 0),
                 EndTime = new TimeOnly(17, 0),
-                Wanted = 5,
+                Wanted = 5
             });
             var slot = new CourierScheduleTimeSlot
             {
                 Created = DateTime.UtcNow,
                 BookDateTime = DateTime.Today.AddDays(1).AddHours(10),
                 LocationId = 1,
-                Wanted = 2,
+                Wanted = 2
             };
             ctx.CourierScheduleTimeSlots.Add(slot);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             slotId = slot.Id;
         }
 
@@ -437,11 +442,11 @@ public class DriverSchedulingServiceTests
         {
             Id = slotId,
             BookDateTime = DateTime.Today.AddDays(1).AddHours(11).AddMinutes(30),
-            Wanted = 8,
+            Wanted = 8
         });
 
         await using var verify = new Core.Domain.DynamicDespatchDbContext(opts);
-        var updated = await verify.CourierScheduleTimeSlots.FirstAsync(t => t.Id == slotId);
+        var updated = await verify.CourierScheduleTimeSlots.FirstAsync(t => t.Id == slotId, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(8, updated.Wanted);
         Assert.Equal(DateTime.Today.AddDays(1).AddHours(11).AddMinutes(30), updated.BookDateTime);
     }
@@ -470,17 +475,17 @@ public class DriverSchedulingServiceTests
                 LocationId = 1,
                 StartTime = new TimeOnly(8, 0),
                 EndTime = new TimeOnly(17, 0),
-                Wanted = 3,
+                Wanted = 3
             });
             var slot = new CourierScheduleTimeSlot
             {
                 Created = DateTime.UtcNow,
                 BookDateTime = DateTime.Today.AddDays(1).AddHours(9),
                 LocationId = 1,
-                Wanted = 1,
+                Wanted = 1
             };
             ctx.CourierScheduleTimeSlots.Add(slot);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             slotId = slot.Id;
         }
 
@@ -490,11 +495,11 @@ public class DriverSchedulingServiceTests
         {
             Id = slotId,
             BookDateTime = DateTime.Today.AddDays(1).AddHours(14),
-            Wanted = 1,
+            Wanted = 1
         });
 
         await using var verify = new Core.Domain.DynamicDespatchDbContext(opts);
-        var moved = await verify.CourierScheduleTimeSlots.FirstAsync(t => t.Id == slotId);
+        var moved = await verify.CourierScheduleTimeSlots.FirstAsync(t => t.Id == slotId, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(DateTime.Today.AddDays(1).AddHours(14), moved.BookDateTime);
     }
 
@@ -525,7 +530,7 @@ public class DriverSchedulingServiceTests
                 Active = true,
                 UccrInternal = false,
                 RegionId = 1,
-                UccrVehicle = "Sedan",
+                UccrVehicle = "Sedan"
             });
 
             // Schedule A: 08:00-17:00, notified
@@ -538,7 +543,7 @@ public class DriverSchedulingServiceTests
                 StartTime = new TimeOnly(8, 0),
                 EndTime = new TimeOnly(17, 0),
                 Wanted = 3,
-                NotificationSent = DateTime.UtcNow,
+                NotificationSent = DateTime.UtcNow
             };
             // Schedule B: 14:00-16:00, notified - overlaps A
             var schedB = new CourierSchedule
@@ -550,10 +555,10 @@ public class DriverSchedulingServiceTests
                 StartTime = new TimeOnly(14, 0),
                 EndTime = new TimeOnly(16, 0),
                 Wanted = 2,
-                NotificationSent = DateTime.UtcNow,
+                NotificationSent = DateTime.UtcNow
             };
             ctx.CourierSchedules.AddRange(schedA, schedB);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             // Both responses for the SAME courier, both currently Unavailable
             var r1 = new CourierScheduleResponse
@@ -562,7 +567,7 @@ public class DriverSchedulingServiceTests
                 CourierId = 42,
                 StatusId = 3,
                 Created = DateTime.UtcNow,
-                Updated = DateTime.UtcNow,
+                Updated = DateTime.UtcNow
             };
             var r2 = new CourierScheduleResponse
             {
@@ -570,10 +575,10 @@ public class DriverSchedulingServiceTests
                 CourierId = 42,
                 StatusId = 3,
                 Created = DateTime.UtcNow,
-                Updated = DateTime.UtcNow,
+                Updated = DateTime.UtcNow
             };
             ctx.CourierScheduleResponses.AddRange(r1, r2);
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
             response1Id = r1.Id;
             response2Id = r2.Id;
         }
@@ -582,8 +587,8 @@ public class DriverSchedulingServiceTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.ScheduleResponseStatusUpdateAsync(new ScheduleResponseStatusUpdateRequest
             {
-                Ids = new List<long> { response1Id, response2Id },
-                StatusId = 1,
+                Ids = [response1Id, response2Id],
+                StatusId = 1
             }));
 
         Assert.Contains("Conflicting schedule", ex.Message);
@@ -591,7 +596,7 @@ public class DriverSchedulingServiceTests
         // Verify atomicity: neither response was mutated because the
         // guard fires before SaveChangesAsync.
         await using var verify = new Core.Domain.DynamicDespatchDbContext(opts);
-        Assert.Equal(3, (await verify.CourierScheduleResponses.FirstAsync(r => r.Id == response1Id)).StatusId);
-        Assert.Equal(3, (await verify.CourierScheduleResponses.FirstAsync(r => r.Id == response2Id)).StatusId);
+        Assert.Equal(3, (await verify.CourierScheduleResponses.FirstAsync(r => r.Id == response1Id, cancellationToken: TestContext.Current.CancellationToken)).StatusId);
+        Assert.Equal(3, (await verify.CourierScheduleResponses.FirstAsync(r => r.Id == response2Id, cancellationToken: TestContext.Current.CancellationToken)).StatusId);
     }
 }

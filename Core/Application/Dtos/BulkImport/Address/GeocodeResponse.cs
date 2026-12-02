@@ -1,16 +1,8 @@
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
-namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address
+namespace RoutedOperations.Core.Application.Dtos.BulkImport.Address;
+
+public class GeocodeResponse(Guid messageId) : BaseResponse(messageId)
 {
-    public class GeocodeResponse : BaseResponse
-    {
-        public GeocodeResponse(Guid messageId) : base(messageId)
-        {
-        }
-        public IEnumerable<GeocodeAddressDto> Addresses { get; set; }
-    }
+    public IEnumerable<GeocodeAddressDto> Addresses { get; set; }
 }

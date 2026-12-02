@@ -33,7 +33,7 @@ public class ScheduleCoverageMatchTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims)),
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims))
         });
         return new RecurringRouteService(CockpitTestHarness.Factory(opts), accessor);
     }
@@ -44,7 +44,7 @@ public class ScheduleCoverageMatchTests
     public void Nz_LeadingZeroAndPlainForm_AreOnePostcode()
     {
         var result = RecurringRouteService.NormaliseRoutePostcodes(
-            new[] { "0602", "602", " 0602 ", "3700" }, isUs: false);
+            ["0602", "602", " 0602 ", "3700"], isUs: false);
 
         Assert.Equal(new[] { "602", "3700" }, result);
     }
@@ -53,7 +53,7 @@ public class ScheduleCoverageMatchTests
     public void BlanksAndNulls_AreDropped()
     {
         var result = RecurringRouteService.NormaliseRoutePostcodes(
-            new string?[] { null, "", "   ", "600" }, isUs: false);
+            [null, "", "   ", "600"], isUs: false);
 
         Assert.Equal(new[] { "600" }, result);
     }
@@ -62,7 +62,7 @@ public class ScheduleCoverageMatchTests
     public void Us_ShortZip_IsPaddedToFive_SoItMatchesThePaddedForm()
     {
         var result = RecurringRouteService.NormaliseRoutePostcodes(
-            new[] { "2143", "02143", "91505", "K1A 0B1" }, isUs: true);
+            ["2143", "02143", "91505", "K1A 0B1"], isUs: true);
 
         Assert.Equal(new[] { "02143", "91505", "K1A 0B1" }, result);
     }
@@ -72,7 +72,7 @@ public class ScheduleCoverageMatchTests
     {
         // The NZ rule (strip zeros) applied to a US ZIP would turn 02143 into
         // 2143, which the US TVF does not match as text.
-        var result = RecurringRouteService.NormaliseRoutePostcodes(new[] { "02143" }, isUs: true);
+        var result = RecurringRouteService.NormaliseRoutePostcodes(["02143"], isUs: true);
 
         Assert.Equal(new[] { "02143" }, result);
     }
@@ -88,7 +88,7 @@ public class ScheduleCoverageMatchTests
             new RecurringRouteService.CoverageMatchSqlRow { HeaderId = 3, ScheduleId = 30, MatchedCount = 0 },
             new RecurringRouteService.CoverageMatchSqlRow { HeaderId = 4, ScheduleId = null, MatchedCount = 9 },
             new RecurringRouteService.CoverageMatchSqlRow { HeaderId = 5, ScheduleId = 50, MatchedCount = 6, DepotWide = true },
-            new RecurringRouteService.CoverageMatchSqlRow { HeaderId = 2, ScheduleId = 20, MatchedCount = 2 },
+            new RecurringRouteService.CoverageMatchSqlRow { HeaderId = 2, ScheduleId = 20, MatchedCount = 2 }
         };
 
         var rows = RecurringRouteService.ToCoverageMatchRows(sql);
@@ -97,7 +97,7 @@ public class ScheduleCoverageMatchTests
         {
             new CoverageMatchRowDto(50, 5, 6, true),
             new CoverageMatchRowDto(20, 2, 2, false),
-            new CoverageMatchRowDto(70, 7, 2, false),
+            new CoverageMatchRowDto(70, 7, 2, false)
         }, rows);
     }
 
@@ -112,7 +112,7 @@ public class ScheduleCoverageMatchTests
     private static string RecurringRouteService_Sql(bool isUs) =>
         typeof(RecurringRouteService)
             .GetMethod("CoverageMatchSql", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-            .Invoke(null, new object[] { isUs }) as string ?? "";
+            .Invoke(null, [isUs]) as string ?? "";
 
     // ─── MatchScheduleCoverageAsync short-circuits ─────────────────────────
 
@@ -122,7 +122,7 @@ public class ScheduleCoverageMatchTests
         var svc = NewSvc(out _);
 
         var res = await svc.MatchScheduleCoverageAsync(
-            new CoverageMatchRequest(RouteDirections.FinalMile, new List<int>(), new List<int>()));
+            new CoverageMatchRequest(RouteDirections.FinalMile, [], []));
 
         Assert.Equal(0, res.RoutePostcodeCount);
         Assert.Empty(res.Rows);
@@ -145,7 +145,7 @@ public class ScheduleCoverageMatchTests
         await seed.SaveChangesAsync();
 
         var res = await svc.MatchScheduleCoverageAsync(
-            new CoverageMatchRequest(RouteDirections.FirstMile, new List<int> { 1, 2 }, new List<int> { 10, 11 }));
+            new CoverageMatchRequest(RouteDirections.FirstMile, [1, 2], [10, 11]));
 
         Assert.Equal(3, res.RoutePostcodeCount); // 602, 3700, 3701
         Assert.Empty(res.Rows);
@@ -161,7 +161,7 @@ public class ScheduleCoverageMatchTests
         await seed.SaveChangesAsync();
 
         var res = await svc.MatchScheduleCoverageAsync(
-            new CoverageMatchRequest(RouteDirections.FinalMile, new List<int>(), new List<int> { 11 }));
+            new CoverageMatchRequest(RouteDirections.FinalMile, [], [11]));
 
         Assert.Equal(0, res.RoutePostcodeCount);
         Assert.Empty(res.Rows);

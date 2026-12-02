@@ -168,7 +168,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                      AND ISNULL(j.Done, 0) = 0
                      AND ISNULL(j.[Void], 0) = 0
                      {dateClause}";
-            var jobIds = await Context.Database.SqlQueryRaw<int>(sql, parameters.ToArray()).ToListAsync();
+            var jobIds = await Context.Database.SqlQueryRaw<int>(sql, [.. parameters]).ToListAsync();
             query = query.Where(j => jobIds.Contains(j.BulkJobId));
         }
 
@@ -184,7 +184,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         // legacy SP's SET DATEFIRST 1 + DATEPART(weekday) behaviour, so the
         // window sibling lookup lands on the same row regardless of session.
         int? targetDow = dateTime.HasValue
-            ? (int)DayOfWeekIso(dateTime.Value.DayOfWeek)
+            ? DayOfWeekIso(dateTime.Value.DayOfWeek)
             : null;
 
         var joined =
@@ -239,7 +239,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                     ClientId = s != null && s.ClientId.HasValue ? s.ClientId.Value : -1,
                     SpeedId = s != null && s.SpeedId.HasValue ? s.SpeedId.Value : -1,
                     Region = s != null && s.Region.HasValue ? s.Region.Value : -1,
-                    DayOfWeek = targetDow ?? -1,
+                    DayOfWeek = targetDow ?? -1
                 }
                 equals new
                 {
@@ -247,7 +247,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                     ClientId = sw.ClientId ?? -1,
                     SpeedId = sw.SpeedId ?? -1,
                     Region = sw.Region ?? -1,
-                    DayOfWeek = sw.DayOfWeek.HasValue ? (int)sw.DayOfWeek.Value : -1,
+                    DayOfWeek = sw.DayOfWeek.HasValue ? sw.DayOfWeek.Value : -1
                 } into siblingJoin
             from sw in siblingJoin.DefaultIfEmpty()
             where s == null || s.AutoBook != true
@@ -324,7 +324,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 TrackingMobile = null,
                 ProofOfDeliveryEmail = null,
                 ProofOfDeliveryMobile = null,
-                ScheduleId = s != null ? s.BulkRunScheduleId : (int?)null,
+                ScheduleId = s != null ? s.BulkRunScheduleId : null,
                 ScheduleName = s != null ? s.Name : null,
                 // ScheduleWindowStart/End are filled in-memory below from the
                 // TimeSpan? carried in the outer anonymous type.
@@ -350,8 +350,8 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 // Falls back to null when no schedule row applies - the
                 // client-side build config only enforces the cap when both a
                 // value is present AND the operator ticks the option.
-                ApplyPickupCutoff = sw != null ? sw.ApplyPickupCutoff : (bool?)null,
-                PickupCutoffHours = sw != null ? sw.PickupCutoff : (int?)null,
+                ApplyPickupCutoff = sw != null ? sw.ApplyPickupCutoff : null,
+                PickupCutoffHours = sw != null ? sw.PickupCutoff : null,
                 // Postcode-run-name projections. Legacy SP:
                 //   ISNULL(rn.RunName, ToPostCode) AS PrefixRunName
                 //   rn.PostCodeMergeTo
@@ -361,7 +361,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                     : (j.ToPostCode != null ? j.ToPostCode.Value.ToString() : null),
                 PostCodeMergeTo = rn != null ? rn.PostCodeMergeTo : null,
                 RunSequence = rn != null && rn.RunSequence.HasValue ? rn.RunSequence.Value : 0,
-                BulkJobRunId = r != null ? r.Id : 0,
+                BulkJobRunId = r != null ? r.Id : 0
                 }
             };
 
@@ -402,22 +402,24 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
             }
         }
         var baseDate = new DateTime(1900, 1, 1);
-        return materialised
-            // Legacy SP: ORDER BY BookTime, PrefixRunName, BuilderIndex.
-            // Sort in-memory after projection so the client renders in the
-            // same order operators are used to. NULL RunOrder placed FIRST
-            // (int.MinValue) to match SQL Server's default ASC NULLS FIRST -
-            // legacy operators expect unassigned rows above ordered ones.
-            .OrderBy(x => x.Dto.BookTime)
-            .ThenBy(x => x.Dto.PrefixRunName)
-            .ThenBy(x => x.Dto.RunOrder ?? int.MinValue)
-            .Select(x =>
-            {
-                if (x.WindowStart.HasValue) x.Dto.ScheduleWindowStart = baseDate.Add(x.WindowStart.Value);
-                if (x.WindowEnd.HasValue) x.Dto.ScheduleWindowEnd = baseDate.Add(x.WindowEnd.Value);
-                return x.Dto;
-            })
-            .ToList();
+        return
+        [
+            .. materialised
+                // Legacy SP: ORDER BY BookTime, PrefixRunName, BuilderIndex.
+                // Sort in-memory after projection so the client renders in the
+                // same order operators are used to. NULL RunOrder placed FIRST
+                // (int.MinValue) to match SQL Server's default ASC NULLS FIRST -
+                // legacy operators expect unassigned rows above ordered ones.
+                .OrderBy(x => x.Dto.BookTime)
+                .ThenBy(x => x.Dto.PrefixRunName)
+                .ThenBy(x => x.Dto.RunOrder ?? int.MinValue)
+                .Select(x =>
+                {
+                    if (x.WindowStart.HasValue) x.Dto.ScheduleWindowStart = baseDate.Add(x.WindowStart.Value);
+                    if (x.WindowEnd.HasValue) x.Dto.ScheduleWindowEnd = baseDate.Add(x.WindowEnd.Value);
+                    return x.Dto;
+                })
+        ];
     }
 
     /// <summary>
@@ -446,7 +448,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 TrackingEmail = j.TrackingEmail,
                 TrackingMobile = j.TrackingMobile,
                 ProofOfDeliveryEmail = j.ProofOfDeliveryEmail,
-                ProofOfDeliveryMobile = j.ProofOfDeliveryMobile,
+                ProofOfDeliveryMobile = j.ProofOfDeliveryMobile
             })
             .FirstOrDefaultAsync();
     }
@@ -462,9 +464,11 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         // Branches B2: only clients the caller may see.
         settings = await branchGuard.FilterClientRowsAsync(settings, s => s.ClientId);
 
-        return settings
-            .Select(s => (object)new { id = s.ClientId, label = s.ClientCode })
-            .ToList();
+        return
+        [
+            .. settings
+                .Select(s => (object)new { id = s.ClientId, label = s.ClientCode })
+        ];
     }
 
     public async Task<List<string>> GetOurRefsAsync(DateTime date)
@@ -477,8 +481,8 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         if (branchGuard.IsRestricted)
         {
             var rows = await refs.Select(j => new { j.BulkJobId, j.OurRef }).ToListAsync();
-            var visible = await branchGuard.VisibleBulkJobIdsAsync(rows.Select(r => r.BulkJobId).ToList());
-            return rows.Where(r => visible.Contains(r.BulkJobId)).Select(r => r.OurRef!).Distinct().Order().ToList();
+            var visible = await branchGuard.VisibleBulkJobIdsAsync([.. rows.Select(r => r.BulkJobId)]);
+            return [.. rows.Where(r => visible.Contains(r.BulkJobId)).Select(r => r.OurRef!).Distinct().Order()];
         }
 
         return await refs
@@ -680,20 +684,24 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     private static List<int> ParseIntList(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return new List<int>();
-        return csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim())
-            .Where(s => int.TryParse(s, out _))
-            .Select(int.Parse)
-            .ToList();
+        if (string.IsNullOrWhiteSpace(csv)) return [];
+        return
+        [
+            .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => int.TryParse(s, out _))
+                .Select(int.Parse)
+        ];
     }
 
     private static List<string> ParseStringList(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return new List<string>();
-        return csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim())
-            .Where(s => !string.IsNullOrEmpty(s))
-            .ToList();
+        if (string.IsNullOrWhiteSpace(csv)) return [];
+        return
+        [
+            .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => !string.IsNullOrEmpty(s))
+        ];
     }
 }

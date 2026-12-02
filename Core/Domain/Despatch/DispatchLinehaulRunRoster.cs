@@ -7,7 +7,6 @@
 // DynamicDespatchDbContext.OnModelCreating so the EF model matches the on-disk
 // schema exactly (see the __probe check in the plan file).
 #nullable disable
-using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
