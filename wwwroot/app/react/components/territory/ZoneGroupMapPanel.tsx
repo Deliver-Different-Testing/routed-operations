@@ -4,6 +4,8 @@ import { APIProvider, Map as GoogleMap, useMap } from '@vis.gl/react-google-maps
 import { useToast } from '../../context/ToastContext';
 import { territoryService, type ZoneMap } from '../../services/territoryService';
 import { parseWktPolygon, type LatLng } from '../../lib/wktPolygon';
+import { Text, Box, Group } from '@mantine/core';
+import classes from './ZoneGroupMapPanel.module.css';
 
 /** One colour per zone, reused round the ring past ten zones. Chosen so
  *  neighbouring zone numbers are not neighbouring hues, because adjacent
@@ -85,28 +87,28 @@ export function ZoneGroupMapPanel({ postcodeGroupId, highlightZone, memberWord }
     [rings]);
 
   if (loading) {
-    return <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">Loading map...</p>;
+    return <Text component="p" fz="xs" fs="italic" className={classes.c1}>Loading map...</Text>;
   }
   if (!data) return null;
 
   const nothingToDraw = rings.length === 0;
 
   return (
-    <div className="space-y-2" data-testid="zone-map-panel">
+    <Box className={classes.c2} data-testid="zone-map-panel">
       {!apiKey && (
-        <p className="text-[11px] text-[color:var(--mantine-color-orange-text)]">
+        <Text component="p" className={classes.c3}>
           No Google Maps key is configured for this environment, so the outlines cannot be
           drawn. The zone list beside it is unaffected.
-        </p>
+        </Text>
       )}
       {nothingToDraw ? (
-        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic" data-testid="zone-map-empty">
+        <Text component="p" fs="italic" className={classes.c4} data-testid="zone-map-empty">
           {data.shapes.length === 0 && data.codesWithNoShape.length === 0
             ? `This group has no ${memberWord}s yet, so there is nothing to draw.`
             : `None of this group's ${memberWord}s has a boundary on file, so the map is empty. The boundaries load with the yearly Census refresh.`}
-        </p>
+        </Text>
       ) : apiKey && centre ? (
-        <div className="h-72 rounded-xl overflow-hidden border border-[color:var(--dd-outline-variant)]">
+        <Box h={288} bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={classes.c5}>
           <APIProvider apiKey={apiKey}>
             <GoogleMap
               defaultCenter={centre}
@@ -125,41 +127,41 @@ export function ZoneGroupMapPanel({ postcodeGroupId, highlightZone, memberWord }
               />
             </GoogleMap>
           </APIProvider>
-        </div>
+        </Box>
       ) : (
-        <div className="h-72 rounded-xl border border-dashed border-[color:var(--dd-outline-variant)] flex items-center justify-center">
-          <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+        <Group gap={0} justify="center" wrap="nowrap" h={288} bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={classes.c6}>
+          <Text component="p" fs="italic" className={classes.c4}>
             {rings.length} outline{rings.length === 1 ? '' : 's'} ready to draw once the map loads.
-          </p>
-        </div>
+          </Text>
+        </Group>
       )}
 
       {zonesOnMap.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <Group gap={8} align="stretch">
           {zonesOnMap.map((z) => (
             <span
               key={z}
               data-testid={`zone-map-legend-${z}`}
-              className={`inline-flex items-center gap-1 text-[10px] ${
-                highlightZone != null && highlightZone !== z ? 'opacity-40' : ''
+              className={`${classes.c8} ${
+                highlightZone != null && highlightZone !== z ? classes.c7 : ''
               }`}
             >
-              <span className="w-2.5 h-2.5 rounded-sm" style={{ background: zoneColour(z) }} />
+              <Text component="span" w={10} h={10} bdrs="xs" style={{ background: zoneColour(z) }} />
               Zone {z}
             </span>
           ))}
-        </div>
+        </Group>
       )}
 
       {data.codesWithNoShape.length > 0 && (
-        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]" data-testid="zone-map-missing">
+        <Text component="p" className={classes.c4} data-testid="zone-map-missing">
           {data.codesWithNoShape.length} {memberWord}
           {data.codesWithNoShape.length === 1 ? '' : 's'} not drawn, with no boundary on file:{' '}
-          <span className="font-mono">{data.codesWithNoShape.slice(0, 12).join(', ')}</span>
+          <Text component="span" className={classes.c9}>{data.codesWithNoShape.slice(0, 12).join(', ')}</Text>
           {data.codesWithNoShape.length > 12 && ` and ${data.codesWithNoShape.length - 12} more`}.
-        </p>
+        </Text>
       )}
-    </div>
+    </Box>
   );
 }
 

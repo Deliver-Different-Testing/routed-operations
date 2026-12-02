@@ -3,7 +3,8 @@ import { Button } from '../common/Button';
 import { useToast } from '../../context/ToastContext';
 import { territoryService, type ZoneGroupImportPreview } from '../../services/territoryService';
 import { ApiError, messageWithRef } from '../../services/api';
-import { Checkbox } from '@mantine/core';
+import { Checkbox, Box, Text, Group } from '@mantine/core';
+import classes from './ZoneGroupImportPanel.module.css';
 interface Props {
   groupId: number;
   /** 'postcode' on NZ, 'zip' on US. */
@@ -80,57 +81,57 @@ export function ZoneGroupImportPanel({ groupId, memberWord, csv, fileName, previ
   };
 
   return (
-    <div data-testid="pg-import-panel" className="rounded border border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)] px-3 py-2 mb-2 text-xs space-y-1.5">
-      <p className="font-semibold text-[color:var(--mantine-color-text)]">Upload {fileName}</p>
+    <Box data-testid="pg-import-panel" bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} mb={8} fz="xs" className={classes.c1}>
+      <Text component="p" fw={600} className={classes.c2}>Upload {fileName}</Text>
 
       {hasErrors ? (
-        <div data-testid="pg-import-errors" className="text-red-700 space-y-0.5">
-          <p className="font-semibold">Nothing will be saved. Fix the file and upload it again:</p>
-          <ul className="list-disc pl-5">
+        <Box data-testid="pg-import-errors" className={classes.c3}>
+          <Text component="p" fw={600}>Nothing will be saved. Fix the file and upload it again:</Text>
+          <ul className={classes.c4}>
             {preview.errors.map((e, i) => <li key={`${i}-${e}`}>{e}</li>)}
           </ul>
-        </div>
+        </Box>
       ) : (
-        <div data-testid="pg-import-summary" className="space-y-0.5">
+        <Box data-testid="pg-import-summary" className={classes.c5}>
           {preview.added.length > 0 && (
-            <p className="text-green-700">
-              <span className="font-semibold">Added ({preview.added.length}):</span>{' '}
-              <span className="font-mono">{preview.added.map((a) => `${a.code} to zone ${a.zone}`).join(', ')}</span>
-            </p>
+            <Text component="p" className={classes.c6}>
+              <Text component="span" fw={600}>Added ({preview.added.length}):</Text>{' '}
+              <Text component="span" className={classes.c7}>{preview.added.map((a) => `${a.code} to zone ${a.zone}`).join(', ')}</Text>
+            </Text>
           )}
           {preview.moved.length > 0 && (
-            <p className="text-amber-700" data-testid="pg-import-moved">
-              <span className="font-semibold">Moved ({preview.moved.length}):</span>{' '}
-              <span className="font-mono">{preview.moved.map((m) => `${m.code} zone ${m.fromZone} to ${m.toZone}${m.newZone ? ' (new zone)' : ''}`).join(', ')}</span>
-            </p>
+            <Text component="p" className={classes.c8} data-testid="pg-import-moved">
+              <Text component="span" fw={600}>Moved ({preview.moved.length}):</Text>{' '}
+              <Text component="span" className={classes.c7}>{preview.moved.map((m) => `${m.code} zone ${m.fromZone} to ${m.toZone}${m.newZone ? ' (new zone)' : ''}`).join(', ')}</Text>
+            </Text>
           )}
           {preview.removed.length > 0 && (
-            <p className="text-[color:var(--mantine-color-text)]">
-              <span className="font-semibold">Not in the file ({preview.removed.length}):</span>{' '}
-              <span className="font-mono">{preview.removed.map((r) => r.code).join(', ')}</span>
-            </p>
+            <Text component="p" className={classes.c2}>
+              <Text component="span" fw={600}>Not in the file ({preview.removed.length}):</Text>{' '}
+              <Text component="span" className={classes.c7}>{preview.removed.map((r) => r.code).join(', ')}</Text>
+            </Text>
           )}
           {preview.unrecognised.length > 0 && (
-            <p className="text-amber-700">
-              <span className="font-semibold">Unrecognised ({preview.unrecognised.length}):</span>{' '}
-              <span className="font-mono">{preview.unrecognised.join(', ')}</span>
+            <Text component="p" className={classes.c8}>
+              <Text component="span" fw={600}>Unrecognised ({preview.unrecognised.length}):</Text>{' '}
+              <Text component="span" className={classes.c7}>{preview.unrecognised.join(', ')}</Text>
               {' '}- not used anywhere on this tenant yet. They will still be added; check the spelling.
-            </p>
+            </Text>
           )}
-          <p className="text-[color:var(--mantine-color-dimmed)]">Unchanged: {preview.unchanged}</p>
+          <Text component="p" className={classes.c9}>Unchanged: {preview.unchanged}</Text>
           {preview.removed.length > 0 && (
-            <label className="flex items-center gap-1.5 cursor-pointer text-[color:var(--mantine-color-text)]">
+            <label className={classes.c10}>
               <Checkbox data-testid="pg-import-remove" checked={removeMissing} onChange={(e) => setRemoveMissing(e.target.checked)} size="xs" />
               Also remove the {plural(preview.removed.length, memberWord)} not in the file
             </label>
           )}
           {changes === 0 && (
-            <p className="text-[color:var(--mantine-color-dimmed)] italic">Nothing to change.</p>
+            <Text component="p" fs="italic" className={classes.c9}>Nothing to change.</Text>
           )}
-        </div>
+        </Box>
       )}
 
-      <div className="flex justify-end gap-2 pt-1">
+      <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap" pt={4}>
         <Button variant="neutral" onClick={onCancel} disabled={applying}>
           {hasErrors ? 'Close' : 'Cancel'}
         </Button>
@@ -144,7 +145,7 @@ export function ZoneGroupImportPanel({ groupId, memberWord, csv, fileName, previ
             {applying ? 'Applying...' : 'Apply'}
           </Button>
         )}
-      </div>
-    </div>
+      </Group>
+    </Box>
   );
 }

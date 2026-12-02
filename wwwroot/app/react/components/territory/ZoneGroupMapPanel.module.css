@@ -1,0 +1,46 @@
+.c1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c2 {
+
+  > * + * {
+    margin-top: 0.5rem;
+  }
+}
+
+.c3 {
+  font-size: rem(11px);
+  color: var(--mantine-color-orange-text);
+}
+
+.c4 {
+  font-size: rem(11px);
+  color: var(--mantine-color-dimmed);
+}
+
+.c5 {
+  overflow: hidden;
+  border-color: var(--dd-outline-variant);
+}
+
+.c6 {
+  border-style: dashed;
+  border-color: var(--dd-outline-variant);
+}
+
+.c7 {
+  opacity: 0.4;
+}
+
+.c8 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: rem(10px);
+}
+
+.c9 {
+  font-family: var(--mantine-font-family-monospace);
+}
+

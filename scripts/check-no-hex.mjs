@@ -19,14 +19,13 @@ const ALLOW = [
   [/^components\/polygon-builder\/(geometry|constants)\.ts$/, 'map code: polygon marker SVGs and palettes split out of PolygonBuilder.tsx'],
   [/^pages\/route-viewer\/RunViewer\.tsx$/, 'map code: per-run route colour palette and map pills'],
   [/^components\/schedules\/ScheduleCoverageMap\.tsx$/, 'map code: coverage polygons'],
+  [/^components\/polygon\/PolygonBulkHeader\.tsx$/, 'map code: legend swatches mirror the literal polygon map palette'],
   [/^components\/territory\/ZoneGroupMapPanel\.tsx$/, 'map code: territory zone polygons'],
   [/^components\/polygon\/.*(Map|Zones|Palette|Layer).*\.tsx?$/, 'map code: polygon builder palettes'],
   [/^lib\/(polygonFilters|polygonLayers|jobStatusTint|runDropTarget)\.ts$/, 'map/pin colour data (polygon layers, status tints for map pins)'],
   [/^lib\/(labelPrint|printRowKey)\.ts$/, 'print HTML: runs outside the Mantine theme'],
   // Existing non-map literals pending cleanup by the phase 3-8 slices; shrink this list, never grow it.
   [/^components\/bulk-import\/wizardState\.ts$/, 'legacy: wizard step/status colours (data, not styling)'],
-  [/^components\/cockpit\/CockpitPage\.tsx$/, 'legacy: pending phase 6 cleanup'],
-  [/^components\/polygon\/PolygonBulkHeader\.tsx$/, 'legacy: pending phase 8 cleanup'],
   [/^components\/schedules-new\/(ChainBuilder|ScheduleDetailModal)\.tsx$/, 'legacy: pending phase 7 cleanup'],
   [/^lib\/linehaulLegRules\.ts$/, 'legacy: leg colour rules pending cleanup'],
 ];
