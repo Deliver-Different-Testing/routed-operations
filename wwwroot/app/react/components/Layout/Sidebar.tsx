@@ -1,6 +1,4 @@
 import { useMemo } from 'react';
-import { Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isPartnerDeniedPath } from '../../lib/partnerAccess';
 import { makeFeatureAllowed } from '../../lib/accessSwitches';
@@ -9,7 +7,6 @@ import { RoIcon, type RoIconName } from '../common/RoIcon';
 import { navItems, type NavItem } from './navItems';
 import ShellSidebar from './sidebar/Sidebar';
 import type { NavItem as TreeItem, NavSection } from './sidebar/navTree';
-import { useSidebarCollapsed } from './sidebar/useSidebarCollapsed';
 
 // The side menu, built on the shared DFRNT shell sidebar (./sidebar): a header
 // naming the app, then icon sections that open to show their pages, with the
@@ -52,10 +49,17 @@ const CATCH_ALL_SECTION = 'tools';
 
 const icon = (name: RoIconName) => <RoIcon name={name} className="h-5 w-5 flex-none" />;
 
-export function Sidebar() {
+interface SidebarProps {
+  /** Rail mode: icon-only rows. The toggle lives in the app bar (AppLayout). */
+  collapsed?: boolean;
+  /** Rail only: open the menu so the section the user picked can show its pages. */
+  onExpand?: () => void;
+  /** Called after any navigation (closes the mobile drawer). */
+  onNavigate?: () => void;
+}
+
+export function Sidebar({ collapsed = false, onExpand, onNavigate }: SidebarProps = {}) {
   const auth = useAuth();
-  const theme = useMantineTheme();
-  const { collapsed, toggle, setCollapsed } = useSidebarCollapsed();
   const { visibleFeatures, status } = useVisibleFeatures();
 
   // Two independent filters, both UX only (the server enforces each):
@@ -110,27 +114,14 @@ export function Sidebar() {
       : result;
   }, [visibleItems, home]);
 
-  const shell = theme.other.sideMenu;
   return (
     <ShellSidebar
       sections={sections}
       collapsed={collapsed}
-      onExpand={() => setCollapsed(false)}
+      onExpand={onExpand}
+      onNavigate={onNavigate}
       title="Routed Operations"
       subtitle="Runs, routes and schedules"
-      actions={(isRail) => (
-        <Tooltip label={isRail ? 'Expand menu' : 'Collapse menu'} position="right" withArrow disabled={!isRail}>
-          <UnstyledButton
-            onClick={toggle}
-            aria-label={isRail ? 'Expand menu' : 'Collapse menu'}
-            c={shell.textSecondary}
-            style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', justifyContent: isRail ? 'center' : undefined }}
-          >
-            {isRail ? <PanelLeftOpen size={20} strokeWidth={1.5} /> : <PanelLeftClose size={20} strokeWidth={1.5} />}
-            {!isRail && <span style={{ fontSize: 'var(--mantine-font-size-sm)' }}>Collapse menu</span>}
-          </UnstyledButton>
-        </Tooltip>
-      )}
     />
   );
 }

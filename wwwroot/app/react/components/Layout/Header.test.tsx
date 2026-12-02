@@ -38,6 +38,23 @@ describe('Header', () => {
     expect(screen.getByText('Dashboard')).toBeInTheDocument();
   });
 
+  it('shows the menu group then the page as a breadcrumb', () => {
+    renderWithProviders(<Header />, { initialRoute: '/route-viewer/scans' });
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(crumbs).toHaveTextContent('Route Viewer');
+    expect(crumbs).toHaveTextContent('Scan Manager');
+  });
+
+  it('renders the menu toggle only when the layout supplies one', () => {
+    const { unmount } = renderWithProviders(<Header />, { initialRoute: '/dashboard' });
+    expect(screen.queryByRole('button', { name: /sidebar/i })).not.toBeInTheDocument();
+    unmount();
+    const onToggle = vi.fn();
+    renderWithProviders(<Header sidebarOpen onToggleSidebar={onToggle} />, { initialRoute: '/dashboard' });
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
   it('renders the tenant + user identity strip', () => {
     renderWithProviders(<Header />, { initialRoute: '/dashboard' });
     expect(screen.getByText(/Tenant 42/)).toBeInTheDocument();

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Avatar, Box, CloseButton, Group, Paper, Text, TextInput, UnstyledButton, useMantineTheme } from '@mantine/core';
+import { ActionIcon, Avatar, Box, CloseButton, Group, Paper, Text, TextInput, Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
+import { ChevronRight, PanelLeft } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
+import classes from './Header.module.css';
 import { useAuth } from '../../context/AuthContext';
 import { useGlobalSearch } from '../../context/GlobalSearchContext';
 import { routeViewerService } from '../../services/routeViewerService';
@@ -50,6 +53,14 @@ export function initialsOf(fullName: string | null, email: string | null): strin
   if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (email ?? '').slice(0, 1).toUpperCase();
+}
+
+/** Breadcrumb: the owning menu group, then the page. Pages outside a group are a single crumb. */
+export function crumbsFor(pathname: string): string[] {
+  const page = resolvePageName(pathname);
+  if (!page) return [];
+  if (pathname.startsWith('/route-viewer/')) return ['Route Viewer', page];
+  return [page];
 }
 
 function resolvePageName(pathname: string): string {
@@ -106,7 +117,14 @@ const jobTitle = (hit: { jobNumber?: string | null; bulkJobId: number; clientCod
   </>
 );
 
-export function Header() {
+interface HeaderProps {
+  /** Whether the side menu is open (full on desktop, drawer on mobile). */
+  sidebarOpen?: boolean;
+  /** Renders the menu toggle, logo and keyline at the left of the bar when given. */
+  onToggleSidebar?: () => void;
+}
+
+export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}) {
   const user = useAuth();
   const theme = useMantineTheme();
   const { shell, scrim } = theme.other;
@@ -116,7 +134,7 @@ export function Header() {
   const [focused, setFocused] = useState(false);
   const onRoutes = location.pathname === '/routes' || location.pathname.startsWith('/routes/');
   const onRouteViewer = location.pathname === '/route-viewer' || location.pathname.startsWith('/route-viewer/');
-  const pageName = resolvePageName(location.pathname);
+  const crumbs = crumbsFor(location.pathname);
   // Same gate FeatureRoute applies to the page body: a caller who gets "This
   // page isn't available" (e.g. a customer on /routes) gets no search box
   // either. Hidden while the switches load, as the page body waits too.
@@ -170,18 +188,57 @@ export function Header() {
     <Box
       component="header"
       h={56}
-      px={28}
+      px="md"
       display="flex"
       c={scrim.text}
       bg={shell.appBar}
       style={{ alignItems: 'center', gap: 16, flexShrink: 0 }}
     >
-      {/* Left: current page / menu name. Populated from the pathname so
-          it matches the highlighted sidebar entry. Empty on unknown
-          routes so the search still centers cleanly. */}
-      <Text fz="sm" fw={600} miw={0} truncate c="inherit">
-        {pageName}
-      </Text>
+      {onToggleSidebar && (
+        <>
+          <Tooltip label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'} position="bottom" withArrow openDelay={300}>
+            <ActionIcon
+              variant="subtle"
+              size="lg"
+              radius="xl"
+              className={classes.growOnHover}
+              c="inherit"
+              onClick={onToggleSidebar}
+              aria-label={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+              aria-expanded={sidebarOpen}
+              style={{ flexShrink: 0 }}
+            >
+              <PanelLeft size={18} strokeWidth={1.5} />
+            </ActionIcon>
+          </Tooltip>
+          <Box display="flex" style={{ alignItems: 'center', flexShrink: 0 }}>
+            <BrandLogo />
+          </Box>
+          {/* Keyline separating the brand mark from the location path */}
+          <Box style={{ width: 1, height: 22, backgroundColor: shell.border, flexShrink: 0 }} />
+        </>
+      )}
+      {/* Breadcrumb: the menu group, then the page, so it matches the highlighted menu entry.
+          Empty on unknown routes so the search still centres cleanly. */}
+      <Box component="nav" aria-label="Breadcrumb" miw={0}>
+        <Group component="ol" gap={6} wrap="nowrap" miw={0} m={0} p={0} style={{ listStyle: 'none' }}>
+          {crumbs.map((crumb, i, arr) => {
+            const isLast = i === arr.length - 1;
+            return (
+              <Group component="li" key={crumb} gap={6} wrap="nowrap" miw={0}>
+                <Text component="span" fz="sm" lh={1.2} fw={isLast ? 600 : 400} c={isLast ? shell.textPrimary : shell.textSecondary} truncate>
+                  {crumb}
+                </Text>
+                {!isLast && (
+                  <Box component="span" aria-hidden="true" display="flex" c={shell.textMuted} style={{ flexShrink: 0 }}>
+                    <ChevronRight size={14} strokeWidth={1.5} />
+                  </Box>
+                )}
+              </Group>
+            );
+          })}
+        </Group>
+      </Box>
       {showSearch ? (
         <Box flex={1} display="flex" style={{ justifyContent: 'center' }}>
           <Box pos="relative" w="100%" maw={448}>
