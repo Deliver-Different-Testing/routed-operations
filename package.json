@@ -10,6 +10,8 @@
     "type-check": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "check:hex": "node scripts/check-no-hex.mjs",
+    "check:tailwind": "node scripts/check-no-tailwind.mjs",
+    "tw:convert": "node scripts/tw-to-mantine/cli.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile=junit-frontend.xml",

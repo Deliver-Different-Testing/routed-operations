@@ -20,6 +20,7 @@ import '@fontsource/plus-jakarta-sans/700.css';
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 import '@mantine/dropzone/styles.css';
+import './styles/base.css';
 import './styles/highContrast.css';
 import './index.css';
 import { ColorModeProvider } from './hooks/useColorMode';
