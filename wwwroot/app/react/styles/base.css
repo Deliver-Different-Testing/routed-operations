@@ -1,8 +1,8 @@
 /*
- * The parts of Tailwind preflight the app relies on, as plain CSS, so removing
- * Tailwind (docs/plans/2026-12-03-tailwind-to-mantine.md) does not shift spacing
- * in files the codemod never touched. Loaded after the Mantine CSS and before
- * index.css. While Tailwind is still active this duplicates its preflight.
+ * The parts of Tailwind preflight the app relies on, as plain CSS, kept after
+ * Tailwind's removal (docs/plans/2026-12-03-tailwind-to-mantine.md) so spacing
+ * does not shift in files the codemod never touched. Loaded after the Mantine CSS and before
+ * index.css. Tailwind has been removed; this is now the only preflight.
  * Everything is wrapped in :where() so specificity stays at zero and utilities,
  * CSS modules and Mantine rules always win. No literal colours here.
  */
@@ -52,4 +52,23 @@
   border-collapse: collapse;
   border-color: inherit;
   text-indent: 0;
+}
+
+/* Raw anchors and form controls inherit text styling, as preflight did. */
+:where(a:not([class*='mantine-'])) {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+:where(input, select, textarea, optgroup):not([class*='mantine-']) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(b, strong) {
+  font-weight: bolder;
+}
+
+:where([hidden]:not([hidden='until-found'])) {
+  display: none;
 }

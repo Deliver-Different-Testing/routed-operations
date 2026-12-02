@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countTailwindTokens, isTailwindToken, evaluateBaseline, lowerBaseline } from './check-no-tailwind.mjs';
+import { countTailwindTokens, isTailwindToken, evaluateBaseline, lowerBaseline, tailwindDependencyErrors } from './check-no-tailwind.mjs';
 
 describe('countTailwindTokens', () => {
   it('counts only Tailwind utilities in a static className', () => {
@@ -63,5 +63,15 @@ describe('lowerBaseline', () => {
     const r = lowerBaseline({ 'a.tsx': 5, 'z.tsx': 0 }, null);
     expect(r.errors).toEqual([]);
     expect(r.baseline).toEqual({ 'a.tsx': 5 });
+  });
+});
+
+describe('tailwindDependencyErrors', () => {
+  it('flags tailwindcss in any dependency block', () => {
+    expect(tailwindDependencyErrors({ devDependencies: { tailwindcss: '^3' } })).toHaveLength(1);
+    expect(tailwindDependencyErrors({ dependencies: { '@tailwindcss/vite': '^4' } })).toHaveLength(1);
+  });
+  it('passes a clean package.json', () => {
+    expect(tailwindDependencyErrors({ dependencies: { react: '^18' } })).toEqual([]);
   });
 });

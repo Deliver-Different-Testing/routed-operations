@@ -7,7 +7,7 @@ Rewritten on the standardised DFRNT stack (Configurator reference implementation
 - Backend: .NET 10 + ASP.NET Core, EF Core 10 + Dapper for legacy SP wrappers, Serilog console sink.
 - Multi-tenant: `DynamicDespatchDbContextFactory` resolves the per-tenant Despatch DB from the `CurrentTenantID` claim on the shared Hub cookie. Connection string caching: memory + Redis.
 - Auth: `.AspNet.SharedCookie` (Hub-shared), sliding 20 min expiry.
-- Frontend: React 18 + TypeScript 5.7 + Vite 6 + Tailwind 3.4 + React Router 6.
+- Frontend: React 18 + TypeScript 7 + Vite 8 + Mantine 8 + React Router 7.
 - Mapping: HERE Maps (sequencing) + RouteSavvy (optimisation), server-side proxies.
 
 ## Repo layout

@@ -342,7 +342,7 @@ function ArrowDownIcon() {
 
 function MetricCell({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Box miw={0} px="sm" py={8} ta="center" className={`${classes.c13} [&:nth-last-child(-n+2)]:border-b-0`}>
+    <Box miw={0} px="sm" py={8} ta="center" className={classes.c13}>
       <Box tt="uppercase" className={classes.c14}>{label}</Box>
       <Box fz="sm" mt={4} className={classes.c15}>{children}</Box>
     </Box>

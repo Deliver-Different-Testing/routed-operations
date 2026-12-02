@@ -20,7 +20,7 @@ interface Props {
   onChange: (names: string[]) => void;
   /** Trigger button text when nothing is selected. */
   placeholder?: string;
-  /** Fixed width for the trigger button (Tailwind class). */
+  /** Fixed width for the trigger button (CSS class). */
   triggerWidth?: string;
   /** Label rendered inside the panel header. */
   panelTitle?: string;

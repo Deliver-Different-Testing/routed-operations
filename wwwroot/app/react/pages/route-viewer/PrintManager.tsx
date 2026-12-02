@@ -34,7 +34,7 @@ type PrintColumn = {
   label: string;
   field: string;                             // used as ListSort field id + search matching
   get: (j: BulkJob) => string | number | null;
-  className?: string;                        // per-<td> tailwind width / truncation
+  className?: string;                        // per-<td> width / truncation
   align?: 'left' | 'center' | 'right';
 };
 

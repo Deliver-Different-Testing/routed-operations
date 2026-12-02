@@ -82,6 +82,10 @@
   &:nth-child(even) {
     border-right-width: 0px;
   }
+
+  &:nth-last-child(-n + 2) {
+    border-bottom-width: 0;
+  }
 }
 
 .c14 {

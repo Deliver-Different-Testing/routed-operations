@@ -133,6 +133,17 @@ export function countTailwindTokens(source) {
   return n;
 }
 
+/** Errors for any tailwind package in package.json (Tailwind is removed; keep it out). */
+export function tailwindDependencyErrors(pkg) {
+  const errors = [];
+  for (const block of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+    for (const name of Object.keys(pkg[block] ?? {})) {
+      if (/tailwind/i.test(name)) errors.push(`package.json ${block}: ${name} (Tailwind was removed)`);
+    }
+  }
+  return errors;
+}
+
 /** Messages for every file whose count exceeds its baseline. */
 export function evaluateBaseline(counts, baseline) {
   const failures = [];
@@ -189,7 +200,10 @@ function main() {
     console.log(`tailwind baseline written: ${total} tokens in ${Object.keys(r.baseline).length} files.`);
     return;
   }
-  const failures = evaluateBaseline(counts, baseline ?? {});
+  const failures = [
+    ...evaluateBaseline(counts, baseline ?? {}),
+    ...tailwindDependencyErrors(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))),
+  ];
   if (failures.length) {
     console.error('Tailwind token count rose (use Mantine props / CSS modules instead):\n  ' + failures.join('\n  '));
     process.exit(1);

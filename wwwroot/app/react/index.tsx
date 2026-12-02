@@ -15,8 +15,8 @@ import '@fontsource/plus-jakarta-sans/400.css';
 import '@fontsource/plus-jakarta-sans/500.css';
 import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/700.css';
-// Mantine first so Tailwind's base/utilities (index.css) still win where the
-// two overlap while screens are migrated to Mantine incrementally.
+// Mantine first, then base.css (the preflight resets the app relies on), then
+// index.css.
 import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 import '@mantine/dropzone/styles.css';

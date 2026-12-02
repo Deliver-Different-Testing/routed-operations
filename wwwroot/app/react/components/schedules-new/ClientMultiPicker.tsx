@@ -45,7 +45,7 @@ interface Props {
   placeholder?: string;
   /** Extra per-client hints (already attached, has override, etc). */
   hintsById?: Map<number, ClientHint>;
-  /** Fixed width for the trigger button (Tailwind class). */
+  /** Fixed width for the trigger button (CSS class). */
   triggerWidth?: string;
   /** Label rendered inside the panel header. */
   panelTitle?: string;
