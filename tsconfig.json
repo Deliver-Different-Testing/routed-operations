@@ -14,9 +14,8 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["wwwroot/app/react/*"]
+      "@/*": ["./wwwroot/app/react/*"]
     }
   },
   "include": ["wwwroot/app/react/**/*"],
