@@ -1155,14 +1155,7 @@ public partial class BulkImportServiceV2 : BaseService
             {
                 try
                 {
-                    var spResult = await Context.Procedures.UTL_stpJob_InsertFromRunBuilderAsync(
-                        bulkJobID: bulkJob.BulkJobId,
-                        courierID: courierId,
-                        runName: runName,
-                        runOrder: processOrder,
-                        courierPercentage: null,
-                        runStatus: 0
-                    );
+                    await InsertFromRunBuilderAsync(bulkJob.BulkJobId, courierId, runName, processOrder);
 
                     successCount++;
                     processOrder++;
@@ -1195,6 +1188,19 @@ public partial class BulkImportServiceV2 : BaseService
         Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Bulk complete finished: {successCount} successful, {failedJobs.Count} failed.");
 
         return response;
+    }
+
+    // Stored-proc call isolated so a test subclass can stand in for it.
+    protected virtual async Task InsertFromRunBuilderAsync(int bulkJobId, int? courierId, string runName, int runOrder)
+    {
+        await Context.Procedures.UTL_stpJob_InsertFromRunBuilderAsync(
+            bulkJobID: bulkJobId,
+            courierID: courierId,
+            runName: runName,
+            runOrder: runOrder,
+            courierPercentage: null,
+            runStatus: 0
+        );
     }
 
     // ---- notes / items helpers (shared with JobFactory) -------------------

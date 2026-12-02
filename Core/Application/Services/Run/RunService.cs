@@ -55,6 +55,10 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         return (await branchGuard.VisibleCourierIdsAsync([courierId.Value])).Contains(courierId.Value);
     }
 
+    // Test seam: tests override this to answer the region-filter T-SQL (not runnable on InMemory/SQLite).
+    protected virtual Task<List<int>> QueryRegionJobIdsAsync(string sql, SqlParameter[] parameters) =>
+        Context.Database.SqlQueryRaw<int>(sql, parameters).ToListAsync();
+
     /// <summary>
     /// Read-side lift of `UTL_stpJob_tblBulkRunWithFilter`: returns all jobs that
     /// belong to an existing run for the filter set, grouped into RunDto rows.
@@ -199,7 +203,7 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                                       j.RegionID) IN ({inList}) ) )
                      AND ISNULL(j.Done, 0) = 0
                      {dateClause}";
-            var jobIds = await Context.Database.SqlQueryRaw<int>(sql, parameters.ToArray()).ToListAsync();
+            var jobIds = await QueryRegionJobIdsAsync(sql, parameters.ToArray());
             jobQuery = jobQuery.Where(j => jobIds.Contains(j.BulkJobId));
         }
 
