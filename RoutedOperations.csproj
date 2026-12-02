@@ -85,7 +85,7 @@
          Windows-style timezone display name from lat/long for stpJob_Insert
          @PickupTimeZone / @DeliverByTimeZone. Behavior kept identical to
          BulkImportHyper. -->
-    <PackageReference Include="GeoTimeZone" Version="5.3.0" />
+    <PackageReference Include="GeoTimeZone" Version="7.0.0" />
 
     <!-- Route Viewer label rendering. Consumes IAlertLabelService for
          PDF generation via the shared DeliverDifferent.AlertLabel.Data
