@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -11,7 +11,7 @@ import { GlobalSearchProvider } from './context/GlobalSearchContext';
 // verify page-level routing without pulling in Sidebar / Header (both
 // fetch tenant metadata and would break the isolation of this test).
 vi.mock('./components/Layout/AppLayout', async () => {
-  const rr = await import('react-router-dom');
+  const rr = await import('react-router');
   return {
     AppLayout: () => (
       <div data-testid="app-layout">

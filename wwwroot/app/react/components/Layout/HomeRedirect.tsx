@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { useVisibleFeatures } from '../../hooks/queries/useVisibleFeatures';
 import { firstAllowedPath, makeFeatureAllowed } from '../../lib/accessSwitches';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@mantine/core';
 import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';

@@ -2,7 +2,7 @@ import { useMemo, useState, type CSSProperties, type ReactElement, type ReactNod
 import {
   Avatar, Badge, Box, Group, Image, NavLink, Stack, Text, Tooltip, UnstyledButton, useMantineTheme,
 } from '@mantine/core';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { activeLeafId, flattenItems, isGroup, locateLeaf, navTrail, type NavItem, type NavSection } from './navTree';
 import type { sideMenuColors } from '../../../styles/mantineTheme';

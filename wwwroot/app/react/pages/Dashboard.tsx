@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { useMantineTheme } from '@mantine/core';
 import { heroBackground } from '../styles/heroBackground';
 import { useAuth } from '../context/AuthContext';
