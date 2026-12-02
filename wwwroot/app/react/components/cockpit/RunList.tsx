@@ -1,3 +1,4 @@
+import { Checkbox, TextInput } from '@mantine/core';
 import { Fragment, useMemo, useState } from 'react';
 import type { BulkJob, Courier, Run } from '../../types';
 import { CourierCombobox } from './CourierCombobox';
@@ -192,12 +193,14 @@ export function RunList({
       title={`Runs (${runs.length}) - ${selectedRunIds.length} selected`}
       actions={
         <div className="flex gap-1 items-center">
-          <input
+          <TextInput
             type="text"
+            size="xs"
+            styles={{ input: { height: 24, minHeight: 24 } }}
             value={search}
-            onChange={(e) => onSetSearch(e.target.value)}
+            onChange={(e) => onSetSearch(e.currentTarget.value)}
             placeholder="Filter..."
-            className="border border-border rounded px-2 py-0.5 text-xs w-24"
+            className="w-24"
           />
           {/* Prebook button hidden pending real spec. Legacy sendTo('prebook')
               POSTed to a dead endpoint; the existing Status=2 staging path is
@@ -227,16 +230,17 @@ export function RunList({
         </div>
       }
     >
-      <div className="p-2 border-b border-border-light bg-surface-cream flex gap-2">
-        <input
+      <div className="p-2 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--mantine-color-default-hover)] flex gap-2">
+        <TextInput
           type="text"
+          size="xs"
           value={newRunName}
-          onChange={(e) => setNewRunName(e.target.value)}
+          onChange={(e) => setNewRunName(e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') submitCreateRun();
           }}
           placeholder={`New run name... (blank = auto-named "${nextRunAutoName()}")`}
-          className="flex-1 border border-border rounded px-2 py-1 text-xs"
+          className="flex-1"
         />
         <Button
           variant="primary"
@@ -249,11 +253,11 @@ export function RunList({
       </div>
 
       <table className="w-full text-xs">
-        <thead className="bg-surface-cream sticky top-0">
-          <tr className="text-left text-text-muted">
+        <thead className="bg-[color:var(--mantine-color-default-hover)] sticky top-0">
+          <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
             <th className="px-2 py-1 w-8">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="xs"
                 aria-label="Select all runs"
                 checked={allSelected}
                 onChange={onToggleAllRunMultiselect}
@@ -264,7 +268,7 @@ export function RunList({
                 key={c.field}
                 onClick={() => c.field !== 'area' && onSetSort(nextSortDirection(sort, c.field))}
                 className={`px-2 py-1 select-none ${c.width ?? ''} ${
-                  c.field !== 'area' ? 'cursor-pointer hover:bg-surface-light' : ''
+                  c.field !== 'area' ? 'cursor-pointer hover:bg-[color:var(--mantine-color-default-hover)]' : ''
                 }`}
                 title={c.field !== 'area' ? 'Click to sort' : ''}
               >
@@ -278,8 +282,8 @@ export function RunList({
           {/* Section headers only render when both groups have members - a
               single-group day should not waste the operator's screen space. */}
           {hasBothGroups && (
-            <tr className="bg-surface-cream">
-              <td colSpan={columns.length + 2} className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-text-muted font-semibold">
+            <tr className="bg-[color:var(--mantine-color-default-hover)]">
+              <td colSpan={columns.length + 2} className="px-2 py-0.5 text-[10px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] font-semibold">
                 Ready ({unlockedRuns.length})
               </td>
             </tr>
@@ -303,10 +307,10 @@ export function RunList({
               onDragOver={r.isVoidRun ? undefined : (e) => handleDragOver(e, r.id)}
               onDragLeave={r.isVoidRun ? undefined : handleDragLeave}
               onDrop={r.isVoidRun ? undefined : (e) => handleDrop(e, r.id)}
-              className={`cursor-pointer border-t border-border-light hover:bg-surface-cream ${
+              className={`cursor-pointer border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--mantine-color-default-hover)] ${
                 selectedRunId === r.id ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
               } ${dropTargetId === r.id ? 'ring-2 ring-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : ''} ${
-                r.isVoidRun ? 'bg-error/5 text-text-muted' : ''
+                r.isVoidRun ? 'bg-error/5 text-[color:var(--mantine-color-dimmed)]' : ''
               }`}
               // L2.P3.1 Inline tint from the multi-run palette. Kept out of
               // the className string above because Tailwind can't compile an
@@ -324,8 +328,8 @@ export function RunList({
                   : 'Right-click for more actions'}
             >
               <td className="px-2 py-1" onClick={(e) => e.stopPropagation()}>
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="xs"
                   aria-label={`Select run ${r.name}`}
                   checked={selectedRunSet.has(r.id)}
                   onChange={() => onToggleRunMultiselect(r.id)}
@@ -333,17 +337,19 @@ export function RunList({
               </td>
               <td className="px-2 py-1 font-medium">
                 {renamingId === r.id ? (
-                  <input
+                  <TextInput
                     autoFocus
+                    size="xs"
+                    styles={{ input: { height: 22, minHeight: 22, paddingInline: 4 } }}
                     value={renameValue}
-                    onChange={(e) => setRenameValue(e.target.value)}
+                    onChange={(e) => setRenameValue(e.currentTarget.value)}
                     onBlur={commitRename}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') commitRename();
                       if (e.key === 'Escape') { setRenamingId(null); setRenameValue(''); }
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    className="text-xs px-1 py-0 border border-[color:var(--mantine-primary-color-filled)] rounded w-full"
+                    className="w-full"
                   />
                 ) : (
                   <span className="inline-flex items-center gap-1">
@@ -377,7 +383,7 @@ export function RunList({
                   </span>
                 )}
               </td>
-              <td className="px-2 py-1 truncate max-w-40 text-text-muted">{runAreas(r, allJobs)}</td>
+              <td className="px-2 py-1 truncate max-w-40 text-[color:var(--mantine-color-dimmed)]">{runAreas(r, allJobs)}</td>
               <td className="px-2 py-1">{r.jobs.length}</td>
               <td className="px-2 py-1">{r.mins ?? 0}</td>
               <td className="px-2 py-1">{r.kms?.toFixed(1) ?? '0.0'}</td>
@@ -385,7 +391,7 @@ export function RunList({
                 r.courierPercentage != null && r.courierPercentage * 100 > 75 ? 'text-error font-medium'
                   : r.courierPercentage != null && r.courierPercentage * 100 > 65 ? 'text-warning font-medium'
                   : r.courierPercentage != null ? 'text-success font-medium'
-                  : 'text-text-muted'
+                  : 'text-[color:var(--mantine-color-dimmed)]'
               }`}>
                 {r.courierPercentage != null ? `${(r.courierPercentage * 100).toFixed(0)}%` : '-'}
               </td>
@@ -400,7 +406,7 @@ export function RunList({
                 onClick={(e) => e.stopPropagation()}
               >
                 {r.isVoidRun ? (
-                  <span className="text-[10px] text-text-muted italic">no courier</span>
+                  <span className="text-[10px] text-[color:var(--mantine-color-dimmed)] italic">no courier</span>
                 ) : (
                   <CourierCombobox
                     value={r.courierId ?? null}
@@ -410,7 +416,7 @@ export function RunList({
                   />
                 )}
                 {r.fleet && (
-                  <div className="text-[10px] text-text-muted truncate" title={`Fleet: ${r.fleet}`}>
+                  <div className="text-[10px] text-[color:var(--mantine-color-dimmed)] truncate" title={`Fleet: ${r.fleet}`}>
                     {r.fleet}
                   </div>
                 )}
@@ -438,7 +444,7 @@ export function RunList({
           ))}
           {runs.length === 0 && (
             <tr>
-              <td colSpan={columns.length + 2} className="px-2 py-4 text-center text-text-muted">
+              <td colSpan={columns.length + 2} className="px-2 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
                 No runs yet. Enter a name above and click Create.
               </td>
             </tr>
@@ -465,22 +471,22 @@ export function RunList({
           data-modal-open="true"
         >
           <div
-            className="bg-surface-white rounded-lg shadow-lg max-w-sm w-full mx-4"
+            className="bg-[color:var(--dd-surface-container)] rounded-lg shadow-lg max-w-sm w-full mx-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-border-light">
-              <h3 className="text-base font-semibold text-text-primary">Assign courier</h3>
+            <div className="px-4 py-3 border-b border-[color:var(--dd-outline-variant)]">
+              <h3 className="text-base font-semibold text-[color:var(--mantine-color-text)]">Assign courier</h3>
             </div>
             <div className="px-4 py-3 text-sm">
               Attach <b>{preassignPrompt.courierName}</b> to this run as:
-              <ul className="mt-2 text-xs text-text-muted list-disc list-inside space-y-1">
+              <ul className="mt-2 text-xs text-[color:var(--mantine-color-dimmed)] list-disc list-inside space-y-1">
                 <li><b>Preassigned</b> tags the run with Status 18 (amber badge) so
                     dispatchers see it's earmarked for this courier ahead of lock.</li>
                 <li><b>Assign only</b> leaves the courier attached at Status 0
                     (Ready) with no preassign tag.</li>
               </ul>
             </div>
-            <div className="px-4 py-3 border-t border-border-light bg-surface-cream flex justify-end gap-2">
+            <div className="px-4 py-3 border-t border-[color:var(--dd-outline-variant)] bg-[color:var(--mantine-color-default-hover)] flex justify-end gap-2">
               <Button variant="neutral" size="sm" onClick={() => setPreassignPrompt(null)}>
                 Cancel
               </Button>

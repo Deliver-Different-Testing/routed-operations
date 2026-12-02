@@ -1,3 +1,4 @@
+import { UnstyledButton } from '@mantine/core';
 import { useEffect } from 'react';
 import type { Run } from '../../types';
 
@@ -61,14 +62,14 @@ export function MapContextMenu({
 
   return (
     <ul
-      className="fixed z-50 bg-surface-white border border-border rounded shadow-lg text-xs min-w-56"
+      className="fixed z-50 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs min-w-56"
       style={{ top: target.clientY, left: target.clientX }}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
     >
-      <li className="px-3 py-2 bg-surface-cream border-b border-border-light font-medium text-text-primary">
+      <li className="px-3 py-2 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] font-medium text-[color:var(--mantine-color-text)]">
         {target.jobNumber ?? `Job ${target.bulkJobId}`}
-        <span className="ml-2 text-text-muted font-normal">({target.kind})</span>
+        <span className="ml-2 text-[color:var(--mantine-color-dimmed)] font-normal">({target.kind})</span>
       </li>
 
       <MenuItem
@@ -89,18 +90,18 @@ export function MapContextMenu({
             danger
             onClick={() => { onRemoveFromRun(target.bulkJobId); onClose(); }}
           />
-          <li className="border-t border-border-light px-3 py-1 bg-surface-cream text-text-muted uppercase tracking-wide text-[10px]">
+          <li className="border-t border-[color:var(--dd-outline-variant)] px-3 py-1 bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide text-[10px]">
             Transfer to run
           </li>
         </>
       ) : (
-        <li className="border-t border-border-light px-3 py-1 bg-surface-cream text-text-muted uppercase tracking-wide text-[10px]">
+        <li className="border-t border-[color:var(--dd-outline-variant)] px-3 py-1 bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide text-[10px]">
           Add to run
         </li>
       )}
 
       {otherRuns.length === 0 && (
-        <li className="px-3 py-2 text-text-muted italic">No other runs available.</li>
+        <li className="px-3 py-2 text-[color:var(--mantine-color-dimmed)] italic">No other runs available.</li>
       )}
       {otherRuns.map((r) => (
         <MenuItem
@@ -127,15 +128,15 @@ function MenuItem({
 }: { label: string; onClick: () => void; danger?: boolean }) {
   return (
     <li>
-      <button
+      <UnstyledButton
         type="button"
         onClick={onClick}
-        className={`w-full text-left px-3 py-1.5 hover:bg-surface-cream ${
-          danger ? 'text-error' : 'text-text-primary'
+        className={`w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] ${
+          danger ? 'text-error' : 'text-[color:var(--mantine-color-text)]'
         }`}
       >
         {label}
-      </button>
+      </UnstyledButton>
     </li>
   );
 }

@@ -38,6 +38,8 @@ import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { DepotsTab } from './schedules/DepotsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
+import { TextInput, Textarea } from '@mantine/core';
+import { Button } from '../components/common/Button';
 
 // Schedules NEW - Steve's 2026-09-08 id-keyed multi-client schedules
 // view (KEVIN-NEW-SCHEDULES-VIEW-MULTI-CLIENT-2026-09-08). Uses the
@@ -199,8 +201,8 @@ export default function SchedulesNew() {
     <div className="h-full overflow-y-auto p-4 space-y-4">
       <header className="flex items-start justify-between gap-6 max-w-7xl">
         <div className="space-y-2">
-          <h1 className="text-2xl font-semibold text-text-primary">Schedules</h1>
-          <p className="text-xs text-text-secondary max-w-2xl">
+          <h1 className="text-2xl font-semibold text-[color:var(--mantine-color-text)]">Schedules</h1>
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] max-w-2xl">
             One schedule, many clients. Each schedule has its own id; clients
             are attached to it, overrides stay linked to their base, and the
             recurring routes and linehaul runs that deliver it sit alongside
@@ -223,7 +225,7 @@ export default function SchedulesNew() {
         )}
       </header>
 
-      <div className="border-b border-border">
+      <div className="border-b border-[color:var(--dd-outline-variant)]">
         <nav className="flex gap-6 -mb-px" aria-label="Schedules sections">
           <TabButton active={tab === 'schedules'} onClick={() => setTab('schedules')} count={schedulesCount}>
             Schedules
@@ -264,7 +266,7 @@ export default function SchedulesNew() {
           {/* Sub-view switcher. Deliberately a different control from the
               tab bar above (pills, not underlined tabs) so the nesting is
               visible: these three sit INSIDE Zone groups. */}
-          <div className="flex gap-0.5 rounded-xl border border-border bg-white p-0.5 shadow-sm w-fit">
+          <div className="flex gap-0.5 rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-0.5 shadow-sm w-fit">
             {ZONE_GROUP_VIEWS.map((v) => (
               <button
                 key={v}
@@ -273,7 +275,7 @@ export default function SchedulesNew() {
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                   zoneGroupsView === v
                     ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] shadow-sm'
-                    : 'text-text-secondary hover:bg-slate-50'
+                    : 'text-[color:var(--mantine-color-dimmed)] hover:bg-slate-50'
                 }`}
               >
                 {zoneGroupsViewLabel(v, isUs)}
@@ -534,26 +536,25 @@ function SchedulesTab({
   const pageRows = filtered;
 
   return (
-    <div className="space-y-3 bg-surface-white border border-border rounded-lg p-4">
+    <div className="space-y-3 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded-lg p-4">
       <div className="relative">
-        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted">
+        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[color:var(--mantine-color-dimmed)]">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="11" cy="11" r="7" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
         </span>
-        <input
+        <TextInput className="w-full"
           type="search"
           placeholder="Search schedules by name, route, client or run..."
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(0); }}
-          className="w-full pl-8 pr-3 py-1.5 text-xs border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
         />
       </div>
 
       <div className="flex flex-wrap gap-4 items-center">
         <div className="flex items-center gap-2">
-          <span className="text-xs uppercase tracking-wide text-text-muted">View as</span>
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">View as</span>
           <ClientMultiPicker
             selected={viewAsClientIds}
             onChange={(ids) => { setViewAsClientIds(ids); setPage(0); }}
@@ -564,7 +565,7 @@ function SchedulesTab({
           />
         </div>
 
-        <div className="flex bg-surface-light border border-border rounded p-0.5">
+        <div className="flex bg-[color:var(--dd-surface)] border border-[color:var(--dd-outline-variant)] rounded p-0.5">
           <SegmentPill active={type === 'all'} onClick={() => { setType('all'); setPage(0); }}>All</SegmentPill>
           <SegmentPill active={type === 'default'} onClick={() => { setType('default'); setPage(0); }}>Defaults</SegmentPill>
           <SegmentPill active={type === 'shared'} onClick={() => { setType('shared'); setPage(0); }}>Shared</SegmentPill>
@@ -572,7 +573,7 @@ function SchedulesTab({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs uppercase tracking-wide text-text-muted">Depot</span>
+          <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Depot</span>
           <DepotMultiPicker
             selected={depotFilter}
             options={depotOptions}
@@ -584,7 +585,7 @@ function SchedulesTab({
           />
         </div>
 
-        <span className="ml-auto text-xs text-text-muted">
+        <span className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
           {query.data
             ? viewAsClientIds.length > 0
               ? `View as ${viewAsClientIds.length} client${viewAsClientIds.length === 1 ? '' : 's'} - ${serverTotal} bookable`
@@ -594,7 +595,7 @@ function SchedulesTab({
       </div>
 
       {query.isLoading && (
-        <div className="text-sm text-text-muted py-8 text-center">Loading schedules...</div>
+        <div className="text-sm text-[color:var(--mantine-color-dimmed)] py-8 text-center">Loading schedules...</div>
       )}
       {query.isError && (
         <div className="text-sm text-error py-8 text-center">
@@ -602,7 +603,7 @@ function SchedulesTab({
         </div>
       )}
       {query.data && filtered.length === 0 && (
-        <div className="text-sm text-text-muted py-8 text-center">
+        <div className="text-sm text-[color:var(--mantine-color-dimmed)] py-8 text-center">
           No schedules match this filter.
         </div>
       )}
@@ -658,7 +659,7 @@ function Pager({
   const start = page * PAGE_SIZE + 1;
   const end = Math.min((page + 1) * PAGE_SIZE, total);
   return (
-    <div className="flex items-center justify-between text-xs text-text-muted pt-2 border-t border-border">
+    <div className="flex items-center justify-between text-xs text-[color:var(--mantine-color-dimmed)] pt-2 border-t border-[color:var(--dd-outline-variant)]">
       <span>
         {start}-{end} of {total}
       </span>
@@ -685,14 +686,13 @@ function PagerBtn({
   children: React.ReactNode;
 }) {
   return (
-    <button
+    <Button variant="neutral" size="sm"
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="px-2 py-1 rounded border border-border hover:bg-surface-light disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -753,7 +753,7 @@ function SchedulesTable({
         {/* Sticky header per audit HIGH #2 (2026-09-17). Was scrolling
             out of view once operators paged past ~15 rows. Wrapper div
             below gives it a scroll container to stick within. */}
-        <thead className="text-left text-[10px] uppercase tracking-wider text-text-muted border-b border-border sticky top-0 bg-surface-white z-10">
+        <thead className="text-left text-[10px] uppercase tracking-wider text-[color:var(--mantine-color-dimmed)] border-b border-[color:var(--dd-outline-variant)] sticky top-0 bg-[color:var(--dd-surface-container)] z-10">
           <tr>
             <th className="py-1.5 pr-2 font-medium">Name</th>
             <th className="py-1.5 pr-2 font-medium">Days</th>
@@ -828,14 +828,14 @@ function ScheduleRow({
     <>
     <tr
       onClick={() => onOpen(s.scheduleId)}
-      className="border-b border-border/60 cursor-pointer align-top hover:bg-surface-light"
+      className="border-b border-[color:color-mix(in_srgb,var(--dd-outline-variant)_60%,transparent)] cursor-pointer align-top hover:bg-[color:var(--dd-surface)]"
     >
       <td className="py-1.5 pr-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-text-primary">{s.name ?? '(unnamed)'}</span>
+          <span className="text-xs font-semibold text-[color:var(--mantine-color-text)]">{s.name ?? '(unnamed)'}</span>
           {sourceTag && <SourceTag source={sourceTag} />}
         </div>
-        <div className="text-[11px] mt-0.5 leading-tight text-text-muted">
+        <div className="text-[11px] mt-0.5 leading-tight text-[color:var(--mantine-color-dimmed)]">
           {/* Shape indicator (collapse plan 4.2). It rides on the name
               cell's metadata line rather than beside the day pills: that
               cell is sized for five pills and the chip either wrapped,
@@ -848,7 +848,7 @@ function ScheduleRow({
               title={s.occurrencesAhead != null
                 ? `One row for the whole schedule. Offers ${s.occurrencesAhead} upcoming runs.`
                 : 'One row for the whole schedule.'}
-              className="mr-1 px-1 rounded text-[9px] uppercase tracking-wide bg-surface-light border border-border"
+              className="mr-1 px-1 rounded text-[9px] uppercase tracking-wide bg-[color:var(--dd-surface)] border border-[color:var(--dd-outline-variant)]"
               data-testid="schedule-collapsed-chip"
             >
               1-row
@@ -860,16 +860,16 @@ function ScheduleRow({
       <td className="py-1.5 pr-2">
         <DayPills active={s.activeDays} />
       </td>
-      <td className="py-1.5 pr-2 text-text-secondary">
+      <td className="py-1.5 pr-2 text-[color:var(--mantine-color-dimmed)]">
         {/* pickupDepotName is null for client AND direct origin, so the
             stored originType decides which of the two labels to show
             (2026-10-08). A depot name still wins when there is one. */}
         {s.pickupDepotName
           ?? (s.originType === 'direct' ? 'Direct' : 'Client address')}
       </td>
-      <td className="py-1.5 pr-2 text-text-secondary">{s.regionName ?? <span className="text-text-muted">-</span>}</td>
-      <td className="py-1.5 pr-2 text-text-secondary font-mono text-[11px]">{window}</td>
-      <td className="py-1.5 pr-2 text-text-secondary font-mono text-[11px]">{cutoff}</td>
+      <td className="py-1.5 pr-2 text-[color:var(--mantine-color-dimmed)]">{s.regionName ?? <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}</td>
+      <td className="py-1.5 pr-2 text-[color:var(--mantine-color-dimmed)] font-mono text-[11px]">{window}</td>
+      <td className="py-1.5 pr-2 text-[color:var(--mantine-color-dimmed)] font-mono text-[11px]">{cutoff}</td>
       <td className="py-1.5 pr-2"><ClientChips row={s} /></td>
       <td className="py-1.5 pr-2">
         <RosterChips routeCount={s.routeCount} linehaulHint={s.linehaulHint} />
@@ -978,7 +978,7 @@ function OverrideNestedRow({
   return (
     <tr
       onClick={openThisOverride}
-      className="border-b border-border/60 cursor-pointer align-top hover:bg-surface-light bg-surface-cream/30"
+      className="border-b border-[color:color-mix(in_srgb,var(--dd-outline-variant)_60%,transparent)] cursor-pointer align-top hover:bg-[color:var(--dd-surface)] bg-[color:color-mix(in_srgb,var(--dd-surface)_30%,transparent)]"
     >
       <td className="py-1.5 pr-2 pl-6">
         <div className="flex items-center gap-2">
@@ -988,35 +988,35 @@ function OverrideNestedRow({
           >
             o
           </span>
-          <span className="text-xs font-semibold text-text-primary">
+          <span className="text-xs font-semibold text-[color:var(--mantine-color-text)]">
             {s.name ?? '(unnamed)'}
           </span>
         </div>
-        <div className="text-[11px] mt-0.5 leading-tight text-text-muted">
+        <div className="text-[11px] mt-0.5 leading-tight text-[color:var(--mantine-color-dimmed)]">
           {subtitle}
         </div>
       </td>
-      <td className="py-1.5 pr-2"><span className="text-text-muted">-</span></td>
-      <td className="py-1.5 pr-2"><span className="text-text-muted">-</span></td>
-      <td className="py-1.5 pr-2"><span className="text-text-muted">-</span></td>
-      <td className="py-1.5 pr-2"><span className="text-text-muted">-</span></td>
-      <td className="py-1.5 pr-2"><span className="text-text-muted">-</span></td>
+      <td className="py-1.5 pr-2"><span className="text-[color:var(--mantine-color-dimmed)]">-</span></td>
+      <td className="py-1.5 pr-2"><span className="text-[color:var(--mantine-color-dimmed)]">-</span></td>
+      <td className="py-1.5 pr-2"><span className="text-[color:var(--mantine-color-dimmed)]">-</span></td>
+      <td className="py-1.5 pr-2"><span className="text-[color:var(--mantine-color-dimmed)]">-</span></td>
+      <td className="py-1.5 pr-2"><span className="text-[color:var(--mantine-color-dimmed)]">-</span></td>
       <td className="py-1.5 pr-2">
         <span
-          className="inline-block text-[10px] font-medium bg-surface-light text-text-secondary border border-border px-1.5 py-px rounded"
+          className="inline-block text-[10px] font-medium bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)] border border-[color:var(--dd-outline-variant)] px-1.5 py-px rounded"
           title={o.clientName ?? o.clientCode}
         >
           {o.clientCode ?? `#${o.clientId}`}
         </span>
       </td>
       <td className="py-1.5 pr-2">
-        <span className="text-[11px] text-text-muted italic">as base</span>
+        <span className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">as base</span>
       </td>
       <td className="py-1.5 pr-2">
-        <span className="text-[11px] text-text-muted italic">as base</span>
+        <span className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">as base</span>
       </td>
       <td className="py-1.5 pr-2">
-        <span className="text-[11px] text-text-muted italic">as base</span>
+        <span className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">as base</span>
       </td>
       <td className="py-1.5 pr-2">
         <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
@@ -1058,7 +1058,7 @@ function DayPills({ active }: { active: number[] }) {
           className={`w-4 h-4 rounded-sm text-[9px] font-semibold flex items-center justify-center ${
             set.has(n)
               ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] border border-[color:var(--mantine-primary-color-filled)]'
-              : 'bg-transparent text-text-muted border border-border'
+              : 'bg-transparent text-[color:var(--mantine-color-dimmed)] border border-[color:var(--dd-outline-variant)]'
           }`}
         >
           {label}
@@ -1107,7 +1107,7 @@ export function ClientChips({ row }: { row: ScheduleGroupSummary }) {
         </span>
         {row.clientCount > 0 && (
           <span
-            className="text-[10px] text-text-muted"
+            className="text-[10px] text-[color:var(--mantine-color-dimmed)]"
             title={`Every client can book this schedule. ${row.clientCount} `
               + `${row.clientCount === 1 ? 'client has' : 'clients have'} it `
               + `configured, which does not restrict who else can book it.`}
@@ -1129,13 +1129,13 @@ export function ClientChips({ row }: { row: ScheduleGroupSummary }) {
       {codes.map((code) => (
         <span
           key={code}
-          className="text-[10px] font-medium bg-surface-light text-text-secondary border border-border px-1.5 py-px rounded"
+          className="text-[10px] font-medium bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)] border border-[color:var(--dd-outline-variant)] px-1.5 py-px rounded"
         >
           {code}
         </span>
       ))}
       {overflow > 0 && (
-        <span className="text-[10px] text-text-muted">+{overflow}</span>
+        <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">+{overflow}</span>
       )}
       {row.blockDefaults && (
         <span
@@ -1152,7 +1152,7 @@ export function ClientChips({ row }: { row: ScheduleGroupSummary }) {
 
 function RosterChips({ routeCount, linehaulHint }: { routeCount: number; linehaulHint: string | null }) {
   if (routeCount === 0 && !linehaulHint) {
-    return <span className="text-[11px] text-text-muted">-</span>;
+    return <span className="text-[11px] text-[color:var(--mantine-color-dimmed)]">-</span>;
   }
   return (
     <div className="flex gap-1 flex-wrap items-center">
@@ -1185,11 +1185,11 @@ function ToggleSwitch({
 }) {
   const clickable = !!onClick && !disabled;
   const cls = `w-8 h-4 rounded-full relative transition-colors ${
-    on ? 'bg-[color:var(--mantine-primary-color-filled)]' : 'bg-surface-light border border-border'
+    on ? 'bg-[color:var(--mantine-primary-color-filled)]' : 'bg-[color:var(--dd-surface)] border border-[color:var(--dd-outline-variant)]'
   } ${clickable ? 'cursor-pointer' : ''} ${disabled ? 'opacity-60' : ''}`;
   const knob = (
     <span
-      className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white shadow-sm transition-transform ${
+      className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-[color:var(--mantine-color-white)] shadow-sm transition-transform ${
         on ? 'translate-x-4' : ''
       }`}
     />
@@ -1244,12 +1244,12 @@ function ActionIcon({
       onClick={clickable ? onClick : undefined}
       disabled={!clickable}
       title={label}
-      className={`w-6 h-6 rounded flex items-center justify-center hover:bg-surface-light ${
+      className={`w-6 h-6 rounded flex items-center justify-center hover:bg-[color:var(--dd-surface)] ${
         disabled
-          ? 'opacity-40 cursor-not-allowed text-text-secondary'
+          ? 'opacity-40 cursor-not-allowed text-[color:var(--mantine-color-dimmed)]'
           : clickable
-            ? 'text-text-secondary hover:text-text-primary cursor-pointer'
-            : 'text-text-muted disabled:cursor-not-allowed'
+            ? 'text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)] cursor-pointer'
+            : 'text-[color:var(--mantine-color-dimmed)] disabled:cursor-not-allowed'
       }`}
     >
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -1280,8 +1280,8 @@ function TabButton({
       onClick={onClick}
       className={`py-2 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
         active
-          ? 'text-text-primary border-[color:var(--mantine-primary-color-filled)]'
-          : 'text-text-secondary border-transparent hover:text-text-primary'
+          ? 'text-[color:var(--mantine-color-text)] border-[color:var(--mantine-primary-color-filled)]'
+          : 'text-[color:var(--mantine-color-dimmed)] border-transparent hover:text-[color:var(--mantine-color-text)]'
       }`}
     >
       <span>{children}</span>
@@ -1289,7 +1289,7 @@ function TabButton({
         <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
           active
             ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
-            : 'bg-surface-light text-text-muted'
+            : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)]'
         }`}>
           {count.toLocaleString()}
         </span>
@@ -1317,7 +1317,7 @@ function SegmentPill({
       className={`px-2.5 py-0.5 text-xs font-medium rounded transition-colors ${
         active
           ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)]'
-          : 'text-text-secondary hover:text-text-primary'
+          : 'text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'
       }`}
     >
       {children}
@@ -1338,9 +1338,9 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
   const [openBundleId, setOpenBundleId] = useState<number | null>(null);
 
   return (
-    <div className="space-y-4 bg-surface-white border border-border rounded-lg p-5">
+    <div className="space-y-4 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded-lg p-5">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-text-muted italic max-w-3xl">
+        <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic max-w-3xl">
           A bundle is a named set of schedules, like a rate card in Settings. Open one to see
           its schedules and clients; adding a client links it to every client-specific member
           in one go. The link table stays the only record of who uses what.
@@ -1355,7 +1355,7 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
       </div>
 
       {query.isLoading && (
-        <div className="text-sm text-text-muted py-8 text-center">Loading bundles...</div>
+        <div className="text-sm text-[color:var(--mantine-color-dimmed)] py-8 text-center">Loading bundles...</div>
       )}
       {query.isError && (
         <div className="text-sm text-error py-8 text-center">
@@ -1363,13 +1363,13 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
         </div>
       )}
       {query.data && query.data.length === 0 && (
-        <div className="text-sm text-text-muted py-8 text-center">
+        <div className="text-sm text-[color:var(--mantine-color-dimmed)] py-8 text-center">
           No schedule bundles yet. Click <strong>+ New bundle</strong> to create one.
         </div>
       )}
       {query.data && query.data.length > 0 && (
         <table className="w-full text-sm">
-          <thead className="text-xs text-text-muted bg-surface-cream">
+          <thead className="text-xs text-[color:var(--mantine-color-dimmed)] bg-[color:var(--dd-surface)]">
             <tr>
               <th className="text-left px-3 py-2 font-medium">Bundle</th>
               <th className="text-left px-3 py-2 font-medium">Schedules</th>
@@ -1382,16 +1382,16 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
             {query.data.map((b) => (
               <tr
                 key={b.bundleId}
-                className="border-t border-border hover:bg-surface-light cursor-pointer"
+                className="border-t border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)] cursor-pointer"
                 onClick={() => setOpenBundleId(b.bundleId)}
               >
                 <td className="px-3 py-2">
-                  <div className="font-medium text-text-primary">{b.name}</div>
-                  {b.description && <div className="text-[11px] text-text-muted">{b.description}</div>}
+                  <div className="font-medium text-[color:var(--mantine-color-text)]">{b.name}</div>
+                  {b.description && <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">{b.description}</div>}
                 </td>
                 <td className="px-3 py-2 text-xs">
                   <div>{b.scheduleCount}</div>
-                  <div className="text-[11px] text-text-muted truncate max-w-md" title={b.scheduleNames.join(', ')}>
+                  <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] truncate max-w-md" title={b.scheduleNames.join(', ')}>
                     {b.scheduleNames.join(' - ')}
                   </div>
                 </td>
@@ -1401,20 +1401,19 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
                     className={`text-xs px-2 py-0.5 rounded ${
                       b.isActive
                         ? 'bg-success-bg text-success border border-success/30'
-                        : 'bg-surface-light text-text-muted border border-border'
+                        : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)] border border-[color:var(--dd-outline-variant)]'
                     }`}
                   >
                     {b.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </td>
                 <td className="px-3 py-2 text-right">
-                  <button
+                  <Button variant="neutral" size="sm"
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setOpenBundleId(b.bundleId); }}
-                    className="px-3 py-1 text-xs rounded border border-border hover:bg-surface-light"
                   >
                     Open
-                  </button>
+                  </Button>
                 </td>
               </tr>
             ))}
@@ -1472,9 +1471,9 @@ function CreateBundleModal({
   if (!open) return null;
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-40" onClick={onClose}>
-      <div className="bg-surface-white rounded-lg shadow-lg max-w-md w-full mx-4" onClick={(e) => e.stopPropagation()}>
-        <div className="px-4 py-3 border-b border-border-light">
-          <h3 className="text-base font-semibold text-text-primary">New schedule bundle</h3>
+      <div className="bg-[color:var(--dd-surface-container)] rounded-lg shadow-lg max-w-md w-full mx-4" onClick={(e) => e.stopPropagation()}>
+        <div className="px-4 py-3 border-b border-[color:var(--dd-outline-variant)]">
+          <h3 className="text-base font-semibold text-[color:var(--mantine-color-text)]">New schedule bundle</h3>
         </div>
         <div className="px-4 py-4 space-y-3">
           {error && (
@@ -1483,46 +1482,42 @@ function CreateBundleModal({
             </div>
           )}
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-text-muted">Name</span>
-            <input
+            <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Name</span>
+            <TextInput className="mt-1 w-full"
               type="text"
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
               placeholder="AKL medical overnight bundle"
             />
           </label>
           <label className="block">
-            <span className="text-xs uppercase tracking-wide text-text-muted">Description</span>
-            <textarea
+            <span className="text-xs uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">Description</span>
+            <Textarea className="mt-1 w-full"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={2}
-              className="mt-1 w-full px-3 py-2 text-sm border border-border rounded focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]"
               placeholder="What a new medical client gets on day one..."
             />
           </label>
-          <p className="text-xs text-text-muted italic">
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] italic">
             The bundle opens straight after it is created so you can add schedules and clients.
           </p>
         </div>
-        <div className="px-4 py-3 border-t border-border-light bg-surface-cream flex justify-end gap-2">
-          <button
+        <div className="px-4 py-3 border-t border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] flex justify-end gap-2">
+          <Button variant="neutral" size="sm"
             type="button"
             onClick={() => { setName(''); setDescription(''); setError(null); onClose(); }}
-            className="px-4 py-2 text-sm rounded border border-border hover:bg-surface-light"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button variant="primary" size="sm"
             type="button"
             onClick={() => createMut.mutate()}
             disabled={createMut.isPending || name.trim().length === 0}
-            className="px-4 py-2 text-sm rounded bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium disabled:bg-[color:var(--mantine-primary-color-light)] disabled:text-[color:var(--mantine-color-dimmed)] disabled:cursor-not-allowed"
           >
             {createMut.isPending ? 'Creating...' : 'Create bundle'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

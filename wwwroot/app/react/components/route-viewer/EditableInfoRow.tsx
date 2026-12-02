@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TextInput, Textarea } from '@mantine/core';
 
 // Shared click-to-edit primitives for the Route Viewer Detail surface.
 // Home (RvJobDetail) hosts the compact table layout; Mobile hosts the
@@ -27,9 +28,9 @@ import { useState } from 'react';
 export function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div className="flex items-center justify-between px-3 py-1.5 text-sm">
-      <span className="text-[11px] uppercase tracking-wide text-text-muted">{label}</span>
-      <span className="text-text-primary">
-        {value || <span className="text-text-muted">-</span>}
+      <span className="text-[11px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</span>
+      <span className="text-[color:var(--mantine-color-text)]">
+        {value || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
       </span>
     </div>
   );
@@ -62,26 +63,27 @@ export function EditableInfoRow({
 
   return (
     <div className="flex items-center justify-between px-3 py-1.5 text-sm">
-      <span className="text-[11px] uppercase tracking-wide text-text-muted">{label}</span>
+      <span className="text-[11px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)]">{label}</span>
       {editing ? (
-        <input
+        <TextInput
           autoFocus
+          size="xs"
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => setDraft(e.currentTarget.value)}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Enter') commit();
             if (e.key === 'Escape') { setEditing(false); setDraft(value ?? ''); }
           }}
-          className="border border-[color:var(--mantine-primary-color-filled)] rounded px-1 py-0 text-xs text-right w-32"
+          styles={{ root: { width: 128 }, input: { textAlign: 'right', height: 24, minHeight: 24 } }}
         />
       ) : (
         <span
-          className="text-text-primary cursor-pointer border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)]"
+          className="text-[color:var(--mantine-color-text)] cursor-pointer border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)]"
           title="Click to edit"
           onClick={() => { setDraft(value ?? ''); setEditing(true); }}
         >
-          {value || <span className="text-text-muted">-</span>}
+          {value || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
         </span>
       )}
     </div>
@@ -160,9 +162,9 @@ export function EditableRow({
         className="flex items-baseline gap-2"
         title={readOnlyReason}
       >
-        <div className="w-20 text-xs text-text-muted flex-shrink-0">{label}</div>
-        <div className="flex-1 text-text-primary">
-          {displayValue || <span className="text-text-muted">-</span>}
+        <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{label}</div>
+        <div className="flex-1 text-[color:var(--mantine-color-text)]">
+          {displayValue || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
         </div>
       </div>
     );
@@ -171,15 +173,15 @@ export function EditableRow({
   if (!editing) {
     return (
       <div className="flex items-baseline gap-2">
-        <div className="w-20 text-xs text-text-muted flex-shrink-0">{label}</div>
+        <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{label}</div>
         <button
           type="button"
           onClick={() => { setDraft(editValue); setEditing(true); }}
           aria-label={`Edit ${label}`}
-          className="flex-1 text-left text-text-primary min-h-[36px] py-1 px-1 -mx-1 rounded hover:bg-black/5 active:bg-[color:var(--mantine-primary-color-light)] border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)]"
+          className="flex-1 text-left text-[color:var(--mantine-color-text)] min-h-[36px] py-1 px-1 -mx-1 rounded hover:bg-black/5 active:bg-[color:var(--mantine-primary-color-light)] border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)]"
           title={`Tap to edit ${label}`}
         >
-          {displayValue || <span className="text-text-muted">-</span>}
+          {displayValue || <span className="text-[color:var(--mantine-color-dimmed)]">-</span>}
           <span className="sr-only"> (current value: {shown})</span>
         </button>
       </div>
@@ -191,18 +193,20 @@ export function EditableRow({
   if (kind === 'textarea') {
     return (
       <div className="flex items-baseline gap-2">
-        <div className="w-20 text-xs text-text-muted flex-shrink-0">{label}</div>
-        <textarea
+        <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{label}</div>
+        <Textarea
           autoFocus
+          className="flex-1"
+          size="sm"
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => setDraft(e.currentTarget.value)}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Escape') cancel();
           }}
           rows={3}
           aria-label={`Edit ${label}`}
-          className="flex-1 border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-sm min-h-[72px]"
+          styles={{ input: { minHeight: 72 } }}
         />
       </div>
     );
@@ -211,19 +215,20 @@ export function EditableRow({
   const inputType = kind === 'date' ? 'date' : kind === 'number' ? 'number' : 'text';
   return (
     <div className="flex items-baseline gap-2">
-      <div className="w-20 text-xs text-text-muted flex-shrink-0">{label}</div>
-      <input
+      <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{label}</div>
+      <TextInput
         autoFocus
+        className="flex-1"
+        size="sm"
         type={inputType}
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        onChange={(e) => setDraft(e.currentTarget.value)}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Enter') { e.preventDefault(); commit(); }
           if (e.key === 'Escape') cancel();
         }}
         aria-label={`Edit ${label}`}
-        className="flex-1 border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-sm min-h-[36px]"
         inputMode={kind === 'number' ? 'numeric' : undefined}
       />
     </div>

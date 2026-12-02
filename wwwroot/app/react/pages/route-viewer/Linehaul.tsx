@@ -499,14 +499,14 @@ export default function Linehaul() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-border bg-surface-white">
-        <label className="flex items-center gap-1 text-xs text-text-secondary">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
           <span>Date</span>
           <input
             type="date"
             value={runDate}
             onChange={(e) => setRunDate(e.target.value)}
-            className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white"
+            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
           />
         </label>
 
@@ -543,7 +543,7 @@ export default function Linehaul() {
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="Search jobs..."
           aria-label="Search jobs"
-          className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white w-40"
+          className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)] w-40"
         />
 
         {/* Three whole-day exports, all tenant-wide and all now refused
@@ -564,7 +564,7 @@ export default function Linehaul() {
             const params = new URLSearchParams({ bookDate: runDate });
             window.open(`/api/runviewer/labels/linehaul-manifest?${params}`, '_blank');
           }}
-          className="text-xs px-3 py-1 rounded bg-surface-cream border border-border hover:bg-[color:var(--mantine-primary-color-light)]"
+          className="text-xs px-3 py-1 rounded bg-[color:var(--dd-surface-container)] border border-[color:var(--mantine-color-default-border)] hover:bg-[color:var(--mantine-primary-color-light)]"
         >
           Export manifest CSV
         </button>
@@ -594,7 +594,7 @@ export default function Linehaul() {
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
           }}
-          className="text-xs px-3 py-1 rounded bg-surface-cream border border-border hover:bg-[color:var(--mantine-primary-color-light)]"
+          className="text-xs px-3 py-1 rounded bg-[color:var(--dd-surface-container)] border border-[color:var(--mantine-color-default-border)] hover:bg-[color:var(--mantine-primary-color-light)]"
         >
           Download Linehaul Report
         </button>
@@ -615,7 +615,7 @@ export default function Linehaul() {
         </button>
         </>
         )}
-        <div className="ml-auto text-xs text-text-muted">
+        <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
           {runsQ.isLoading
             ? 'Loading...'
             : `${sortedRuns.length} runs, ${totals.jobs} jobs, ${totals.scanned}/${totals.expected} scanned`}
@@ -623,13 +623,13 @@ export default function Linehaul() {
       </div>
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
-      <div className="flex-[3] min-w-0 flex flex-col overflow-hidden border-r border-border">
+      <div className="flex-[3] min-w-0 flex flex-col overflow-hidden border-r border-[color:var(--mantine-color-default-border)]">
         {!user.isNetworkPartner && (
-          <div className="h-40 flex-shrink-0 border-b border-border overflow-hidden">
+          <div className="h-40 flex-shrink-0 border-b border-[color:var(--mantine-color-default-border)] overflow-hidden">
           <RvBox title="Linehaul Region Overview">
             <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-surface-white border-b border-border">
-                <tr className="text-left text-text-muted uppercase text-[10px]">
+              <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+                <tr className="text-left text-[color:var(--mantine-color-dimmed)] uppercase text-[10px]">
                   <th className="px-2 py-1">Region</th>
                   <th className="px-2 py-1">Total</th>
                   <th className="px-2 py-1">Sort Scan</th>
@@ -647,7 +647,7 @@ export default function Linehaul() {
                     : 'bg-transparent';
                   const pct = Math.max(0, Math.min(100, Number(r.percent) || 0));
                   return (
-                    <tr key={r.regionId} className="relative border-b border-border/50">
+                    <tr key={r.regionId} className="relative border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">
                       <td className="px-2 py-1 font-medium relative">
                         <div
                           className={`absolute inset-y-0 left-0 ${bar} opacity-60 -z-10 pointer-events-none`}
@@ -666,7 +666,7 @@ export default function Linehaul() {
                 })}
                 {(overviewQ.data ?? []).length === 0 && !overviewQ.isLoading && (
                   <tr>
-                    <td className="px-3 py-3 text-center text-text-muted" colSpan={7}>
+                    <td className="px-3 py-3 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={7}>
                       No linehaul regions with jobs for this date.
                     </td>
                   </tr>
@@ -679,8 +679,8 @@ export default function Linehaul() {
         <div className="flex-1 min-h-0 overflow-auto">
         <RvBox title="Linehaul Runs">
           <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-surface-white border-b border-border">
-              <tr className="text-left text-text-muted select-none">
+            <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+              <tr className="text-left text-[color:var(--mantine-color-dimmed)] select-none">
                 <th className="px-2 py-1 w-6"></th>
                 <SortableTh label="Run" field="name" sort={runSort} onClick={onRunHeader('name')} />
                 <SortableTh label="From" field="fromDepot" sort={runSort} onClick={onRunHeader('fromDepot')} />
@@ -691,7 +691,7 @@ export default function Linehaul() {
                 <SortableTh label="Load" field="percent" sort={runSort} onClick={onRunHeader('percent')} width="w-24" />
                 <SortableTh label="Courier" field="courier" sort={runSort} onClick={onRunHeader('courier')} />
                 <SortableTh label="Agent" field="agent" sort={runSort} onClick={onRunHeader('agent')} />
-                <th className="px-2 py-1 text-text-muted select-none">Actions</th>
+                <th className="px-2 py-1 text-[color:var(--mantine-color-dimmed)] select-none">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -717,7 +717,7 @@ export default function Linehaul() {
               ))}
               {sortedRuns.length === 0 && !runsQ.isLoading && (
                 <tr>
-                  <td className="px-3 py-6 text-center text-text-muted" colSpan={11}>
+                  <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={11}>
                     No linehaul runs for this date.
                   </td>
                 </tr>
@@ -739,7 +739,7 @@ export default function Linehaul() {
             the sibling.job snapshot. Real-tblBulkJob siblings fall
             back to the focusedJobId path so future refetches work. */}
         <div className="flex-[2] min-w-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-auto border-b border-border">
+          <div className="flex-1 min-h-0 overflow-auto border-b border-[color:var(--mantine-color-default-border)]">
             <RvJobDetail
               bulkJobId={siblingOverride?.bulkJobId ?? focusedJobId}
               initialJob={siblingOverride?.job ?? null}
@@ -903,7 +903,7 @@ function SortableTh({
   const alignClass = align === 'center' ? 'text-center' : '';
   return (
     <th
-      className={`px-2 py-1 cursor-pointer hover:text-text-primary ${alignClass} ${width ?? ''}`.trim()}
+      className={`px-2 py-1 cursor-pointer hover:text-[color:var(--mantine-color-text)] ${alignClass} ${width ?? ''}`.trim()}
       onClick={onClick}
       role="columnheader"
       aria-sort={
@@ -1010,7 +1010,7 @@ function LinehaulRow({
   return (
     <>
       <tr
-        className="border-b border-border/50 hover:bg-surface-cream/60"
+        className="border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]"
         onContextMenu={(e) => {
           // stopPropagation prevents ancestor / body-level listeners
           // from swallowing the event before React's synthetic dispatch.
@@ -1028,7 +1028,7 @@ function LinehaulRow({
           <button
             type="button"
             onClick={onToggle}
-            className="w-4 h-4 flex items-center justify-center text-text-muted hover:text-text-primary"
+            className="w-4 h-4 flex items-center justify-center text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]"
             aria-label={expanded ? 'Collapse' : 'Expand'}
           >
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
@@ -1040,7 +1040,7 @@ function LinehaulRow({
         <td className="px-2 py-1 font-medium">
           {row.name ?? '-'}
           {row.masterJobNumber && (
-            <div className="text-[10px] text-text-muted">Master: {row.masterJobNumber}</div>
+            <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">Master: {row.masterJobNumber}</div>
           )}
         </td>
         <td className="px-2 py-1">{row.fromDepot ?? '-'}</td>
@@ -1049,16 +1049,16 @@ function LinehaulRow({
         <td className="px-2 py-1 text-center">{row.scannedItems}/{row.expectedItems}</td>
         <td className="px-2 py-1">{row.pallet ?? '-'}</td>
         <td className="px-2 py-1">
-          <div className="relative h-3 rounded bg-slate-100 overflow-hidden">
+          <div className="relative h-3 rounded bg-[color:var(--dd-surface-container)] overflow-hidden">
             <div className={`absolute inset-y-0 left-0 ${bar}`} style={{ width: `${pct}%` }} />
-            <div className="absolute inset-0 flex items-center justify-center text-[9px] text-slate-700 font-medium">
+            <div className="absolute inset-0 flex items-center justify-center text-[9px] text-[color:var(--mantine-color-text)] font-medium">
               {pct.toFixed(0)}%
             </div>
           </div>
         </td>
         <td className="px-2 py-1">
           {row.courierName ?? '-'}
-          {row.courierCode && <span className="text-text-muted">:{row.courierCode}</span>}
+          {row.courierCode && <span className="text-[color:var(--mantine-color-dimmed)]">:{row.courierCode}</span>}
         </td>
         <td className="px-2 py-1">
           {row.agentName ?? '-'}
@@ -1091,23 +1091,23 @@ function LinehaulRow({
       </tr>
       {expanded && (
         <tr>
-          <td colSpan={11} className="px-3 py-2 bg-slate-50/60 border-b border-border">
+          <td colSpan={11} className="px-3 py-2 bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] border-b border-[color:var(--mantine-color-default-border)]">
             {!canLoad && masters.length === 0 && !masterQ.isLoading && (
-              <div className="text-text-muted text-[11px]">No depot lookup keys for this run.</div>
+              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">No depot lookup keys for this run.</div>
             )}
             {((canLoad && jobsQ.isLoading) || masterQ.isLoading) && (
-              <div className="text-text-muted text-[11px]">Loading run jobs...</div>
+              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">Loading run jobs...</div>
             )}
             {canLoad && !jobsQ.isLoading && !masterQ.isLoading && !masterQ.isError && jobs.length === 0 && masters.length === 0 && (
-              <div className="text-text-muted text-[11px]">No jobs on this run yet.</div>
+              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">No jobs on this run yet.</div>
             )}
             {masterQ.isError && (
-              <div className="text-text-muted text-[11px]">Master job could not load.</div>
+              <div className="text-[color:var(--mantine-color-dimmed)] text-[11px]">Master job could not load.</div>
             )}
             {(jobs.length > 0 || masters.length > 0) && (
               <table className="w-full text-[11px]">
                 <thead>
-                  <tr className="text-left text-text-muted select-none">
+                  <tr className="text-left text-[color:var(--mantine-color-dimmed)] select-none">
                     <SortableTh label="Client" field="clientCode" sort={jobSort} onClick={onJobHeader('clientCode')} />
                     <SortableTh label="Job #" field="jobNumber" sort={jobSort} onClick={onJobHeader('jobNumber')} />
                     <SortableTh label="To" field="toAddress" sort={jobSort} onClick={onJobHeader('toAddress')} />
@@ -1138,8 +1138,8 @@ function LinehaulRow({
                           e.clientY,
                         );
                       }}
-                      className={`cursor-pointer border-t border-border/40 font-medium ${
-                        selectedJobId === m.jobId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'bg-[color:var(--mantine-primary-color-light)] hover:bg-surface-cream/60'
+                      className={`cursor-pointer border-t border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_40%,transparent)] font-medium ${
+                        selectedJobId === m.jobId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
                       }`}
                     >
                       <td className="px-1 py-0.5">{m.clientCode ?? '-'}</td>
@@ -1175,8 +1175,8 @@ function LinehaulRow({
                           e.clientY,
                         );
                       }}
-                      className={`cursor-pointer border-t border-border/40 ${
-                        selectedJobId === j.jobId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60'
+                      className={`cursor-pointer border-t border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_40%,transparent)] ${
+                        selectedJobId === j.jobId ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
                       }`}
                     >
                       <td className="px-1 py-0.5">{j.clientCode ?? '-'}</td>
@@ -1194,7 +1194,7 @@ function LinehaulRow({
                   ))}
                   {sortedJobs.length === 0 && masters.length === 0 && (
                     <tr>
-                      <td className="px-1 py-2 text-text-muted italic" colSpan={7}>
+                      <td className="px-1 py-2 text-[color:var(--mantine-color-dimmed)] italic" colSpan={7}>
                         No jobs match the current filters.
                       </td>
                     </tr>
@@ -1218,7 +1218,7 @@ function LinehaulRow({
 // history so the column never appears blank.
 function ScanHistoryChips({ raw }: { raw: string | null | undefined }) {
   const entries = useMemo(() => parseScanHistory(raw), [raw]);
-  if (entries.length === 0) return <span className="text-text-muted">-</span>;
+  if (entries.length === 0) return <span className="text-[color:var(--mantine-color-dimmed)]">-</span>;
   return (
     <div className="flex flex-wrap gap-0.5" data-testid="scan-history-chips">
       {entries.map((e, i) => {
@@ -1227,7 +1227,7 @@ function ScanHistoryChips({ raw }: { raw: string | null | undefined }) {
           ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
           : tone === 'red'
             ? 'bg-red-100 text-red-800 border-red-200'
-            : 'bg-slate-100 text-slate-700 border-slate-200';
+            : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)] border-[color:var(--mantine-color-default-border)]';
         const title = `${e.ScanType ?? ''}${e.Courier ? ` - ${e.Courier}` : ''}${
           e.ScanDateTime ? ` (${e.ScanDateTime})` : ''
         }`;

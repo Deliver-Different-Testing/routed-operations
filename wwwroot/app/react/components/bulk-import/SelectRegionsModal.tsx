@@ -11,7 +11,7 @@ import {
   type WizardState,
 } from './wizardState';
 import { UnmatchedRowsModal } from './UnmatchedRowsModal';
-
+import { Checkbox } from '@mantine/core';
 /**
  * Extract the 5-digit base ZIP from a raw value. Handles ZIP+4 ("02110-1234"),
  * numeric zips ("2110" pads to "02110"), and returns "" for empty/invalid.
@@ -330,7 +330,7 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
     >
       <div className="space-y-3">
         {loading && (
-          <p className="text-xs text-text-muted text-center py-3">
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">
             Loading {isUs ? 'regions' : 'depots'}...
           </p>
         )}
@@ -340,13 +340,13 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
           </div>
         )}
         {!loading && !error && buckets.length === 0 && (
-          <p className="text-xs text-text-muted text-center py-3">
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">
             No {isUs ? 'regions' : 'depots'} to display.
           </p>
         )}
         {!loading && !error && buckets.length > 0 && (
           <>
-            <div className="text-xs text-text-secondary">
+            <div className="text-xs text-[color:var(--mantine-color-text)]">
               {selectedCount} of {totalRows} rows selected across{' '}
               {buckets.filter(isSelected).length}{' '}
               {isUs ? 'regions' : 'depots'}.
@@ -364,7 +364,7 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
                 const borderClass = isUnmatched || isNoService
                   ? 'border-warning/50 bg-warning/5'
                   : isDone
-                    ? 'border-border bg-surface-cream opacity-60'
+                    ? 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)] opacity-60'
                     : 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]';
                 // Matches legacy "(0 of N jobs imported)" format. The first
                 // number is the count already imported for this depot.
@@ -381,12 +381,7 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
                             !
                           </span>
                         ) : (
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => dispatch({ type: 'TOGGLE_REGION', region: key })}
-                            disabled={disabled}
-                          />
+                          <Checkbox checked={checked} onChange={() => dispatch({ type: 'TOGGLE_REGION', region: key })} disabled={disabled} size="xs" />
                         )}
                         <span className={isDone ? 'line-through' : undefined}>
                           {b.depotName} ( {importedCount} of {bucketSize} jobs imported )

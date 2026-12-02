@@ -15,13 +15,13 @@ interface Props {
 export function ImportTypePill({ type, size = 'md', isUsTenant = false }: Props) {
   const normalised = (type ?? '').toLowerCase();
   let label = 'Unknown';
-  let colour = 'bg-border text-text-muted';
+  let colour = 'bg-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)]';
   if (normalised === 'ondemand' || normalised === 'on-demand') {
     label = 'On-Demand';
     colour = 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-primary-color-filled)]';
   } else if (normalised === 'routed') {
     label = isUsTenant ? 'Routed' : 'Scheduled';
-    colour = 'bg-surface-cream text-text-secondary border border-border';
+    colour = 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)] border border-[color:var(--dd-outline-variant)]';
   }
   const sizing = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs';
   return (

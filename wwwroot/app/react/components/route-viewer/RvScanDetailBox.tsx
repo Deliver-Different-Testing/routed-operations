@@ -62,14 +62,14 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
   return (
     <RvBox title="Scan Detail">
       {!hasSelection && (
-        <div className="p-3 text-xs text-text-muted">
+        <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)]">
           Select a job to see its scan history.
         </div>
       )}
       {hasSelection && (
         <table className="w-full text-xs">
-          <thead className="sticky top-0 bg-surface-white border-b border-border">
-            <tr className="text-left text-text-muted uppercase text-[10px]">
+          <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+            <tr className="text-left text-[color:var(--mantine-color-dimmed)] uppercase text-[10px]">
               <th className="px-2 py-1">Time</th>
               <th className="px-2 py-1">Scan</th>
               <th className="px-2 py-1">Location</th>
@@ -87,7 +87,7 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
               const courier = s.courier ?? s.courierName ?? '-';
               const scanText = s.scanDetail ?? s.scanType ?? '-';
               return (
-                <tr key={s.scanId ?? i} className="border-b border-border/50 align-top">
+                <tr key={s.scanId ?? i} className="border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] align-top">
                   <td className="px-2 py-1 font-mono whitespace-nowrap">
                     {s.scanDateTime ? tenantTime(s.scanDateTime, tzOpts) : (s.time ?? '-')}
                   </td>
@@ -106,7 +106,7 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
                         <span
                           key={`${label}-${idx}`}
                           data-testid="rv-scan-item-chip"
-                          className="inline-block bg-surface-light text-text-primary text-[10px] px-1 rounded border border-border"
+                          className="inline-block bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-text)] text-[10px] px-1 rounded border border-[color:var(--mantine-color-default-border)]"
                         >
                           {label}
                         </span>
@@ -115,7 +115,7 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
                     {(tote || run) && (
                       <div
                         data-testid="rv-scan-toterun"
-                        className="mt-0.5 text-[10px] text-text-muted"
+                        className="mt-0.5 text-[10px] text-[color:var(--mantine-color-dimmed)]"
                       >
                         {tote && <span>Tote {tote}</span>}
                         {tote && run && <span> &middot; </span>}
@@ -138,7 +138,7 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
                     {role && (
                       <div
                         data-testid="rv-scan-role"
-                        className="text-[10px] text-text-muted"
+                        className="text-[10px] text-[color:var(--mantine-color-dimmed)]"
                       >
                         {role}
                       </div>
@@ -149,14 +149,14 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
             })}
             {rows.length === 0 && !query.isLoading && (
               <tr>
-                <td className="px-3 py-4 text-center text-text-muted" colSpan={4}>
+                <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={4}>
                   No scans for this job yet.
                 </td>
               </tr>
             )}
             {query.isLoading && (
               <tr>
-                <td className="px-3 py-4 text-center text-text-muted" colSpan={4}>
+                <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={4}>
                   Loading...
                 </td>
               </tr>

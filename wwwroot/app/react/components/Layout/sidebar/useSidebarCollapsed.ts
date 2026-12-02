@@ -7,7 +7,7 @@ function readStored(): boolean {
   try {
     return window.localStorage.getItem(STORAGE_KEY) === '1';
   } catch {
-    /* localStorage unavailable — default to expanded */
+    /* localStorage unavailable - default to expanded */
   }
   return false;
 }

@@ -282,20 +282,20 @@ export function ScheduleCoverageMap({
 
   if (!googleMapsKey) {
     return (
-      <div className="p-3 text-[11px] text-text-muted italic border border-border rounded-lg">
+      <div className="p-3 text-[11px] text-[color:var(--mantine-color-dimmed)] italic border border-[color:var(--dd-outline-variant)] rounded-lg">
         Google Maps API key is not set (GoogleMapsKey env var).
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-border overflow-hidden">
-      <div className="px-3 py-1.5 bg-surface-cream border-b border-border text-[11px] text-text-muted">
+    <div className="rounded-lg border border-[color:var(--dd-outline-variant)] overflow-hidden">
+      <div className="px-3 py-1.5 bg-[color:var(--dd-surface)] border-b border-[color:var(--dd-outline-variant)] text-[11px] text-[color:var(--mantine-color-dimmed)]">
         <span className="text-[color:var(--mantine-color-orange-text)] font-medium">Orange</span> = bound (coverage polygons + individual postcodes).{' '}
         <span className="text-[color:var(--mantine-primary-color-light-color)] font-medium">Blue</span> = zone-derived postcodes + available coverage polygons.
         Click a blue coverage polygon to bind; unbind via the × on the checkbox list. Draw / edit shapes in Polygon Builder.
       </div>
-      <div ref={containerRef} className="w-full bg-surface-cream" style={{ height: '360px' }} />
+      <div ref={containerRef} className="w-full bg-[color:var(--dd-surface)]" style={{ height: '360px' }} />
     </div>
   );
 }

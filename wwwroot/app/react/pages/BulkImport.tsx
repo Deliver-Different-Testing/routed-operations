@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { TextInput } from '@mantine/core';
+import { Checkbox, TextInput } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -277,20 +277,20 @@ export default function BulkImportPage() {
   }, [rows]);
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-surface-cream">
-      <header className="flex items-center justify-between px-4 py-3 border-b border-border-light bg-surface-white shadow-sm">
+    <div className="h-full flex flex-col overflow-hidden bg-[color:var(--dd-surface)]">
+      <header className="flex items-center justify-between px-4 py-3 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] shadow-sm">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded bg-[color:var(--mantine-primary-color-filled)] flex items-center justify-center text-[color:var(--mantine-primary-color-contrast)] font-bold text-sm">
             D
           </div>
-          <span className="text-sm font-semibold text-text-primary tracking-wide">DFRNT</span>
+          <span className="text-sm font-semibold text-[color:var(--mantine-color-text)] tracking-wide">DFRNT</span>
         </div>
         <Button variant="neutral" size="sm" onClick={() => load()} disabled={loading}>
           {loading ? 'Refreshing...' : 'Refresh'}
         </Button>
       </header>
 
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border-light bg-surface-white">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
         <div />
         <div className="flex gap-2">
           {selectedCount > 0 && (
@@ -333,8 +333,8 @@ export default function BulkImportPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-border-light bg-surface-white">
-        <span className="text-xs font-medium text-text-secondary">Filter by Job Type:</span>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
+        <span className="text-xs font-medium text-[color:var(--mantine-color-text)]">Filter by Job Type:</span>
         <div className="flex gap-1">
           <Button
             variant="neutral"
@@ -374,23 +374,14 @@ export default function BulkImportPage() {
       </div>
 
       <main className="flex-1 overflow-auto px-4 py-3">
-        <div className="bg-surface-white border border-border rounded overflow-hidden">
+        <div className="bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-surface-cream text-xs uppercase tracking-wide text-text-secondary">
+            <thead className="bg-[color:var(--dd-surface)] text-xs uppercase tracking-wide text-[color:var(--mantine-color-text)]">
               <tr>
                 <th className="text-center px-3 py-2 w-10">
-                  <input
-                    type="checkbox"
-                    aria-label={allDeletableSelected ? 'Unselect all' : 'Select all deletable rows'}
-                    title={allDeletableSelected ? 'Unselect all' : 'Select all deletable rows'}
-                    checked={allDeletableSelected}
-                    ref={(el) => {
+                  <Checkbox aria-label={allDeletableSelected ? 'Unselect all' : 'Select all deletable rows'} title={allDeletableSelected ? 'Unselect all' : 'Select all deletable rows'} checked={allDeletableSelected} ref={(el) => {
                       if (el) el.indeterminate = someDeletableSelected;
-                    }}
-                    disabled={deletableFiltered.length === 0}
-                    onChange={toggleSelectAll}
-                    className="cursor-pointer accent-[color:var(--mantine-primary-color-filled)]"
-                  />
+                    }} disabled={deletableFiltered.length === 0} onChange={toggleSelectAll} size="xs" />
                 </th>
                 <SortableTh label="Job Number" k="jobNumber" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortableTh label="Book Date" k="bookDate" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
@@ -410,9 +401,9 @@ export default function BulkImportPage() {
               {loading && pageRows.length === 0 && (
                 <>
                   {Array.from({ length: 8 }).map((_, i) => (
-                    <tr key={`sk-${i}`} className="animate-pulse border-t border-border-light">
+                    <tr key={`sk-${i}`} className="animate-pulse border-t border-[color:var(--dd-outline-variant)]">
                       <td colSpan={13} className="px-3 py-3">
-                        <div className="h-3 bg-border rounded" />
+                        <div className="h-3 bg-[color:var(--dd-outline-variant)] rounded" />
                       </td>
                     </tr>
                   ))}
@@ -420,7 +411,7 @@ export default function BulkImportPage() {
               )}
               {!loading && pageRows.length === 0 && (
                 <tr>
-                  <td colSpan={13} className="px-3 py-6 text-center text-sm text-text-muted">
+                  <td colSpan={13} className="px-3 py-6 text-center text-sm text-[color:var(--mantine-color-dimmed)]">
                     {rows.length === 0
                       ? 'No imports yet. Click New Import to get started.'
                       : 'No imports match the current filter.'}
@@ -438,46 +429,39 @@ export default function BulkImportPage() {
                 // washing out text. Selected takes precedence and darkens.
                 const rowClass = isSelected
                   ? 'bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:var(--mantine-primary-color-light)]'
-                  : 'even:bg-surface-white odd:bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:var(--mantine-primary-color-light)]';
+                  : 'even:bg-[color:var(--dd-surface-container)] odd:bg-[color:var(--mantine-primary-color-light)] hover:bg-[color:var(--mantine-primary-color-light)]';
                 return (
                 <tr
                   key={key}
-                  className={`border-t border-border-light transition-colors ${rowClass}`}
+                  className={`border-t border-[color:var(--dd-outline-variant)] transition-colors ${rowClass}`}
                 >
                   <td className="px-3 py-2 text-center">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      disabled={!r.canDelete || bulkDeleting}
-                      onChange={() => toggleRowSelected(r)}
-                      aria-label={`Select job ${r.jobNumber ?? r.id}`}
-                      className="cursor-pointer accent-[color:var(--mantine-primary-color-filled)] disabled:cursor-not-allowed disabled:opacity-30"
-                    />
+                    <Checkbox checked={isSelected} disabled={!r.canDelete || bulkDeleting} onChange={() => toggleRowSelected(r)} aria-label={`Select job ${r.jobNumber ?? r.id}`} size="xs" />
                   </td>
-                  <td className="px-3 py-2 font-medium text-text-primary uppercase">
+                  <td className="px-3 py-2 font-medium text-[color:var(--mantine-color-text)] uppercase">
                     {r.jobNumber ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-text-secondary whitespace-nowrap">
+                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)] whitespace-nowrap">
                     {formatDate(r.bookDate)}
                   </td>
-                  <td className="px-3 py-2 text-text-secondary">{r.clientCode ?? '-'}</td>
-                  <td className="px-3 py-2 text-text-secondary">{r.speed ?? '-'}</td>
-                  <td className="px-3 py-2 text-text-secondary truncate max-w-[200px]" title={r.fromAddress ?? ''}>
+                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)]">{r.clientCode ?? '-'}</td>
+                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)]">{r.speed ?? '-'}</td>
+                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)] truncate max-w-[200px]" title={r.fromAddress ?? ''}>
                     {r.fromAddress ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-text-secondary truncate max-w-[200px]" title={r.toAddress ?? ''}>
+                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)] truncate max-w-[200px]" title={r.toAddress ?? ''}>
                     {r.toAddress ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-text-secondary">
+                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)]">
                     {(isUsTenant ? r.toCity : r.toSuburb) ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-text-secondary">
+                  <td className="px-3 py-2 text-[color:var(--mantine-color-text)]">
                     {(isUsTenant ? r.toZipCode : r.toPostCode) ?? '-'}
                   </td>
-                  <td className="px-3 py-2 text-right text-text-secondary">
+                  <td className="px-3 py-2 text-right text-[color:var(--mantine-color-text)]">
                     {r.quantity ?? 0}
                   </td>
-                  <td className="px-3 py-2 text-right text-text-secondary">
+                  <td className="px-3 py-2 text-right text-[color:var(--mantine-color-text)]">
                     {formatAmount(r.amount, isUsTenant)}
                   </td>
                   <td className="px-3 py-2">
@@ -499,7 +483,7 @@ export default function BulkImportPage() {
                         if (!proceed) return;
                         confirmDelete(r);
                       }}
-                      className="text-text-muted hover:text-error disabled:opacity-30 disabled:cursor-not-allowed"
+                      className="text-[color:var(--mantine-color-dimmed)] hover:text-error disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <TrashIcon />
                     </button>
@@ -512,7 +496,7 @@ export default function BulkImportPage() {
         </div>
 
         {totalPages > 1 && (
-          <div className="flex items-center justify-between mt-3 text-xs text-text-secondary">
+          <div className="flex items-center justify-between mt-3 text-xs text-[color:var(--mantine-color-text)]">
             <div>
               Showing {pageStart + 1}-{Math.min(pageStart + PAGE_SIZE, filtered.length)} of{' '}
               {filtered.length}
@@ -598,7 +582,7 @@ function SortableTh({ label, k, sortKey, sortDir, onSort, align = 'left' }: Sort
       <button
         type="button"
         onClick={() => onSort(k)}
-        className={`${alignClass === 'text-right' ? 'ml-auto flex flex-row-reverse' : 'flex'} items-center gap-1 uppercase tracking-wide text-xs font-semibold ${active ? 'text-[color:var(--mantine-primary-color-light-color)]' : 'text-text-secondary'}`}
+        className={`${alignClass === 'text-right' ? 'ml-auto flex flex-row-reverse' : 'flex'} items-center gap-1 uppercase tracking-wide text-xs font-semibold ${active ? 'text-[color:var(--mantine-primary-color-light-color)]' : 'text-[color:var(--mantine-color-text)]'}`}
       >
         <span>{label}</span>
         {active && <span aria-hidden="true">{chevron}</span>}

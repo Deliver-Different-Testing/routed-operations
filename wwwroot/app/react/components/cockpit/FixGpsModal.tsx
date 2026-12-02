@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkJob } from '../../types';
+import { TextInput, UnstyledButton } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
@@ -287,14 +288,14 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
         {/* Segmented radio pair matches BuildConfigModal PillRadio style so the
             Delivery/Pickup toggle uses the same cyan-selected pattern as the
             rest of the cockpit. */}
-        <div className="inline-flex border border-border rounded-lg overflow-hidden whitespace-nowrap">
+        <div className="inline-flex border border-[color:var(--dd-outline-variant)] rounded-lg overflow-hidden whitespace-nowrap">
           {(['ToAddress', 'FromAddress'] as const).map((k) => (
             <label
               key={k}
               className={`px-3 py-1.5 cursor-pointer text-sm transition-all ${
                 leg === k
                   ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
-                  : 'bg-surface-white text-text-secondary hover:bg-surface-cream'
+                  : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--mantine-color-default-hover)]'
               }`}
             >
               <input
@@ -310,14 +311,15 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
         </div>
 
         <div>
-          <label className="block text-text-secondary text-xs mb-1">Address search</label>
+          <label htmlFor="fixgps-address-search" className="block text-[color:var(--mantine-color-dimmed)] text-xs mb-1">Address search</label>
           <div className="flex gap-2">
-            <input
+            <TextInput
+              id="fixgps-address-search"
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => setQuery(e.currentTarget.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') doSearch(); }}
-              className="flex-1 border border-border rounded px-2 py-1"
+              className="flex-1"
               placeholder="Street, city, state"
             />
             <Button
@@ -349,7 +351,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
         <div>
           <div
             ref={mapContainerRef}
-            className="h-64 w-full bg-surface-cream border border-border-light rounded"
+            className="h-64 w-full bg-[color:var(--mantine-color-default-hover)] border border-[color:var(--dd-outline-variant)] rounded"
           />
         </div>
 
@@ -358,20 +360,20 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
             <div><strong>Found:</strong> {candidate.label}</div>
             <div><strong>Coordinates:</strong> {candidate.lat.toFixed(6)}, {candidate.lng.toFixed(6)}</div>
             {candidate.postCode && <div><strong>Postcode:</strong> {candidate.postCode}</div>}
-            <button
+            <UnstyledButton
               type="button"
               onClick={copyGeocodedAddress}
-              className="mt-1 text-[color:var(--mantine-color-grape-text)] hover:underline"
+              className="mt-1 text-xs text-[color:var(--mantine-color-grape-text)] hover:underline"
             >
               Copy this address back to the search box
-            </button>
+            </UnstyledButton>
           </div>
         )}
 
-        <div className="text-xs text-text-muted">
+        <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
           Current on file: <em>{currentAddress || '(none)'}</em>
         </div>
-        <div className="text-[10px] text-text-muted italic">
+        <div className="text-[10px] text-[color:var(--mantine-color-dimmed)] italic">
           Tip: drag the pin, or right-click the map to drop the pin somewhere else.
         </div>
       </div>

@@ -5,7 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { bulkPolygonService, type BulkPolygon, type PolygonAppCode } from '../../services/bulkPolygonService';
 import { polygonsForApp } from '../../lib/polygonAppFilter';
 import { territoryService } from '../../services/territoryService';
-
+import { Checkbox, NativeSelect, TextInput } from '@mantine/core';
 type Target =
   | { kind: 'zoneName'; id: number; label: string }
   | { kind: 'postcodeGroup'; id: number; label: string };
@@ -143,30 +143,23 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
     >
       <div className="space-y-3 text-sm">
         {target.kind === 'postcodeGroup' && (
-          <p className="text-xs text-text-muted">
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
             Pick which zone of this group each shape belongs to. A shape can be in a
             different zone of another group at the same time, so choosing a zone here
             does not take it out of anywhere else.
           </p>
         )}
-        <input
-          type="text"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search polygons..."
-          data-testid="bind-polygon-search"
-          className="w-full border border-border rounded-lg px-3 py-1.5 text-xs bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
-        />
+        <TextInput type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search polygons..." data-testid="bind-polygon-search" size="xs" className="w-full" />
         {target.kind === 'postcodeGroup' && !loading && zones.length === 0 && (
           <p className="text-xs text-[color:var(--mantine-color-orange-text)]">
             This group has no zones yet. Add postcodes to a zone first, then a shape
             has somewhere to join.
           </p>
         )}
-        <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-border bg-white">
-          {loading && <div className="p-6 text-center text-xs text-text-muted italic">Loading...</div>}
+        <div className="max-h-[60vh] overflow-y-auto rounded-xl border border-[color:var(--dd-outline-variant)] bg-white">
+          {loading && <div className="p-6 text-center text-xs text-[color:var(--mantine-color-dimmed)] italic">Loading...</div>}
           {!loading && filtered.length === 0 && (
-            <div className="p-6 text-center text-xs text-text-muted italic">
+            <div className="p-6 text-center text-xs text-[color:var(--mantine-color-dimmed)] italic">
               No polygons available to {app === 'ZONE_RATING' ? 'Zone rating' : 'Schedules'}.
             </div>
           )}
@@ -187,30 +180,17 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
               <div
                 key={p.polygonId}
                 data-testid={`bind-polygon-row-${p.polygonId}`}
-                className="flex items-center gap-3 px-3 py-2 border-b border-border-light last:border-b-0 hover:bg-surface-cream"
+                className="flex items-center gap-3 px-3 py-2 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 hover:bg-[color:var(--dd-surface)]"
               >
                 {target.kind === 'zoneName' ? (
-                  <input
-                    type="checkbox"
-                    checked={p.zoneNameId === target.id}
-                    disabled={busy}
-                    aria-label={`Bind ${p.name}`}
-                    onChange={(e) => toggleZoneNameBind(p, e.target.checked)}
-                  />
+                  <Checkbox checked={p.zoneNameId === target.id} disabled={busy} aria-label={`Bind ${p.name}`} onChange={(e) => toggleZoneNameBind(p, e.target.checked)} size="xs" />
                 ) : (
-                  <select
-                    value={membership?.zone ?? ''}
-                    disabled={busy || zones.length === 0}
-                    aria-label={`Zone for ${p.name}`}
-                    data-testid={`bind-polygon-zone-${p.polygonId}`}
-                    onChange={(e) => setZone(p, e.target.value ? Number(e.target.value) : null)}
-                    className="text-xs border border-border rounded px-1.5 py-1 bg-surface-white disabled:opacity-40"
-                  >
+                  <NativeSelect value={membership?.zone ?? ''} disabled={busy || zones.length === 0} aria-label={`Zone for ${p.name}`} data-testid={`bind-polygon-zone-${p.polygonId}`} onChange={(e) => setZone(p, e.target.value ? Number(e.target.value) : null)} size="xs">
                     <option value="">Not in this group</option>
                     {zones.map((z) => <option key={z} value={z}>Zone {z}</option>)}
-                  </select>
+                  </NativeSelect>
                 )}
-                <span className="text-sm font-medium text-text-primary flex-1">{p.name}</span>
+                <span className="text-sm font-medium text-[color:var(--mantine-color-text)] flex-1">{p.name}</span>
                 {elsewhere.length > 0 && (
                   <span
                     className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] whitespace-nowrap"
@@ -229,7 +209,7 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
                     {p.attachedScheduleNames.length} schedule{p.attachedScheduleNames.length === 1 ? '' : 's'}
                   </span>
                 )}
-                <span className="text-[11px] text-text-muted">
+                <span className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
                   {p.attachedRouteCount} route{p.attachedRouteCount === 1 ? '' : 's'}
                 </span>
               </div>

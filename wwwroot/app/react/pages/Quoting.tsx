@@ -291,7 +291,7 @@ export default function Quoting() {
             {sets.length === 0 && (
               <div className="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>No quote sets yet.</div>
             )}
-            <ul className="divide-y divide-border-light">
+            <ul className="divide-y divide-[color:var(--dd-outline-variant)]">
               {sets.map((s) => (
                 <li key={s.quoteSetCode} className="flex items-center gap-2 py-1.5">
                   <button

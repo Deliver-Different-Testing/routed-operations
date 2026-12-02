@@ -8,7 +8,7 @@ import { bulkImportService } from '../../services/bulkImportService';
 import { clientsService, type ClientDto } from '../../services/clientsService';
 import { ClientTypeahead } from './shared/ClientTypeahead';
 import type { WizardAction, WizardState } from './wizardState';
-
+import { NativeSelect } from '@mantine/core';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -112,21 +112,14 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
           />
         ) : (
           <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1">
+            <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
               Client
             </label>
-            <select
-              value={state.client?.id ?? ''}
-              disabled={uploading || clientsLoading || clientList.length === 0}
-              autoFocus
-              onChange={(e) => {
+            <NativeSelect value={state.client?.id ?? ''} disabled={uploading || clientsLoading || clientList.length === 0} autoFocus onChange={(e) => {
                 const id = Number(e.target.value);
                 const picked = clientList.find((c) => c.id === id) ?? null;
                 dispatch({ type: 'SET_CLIENT', client: picked });
-              }}
-              className="w-full rounded border border-border px-3 py-2 text-sm focus:outline-none focus:border-[color:var(--mantine-primary-color-filled)] focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:bg-surface-cream disabled:cursor-not-allowed"
-              aria-label="Client"
-            >
+              }} aria-label="Client" size="sm" className="w-full">
               <option value="">
                 {clientsLoading
                   ? 'Loading clients...'
@@ -139,12 +132,12 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
                   {c.code} - {c.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-text-secondary mb-1">
+          <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
             Import File
           </label>
           <FileUploadZone
@@ -164,15 +157,15 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
         */}
 
         <fieldset>
-          <legend className="block text-xs font-medium text-text-secondary mb-1">
+          <legend className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
             Import Type
           </legend>
           <div className="flex gap-2">
             <label
               className={`flex-1 border rounded px-3 py-2 text-sm cursor-pointer transition-all ${
                 state.importType === 'routed'
-                  ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-text-primary'
-                  : 'border-border hover:border-[color:var(--mantine-primary-color-filled)] text-text-secondary'
+                  ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
+                  : 'border-[color:var(--dd-outline-variant)] hover:border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)]'
               }`}
             >
               <input
@@ -183,15 +176,15 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
                 onChange={() => dispatch({ type: 'SET_IMPORT_TYPE', importType: 'routed' })}
               />
               {routedLabel}
-              <p className="text-[11px] text-text-muted mt-0.5 pl-6">
+              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5 pl-6">
                 Batch jobs onto runs for a scheduled delivery day.
               </p>
             </label>
             <label
               className={`flex-1 border rounded px-3 py-2 text-sm cursor-pointer transition-all ${
                 state.importType === 'onDemand'
-                  ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-text-primary'
-                  : 'border-border hover:border-[color:var(--mantine-primary-color-filled)] text-text-secondary'
+                  ? 'border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-color-text)]'
+                  : 'border-[color:var(--dd-outline-variant)] hover:border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)]'
               }`}
             >
               <input
@@ -202,14 +195,14 @@ export function NewImportModal({ open, state, dispatch, onCancel }: Props) {
                 onChange={() => dispatch({ type: 'SET_IMPORT_TYPE', importType: 'onDemand' })}
               />
               On-Demand
-              <p className="text-[11px] text-text-muted mt-0.5 pl-6">
+              <p className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5 pl-6">
                 Book jobs individually for immediate dispatch.
               </p>
             </label>
           </div>
         </fieldset>
 
-        <p className="text-[11px] text-text-muted">
+        <p className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
           Supported files: .csv, .xls, .xlsx (up to 20 MB, 10,000 rows).
         </p>
       </div>

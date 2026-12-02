@@ -41,7 +41,7 @@ import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { Modal } from '../components/common/Modal';
 import { MultiSelect } from '../components/common/MultiSelect';
-
+import { Button as MantineButton, Checkbox, NativeSelect, TextInput } from '@mantine/core';
 export default function DriverScheduling() {
   const user = useAuth();
   const toast = useToast();
@@ -205,15 +205,10 @@ export default function DriverScheduling() {
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Top bar */}
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-surface-white">
-        <label className="flex items-center gap-1 text-xs text-text-secondary">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
+        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-text)]">
           <span>Date</span>
-          <input
-            type="date"
-            value={bookDate}
-            onChange={(e) => setBookDate(e.target.value)}
-            className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white"
-          />
+          <TextInput type="date" value={bookDate} onChange={(e) => setBookDate(e.target.value)} size="xs" />
         </label>
         <Button variant="primary" size="sm" onClick={() => setNewScheduleOpen(true)}>+ New Schedule</Button>
         <Button variant="neutral" size="sm" onClick={() => setCopyOpen(true)}>Copy</Button>
@@ -231,18 +226,18 @@ export default function DriverScheduling() {
         <Button variant="neutral" size="sm" onClick={() => summariesQuery.refetch()}>
           {summariesQuery.isFetching ? 'Refreshing...' : 'Refresh'}
         </Button>
-        <span className="ml-auto text-xs text-text-muted">
+        <span className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
           {summariesQuery.isLoading ? 'Loading...' : `${summaries.length} location${summaries.length === 1 ? '' : 's'}`}
         </span>
       </div>
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
         {/* Left: locations + schedule cards */}
-        <div className="w-1/2 border-r border-border overflow-y-auto">
+        <div className="w-1/2 border-r border-[color:var(--dd-outline-variant)] overflow-y-auto">
           {/* Location tabs */}
-          <div className="flex flex-wrap gap-1 px-3 py-2 border-b border-border">
+          <div className="flex flex-wrap gap-1 px-3 py-2 border-b border-[color:var(--dd-outline-variant)]">
             {summaries.length === 0 && !summariesQuery.isLoading && (
-              <span className="text-xs text-text-muted">No schedules for this date. Click + New Schedule to create one.</span>
+              <span className="text-xs text-[color:var(--mantine-color-dimmed)]">No schedules for this date. Click + New Schedule to create one.</span>
             )}
             {summaries.map((s) => (
               <button
@@ -252,10 +247,10 @@ export default function DriverScheduling() {
                 className={`px-3 py-1 text-xs rounded-full border transition-colors ${
                   s.location === effectiveLocation
                     ? 'bg-brand-cyan text-brand-dark border-brand-cyan'
-                    : 'bg-surface-white border-border text-text-secondary hover:bg-surface-cream'
+                    : 'bg-[color:var(--dd-surface-container)] border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-text)] hover:bg-[color:var(--dd-surface)]'
                 }`}
               >
-                {s.location} <span className="text-text-muted">({s.totalAvailable}/{s.totalCouriers})</span>
+                {s.location} <span className="text-[color:var(--mantine-color-dimmed)]">({s.totalAvailable}/{s.totalCouriers})</span>
               </button>
             ))}
           </div>
@@ -269,19 +264,19 @@ export default function DriverScheduling() {
                   key={s.id}
                   onClick={() => setSelectedScheduleId(s.id)}
                   className={`border rounded-lg p-3 cursor-pointer transition-shadow ${
-                    isSelected ? 'border-brand-cyan shadow-cyan-glow' : 'border-border hover:shadow-sm'
+                    isSelected ? 'border-brand-cyan shadow-cyan-glow' : 'border-[color:var(--dd-outline-variant)] hover:shadow-sm'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="font-medium text-sm">{s.name}</div>
-                      <div className="text-xs text-text-muted">
+                      <div className="text-xs text-[color:var(--mantine-color-dimmed)]">
                         {formatTimeSpan(s.startTime)} - {formatTimeSpan(s.endTime)}
                       </div>
                     </div>
                     <div className="text-right">
                       <div className="text-lg font-semibold">{s.available}/{s.wanted}</div>
-                      <div className="text-[10px] text-text-muted">avail/wanted</div>
+                      <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">avail/wanted</div>
                     </div>
                   </div>
                   {s.vehicleSummaries.length > 0 && (
@@ -289,7 +284,7 @@ export default function DriverScheduling() {
                       {s.vehicleSummaries.map((v) => (
                         <span
                           key={v.vehicle}
-                          className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-surface-cream text-text-secondary"
+                          className="inline-block px-1.5 py-0.5 rounded text-[10px] bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)]"
                         >
                           {v.vehicle}: {v.available}/{v.total}
                         </span>
@@ -352,14 +347,14 @@ export default function DriverScheduling() {
           >
             <div className="flex flex-wrap gap-1 p-2">
               {(currentLocationSummary?.timeSlots ?? []).length === 0 && (
-                <span className="text-xs text-text-muted p-2">No time slots for this location.</span>
+                <span className="text-xs text-[color:var(--mantine-color-dimmed)] p-2">No time slots for this location.</span>
               )}
               {(currentLocationSummary?.timeSlots ?? []).map((t) => (
-                <div key={t.id} className="border border-border rounded px-2 py-1 flex items-center gap-2 text-xs">
+                <div key={t.id} className="border border-[color:var(--dd-outline-variant)] rounded px-2 py-1 flex items-center gap-2 text-xs">
                   <span className="font-mono">{formatTime(t.bookDateTime)}</span>
-                  {t.wanted != null && <span className="text-text-muted">wanted {t.wanted}</span>}
+                  {t.wanted != null && <span className="text-[color:var(--mantine-color-dimmed)]">wanted {t.wanted}</span>}
                   {t.vehicleTypes.length > 0 && (
-                    <span className="text-text-muted">{t.vehicleTypes.join(', ')}</span>
+                    <span className="text-[color:var(--mantine-color-dimmed)]">{t.vehicleTypes.join(', ')}</span>
                   )}
                   <button
                     type="button"
@@ -403,7 +398,7 @@ export default function DriverScheduling() {
                     className={`px-2 py-1 text-xs rounded-t border-b-2 transition-colors ${
                       responseTab === k
                         ? 'border-brand-cyan text-brand-cyan font-medium'
-                        : 'border-transparent text-text-muted hover:text-text-primary'
+                        : 'border-transparent text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'
                     }`}
                   >
                     {k.charAt(0).toUpperCase() + k.slice(1)} ({count})
@@ -412,8 +407,8 @@ export default function DriverScheduling() {
               })}
             </div>
             <table className="w-full text-xs">
-              <thead className="bg-surface-white border-b border-border">
-                <tr className="text-left text-text-muted">
+              <thead className="bg-[color:var(--dd-surface-container)] border-b border-[color:var(--dd-outline-variant)]">
+                <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                   <th className="px-2 py-1">Code</th>
                   <th className="px-2 py-1">Name</th>
                   <th className="px-2 py-1">Vehicle</th>
@@ -424,13 +419,13 @@ export default function DriverScheduling() {
               <tbody>
                 {filteredCouriers.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-3 py-4 text-center text-text-muted">
+                    <td colSpan={5} className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]">
                       {selectedScheduleId ? 'No couriers in this bucket.' : 'Select a schedule to view its couriers.'}
                     </td>
                   </tr>
                 )}
                 {filteredCouriers.map((row) => (
-                  <tr key={row.courier.id} className="border-b border-border/50">
+                  <tr key={row.courier.id} className="border-b border-[color:color-mix(in_srgb,var(--dd-outline-variant)_50%,transparent)]">
                     <td className="px-2 py-1 font-mono">{row.courier.code ?? '-'}</td>
                     <td className="px-2 py-1">{[row.courier.firstName, row.courier.surname].filter(Boolean).join(' ') || '-'}</td>
                     <td className="px-2 py-1">{row.courier.vehicleType ?? '-'}</td>
@@ -441,22 +436,26 @@ export default function DriverScheduling() {
                     </td>
                     <td className="px-2 py-1 flex gap-1">
                       {responseTab !== 'available' && (
-                        <button
+                        <MantineButton
                           type="button"
+                          variant="light"
+                          color="green"
+                          size="compact-xs"
                           onClick={() => void toggleAvailability(row, 1)}
-                          className="px-2 py-0.5 rounded bg-green-100 text-green-800 hover:bg-green-200 text-[11px]"
                         >
                           Available
-                        </button>
+                        </MantineButton>
                       )}
                       {responseTab !== 'unavailable' && (
-                        <button
+                        <MantineButton
                           type="button"
+                          variant="light"
+                          color="red"
+                          size="compact-xs"
                           onClick={() => void toggleAvailability(row, 3)}
-                          className="px-2 py-0.5 rounded bg-red-100 text-red-800 hover:bg-red-200 text-[11px]"
                         >
                           Unavailable
-                        </button>
+                        </MantineButton>
                       )}
                       {/* Assign-slot picker: only meaningful when the
                           courier is already Available (StatusId=1).
@@ -464,14 +463,16 @@ export default function DriverScheduling() {
                           this schedule's location. Endpoint:
                           POST /responses/{id}/time-slot. */}
                       {row.scheduleResponse?.statusId === 1 && (
-                        <button
+                        <MantineButton
                           type="button"
+                          variant="light"
+                          color="brand"
+                          size="compact-xs"
                           onClick={() => setAssigningResponse(row)}
-                          className="px-2 py-0.5 rounded bg-brand-cyan/20 text-brand-cyan hover:bg-brand-cyan/30 text-[11px]"
                           title="Assign to a time slot or move to reserve"
                         >
                           {row.scheduleResponse?.timeSlot ? 'Reassign' : 'Assign'}
-                        </button>
+                        </MantineButton>
                       )}
                     </td>
                   </tr>
@@ -595,35 +596,30 @@ function NewScheduleModal({
       <div className="grid grid-cols-1 gap-3 p-4 text-xs">
         <label className="flex flex-col gap-1">
           <span>Location</span>
-          <select
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            className="border border-border rounded px-2 py-1 bg-surface-white"
-            disabled={locationsQuery.isLoading}
-          >
+          <NativeSelect value={location} onChange={(e) => setLocation(e.target.value)} disabled={locationsQuery.isLoading} size="sm">
             <option value="">{locationsQuery.isLoading ? 'Loading...' : 'Select a location...'}</option>
             {locations.map((l) => <option key={l.id} value={l.name}>{l.name}</option>)}
-          </select>
+          </NativeSelect>
         </label>
         <label className="flex flex-col gap-1">
           <span>Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} className="border border-border rounded px-2 py-1" />
+          <TextInput value={name} onChange={(e) => setName(e.target.value)} size="sm" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="flex flex-col gap-1">
             <span>Start</span>
-            <input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} className="border border-border rounded px-2 py-1" />
+            <TextInput type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} size="sm" />
           </label>
           <label className="flex flex-col gap-1">
             <span>End</span>
-            <input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} className="border border-border rounded px-2 py-1" />
+            <TextInput type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} size="sm" />
           </label>
         </div>
         <label className="flex flex-col gap-1">
           <span>Wanted (target headcount)</span>
-          <input type="number" min={1} value={wanted} onChange={(e) => setWanted(parseInt(e.target.value) || 1)} className="border border-border rounded px-2 py-1" />
+          <TextInput type="number" min={1} value={wanted} onChange={(e) => setWanted(parseInt(e.target.value) || 1)} size="sm" />
         </label>
-        <div className="text-[11px] text-text-muted">
+        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
           Book date: {bookDate} - use the top-bar date picker to change.
         </div>
       </div>
@@ -665,7 +661,7 @@ function NotifyPendingModal({
     <Modal open onClose={onClose} title="Notify pending schedules" size="lg"
       footer={
         <div className="flex justify-between items-center gap-2">
-          <span className="text-[11px] text-text-muted">
+          <span className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
             {selectedCount} of {rows.length} selected. Each courier in the target regions receives an SMS.
           </span>
           <div className="flex gap-2">
@@ -684,11 +680,11 @@ function NotifyPendingModal({
     >
       <div className="p-4 text-xs">
         {rows.length === 0 && (
-          <div className="text-text-muted text-center py-6">No pending schedules.</div>
+          <div className="text-[color:var(--mantine-color-dimmed)] text-center py-6">No pending schedules.</div>
         )}
         {rows.length > 0 && (
           <table className="w-full">
-            <thead className="bg-surface-cream text-left text-text-muted">
+            <thead className="bg-[color:var(--dd-surface)] text-left text-[color:var(--mantine-color-dimmed)]">
               <tr>
                 <th className="px-2 py-1 w-8"></th>
                 <th className="px-2 py-1">Date</th>
@@ -703,20 +699,20 @@ function NotifyPendingModal({
               {rows.map((s) => {
                 const included = selectedIds.has(s.id);
                 return (
-                  <tr key={s.id} className={`border-b border-border/40 ${included ? '' : 'opacity-50'}`}>
+                  <tr key={s.id} className={`border-b border-[color:color-mix(in_srgb,var(--dd-outline-variant)_40%,transparent)] ${included ? '' : 'opacity-50'}`}>
                     <td className="px-2 py-1">
-                      <input type="checkbox" checked={included} onChange={() => toggle(s.id)} />
+                      <Checkbox checked={included} onChange={() => toggle(s.id)} size="xs" />
                     </td>
                     <td className="px-2 py-1 font-mono">{s.bookDate.slice(0, 10)}</td>
                     <td className="px-2 py-1">{s.location}</td>
                     <td className="px-2 py-1">{s.name}</td>
-                    <td className="px-2 py-1 font-mono text-text-muted">{s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}</td>
+                    <td className="px-2 py-1 font-mono text-[color:var(--mantine-color-dimmed)]">{s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}</td>
                     <td className="px-2 py-1 text-right">{s.wanted}</td>
                     <td className="px-2 py-1">
                       <button
                         type="button"
                         onClick={() => toggle(s.id)}
-                        className="text-text-muted hover:text-error"
+                        className="text-[color:var(--mantine-color-dimmed)] hover:text-error"
                         title={included ? 'Remove from batch' : 'Add back to batch'}
                       >
                         {included ? '×' : '+'}
@@ -772,14 +768,14 @@ function CopyModal({
       }
     >
       <div className="grid grid-cols-1 gap-3 p-4 text-xs">
-        <div className="text-[11px] text-text-muted">Source date: {bookDate}</div>
+        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">Source date: {bookDate}</div>
         <label className="flex flex-col gap-1">
           <span>Destination date</span>
-          <input type="date" value={destinationDate} onChange={(e) => setDestinationDate(e.target.value)} className="border border-border rounded px-2 py-1" />
+          <TextInput type="date" value={destinationDate} onChange={(e) => setDestinationDate(e.target.value)} size="sm" />
         </label>
         <label className="flex flex-col gap-1">
           <span>Locations (comma-separated)</span>
-          <input value={locationsInput} onChange={(e) => setLocationsInput(e.target.value)} placeholder="Auckland, Christchurch" className="border border-border rounded px-2 py-1" />
+          <TextInput value={locationsInput} onChange={(e) => setLocationsInput(e.target.value)} placeholder="Auckland, Christchurch" size="sm" />
         </label>
       </div>
     </Modal>
@@ -830,26 +826,20 @@ function EditTimeSlotModal({
       }
     >
       <div className="grid grid-cols-1 gap-3 p-4 text-xs">
-        <div className="text-[11px] text-text-muted">
+        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
           Current: {formatTime(slot.bookDateTime)}
           {slot.wanted != null && ` - wanted ${slot.wanted}`}.
           Every courier assigned to this slot will be SMS'd about the change.
         </div>
         <label className="flex flex-col gap-1">
           <span>New time</span>
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="border border-border rounded px-2 py-1" />
+          <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} size="sm" />
         </label>
         <label className="flex flex-col gap-1">
           <span>Wanted (leave blank for no cap)</span>
-          <input
-            type="number"
-            min={1}
-            value={wanted}
-            onChange={(e) => setWanted(e.target.value === '' ? '' : Number(e.target.value))}
-            className="border border-border rounded px-2 py-1"
-          />
+          <TextInput type="number" min={1} value={wanted} onChange={(e) => setWanted(e.target.value === '' ? '' : Number(e.target.value))} size="sm" />
         </label>
-        <div className="text-[11px] text-text-muted">
+        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
           Note: the new time must fall inside an existing schedule window on this location + date.
         </div>
       </div>
@@ -899,8 +889,8 @@ function AssignSlotModal({
       }
     >
       <div className="p-4 space-y-3 text-xs">
-        <div className="text-text-muted">
-          Vehicle: <span className="font-medium text-text-primary">{response.courier.vehicleType ?? 'Unassigned'}</span>.
+        <div className="text-[color:var(--mantine-color-dimmed)]">
+          Vehicle: <span className="font-medium text-[color:var(--mantine-color-text)]">{response.courier.vehicleType ?? 'Unassigned'}</span>.
           Pick a slot below, or click Reserve to keep the courier available without a specific slot.
         </div>
 
@@ -911,15 +901,15 @@ function AssignSlotModal({
           className={`w-full text-left px-3 py-2 rounded border ${
             currentSlotId == null
               ? 'bg-brand-cyan/10 border-brand-cyan text-brand-cyan font-medium'
-              : 'border-border hover:bg-surface-cream'
+              : 'border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]'
           }`}
         >
           Reserve {currentSlotId == null && '(current)'}
-          <div className="text-[10px] text-text-muted">Available for the schedule but not tied to a specific time slot.</div>
+          <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">Available for the schedule but not tied to a specific time slot.</div>
         </button>
 
         {availableSlots.length === 0 && (
-          <div className="text-text-muted text-center py-4">
+          <div className="text-[color:var(--mantine-color-dimmed)] text-center py-4">
             No time slots exist for this location today. Add one via the "+ Add" button on the Time Slots panel first.
           </div>
         )}
@@ -939,12 +929,12 @@ function AssignSlotModal({
                   isCurrent
                     ? 'bg-brand-cyan/10 border-brand-cyan text-brand-cyan font-medium'
                     : fitsVehicle
-                      ? 'border-border hover:bg-surface-cream'
-                      : 'border-border bg-surface-cream/40 text-text-muted cursor-not-allowed'
+                      ? 'border-[color:var(--dd-outline-variant)] hover:bg-[color:var(--dd-surface)]'
+                      : 'border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)] text-[color:var(--mantine-color-dimmed)] cursor-not-allowed'
                 }`}
               >
                 <div className="font-mono text-sm">{formatTime(s.bookDateTime)}</div>
-                <div className="text-[11px] text-text-muted">
+                <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">
                   {s.wanted != null ? `Wanted ${s.wanted}` : 'No cap'}
                   {s.vehicleTypes.length > 0 && ` - ${s.vehicleTypes.join(', ')}`}
                   {isCurrent && ' - current'}
@@ -1005,14 +995,14 @@ function AddTimeSlotModal({
       }
     >
       <div className="grid grid-cols-1 gap-3 p-4 text-xs">
-        <div className="text-[11px] text-text-muted">Book date: {bookDate}, location: {location}</div>
+        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)]">Book date: {bookDate}, location: {location}</div>
         <label className="flex flex-col gap-1">
           <span>Time</span>
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="border border-border rounded px-2 py-1" />
+          <TextInput type="time" value={time} onChange={(e) => setTime(e.target.value)} size="sm" />
         </label>
         <label className="flex flex-col gap-1">
           <span>Wanted (leave blank for no cap)</span>
-          <input type="number" min={1} value={wanted} onChange={(e) => setWanted(e.target.value === '' ? '' : Number(e.target.value))} className="border border-border rounded px-2 py-1" />
+          <TextInput type="number" min={1} value={wanted} onChange={(e) => setWanted(e.target.value === '' ? '' : Number(e.target.value))} size="sm" />
         </label>
         <div className="flex flex-col gap-1">
           <span>Vehicle types (leave empty for any)</span>

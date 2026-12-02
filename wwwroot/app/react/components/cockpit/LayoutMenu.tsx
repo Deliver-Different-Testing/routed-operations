@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { TextInput, UnstyledButton } from '@mantine/core';
 import type { CockpitLayout } from '../../lib/layouts';
 import { DEFAULT_LAYOUT } from '../../lib/layouts';
 import { Button } from '../common/Button';
@@ -42,73 +43,70 @@ export function LayoutMenu({ layouts, onSave, onLoad, onDelete }: Props) {
       </Button>
       {open && (
         <div
-          className="absolute right-0 top-full mt-1 min-w-56 bg-surface-white border border-border rounded shadow-lg z-40 text-xs"
+          className="absolute right-0 top-full mt-1 min-w-56 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg z-40 text-xs"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="px-3 py-1.5 border-b border-border-light bg-surface-cream text-text-muted uppercase tracking-wide text-[10px]">
+          <div className="px-3 py-1.5 border-b border-[color:var(--dd-outline-variant)] bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-dimmed)] uppercase tracking-wide text-[10px]">
             Layouts
           </div>
 
-          <button
+          <UnstyledButton
             type="button"
             onClick={() => { onLoad(DEFAULT_LAYOUT); setOpen(false); }}
-            className="w-full text-left px-3 py-1.5 hover:bg-surface-cream"
+            className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)]"
           >
             Reset to default
-          </button>
+          </UnstyledButton>
 
           {layouts.map((l) => (
-            <div key={l.name} className="flex items-center border-t border-border-light">
-              <button
+            <div key={l.name} className="flex items-center border-t border-[color:var(--dd-outline-variant)]">
+              <UnstyledButton
                 type="button"
                 onClick={() => { onLoad(l); setOpen(false); }}
-                className="flex-1 text-left px-3 py-1.5 hover:bg-surface-cream"
+                className="flex-1 text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)]"
               >
                 {l.name}
-              </button>
-              <button
+              </UnstyledButton>
+              <UnstyledButton
                 type="button"
                 onClick={() => {
                   if (confirm(`Delete layout "${l.name}"?`)) onDelete(l.name);
                 }}
-                className="px-2 py-1.5 text-error hover:bg-error-bg"
+                className="px-2 py-1.5 text-[color:var(--mantine-color-error)] hover:bg-[color:var(--mantine-color-red-light)]"
                 title="Delete this layout"
               >
                 x
-              </button>
+              </UnstyledButton>
             </div>
           ))}
 
-          <div className="border-t border-border-light bg-surface-cream">
+          <div className="border-t border-[color:var(--dd-outline-variant)] bg-[color:var(--mantine-color-default-hover)]">
             {saving ? (
               <div className="p-2 flex gap-1">
-                <input
+                <TextInput
                   autoFocus
+                  size="xs"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => setName(e.currentTarget.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') commit();
                     if (e.key === 'Escape') { setSaving(false); setName(''); }
                   }}
                   placeholder="Layout name"
-                  className="flex-1 border border-border rounded px-2 py-1 text-xs"
+                  className="flex-1"
                 />
-                <button
-                  type="button"
-                  onClick={commit}
-                  className="px-2 py-1 bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] rounded font-medium"
-                >
+                <Button variant="primary" size="sm" onClick={commit}>
                   Save
-                </button>
+                </Button>
               </div>
             ) : (
-              <button
+              <UnstyledButton
                 type="button"
                 onClick={() => setSaving(true)}
-                className="w-full text-left px-3 py-1.5 hover:bg-surface-cream font-medium"
+                className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] font-medium"
               >
                 + Save current layout...
-              </button>
+              </UnstyledButton>
             )}
           </div>
         </div>

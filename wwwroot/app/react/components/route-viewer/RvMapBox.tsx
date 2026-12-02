@@ -545,7 +545,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
           <button
             type="button"
             onClick={onClearRoutes}
-            className="px-2 py-0.5 border border-border rounded hover:bg-surface-cream"
+            className="px-2 py-0.5 border border-[color:var(--mantine-color-default-border)] rounded hover:bg-[color:var(--dd-surface-container)]"
             title="Clear couriers + tracked courier + open info windows"
           >
             Clear
@@ -554,12 +554,12 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
       }
     >
       {!apiKey && (
-        <div className="p-4 text-xs text-text-muted">
+        <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">
           Google Maps API key not configured for this tenant.
         </div>
       )}
       {apiKey && !mapReady && (
-        <div className="p-4 text-xs text-text-muted">Loading map SDK...</div>
+        <div className="p-4 text-xs text-[color:var(--mantine-color-dimmed)]">Loading map SDK...</div>
       )}
       <div ref={containerRef} className="w-full h-full min-h-[240px]" />
     </RvBox>

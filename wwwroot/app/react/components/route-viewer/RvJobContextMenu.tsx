@@ -216,12 +216,12 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
     <>
       <div
         ref={menuRef}
-        className={`fixed z-50 bg-surface-white border border-border rounded-md shadow-lg py-1 text-sm min-w-[18rem] ${
+        className={`fixed z-50 bg-[color:var(--mantine-color-body)] border border-[color:var(--mantine-color-default-border)] rounded-md shadow-lg py-1 text-sm min-w-[18rem] ${
           anyDialogOpen ? 'hidden' : ''
         }`}
         style={{ left: x, top: y }}
       >
-        <div className="px-3 py-1 text-[10px] uppercase text-text-muted border-b border-border">
+        <div className="px-3 py-1 text-[10px] uppercase text-[color:var(--mantine-color-dimmed)] border-b border-[color:var(--mantine-color-default-border)]">
           {isBulk ? `${jobs.length} jobs selected` : primary.jobNumber ?? `Job #${primary.bulkJobId}`}
           {running && (
             <span className="ml-2 text-[color:var(--mantine-primary-color-light-color)]">Running... {progress.done}/{progress.total}</span>
@@ -242,7 +242,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
               Move back to RunBuilder
             </MenuItem>
 
-            <div className="border-t border-border my-1" />
+            <div className="border-t border-[color:var(--mantine-color-default-border)] my-1" />
             <MenuItem onClick={doPickup} disabled={running}>Pickup</MenuItem>
             <MenuItem onClick={doMissing} disabled={running}>Missing</MenuItem>
             <MenuItem onClick={doComplete} disabled={running}>Complete</MenuItem>
@@ -253,7 +253,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
             <MenuItem onClick={doRelease} disabled={running}>Release</MenuItem>
             <MenuItem onClick={doVoid} disabled={running}>Void</MenuItem>
 
-            <div className="border-t border-border my-1" />
+            <div className="border-t border-[color:var(--mantine-color-default-border)] my-1" />
             <MenuItem onClick={() => { setBookMode('redelivery'); setBookRedeliveryOpen(true); }} disabled={running || isBulk} title={singleOnlyTitle}>
               Book Direct Redelivery
             </MenuItem>
@@ -272,7 +272,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
           </MenuItem>
         )}
 
-        <div className="border-t border-border my-1" />
+        <div className="border-t border-[color:var(--mantine-color-default-border)] my-1" />
         <MenuItem onClick={() => setEventOpen(true)} disabled={running}>
           Create Job Event
         </MenuItem>
@@ -408,8 +408,8 @@ function MenuItem({
       title={title}
       className={`w-full text-left px-3 py-1.5 ${
         disabled
-          ? 'text-text-muted cursor-not-allowed'
-          : 'text-text-primary hover:bg-[color:var(--mantine-primary-color-light)] cursor-pointer'
+          ? 'text-[color:var(--mantine-color-dimmed)] cursor-not-allowed'
+          : 'text-[color:var(--mantine-color-text)] hover:bg-[color:var(--mantine-primary-color-light)] cursor-pointer'
       }`}
     >
       {children}

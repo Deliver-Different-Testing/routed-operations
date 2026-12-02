@@ -24,7 +24,7 @@ export interface SidebarUser {
   email?: string;
   /** Defaults to the first letters of the first two words of `name`. */
   initials?: string;
-  /** Avatar colour — a theme colour name. Defaults to the shell accent. */
+  /** Avatar colour - a theme colour name. Defaults to the shell accent. */
   color?: string;
 }
 
@@ -220,7 +220,7 @@ export default function Sidebar({
         </Group>
       </Box>
 
-      {/* Where you are, and the way back out — only while a section is open. At
+      {/* Where you are, and the way back out - only while a section is open. At
           the top level the section headers ARE the top level, so a "back" there
           would point at where you already stand. */}
       {showTrail && (

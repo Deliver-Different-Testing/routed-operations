@@ -34,7 +34,7 @@ export function PrintRunSortModeDialog({ onPick, onCancel, submitting }: Props) 
       size="sm"
     >
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-text-secondary">
+        <p className="text-sm text-[color:var(--mantine-color-dimmed)]">
           Pick how the printed labels should be sorted.
         </p>
         <div className="flex gap-2 justify-center">

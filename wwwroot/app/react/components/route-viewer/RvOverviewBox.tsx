@@ -57,8 +57,8 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
   return (
     <RvBox title="Overview">
       <table className="w-full text-xs">
-        <thead className="sticky top-0 bg-surface-white border-b border-border">
-          <tr className="text-left text-text-muted uppercase text-[10px]">
+        <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+          <tr className="text-left text-[color:var(--mantine-color-dimmed)] uppercase text-[10px]">
             <th className="px-2 py-1">Region</th>
             <th className="px-2 py-1">Total</th>
             <th className="px-2 py-1">Sort Scan</th>
@@ -80,8 +80,8 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
             return (
               <tr
                 key={r.regionId}
-                className={`relative border-b border-border/50 ${
-                  onRegionPick ? 'cursor-pointer hover:bg-surface-cream/60' : ''
+                className={`relative border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
+                  onRegionPick ? 'cursor-pointer hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]' : ''
                 }`}
                 onClick={onRegionPick ? () => onRegionPick(r.regionId) : undefined}
               >
@@ -102,7 +102,7 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
           })}
           {rows.length === 0 && !query.isLoading && (
             <tr>
-              <td className="px-3 py-4 text-center text-text-muted" colSpan={6}>
+              <td className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={6}>
                 No regions with jobs for this date.
               </td>
             </tr>

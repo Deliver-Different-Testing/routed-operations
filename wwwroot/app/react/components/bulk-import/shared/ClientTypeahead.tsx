@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clientsService, type ClientDto } from '../../../services/clientsService';
-
+import { TextInput } from '@mantine/core';
 interface Props {
   value: ClientDto | null;
   onChange: (client: ClientDto | null) => void;
@@ -84,29 +84,16 @@ export function ClientTypeahead({
 
   return (
     <div ref={containerRef} className="relative">
-      <label className="block text-xs font-medium text-text-secondary mb-1">
+      <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
         Client
       </label>
-      <input
-        ref={inputRef}
-        type="text"
-        autoFocus={autoFocus}
-        disabled={disabled}
-        value={displayValue}
-        placeholder={placeholder}
-        onFocus={() => {
+      <TextInput ref={inputRef} type="text" autoFocus={autoFocus} disabled={disabled} value={displayValue} placeholder={placeholder} onFocus={() => {
           setOpen(true);
           setQuery(value ? '' : query);
-        }}
-        onChange={(e) => {
+        }} onChange={(e) => {
           if (!open) setOpen(true);
           setQuery(e.target.value);
-        }}
-        className="w-full rounded border border-border px-3 py-2 text-sm focus:outline-none focus:border-[color:var(--mantine-primary-color-filled)] focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:bg-surface-cream disabled:cursor-not-allowed"
-        aria-autocomplete="list"
-        aria-expanded={open}
-        aria-haspopup="listbox"
-      />
+        }} aria-autocomplete="list" aria-expanded={open} aria-haspopup="listbox" size="sm" className="w-full" />
       {value && !open && (
         <button
           type="button"
@@ -115,21 +102,21 @@ export function ClientTypeahead({
             setQuery('');
             inputRef.current?.focus();
           }}
-          className="absolute right-2 top-8 text-xs text-text-muted hover:text-error"
+          className="absolute right-2 top-8 text-xs text-[color:var(--mantine-color-dimmed)] hover:text-error"
           aria-label="Clear selected client"
         >
           Clear
         </button>
       )}
       {open && (
-        <div className="absolute z-30 mt-1 w-full bg-surface-white border border-border rounded shadow-lg max-h-64 overflow-auto">
+        <div className="absolute z-30 mt-1 w-full bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg max-h-64 overflow-auto">
           {query.trim().length < 3 && (
-            <div className="px-3 py-2 text-xs text-text-muted">
+            <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)]">
               Type at least 3 characters to search clients.
             </div>
           )}
           {isSearching && (
-            <div className="px-3 py-2 text-xs text-text-muted flex items-center gap-2">
+            <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)] flex items-center gap-2">
               <span className="w-3 h-3 border-2 border-[color:var(--mantine-primary-color-filled)] border-t-[color:var(--mantine-primary-color-filled)] rounded-full animate-spin" />
               Searching...
             </div>
@@ -138,7 +125,7 @@ export function ClientTypeahead({
             <div className="px-3 py-2 text-xs text-error">Search failed: {error}</div>
           )}
           {!isSearching && !error && query.trim().length >= 3 && results.length === 0 && (
-            <div className="px-3 py-2 text-xs text-text-muted">No matching clients.</div>
+            <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)]">No matching clients.</div>
           )}
           <ul role="listbox">
             {results.map((c) => (
@@ -157,9 +144,9 @@ export function ClientTypeahead({
                   value?.id === c.id ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
                 }`}
               >
-                <span className="font-medium text-text-primary">{c.code}</span>
-                <span className="text-text-muted"> - </span>
-                <span className="text-text-secondary">{c.name}</span>
+                <span className="font-medium text-[color:var(--mantine-color-text)]">{c.code}</span>
+                <span className="text-[color:var(--mantine-color-dimmed)]"> - </span>
+                <span className="text-[color:var(--mantine-color-text)]">{c.name}</span>
               </li>
             ))}
           </ul>

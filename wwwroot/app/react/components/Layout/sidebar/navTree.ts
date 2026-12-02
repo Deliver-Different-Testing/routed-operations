@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 export interface NavItem {
   /**
    * For a LEAF this is the route. For a GROUP (an item with `children`) it is a
-   * synthetic non-route key, e.g. `grp:compliance` — groups are not navigable,
+   * synthetic non-route key, e.g. `grp:compliance` - groups are not navigable,
    * clicking one expands it. `isGroup()` is the single place that tells them apart.
    */
   id: string;
@@ -28,7 +28,7 @@ export interface NavSection {
   items: NavItem[];
   /** Alert count badge (yellow) on the section header. */
   badge?: number;
-  /** Red dot on a direct-link section — only for a real alert, never as decoration. */
+  /** Red dot on a direct-link section - only for a real alert, never as decoration. */
   alertDot?: boolean;
 }
 
@@ -42,7 +42,7 @@ export const flattenItems = (items: NavItem[]): NavItem[] =>
  * The ONE active leaf in the whole tree: the longest route that is the pathname
  * or a prefix of it. Global rather than per section, so a parent route
  * (`/settings`) and a child (`/settings/roles`) can never both light up, even
- * when they sit in different sections. Group ids never match — they don't start with '/'.
+ * when they sit in different sections. Group ids never match - they don't start with '/'.
  */
 export const activeLeafId = (sections: NavSection[], pathname: string): string | null =>
   sections
@@ -51,7 +51,7 @@ export const activeLeafId = (sections: NavSection[], pathname: string): string |
     .reduce<string | null>((best, i) => (best === null || i.id.length > best.length ? i.id : best), null);
 
 /**
- * Which section — and which group inside it — own `leafId`. Resolved from the
+ * Which section - and which group inside it - own `leafId`. Resolved from the
  * winning leaf rather than re-prefix-matching per section, so `/fleet-management`
  * never opens the section holding `/fleet`.
  */
@@ -76,7 +76,7 @@ export function locateLeaf(
 
 /**
  * Human-readable trail to `leafId`, for the sidebar's "All sections" row and a
- * TopBar breadcrumb. Null when the route owns no nav leaf — render no trail
+ * TopBar breadcrumb. Null when the route owns no nav leaf - render no trail
  * rather than a guess.
  */
 export function navTrail(

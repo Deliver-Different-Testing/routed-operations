@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button as MButton, NativeSelect, TextInput } from '@mantine/core';
+import { Badge, Button as MButton, Checkbox, NativeSelect, TextInput } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import {
@@ -385,9 +385,8 @@ function UnresolvedRecurringBookingsTab() {
                 size="xs" placeholder="e.g. 128" />
             </label>
             <label className="flex items-center gap-2 mb-1">
-              <input type="checkbox" checked={missingCoordsOnly}
-                onChange={(e) => setMissingCoordsOnly(e.target.checked)} />
-              <span className="text-text-secondary">Missing pickup coords only</span>
+              <Checkbox checked={missingCoordsOnly} onChange={(e) => setMissingCoordsOnly(e.target.checked)} size="xs" />
+              <span className="text-[color:var(--mantine-color-text)]">Missing pickup coords only</span>
             </label>
             <Button variant="secondary" onClick={applyFilters}>Apply</Button>
           </div>
@@ -474,7 +473,7 @@ function UnresolvedRow({ entry: e }: { entry: UnresolvedBookingEntry }) {
       <td className="px-2 py-1">
         {e.speedName ?? (e.ucbkSpeed != null ? `#${e.ucbkSpeed}` : '-')}
       </td>
-      <td className="px-2 py-1 text-text-secondary truncate max-w-[16rem]" title={e.scheduleName ?? ''}>
+      <td className="px-2 py-1 text-[color:var(--mantine-color-text)] truncate max-w-[16rem]" title={e.scheduleName ?? ''}>
         {e.scheduleName ?? (e.scheduleId != null ? `#${e.scheduleId}` : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>none</span>)}
       </td>
       <td className="px-2 py-1">{e.pickupZip ?? '-'}</td>
@@ -548,7 +547,7 @@ function TableRow({ entry: e, expanded, onToggle }: {
                 <span className="ml-1" style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.resolvedRouteId}</span></>
             : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>-</span>}
         </td>
-        <td className="px-2 py-1 text-text-secondary">{target}</td>
+        <td className="px-2 py-1 text-[color:var(--mantine-color-text)]">{target}</td>
         <td className="px-2 py-1" style={{ color: 'var(--mantine-color-dimmed)' }}>
           {e.jobId ?? e.jobBookingId ?? '-'}
         </td>

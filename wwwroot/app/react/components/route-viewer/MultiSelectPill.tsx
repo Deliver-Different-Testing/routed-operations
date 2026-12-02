@@ -50,34 +50,34 @@ export function MultiSelectPill({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="border border-border bg-surface-white text-text-primary rounded-md px-2 py-1 text-xs flex items-center gap-1 min-w-[8rem]"
+        className="border border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)] rounded-md px-2 py-1 text-xs flex items-center gap-1 min-w-[8rem]"
       >
-        <span className="text-text-muted">{label}:</span>
+        <span className="text-[color:var(--mantine-color-dimmed)]">{label}:</span>
         <span className="truncate">{summary}</span>
-        <span className="ml-auto text-text-muted">{open ? '▲' : '▼'}</span>
+        <span className="ml-auto text-[color:var(--mantine-color-dimmed)]">{open ? '▲' : '▼'}</span>
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-1 bg-surface-white border border-border rounded-md shadow-lg z-20 max-h-72 overflow-auto min-w-[12rem]">
+          <div className="absolute left-0 top-full mt-1 bg-[color:var(--mantine-color-body)] border border-[color:var(--mantine-color-default-border)] rounded-md shadow-lg z-20 max-h-72 overflow-auto min-w-[12rem]">
             {options.length > 0 && (
               <button
                 type="button"
                 onClick={clearAll}
-                className="w-full text-left px-3 py-1.5 text-xs text-text-muted hover:bg-surface-cream border-b border-border"
+                className="w-full text-left px-3 py-1.5 text-xs text-[color:var(--mantine-color-dimmed)] hover:bg-[color:var(--dd-surface-container)] border-b border-[color:var(--mantine-color-default-border)]"
               >
                 Clear
               </button>
             )}
             {options.length === 0 && (
-              <div className="px-3 py-2 text-xs text-text-muted">No options</div>
+              <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)]">No options</div>
             )}
             {options.map((opt) => {
               const checked = selected.includes(opt.id);
               return (
                 <label
                   key={opt.id}
-                  className="flex items-center gap-2 px-3 py-1.5 text-xs cursor-pointer hover:bg-surface-cream"
+                  className="flex items-center gap-2 px-3 py-1.5 text-xs cursor-pointer hover:bg-[color:var(--dd-surface-container)]"
                 >
                   <input
                     type="checkbox"

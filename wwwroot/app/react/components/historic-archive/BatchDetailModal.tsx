@@ -133,9 +133,9 @@ export function BatchDetailModal({ batch, open, onClose }: Props) {
       <div className="space-y-3 text-sm">
         <BatchSummaryHeader batch={batch} />
 
-        <div className="flex gap-2 border-b border-border">
+        <div className="flex gap-2 border-b border-[color:var(--dd-outline-variant)]">
           <TabButton active={tab === 'jobs'} onClick={() => setTab('jobs')}>
-            Imported jobs {inserted > 0 && <span className="ml-1 text-text-secondary">({inserted})</span>}
+            Imported jobs {inserted > 0 && <span className="ml-1 text-[color:var(--mantine-color-text)]">({inserted})</span>}
           </TabButton>
           <TabButton active={tab === 'errors'} onClick={() => setTab('errors')}>
             Rejected rows {rejected > 0 && <span className="ml-1 text-warning">({rejected})</span>}
@@ -182,8 +182,8 @@ function TabButton({
       onClick={onClick}
       className={`px-3 py-1.5 text-sm border-b-2 -mb-px transition-colors ${
         active
-          ? 'border-[color:var(--mantine-primary-color-filled)] text-text-primary font-medium'
-          : 'border-transparent text-text-secondary hover:text-text-primary'
+          ? 'border-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-color-text)] font-medium'
+          : 'border-transparent text-[color:var(--mantine-color-text)] hover:text-[color:var(--mantine-color-text)]'
       }`}
     >
       {children}
@@ -201,26 +201,26 @@ function BatchSummaryHeader({ batch }: { batch: HistoricArchiveBatch }) {
   return (
     <div className="grid gap-x-6 gap-y-1 md:grid-cols-2 text-xs">
       <div>
-        <span className="text-text-secondary">Uploaded at:</span>{' '}
+        <span className="text-[color:var(--mantine-color-text)]">Uploaded at:</span>{' '}
         <span className="font-medium">{when}</span>
       </div>
       <div>
-        <span className="text-text-secondary">Uploaded by:</span>{' '}
+        <span className="text-[color:var(--mantine-color-text)]">Uploaded by:</span>{' '}
         <span className="font-medium">
           {batch.uploadedByName?.trim() || `#${batch.uploadedByContact}`}
         </span>
       </div>
       <div>
-        <span className="text-text-secondary">Client code(s):</span>{' '}
+        <span className="text-[color:var(--mantine-color-text)]">Client code(s):</span>{' '}
         <span className="font-mono">{batch.clientCodes || '-'}</span>
       </div>
       <div>
-        <span className="text-text-secondary">ID range:</span>{' '}
+        <span className="text-[color:var(--mantine-color-text)]">ID range:</span>{' '}
         <span className="font-mono">{idRange}</span>
       </div>
       {batch.notes && (
         <div className="md:col-span-2">
-          <span className="text-text-secondary">Notes:</span>{' '}
+          <span className="text-[color:var(--mantine-color-text)]">Notes:</span>{' '}
           <span>{batch.notes}</span>
         </div>
       )}
@@ -247,7 +247,7 @@ function JobsTab({
 }) {
   if (batch.insertedCount === 0) {
     return (
-      <div className="rounded border border-dashed border-border p-6 text-center text-sm text-text-secondary">
+      <div className="rounded border border-dashed border-[color:var(--dd-outline-variant)] p-6 text-center text-sm text-[color:var(--mantine-color-text)]">
         This batch imported no rows.
       </div>
     );
@@ -260,7 +260,7 @@ function JobsTab({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-xs text-text-secondary">
+      <div className="flex items-center justify-between text-xs text-[color:var(--mantine-color-text)]">
         <span>
           Showing {from}-{to} of {total.toLocaleString()} imported rows.
         </span>
@@ -288,13 +288,13 @@ function JobsTab({
       </div>
 
       {loading && jobs.length === 0 ? (
-        <p className="py-6 text-center text-sm text-text-secondary">Loading imported jobs...</p>
+        <p className="py-6 text-center text-sm text-[color:var(--mantine-color-text)]">Loading imported jobs...</p>
       ) : jobs.length === 0 ? (
-        <p className="py-6 text-center text-sm text-text-secondary">No imported jobs to show.</p>
+        <p className="py-6 text-center text-sm text-[color:var(--mantine-color-text)]">No imported jobs to show.</p>
       ) : (
-        <div className="max-h-[55vh] overflow-auto rounded border border-border">
+        <div className="max-h-[55vh] overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
           <table className="w-full text-xs">
-            <thead className="bg-surface-cream sticky top-0">
+            <thead className="bg-[color:var(--dd-surface)] sticky top-0">
               <tr>
                 <th className="px-2 py-1 text-left">Archive id</th>
                 <th className="px-2 py-1 text-left">Job number</th>
@@ -310,7 +310,7 @@ function JobsTab({
             </thead>
             <tbody>
               {jobs.map((j) => (
-                <tr key={j.ucjbId} className="border-t border-border align-top">
+                <tr key={j.ucjbId} className="border-t border-[color:var(--dd-outline-variant)] align-top">
                   <td className="px-2 py-1 font-mono">{j.ucjbId}</td>
                   <td className="px-2 py-1 font-mono">{j.jobNumber ?? ''}</td>
                   <td className="px-2 py-1 font-mono">{j.clientCode ?? ''}</td>
@@ -350,14 +350,14 @@ function ErrorsTab({
 }) {
   if (expectedCount === 0) {
     return (
-      <div className="rounded border border-dashed border-border p-6 text-center text-sm text-text-secondary">
+      <div className="rounded border border-dashed border-[color:var(--dd-outline-variant)] p-6 text-center text-sm text-[color:var(--mantine-color-text)]">
         This batch had no rejected rows.
       </div>
     );
   }
 
   if (loading) {
-    return <p className="py-6 text-center text-sm text-text-secondary">Loading errors...</p>;
+    return <p className="py-6 text-center text-sm text-[color:var(--mantine-color-text)]">Loading errors...</p>;
   }
 
   const errors = detail?.errors ?? [];
@@ -365,7 +365,7 @@ function ErrorsTab({
     // Batch was created before the Errors column existed (batch id 1
     // pre-2026-08-19), so the reasons weren't persisted.
     return (
-      <div className="rounded border border-dashed border-border p-6 text-center text-sm text-text-secondary">
+      <div className="rounded border border-dashed border-[color:var(--dd-outline-variant)] p-6 text-center text-sm text-[color:var(--mantine-color-text)]">
         <p>Row-level reasons were not persisted for this batch.</p>
         <p className="mt-1 text-xs">
           The reason column was added on 2026-08-19; batches uploaded before that
@@ -383,9 +383,9 @@ function ErrorsTab({
           Download error CSV
         </Button>
       </div>
-      <div className="max-h-[55vh] overflow-auto rounded border border-border">
+      <div className="max-h-[55vh] overflow-auto rounded border border-[color:var(--dd-outline-variant)]">
         <table className="w-full text-xs">
-          <thead className="bg-surface-cream sticky top-0">
+          <thead className="bg-[color:var(--dd-surface)] sticky top-0">
             <tr>
               <th className="px-2 py-1 text-left">Row</th>
               <th className="px-2 py-1 text-left">Job number</th>
@@ -394,7 +394,7 @@ function ErrorsTab({
           </thead>
           <tbody>
             {errors.map((e) => (
-              <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className="border-t border-border">
+              <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className="border-t border-[color:var(--dd-outline-variant)]">
                 <td className="px-2 py-1">{e.rowIndex}</td>
                 <td className="px-2 py-1 font-mono">{e.jobNumber ?? ''}</td>
                 <td className="px-2 py-1">{e.message}</td>

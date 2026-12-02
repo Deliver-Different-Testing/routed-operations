@@ -21,7 +21,7 @@ import {
   type GeocodeAddressDto,
   type AddressDto,
 } from '../../services/addressService';
-
+import { NativeSelect, TextInput } from '@mantine/core';
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -615,7 +615,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
   function renderUpload() {
     return (
       <div className="space-y-2">
-        <div className="p-2 bg-warning/10 border border-warning/30 rounded text-xs text-text-primary">
+        <div className="p-2 bg-warning/10 border border-warning/30 rounded text-xs text-[color:var(--mantine-color-text)]">
           <strong>Staff Import Mode:</strong> This wizard reads data from the
           spreadsheet and inserts directly into the live job table (tucJob).
           Each row must contain a <code>ClientID</code> or{' '}
@@ -623,7 +623,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
           blank or set to <code>AUTOGENERATE</code>.
         </div>
         <div>
-          <label className="block text-xs font-medium text-text-secondary mb-1">
+          <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
             Import File
           </label>
           <FileUploadZone
@@ -641,7 +641,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
   function renderPreview() {
     return (
       <div className="space-y-2">
-        <p className="text-xs text-text-secondary">
+        <p className="text-xs text-[color:var(--mantine-color-text)]">
           Parsed {rowCount} row{rowCount === 1 ? '' : 's'}. Showing first{' '}
           {previewRows.length}.
         </p>
@@ -659,21 +659,21 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
         {state.referenceCheckFailed && (
           <div
             data-testid="staff-reference-check-failed"
-            className="p-2 bg-warning/10 border border-warning/30 rounded text-xs text-text-primary"
+            className="p-2 bg-warning/10 border border-warning/30 rounded text-xs text-[color:var(--mantine-color-text)]"
           >
             Could not check client references. They will be checked again when the file imports, and any refused row will be listed then.
           </div>
         )}
         {legacyFields.length > 0 && (
-          <div className="p-2 bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded text-[11px] text-text-primary">
+          <div className="p-2 bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded text-[11px] text-[color:var(--mantine-color-text)]">
             <strong>Legacy field names detected:</strong> {legacyFields.join(', ')}. These
             will be mapped on the server (e.g. <code>DeliveryDate</code> -&gt;{' '}
             <code>BookDate</code>, <code>ContactName</code> -&gt; <code>FromContact</code>).
           </div>
         )}
-        <div className="overflow-auto border border-border rounded max-h-[420px]">
+        <div className="overflow-auto border border-[color:var(--dd-outline-variant)] rounded max-h-[420px]">
           <table className="w-full text-[11px]">
-            <thead className="bg-surface-cream text-text-secondary sticky top-0">
+            <thead className="bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-text)] sticky top-0">
               <tr>
                 {previewHeaders.map((h) => (
                   <th key={h} className="text-left px-2 py-1 whitespace-nowrap">
@@ -684,7 +684,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             </thead>
             <tbody>
               {previewRows.map((r, i) => (
-                <tr key={i} className="border-t border-border-light">
+                <tr key={i} className="border-t border-[color:var(--dd-outline-variant)]">
                   {previewHeaders.map((h) => (
                     <td key={h} className="px-2 py-1 whitespace-nowrap">
                       {String(r[h] ?? '')}
@@ -703,7 +703,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
     return (
       <div className="max-h-[60vh] overflow-y-auto">
         {suburbsLoading && (
-          <p className="text-xs text-text-muted text-center py-3">
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">
             Loading suburbs reference list...
           </p>
         )}
@@ -714,29 +714,25 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
         )}
         {!suburbsLoading && state.flaggedSuburbs.length > 0 && (
           <div className="space-y-2">
-            <p className="text-xs text-text-muted">
+            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
               The following suburbs were not found in the reference list. Pick a valid
               replacement for each - all rows containing the flagged value will be updated.
             </p>
             {state.flaggedSuburbs.map((flagged) => (
               <div key={flagged.name} className="grid grid-cols-2 gap-3 items-center">
-                <div className="border border-warning/40 bg-warning/5 rounded px-2 py-1.5 text-sm text-text-primary">
+                <div className="border border-warning/40 bg-warning/5 rounded px-2 py-1.5 text-sm text-[color:var(--mantine-color-text)]">
                   {flagged.name}
                   {flagged.postCode && (
-                    <span className="text-text-muted ml-1">({flagged.postCode})</span>
+                    <span className="text-[color:var(--mantine-color-dimmed)] ml-1">({flagged.postCode})</span>
                   )}
                 </div>
-                <select
-                  value={flagged.replace ?? ''}
-                  onChange={(e) =>
+                <NativeSelect value={flagged.replace ?? ''} onChange={(e) =>
                     dispatch({
                       type: 'SET_SUBURB_FIX',
                       name: flagged.name,
                       replace: e.target.value,
                     })
-                  }
-                  className="w-full text-sm border border-border rounded px-2 py-1.5 bg-surface-white"
-                >
+                  } size="sm" className="w-full">
                   <option value="">Choose Suburb...</option>
                   {suburbs.map((s) => (
                     <option key={s.id} value={s.name}>
@@ -744,7 +740,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
                       {s.postCode ? ` (${s.postCode})` : ''}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
             ))}
           </div>
@@ -757,7 +753,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
     return (
       <div className="max-h-[70vh] overflow-y-auto">
         {geocoding && (
-          <p className="text-xs text-text-muted text-center py-3">Geocoding addresses...</p>
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)] text-center py-3">Geocoding addresses...</p>
         )}
         {!geocoding && state.flaggedAddresses.length === 0 && (
           <div className="text-sm text-success bg-success/10 border border-success/30 rounded px-3 py-2 text-center">
@@ -774,7 +770,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
         {!geocoding && state.flaggedAddresses.length > 0 && (
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1 max-h-[60vh] overflow-y-auto pr-2">
-              <p className="text-xs text-text-secondary mb-1">
+              <p className="text-xs text-[color:var(--mantine-color-text)] mb-1">
                 {state.flaggedAddresses.length} flagged address
                 {state.flaggedAddresses.length === 1 ? '' : 'es'}. Click one to edit.
               </p>
@@ -818,7 +814,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
                   }}
                 />
               ) : (
-                <div className="border border-dashed border-border rounded p-6 text-center text-xs text-text-muted h-full flex items-center justify-center">
+                <div className="border border-dashed border-[color:var(--dd-outline-variant)] rounded p-6 text-center text-xs text-[color:var(--mantine-color-dimmed)] h-full flex items-center justify-center">
                   Select a flagged address to fix.
                 </div>
               )}
@@ -832,12 +828,12 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
   function renderConfirm() {
     return (
       <div className="space-y-3">
-        <div className="p-3 bg-warning/10 border border-warning/30 rounded text-sm text-text-primary">
+        <div className="p-3 bg-warning/10 border border-warning/30 rounded text-sm text-[color:var(--mantine-color-text)]">
           <strong>Confirm Staff Import.</strong> {importableCount} row{importableCount === 1 ? '' : 's'} will
           be imported directly into the live job table (<code>tucJob</code>). This bypasses
           the normal wizard validation and cannot be undone. Are you sure you want to proceed?
         </div>
-        <ul className="text-xs text-text-secondary list-disc pl-5">
+        <ul className="text-xs text-[color:var(--mantine-color-text)] list-disc pl-5">
           <li>Total rows: {rowCount}</li>
           {refusedCount > 0 && <li>Rows that will be refused: {refusedCount}</li>}
           <li>
@@ -863,7 +859,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
           className={`p-2 rounded text-xs ${
             r.failedCount === 0
               ? 'bg-success/10 border border-success/30 text-success'
-              : 'bg-warning/10 border border-warning/30 text-text-primary'
+              : 'bg-warning/10 border border-warning/30 text-[color:var(--mantine-color-text)]'
           }`}
         >
           <strong>Import complete.</strong> {r.successCount} succeeded, {r.failedCount} failed.
@@ -1043,7 +1039,7 @@ function StaffAddressEditor({ address, isUsTenant, googleMapsKey, onSave }: Edit
 
   if (!canRenderMap) {
     return (
-      <div className="border border-border rounded p-3 space-y-2 bg-surface-cream">
+      <div className="border border-[color:var(--dd-outline-variant)] rounded p-3 space-y-2 bg-[color:var(--dd-surface)]">
         <p className="text-[11px] text-warning">
           {googleMapsKey
             ? 'Map failed to load. Enter coordinates manually.'
@@ -1051,21 +1047,11 @@ function StaffAddressEditor({ address, isUsTenant, googleMapsKey, onSave }: Edit
         </p>
         <label className="block text-xs">
           Latitude
-          <input
-            type="text"
-            value={manualLat}
-            onChange={(e) => setManualLat(e.target.value)}
-            className="w-full mt-0.5 text-xs border border-border rounded px-2 py-1"
-          />
+          <TextInput type="text" value={manualLat} onChange={(e) => setManualLat(e.target.value)} size="xs" className="w-full mt-0.5" />
         </label>
         <label className="block text-xs">
           Longitude
-          <input
-            type="text"
-            value={manualLng}
-            onChange={(e) => setManualLng(e.target.value)}
-            className="w-full mt-0.5 text-xs border border-border rounded px-2 py-1"
-          />
+          <TextInput type="text" value={manualLng} onChange={(e) => setManualLng(e.target.value)} size="xs" className="w-full mt-0.5" />
         </label>
         <Button
           variant="primary"
@@ -1089,7 +1075,7 @@ function StaffAddressEditor({ address, isUsTenant, googleMapsKey, onSave }: Edit
   const lng = address.longitude ? Number(address.longitude) : null;
   const centre = { lat: lat ?? fallback.lat, lng: lng ?? fallback.lng };
   return (
-    <div className="h-64 rounded overflow-hidden border border-border">
+    <div className="h-64 rounded overflow-hidden border border-[color:var(--dd-outline-variant)]">
       <APIProvider apiKey={googleMapsKey}>
         <Map
           mapId="staff-import-fix-address"

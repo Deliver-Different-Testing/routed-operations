@@ -22,7 +22,7 @@ Size today (non-test): 31 page files / 23.4k lines, 12 component folders / ~33k 
 - Done gate per slice: `npm run type-check`, `npm run test`, `npm run build`, grep the diff for hex literals
   and Tailwind brand colours, eyeball light/dark and one tenant with a non-cyan primary.
 
-## Phase 0 - Foundations (one MR, before any page)
+## Phase 0 - Foundations (one MR, before any page) [DONE]
 
 1. **Test harness.** The 141 component tests render without a `MantineProvider`. Add a `renderWithTheme`
    helper (ColorModeProvider + `MantineProvider theme={dfrntTheme}`) and the jsdom polyfills Mantine needs
@@ -36,20 +36,20 @@ Size today (non-test): 31 page files / 23.4k lines, 12 component folders / ~33k 
 5. **Decide toast/confirm.** `ToastContext` and `ConfirmContext` are custom. Keep their API, re-implement on
    Mantine `notifications` / `modals` so call sites do not change.
 
-## Phase 1 - Shell (affects every page)
+## Phase 1 - Shell (affects every page) [DONE]
 
 `components/Layout/` (AppLayout, Header, Sidebar, HomeRedirect, FeatureRoute; 602 lines).
 Sidebar moves to the skill's `Sidebar` driven by the existing feature-switch/nav model; header takes
 `theme.other.shell` / `scrim`. Do this first: once the shell is branded, the unmigrated pages already
 sit in a correct frame. Keep `Sidebar.test` / `Header.test` green or port to the new structure.
 
-## Phase 2 - Shared components
+## Phase 2 - Shared components [DONE]
 
 `components/common/` (15 files, 1.4k), `components/tenant/` (5, 0.2k), `components/import/` (1).
 Migrate before pages so pages reuse them: pickers, typeaheads, confirm dialogs, tables, status chips.
 Each shared component gets a small vitest render test (pure-ish, fast).
 
-## Phase 3 - Small pages (build confidence, low risk)
+## Phase 3 - Small pages (build confidence, low risk) [DONE]
 
 | Page | Lines | Notes |
 |---|---|---|
@@ -61,7 +61,7 @@ Each shared component gets a small vitest render test (pure-ish, fast).
 | AutoAssignLog | 589 | table heavy |
 | RoutesPage | 5 | thin; real work is Phase 6 |
 
-## Phase 4 - Import and archive
+## Phase 4 - Import and archive [DONE]
 
 | Page / folder | Lines | Notes |
 |---|---|---|
@@ -70,21 +70,21 @@ Each shared component gets a small vitest render test (pure-ish, fast).
 | `components/bulk-import/` | 7.1k, 18 files | ~14 modals to `DialogShell`; `NewImportWizard` (wizard) to Mantine `Stepper`. Biggest test surface (many `NewImportWizard.*.test.tsx`), migrate modal by modal |
 | DriverScheduling | 1,047 | calendars: Mantine dates or keep `react-day-picker` restyled |
 
-## Phase 5 - Route Viewer
+## Phase 5 - Route Viewer [DONE]
 
 `pages/route-viewer/` RunViewer 1,393, Linehaul 1,247, ScanManager 1,216, CustomerServices 856,
 Mobile 724, PrintManager 574 (+52 placeholder), and `components/route-viewer/` (27 files, 6.0k).
 Do shared `components/route-viewer` first, then pages smallest to largest, RunViewer last. Map overlays
 (Google/HERE markers, `.rv-car-label`) stay on literal map colours; only the chrome around the map themes.
 
-## Phase 6 - Route Builder cockpit
+## Phase 6 - Route Builder cockpit [DONE]
 
 `components/cockpit/` (24 files, 6.6k): RunBuilder, RunList, toolbars, context menus, ~12 modals. Highest
 traffic page, so ship behind careful visual review. Resizable panels handle colour moves to
 `--mantine-primary-color-filled`. Context menus use Mantine `Menu` (hairline border). Virtualised lists
 (`@tanstack/react-virtual`) keep their own row markup, only restyled.
 
-## Phase 7 - Schedules and scheduled routes
+## Phase 7 - Schedules and scheduled routes [DONE]
 
 SchedulesNew 1,532 + `components/schedules-new/` (10 files, 7.7k), `pages/schedules/*` tabs
 (ZoneGroupsTab 954, PricingTab 647, LinehaulTab 441, SchedulesTab 438, ZonesTab 429, DepotsTab 265) +
@@ -92,17 +92,21 @@ SchedulesNew 1,532 + `components/schedules-new/` (10 files, 7.7k), `pages/schedu
 MappedStopsDrilldown 333, LinehaulRosterTab 179), ScheduledRoutes 2,351. Tab by tab; one MR per tab or
 per pair of tabs.
 
-## Phase 8 - Polygon Builder (last, riskiest)
+## Phase 8 - Polygon Builder (last, riskiest) [DONE]
 
 PolygonBuilder 4,623 lines + `components/polygon/` (6, 0.9k) + `components/territory/` (4, 1.3k).
 Map-drawing logic untouched. First split the page into panels/toolbars/dialogs in a refactor-only MR (no
 styling change), then migrate each piece. Do not combine the split and the re-skin.
 
-## Phase 9 - Cleanup
+## Phase 9 - Cleanup [IN PROGRESS]
 
 Remove Tailwind brand colour entries and `@tailwindcss/forms` if nothing uses them, drop the bridge,
 delete dead CSS in `index.css`, add a CI grep gate (no hex in `wwwroot/app/react` outside map code and the
 theme files), and update `CLAUDE.md` frontend stack (Mantine, not Tailwind).
+
+Phase 9 notes: hex gate added (`npm run check:hex`, `scripts/check-no-hex.mjs`, wired into `test:frontend:lint`).
+Tailwind brand colours and `@tailwindcss/forms` stay until remaining brand-* usages are migrated and raw inputs
+(85 files) move to Mantine; `index.css` has no dead CSS.
 
 ## Order and sizing
 

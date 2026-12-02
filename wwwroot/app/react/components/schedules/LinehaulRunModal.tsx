@@ -192,7 +192,7 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
       <div className="space-y-3 text-sm">
         <div className="grid grid-cols-[1fr_auto] gap-2 items-end">
           <div>
-            <div className="text-[11px] font-semibold text-text-muted mb-0.5">Existing runs</div>
+            <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">Existing runs</div>
             <select
               className={INPUT_CLASS}
               value={selectedId ?? ''}
@@ -277,7 +277,7 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
           </Field>
         </div>
 
-        <div className="text-[11px] text-text-muted italic">
+        <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
           Advanced fields (default agent / network partner, speed, mode, master booking)
           are managed on the Recurring Routes &gt; Linehaul tab. Values on this run are
           preserved when you save.
@@ -288,12 +288,12 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
 }
 
 const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-50 disabled:bg-surface-cream';
+  'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-2 py-1.5 text-sm bg-[color:var(--dd-surface-container)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-50 disabled:bg-[color:var(--dd-surface)]';
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[11px] font-semibold text-text-muted mb-0.5">
+      <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-0.5">
         {label}{required && <span className="text-red-600"> *</span>}
       </div>
       {children}

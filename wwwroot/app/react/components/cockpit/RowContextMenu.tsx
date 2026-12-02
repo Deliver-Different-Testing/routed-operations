@@ -1,3 +1,4 @@
+import { UnstyledButton } from '@mantine/core';
 import { useEffect } from 'react';
 
 export interface ContextMenuItem {
@@ -49,28 +50,28 @@ export function RowContextMenu({ clientX, clientY, title, items, onClose }: Prop
 
   return (
     <ul
-      className="fixed z-50 bg-surface-white border border-border rounded shadow-lg text-xs min-w-52"
+      className="fixed z-50 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs min-w-52"
       style={{ top: clientY, left: clientX }}
       onClick={(e) => e.stopPropagation()}
       onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
     >
       {title && (
-        <li className="px-3 py-1.5 bg-surface-cream border-b border-border-light font-medium text-text-primary">
+        <li className="px-3 py-1.5 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] font-medium text-[color:var(--mantine-color-text)]">
           {title}
         </li>
       )}
       {items.map((item, i) => (
-        <li key={i} className={item.separatorAfter ? 'border-b border-border-light' : ''}>
-          <button
+        <li key={i} className={item.separatorAfter ? 'border-b border-[color:var(--dd-outline-variant)]' : ''}>
+          <UnstyledButton
             type="button"
             disabled={item.disabled}
             onClick={() => { item.onClick(); onClose(); }}
-            className={`w-full text-left px-3 py-1.5 hover:bg-surface-cream disabled:opacity-40 disabled:cursor-not-allowed ${
-              item.danger ? 'text-error' : 'text-text-primary'
+            className={`w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] disabled:opacity-40 disabled:cursor-not-allowed ${
+              item.danger ? 'text-error' : 'text-[color:var(--mantine-color-text)]'
             }`}
           >
             {item.label}
-          </button>
+          </UnstyledButton>
         </li>
       ))}
     </ul>

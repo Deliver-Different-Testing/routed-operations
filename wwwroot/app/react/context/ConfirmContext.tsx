@@ -128,7 +128,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             </div>
           }
         >
-          <div className="text-sm text-text-primary whitespace-pre-wrap">
+          <div className="text-sm text-[color:var(--mantine-color-text)] whitespace-pre-wrap">
             {pending.opts.message}
           </div>
         </Modal>
@@ -147,7 +147,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             </div>
           }
         >
-          <div className="text-sm text-text-primary whitespace-pre-wrap">
+          <div className="text-sm text-[color:var(--mantine-color-text)] whitespace-pre-wrap">
             {pending.opts.message}
           </div>
         </Modal>

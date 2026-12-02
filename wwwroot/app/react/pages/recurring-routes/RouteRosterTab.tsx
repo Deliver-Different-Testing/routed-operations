@@ -11,6 +11,8 @@ import {
 } from '@/services/recurringRouteService';
 import { useSharedTargets } from './SharedTargetsContext';
 import { ROUTE_ROSTER_DOW_LABELS as DOW_LABELS } from '@/lib/routeRosterDow';
+import { NativeSelect } from '@mantine/core';
+import { Button } from '../../components/common/Button';
 
 // Route Roster tab (Recurring Routes spec 4). Per-route weekly DOW pattern +
 // date overrides + 14-day preview. Ported from Configurator's inline RosterTab.
@@ -69,11 +71,11 @@ export function RouteRosterTab() {
   useEffect(() => { refresh(); }, [refresh]);
 
   if (bootLoading) {
-    return <div className="rounded-xl border border-border bg-white p-10 text-center text-sm text-text-secondary">Loading routes...</div>;
+    return <div className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">Loading routes...</div>;
   }
 
   if (activeRoutes.length === 0) {
-    return <div className="rounded-xl border border-border bg-white p-10 text-center text-sm text-text-secondary">No active routes. Activate one on the Routes tab first.</div>;
+    return <div className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-10 text-center text-sm text-[color:var(--mantine-color-dimmed)]">No active routes. Activate one on the Routes tab first.</div>;
   }
 
   const route = activeRoutes.find((r) => r.routeId === selectedRouteId) ?? activeRoutes[0];
@@ -101,15 +103,14 @@ export function RouteRosterTab() {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-2">
-        <span className="text-[11px] text-text-secondary">Route:</span>
-        <select value={selectedRouteId ?? ''} onChange={(e) => setSelectedRouteId(parseInt(e.target.value, 10))}
-          className="border border-border rounded px-2 py-1 text-xs focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none min-w-[240px]">
+        <span className="text-[11px] text-[color:var(--mantine-color-dimmed)]">Route:</span>
+        <NativeSelect className="min-w-[240px]" value={selectedRouteId ?? ''} onChange={(e) => setSelectedRouteId(parseInt(e.target.value, 10))}>
           {activeRoutes.map((r) => <option key={r.routeId} value={r.routeId}>{r.name}</option>)}
-        </select>
+        </NativeSelect>
       </div>
 
       {err && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{err}</div>}
-      {loading && <div className="text-sm text-text-secondary">Loading roster...</div>}
+      {loading && <div className="text-sm text-[color:var(--mantine-color-dimmed)]">Loading roster...</div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="space-y-5">
@@ -142,8 +143,8 @@ export function RouteRosterTab() {
           </Card>
           <div className="mt-4 rounded-xl border border-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)] p-4 text-[12.5px] text-[color:var(--mantine-color-text)]">
             <div className="font-semibold mb-1">How this is used downstream</div>
-            The same precedence logic (date override, then DOW pattern, then default) runs in <code className="bg-white px-1.5 py-0.5 rounded text-[11.5px] font-mono">uspPrebookSet</code> each night.
-            For <strong>Courier</strong> assignments the picked courier is written to <code className="bg-white px-1.5 py-0.5 rounded text-[11.5px] font-mono">tucJob.ucjbCourierID</code> for every materialised recurring job, and RunViewer displays each day's run with that courier.
+            The same precedence logic (date override, then DOW pattern, then default) runs in <code className="bg-[color:var(--dd-surface-container)] px-1.5 py-0.5 rounded text-[11.5px] font-mono">uspPrebookSet</code> each night.
+            For <strong>Courier</strong> assignments the picked courier is written to <code className="bg-[color:var(--dd-surface-container)] px-1.5 py-0.5 rounded text-[11.5px] font-mono">tucJob.ucjbCourierID</code> for every materialised recurring job, and RunViewer displays each day's run with that courier.
             <div className="mt-2 text-[12px]">
               <strong>Agent / NP</strong> assignments are recorded here for configuration, but are <strong>not yet materialised into jobs</strong> - prebook still resolves a courier only. Use a Courier target for any day that must dispatch today.
             </div>
@@ -175,16 +176,16 @@ function WeeklyDayRow({
   return (
     <div className="flex items-center gap-3">
       <div className="w-10 text-[12.5px] font-medium text-[color:var(--mantine-color-text)]">{DOW_LABELS[dow]}</div>
-      <div className="flex-1 flex items-center justify-between border border-border rounded-lg px-3 py-2">
+      <div className="flex-1 flex items-center justify-between border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-2">
         {entry?.targetName ? (
           <span className="text-sm text-[color:var(--mantine-color-text)] flex items-center gap-1.5">
             {entry.targetName}
             {typeName(entry.targetType) && <TargetTypeChip type={typeName(entry.targetType)!} />}
           </span>
         ) : (
-          <span className="text-sm text-text-secondary">- Use default ({route.defaultTargetName || '-'}) -</span>
+          <span className="text-sm text-[color:var(--mantine-color-dimmed)]">- Use default ({route.defaultTargetName || '-'}) -</span>
         )}
-        <button onClick={() => setEditing(true)} className="text-[12px] text-text-secondary hover:text-[color:var(--mantine-primary-color-light-color)] font-medium">Edit</button>
+        <Button type="submit" variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
       </div>
       {editing && (
         <RosterPickerModal
@@ -234,7 +235,7 @@ function DateOverrides({
     <Card title="Date Overrides" subtitle="Specific-date assignments. Wins over the weekly pattern when both exist for the same date.">
       <div className="space-y-2 mb-4">
         {overrides.length === 0
-          ? <div className="text-[12px] text-text-secondary py-2">No date overrides yet.</div>
+          ? <div className="text-[12px] text-[color:var(--mantine-color-dimmed)] py-2">No date overrides yet.</div>
           : overrides.map((o) => {
               const d = o.rosterDate ? new Date(o.rosterDate) : null;
               return (
@@ -246,20 +247,20 @@ function DateOverrides({
                     <span className="text-[13px] text-[color:var(--mantine-color-text)] ml-2">{'→'} {o.targetName || '-'}</span>
                     {typeName(o.targetType) && <TargetTypeChip type={typeName(o.targetType)!} />}
                   </div>
-                  <button onClick={() => remove(o.routeRosterId)} className="text-text-secondary hover:text-red-600 text-[12px] font-medium">Remove</button>
+                  <Button type="submit" variant="ghost" size="sm" onClick={() => remove(o.routeRosterId)}>Remove</Button>
                 </div>
               );
             })}
       </div>
-      <div className="pt-3 border-t border-border space-y-2">
+      <div className="pt-3 border-t border-[color:var(--dd-outline-variant)] space-y-2">
         <div className="flex gap-2">
           <div className="w-44">
-            <label className="block text-[12px] font-medium text-text-secondary mb-1">Date</label>
+            <label className="block text-[12px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Date</label>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
-              className="w-full border border-border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none" />
+              className="w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)] focus:outline-none" />
           </div>
           <div className="flex-1">
-            <label className="block text-[12px] font-medium text-text-secondary mb-1">Assignment</label>
+            <label className="block text-[12px] font-medium text-[color:var(--mantine-color-dimmed)] mb-1">Assignment</label>
             <AssignTargetPicker targets={targets} value={target} onChange={setTarget} />
           </div>
         </div>
@@ -306,7 +307,7 @@ function FourteenDayPreview({
         return (
           <div key={i} className={`flex items-center justify-between px-3 py-2 rounded-lg text-[13px] ${tone}`}>
             <div className="flex items-center gap-3">
-              <div className="w-20 text-text-secondary">
+              <div className="w-20 text-[color:var(--mantine-color-dimmed)]">
                 {p.date.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })}
               </div>
               {i === 0 && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">Today</span>}
@@ -325,10 +326,10 @@ function FourteenDayPreview({
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-xl border border-border p-5">
+    <div className="bg-[color:var(--dd-surface-container)] rounded-xl border border-[color:var(--dd-outline-variant)] p-5">
       <div className="mb-3">
         <h3 className="text-base font-semibold text-[color:var(--mantine-color-text)]">{title}</h3>
-        {subtitle && <p className="text-[12px] text-text-secondary mt-0.5">{subtitle}</p>}
+        {subtitle && <p className="text-[12px] text-[color:var(--mantine-color-dimmed)] mt-0.5">{subtitle}</p>}
       </div>
       {children}
     </div>

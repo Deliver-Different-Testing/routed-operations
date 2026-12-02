@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Radio, TextInput } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -220,34 +221,30 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
       {availableBuckets.length > 1 && (
         <div className="flex gap-2 mb-2 text-sm">
           {availableBuckets.map((b) => (
-            <label key={b} className="flex items-center gap-1 cursor-pointer">
-              <input
-                type="radio"
-                checked={bucket === b}
-                onChange={() => { setBucket(b); setPicked(null); }}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
-              />
-              <span className="capitalize">
-                {b === 'np' ? 'Network Partner' : b}
-              </span>
-            </label>
+            <Radio
+              key={b}
+              size="sm"
+              label={<span className="capitalize">{b === 'np' ? 'Network Partner' : b}</span>}
+              checked={bucket === b}
+              onChange={() => { setBucket(b); setPicked(null); }}
+            />
           ))}
         </div>
       )}
 
-      <input
-        type="text"
+      <TextInput
+        size="sm"
+        mb="xs"
         placeholder={`Search ${bucket === 'np' ? 'network partners' : bucket + 's'}...`}
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className="w-full border border-border rounded px-2 py-1 text-sm mb-2"
+        onChange={(e) => setQuery(e.currentTarget.value)}
         autoFocus
       />
 
-      <div className="max-h-72 overflow-auto border border-border rounded">
-        {loading && <div className="p-2 text-xs text-text-muted">Searching...</div>}
+      <div className="max-h-72 overflow-auto border border-[color:var(--mantine-color-default-border)] rounded">
+        {loading && <div className="p-2 text-xs text-[color:var(--mantine-color-dimmed)]">Searching...</div>}
         {!loading && rows.length === 0 && (
-          <div className="p-2 text-xs text-text-muted">
+          <div className="p-2 text-xs text-[color:var(--mantine-color-dimmed)]">
             No matches - type to search.
           </div>
         )}
@@ -256,12 +253,12 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
             key={r.id}
             type="button"
             onClick={() => setPicked(r)}
-            className={`w-full text-left px-2 py-1.5 text-sm border-b border-border/50 ${
-              picked?.id === r.id ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream'
+            className={`w-full text-left px-2 py-1.5 text-sm border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
+              picked?.id === r.id ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:var(--dd-surface-container)]'
             }`}
           >
             <div className="font-medium">{r.label}</div>
-            {r.subtitle && <div className="text-xs text-text-muted">{r.subtitle}</div>}
+            {r.subtitle && <div className="text-xs text-[color:var(--mantine-color-dimmed)]">{r.subtitle}</div>}
           </button>
         ))}
       </div>

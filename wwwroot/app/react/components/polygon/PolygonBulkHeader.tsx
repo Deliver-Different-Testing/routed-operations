@@ -41,7 +41,7 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
       {/* With every ticked row hidden there is nothing Used by could act on. */}
       {selected.length > 0 && (
         <>
-          <span aria-hidden="true" className="text-text-muted">·</span>
+          <span aria-hidden="true" className="text-[color:var(--mantine-color-dimmed)]">·</span>
           <FilterDropdown caption="Used by" value={busy ? 'Saving…' : 'Set…'} width={220} testId="pb-bulk-usedby">
             {() => (
               <>
@@ -58,7 +58,7 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
           </FilterDropdown>
         </>
       )}
-      <span aria-hidden="true" className="text-text-muted">·</span>
+      <span aria-hidden="true" className="text-[color:var(--mantine-color-dimmed)]">·</span>
       <button type="button" onClick={onClearSelection}
         className="text-[10px] font-semibold text-[color:var(--mantine-color-grape-text)] hover:underline">
         Clear
@@ -71,7 +71,7 @@ export function PolygonBulkHeader({ matchingIds, selected, hiddenCount = 0, onSe
 export function PolygonMapLegend() {
   return (
     <div data-testid="pb-map-legend"
-      className="absolute left-3 bottom-6 z-10 rounded-lg border border-border bg-surface-white/95 shadow px-2.5 py-1.5 text-[10px] text-text-secondary space-y-0.5 pointer-events-none">
+      className="absolute left-3 bottom-6 z-10 rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface-container)_95%,transparent)] shadow px-2.5 py-1.5 text-[10px] text-[color:var(--mantine-color-text)] space-y-0.5 pointer-events-none">
       <div className="flex items-center gap-1.5">
         <span className="inline-block w-4 h-2.5 rounded-sm border-2" style={{ borderColor: '#3bc7f4', background: 'rgba(59,199,244,0.2)' }} />
         Matches filter

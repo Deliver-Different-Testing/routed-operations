@@ -6,7 +6,7 @@ import { APP_META, appsOf, remainingBinding, PERIMETER_CONFIRM_TEXT } from '../.
 export function PolygonAppBadges({ apps }: { apps?: PolygonAppCode[] | null }) {
   const own = appsOf({ apps });
   if (own.length === 0) {
-    return <span className="text-[9px] italic text-text-muted whitespace-nowrap" data-testid="pb-app-badges">not used</span>;
+    return <span className="text-[9px] italic text-[color:var(--mantine-color-dimmed)] whitespace-nowrap" data-testid="pb-app-badges">not used</span>;
   }
   return (
     <span className="inline-flex flex-wrap justify-end gap-0.5" data-testid="pb-app-badges">
@@ -67,7 +67,7 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
   return (
     <div data-testid="pb-used-by">
       <div className="flex flex-wrap items-center gap-1">
-        <span className="text-[9px] uppercase tracking-wide text-text-muted mr-0.5">Used by</span>
+        <span className="text-[9px] uppercase tracking-wide text-[color:var(--mantine-color-dimmed)] mr-0.5">Used by</span>
         {POLYGON_APPS.map((a) => {
           const on = apps.includes(a);
           if (variant === 'chip') {
@@ -79,11 +79,11 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
                 title={APP_META[a].hint}
                 data-testid="pb-used-by-chip"
                 className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border disabled:opacity-40 ${on
-                  ? 'font-semibold text-text-primary'
-                  : 'border-border text-text-muted hover:text-text-primary'} ${a === 'PERIMETER' && on ? 'border-dashed' : ''}`}
+                  ? 'font-semibold text-[color:var(--mantine-color-text)]'
+                  : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'} ${a === 'PERIMETER' && on ? 'border-dashed' : ''}`}
                 style={on ? { borderColor: APP_META[a].colour, background: `${APP_META[a].colour}22` } : undefined}>
                 <span aria-hidden="true"
-                  className="inline-flex items-center justify-center w-3 h-3 rounded-sm border border-border bg-surface-white text-[9px] leading-none">
+                  className="inline-flex items-center justify-center w-3 h-3 rounded-sm border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] text-[9px] leading-none">
                   {on ? '✓' : ''}
                 </span>
                 {APP_META[a].label}
@@ -98,7 +98,7 @@ export function PolygonUsedByToggles({ apps, onToggle, disabled = false, polygon
               title={APP_META[a].hint}
               className={`text-[9px] px-1.5 py-0.5 rounded-full border disabled:opacity-40 ${on
                 ? 'text-white font-semibold'
-                : 'border-border text-text-muted hover:text-text-primary'} ${a === 'PERIMETER' && on ? 'border-dashed' : ''}`}
+                : 'border-[color:var(--dd-outline-variant)] text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]'} ${a === 'PERIMETER' && on ? 'border-dashed' : ''}`}
               style={on ? { background: APP_META[a].colour, borderColor: APP_META[a].colour } : undefined}>
               {APP_META[a].label}
             </button>

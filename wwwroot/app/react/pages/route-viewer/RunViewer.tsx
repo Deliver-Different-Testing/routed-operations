@@ -865,7 +865,7 @@ export default function RunViewer() {
                           Hidden by default (per master spec) so the
                           grid isn't cluttered with V-status jobs or
                           child boxes; operators opt in when needed. */}
-                      <label className="flex items-center gap-1 text-[10px] text-text-muted cursor-pointer" title="Show cancelled (V) jobs">
+                      <label className="flex items-center gap-1 text-[10px] text-[color:var(--mantine-color-dimmed)] cursor-pointer" title="Show cancelled (V) jobs">
                         <input
                           type="checkbox"
                           checked={rjShowCancelled}
@@ -874,7 +874,7 @@ export default function RunViewer() {
                         />
                         Cancelled
                       </label>
-                      <label className="flex items-center gap-1 text-[10px] text-text-muted cursor-pointer" title="Show multibox child rows">
+                      <label className="flex items-center gap-1 text-[10px] text-[color:var(--mantine-color-dimmed)] cursor-pointer" title="Show multibox child rows">
                         <input
                           type="checkbox"
                           checked={rjShowMultibox}
@@ -904,7 +904,7 @@ export default function RunViewer() {
                             toast.show(msg, msg.startsWith('No labels') ? undefined : 'error');
                           });
                         }}
-                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-text-secondary"
+                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-[color:var(--mantine-color-dimmed)]"
                       >
                         {/* tag icon */}
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -919,7 +919,7 @@ export default function RunViewer() {
                           if (singleRunId == null) { toast.show('Select a run first.'); return; }
                           setPrintRunOpen(true);
                         }}
-                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-text-secondary"
+                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-[color:var(--mantine-color-dimmed)]"
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 6 2 18 2 18 9" />
@@ -933,7 +933,7 @@ export default function RunViewer() {
                         type="button"
                         title="Refresh"
                         onClick={() => runJobsQuery.refetch()}
-                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-text-secondary"
+                        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 text-[color:var(--mantine-color-dimmed)]"
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="23 4 23 10 17 10" />
@@ -945,12 +945,12 @@ export default function RunViewer() {
                   }
                 >
                   {singleRun == null && (
-                    <div className="p-3 text-xs text-text-muted">Pick a run to see its jobs.</div>
+                    <div className="p-3 text-xs text-[color:var(--mantine-color-dimmed)]">Pick a run to see its jobs.</div>
                   )}
                   {singleRun != null && (
                     <table className="w-full text-xs">
-                      <thead className="sticky top-0 bg-surface-white border-b border-border">
-                        <tr className="text-left text-text-muted">
+                      <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+                        <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                           <SortableTh label="Status" k="jobStatus" cur={rjSort} onClick={toggleRjSort} />
                           <SortableTh label="Client" k="clientCode" cur={rjSort} onClick={toggleRjSort} />
                           <SortableTh label="Job #" k="jobNumber" cur={rjSort} onClick={toggleRjSort} />
@@ -1044,8 +1044,8 @@ export default function RunViewer() {
                                   pill.style.top = '-1000px';
                                   pill.style.left = '-1000px';
                                   pill.style.padding = '4px 8px';
-                                  pill.style.background = '#0891b2';
-                                  pill.style.color = '#fff';
+                                  pill.style.background = 'var(--mantine-primary-color-filled)';
+                                  pill.style.color = 'var(--mantine-primary-color-contrast)';
                                   pill.style.borderRadius = '4px';
                                   pill.style.fontSize = '12px';
                                   pill.style.fontWeight = '600';
@@ -1060,12 +1060,12 @@ export default function RunViewer() {
                               }}
                               onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
                               onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
-                              className={`cursor-pointer border-b border-border/50 ${j.isRouteMaster ? 'opacity-60 italic ' : ''}${
+                              className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${j.isRouteMaster ? 'opacity-60 italic ' : ''}${
                                 active
                                   ? 'bg-[color:var(--mantine-primary-color-light)]'
                                   : multiSel
                                     ? 'bg-[color:var(--mantine-primary-color-light)]'
-                                    : 'hover:bg-surface-cream/60'
+                                    : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
                               }`}
                             >
                               <td className="px-2 py-1">
@@ -1078,7 +1078,7 @@ export default function RunViewer() {
                                 {j.jobNumber ?? '-'}
                                 {j.isRouteMaster && (
                                   <span
-                                    className="ml-1 inline-block bg-gray-200 text-gray-700 text-[10px] px-1 rounded not-italic"
+                                    className="ml-1 inline-block bg-gray-200 text-[color:var(--mantine-color-text)] text-[10px] px-1 rounded not-italic"
                                     title="Route pay job: not a delivery, never sent to the driver's phone"
                                   >
                                     Route pay
@@ -1116,7 +1116,7 @@ export default function RunViewer() {
                           );
                         })}
                         {runJobsQuery.isLoading && (
-                          <tr><td colSpan={10} className="px-3 py-4 text-center text-text-muted">Loading...</td></tr>
+                          <tr><td colSpan={10} className="px-3 py-4 text-center text-[color:var(--mantine-color-dimmed)]">Loading...</td></tr>
                         )}
                       </tbody>
                     </table>
@@ -1356,7 +1356,7 @@ function SortableTh({
   const active = cur.key === k;
   return (
     <th
-      className="px-2 py-1 cursor-pointer select-none hover:text-text-primary"
+      className="px-2 py-1 cursor-pointer select-none hover:text-[color:var(--mantine-color-text)]"
       onClick={() => onClick(k)}
     >
       {label}
@@ -1378,7 +1378,7 @@ function jobStatusClass(status: string | null | undefined): string {
     case 'N':   return 'bg-sky-200 text-sky-900';
     case 'D':   return 'bg-green-200 text-green-900';
     case 'A':   return ACCEPTED_STATUS_TINT;
-    case 'R':   return 'bg-white text-slate-700 border border-slate-200';
+    case 'R':   return 'bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-color-default-border)]';
     case 'LP':
     case 'V':   return 'bg-orange-200 text-orange-900';
     case 'P':   return 'bg-red-200 text-red-900';
@@ -1387,7 +1387,7 @@ function jobStatusClass(status: string | null | undefined): string {
     case 'AW':
     case 'UD':
     case 'IT':
-    case 'ASC': return 'bg-slate-200 text-slate-800';
-    default:    return 'bg-slate-100 text-slate-600';
+    case 'ASC': return 'bg-slate-200 text-[color:var(--mantine-color-text)]';
+    default:    return 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)]';
   }
 }

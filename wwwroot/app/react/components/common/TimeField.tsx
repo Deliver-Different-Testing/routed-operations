@@ -1,12 +1,12 @@
 // 24-hour Hour:Minute picker that emits "HH:mm" (or "" when cleared).
 //
-// Replaces the native <input type="time">, whose AM/PM segment is a silent trap:
+// Replaces the native <TextInput type="time" size="sm" />, whose AM/PM segment is a silent trap:
 // when a user fills hour+minute but leaves AM/PM blank, the control's value is
 // "" (an incomplete time isn't valid), so an optional field saves null without
 // any warning. Two explicit selects in 24-hour form remove AM/PM entirely and
 // can never produce a half-entered time; picking either part auto-completes the
 // other to "00", and a value only clears when both go back to blank.
-import { Group, NativeSelect, Text } from '@mantine/core';
+import { Group, NativeSelect, Text, TextInput } from '@mantine/core';
 
 const HOURS =Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 const MINUTE_STEP = 5;

@@ -30,13 +30,13 @@ export default function FeatureRoute({ requiredKeys, children }: Props) {
   }
 
   if (access === 'loading') {
-    return <div role="status" aria-label="Loading" className="p-6 text-sm text-text-muted">Loading...</div>;
+    return <div role="status" aria-label="Loading" className="p-6 text-sm text-[color:var(--mantine-color-dimmed)]">Loading...</div>;
   }
 
   return (
     <div className="flex flex-col items-start gap-2 p-6">
       <h1 className="text-xl font-semibold">This page isn't available</h1>
-      <p className="text-sm text-text-muted">
+      <p className="text-sm text-[color:var(--mantine-color-dimmed)]">
         It's switched off for your organisation in Access Control. Ask your administrator if you need it.
       </p>
     </div>

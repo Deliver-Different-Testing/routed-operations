@@ -3,7 +3,7 @@
  * despatchweb's `components/dialogs/shared/mantine/styles.ts`, minus its opt-in
  * liquid-glass bars).
  *
- * The header/footer bars are one calm neutral surface with a keyline — colour is
+ * The header/footer bars are one calm neutral surface with a keyline - colour is
  * NOT used to separate them. Meaning lives in the icon chip's accent alone, and
  * the `primary` accent follows the theme's primary colour, so a tenant's Branding
  * primary (cyan when unset) flows through with no tenant check here. Everything is a CSS variable, so light/dark just works.
@@ -19,7 +19,7 @@ export type DialogSize = keyof typeof DIALOG_SIZES;
 
 export type DialogVariant = 'primary' | 'secondary' | 'info' | 'success' | 'warning' | 'error';
 
-/** The semantic hue behind each variant's icon chip — the only coloured part of a dialog header. */
+/** The semantic hue behind each variant's icon chip - the only coloured part of a dialog header. */
 export const dialogAccents: Record<DialogVariant, string> = {
   primary: 'var(--mantine-primary-color-filled)', // the tenant's Branding primary, else cyan
   secondary: 'var(--mantine-color-reflex-filled)', // the tenant's Branding secondary, else Reflex Blue
@@ -51,7 +51,7 @@ export function dialogChipProps(variant: DialogVariant = 'primary', accent?: str
 export const dialogModalShadow = '0 2px 4px rgba(0,0,0,.12), 0 24px 56px -8px rgba(0,0,0,.28)';
 
 /**
- * A dialog is a three-band column — header / scrolling body / footer — and only the
+ * A dialog is a three-band column - header / scrolling body / footer - and only the
  * body scrolls, so the scrollbar never runs past the header bar or across the corners.
  * `flex: '1 1 auto'` (not `flex: 1`) so a short dialog keeps its content height;
  * `minHeight: 0` is what lets the body shrink and scroll once Mantine's ~90dvh cap bites.
@@ -68,7 +68,7 @@ export const dialogShellStyles = {
 
 export const dialogScrollRegionStyle: CSSProperties = { flex: '1 1 auto', minHeight: 0, overflowY: 'auto' };
 
-/** Props for a white "section" Paper inside dialog content — flat, keyline border, 10px corner. */
+/** Props for a white "section" Paper inside dialog content - flat, keyline border, 10px corner. */
 export const dialogSectionProps = {
   withBorder: true,
   radius: 'md',

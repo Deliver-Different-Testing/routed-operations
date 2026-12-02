@@ -333,8 +333,8 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
       : 'Google Maps SDK still loading...';
     return (
       <Panel title="Map">
-        <div className="h-full w-full grid place-items-center bg-surface-cream">
-          <div className="text-center text-text-muted">
+        <div className="h-full w-full grid place-items-center bg-[color:var(--mantine-color-default-hover)]">
+          <div className="text-center text-[color:var(--mantine-color-dimmed)]">
             <div className="text-sm">Map unavailable</div>
             <div className="mt-2 text-xs">{reason}</div>
             <div className="mt-2 text-xs">
@@ -366,12 +366,12 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
       <div ref={mapContainerRef} className="h-full w-full" />
       {mapMenu && (
         <ul
-          className="fixed z-50 bg-surface-white border border-border rounded shadow-lg text-xs min-w-40"
+          className="fixed z-50 bg-[color:var(--dd-surface-container)] border border-[color:var(--dd-outline-variant)] rounded shadow-lg text-xs min-w-40"
           style={{ top: mapMenu.clientY, left: mapMenu.clientX }}
           onClick={(e) => e.stopPropagation()}
           onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
         >
-          <li className="px-3 py-2 bg-surface-cream border-b border-border-light font-medium text-text-primary text-[10px] text-text-muted">
+          <li className="px-3 py-2 bg-[color:var(--mantine-color-default-hover)] border-b border-[color:var(--dd-outline-variant)] font-medium text-[color:var(--mantine-color-text)] text-[10px] text-[color:var(--mantine-color-dimmed)]">
             {mapMenu.lat.toFixed(5)}, {mapMenu.lng.toFixed(5)}
           </li>
           <li>
@@ -384,7 +384,7 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
                 }
                 setMapMenu(null);
               }}
-              className="w-full text-left px-3 py-1.5 hover:bg-surface-cream text-text-primary"
+              className="w-full text-left px-3 py-1.5 hover:bg-[color:var(--mantine-color-default-hover)] text-[color:var(--mantine-color-text)]"
             >
               Centre here
             </button>

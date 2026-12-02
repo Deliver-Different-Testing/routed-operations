@@ -293,22 +293,22 @@ export default function PrintManager() {
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-border bg-surface-white">
-        <label className="flex items-center gap-1 text-xs text-text-secondary">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
+        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
           <span>Date</span>
           <input
             type="date"
             value={runDate}
             onChange={(e) => setRunDate(e.target.value)}
-            className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white"
+            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
           />
         </label>
-        <label className="flex items-center gap-1 text-xs text-text-muted">
+        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
           <span>Sort</span>
           <select
             value={String(sortMode)}
             onChange={(e) => { setSortMode(Number(e.target.value) as SortMode); setColumnSort(null); }}
-            className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white"
+            className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
           >
             <option value="1">Job #</option>
             <option value="2">Client</option>
@@ -322,9 +322,9 @@ export default function PrintManager() {
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Search jobs..."
           aria-label="Search jobs"
-          className="border border-border rounded px-2 py-0.5 text-xs bg-surface-white"
+          className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-0.5 text-xs bg-[color:var(--mantine-color-body)]"
         />
-        <label className="flex items-center gap-1 text-xs text-text-secondary">
+        <label className="flex items-center gap-1 text-xs text-[color:var(--mantine-color-dimmed)]">
           <input
             type="checkbox"
             checked={includeOnDemand}
@@ -344,23 +344,23 @@ export default function PrintManager() {
         <Button variant="neutral" size="sm" onClick={cancelSelected} disabled={selectedBulkIds.length === 0 || submitting}>
           Cancel ({selectedBulkIds.length})
         </Button>
-        <div className="ml-auto text-xs text-text-muted">
+        <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">
           {q.isLoading ? 'Loading...' : `${visible.length} jobs`}
         </div>
       </div>
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
-        <div className="flex-[3] min-w-0 flex flex-col overflow-hidden border-r border-border">
+        <div className="flex-[3] min-w-0 flex flex-col overflow-hidden border-r border-[color:var(--mantine-color-default-border)]">
           {/* Overview - fixed height (~160px), scrolls internally if
               region list overflows. Below it Print list takes flex-1. */}
-          <div className="h-40 flex-shrink-0 border-b border-border overflow-hidden">
+          <div className="h-40 flex-shrink-0 border-b border-[color:var(--mantine-color-default-border)] overflow-hidden">
             <RvOverviewBox runDate={runDate} />
           </div>
           <div className="flex-1 min-h-0 overflow-auto">
         <RvBox title="Print list">
           <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-surface-white border-b border-border">
-              <tr className="text-left text-text-muted">
+            <thead className="sticky top-0 bg-[color:var(--mantine-color-body)] border-b border-[color:var(--mantine-color-default-border)]">
+              <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
                 <th className="px-2 py-1 w-6">
                   <input
                     type="checkbox"
@@ -380,7 +380,7 @@ export default function PrintManager() {
                   <th
                     key={c.field}
                     onClick={() => { setColumnSort(nextSortDirection(columnSort, c.field)); }}
-                    className={`px-2 py-1 cursor-pointer select-none hover:bg-surface-cream/60 ${c.align === 'center' ? 'text-center' : ''}`}
+                    className={`px-2 py-1 cursor-pointer select-none hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] ${c.align === 'center' ? 'text-center' : ''}`}
                     title="Click to sort. Click again to reverse."
                   >
                     {c.label}{sortIndicator(columnSort, c.field)}
@@ -403,8 +403,8 @@ export default function PrintManager() {
                   <Fragment key={key}>
                     <tr
                       onClick={() => { toggle(key); if (!isOnDemand) setFocusedJobId(r.bulkJobId); }}
-                      className={`cursor-pointer border-b border-border/50 ${
-                        focused ? 'bg-[color:var(--mantine-primary-color-light)]' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-surface-cream/60'
+                      className={`cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)] ${
+                        focused ? 'bg-[color:var(--mantine-primary-color-light)]' : selected ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)]'
                       }`}
                     >
                       <td className="px-2 py-1">
@@ -421,7 +421,7 @@ export default function PrintManager() {
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); void toggleExpand(r.bulkJobId); }}
-                            className="w-4 h-4 inline-flex items-center justify-center text-text-muted hover:text-text-primary"
+                            className="w-4 h-4 inline-flex items-center justify-center text-[color:var(--mantine-color-dimmed)] hover:text-[color:var(--mantine-color-text)]"
                             aria-label={isExpanded ? 'Collapse multi-box' : 'Expand multi-box'}
                             aria-expanded={isExpanded}
                             title={isExpanded ? 'Collapse children' : 'Expand children'}
@@ -463,7 +463,7 @@ export default function PrintManager() {
                               e.stopPropagation();
                               setEditItemsFor({ bulkJobId: r.bulkJobId, qty: r.qty ?? 1 });
                             }}
-                            className="text-[10px] px-2 py-0.5 rounded border border-border hover:bg-[color:var(--mantine-primary-color-light)]"
+                            className="text-[10px] px-2 py-0.5 rounded border border-[color:var(--mantine-color-default-border)] hover:bg-[color:var(--mantine-primary-color-light)]"
                           >
                             Edit qty
                           </button>
@@ -478,7 +478,7 @@ export default function PrintManager() {
                         key={`c-${r.bulkJobId}-${child.jobNumber ?? ''}-${childIdx}`}
                         data-child-of={r.bulkJobId}
                         onClick={() => setFocusedJobId(child.bulkJobId)}
-                        className="cursor-pointer border-b border-border/40 bg-surface-cream/40 hover:bg-surface-cream/70 text-text-secondary"
+                        className="cursor-pointer border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--dd-surface-container)_40%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_70%,transparent)] text-[color:var(--mantine-color-dimmed)]"
                       >
                         <td className="px-2 py-1"></td>
                         <td className="px-1 py-1"></td>
@@ -508,7 +508,7 @@ export default function PrintManager() {
               })}
               {visible.length === 0 && !q.isLoading && (
                 <tr>
-                  <td className="px-3 py-6 text-center text-text-muted" colSpan={COLUMNS.length + 3}>
+                  <td className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)]" colSpan={COLUMNS.length + 3}>
                     No print-eligible jobs for this date.
                   </td>
                 </tr>
@@ -524,7 +524,7 @@ export default function PrintManager() {
             layout. Operator drills into a print row to see the full job
             record + scan history without leaving the Print Manager. */}
         <div className="flex-[2] min-w-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-auto border-b border-border">
+          <div className="flex-1 min-h-0 overflow-auto border-b border-[color:var(--mantine-color-default-border)]">
             <RvJobDetail
               bulkJobId={focusedJobId}
               initialJob={null}
@@ -542,20 +542,20 @@ export default function PrintManager() {
           className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center"
           onClick={(e) => { if (e.target === e.currentTarget) setEditItemsFor(null); }}
         >
-          <div className="bg-surface-white rounded-lg shadow-lg border border-border w-full max-w-sm p-4">
+          <div className="bg-[color:var(--mantine-color-body)] rounded-lg shadow-lg border border-[color:var(--mantine-color-default-border)] w-full max-w-sm p-4">
             <h2 className="text-sm font-medium mb-2">Edit item quantity</h2>
-            <p className="text-xs text-text-muted mb-3">
+            <p className="text-xs text-[color:var(--mantine-color-dimmed)] mb-3">
               Bulk job #{editItemsFor.bulkJobId}. Changing qty regenerates item barcodes and
               recalculates the price via WS_stpBulkJob_Update downstream.
             </p>
             <label className="flex items-center gap-2 text-sm mb-4">
-              <span className="w-16 text-text-muted">Qty</span>
+              <span className="w-16 text-[color:var(--mantine-color-dimmed)]">Qty</span>
               <input
                 type="number"
                 min={1}
                 value={editItemsFor.qty}
                 onChange={(e) => setEditItemsFor({ ...editItemsFor, qty: Math.max(1, Number(e.target.value) || 1) })}
-                className="flex-1 border border-border rounded px-2 py-1 text-sm"
+                className="flex-1 border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 text-sm"
               />
             </label>
             <div className="flex justify-end gap-2">

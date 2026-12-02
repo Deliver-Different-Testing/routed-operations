@@ -87,20 +87,20 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <div className="border border-success/40 bg-success/5 rounded p-3">
-            <div className="text-xs text-text-secondary">Imported</div>
+            <div className="text-xs text-[color:var(--mantine-color-text)]">Imported</div>
             <div className="text-2xl font-semibold text-success">{totals.imported}</div>
           </div>
           <div
             className={`border rounded p-3 ${
               totals.failed > 0
                 ? 'border-warning/40 bg-warning/5'
-                : 'border-border-light bg-surface-cream'
+                : 'border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface)]'
             }`}
           >
-            <div className="text-xs text-text-secondary">Failed / Skipped</div>
+            <div className="text-xs text-[color:var(--mantine-color-text)]">Failed / Skipped</div>
             <div
               className={`text-2xl font-semibold ${
-                totals.failed > 0 ? 'text-warning' : 'text-text-muted'
+                totals.failed > 0 ? 'text-warning' : 'text-[color:var(--mantine-color-dimmed)]'
               }`}
             >
               {totals.failed}
@@ -109,12 +109,12 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
         </div>
 
         {perDepot.length > 1 && (
-          <div className="border border-border-light rounded">
-            <div className="text-xs font-medium text-text-secondary px-3 py-2 border-b border-border-light">
+          <div className="border border-[color:var(--dd-outline-variant)] rounded">
+            <div className="text-xs font-medium text-[color:var(--mantine-color-text)] px-3 py-2 border-b border-[color:var(--dd-outline-variant)]">
               Per-depot breakdown
             </div>
             <table className="w-full text-xs">
-              <thead className="bg-surface-cream">
+              <thead className="bg-[color:var(--dd-surface)]">
                 <tr>
                   <th className="text-left px-3 py-1.5">Depot</th>
                   <th className="text-right px-3 py-1.5">Imported</th>
@@ -125,7 +125,7 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
                 {perDepot.map((r, i) => {
                   const bucket = state.depots.find((d) => d.depotId === r.depotId);
                   return (
-                    <tr key={`${r.depotId}-${i}`} className="border-t border-border-light">
+                    <tr key={`${r.depotId}-${i}`} className="border-t border-[color:var(--dd-outline-variant)]">
                       <td className="px-3 py-1.5">
                         {bucket?.depotName ?? `Depot ${r.depotId}`}
                       </td>
@@ -143,7 +143,7 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
 
         {failedRows.length > 0 && (
           <div className="border border-warning/40 bg-warning/5 rounded">
-            <div className="text-xs font-medium text-text-primary px-3 py-2 border-b border-warning/40">
+            <div className="text-xs font-medium text-[color:var(--mantine-color-text)] px-3 py-2 border-b border-warning/40">
               Unimported jobs ({failedRows.length})
             </div>
             <div className="max-h-64 overflow-auto">
@@ -178,7 +178,7 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
         )}
 
         {failedRows.length === 0 && totals.failed === 0 && (
-          <p className="text-xs text-text-muted">
+          <p className="text-xs text-[color:var(--mantine-color-dimmed)]">
             All jobs imported successfully.
           </p>
         )}

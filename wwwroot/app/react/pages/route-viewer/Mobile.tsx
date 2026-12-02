@@ -144,8 +144,8 @@ export default function Mobile() {
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden max-w-2xl mx-auto bg-surface-cream">
-      <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-surface-white">
+    <div className="h-full flex flex-col overflow-hidden max-w-2xl mx-auto bg-[color:var(--dd-surface-container)]">
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)]">
         {tab === 'runs' && drill !== 'list' && (
           <button
             type="button"
@@ -162,7 +162,7 @@ export default function Mobile() {
           type="date"
           value={runDate}
           onChange={(e) => setRunDate(e.target.value)}
-          className="border border-border rounded px-2 py-1 text-xs bg-surface-white"
+          className="border border-[color:var(--mantine-color-default-border)] rounded px-2 py-1 text-xs bg-[color:var(--mantine-color-body)]"
         />
         <button
           type="button"
@@ -175,7 +175,7 @@ export default function Mobile() {
             <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
           </svg>
         </button>
-        <label className="flex items-center gap-1 text-[10px] text-text-muted" title="Group jobs by delivery suburb">
+        <label className="flex items-center gap-1 text-[10px] text-[color:var(--mantine-color-dimmed)]" title="Group jobs by delivery suburb">
           <input
             type="checkbox"
             checked={groupRuns}
@@ -184,17 +184,17 @@ export default function Mobile() {
           />
           Group
         </label>
-        <div className="ml-auto text-xs text-text-muted">{totals}</div>
+        <div className="ml-auto text-xs text-[color:var(--mantine-color-dimmed)]">{totals}</div>
       </div>
 
       <div className="flex-1 overflow-auto">
         {tab === 'overview' && (
           <RvBox title="Overview">
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-[color:var(--mantine-color-default-border)]">
               {(overviewQ.data ?? []).map((r) => (
                 <li
                   key={r.regionId}
-                  className="px-3 py-3 cursor-pointer hover:bg-surface-cream/60 active:bg-[color:var(--mantine-primary-color-light)]"
+                  className="px-3 py-3 cursor-pointer hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] active:bg-[color:var(--mantine-primary-color-light)]"
                   onClick={() => {
                     // Tap a region tile -> jump to Runs tab and rely
                     // on the region filter default (driver rarely
@@ -205,9 +205,9 @@ export default function Mobile() {
                 >
                   <div className="flex items-baseline justify-between">
                     <span className="font-medium">{r.region ?? '-'}</span>
-                    <span className="text-xs text-text-muted">{r.total} jobs</span>
+                    <span className="text-xs text-[color:var(--mantine-color-dimmed)]">{r.total} jobs</span>
                   </div>
-                  <div className="text-[11px] text-text-muted mt-0.5 flex gap-3 flex-wrap">
+                  <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] mt-0.5 flex gap-3 flex-wrap">
                     <span>Sort {r.sortScan}</span>
                     <span>Run {r.runScan}</span>
                     <span>Pick {r.pickedUp}</span>
@@ -216,7 +216,7 @@ export default function Mobile() {
                 </li>
               ))}
               {(overviewQ.data ?? []).length === 0 && !overviewQ.isLoading && (
-                <li className="px-3 py-6 text-center text-text-muted text-sm">No regions with jobs.</li>
+                <li className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)] text-sm">No regions with jobs.</li>
               )}
             </ul>
           </RvBox>
@@ -224,24 +224,24 @@ export default function Mobile() {
 
         {tab === 'runs' && drill === 'list' && (
           <RvBox title="Runs">
-            <ul className="divide-y divide-border">
+            <ul className="divide-y divide-[color:var(--mantine-color-default-border)]">
               {runs.map((r) => (
                 <li
                   key={r.id}
                   onClick={() => { setSelectedRunId(r.id); setDrill('jobs'); }}
-                  className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-[color:var(--mantine-primary-color-light)]"
+                  className="cursor-pointer px-3 py-3 hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] active:bg-[color:var(--mantine-primary-color-light)]"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{r.name ?? '-'}</span>
-                    <span className="text-xs text-text-muted">{r.jobs} jobs</span>
+                    <span className="text-xs text-[color:var(--mantine-color-dimmed)]">{r.jobs} jobs</span>
                   </div>
-                  <div className="text-xs text-text-muted mt-0.5">
+                  <div className="text-xs text-[color:var(--mantine-color-dimmed)] mt-0.5">
                     {r.area ?? '-'} - {r.courierName ?? 'unassigned'}
                   </div>
                 </li>
               ))}
               {runs.length === 0 && !runsQuery.isLoading && (
-                <li className="px-3 py-6 text-center text-text-muted text-sm">No runs.</li>
+                <li className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)] text-sm">No runs.</li>
               )}
             </ul>
           </RvBox>
@@ -250,20 +250,20 @@ export default function Mobile() {
         {tab === 'runs' && drill === 'jobs' && (
           <RvBox title={runs.find((r) => r.id === selectedRunId)?.name ?? 'Jobs'}>
             {!groupRuns && (
-              <ul className="divide-y divide-border">
+              <ul className="divide-y divide-[color:var(--mantine-color-default-border)]">
                 {jobs.map((j) => (
                   <li
                     key={j.bulkJobId}
                     onClick={() => { setSelectedJobId(j.bulkJobId); setDrill('detail'); }}
-                    className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-[color:var(--mantine-primary-color-light)]"
+                    className="cursor-pointer px-3 py-3 hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] active:bg-[color:var(--mantine-primary-color-light)]"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-sm">{j.jobNumber ?? '-'}</span>
-                      <span className="text-xs text-text-muted">
+                      <span className="text-xs text-[color:var(--mantine-color-dimmed)]">
                         {tenantTimeFromSpString(j.bookTime, user.isUsTenant)}
                       </span>
                     </div>
-                    <div className="text-xs text-text-muted mt-0.5 truncate">
+                    <div className="text-xs text-[color:var(--mantine-color-dimmed)] mt-0.5 truncate">
                       {j.toAddress ?? '-'}
                       {j.toCity && `, ${j.toCity}`}
                     </div>
@@ -281,23 +281,23 @@ export default function Mobile() {
                   }, {} as Record<string, typeof jobs>),
                 ).sort(([a], [b]) => a.localeCompare(b)).map(([suburb, group]) => (
                   <div key={suburb}>
-                    <div className="sticky top-0 bg-surface-cream/95 px-3 py-1 text-[10px] uppercase text-text-muted font-medium border-b border-border">
+                    <div className="sticky top-0 bg-[color:color-mix(in_srgb,var(--dd-surface-container)_95%,transparent)] px-3 py-1 text-[10px] uppercase text-[color:var(--mantine-color-dimmed)] font-medium border-b border-[color:var(--mantine-color-default-border)]">
                       {suburb} - {group.length} job{group.length === 1 ? '' : 's'}
                     </div>
-                    <ul className="divide-y divide-border">
+                    <ul className="divide-y divide-[color:var(--mantine-color-default-border)]">
                       {group.map((j) => (
                         <li
                           key={j.bulkJobId}
                           onClick={() => { setSelectedJobId(j.bulkJobId); setDrill('detail'); }}
-                          className="cursor-pointer px-3 py-3 hover:bg-surface-cream/60 active:bg-[color:var(--mantine-primary-color-light)]"
+                          className="cursor-pointer px-3 py-3 hover:bg-[color:color-mix(in_srgb,var(--dd-surface-container)_60%,transparent)] active:bg-[color:var(--mantine-primary-color-light)]"
                         >
                           <div className="flex items-center justify-between">
                             <span className="font-mono text-sm">{j.jobNumber ?? '-'}</span>
-                            <span className="text-xs text-text-muted">
+                            <span className="text-xs text-[color:var(--mantine-color-dimmed)]">
                               {tenantTimeFromSpString(j.bookTime, user.isUsTenant)}
                             </span>
                           </div>
-                          <div className="text-xs text-text-muted mt-0.5 truncate">
+                          <div className="text-xs text-[color:var(--mantine-color-dimmed)] mt-0.5 truncate">
                             {j.toAddress ?? '-'}
                           </div>
                         </li>
@@ -308,7 +308,7 @@ export default function Mobile() {
               </div>
             )}
             {jobs.length === 0 && !runJobsQuery.isLoading && (
-              <div className="px-3 py-6 text-center text-text-muted text-sm">No jobs on this run.</div>
+              <div className="px-3 py-6 text-center text-[color:var(--mantine-color-dimmed)] text-sm">No jobs on this run.</div>
             )}
           </RvBox>
         )}
@@ -332,7 +332,7 @@ export default function Mobile() {
                   Order matches the legacy tap flow (Recipient block first,
                   then item / order details, then delivery / charge). Each
                   editable row is a large tap target for one-handed operators. */}
-              <div className="border-t border-border pt-2 mt-2 space-y-2">
+              <div className="border-t border-[color:var(--mantine-color-default-border)] pt-2 mt-2 space-y-2">
                 {/* 1. To Address - read-only. This was an EditableRow posting
                     { toAddress } to the text-fields endpoint, but
                     WS_stpBulkJob_Update declares @ToAddress and never reads
@@ -513,13 +513,13 @@ export default function Mobile() {
 
               {job.deliveryNotes && (
                 <div>
-                  <div className="text-xs text-text-muted mb-0.5">Delivery notes</div>
+                  <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-0.5">Delivery notes</div>
                   <div className="whitespace-pre-wrap">{job.deliveryNotes}</div>
                 </div>
               )}
               {gpsQ.data && gpsQ.data.latitude != null && gpsQ.data.longitude != null && (
-                <div className="border-t border-border pt-2 mt-2">
-                  <div className="text-xs text-text-muted mb-1">Courier GPS (25s poll)</div>
+                <div className="border-t border-[color:var(--mantine-color-default-border)] pt-2 mt-2">
+                  <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Courier GPS (25s poll)</div>
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs">
                       {gpsQ.data.latitude.toFixed(5)}, {gpsQ.data.longitude.toFixed(5)}
@@ -534,14 +534,14 @@ export default function Mobile() {
                     </a>
                   </div>
                   {gpsQ.data.timestamp && (
-                    <div className="text-[10px] text-text-muted mt-0.5">
+                    <div className="text-[10px] text-[color:var(--mantine-color-dimmed)] mt-0.5">
                       Last fix: {new Date(gpsQ.data.timestamp).toLocaleTimeString()}
                     </div>
                   )}
                 </div>
               )}
               {gpsQ.data === null && !gpsQ.isLoading && (
-                <div className="border-t border-border pt-2 mt-2 text-xs text-text-muted">
+                <div className="border-t border-[color:var(--mantine-color-default-border)] pt-2 mt-2 text-xs text-[color:var(--mantine-color-dimmed)]">
                   No courier GPS fix on file.
                 </div>
               )}
@@ -549,7 +549,7 @@ export default function Mobile() {
           </RvBox>
         )}
         {tab === 'runs' && drill === 'detail' && !job && jobDetailQuery.isLoading && (
-          <div className="p-6 text-center text-text-muted">Loading job...</div>
+          <div className="p-6 text-center text-[color:var(--mantine-color-dimmed)]">Loading job...</div>
         )}
       </div>
 
@@ -570,7 +570,7 @@ export default function Mobile() {
 
       {/* Bottom nav. Visible only at the top of a drill so back
           navigation stays predictable (don't tab-switch mid-drill). */}
-      <div className={`border-t border-border bg-surface-white flex-shrink-0 ${
+      <div className={`border-t border-[color:var(--mantine-color-default-border)] bg-[color:var(--mantine-color-body)] flex-shrink-0 ${
         drill !== 'list' ? 'opacity-60 pointer-events-none' : ''
       }`}>
         <div className="grid grid-cols-2">
@@ -592,40 +592,40 @@ export default function Mobile() {
           className="fixed inset-0 bg-black/40 z-40 flex items-end sm:items-center justify-center"
           onClick={(e) => { if (e.target === e.currentTarget) setFiltersOpen(false); }}
         >
-          <div className="bg-surface-white w-full max-w-md rounded-t-lg sm:rounded-lg shadow-lg border-t sm:border border-border p-4 max-h-[80vh] overflow-auto">
+          <div className="bg-[color:var(--mantine-color-body)] w-full max-w-md rounded-t-lg sm:rounded-lg shadow-lg border-t sm:border border-[color:var(--mantine-color-default-border)] p-4 max-h-[80vh] overflow-auto">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-medium">Filters</h2>
               <button
                 type="button"
                 onClick={() => setFiltersOpen(false)}
-                className="text-xs text-text-muted"
+                className="text-xs text-[color:var(--mantine-color-dimmed)]"
               >
                 Close
               </button>
             </div>
 
-            <label className="block text-xs text-text-muted mb-1">Regions</label>
+            <label className="block text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Regions</label>
             <select
               multiple
               value={regionIds.map(String)}
               onChange={(e) => setRegionIds(
                 Array.from(e.target.selectedOptions).map((o) => Number(o.value))
               )}
-              className="w-full border border-border rounded p-2 text-sm mb-3 h-24"
+              className="w-full border border-[color:var(--mantine-color-default-border)] rounded p-2 text-sm mb-3 h-24"
             >
               {regions.map((r) => (
                 <option key={r.id} value={r.id}>{r.label}</option>
               ))}
             </select>
 
-            <label className="block text-xs text-text-muted mb-1">Speeds</label>
+            <label className="block text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Speeds</label>
             <select
               multiple
               value={speedIds.map(String)}
               onChange={(e) => setSpeedIds(
                 Array.from(e.target.selectedOptions).map((o) => Number(o.value))
               )}
-              className="w-full border border-border rounded p-2 text-sm mb-3 h-24"
+              className="w-full border border-[color:var(--mantine-color-default-border)] rounded p-2 text-sm mb-3 h-24"
             >
               {speeds.map((s) => (
                 <option key={s.id} value={s.id}>{s.label}</option>
@@ -636,7 +636,7 @@ export default function Mobile() {
               <button
                 type="button"
                 onClick={() => { setRegionIds([]); setSpeedIds([]); }}
-                className="text-xs px-3 py-1 rounded border border-border"
+                className="text-xs px-3 py-1 rounded border border-[color:var(--mantine-color-default-border)]"
               >
                 Clear
               </button>
@@ -658,7 +658,7 @@ export default function Mobile() {
 function MobileRow({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex items-baseline gap-2">
-      <div className="w-20 text-xs text-text-muted flex-shrink-0">{k}</div>
+      <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{k}</div>
       <div className="flex-1">{v}</div>
     </div>
   );
@@ -670,7 +670,7 @@ function MobileRow({ k, v }: { k: string; v: string }) {
 function MobileAddressRow({ k, v, onFixGps }: { k: string; v: string; onFixGps: () => void }) {
   return (
     <div className="flex items-baseline gap-2">
-      <div className="w-20 text-xs text-text-muted flex-shrink-0">{k}</div>
+      <div className="w-20 text-xs text-[color:var(--mantine-color-dimmed)] flex-shrink-0">{k}</div>
       <div className="flex-1">{v}</div>
       <button
         type="button"
@@ -716,7 +716,7 @@ function BottomTab({ active, label, onClick }: { active: boolean; label: string;
     <button
       type="button"
       onClick={onClick}
-      className={`py-3 text-xs font-medium ${active ? 'text-[color:var(--mantine-primary-color-light-color)] border-t-2 border-[color:var(--mantine-primary-color-filled)]' : 'text-text-muted'}`}
+      className={`py-3 text-xs font-medium ${active ? 'text-[color:var(--mantine-primary-color-light-color)] border-t-2 border-[color:var(--mantine-primary-color-filled)]' : 'text-[color:var(--mantine-color-dimmed)]'}`}
     >
       {label}
     </button>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Checkbox, Radio, TextInput, Textarea } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -128,14 +129,14 @@ export function CreateEventDialog({
       }
     >
       {chainedFromBooking && (
-        <div className="mb-2 text-xs bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-text-primary">
+        <div className="mb-2 text-xs bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded px-2 py-1 text-[color:var(--mantine-color-text)]">
           Booking succeeded - log the event so the customer service thread stays complete.
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-2 text-sm">
         <div>
-          <div className="text-xs text-text-muted">{isMulti ? 'Jobs' : 'Job number'}</div>
+          <div className="text-xs text-[color:var(--mantine-color-dimmed)]">{isMulti ? 'Jobs' : 'Job number'}</div>
           <div>
             {isMulti
               ? `${allTargets.length} jobs selected${pending.length < allTargets.length ? ` (${pending.length} left)` : ''}`
@@ -143,76 +144,51 @@ export function CreateEventDialog({
           </div>
         </div>
         <div>
-          <div className="text-xs text-text-muted">Courier code</div>
+          <div className="text-xs text-[color:var(--mantine-color-dimmed)]">Courier code</div>
           <div>{courierCode ?? '-'}</div>
         </div>
 
         <div className="col-span-2">
-          <div className="text-xs text-text-muted mb-1">Follow-up owner</div>
+          <div className="text-xs text-[color:var(--mantine-color-dimmed)] mb-1">Follow-up owner</div>
           <div className="flex gap-3">
-            <label className="flex items-center gap-1 cursor-pointer">
-              <input
-                type="radio"
-                checked={!followupClient}
-                onChange={() => setFollowupClient(false)}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
-              />
-              Team
-            </label>
-            <label className="flex items-center gap-1 cursor-pointer">
-              <input
-                type="radio"
-                checked={followupClient}
-                onChange={() => setFollowupClient(true)}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
-              />
-              Client
-            </label>
+            <Radio size="sm" label="Team" checked={!followupClient} onChange={() => setFollowupClient(false)} />
+            <Radio size="sm" label="Client" checked={followupClient} onChange={() => setFollowupClient(true)} />
           </div>
         </div>
 
-        <label className="flex flex-col gap-0.5 col-span-2">
-          <span className="text-xs text-text-muted">Your name *</span>
-          <input
-            type="text"
-            value={yourName}
-            onChange={(e) => setYourName(e.target.value)}
-            className="border border-border rounded px-2 py-1"
-          />
-        </label>
+        <TextInput
+          className="col-span-2"
+          size="sm"
+          label="Your name *"
+          value={yourName}
+          onChange={(e) => setYourName(e.currentTarget.value)}
+        />
 
         {!user.isNetworkPartner && (
           <>
-            <label className="flex items-center gap-1 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={clientVisible}
-                onChange={(e) => setClientVisible(e.target.checked)}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
-              />
-              Client visible
-            </label>
-            <label className="flex items-center gap-1 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={notifyClient}
-                onChange={(e) => setNotifyClient(e.target.checked)}
-                className="accent-[color:var(--mantine-primary-color-filled)]"
-              />
-              Notify client
-            </label>
+            <Checkbox
+              size="sm"
+              label="Client visible"
+              checked={clientVisible}
+              onChange={(e) => setClientVisible(e.currentTarget.checked)}
+            />
+            <Checkbox
+              size="sm"
+              label="Notify client"
+              checked={notifyClient}
+              onChange={(e) => setNotifyClient(e.currentTarget.checked)}
+            />
           </>
         )}
 
-        <label className="flex flex-col gap-0.5 col-span-2">
-          <span className="text-xs text-text-muted">Notes *</span>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={4}
-            className="border border-border rounded px-2 py-1"
-          />
-        </label>
+        <Textarea
+          className="col-span-2"
+          size="sm"
+          label="Notes *"
+          value={notes}
+          onChange={(e) => setNotes(e.currentTarget.value)}
+          rows={4}
+        />
       </div>
 
       {error && <div className="mt-2 text-xs text-error">{error}</div>}

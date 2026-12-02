@@ -10,7 +10,7 @@ import {
   type PickupJobToCreateDto,
 } from '../../services/bulkImportService';
 import type { WizardState } from './wizardState';
-
+import { NativeSelect, TextInput } from '@mantine/core';
 interface Props {
   open: boolean;
   state: WizardState;
@@ -191,82 +191,58 @@ export function BookPickupModal({ open, state, onClose, onBooked }: Props) {
       {showForm ? (
         <div className="space-y-4">
           {!seed && (
-            <p className="text-xs text-text-muted">No pickup data available.</p>
+            <p className="text-xs text-[color:var(--mantine-color-dimmed)]">No pickup data available.</p>
           )}
           {seed && (
             <>
               <div>
-                <label className="block text-xs font-medium text-text-secondary mb-1">
+                <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
                   Vehicle Size
                 </label>
-                <select
-                  value={vehicleSize}
-                  onChange={(e) => setVehicleSize(e.target.value)}
-                  className="w-full text-sm border border-border rounded px-2 py-1.5 bg-surface-white"
-                >
+                <NativeSelect value={vehicleSize} onChange={(e) => setVehicleSize(e.target.value)} size="sm" className="w-full">
                   <option value="">Select...</option>
                   {payload?.vehicleSizes?.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div>
-                <label className="block text-xs font-medium text-text-secondary mb-1">
+                <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
                   Number of Vehicles
                 </label>
-                <select
-                  value={String(numberOfVehicle)}
-                  onChange={(e) => setNumberOfVehicle(Number(e.target.value) || 1)}
-                  className="w-full text-sm border border-border rounded px-2 py-1.5 bg-surface-white"
-                >
+                <NativeSelect value={String(numberOfVehicle)} onChange={(e) => setNumberOfVehicle(Number(e.target.value) || 1)} size="sm" className="w-full">
                   {payload?.numberOfVehicles?.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </div>
               <div>
-                <label className="block text-xs font-medium text-text-secondary mb-1">
+                <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
                   Pickup Date &amp; Time
                 </label>
-                <input
-                  type="datetime-local"
-                  value={pickupTime}
-                  onChange={(e) => setPickupTime(e.target.value)}
-                  className="w-full text-sm border border-border rounded px-2 py-1.5"
-                />
+                <TextInput type="datetime-local" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)} size="sm" className="w-full" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-text-secondary mb-1">
+                  <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
                     Weight
                   </label>
-                  <input
-                    type="number"
-                    value={weight}
-                    onChange={(e) => setWeight(e.target.value)}
-                    className="w-full text-sm border border-border rounded px-2 py-1.5"
-                  />
+                  <TextInput type="number" value={weight} onChange={(e) => setWeight(e.target.value)} size="sm" className="w-full" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-text-secondary mb-1">
+                  <label className="block text-xs font-medium text-[color:var(--mantine-color-text)] mb-1">
                     Quantity
                   </label>
-                  <input
-                    type="number"
-                    value={quantity}
-                    min={1}
-                    onChange={(e) => setQuantity(Number(e.target.value) || 1)}
-                    className="w-full text-sm border border-border rounded px-2 py-1.5"
-                  />
+                  <TextInput type="number" value={quantity} min={1} onChange={(e) => setQuantity(Number(e.target.value) || 1)} size="sm" className="w-full" />
                 </div>
               </div>
-              <div className="border border-border rounded p-3 bg-surface-cream">
-                <div className="text-xs font-medium text-text-secondary">Estimated Rate</div>
-                <div className="text-lg font-semibold text-text-primary mt-1">
+              <div className="border border-[color:var(--dd-outline-variant)] rounded p-3 bg-[color:var(--dd-surface)]">
+                <div className="text-xs font-medium text-[color:var(--mantine-color-text)]">Estimated Rate</div>
+                <div className="text-lg font-semibold text-[color:var(--mantine-color-text)] mt-1">
                   {rateLoading
                     ? 'Calculating...'
                     : amount != null
@@ -293,7 +269,7 @@ export function BookPickupModal({ open, state, onClose, onBooked }: Props) {
           {shortfall && (
             <div
               data-testid="pickup-shortfall"
-              className="border border-warning/40 bg-warning/10 rounded p-3 text-xs text-text-primary whitespace-pre-line"
+              className="border border-warning/40 bg-warning/10 rounded p-3 text-xs text-[color:var(--mantine-color-text)] whitespace-pre-line"
             >
               {shortfall}
             </div>

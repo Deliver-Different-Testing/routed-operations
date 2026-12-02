@@ -8,7 +8,7 @@ import { Button, Group, Paper, Table, Text } from '@mantine/core';
 //
 // Design:
 //   * Shell matches ScheduledRoutes.tsx (bg-white rounded-xl border
-//     overflow-x-auto). Header row bg-surface-cream. No max-h on the
+//     overflow-x-auto). Header row bg-[color:var(--dd-surface)]. No max-h on the
 //     table - the natural page (default 25 rows) sizes it.
 //   * Sortable headers - click to toggle asc / desc. First click on a
 //     sortable header sorts ascending; second click flips to
@@ -203,7 +203,7 @@ export function DataTable<T>({
           <div>
             <span>Showing </span>
             <Text component="span" fw={600} c="var(--mantine-color-text)" inherit>{start + 1}</Text>
-            <span> – </span>
+            <span> - </span>
             <Text component="span" fw={600} c="var(--mantine-color-text)" inherit>{Math.min(start + pageSize, sortedRows.length)}</Text>
             <span> of </span>
             <Text component="span" fw={600} c="var(--mantine-color-text)" inherit>{sortedRows.length}</Text>

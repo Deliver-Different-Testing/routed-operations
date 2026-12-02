@@ -86,23 +86,23 @@ export function BuildAlertModal({
           </div>
         ) : (
           <table className="w-full text-xs border-collapse">
-            <thead className="bg-surface-cream">
-              <tr className="text-left text-text-muted">
-                <th className="px-2 py-1 border-b border-border-light">Bucket</th>
+            <thead className="bg-[color:var(--mantine-color-default-hover)]">
+              <tr className="text-left text-[color:var(--mantine-color-dimmed)]">
+                <th className="px-2 py-1 border-b border-[color:var(--dd-outline-variant)]">Bucket</th>
                 {buckets.some((b) => b.windowLabel) && (
-                  <th className="px-2 py-1 border-b border-border-light">Window</th>
+                  <th className="px-2 py-1 border-b border-[color:var(--dd-outline-variant)]">Window</th>
                 )}
-                <th className="px-2 py-1 border-b border-border-light text-right">Jobs</th>
+                <th className="px-2 py-1 border-b border-[color:var(--dd-outline-variant)] text-right">Jobs</th>
               </tr>
             </thead>
             <tbody>
               {buckets.map((b) => (
-                <tr key={`${b.key}-${b.hhmm ?? ''}`} className="border-b border-border-light">
+                <tr key={`${b.key}-${b.hhmm ?? ''}`} className="border-b border-[color:var(--dd-outline-variant)]">
                   <td className="px-2 py-1 font-medium">
                     {b.hhmm ? `DW${b.hhmm}` : b.key}
                   </td>
                   {buckets.some((x) => x.windowLabel) && (
-                    <td className="px-2 py-1 text-text-muted">{b.windowLabel ?? ''}</td>
+                    <td className="px-2 py-1 text-[color:var(--mantine-color-dimmed)]">{b.windowLabel ?? ''}</td>
                   )}
                   <td className="px-2 py-1 text-right">{b.jobCount}</td>
                 </tr>
@@ -110,7 +110,7 @@ export function BuildAlertModal({
             </tbody>
           </table>
         )}
-        <div className="text-[10px] text-text-muted">
+        <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">
           Each bucket may split into multiple runs after the vehicle-capacity /
           max-boxes / window-fit checks. This preview shows the pre-split shape.
         </div>

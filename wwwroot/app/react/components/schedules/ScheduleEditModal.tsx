@@ -291,7 +291,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
           <Field label="Active Zones">
             <div className="flex flex-wrap gap-2">
               {zoneNumbers.length === 0 && (
-                <span className="text-[11px] text-text-muted italic">No zones defined for this tenant.</span>
+                <span className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">No zones defined for this tenant.</span>
               )}
               {zoneNumbers.map((zone) => {
                 const checked = zoneActive.get(zone) ?? false;
@@ -299,7 +299,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                   <label key={zone}
                     className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-medium cursor-pointer border ${
                       checked ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border-[color:var(--mantine-primary-color-filled)]'
-                              : 'bg-surface-cream text-text-muted border-border'}`}>
+                              : 'bg-[color:var(--dd-surface)] text-[color:var(--mantine-color-dimmed)] border-[color:var(--dd-outline-variant)]'}`}>
                     <input type="checkbox" className="w-3 h-3" checked={checked}
                       onChange={(e) => toggleZone(zone, e.target.checked)} />
                     Zone {zone}
@@ -388,14 +388,14 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
 
         {/* ─── Active Days & Window (per-day times) ─────────────────── */}
         <Section title="Active Days & Window">
-          <div className="text-[11px] text-text-muted mb-2">
+          <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] mb-2">
             Each active day carries its own start time, end time, and cutoff.
             Untick a day to remove that window on save.
           </div>
-          <div className="overflow-x-auto rounded-lg border border-border">
+          <div className="overflow-x-auto rounded-lg border border-[color:var(--dd-outline-variant)]">
             <table className="w-full text-sm">
-              <thead className="bg-surface-cream border-b border-border">
-                <tr className="text-left text-[11px] font-semibold text-text-muted">
+              <thead className="bg-[color:var(--dd-surface)] border-b border-[color:var(--dd-outline-variant)]">
+                <tr className="text-left text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)]">
                   <th className="px-2 py-1.5 w-16">Active</th>
                   <th className="px-2 py-1.5 w-20">Day</th>
                   <th className="px-2 py-1.5">Start Time</th>
@@ -409,7 +409,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                   const window = dayWindowsByDay.get(dayOfWeek);
                   const active = !!window;
                   return (
-                    <tr key={dayOfWeek} className={`border-b border-border-light last:border-b-0 ${active ? '' : 'bg-surface-cream/40'}`}>
+                    <tr key={dayOfWeek} className={`border-b border-[color:var(--dd-outline-variant)] last:border-b-0 ${active ? '' : 'bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)]'}`}>
                       <td className="px-2 py-1.5">
                         <input type="checkbox" checked={active}
                           onChange={(e) => setDayActive(dayOfWeek, e.target.checked)} />
@@ -430,7 +430,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                           Full pair editing lives on the Schedules NEW
                           modal. Legacy operators who need to change a
                           cutoff jump to schedules-new. */}
-                      <td className="px-2 py-1.5 text-xs text-text-muted">
+                      <td className="px-2 py-1.5 text-xs text-[color:var(--mantine-color-dimmed)]">
                         {active
                           ? (window?.cutoffDay != null || window?.cutoffTime != null)
                             ? `${window?.cutoffDay != null ? DAY_LABELS_LONG[(window.cutoffDay - 1 + 7) % 7] : '-'} ${window?.cutoffTime ?? ''}`
@@ -447,7 +447,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
 
         {/* ─── Clients (multi-select, server-side search) ───────────── */}
         <Section title="Clients">
-          <div className="text-[11px] text-text-muted mb-2">
+          <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] mb-2">
             Which clients this schedule applies to. Empty = default schedule (applies to any client without a client-specific override).
             Type to search - matches on client code OR name.
           </div>
@@ -460,7 +460,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
 
         {/* ─── Individual postcode / zip bindings ───────────────────── */}
         <Section title={postcodePlural}>
-          <div className="text-[11px] text-text-muted mb-2">
+          <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] mb-2">
             Individual {postcodePlural.toLowerCase()} bound to this schedule (on top of the {groupSingular.toLowerCase()} dropdown above). Resolver union: schedule covers a {postcodeSingular.toLowerCase()} if it's in the bound group OR in this list.
           </div>
           <div className="flex items-center gap-2 mb-2">
@@ -475,7 +475,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
             <Button variant="neutral" size="sm" onClick={addPostcode}>Add</Button>
           </div>
           {form.postcodeIds.length === 0 && (
-            <div className="text-[11px] text-text-muted italic">
+            <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
               No individual {postcodePlural.toLowerCase()} bound.
             </div>
           )}
@@ -491,13 +491,13 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
 
         {/* ─── Coverage Polygons (map + picker) ─────────────────────── */}
         <Section title="Coverage Polygons">
-          <div className="text-[11px] text-text-muted mb-2">
+          <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] mb-2">
             Bind coverage polygons to this schedule. Click on the map to bind or unbind, or use the checkbox list on the right. Draw a new polygon inline, or open the full toolkit in <a href="/polygon-builder" target="_blank" rel="noopener noreferrer" className="text-[color:var(--mantine-primary-color-light-color)] underline">Polygon Builder</a>.
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-3">
             <div>
               {polygons === null ? (
-                <div className="p-3 text-[11px] text-text-muted italic border border-border rounded-lg">Loading polygons...</div>
+                <div className="p-3 text-[11px] text-[color:var(--mantine-color-dimmed)] italic border border-[color:var(--dd-outline-variant)] rounded-lg">Loading polygons...</div>
               ) : (
                 <ScheduleCoverageMap
                   polygons={schedulePolygons ?? []}
@@ -511,19 +511,19 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                 />
               )}
             </div>
-            <div className="max-h-[360px] overflow-y-auto rounded-lg border border-border bg-white">
+            <div className="max-h-[360px] overflow-y-auto rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
               {schedulePolygons?.length === 0 && (
-                <div className="p-3 text-[11px] text-text-muted italic">No polygons available to Schedules.</div>
+                <div className="p-3 text-[11px] text-[color:var(--mantine-color-dimmed)] italic">No polygons available to Schedules.</div>
               )}
               {schedulePolygons?.map((p) => {
                 const checked = form.polygonIds.includes(p.polygonId);
                 return (
                   <label key={p.polygonId}
-                    className={`flex items-center gap-2 px-2 py-1 border-b border-border-light last:border-b-0 cursor-pointer hover:bg-surface-cream ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}>
+                    className={`flex items-center gap-2 px-2 py-1 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 cursor-pointer hover:bg-[color:var(--dd-surface)] ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}>
                     <input type="checkbox" className="w-3.5 h-3.5" checked={checked}
                       onChange={() => togglePolygon(p.polygonId)} />
                     <span className="text-xs font-medium flex-1">{p.name}</span>
-                    <span className="text-[10px] text-text-muted">{p.attachedRouteCount} route{p.attachedRouteCount === 1 ? '' : 's'}</span>
+                    <span className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{p.attachedRouteCount} route{p.attachedRouteCount === 1 ? '' : 's'}</span>
                   </label>
                 );
               })}
@@ -537,7 +537,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
           right={<Button variant="neutral" size="sm" onClick={addLinehaul}>+ Add Leg</Button>}
         >
           {form.linehauls.length === 0 && (
-            <div className="text-[11px] text-text-muted italic">No linehaul legs configured.</div>
+            <div className="text-[11px] text-[color:var(--mantine-color-dimmed)] italic">No linehaul legs configured.</div>
           )}
           {form.linehauls.map((l, i) => (
             // UC #1115 Part B 2: job creation prices legs at the delivery speed.
@@ -546,7 +546,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
               // modal creates default schedules), so check the generic rows only.
               clientIds={group?.isDefault !== false ? [] : form.clientIds} speedId={form.speedId ?? null}>
               {(fromTab) => (
-                <div className="rounded-lg border border-border bg-surface-cream/40 p-3 mb-2 space-y-2">
+                <div className="rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:color-mix(in_srgb,var(--dd-surface)_40%,transparent)] p-3 mb-2 space-y-2">
                   <div className="grid grid-cols-1 lg:grid-cols-6 gap-2 items-end">
                     <Field label="Name" required>
                       <input className={INPUT_CLASS} value={l.name ?? ''}
@@ -561,7 +561,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                     <Field label="Amount">
                       <input type="number" className={INPUT_CLASS} value={l.amount ?? ''} readOnly={fromTab}
                         onChange={fromTab ? undefined : (e) => updateLinehaul(i, { amount: e.target.value ? Number(e.target.value) : null })} />
-                      {fromTab && <div className="text-[10px] text-text-muted">{LINEHAUL_LABELS.amountFromLinehaulTab}</div>}
+                      {fromTab && <div className="text-[10px] text-[color:var(--mantine-color-dimmed)]">{LINEHAUL_LABELS.amountFromLinehaulTab}</div>}
                     </Field>
                     {/* Hidden when the Linehaul tab prices the leg, unless the stored value would fail the save. */}
                     {(!fromTab || zonePercentError(l.amountPercentage) != null) && (
@@ -581,7 +581,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                   </div>
                   <div className="text-[11px] space-y-0.5">
                     {!fromTab && (
-                      <div className="text-text-muted">
+                      <div className="text-[color:var(--mantine-color-dimmed)]">
                         {LINEHAUL_LABELS.amountPercentage}: {LINEHAUL_LABELS.amountPercentageHelp}
                       </div>
                     )}
@@ -611,14 +611,13 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                     <Field
                       label="Run"
                       rightAdornment={
-                        <button
+                        <Button variant="ghost" size="sm"
                           type="button"
-                          className="text-[10px] text-[color:var(--mantine-primary-color-light-color)] hover:underline inline-flex items-center gap-0.5"
                           onClick={() => setRunModalOpen(true)}
                           title="Manage linehaul runs"
                         >
                           Edit
-                        </button>
+                        </Button>
                       }
                     >
                       <select className={INPUT_CLASS} value={l.linehaulRunId ?? ''}
@@ -636,7 +635,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                     </Field>
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold text-text-muted mb-1">Active Linehaul Days</div>
+                    <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)] mb-1">Active Linehaul Days</div>
                     <div className="flex flex-wrap gap-1.5">
                       {DAY_LABELS_LONG.map((day, di) => {
                         const on = l.weekDay[di] === 1;
@@ -644,7 +643,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                           <label key={day}
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium cursor-pointer border ${
                               on ? 'bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)] border-[color:var(--mantine-primary-color-filled)]'
-                                 : 'bg-white text-text-muted border-border'}`}>
+                                 : 'bg-[color:var(--dd-surface-container)] text-[color:var(--mantine-color-dimmed)] border-[color:var(--dd-outline-variant)]'}`}>
                             <input type="checkbox" className="w-3 h-3" checked={on}
                               onChange={(e) => {
                                 const wd = [...l.weekDay];
@@ -679,14 +678,14 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                           onChange={(e) => updateLinehaul(i, { applyDiscount: e.target.checked })} />
                         {LINEHAUL_LABELS.applyDiscount}
                       </label>
-                      <div id={`lh-${i}-discount-help`} className="text-[10px] text-text-muted pl-5">{LINEHAUL_LABELS.applyDiscountHelp}</div>
+                      <div id={`lh-${i}-discount-help`} className="text-[10px] text-[color:var(--mantine-color-dimmed)] pl-5">{LINEHAUL_LABELS.applyDiscountHelp}</div>
                       <label className="inline-flex items-center gap-2 text-xs">
                         <input type="checkbox" checked={l.applyAddOnPercentage ?? false}
                           aria-describedby={`lh-${i}-addon-help`}
                           onChange={(e) => updateLinehaul(i, { applyAddOnPercentage: e.target.checked })} />
                         {LINEHAUL_LABELS.applyAddOnPercentage}
                       </label>
-                      <div id={`lh-${i}-addon-help`} className="text-[10px] text-text-muted pl-5">{LINEHAUL_LABELS.applyAddOnPercentageHelp}</div>
+                      <div id={`lh-${i}-addon-help`} className="text-[10px] text-[color:var(--mantine-color-dimmed)] pl-5">{LINEHAUL_LABELS.applyAddOnPercentageHelp}</div>
                       <label className="inline-flex items-center gap-2 text-xs">
                         <input type="checkbox" checked={l.chargePerConsignment ?? false}
                           onChange={(e) => updateLinehaul(i, { chargePerConsignment: e.target.checked })} />
@@ -754,7 +753,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
 // ─── shared bits ────────────────────────────────────────────────────────
 
 const INPUT_CLASS =
-  'w-full border border-border rounded-lg px-2 py-1.5 text-sm bg-surface-white focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-50 disabled:bg-surface-cream';
+  'w-full border border-[color:var(--dd-outline-variant)] rounded-lg px-2 py-1.5 text-sm bg-[color:var(--dd-surface-container)] focus:outline-none focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)] disabled:opacity-50 disabled:bg-[color:var(--dd-surface)]';
 
 function Field({ label, required, children, rightAdornment }: {
   label: string; required?: boolean; children: React.ReactNode; rightAdornment?: React.ReactNode;
@@ -762,7 +761,7 @@ function Field({ label, required, children, rightAdornment }: {
   return (
     <div>
       <div className="flex items-center justify-between mb-0.5">
-        <div className="text-[11px] font-semibold text-text-muted">
+        <div className="text-[11px] font-semibold text-[color:var(--mantine-color-dimmed)]">
           {label}{required && <span className="text-red-600"> *</span>}
         </div>
         {rightAdornment}
@@ -774,9 +773,9 @@ function Field({ label, required, children, rightAdornment }: {
 
 function Section({ title, right, children }: { title: string; right?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-white p-3 space-y-3">
+    <section className="rounded-xl border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)] p-3 space-y-3">
       <div className="flex items-center justify-between">
-        <h4 className="text-xs font-semibold text-text-primary uppercase tracking-wide">{title}</h4>
+        <h4 className="text-xs font-semibold text-[color:var(--mantine-color-text)] uppercase tracking-wide">{title}</h4>
         {right}
       </div>
       {children}

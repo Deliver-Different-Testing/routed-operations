@@ -120,7 +120,7 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
         {printOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setPrintOpen(false)} />
-            <div className="absolute right-0 top-full mt-1 z-50 bg-surface-white text-text-primary border border-border rounded shadow-lg min-w-[10rem]">
+            <div className="absolute right-0 top-full mt-1 z-50 bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-color-default-border)] rounded shadow-lg min-w-[10rem]">
               {PRINT_OPTIONS.map(([kind, label]) => (
                 <button
                   key={kind}
@@ -144,26 +144,26 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
         {layoutOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setLayoutOpen(false)} />
-            <div className="absolute right-0 top-full mt-1 z-50 bg-surface-white text-text-primary border border-border rounded shadow-lg min-w-[14rem]">
+            <div className="absolute right-0 top-full mt-1 z-50 bg-[color:var(--mantine-color-body)] text-[color:var(--mantine-color-text)] border border-[color:var(--mantine-color-default-border)] rounded shadow-lg min-w-[14rem]">
               <button
                 type="button"
                 onClick={saveCurrent}
-                className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)] border-b border-border font-medium"
+                className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)] border-b border-[color:var(--mantine-color-default-border)] font-medium"
               >
                 + Save current layout...
               </button>
               <button
                 type="button"
                 onClick={() => { onApplyLayout(DEFAULT_LAYOUT); setLayoutOpen(false); }}
-                className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)] border-b border-border"
+                className="w-full text-left px-3 py-1.5 text-xs hover:bg-[color:var(--mantine-primary-color-light)] border-b border-[color:var(--mantine-color-default-border)]"
               >
                 Reset to default
               </button>
               {layouts.length === 0 && (
-                <div className="px-3 py-2 text-xs text-text-muted">No saved layouts.</div>
+                <div className="px-3 py-2 text-xs text-[color:var(--mantine-color-dimmed)]">No saved layouts.</div>
               )}
               {layouts.map((l) => (
-                <div key={l.name} className="flex items-center border-b border-border/50">
+                <div key={l.name} className="flex items-center border-b border-[color:color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent)]">
                   <button
                     type="button"
                     onClick={() => { onApplyLayout(l); setLayoutOpen(false); }}
@@ -174,7 +174,7 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
                   <button
                     type="button"
                     onClick={() => removeLayout(l.name)}
-                    className="px-2 text-xs text-text-muted hover:text-error"
+                    className="px-2 text-xs text-[color:var(--mantine-color-dimmed)] hover:text-error"
                     title="Delete"
                   >
                     ×

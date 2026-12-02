@@ -58,7 +58,7 @@ function readStoredPreference(): ColorModePreference {
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
   } catch {
-    /* localStorage unavailable — fall through to default */
+    /* localStorage unavailable - fall through to default */
   }
   return 'system';
 }
@@ -67,7 +67,7 @@ function getSystemMode(): Md3Mode {
   try {
     if (window.matchMedia?.(DARK_QUERY).matches) return 'dark';
   } catch {
-    /* matchMedia unavailable — fall through to default */
+    /* matchMedia unavailable - fall through to default */
   }
   return 'light';
 }
