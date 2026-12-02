@@ -145,7 +145,7 @@ export function JobsList({
                 setCtx({ x: e.clientX, y: e.clientY, job: j });
               }}
               className={`cursor-move border-t border-border-light hover:bg-surface-cream ${
-                selectedJobId === j.bulkJobId ? 'bg-brand-cyan/20' : ''
+                selectedJobId === j.bulkJobId ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
               } ${missingGps ? 'text-error' : ''}`}
               title={missingGps
                 ? 'Job is missing GPS coordinates - right-click and Fix GPS'

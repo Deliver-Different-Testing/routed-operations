@@ -438,7 +438,7 @@ function EditableCell({
     return (
       <span
         onClick={() => { setDraft(value); setEditing(true); }}
-        className="cursor-pointer border-b border-dashed border-transparent hover:border-brand-cyan inline-block max-w-full break-words"
+        className="cursor-pointer border-b border-dashed border-transparent hover:border-[color:var(--mantine-primary-color-filled)] inline-block max-w-full break-words"
         title={value ? `${value} (click to edit)` : 'Click to edit'}
       >
         {value || <em className="text-text-muted">-</em>}
@@ -455,7 +455,7 @@ function EditableCell({
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) commit();
         }}
         rows={2}
-        className="border border-brand-cyan rounded px-1 py-0.5 text-xs w-full"
+        className="border border-[color:var(--mantine-primary-color-filled)] rounded px-1 py-0.5 text-xs w-full"
       />
     );
   }
@@ -467,7 +467,7 @@ function EditableCell({
         if (e.key === 'Enter') commit();
         if (e.key === 'Escape') setEditing(false);
       }}
-      className="border border-brand-cyan rounded px-1 py-0 text-xs w-full"
+      className="border border-[color:var(--mantine-primary-color-filled)] rounded px-1 py-0 text-xs w-full"
     />
   );
 }
@@ -495,7 +495,7 @@ function EditableSelect({
       onChange={async (e) => {
         if (e.target.value !== value) { try { await onSave(e.target.value); } catch {} }
       }}
-      className="text-xs border-b border-dashed border-border-light bg-transparent focus:border-brand-cyan"
+      className="text-xs border-b border-dashed border-border-light bg-transparent focus:border-[color:var(--mantine-primary-color-filled)]"
     >
       {options.map((o) => (<option key={o.value} value={o.value}>{o.label}</option>))}
     </select>

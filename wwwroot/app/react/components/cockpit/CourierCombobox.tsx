@@ -119,7 +119,7 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
             }
           }
         }}
-        className="w-full text-xs border border-border rounded px-1 py-0.5 focus:outline-none focus:border-brand-cyan focus:ring-1 focus:ring-brand-cyan"
+        className="w-full text-xs border border-border rounded px-1 py-0.5 focus:outline-none focus:border-[color:var(--mantine-primary-color-filled)] focus:ring-1 focus:ring-[color:var(--mantine-primary-color-filled)]"
         title="Type to filter couriers"
         aria-autocomplete="list"
         aria-expanded={open}
@@ -136,7 +136,7 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
             aria-selected={value == null}
             onMouseDown={(e) => { e.preventDefault(); commit(null); }}
             className={`px-2 py-1 cursor-pointer italic text-text-muted ${
-              hi === 0 ? 'bg-brand-cyan/15' : 'hover:bg-brand-cyan/10'
+              hi === 0 ? 'bg-[color:var(--mantine-primary-color-light)]' : 'hover:bg-[color:var(--mantine-primary-color-light)]'
             }`}
           >
             - unassign
@@ -151,9 +151,9 @@ export function CourierCombobox({ value, couriers, onChange, disabled, fallbackL
               aria-selected={value === c.courierId}
               onMouseDown={(e) => { e.preventDefault(); commit(c.courierId); }}
               className={`px-2 py-1 cursor-pointer ${
-                hi === idx + 1 ? 'bg-brand-cyan/15'
-                  : value === c.courierId ? 'bg-brand-cyan/10'
-                  : 'hover:bg-brand-cyan/10'
+                hi === idx + 1 ? 'bg-[color:var(--mantine-primary-color-light)]'
+                  : value === c.courierId ? 'bg-[color:var(--mantine-primary-color-light)]'
+                  : 'hover:bg-[color:var(--mantine-primary-color-light)]'
               }`}
             >
               {c.displayName}

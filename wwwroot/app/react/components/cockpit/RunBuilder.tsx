@@ -197,9 +197,9 @@ export function RunBuilder({
                 key={j.bulkJobId}
                 className={`cursor-pointer border-t border-border-light hover:bg-surface-cream ${
                   missingGps ? 'text-error' : ''
-                } ${selectedJobId === j.bulkJobId ? 'bg-brand-cyan/20' : ''} ${
+                } ${selectedJobId === j.bulkJobId ? 'bg-[color:var(--mantine-primary-color-light)]' : ''} ${
                   isDragging ? 'opacity-40' : ''
-                } ${isDropTarget ? 'ring-2 ring-brand-cyan' : ''}`}
+                } ${isDropTarget ? 'ring-2 ring-[color:var(--mantine-primary-color-filled)]' : ''}`}
                 onClick={() => onSelectJob?.(j.bulkJobId)}
                 onContextMenu={(e) => {
                   e.preventDefault();
@@ -241,8 +241,8 @@ export function RunBuilder({
                   </td>
                 )}
                 <td className="px-1 py-1">
-                  {j.isStart && <span title="Start point" className="text-brand-cyan">▶</span>}
-                  {j.isEnd && <span title="End point" className="text-brand-orange">⚑</span>}
+                  {j.isStart && <span title="Start point" className="text-[color:var(--mantine-primary-color-light-color)]">▶</span>}
+                  {j.isEnd && <span title="End point" className="text-[color:var(--mantine-color-orange-text)]">⚑</span>}
                 </td>
                 <td className="px-1 py-1">{j.builderIndex ?? '-'}</td>
                 <td className="px-1 py-1">{j.clientCode ?? ''}</td>

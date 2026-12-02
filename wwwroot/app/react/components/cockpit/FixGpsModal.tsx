@@ -293,7 +293,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
               key={k}
               className={`px-3 py-1.5 cursor-pointer text-sm transition-all ${
                 leg === k
-                  ? 'bg-brand-cyan text-brand-dark font-medium'
+                  ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
                   : 'bg-surface-white text-text-secondary hover:bg-surface-cream'
               }`}
             >
@@ -354,14 +354,14 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
         </div>
 
         {candidate && (
-          <div className="p-2 bg-brand-cyan/10 border border-brand-cyan/30 rounded text-xs">
+          <div className="p-2 bg-[color:var(--mantine-primary-color-light)] border border-[color:var(--mantine-primary-color-filled)] rounded text-xs">
             <div><strong>Found:</strong> {candidate.label}</div>
             <div><strong>Coordinates:</strong> {candidate.lat.toFixed(6)}, {candidate.lng.toFixed(6)}</div>
             {candidate.postCode && <div><strong>Postcode:</strong> {candidate.postCode}</div>}
             <button
               type="button"
               onClick={copyGeocodedAddress}
-              className="mt-1 text-brand-purple hover:underline"
+              className="mt-1 text-[color:var(--mantine-color-grape-text)] hover:underline"
             >
               Copy this address back to the search box
             </button>

@@ -59,7 +59,7 @@ export function FleetsPanel({ fleets, search, onSetSearch }: Props) {
               <button
                 type="button"
                 onClick={() => toggle(f.fleet)}
-                className="w-full text-left flex items-center justify-between text-sm text-text-primary font-medium hover:text-brand-cyan"
+                className="w-full text-left flex items-center justify-between text-sm text-text-primary font-medium hover:text-[color:var(--mantine-primary-color-light-color)]"
               >
                 <span>
                   <span className="inline-block w-3 text-text-muted">{isCollapsed ? '+' : '-'}</span>

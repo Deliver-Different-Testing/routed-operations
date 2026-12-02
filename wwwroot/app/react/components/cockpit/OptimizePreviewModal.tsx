@@ -34,7 +34,7 @@ export function OptimizePreviewModal({ open, runName, stops, onClose, onConfirm 
             type="button"
             data-primary="true"
             onClick={async () => { await onConfirm(); }}
-            className="px-3 py-1 text-sm bg-brand-purple text-white rounded"
+            className="px-3 py-1 text-sm bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] rounded"
           >
             Apply new order
           </button>
@@ -57,7 +57,7 @@ export function OptimizePreviewModal({ open, runName, stops, onClose, onConfirm 
           {stops.map((s) => (
             <tr key={s.bulkJobId} className="border-t border-border-light">
               <td className="px-2 py-1 text-text-muted">{s.originalOrder ?? '-'}</td>
-              <td className="px-2 py-1 font-medium text-brand-purple">{s.newOrder}</td>
+              <td className="px-2 py-1 font-medium text-[color:var(--mantine-color-grape-text)]">{s.newOrder}</td>
               <td className="px-2 py-1">{s.jobNumber ?? s.bulkJobId}</td>
             </tr>
           ))}

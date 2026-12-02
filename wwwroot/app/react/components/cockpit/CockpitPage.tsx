@@ -1662,7 +1662,7 @@ export function CockpitPage() {
       const modal = document.querySelector<HTMLElement>('[data-modal-open="true"]');
       if (!modal) return;
       const primaryBtn = modal.querySelector<HTMLButtonElement>('button[data-primary="true"]')
-        ?? modal.querySelector<HTMLButtonElement>('button.bg-brand-purple, button.bg-brand-cyan, button.bg-error');
+        ?? modal.querySelector<HTMLButtonElement>('button.bg-error');
       primaryBtn?.click();
     },
     // Arrow keys map through to the shared navigateSelection helper defined
@@ -2069,7 +2069,7 @@ function BusyOverlay({ label }: { label: string }) {
       className="absolute inset-0 z-40 flex items-center justify-center bg-white/50"
     >
       <div className="flex flex-col items-center gap-2 rounded-lg bg-surface-white px-6 py-4 shadow-lg border border-border-light">
-        <div className="w-10 h-10 border-4 border-brand-cyan/30 border-t-brand-cyan rounded-full animate-spin" />
+        <div className="w-10 h-10 border-4 border-[color:var(--mantine-primary-color-filled)] border-t-brand-cyan rounded-full animate-spin" />
         <p className="text-sm text-text-primary">{label}</p>
       </div>
     </div>

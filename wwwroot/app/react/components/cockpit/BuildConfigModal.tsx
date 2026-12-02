@@ -236,7 +236,7 @@ export function BuildConfigModal({
  * SELECT_CLASS extends INPUT_CLASS with extra right padding so the browser's
  * native dropdown arrow doesn't overlap the option text.
  */
-const INPUT_CLASS = 'border border-border rounded-lg px-3 py-1.5 text-sm bg-surface-white text-text-primary hover:bg-surface-cream focus:outline-none focus:ring-2 focus:ring-brand-cyan/30 focus:border-brand-cyan';
+const INPUT_CLASS = 'border border-border rounded-lg px-3 py-1.5 text-sm bg-surface-white text-text-primary hover:bg-surface-cream focus:outline-none focus:ring-2 focus:ring-[color:var(--mantine-primary-color-filled)]/30 focus:border-[color:var(--mantine-primary-color-filled)]';
 const SELECT_CLASS = INPUT_CLASS + ' pr-8 min-w-[8rem]';
 
 /**
@@ -276,7 +276,7 @@ function PillRadio<T extends string>({
           title={opt.title}
           className={`px-3 py-1.5 cursor-pointer text-sm transition-all ${
             value === opt.key
-              ? 'bg-brand-cyan text-brand-dark font-medium'
+              ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
               : 'bg-surface-white text-text-secondary hover:bg-surface-cream'
           }`}
         >

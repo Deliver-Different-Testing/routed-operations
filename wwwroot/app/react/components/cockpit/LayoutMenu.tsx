@@ -96,7 +96,7 @@ export function LayoutMenu({ layouts, onSave, onLoad, onDelete }: Props) {
                 <button
                   type="button"
                   onClick={commit}
-                  className="px-2 py-1 bg-brand-cyan text-brand-dark rounded font-medium"
+                  className="px-2 py-1 bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] rounded font-medium"
                 >
                   Save
                 </button>

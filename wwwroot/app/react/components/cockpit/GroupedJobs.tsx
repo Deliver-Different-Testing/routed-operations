@@ -83,7 +83,7 @@ export function GroupedJobs({
               type="button"
               onClick={() => onSetMode('postcode')}
               className={`px-2 py-0.5 ${
-                mode === 'postcode' ? 'bg-brand-cyan text-brand-dark font-medium'
+                mode === 'postcode' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
                 : 'bg-surface-white text-text-secondary hover:bg-surface-cream'
               }`}
               title={`Group jobs by ${zipLabel.toLowerCase()} / suburb (default)`}
@@ -92,7 +92,7 @@ export function GroupedJobs({
               type="button"
               onClick={() => onSetMode('time')}
               className={`px-2 py-0.5 ${
-                mode === 'time' ? 'bg-brand-cyan text-brand-dark font-medium'
+                mode === 'time' ? 'bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] font-medium'
                 : 'bg-surface-white text-text-secondary hover:bg-surface-cream'
               }`}
               title="Group jobs by ready time (30 min buckets)"

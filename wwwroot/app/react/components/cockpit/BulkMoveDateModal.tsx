@@ -31,7 +31,7 @@ export function BulkMoveDateModal({ open, jobCount, onClose, onConfirm }: Props)
               setBusy(true);
               try { await onConfirm(date, runName); } finally { setBusy(false); }
             }}
-            className="px-3 py-1 text-sm bg-brand-purple text-white rounded disabled:opacity-50"
+            className="px-3 py-1 text-sm bg-[color:var(--mantine-primary-color-filled)] text-[color:var(--mantine-primary-color-contrast)] rounded disabled:opacity-50"
           >
             {busy ? 'Moving...' : 'Move jobs'}
           </button>

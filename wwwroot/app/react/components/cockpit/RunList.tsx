@@ -88,7 +88,7 @@ export function RunList({
   // filtered by selection) so palette index N here is the same colour on
   // the map. The currently-focused `selectedRunId` is excluded from the
   // palette (matches GoogleMap: sequenced orange wins for that run's pins)
-  // and continues to render with `bg-brand-cyan/10` below.
+  // and continues to render with `bg-[color:var(--mantine-primary-color-light)]` below.
   const multiRunColourByRunId = new Map<number, string>();
   if (selectedRunIds.length > 1) {
     let colourIdx = 0;
@@ -304,8 +304,8 @@ export function RunList({
               onDragLeave={r.isVoidRun ? undefined : handleDragLeave}
               onDrop={r.isVoidRun ? undefined : (e) => handleDrop(e, r.id)}
               className={`cursor-pointer border-t border-border-light hover:bg-surface-cream ${
-                selectedRunId === r.id ? 'bg-brand-cyan/10' : ''
-              } ${dropTargetId === r.id ? 'ring-2 ring-brand-cyan bg-brand-cyan/20' : ''} ${
+                selectedRunId === r.id ? 'bg-[color:var(--mantine-primary-color-light)]' : ''
+              } ${dropTargetId === r.id ? 'ring-2 ring-[color:var(--mantine-primary-color-filled)] bg-[color:var(--mantine-primary-color-light)]' : ''} ${
                 r.isVoidRun ? 'bg-error/5 text-text-muted' : ''
               }`}
               // L2.P3.1 Inline tint from the multi-run palette. Kept out of
@@ -343,7 +343,7 @@ export function RunList({
                       if (e.key === 'Escape') { setRenamingId(null); setRenameValue(''); }
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    className="text-xs px-1 py-0 border border-brand-cyan rounded w-full"
+                    className="text-xs px-1 py-0 border border-[color:var(--mantine-primary-color-filled)] rounded w-full"
                   />
                 ) : (
                   <span className="inline-flex items-center gap-1">
@@ -358,13 +358,13 @@ export function RunList({
                         spell out the meaning; icons stay compact. */}
                     {r.routingMode === 1 && (
                       <span
-                        className="text-[9px] px-1 rounded bg-brand-purple/15 text-brand-purple font-semibold"
+                        className="text-[9px] px-1 rounded bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)] font-semibold"
                         title="Circuit route (A-A): returns to depot"
                       >A-A</span>
                     )}
                     {r.routingMode === 2 && (
                       <span
-                        className="text-[9px] px-1 rounded bg-brand-purple/15 text-brand-purple font-semibold"
+                        className="text-[9px] px-1 rounded bg-[color:var(--mantine-color-grape-light)] text-[color:var(--mantine-color-grape-text)] font-semibold"
                         title={`Finish at nominated stop${r.finishAtBulkJobId ? ` (job #${r.finishAtBulkJobId})` : ''}`}
                       >FA</span>
                     )}

@@ -24,8 +24,8 @@ export function ActionToolbar({
 }: Props) {
   if (selectedJobCount === 0) return null;
   return (
-    <div className="flex items-center gap-2 px-3 py-2 bg-brand-cyan/10 border-b border-brand-cyan/30 text-xs">
-      <span className="font-medium text-brand-dark">
+    <div className="flex items-center gap-2 px-3 py-2 bg-[color:var(--mantine-primary-color-light)] border-b border-[color:var(--mantine-primary-color-filled)] text-xs">
+      <span className="font-medium text-[color:var(--mantine-color-text)]">
         {selectedJobCount} job{selectedJobCount === 1 ? '' : 's'} selected
       </span>
       <div className="flex-1" />

@@ -19,11 +19,11 @@ body {
 /* React Resizable Panels handle - shared between the Route Builder
    cockpit and the Route Viewer cockpit. */
 [data-panel-resize-handle-enabled] {
-  background: #e8ecf1;
+  background: var(--dd-outline-variant, var(--mantine-color-default-border));
   transition: background 0.15s ease;
 }
 [data-panel-resize-handle-enabled]:hover {
-  background: #43C7F4;
+  background: var(--mantine-primary-color-filled);
 }
 
 /* Route Viewer run-driver car label: white halo so the code + fix time
