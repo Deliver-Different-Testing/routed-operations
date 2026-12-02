@@ -438,7 +438,7 @@ public class MessageCentreService(
                         var reason = queueOutcome == 3
                             ? $"A {channelName.ToLowerInvariant()} for this delivery was already queued."
                             : $"The {channelName.ToLowerInvariant()} could not be queued. Try again.";
-                        if (queueOutcome != 3)
+                        if (queueOutcome is not (3 or 5))
                         {
                             // Nothing reached the Outbox: mark the row Failed, or it would read as Scheduled
                             // for ever and block every retry ("already waiting to go").
