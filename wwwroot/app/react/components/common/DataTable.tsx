@@ -65,10 +65,10 @@ export interface DataTableProps<T> {
   resetStateOnRowsChange?: boolean;
 }
 
-const ALIGN_CLASS: Record<DataTableAlign, string> = {
-  left: 'text-left',
-  right: 'text-right',
-  center: 'text-center',
+const ALIGN_CLASS: Record<DataTableAlign, 'left' | 'right' | 'center'> = {
+  left: 'left',
+  right: 'right',
+  center: 'center',
 };
 
 export function DataTable<T>({
@@ -141,14 +141,15 @@ export function DataTable<T>({
               {columns.map((col) => {
                 const isActive = sort?.key === col.key;
                 const isSortable = !!col.sortable && !!col.sortValue;
-                const alignClass = col.align ? ALIGN_CLASS[col.align] : 'text-left';
+                const textAlign = col.align ? ALIGN_CLASS[col.align] : 'left';
                 return (
                   <Table.Th
                     key={col.key}
                     scope="col"
                     fz={11}
                     c="dimmed"
-                    className={`${alignClass} ${col.className ?? ''} ${col.headerClassName ?? ''}`}
+                    ta={textAlign}
+                    className={`${col.className ?? ''} ${col.headerClassName ?? ''}`}
                     style={isSortable ? { cursor: 'pointer', userSelect: 'none' } : undefined}
                     onClick={isSortable ? () => toggleSort(col) : undefined}
                     aria-sort={isActive ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined}
@@ -174,7 +175,7 @@ export function DataTable<T>({
                 style={onRowClick ? { cursor: 'pointer' } : undefined}
               >
                 {columns.map((col) => (
-                  <Table.Td key={col.key} className={`${col.align ? ALIGN_CLASS[col.align] : ''} ${col.className ?? ''}`}>
+                  <Table.Td key={col.key} ta={col.align ? ALIGN_CLASS[col.align] : undefined} className={col.className}>
                     {col.render(row)}
                   </Table.Td>
                 ))}

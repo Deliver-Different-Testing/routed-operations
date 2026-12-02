@@ -4,6 +4,8 @@ import { useVisibleFeatures } from '../../hooks/queries/useVisibleFeatures';
 import { firstAllowedPath, makeFeatureAllowed } from '../../lib/accessSwitches';
 import { isPartnerDeniedPath } from '../../lib/partnerAccess';
 import { navItems } from './navItems';
+import { Box, Stack, Text } from '@mantine/core';
+import styles from './HomeRedirect.module.css';
 
 /**
  * Landing for "/" and any unknown URL (ro-bulk-import-customer-scope M3).
@@ -25,7 +27,7 @@ export function HomeRedirect() {
     return <Navigate to="/dashboard" replace />;
   }
   if (status === 'loading') {
-    return <div role="status" aria-label="Loading" className="p-6 text-sm text-[color:var(--mantine-color-dimmed)]">Loading...</div>;
+    return <Box role="status" aria-label="Loading" p={24} fz="sm" className={styles.s1}>Loading...</Box>;
   }
 
   const allowed = auth.bypassesFeatureSwitches ? () => true : makeFeatureAllowed(status, visibleFeatures);
@@ -40,12 +42,12 @@ export function HomeRedirect() {
 /** Shown when the caller can open no Routed Operations page at all. */
 export function NothingSwitchedOn() {
   return (
-    <div className="flex flex-col items-start gap-2 p-6">
-      <h1 className="text-xl font-semibold">Nothing is switched on for your account yet</h1>
-      <p className="text-sm text-[color:var(--mantine-color-dimmed)]">
+    <Stack gap={8} align="flex-start" p={24}>
+      <h1 className={styles.s2}>Nothing is switched on for your account yet</h1>
+      <Text component="p" fz="sm" className={styles.s1}>
         None of the Routed Operations pages are turned on for your organisation. Ask your administrator
         to switch on the pages you need in Access Control.
-      </p>
-    </div>
+      </Text>
+    </Stack>
   );
 }

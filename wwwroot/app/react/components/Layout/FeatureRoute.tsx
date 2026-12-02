@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { usePageAccess } from '../../hooks/queries/useVisibleFeatures';
+import { Box, Stack, Text } from '@mantine/core';
+import styles from './FeatureRoute.module.css';
 
 interface Props {
   /** Every Access Control switch on the page's menu chain (group, then page).
@@ -30,15 +32,15 @@ export default function FeatureRoute({ requiredKeys, children }: Props) {
   }
 
   if (access === 'loading') {
-    return <div role="status" aria-label="Loading" className="p-6 text-sm text-[color:var(--mantine-color-dimmed)]">Loading...</div>;
+    return <Box role="status" aria-label="Loading" p={24} fz="sm" className={styles.s1}>Loading...</Box>;
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 p-6">
-      <h1 className="text-xl font-semibold">This page isn't available</h1>
-      <p className="text-sm text-[color:var(--mantine-color-dimmed)]">
+    <Stack gap={8} align="flex-start" p={24}>
+      <h1 className={styles.s2}>This page isn't available</h1>
+      <Text component="p" fz="sm" className={styles.s1}>
         It's switched off for your organisation in Access Control. Ask your administrator if you need it.
-      </p>
-    </div>
+      </Text>
+    </Stack>
   );
 }

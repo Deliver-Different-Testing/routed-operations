@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { scheduleService, type LookupItem } from '../../services/scheduleService';
-import { ActionIcon, Checkbox, TextInput } from '@mantine/core';
+import { ActionIcon, Checkbox, TextInput, Box, Text, Group } from '@mantine/core';
+import styles from './ClientMultiPicker.module.css';
 
 interface Props {
   /** Currently-selected client codes. Kept as a Set of code strings
@@ -93,23 +94,23 @@ export function ClientMultiPicker({
 
   return (
     <div>
-      <TextInput className="w-full mb-2"
+      <TextInput w="100%" mb={8}
         type="text"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         placeholder={placeholder}
       />
-      <div className="max-h-56 overflow-y-auto rounded-lg border border-[color:var(--dd-outline-variant)] bg-[color:var(--dd-surface-container)]">
+      <Box mah={224} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s1}>
         {loading && (
-          <div className="p-3 text-[11px] text-[color:var(--mantine-color-dimmed)] italic">Searching...</div>
+          <Box p="sm" fs="italic" className={styles.s2}>Searching...</Box>
         )}
         {error && (
-          <div className="p-3 text-[11px] text-red-600 italic">{error}</div>
+          <Box p="sm" fs="italic" className={styles.s3}>{error}</Box>
         )}
         {!loading && !error && shown.length === 0 && (
-          <div className="p-3 text-[11px] text-[color:var(--mantine-color-dimmed)] italic">
+          <Box p="sm" fs="italic" className={styles.s2}>
             {filter.trim() ? 'No clients match.' : 'Type to search clients.'}
-          </div>
+          </Box>
         )}
         {!loading && !error && shown.map((c) => {
           const code = codeFromLabel(c.name);
@@ -117,29 +118,29 @@ export function ClientMultiPicker({
           return (
             <label
               key={c.id}
-              className={`flex items-center gap-2 px-2 py-1 border-b border-[color:var(--dd-outline-variant)] last:border-b-0 cursor-pointer hover:bg-[color:var(--dd-surface)] ${checked ? 'bg-[color:var(--mantine-primary-color-light)]' : ''}`}
+              className={`${styles.row} ${checked ? styles.rowOn : ''}`}
             >
               <Checkbox size="xs" checked={checked}
                 onChange={() => onToggle(code)} />
-              <span className="text-xs">{c.name}</span>
+              <Text component="span" fz="xs">{c.name}</Text>
             </label>
           );
         })}
         {!loading && results.length > maxRender && (
-          <div className="p-2 text-center text-[11px] text-[color:var(--mantine-color-dimmed)] italic border-t border-[color:var(--dd-outline-variant)]">
+          <Box p={8} ta="center" fs="italic" className={styles.s4}>
             Showing first {maxRender} of {results.length}. Refine the search to narrow.
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
       {selectedCodes.size > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1">
+        <Group gap={4} align="stretch" mt={8}>
           {Array.from(selectedCodes).sort().map((c) => (
-            <span key={c} className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[color:var(--mantine-primary-color-light)] text-[color:var(--mantine-primary-color-light-color)]">
+            <Text key={c} component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s5}>
               {c}
               <ActionIcon variant="subtle" color="gray" size="xs" type="button" onClick={() => onToggle(c)}>x</ActionIcon>
-            </span>
+            </Text>
           ))}
-        </div>
+        </Group>
       )}
     </div>
   );

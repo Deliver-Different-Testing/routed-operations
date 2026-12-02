@@ -1,0 +1,20 @@
+.s1 {
+  & > :not(:first-child) {
+    margin-top:12px;
+  }
+}
+
+.s2 {
+  grid-template-columns:1fr auto;
+  gap:8px;
+  align-items:flex-end;
+}
+
+.s3 {
+  font-size:11px;
+  color:var(--mantine-color-dimmed);
+}
+
+.s4 {
+  color:var(--mantine-color-red-text);
+}
