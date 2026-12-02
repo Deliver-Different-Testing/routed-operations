@@ -1,7 +1,7 @@
 import fs from 'fs';
 const data = JSON.parse(fs.readFileSync('coverage/coverage-summary.json', 'utf-8'));
 const files = Object.entries(data).filter(([k]) => k !== 'total').map(([path, info]) => {
-  const short = path.replace(/^.*wwwroot[/\\]app[/\\]react[/\\]/, '').replace(/\\/g, '/');
+  const short = path.replace(/^.*[/\\]src[/\\]/, '').replace(/\\/g, '/');
   return {
     path: short,
     pct: info.lines.pct,

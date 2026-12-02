@@ -106,8 +106,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Vite bundles the React SPA into wwwroot/dist/. wwwroot/app/react/ holds the source. -->
-    <Folder Include="wwwroot\app\react\" />
+    <!-- Vite bundles the React SPA into wwwroot/dist/. RoutedOperations.Client/ holds the source. -->
     <Folder Include="wwwroot\dist\" />
   </ItemGroup>
 
@@ -120,6 +119,11 @@
     <Content Remove="tests\**" />
     <None Remove="tests\**" />
     <EmbeddedResource Remove="tests\**" />
+    <!-- The React client is its own project (RoutedOperations.Client.esproj); keep its tree out of the web project globs. -->
+    <Compile Remove="RoutedOperations.Client\**" />
+    <Content Remove="RoutedOperations.Client\**" />
+    <None Remove="RoutedOperations.Client\**" />
+    <EmbeddedResource Remove="RoutedOperations.Client\**" />
   </ItemGroup>
 
 </Project>

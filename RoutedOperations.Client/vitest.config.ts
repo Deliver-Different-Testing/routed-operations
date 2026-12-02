@@ -11,16 +11,16 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'wwwroot/app/react'),
-      'virtual:pwa-register/react': path.resolve(__dirname, 'wwwroot/app/react/test/mocks/pwaRegisterMock.ts'),
+      '@': path.resolve(__dirname, 'src'),
+      'virtual:pwa-register/react': path.resolve(__dirname, 'src/test/mocks/pwaRegisterMock.ts'),
     },
   },
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: ['./wwwroot/app/react/test/setup.ts'],
-    include: ['wwwroot/app/react/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.mjs'],
-    exclude: ['node_modules/**', 'wwwroot/dist/**'],
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}', 'scripts/**/*.test.mjs'],
+    exclude: ['node_modules/**', '../wwwroot/dist/**'],
     // CI shared runners are ~10x slower than local dev machines under
     // load (jsdom + msw + React Query + coverage instrumentation stack
     // up). Tests that pass in <500ms locally can push past the default
@@ -41,12 +41,12 @@ export default defineConfig({
       //   `vitest run --coverage --coverage.reporter=html`
       // when they want to inspect uncovered lines in a browser.
       reporter: ['text-summary', 'cobertura', 'json-summary'],
-      include: ['wwwroot/app/react/**/*.{ts,tsx}'],
+      include: ['src/**/*.{ts,tsx}'],
       exclude: [
-        'wwwroot/app/react/**/*.{test,spec}.{ts,tsx}',
-        'wwwroot/app/react/**/*.testHelpers.{ts,tsx}',
-        'wwwroot/app/react/test/**',
-        'wwwroot/app/react/index.tsx',
+        'src/**/*.{test,spec}.{ts,tsx}',
+        'src/**/*.testHelpers.{ts,tsx}',
+        'src/test/**',
+        'src/index.tsx',
       ],
       // No coverage floor. Kevin's 2026-08-21 call: the 100% coverage
       // goal produced 1942 tests where 30-40% are integration-shaped

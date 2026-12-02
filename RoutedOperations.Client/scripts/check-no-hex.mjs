@@ -1,9 +1,9 @@
-// Fails if a literal hex colour appears in wwwroot/app/react outside the allowlist.
+// Fails if a literal hex colour appears in src outside the allowlist.
 // Brand colours must come from Mantine tokens (var(--mantine-*)) / styles/mantineTheme.ts.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
-const ROOT = 'wwwroot/app/react';
+const ROOT = 'src';
 const EXT = /\.(ts|tsx|css)$/;
 const HEX = /(['"`(\s:,=])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/;
 

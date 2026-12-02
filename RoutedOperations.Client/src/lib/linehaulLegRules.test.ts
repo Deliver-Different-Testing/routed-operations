@@ -59,7 +59,7 @@ describe('zone % messages', () => {
 
   it('ScheduleService.cs carries both messages verbatim', () => {
     const cs = readFileSync(
-      resolve(__dirname, '../../../../Core/Application/Services/Schedule/ScheduleService.cs'), 'utf8');
+      resolve(__dirname, '../../../Core/Application/Services/Schedule/ScheduleService.cs'), 'utf8');
     expect(cs).toContain(ZONE_PERCENT_TOO_HIGH_MESSAGE);
     expect(cs).toContain(ZONE_PERCENT_NEGATIVE_MESSAGE);
   });

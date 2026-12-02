@@ -25,7 +25,7 @@ import polygonClipping, {
   type MultiPolygon as ClipMultiPolygon,
 } from 'polygon-clipping';
 // polygon-splitter ships no TS defs (v0.0.11); ambient shim lives at
-// wwwroot/app/react/types/polygon-splitter.d.ts. Purpose-built for
+// RoutedOperations.Client/src/types/polygon-splitter.d.ts. Purpose-built for
 // splitting a GeoJSON Polygon / MultiPolygon with a LineString, returns
 // a GeoJSON MultiPolygon Feature.
 import polygonSplitter from 'polygon-splitter';

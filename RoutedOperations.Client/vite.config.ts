@@ -23,7 +23,7 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    alias: { '@': path.resolve(__dirname, 'wwwroot/app/react') },
+    alias: { '@': path.resolve(__dirname, 'src') },
     // Phase 6 perf: enforce single React copy across all code-split chunks.
     // Without dedupe, Vite can accidentally bundle a second React into a
     // lazy-loaded route chunk (e.g. app-RoutesPage.js), which trips the
@@ -38,7 +38,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: 'wwwroot/dist',
+    outDir: '../wwwroot/dist',
     emptyOutDir: true,
     // Phase 6 perf: prod source maps disabled - they added ~2.1 MB to the
     // shipped dist folder and every deploy uploaded them to S3/CloudFront
@@ -46,7 +46,7 @@ export default defineConfig({
     // Vite dev server; only the `vite build` output drops them.
     sourcemap: process.env.NODE_ENV === 'production' ? false : true,
     rollupOptions: {
-      input: path.resolve(__dirname, 'wwwroot/app/react/index.tsx'),
+      input: path.resolve(__dirname, 'src/index.tsx'),
       output: {
         entryFileNames: 'app.js',
         chunkFileNames: 'app-[name].js',

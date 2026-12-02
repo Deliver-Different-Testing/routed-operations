@@ -18,7 +18,7 @@ Core/Application/        DTOs + application services
 Core/Domain/             EF Core entities + DynamicDespatchDbContext
 Infrastructure/          AppSettings, ConnectionStringManager, factory, health check
 Views/                   Razor host view (mounts React root div)
-wwwroot/app/react/       Vite src tree (React SPA)
+RoutedOperations.Client/    React SPA project (Vite, src/ + tests/e2e/)
 wwwroot/dist/            Vite build output (served under /dist)
 Migrations/              Reserved for future .sql scripts (none needed for Stage 1)
 ```

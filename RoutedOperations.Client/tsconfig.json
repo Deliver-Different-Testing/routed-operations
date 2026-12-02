@@ -15,9 +15,9 @@
     "isolatedModules": true,
     "noEmit": true,
     "paths": {
-      "@/*": ["./wwwroot/app/react/*"]
+      "@/*": ["./src/*"]
     }
   },
-  "include": ["wwwroot/app/react/**/*"],
-  "exclude": ["node_modules", "wwwroot/dist"]
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "../wwwroot/dist"]
 }

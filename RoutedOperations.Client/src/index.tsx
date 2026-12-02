@@ -30,7 +30,7 @@ import { BrandedApp } from './BrandedApp';
 // Phase 4 perf: TanStack Query for client-side dedup, stale-while-revalidate,
 // and window-focus refetch. Cockpit lookups (couriers, speeds, regions,
 // vehicle sizes) go through useQuery hooks so filter toggles no longer
-// re-fetch on every render. See wwwroot/app/react/hooks/queries/.
+// re-fetch on every render. See RoutedOperations.Client/src/hooks/queries/.
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

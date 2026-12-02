@@ -14,7 +14,7 @@ namespace RoutedOperations.Tests.Security;
 public class RequireFeatureGovernanceTests
 {
     // Mirror of dbmigrationsv2 20261009180000_RoutedOpsAccessSwitchKeys.sql and
-    // wwwroot/app/react/lib/accessSwitches.ts RO_FEATURE_KEYS.
+    // RoutedOperations.Client/src/lib/accessSwitches.ts RO_FEATURE_KEYS.
     private static readonly HashSet<string> SeededKeys =
     [
         "ro-dashboard", "ro-bulk-import", "ro-route-builder", "ro-route-viewer",
