@@ -11,8 +11,9 @@ body {
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: #f6f8fa;
-  color: #0d0c2c;
+  /* Tokens from the DFRNT Mantine theme, so the page follows light/dark. */
+  background: var(--mantine-color-body, #f4f2f1);
+  color: var(--mantine-color-text, #0d0c2c);
 }
 
 /* React Resizable Panels handle - shared between the Route Builder
