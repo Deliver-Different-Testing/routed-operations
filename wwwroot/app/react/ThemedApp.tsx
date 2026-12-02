@@ -7,13 +7,8 @@ import { createDfrntTheme, dfrntCssVariablesResolver, getSidebarColors } from '.
 
 type TenantId = number | string;
 
-/**
- * Pinned to light while screens are still Tailwind: they carry no dark styles, so a dark
- * (or "system" resolving to dark) preference would put light text on white cards. Flip to true
- * and add the toggle (useColorMode().setPreference) once the shell and pages have migrated
- * (docs/plans/mantine-brand-migration.md, open question 3).
- */
-const DARK_MODE_READY = false;
+/** Light / dark / system, chosen from the theme menu in the app bar (components/Layout/ThemeMenu). */
+const DARK_MODE_READY = true;
 
 /**
  * Themes the app from the tenant's Branding (tblSetting.AppearanceDefaultsJson) on top of the built-in

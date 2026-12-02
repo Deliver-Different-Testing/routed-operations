@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ActionIcon, Avatar, Box, CloseButton, Group, Paper, Text, TextInput, Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
 import { ChevronRight, PanelLeft } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { ThemeMenu } from './ThemeMenu';
 import classes from './Header.module.css';
 import { useAuth } from '../../context/AuthContext';
 import { useGlobalSearch } from '../../context/GlobalSearchContext';
@@ -328,6 +329,7 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
             {initialsOf(user.fullName, user.email)}
           </Avatar>
         )}
+        <ThemeMenu />
       </Group>
     </Box>
   );

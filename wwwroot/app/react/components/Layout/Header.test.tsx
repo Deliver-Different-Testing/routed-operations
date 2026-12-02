@@ -55,6 +55,14 @@ describe('Header', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it('offers light, dark and system from the theme menu at the end of the bar', async () => {
+    renderWithProviders(<Header />, { initialRoute: '/dashboard' });
+    fireEvent.click(screen.getByRole('button', { name: 'Theme' }));
+    expect(await screen.findByRole('menuitem', { name: 'Light' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Dark' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'System' })).toBeInTheDocument();
+  });
+
   it('renders the tenant + user identity strip', () => {
     renderWithProviders(<Header />, { initialRoute: '/dashboard' });
     expect(screen.getByText(/Tenant 42/)).toBeInTheDocument();
