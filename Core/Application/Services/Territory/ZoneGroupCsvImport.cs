@@ -43,7 +43,7 @@ public static class ZoneGroupCsvImport
         List<AddedRow> Added, List<MovedRow> Moved, List<RemovedRow> Removed,
         List<string> Unrecognised, int Unchanged, List<string> Errors, string Token);
 
-    private static readonly string[] ExpectedHeader = { "Zone", "Postcode", "Suburb" };
+    private static readonly string[] ExpectedHeader = ["Zone", "Postcode", "Suburb"];
 
     public static ParseResult Parse(string csv, bool isUs)
     {
@@ -172,7 +172,7 @@ public static class ZoneGroupCsvImport
 
         foreach (var split in current.GroupBy(c => c.Code)
                      .Where(g => g.Select(c => c.Zone).Distinct().Count() > 1)
-                     .OrderBy(g => g.Key))
+                     .OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             var zones = string.Join(" and ", split.Select(c => c.Zone).Distinct().OrderBy(z => z));
             errors.Add($"{split.Key} is in zones {zones} of this group already. The file has one zone "
@@ -184,7 +184,7 @@ public static class ZoneGroupCsvImport
         var inFile = parsed.Rows.Select(r => r.Code).ToHashSet();
 
         // r1 + junk: a pending row is fine only when it re-states the group.
-        foreach (var p in parsed.Pending ?? new List<PendingRow>())
+        foreach (var p in parsed.Pending ?? [])
         {
             if (byCode.TryGetValue(p.Code, out var held) && held.All(c => c.Zone == p.Zone))
             {
@@ -199,7 +199,7 @@ public static class ZoneGroupCsvImport
         }
 
         if (errors.Count > 0)
-            return new ZoneGroupImportPreview(new(), new(), new(), new(), 0, errors, null);
+            return new ZoneGroupImportPreview([], [], [], [], 0, errors, null);
 
         var added = new List<AddedRow>();
         var moved = new List<MovedRow>();
@@ -221,13 +221,13 @@ public static class ZoneGroupCsvImport
         }
 
         var removed = current.Where(c => !inFile.Contains(c.Code))
-            .OrderBy(c => c.Zone).ThenBy(c => c.Code)
+            .OrderBy(c => c.Zone).ThenBy(c => c.Code, StringComparer.Ordinal)
             .Select(c => new RemovedRow(c.Id, c.Code, c.Zone))
             .ToList();
 
         return new ZoneGroupImportPreview(
             added, moved, removed,
-            added.Where(a => a.Unrecognised).Select(a => a.Code).ToList(),
+            [.. added.Where(a => a.Unrecognised).Select(a => a.Code)],
             unchanged, errors, null);
     }
 
@@ -286,7 +286,7 @@ public static class ZoneGroupCsvImport
                     if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
                     record.Add(field.ToString());
                     records.Add(record);
-                    record = new List<string>();
+                    record = [];
                     field.Clear();
                     any = false;
                     break;

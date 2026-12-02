@@ -7,6 +7,7 @@ using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Services.Job;
 using Microsoft.Extensions.Logging.Abstractions;
+using RoutedOperations.Core.Application.Dtos.Run;
 using RoutedOperations.Core.Application.Services.RecurringLinehaul;
 using RoutedOperations.Core.Application.Services.Schedule;
 using RoutedOperations.Core.Application.Services.RecurringRoute;
@@ -58,7 +59,7 @@ public class RouteBuilderBranchTests
     private static TblBulkJob BulkJob(int id, int client, int? run = null, int? courier = null, string? ourRef = null) => new()
     {
         BulkJobId = id, JobNumber = $"J{id}", BookDate = Day, BookTime = Day, ClientId = client, ClientCode = $"C{client}",
-        Speed = 1, FromAddress = "F", ToAddress = "T", BulkRunId = run, CourierId = courier, OurRef = ourRef,
+        Speed = 1, FromAddress = "F", ToAddress = "T", BulkRunId = run, CourierId = courier, OurRef = ourRef
     };
 
     // ---- jobs ----
@@ -101,7 +102,7 @@ public class RouteBuilderBranchTests
         Assert.Null(await svc.GetJobDetailExtrasAsync(2));
         Assert.False(await svc.UpdateJobDetailAsync(2, "Qty", "5"));
         Assert.True(await svc.UpdateJobDetailAsync(1, "Qty", "5"));
-        Assert.False(await svc.UpdateGpsAsync(new RoutedOperations.Core.Application.Dtos.Job.UpdateGpsRequest { JobId = 2, Address = "ToAddress" }));
+        Assert.False(await svc.UpdateGpsAsync(new Core.Application.Dtos.Job.UpdateGpsRequest { JobId = 2, Address = "ToAddress" }));
         Assert.Empty(await svc.GetMultiboxChildrenAsync(2));
     }
 
@@ -143,7 +144,7 @@ public class RouteBuilderBranchTests
         Assert.Equal("Failed", (await svc.UpdateJobToRunAsync(31, null, 5)).Result);       // a Sydney job onto their run
         Assert.Equal("Failed", (await svc.UpdateJobToRunAsync(51, null, 3)).Result);       // their job onto a Sydney run
         Assert.Equal("Failed", (await svc.SetJobStartEndAsync(3, 31, true, null)).Result);
-        Assert.Equal("Failed", (await svc.AssignJobsToRunAsync(5, [new() { JobId = 31 }])).Result);
+        Assert.Equal("Failed", (await svc.AssignJobsToRunAsync(5, [new AssignJobItem { JobId = 31 }])).Result);
 
         await using var check = CockpitTestHarness.Context(_options);
         Assert.NotNull(await check.TblBulkRuns.FindAsync([3], Ct));   // nothing was deleted or moved

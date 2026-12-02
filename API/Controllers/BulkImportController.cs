@@ -267,7 +267,7 @@ public class BulkImportController(
             // Staff by ClientTypeId 4/5, not the "Internal" billing-flag claim.
             if (User is null || !CallerLane.IsStaff(User))
             {
-                Log.Warning("({MessageId})({ContactId}) Unauthorized staff import attempt by non-internal user.",
+                Log.Warning("({MessageId})({ContactId}) Unauthorized staff import attempt by non-internal user",
                     request.MessageId, GetCurrentContactId());
                 var forbidden = new BaseResponse(request.MessageId);
                 forbidden.Messages.Add(new MessageDto { Message = "Staff import is only available for internal staff users." });

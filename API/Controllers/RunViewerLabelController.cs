@@ -8,7 +8,6 @@
 // flows that already guarded NP users surfaced a 500 instead.
 using Microsoft.AspNetCore.Authorization;
 using DeliverDifferent.AccessControl.Authorization;
-using DeliverDifferent.AlertLabel.Data.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Serilog;
@@ -104,7 +103,7 @@ public class RunViewerLabelController(
         {
             return new ObjectResult(new { message = ex.Message })
             {
-                StatusCode = StatusCodes.Status403Forbidden,
+                StatusCode = StatusCodes.Status403Forbidden
             };
         }
         // The selection matched no jobs. Nothing is broken; there is just
@@ -114,14 +113,14 @@ public class RunViewerLabelController(
         {
             return new ObjectResult(new { message = NoLabelsMessage(ex) })
             {
-                StatusCode = StatusCodes.Status422UnprocessableEntity,
+                StatusCode = StatusCodes.Status422UnprocessableEntity
             };
         }
         catch (InvalidOperationException ex)
         {
             return new ObjectResult(new { message = ex.Message })
             {
-                StatusCode = StatusCodes.Status501NotImplemented,
+                StatusCode = StatusCodes.Status501NotImplemented
             };
         }
         // Everything below used to be unhandled. There is no global exception
@@ -143,7 +142,7 @@ public class RunViewerLabelController(
                 tag, ex.Number, ex.Message);
             return new ObjectResult(new { message = $"Database error: {ex.Message}" })
             {
-                StatusCode = StatusCodes.Status500InternalServerError,
+                StatusCode = StatusCodes.Status500InternalServerError
             };
         }
         catch (Exception ex)
@@ -156,7 +155,7 @@ public class RunViewerLabelController(
             Log.Error(ex, "Label generation failed ({Tag})", tag);
             return new ObjectResult(new { message = $"{ex.GetType().Name}: {ex.Message}" })
             {
-                StatusCode = StatusCodes.Status500InternalServerError,
+                StatusCode = StatusCodes.Status500InternalServerError
             };
         }
     }

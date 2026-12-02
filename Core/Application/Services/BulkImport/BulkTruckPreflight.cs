@@ -310,7 +310,7 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
                 TruckStart = p.TruckStart,
                 TruckHours = p.TruckHours,
                 PickupTimeZone = p.Input.PickupTimeZone,
-                DeliverByTimeZone = p.Input.DeliverByTimeZone,
+                DeliverByTimeZone = p.Input.DeliverByTimeZone
             };
         }), TruckJson.Options);
 

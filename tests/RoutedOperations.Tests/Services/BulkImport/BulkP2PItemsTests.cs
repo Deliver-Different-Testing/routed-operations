@@ -79,8 +79,8 @@ public class BulkP2PItemsTests
         // Weight is per item: the job total is what trg_UpdateLiveJobTotals adds up.
         var items = P2PItemCalculator.BuildItems(Job(qty: 3, kg: 12.5m), isNz: true);
 
-        Assert.Equal(new[] { 0, 1, 2 }, items.Select(i => i.ItemId));
-        Assert.Equal(new[] { "J1-1", "J1-2", "J1-3" }, items.Select(i => i.Barcode));
+        Assert.Equal([0, 1, 2], items.Select(i => i.ItemId));
+        Assert.Equal(["J1-1", "J1-2", "J1-3"], items.Select(i => i.Barcode));
         Assert.All(items, i => Assert.Equal(1, i.Items));
         Assert.All(items, i => Assert.Equal(12.5d, i.Weight));
     }
@@ -139,7 +139,7 @@ public class BulkP2PItemsTests
     public void Every_json_property_is_read_by_the_insert()
     {
         // OPENJSON paths are case sensitive and a miss gives NULL rather than an error.
-        var json = BulkP2PItemBatchSql.BuildItemsJson(new[] { Job() }, isNz: true);
+        var json = BulkP2PItemBatchSql.BuildItemsJson([Job()], isNz: true);
         using var doc = JsonDocument.Parse(json);
 
         var props = doc.RootElement[0].EnumerateObject().Select(p => p.Name).ToList();
@@ -151,7 +151,7 @@ public class BulkP2PItemsTests
     [Fact]
     public void VanOk_json_has_one_entry_per_job()
     {
-        var json = BulkP2PItemBatchSql.BuildVanOkJson(new[] { Job(id: 7, l: 1, w: 1, h: 1), Job(id: 8, qty: 2) });
+        var json = BulkP2PItemBatchSql.BuildVanOkJson([Job(id: 7, l: 1, w: 1, h: 1), Job(id: 8, qty: 2)]);
 
         Assert.Equal("""[{"JobId":7,"VanOK":true},{"JobId":8,"VanOK":false}]""", json);
     }
@@ -160,9 +160,9 @@ public class BulkP2PItemsTests
 
     private sealed class FakeSql : IP2PItemBatchSql
     {
-        public HashSet<int> Couriers { get; } = new();
+        public HashSet<int> Couriers { get; } = [];
         public bool CourierLookupFails { get; init; }
-        public List<IReadOnlyList<P2PItemJob>> Statements { get; } = new();
+        public List<IReadOnlyList<P2PItemJob>> Statements { get; } = [];
         public Func<IReadOnlyList<P2PItemJob>, Exception?> Fail { get; init; } = _ => null;
 
         public Task<IReadOnlySet<int>> JobsWithCourierAsync(IReadOnlyList<int> jobIds) =>
@@ -187,7 +187,7 @@ public class BulkP2PItemsTests
 
         var batches = BulkP2PItemInserter.PlanBatches(jobs, NoCouriers);
 
-        Assert.Equal(new[] { new[] { 1, 2 }, new[] { 3 }, new[] { 4 }, new[] { 5 } }, batches.Select(b => b.Select(j => j.JobId).ToArray()));
+        Assert.Equal([[1, 2], [3], [4], [5]], batches.Select(b => b.Select(j => j.JobId).ToArray()));
     }
 
     [Fact]
@@ -195,16 +195,16 @@ public class BulkP2PItemsTests
     {
         // tucJob_Update_SendToDevices reads one row of deleted, so in a shared
         // statement a driver might never hear about their job changing.
-        var batches = BulkP2PItemInserter.PlanBatches(new[] { Job(1), Job(2), Job(3) }, new HashSet<int> { 2 });
+        var batches = BulkP2PItemInserter.PlanBatches([Job(1), Job(2), Job(3)], new HashSet<int> { 2 });
 
-        Assert.Contains(batches, b => b.Count == 1 && b[0].JobId == 2);
-        Assert.Contains(batches, b => b.Select(j => j.JobId).SequenceEqual(new[] { 1, 3 }));
+        Assert.Contains(batches, b => global::b is [{ JobId: 2 }]);
+        Assert.Contains(batches, b => b.Select(j => j.JobId).SequenceEqual([1, 3]));
     }
 
     [Fact]
     public void A_job_with_no_items_writes_nothing_so_its_VanOK_is_left_alone()
     {
-        Assert.Empty(BulkP2PItemInserter.PlanBatches(new[] { Job(1, 0) }, NoCouriers));
+        Assert.Empty(BulkP2PItemInserter.PlanBatches([Job(1, 0)], NoCouriers));
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public class BulkP2PItemsTests
     {
         var sql = new FakeSql { CourierLookupFails = true };
 
-        await Inserter(sql).InsertAsync(new[] { Job(1), Job(2) }, isNz: true);
+        await Inserter(sql).InsertAsync([Job(1), Job(2)], isNz: true);
 
         Assert.Equal(2, sql.Statements.Count);
     }
@@ -232,10 +232,10 @@ public class BulkP2PItemsTests
     [Fact]
     public async Task A_deadlock_retries_the_same_batch()
     {
-        int calls = 0;
+        var calls = 0;
         var sql = new FakeSql { Fail = _ => ++calls == 1 ? new P2PItemDeadlockException(new Exception("1205")) : null };
 
-        var failures = await Inserter(sql).InsertAsync(new[] { Job(1), Job(2) }, isNz: true);
+        var failures = await Inserter(sql).InsertAsync([Job(1), Job(2)], isNz: true);
 
         Assert.Empty(failures);
         Assert.Equal(2, sql.Statements.Count);
@@ -247,11 +247,11 @@ public class BulkP2PItemsTests
     {
         var sql = new FakeSql { Fail = jobs => jobs.Any(j => j.JobId == 2) ? new InvalidOperationException("bad") : null };
 
-        var failures = await Inserter(sql).InsertAsync(new[] { Job(1), Job(2, number: "J2"), Job(3) }, isNz: true);
+        var failures = await Inserter(sql).InsertAsync([Job(1), Job(2, number: "J2"), Job(3)], isNz: true);
 
         Assert.Equal(new P2PItemFailure("J2", "bad"), Assert.Single(failures));
-        Assert.Contains(sql.Statements, b => b.Count == 1 && b[0].JobId == 1);
-        Assert.Contains(sql.Statements, b => b.Count == 1 && b[0].JobId == 3);
+        Assert.Contains(sql.Statements, b => global::b is [{ JobId: 1 }]);
+        Assert.Contains(sql.Statements, b => global::b is [{ JobId: 3 }]);
     }
 
     [Fact]
@@ -259,7 +259,7 @@ public class BulkP2PItemsTests
     {
         var sql = new FakeSql { Fail = _ => new P2PItemDeadlockException(new Exception("victim")) };
 
-        var failures = await Inserter(sql).InsertAsync(new[] { Job(1) }, isNz: true);
+        var failures = await Inserter(sql).InsertAsync([Job(1)], isNz: true);
 
         Assert.Equal(new P2PItemFailure("J1", "victim"), Assert.Single(failures));
         Assert.Equal(BulkP2PItemInserter.MaxDeadlockAttempts, sql.Statements.Count);
@@ -270,7 +270,7 @@ public class BulkP2PItemsTests
     {
         var sql = new FakeSql { CourierLookupFails = true };
 
-        Assert.Empty(await Inserter(sql).InsertAsync(Array.Empty<P2PItemJob>(), isNz: true));
+        Assert.Empty(await Inserter(sql).InsertAsync([], isNz: true));
         Assert.Empty(sql.Statements);
     }
 }

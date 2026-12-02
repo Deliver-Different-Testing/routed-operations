@@ -37,10 +37,12 @@ public class SpeedService(
 
         var speeds = await query.Distinct().ToListAsync();
 
-        return speeds
-            .Select(x => new SpeedDto { Id = x.Speed, Label = x.UcjtName ?? string.Empty })
-            .OrderBy(x => x.Label)
-            .ToList();
+        return
+        [
+            .. speeds
+                .Select(x => new SpeedDto { Id = x.Speed, Label = x.UcjtName ?? string.Empty })
+                .OrderBy(x => x.Label, StringComparer.Ordinal)
+        ];
     }
 
     public Task<List<SpeedDto>> GetAllAsync() =>

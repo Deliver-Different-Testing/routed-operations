@@ -166,11 +166,11 @@ public class RecurringLinehaulJobsService(
                     SpeedId = j.Speed,
                     SpeedShortName = t == null ? string.Empty : (t.ShortName ?? string.Empty),
                     SpeedName = t == null ? string.Empty : (t.UcjtName ?? string.Empty),
-                    SpeedGroupingId = t == null ? null : (int?)t.GroupingId,
+                    SpeedGroupingId = t == null ? null : t.GroupingId,
                     SpeedGroupingName = g == null ? null : g.GroupingName,
                     BookDate = j.BookDate,
                     BookTime = j.BookTime,
-                    StatusName = s == null ? null : s.UcjsName,
+                    StatusName = s == null ? null : s.UcjsName
                 };
 
         var tuc =
@@ -195,11 +195,11 @@ public class RecurringLinehaulJobsService(
                     SpeedId = j.UcjbSpeed ?? 0,
                     SpeedShortName = t == null ? string.Empty : (t.ShortName ?? string.Empty),
                     SpeedName = t == null ? string.Empty : (t.UcjtName ?? string.Empty),
-                    SpeedGroupingId = t == null ? null : (int?)t.GroupingId,
+                    SpeedGroupingId = t == null ? null : t.GroupingId,
                     SpeedGroupingName = g == null ? null : g.GroupingName,
                     BookDate = j.UcjbDate,
                     BookTime = j.UcjbTime,
-                    StatusName = s == null ? null : s.UcjsName,
+                    StatusName = s == null ? null : s.UcjsName
                 };
 
         return bulk.Concat(tuc);
@@ -231,7 +231,7 @@ public class RecurringLinehaulJobsService(
         SpeedGroupingName = r.SpeedGroupingName,
         BookDate = r.BookDate?.ToString("yyyy-MM-dd"),
         BookTime = r.BookTime?.ToString("HH:mm"),
-        StatusName = r.StatusName,
+        StatusName = r.StatusName
     };
 
     public async Task<BulkJobDetailDto?> GetDetailAsync(int jobId, string? source = null)
@@ -281,7 +281,7 @@ public class RecurringLinehaulJobsService(
                 SpeedId = j.Speed,
                 SpeedShortName = t == null ? string.Empty : (t.ShortName ?? string.Empty),
                 SpeedName = t == null ? string.Empty : (t.UcjtName ?? string.Empty),
-                SpeedGroupingId = t == null ? null : (int?)t.GroupingId,
+                SpeedGroupingId = t == null ? null : t.GroupingId,
                 SpeedGroupingName = g == null ? null : g.GroupingName,
                 // Editable when the job hasn't been picked up yet. Legacy rule:
                 // status 0/1/2 = Booked/Assigned/Accepted are still editable.
@@ -329,12 +329,12 @@ public class RecurringLinehaulJobsService(
                 SpeedId = j.UcjbSpeed ?? 0,
                 SpeedShortName = t == null ? string.Empty : (t.ShortName ?? string.Empty),
                 SpeedName = t == null ? string.Empty : (t.UcjtName ?? string.Empty),
-                SpeedGroupingId = t == null ? null : (int?)t.GroupingId,
+                SpeedGroupingId = t == null ? null : t.GroupingId,
                 SpeedGroupingName = g == null ? null : g.GroupingName,
                 // Same legacy rule as the bulk side: 0/1/2 = Booked/Assigned/
                 // Accepted are still editable.
                 SpeedEditable = (j.UcjbStatus ?? 0) <= 2,
-                Notes = j.UcjbNotes,
+                Notes = j.UcjbNotes
             };
         return await q.FirstOrDefaultAsync();
     }

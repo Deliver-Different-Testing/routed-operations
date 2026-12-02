@@ -34,7 +34,7 @@ public class RecurringRouteFinalMileMasterTests
     // tracker cached when the row was added, which is the service's write
     // invisible - a green test proving nothing.
     private static RecurringRouteService NewSvc(
-        out Core.Domain.DynamicDespatchDbContext seed,
+        out DynamicDespatchDbContext seed,
         out DbContextOptions<DespatchContext> opts)
     {
         opts = CockpitTestHarness.NewInMemoryOptions();
@@ -42,7 +42,7 @@ public class RecurringRouteFinalMileMasterTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>())),
+            User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>()))
         });
         return new RecurringRouteService(CockpitTestHarness.Factory(opts), accessor);
     }
@@ -51,7 +51,7 @@ public class RecurringRouteFinalMileMasterTests
         int? masterBookingId = null,
         byte? deliveryMode = null,
         string name = "Burbank to Lab") =>
-        new(name, "Area", null, null, new List<int>(), true, new List<int>(),
+        new(name, "Area", null, null, [], true, [],
             null, RouteDirections.FinalMile, DepotId: 38, Origin: null,
             MasterBookingId: masterBookingId, FinalMileDeliveryMode: deliveryMode);
 
@@ -59,7 +59,7 @@ public class RecurringRouteFinalMileMasterTests
     {
         UcbkId = id,
         UcbkJobNumber = number,
-        UcbkActive = true,
+        UcbkActive = true
     };
 
     [Fact]
@@ -72,7 +72,7 @@ public class RecurringRouteFinalMileMasterTests
         var route = await svc.CreateAsync(Req(masterBookingId: 900,
                                               deliveryMode: 2));
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var saved = read.TucJobBookings.Single(b => b.UcbkId == 900);
         Assert.Equal(route.RouteId, saved.RouteId);
         Assert.True(saved.IsLinehaulMaster);
@@ -102,7 +102,7 @@ public class RecurringRouteFinalMileMasterTests
 
         Assert.Contains("linehaul run", ex.Message, StringComparison.OrdinalIgnoreCase);
         // Still on its run, untouched.
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var still = read.TucJobBookings.Single(b => b.UcbkId == 901);
         Assert.Equal(14, still.LinehaulRunId);
         Assert.True(still.IsLinehaulMaster);
@@ -124,7 +124,7 @@ public class RecurringRouteFinalMileMasterTests
             Req(masterBookingId: null, name: "Burbank to Lab (renamed)"));
 
         Assert.Equal(902, renamed!.MasterBookingId);
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         Assert.True(read.TucJobBookings.Single(b => b.UcbkId == 902).IsLinehaulMaster);
     }
 
@@ -139,7 +139,7 @@ public class RecurringRouteFinalMileMasterTests
         var cleared = await svc.UpdateAsync(route.RouteId, Req(masterBookingId: 0));
 
         Assert.Null(cleared!.MasterBookingId);
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         Assert.False(read.TucJobBookings.Single(b => b.UcbkId == 903).IsLinehaulMaster);
     }
 
@@ -154,12 +154,12 @@ public class RecurringRouteFinalMileMasterTests
         await seed.SaveChangesAsync();
 
         var route = await svc.CreateAsync(Req(masterBookingId: 906));
-        using (var mid = CockpitTestHarness.Context(opts))
+        await using (var mid = CockpitTestHarness.Context(opts))
             Assert.Equal(route.RouteId, mid.TucJobBookings.Single(b => b.UcbkId == 906).RouteId);
 
         await svc.UpdateAsync(route.RouteId, Req(masterBookingId: 0));
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var after = read.TucJobBookings.Single(b => b.UcbkId == 906);
         Assert.False(after.IsLinehaulMaster);
         Assert.Null(after.RouteId);
@@ -180,7 +180,7 @@ public class RecurringRouteFinalMileMasterTests
         var moved = await svc.UpdateAsync(route.RouteId, Req(masterBookingId: 905));
 
         Assert.Equal(905, moved!.MasterBookingId);
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var old904 = read.TucJobBookings.Single(b => b.UcbkId == 904);
         Assert.False(old904.IsLinehaulMaster);
         Assert.Null(old904.RouteId);

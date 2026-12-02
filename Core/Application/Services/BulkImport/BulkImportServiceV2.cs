@@ -38,21 +38,14 @@
 //     pickupReadyDateTime). The call sites here pass sensible defaults per
 //     the plan (forceTucJobPush = false, jobBookingID = 0, pickupReadyDateTime
 //     = @Time so the SP mirrors the ready-window off the pickup timestamp).
-using System.Collections.Immutable;
-using DeliverDifferent.AccessControl;
+
 using System.Data;
-using System.IO;
-using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text;
 using ExcelDataReader;
 using GeoTimeZone;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
-using RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
 using RoutedOperations.Core.Application.Utilities;
@@ -63,36 +56,17 @@ using Serilog;
 
 namespace RoutedOperations.Core.Application.Services.BulkImport;
 
-public partial class BulkImportServiceV2 : BaseService
+public partial class BulkImportServiceV2(
+    IDbContextFactory<DynamicDespatchDbContext> contextFactory,
+    IHttpClientFactory httpClientFactory,
+    IHttpContextAccessor httpContextAccessor,
+    AddressService addressService,
+    IBulkClientScope scope,
+    IBulkTruckPreflight truckPreflight,
+    IBulkTruckInserter truckInserter,
+    IBulkP2PItemInserter p2PItemInserter)
+    : BaseService(contextFactory)
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly AddressService _addressService;
-    private readonly IBulkClientScope _scope;
-    private readonly IBulkTruckPreflight _truckPreflight;
-    private readonly IBulkTruckInserter _truckInserter;
-    private readonly IBulkP2PItemInserter _p2pItemInserter;
-
-    public BulkImportServiceV2(
-        IDbContextFactory<DynamicDespatchDbContext> contextFactory,
-        IHttpClientFactory httpClientFactory,
-        IHttpContextAccessor httpContextAccessor,
-        AddressService addressService,
-        IBulkClientScope scope,
-        IBulkTruckPreflight truckPreflight,
-        IBulkTruckInserter truckInserter,
-        IBulkP2PItemInserter p2pItemInserter)
-        : base(contextFactory)
-    {
-        _httpClientFactory = httpClientFactory;
-        _httpContextAccessor = httpContextAccessor;
-        _addressService = addressService;
-        _scope = scope;
-        _truckPreflight = truckPreflight;
-        _truckInserter = truckInserter;
-        _p2pItemInserter = p2pItemInserter;
-    }
-
     // Per-job result of Steve's 4-step origin precedence chain. Built by
     // ResolveRoutedOriginLocal inside ProcessRoutedJobs (BulkImportJobFactory
     // partial) and used to populate tblBulkJob.From* / PickupAddressLine*
@@ -122,21 +96,21 @@ public partial class BulkImportServiceV2 : BaseService
 
     private bool IsUsTenant()
     {
-        var countryCode = _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
+        var countryCode = httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
         var usa = Country.Us.GetDescription();
         return countryCode?.ToUpper().Equals(usa) ?? false;
     }
 
     private bool IsNzTenant()
     {
-        var countryCode = _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
+        var countryCode = httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
         var nz = Country.Nz.GetDescription();
         return countryCode?.ToUpper().Equals(nz) ?? false;
     }
 
     private string GetCountryCode()
     {
-        return _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value?.ToUpper();
+        return httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value?.ToUpper();
     }
 
     // ---- list jobs (routed + on-demand + prebook) -------------------------
@@ -153,9 +127,9 @@ public partial class BulkImportServiceV2 : BaseService
             // clients they are explicitly linked to via tucClientContact or
             // tblClientContact.
             // Staff = ClientTypeId 4/5, not the "Internal" billing-flag claim.
-            var isInternal = _scope.IsStaff;
+            var isInternal = scope.IsStaff;
             // The tenant's date, not the web server's (#881 F3).
-            var tenantToday = TimeZoneUtility.GetTenantNow(_httpContextAccessor).Date;
+            var tenantToday = TimeZoneUtility.GetTenantNow(httpContextAccessor).Date;
 
             List<int> clientIds;
             if (isInternal)
@@ -175,7 +149,7 @@ public partial class BulkImportServiceV2 : BaseService
             {
                 // "See" rule: any linked client, active or not (unchanged).
                 clientIds = await Context.TucClients
-                               .Where(_scope.CanSee(contactId))
+                               .Where(scope.CanSee(contactId))
                                .Select(c => c.UcclId)
                                .ToListAsync();
             }
@@ -370,7 +344,7 @@ public partial class BulkImportServiceV2 : BaseService
             foreach (DataRow row in table.Rows)
             {
                 var rowDict = new Dictionary<string, object>();
-                for (int i = 0; i < table.Columns.Count; i++)
+                for (var i = 0; i < table.Columns.Count; i++)
                 {
                     var columnName = table.Columns[i].ColumnName;
                     var value = row[i];
@@ -396,25 +370,25 @@ public partial class BulkImportServiceV2 : BaseService
         if (string.IsNullOrWhiteSpace(content))
             return new List<Dictionary<string, object>>();
 
-        char delimiter = DetectCsvDelimiter(content);
+        var delimiter = DetectCsvDelimiter(content);
         var rows = ParseCsvRows(content, delimiter);
         if (rows.Count == 0)
             return new List<Dictionary<string, object>>();
 
         var headers = rows[0];
         var result = new List<Dictionary<string, object>>(rows.Count - 1);
-        for (int i = 1; i < rows.Count; i++)
+        for (var i = 1; i < rows.Count; i++)
         {
             var row = rows[i];
             if (row.Count == 1 && string.IsNullOrEmpty(row[0]))
                 continue;
 
             var dict = new Dictionary<string, object>(headers.Count);
-            for (int c = 0; c < headers.Count; c++)
+            for (var c = 0; c < headers.Count; c++)
             {
                 var key = string.IsNullOrWhiteSpace(headers[c]) ? $"Column{c + 1}" : headers[c].Trim();
                 object value = c < row.Count ? row[c] : null;
-                if (value is string s && s.Length == 0) value = null;
+                if (value is string { Length: 0 }) value = null;
                 dict[key] = value;
             }
             result.Add(dict);
@@ -425,10 +399,10 @@ public partial class BulkImportServiceV2 : BaseService
     private static char DetectCsvDelimiter(string content)
     {
         int commas = 0, semicolons = 0, tabs = 0;
-        bool inQuotes = false;
-        for (int i = 0; i < content.Length; i++)
+        var inQuotes = false;
+        for (var i = 0; i < content.Length; i++)
         {
-            char ch = content[i];
+            var ch = content[i];
             if (ch == '"') { inQuotes = !inQuotes; continue; }
             if (inQuotes) continue;
             if (ch == '\n' || ch == '\r') break;
@@ -446,11 +420,11 @@ public partial class BulkImportServiceV2 : BaseService
         var rows = new List<List<string>>();
         var currentRow = new List<string>();
         var sb = new StringBuilder();
-        bool inQuotes = false;
+        var inQuotes = false;
 
-        for (int i = 0; i < content.Length; i++)
+        for (var i = 0; i < content.Length; i++)
         {
-            char ch = content[i];
+            var ch = content[i];
             if (inQuotes)
             {
                 if (ch == '"')
@@ -612,9 +586,9 @@ public partial class BulkImportServiceV2 : BaseService
 
     // ---- delete (routed) --------------------------------------------------
 
-    public async Task<Dtos.BulkImport.Common.BaseResponse> DeleteBulkJob(int contactId, IdRequest request)
+    public async Task<BaseResponse> DeleteBulkJob(int contactId, IdRequest request)
     {
-        var response = new Dtos.BulkImport.Common.BaseResponse(request.MessageId);
+        var response = new BaseResponse(request.MessageId);
 
         var bulkJobsToDelete = await Context.TblBulkJobs
             .Where(j => (j.BulkJobId == request.Id || ((j.JobRelationshipTypeId == 19 || j.JobRelationshipTypeId == 20)) && j.ParentId == request.Id)
@@ -715,9 +689,9 @@ public partial class BulkImportServiceV2 : BaseService
 
     // ---- delete (on-demand / prebook) -------------------------------------
 
-    public async Task<Dtos.BulkImport.Common.BaseResponse> DeleteTucJob(int contactId, IdRequest request)
+    public async Task<BaseResponse> DeleteTucJob(int contactId, IdRequest request)
     {
-        var response = new Dtos.BulkImport.Common.BaseResponse(request.MessageId);
+        var response = new BaseResponse(request.MessageId);
 
         var allowedStatuses = new int?[] { null, 0, 1, 1000 };
 
@@ -737,9 +711,9 @@ public partial class BulkImportServiceV2 : BaseService
         // legacy with no ownership check at all, so any contact could void any
         // undispatched job in the tenant. "Job not found." either way, so the
         // reply does not reveal that the job exists; nothing is written.
-        var allowed = await _scope.ActForClientIdsAsync(Context, contactId);
+        var allowed = await scope.ActForClientIdsAsync(Context, contactId);
         if (allowed != null && !tucJobsToVoid.All(j =>
-                j.SourceId == 3 && j.UcjbClientId.HasValue && allowed.Contains(j.UcjbClientId.Value)))
+                j is { SourceId: 3, UcjbClientId: not null } && allowed.Contains(j.UcjbClientId.Value)))
         {
             Log.Warning($"({request.MessageId})({contactId}) Refused void of tucJob {request.Id}: out of scope.");
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Job not found.");
@@ -754,7 +728,7 @@ public partial class BulkImportServiceV2 : BaseService
             ? $"{contact.UcctFirstname} {contact.UcctSurname} ({contact.UcctEmail})"
             : $"ContactID: {contactId}";
 
-        var tenantNow = TimeZoneUtility.GetTenantNow(_httpContextAccessor); // #881 F3
+        var tenantNow = TimeZoneUtility.GetTenantNow(httpContextAccessor); // #881 F3
         var children = tucJobsToVoid.Where(j => j.ParentId == request.Id).ToList();
         var parents = tucJobsToVoid.Where(j => j.UcjbId == request.Id).ToList();
 
@@ -898,9 +872,9 @@ public partial class BulkImportServiceV2 : BaseService
         return response;
     }
 
-    public async Task<Dtos.BulkImport.Common.BaseResponse> BulkCompleteJobs(int contactId, BulkJobCompleteRequest request)
+    public async Task<BaseResponse> BulkCompleteJobs(int contactId, BulkJobCompleteRequest request)
     {
-        var response = new Dtos.BulkImport.Common.BaseResponse(request.MessageId);
+        var response = new BaseResponse(request.MessageId);
         var successCount = 0;
         var failedJobs = new List<string>();
         const int CompleteJobStatusId = 6;
@@ -917,7 +891,7 @@ public partial class BulkImportServiceV2 : BaseService
                 : $"ContactID: {contactId}";
 
             var jobIds = request.Jobs.Select(j => j.JobId).ToList();
-            var tenantNow = TimeZoneUtility.GetTenantNow(_httpContextAccessor); // #881 F3
+            var tenantNow = TimeZoneUtility.GetTenantNow(httpContextAccessor); // #881 F3
 
             var allJobs = await Context.TucJobs
                 .Where(j => jobIds.Contains(j.UcjbId) || (j.ParentId.HasValue && jobIds.Contains(j.ParentId.Value)))
@@ -931,7 +905,7 @@ public partial class BulkImportServiceV2 : BaseService
             {
                 try
                 {
-                    if (!child.UcjbJobDone && !child.UcjbVoid)
+                    if (child is { UcjbJobDone: false, UcjbVoid: false })
                     {
                         var completionNote = $"\n[BulkImport] Job completed from client upload by {userName} on {BulkImportNoteTime.Format(tenantNow)}.";
 
@@ -961,7 +935,7 @@ public partial class BulkImportServiceV2 : BaseService
 
                     if (tucJob != null)
                     {
-                        if (!tucJob.UcjbJobDone && !tucJob.UcjbVoid)
+                        if (tucJob is { UcjbJobDone: false, UcjbVoid: false })
                         {
                             var completionNote = $"\n[BulkImport] Job completed from client upload by {userName} on {BulkImportNoteTime.Format(tenantNow)}.";
 
@@ -1213,7 +1187,7 @@ public partial class BulkImportServiceV2 : BaseService
             .Select(c => c.StaffId)
             .FirstOrDefaultAsync();
 
-        int? bookingStpId = contactStaffId.HasValue ? null : await GetBookingStpStaffIdAsync();
+        var bookingStpId = contactStaffId.HasValue ? null : await GetBookingStpStaffIdAsync();
 
         var resolved = PickNoteStaffId(contactStaffId, bookingStpId);
         _noteStaffIdCache = (contactId, resolved);
@@ -1266,7 +1240,7 @@ public partial class BulkImportServiceV2 : BaseService
 
         var jobNumberToId = dbJobs.ToDictionary(j => j.JobNumber, j => j.BulkJobId);
 
-        var currentTime = TimeZoneUtility.GetTenantNow(_httpContextAccessor);
+        var currentTime = TimeZoneUtility.GetTenantNow(httpContextAccessor);
         var notes = jobsWithNotes
             .Where(j => jobNumberToId.ContainsKey(j.JobNumber))
             .Select(j => new TblBulkJobNote
@@ -1299,7 +1273,7 @@ public partial class BulkImportServiceV2 : BaseService
 
         foreach (var item in pendingItems)
         {
-            if (!jobMap.TryGetValue(item.ParentJobNumber, out int bulkJobId)) continue;
+            if (!jobMap.TryGetValue(item.ParentJobNumber, out var bulkJobId)) continue;
             await Context.Procedures.NET_stpBulkJobItems_InsertAsync(
                 bulkJobId, item.ItemId, item.Items, item.Weight, item.Length,
                 item.Height, item.Depth, item.Cubic, null, null, null, null,
@@ -1344,7 +1318,7 @@ public partial class BulkImportServiceV2 : BaseService
 
         var deliveryNoteTypeId = await GetDeliveryNoteTypeId();
         var bookingStaffId = await ResolveNoteStaffIdAsync(contactId);
-        var currentTime = TimeZoneUtility.GetTenantNow(_httpContextAccessor);
+        var currentTime = TimeZoneUtility.GetTenantNow(httpContextAccessor);
         var note = new TucNote
         {
             JobId = jobId,
@@ -1362,7 +1336,7 @@ public partial class BulkImportServiceV2 : BaseService
 
     private int EstimateVehicleSize(decimal length, decimal width, decimal height, decimal weight)
     {
-        decimal totalVolume = length * width * height;
+        var totalVolume = length * width * height;
         if (totalVolume <= (25.5m * 38.5m * 8m) && weight <= 5)
             return 1;
 
@@ -1382,7 +1356,7 @@ public partial class BulkImportServiceV2 : BaseService
             if (string.IsNullOrEmpty(latitude) || string.IsNullOrEmpty(longitude))
                 return string.Empty;
 
-            if (!double.TryParse(latitude, out double lat) || !double.TryParse(longitude, out double lng))
+            if (!double.TryParse(latitude, out var lat) || !double.TryParse(longitude, out var lng))
                 return string.Empty;
 
             var timeZone = TimeZoneLookup.GetTimeZone(lat, lng).Result;
@@ -1400,7 +1374,7 @@ public partial class BulkImportServiceV2 : BaseService
 
     private async Task<HereMapRouteResponseV8> GetHereMapKmsFromAddress(string fromLatLng, string toLatLng)
     {
-        using var httpClient = _httpClientFactory.CreateClient();
+        using var httpClient = httpClientFactory.CreateClient();
 
         var baseUrl = "https://router.hereapi.com/v8";
         var endpoint = "routes";
@@ -1421,15 +1395,15 @@ public partial class BulkImportServiceV2 : BaseService
         var toLatLng = "";
 
         if (!string.IsNullOrWhiteSpace(fromLatitude) && !string.IsNullOrWhiteSpace(fromLongitude) &&
-            double.TryParse(fromLatitude, out double fromLat) && fromLat != 0 &&
-            double.TryParse(fromLongitude, out double fromLng) && fromLng != 0)
+            double.TryParse(fromLatitude, out var fromLat) && fromLat != 0 &&
+            double.TryParse(fromLongitude, out var fromLng) && fromLng != 0)
         {
             fromLatLng = $"{fromLatitude},{fromLongitude}";
         }
 
         if (!string.IsNullOrWhiteSpace(toLatitude) && !string.IsNullOrWhiteSpace(toLongitude) &&
-            double.TryParse(toLatitude, out double toLat) && toLat != 0 &&
-            double.TryParse(toLongitude, out double toLng) && toLng != 0)
+            double.TryParse(toLatitude, out var toLat) && toLat != 0 &&
+            double.TryParse(toLongitude, out var toLng) && toLng != 0)
         {
             toLatLng = $"{toLatitude},{toLongitude}";
         }
@@ -1438,10 +1412,10 @@ public partial class BulkImportServiceV2 : BaseService
         {
             var kmsResponse = await GetHereMapKmsFromAddress(fromLatLng, toLatLng);
 
-            if (kmsResponse?.routes != null && kmsResponse.routes.Count > 0)
+            if (kmsResponse?.routes is { Count: > 0 })
             {
                 float totalMeters = 0;
-                for (int i = 0; i < kmsResponse.routes[0]?.sections.Count; i++)
+                for (var i = 0; i < kmsResponse.routes[0]?.sections.Count; i++)
                 {
                     if (kmsResponse.routes[0]?.sections[i].transport.mode == "car")
                     {
@@ -1459,10 +1433,10 @@ public partial class BulkImportServiceV2 : BaseService
     private async Task<double> GetKmsAsync(string fromLatLng, string toLatLng)
     {
         var kmsResponse = await GetHereMapKmsFromAddress(fromLatLng, toLatLng);
-        if (kmsResponse != null && kmsResponse.routes?.Count > 0)
+        if (kmsResponse is { routes.Count: > 0 })
         {
-            float? Kms = kmsResponse.routes[0]?.sections.Sum(km => km.summary.length);
-            return Kms.HasValue && Kms.Value > 0 ? Math.Round(Kms.Value / 1000, 2) : 0;
+            var Kms = kmsResponse.routes[0]?.sections.Sum(km => km.summary.length);
+            return Kms is > 0 ? Math.Round(Kms.Value / 1000, 2) : 0;
         }
 
         return 0;
@@ -1480,7 +1454,7 @@ public partial class BulkImportServiceV2 : BaseService
         if (string.IsNullOrWhiteSpace(value)) return null;
         return int.TryParse(value.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
             ? parsed
-            : (int?)null;
+            : null;
     }
 
     /// <summary>US spec M2: the message the import dialog shows when the insert transaction rolls back.</summary>
@@ -1492,7 +1466,7 @@ public partial class BulkImportServiceV2 : BaseService
     // of generic "failed", and devs can jump straight to the cause.
     private static string BuildFriendlyJobError(Exception ex)
     {
-        Exception root = ex;
+        var root = ex;
         while (root.InnerException != null) root = root.InnerException;
 
         var rootMessage = root.Message ?? string.Empty;
@@ -1566,7 +1540,7 @@ public partial class BulkImportServiceV2 : BaseService
         // "5.5" always parses regardless of the server locale. Same reason the
         // OnDemand path pins InvariantCulture on the string-to-SP conversions.
         return decimal.TryParse(strValue, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var value)
-            ? value : (decimal?)null;
+            ? value : null;
     }
 
     private double? GetDoubleValue(Dictionary<string, object> data, params string[] keys)
@@ -1574,7 +1548,7 @@ public partial class BulkImportServiceV2 : BaseService
         var strValue = GetStringValue(data, keys);
         if (string.IsNullOrWhiteSpace(strValue)) return null;
         return double.TryParse(strValue, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var value)
-            ? value : (double?)null;
+            ? value : null;
     }
 
     private bool? GetBoolValue(Dictionary<string, object> data, params string[] keys)

@@ -22,7 +22,7 @@ public class BulkPolygonAppsTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Email, "kev@x")])),
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Email, "kev@x")]))
         });
         return new BulkPolygonService(CockpitTestHarness.Factory(opts), accessor);
     }
@@ -40,12 +40,12 @@ public class BulkPolygonAppsTests
 
     private static BulkRunPolygon Poly(int id, string name, bool active = true) => new()
     {
-        PolygonId = id, Name = name, Active = active, CreatedUtc = DateTime.UtcNow, CreatedBy = "s",
+        PolygonId = id, Name = name, Active = active, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
     };
 
     private static BulkRunPolygonApp App(int id, string code) => new()
     {
-        PolygonId = id, AppCode = code, CreatedUtc = DateTime.UtcNow,
+        PolygonId = id, AppCode = code, CreatedUtc = DateTime.UtcNow
     };
 
     [Fact]
@@ -56,7 +56,7 @@ public class BulkPolygonAppsTests
 
         var rows = await svc.GetAllAsync();
 
-        Assert.Equal(new[] { 2, 4, 1, 3 }, rows.Select(r => r.PolygonId));
+        Assert.Equal([2, 4, 1, 3], rows.Select(r => r.PolygonId));
         // Stored ROUTES then SCHEDULES; returned in PolygonApps.All order.
         Assert.Equal(new[] { "SCHEDULES", "ROUTES" }, rows.Single(r => r.PolygonId == 3).Apps);
         Assert.Empty(rows.Single(r => r.PolygonId == 4).Apps!);
@@ -72,8 +72,8 @@ public class BulkPolygonAppsTests
         var schedules = await svc.GetAllAsync(["SCHEDULES"]);
         var adOrRoutes = await svc.GetAllAsync([" autodispatch ", "ROUTES"]);
 
-        Assert.Equal(new[] { 1, 3 }, schedules.Select(r => r.PolygonId));
-        Assert.Equal(new[] { 2, 3 }, adOrRoutes.Select(r => r.PolygonId));
+        Assert.Equal([1, 3], schedules.Select(r => r.PolygonId));
+        Assert.Equal([2, 3], adOrRoutes.Select(r => r.PolygonId));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class BulkPolygonAppsTests
 
         Assert.Equal(new[] { "AUTODISPATCH", "ROUTES" }, updated!.Apps);
         Assert.False(updated.PerimeterChanged);
-        Assert.Equal(new[] { 2, 3 }, (await svc.GetAllAsync(["AUTODISPATCH"])).Select(r => r.PolygonId));
+        Assert.Equal([2, 3], (await svc.GetAllAsync(["AUTODISPATCH"])).Select(r => r.PolygonId));
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public class BulkPolygonAppsTests
         var svc = NewSvc(out _);
         var points = new List<PolygonPointDto>
         {
-            new(0, 0, -36.8, 174.7), new(0, 1, -36.8, 174.8), new(0, 2, -36.9, 174.8),
+            new(0, 0, -36.8, 174.7), new(0, 1, -36.8, 174.8), new(0, 2, -36.9, 174.8)
         };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -205,7 +205,7 @@ public class BulkPolygonAppsTests
         Assert.Equal(new[] { "SCHEDULES", "ROUTES" }, all[3]);
         Assert.Equal(new[] { "AUTODISPATCH" }, all[4]);
         // The inactive polygon kept its app.
-        Assert.Contains(await seed.BulkRunPolygonApps.AsNoTracking().ToListAsync(), a => a.PolygonId == 5 && a.AppCode == "SCHEDULES");
+        Assert.Contains(await seed.BulkRunPolygonApps.AsNoTracking().ToListAsync(), a => global::a is { PolygonId: 5, AppCode: "SCHEDULES" });
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public class BulkPolygonAppsTests
         await SeedAsync(seed);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            svc.SetAppsBulkAsync(new BulkPolygonAppsBulkRequest(ids.ToList(), add.ToList(), remove.ToList())));
+            svc.SetAppsBulkAsync(new BulkPolygonAppsBulkRequest([.. ids], [.. add], [.. remove])));
         Assert.Contains(message, ex.Message);
     }
 

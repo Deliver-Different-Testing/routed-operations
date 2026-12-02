@@ -21,7 +21,7 @@ public partial class BulkTruckRoutingTests
     {
         var rig = NewRig(tenant: "NZ");
 
-        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { StaffDated("P1", "12/11/2026", "08:30") } });
+        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [StaffDated("P1", "12/11/2026", "08:30")] });
 
         var call = Assert.Single(rig.CallsTo("INT_stpJob_BulkInsertAsync"));
         Assert.Equal(new DateTime(2026, 11, 12), call["bookDate"]);
@@ -33,7 +33,8 @@ public partial class BulkTruckRoutingTests
     {
         var rig = NewRig(tenant: "US");
 
-        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = new[] { StaffDated("P1", "12/11/2026", "2:00 pm") } });
+        await rig.Svc.StaffImport(ContactId, new StaffImportRequest { Jobs = [StaffDated("P1", "12/11/2026", "2:00 pm")]
+        });
 
         var call = Assert.Single(rig.CallsTo("DD_stpJob_InsertExceleratorAsync"));
         Assert.Equal(new DateTime(2026, 12, 11, 14, 0, 0), call["time"]);
@@ -46,10 +47,11 @@ public partial class BulkTruckRoutingTests
 
         var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest
         {
-            Jobs = new[] { StaffDated("BAD", "31/02/2026"), StaffDated("BADT", "12/11/2026", "noon"), StaffDated("OK", "12/11/2026") },
+            Jobs = [StaffDated("BAD", "31/02/2026"), StaffDated("BADT", "12/11/2026", "noon"), StaffDated("OK", "12/11/2026")
+            ]
         });
 
-        Assert.Equal(new[] { "Book date not recognised.", "Book time not recognised." }, resp.FailedJobs.Select(f => f.Error));
+        Assert.Equal(["Book date not recognised.", "Book time not recognised."], resp.FailedJobs.Select(f => f.Error));
         Assert.Equal("OK", Assert.Single(rig.CallsTo("INT_stpJob_BulkInsertAsync"))["jobNumber"]);
     }
 }

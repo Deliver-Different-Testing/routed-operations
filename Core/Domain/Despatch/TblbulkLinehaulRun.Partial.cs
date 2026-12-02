@@ -9,8 +9,6 @@
 // Power Tools regen cannot silently drop the new properties. The FK / index
 // fluent config for these columns lives in DynamicDespatchDbContext.OnModelCreating.
 #nullable disable
-using System.Collections.Generic;
-
 namespace RoutedOperations.Core.Domain.Despatch;
 
 public partial class TblbulkLinehaulRun

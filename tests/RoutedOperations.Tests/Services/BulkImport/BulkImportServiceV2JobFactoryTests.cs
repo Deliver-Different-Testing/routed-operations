@@ -316,7 +316,7 @@ public class BulkImportServiceV2JobFactoryTests
             Jobs = new List<BulkImportJobCreateDto>
             {
                 new() { JobNumber = "J1", FromAddress = "1 Pick St", ToAddress = "T", ToContact = "C", ToSuburb = "Ponsonby", ToPostCode = "1011" },
-                new() { JobNumber = "J2", FromAddress = "1 Pick St", ToAddress = "T", ToContact = "C", ToSuburb = "Nowhereville", ToPostCode = "614" },
+                new() { JobNumber = "J2", FromAddress = "1 Pick St", ToAddress = "T", ToContact = "C", ToSuburb = "Nowhereville", ToPostCode = "614" }
             }
         };
         var resp = await svc.Import(contactId: 1, req);
@@ -358,7 +358,7 @@ public class BulkImportServiceV2JobFactoryTests
                 new() { JobNumber = "J1", FromAddress = "1 Pick St", ToAddress = "T", ToContact = "C", ToSuburb = "Ponsonby", ToPostCode = "1011" },
                 new() { JobNumber = "J2", FromAddress = "1 Pick St", ToAddress = "T", ToContact = null, ToSuburb = "Ponsonby", ToPostCode = "1011" },
                 new() { JobNumber = "J3", FromAddress = "1 Pick St", ToAddress = "  ", ToContact = "C", ToSuburb = "Ponsonby", ToPostCode = "1011" },
-                new() { JobNumber = null, FromAddress = "1 Pick St", ToAddress = "T", ToContact = "C", ToSuburb = "Ponsonby", ToPostCode = "1011" },
+                new() { JobNumber = null, FromAddress = "1 Pick St", ToAddress = "T", ToContact = "C", ToSuburb = "Ponsonby", ToPostCode = "1011" }
             }
         };
         var resp = await svc.Import(contactId: 1, req);
@@ -368,7 +368,7 @@ public class BulkImportServiceV2JobFactoryTests
         {
             $"Row 2: {contactLabel} is blank",
             $"Row 3: {addressLabel} is blank",
-            "Row 4: Job Number is blank",
+            "Row 4: Job Number is blank"
         }, resp.Messages.Select(m => m.Message).ToArray());
     }
 

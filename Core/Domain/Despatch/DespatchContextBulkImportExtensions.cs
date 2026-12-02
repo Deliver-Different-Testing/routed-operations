@@ -43,9 +43,9 @@ public partial class DespatchContext
         {
             ParameterName = "FirstNumber",
             SqlDbType = System.Data.SqlDbType.Int,
-            Direction = System.Data.ParameterDirection.Output,
+            Direction = System.Data.ParameterDirection.Output
         };
-        await this.Database.ExecuteSqlRawAsync(
+        await Database.ExecuteSqlRawAsync(
             "EXEC sp_AssignJobNumbers @ClientId, @NumberOfRecords, @FirstNumber OUTPUT",
             new SqlParameter("ClientId", clientId),
             new SqlParameter("NumberOfRecords", numberOfRecords),

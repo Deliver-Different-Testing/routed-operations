@@ -47,13 +47,13 @@ public partial class BulkTruckRoutingTests
         public required IDespatchContextProcedures Procs { get; init; }
         public required IBulkTruckPreflight Preflight { get; init; }
         public required IBulkTruckInserter Inserter { get; init; }
-        public List<TruckInsertRow> Inserted { get; } = new();
+        public List<TruckInsertRow> Inserted { get; } = [];
         public Func<TruckRowPlan, TruckPreflightRow> Rate { get; set; } = plan => Priced(plan, 50m);
 
         public int P2PCalls => CallsTo("INT_stpJob_BulkInsertAsync").Count;
 
         public List<Dictionary<string, object?>> CallsTo(string method) =>
-            Procs.ReceivedCalls().Where(c => c.GetMethodInfo().Name == method).Select(ToArguments).ToList();
+            [.. Procs.ReceivedCalls().Where(c => c.GetMethodInfo().Name == method).Select(ToArguments)];
     }
 
     private static Dictionary<string, object?> ToArguments(ICall call)
@@ -71,7 +71,7 @@ public partial class BulkTruckRoutingTests
         EffectiveSpeedId = plan.Input.SpeedId,
         Rate = rate,
         Fuel = 1m,
-        ServerNow = new DateTime(2031, 1, 1),
+        ServerNow = new DateTime(2031, 1, 1)
     };
 
     private static Rig NewRig(string clientTypeId = "4", string tenant = "NZ", string timeZone = "UTC")
@@ -105,12 +105,12 @@ public partial class BulkTruckRoutingTests
         seed.TucClientContacts.Add(new TucClientContact
         {
             UcctId = ContactId, UcctFirstname = "Pat", UcctSurname = "Test", UcctEmail = "pat@example.invalid", StaffId = 77,
-            UcctClientId = ClientId, Active = true,
+            UcctClientId = ClientId, Active = true
         });
         seed.SaveChanges();
 
         var items = Substitute.For<IBulkP2PItemInserter>();
-        items.InsertAsync(default!, default).ReturnsForAnyArgs(Array.Empty<P2PItemFailure>());
+        items.InsertAsync(null!, false).ReturnsForAnyArgs([]);
         var rig = new Rig
         {
             Svc = TruckTestFakes.NewService(factory, new NoHttpFactory(), accessor, address, scope, preflight, inserter, items),
@@ -118,19 +118,23 @@ public partial class BulkTruckRoutingTests
             Procs = procs,
             Preflight = preflight,
             Inserter = inserter,
-            Items = items,
+            Items = items
         };
         preflight.LoadClientsAsync(Arg.Any<IReadOnlyCollection<int>>())
             .Returns(call => Task.FromResult<IReadOnlyDictionary<int, TruckClientFacts>>(
                 call.Arg<IReadOnlyCollection<int>>().ToDictionary(c => c, c => new TruckClientFacts(c, "ACME", null, false, false, null, false, null))));
         preflight.RunAsync(Arg.Any<IReadOnlyList<TruckRowPlan>>())
-            .Returns(call => Task.FromResult<IReadOnlyList<TruckPreflightRow>>(call.Arg<IReadOnlyList<TruckRowPlan>>().Select(p => rig.Rate(p)).ToList()));
+            .Returns(call => Task.FromResult<IReadOnlyList<TruckPreflightRow>>([
+                .. call.Arg<IReadOnlyList<TruckRowPlan>>().Select(p => rig.Rate(p))
+            ]));
         inserter.InsertAsync(Arg.Any<IReadOnlyList<TruckInsertRow>>(), Arg.Any<DateTime>())
             .Returns(call =>
             {
                 var rows = call.Arg<IReadOnlyList<TruckInsertRow>>();
                 rig.Inserted.AddRange(rows);
-                return Task.FromResult<IReadOnlyList<TruckInsertOutcome>>(rows.Select(r => new TruckInsertOutcome(r.RowNo, 1000 + r.RowNo, null, null)).ToList());
+                return Task.FromResult<IReadOnlyList<TruckInsertOutcome>>([
+                    .. rows.Select(r => new TruckInsertOutcome(r.RowNo, 1000 + r.RowNo, null, null))
+                ]);
             });
         return rig;
     }
@@ -154,7 +158,7 @@ public partial class BulkTruckRoutingTests
         Length = 120,
         Width = 100,
         Height = 90,
-        Weight = 250,
+        Weight = 250
     };
 
     private static BulkImportRequest OnDemand(int batchSpeed, params BulkImportJobCreateDto[] rows) => new()
@@ -163,7 +167,7 @@ public partial class BulkTruckRoutingTests
         SpeedId = batchSpeed,
         BookDate = new DateTime(2031, 3, 4, 9, 30, 0),
         JobType = "ondemand",
-        Jobs = rows.ToList(),
+        Jobs = [.. rows]
     };
 
     [Fact]
@@ -292,7 +296,7 @@ public partial class BulkTruckRoutingTests
     {
         var rig = NewRig();
         rig.Seed.TblGssstockSizes.Add(new TblGssstockSize { Id = 1, Name = "Half Pallet", Length = 120, Width = 100, Height = 90, Weight = 250 });
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync();
         var usesDefaults = Row("T1");
         usesDefaults.Length = usesDefaults.Width = usesDefaults.Height = usesDefaults.Weight = 0;
         var overrides = Row("T2");
@@ -348,8 +352,8 @@ public partial class BulkTruckRoutingTests
         var rig = NewRig();
         await rig.Svc.Import(ContactId, OnDemand(P2PSpeed, Row("P1")));
         Assert.Equal(1, rig.P2PCalls);
-        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(default!);
-        await rig.Inserter.DidNotReceiveWithAnyArgs().InsertAsync(default!, default);
+        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(null!);
+        await rig.Inserter.DidNotReceiveWithAnyArgs().InsertAsync(null!, default);
     }
 
     [Fact]
@@ -357,8 +361,8 @@ public partial class BulkTruckRoutingTests
     {
         var rig = NewRig(tenant: "US");
         await rig.Svc.Import(ContactId, OnDemand(Teco, Row("T1", "TECO")));
-        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(default!);
-        await rig.Inserter.DidNotReceiveWithAnyArgs().InsertAsync(default!, default);
+        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(null!);
+        await rig.Inserter.DidNotReceiveWithAnyArgs().InsertAsync(null!, default);
     }
 
     [Fact]
@@ -369,10 +373,10 @@ public partial class BulkTruckRoutingTests
         req.JobType = "routed";
         req.TruckDefaults = new BulkTruckDefaults();
         await rig.Svc.Import(ContactId, req);
-        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(default!);
-        await rig.Inserter.DidNotReceiveWithAnyArgs().InsertAsync(default!, default);
+        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(null!);
+        await rig.Inserter.DidNotReceiveWithAnyArgs().InsertAsync(null!, default);
         // M5a: routed rows are tblBulkJob rows, so they never reach the item batch.
-        await rig.Items.DidNotReceiveWithAnyArgs().InsertAsync(default!, default);
+        await rig.Items.DidNotReceiveWithAnyArgs().InsertAsync(null!, false);
     }
 
     [Fact]
@@ -381,7 +385,7 @@ public partial class BulkTruckRoutingTests
         // Truck rows write their own items in BulkTruckInserter.
         var rig = NewRig();
         rig.Seed.TucJobs.Add(new TucJob { UcjbId = 900, UcjbNumber = "P1" });
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync();
 
         await rig.Svc.Import(ContactId, OnDemand(Teco, Row("T1", "TECO"), Row("P1", "Standard")));
 
@@ -413,7 +417,7 @@ public partial class BulkTruckRoutingTests
             ["Length"] = "120",
             ["Width"] = "100",
             ["Height"] = "90",
-            ["Tail Lift DO"] = "Y",
+            ["Tail Lift DO"] = "Y"
         };
         if (amount != null) row["Amount"] = amount;
         return row;
@@ -426,7 +430,7 @@ public partial class BulkTruckRoutingTests
 
         var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest
         {
-            Jobs = new[] { StaffRow("T1", "TECO", "99.50"), StaffRow("P1", P2PSpeed), StaffRow("T2", Teco) },
+            Jobs = [StaffRow("T1", "TECO", "99.50"), StaffRow("P1", P2PSpeed), StaffRow("T2", Teco)]
         });
 
         Assert.Equal(3, resp.SuccessCount);
@@ -448,7 +452,7 @@ public partial class BulkTruckRoutingTests
 
         var resp = await rig.Svc.StaffImport(ContactId, new StaffImportRequest
         {
-            Jobs = new[] { StaffRow("T1", Teco), StaffRow("T2", Teco) },
+            Jobs = [StaffRow("T1", Teco), StaffRow("T2", Teco)]
         });
 
         Assert.Equal(1, resp.SuccessCount);
@@ -523,14 +527,13 @@ public partial class BulkTruckRoutingTests
             Height = Number(r, "Height"),
             Weight = Number(r, "Weight"),
             TotalWeight = Number(r, "Total Weight") is > 0 and var total ? total : null,
-            Notes = Text(r, "Notes"),
+            Notes = Text(r, "Notes")
         }).ToArray();
 
         var resp = await rig.Svc.Import(ContactId, OnDemand(P2PSpeed, jobs));
 
         Assert.True(resp.Success);
         Assert.True(resp.Jobs == null || !resp.Jobs.Any());
-        TruckInsertRow Truck(string number) => rig.Inserted.Single(r => r.ucjbNumber == number);
 
         // Both weights: imported on Weight, with the warning.
         Assert.Equal(500m, Truck("BT3001").ucjbWeight);
@@ -554,6 +557,9 @@ public partial class BulkTruckRoutingTests
         Assert.Equal("", p2p["trackingMobile"]);
         Assert.Equal("000 000 000", p2p["proofOfDeliveryMobile"]);
         Assert.Equal("", p2p["notes"]);
+        return;
+
+        TruckInsertRow Truck(string number) => rig.Inserted.Single(r => r.ucjbNumber == number);
     }
 
     [Theory]
@@ -596,7 +602,7 @@ public partial class BulkTruckRoutingTests
             TailLiftDropoff = Text(r, "Tail Lift DO") == "Y",
             Residential = Text(r, "Residential") == "Y",
             DgClass = int.TryParse(Text(r, "DG Class"), out var dg) ? dg : null,
-            Notes = Text(r, "Notes"),
+            Notes = Text(r, "Notes")
         }).ToArray();
         // Row BT1006 delivers to Christchurch from an Auckland pickup.
         rig.Rate = plan =>
@@ -608,7 +614,7 @@ public partial class BulkTruckRoutingTests
 
         var resp = await rig.Svc.Import(ContactId, OnDemand(P2PSpeed, jobs));
 
-        Assert.Equal(new[] { "BT1001", "BT1002", "BT1004", "BT1005" }, rig.Inserted.Select(r => r.ucjbNumber).OrderBy(n => n));
+        Assert.Equal(["BT1001", "BT1002", "BT1004", "BT1005"], rig.Inserted.Select(r => r.ucjbNumber).OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal("BT1003", Assert.Single(rig.CallsTo("INT_stpJob_BulkInsertAsync"))["jobNumber"]);
 
         var reasons = resp.Jobs.Select(j => j.ErrorMessage).ToList();

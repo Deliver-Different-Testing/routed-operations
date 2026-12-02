@@ -21,7 +21,7 @@ public static class ZoneGroupLocks
     /// row to lock, review nit 6), no repeats, ascending so two writers that
     /// each touch two groups cannot deadlock.</summary>
     public static IReadOnlyList<int> GroupIdsToLock(params int?[] groupIds) =>
-        groupIds.Where(g => g.HasValue).Select(g => g!.Value).Distinct().OrderBy(g => g).ToList();
+        [.. groupIds.Where(g => g.HasValue).Select(g => g!.Value).Distinct().OrderBy(g => g)];
 
     /// <summary>
     /// Review r2: the lock every writer of a group's members takes before it
@@ -74,12 +74,14 @@ public static class ZoneGroupLocks
     public static List<(string Sql, object[] Args)> MemberKeyLockCommands(IReadOnlyList<int> ids, bool us)
     {
         var (table, key) = us ? ("dbo.ZoneZip", "ZoneZipId") : ("dbo.BulkZonePostcode", "Id");
-        return ids.Chunk(KeyBatchSize)
-            .Select(batch => (
-                $"SELECT COUNT(*) FROM (VALUES {string.Join(",", batch.Select((_, i) => $"({{{i}}})"))}) AS v(Id) "
-                + $"INNER LOOP JOIN {table} AS m WITH (UPDLOCK, HOLDLOCK) ON m.{key} = v.Id",
-                batch.Cast<object>().ToArray()))
-            .ToList();
+        return
+        [
+            .. ids.Chunk(KeyBatchSize)
+                .Select(batch => (
+                    $"SELECT COUNT(*) FROM (VALUES {string.Join(",", batch.Select((_, i) => $"({{{i}}})"))}) AS v(Id) "
+                    + $"INNER LOOP JOIN {table} AS m WITH (UPDLOCK, HOLDLOCK) ON m.{key} = v.Id",
+                    batch.Cast<object>().ToArray()))
+        ];
     }
 
     /// <summary>
@@ -99,9 +101,9 @@ public static class ZoneGroupLocks
         Func<Task<int?>> readGroup, int? alsoLock, Func<int?[], Task> lockGroups)
     {
         var before = await readGroup();
-        await lockGroups(new[] { before, alsoLock });
+        await lockGroups([before, alsoLock]);
         var after = await readGroup();
-        if (after != before) await lockGroups(new[] { after });
+        if (after != before) await lockGroups([after]);
         return after;
     }
 }

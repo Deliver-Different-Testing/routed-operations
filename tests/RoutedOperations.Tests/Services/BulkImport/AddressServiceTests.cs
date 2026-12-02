@@ -17,19 +17,13 @@ namespace RoutedOperations.Tests.Services.BulkImport;
 public class AddressServiceTests
 {
     // Trivial HttpMessageHandler that always returns the same canned status.
-    private sealed class FakeHandler : HttpMessageHandler
+    private sealed class FakeHandler(HttpStatusCode status = HttpStatusCode.InternalServerError, string body = "")
+        : HttpMessageHandler
     {
-        private readonly HttpStatusCode _status;
-        private readonly string _body;
-        public FakeHandler(HttpStatusCode status = HttpStatusCode.InternalServerError, string body = "")
-        {
-            _status = status;
-            _body = body;
-        }
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-            => Task.FromResult(new HttpResponseMessage(_status)
+            => Task.FromResult(new HttpResponseMessage(status)
             {
-                Content = new StringContent(_body)
+                Content = new StringContent(body)
             });
     }
 
@@ -106,7 +100,7 @@ public class AddressServiceTests
         Assert.Empty(first.Suburbs);
 
         // Seed after warm.
-        using (var seed = BulkImportTestHarness.Context(opts))
+        await using (var seed = BulkImportTestHarness.Context(opts))
         {
             seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Post", City = "X", PostCode = "1000", Alias = "", GoogleSuburbAlias = "" });
             await seed.SaveChangesAsync();
@@ -182,7 +176,7 @@ public class AddressServiceTests
         var resp = await svc.GetZipPolygons(Guid.NewGuid());
 
         Assert.True(resp.Success);
-        Assert.Equal(new[] { "10001", "10002" }, resp.Zips.OrderBy(z => z).ToArray());
+        Assert.Equal(new[] { "10001", "10002" }, resp.Zips.OrderBy(z => z, StringComparer.Ordinal).ToArray());
     }
 
     // ---------------- Geocode -----------------
@@ -306,7 +300,7 @@ public class AddressServiceTests
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid());
 
         Assert.True(resp.Success);
-        var byName = resp.Depots.ToDictionary(d => d.Name, d => d.Postcodes.OrderBy(p => p).ToArray());
+        var byName = resp.Depots.ToDictionary(d => d.Name, d => d.Postcodes.OrderBy(p => p, StringComparer.Ordinal).ToArray());
         Assert.Equal(new[] { "1010", "1020" }, byName["Auckland"]);
         Assert.Equal(new[] { "6011" }, byName["Wellington"]);
     }
@@ -343,7 +337,7 @@ public class AddressServiceTests
 
         Assert.True(resp.Success);
         var byName = resp.Depots.ToDictionary(d => d.Name);
-        Assert.Equal(new[] { "Air NZ Cargo", "Christchurch" }, byName.Keys.OrderBy(k => k).ToArray());
+        Assert.Equal(new[] { "Air NZ Cargo", "Christchurch" }, byName.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
         Assert.Equal(new[] { "8011" }, byName["Christchurch"].Postcodes.ToArray());
         Assert.True(byName["Christchurch"].HasSchedules);
         Assert.Equal(new[] { "2022" }, byName["Air NZ Cargo"].Postcodes.ToArray());
@@ -447,8 +441,8 @@ public class AddressServiceTests
         {
             "7000 -> depot 34 Qantas Christchurch by default schedule (over 60)",
             "7100 -> depot 20 Christchurch by client schedule (over 60)",
-            "8083 -> depot 20 Christchurch by client schedule (over 34)",
-        }, resp.Decisions.OrderBy(d => d).ToArray());
+            "8083 -> depot 20 Christchurch by client schedule (over 34)"
+        }, resp.Decisions.OrderBy(d => d, StringComparer.Ordinal).ToArray());
 
         // No client: rank cannot decide, so zone then depot id do.
         var noClient = await svc.GetPostcodesByDepotAsync(Guid.NewGuid());
@@ -456,8 +450,8 @@ public class AddressServiceTests
         {
             "7000 -> depot 60 Other by zone (over 34)",
             "7100 -> depot 20 Christchurch by depot id (over 60)",
-            "8083 -> depot 34 Qantas Christchurch by zone (over 20)",
-        }, noClient.Decisions.OrderBy(d => d).ToArray());
+            "8083 -> depot 34 Qantas Christchurch by zone (over 20)"
+        }, noClient.Decisions.OrderBy(d => d, StringComparer.Ordinal).ToArray());
     }
 
     // Default (ClientId NULL) schedule beats no schedule even at a higher zone.
@@ -527,7 +521,7 @@ public class AddressServiceTests
 
         Assert.True(resp.Success);
         var d1 = resp.Locations.Single(l => l.Id == 10);
-        Assert.Equal(new[] { "A", "B" }, d1.ZipCodes.OrderBy(z => z).ToArray());
+        Assert.Equal(new[] { "A", "B" }, d1.ZipCodes.OrderBy(z => z, StringComparer.Ordinal).ToArray());
         Assert.Equal(new[] { "C" }, resp.Locations.Single(l => l.Id == 20).ZipCodes.ToArray());
     }
 
@@ -537,7 +531,7 @@ public class AddressServiceTests
     public async Task SortPostcodesByRegionAsync_UsTenant_ReturnsErrorMessage()
     {
         var svc = NewSvc(out _, countryCode: "US");
-        var req = new SortPostcodesByRegionRequest { Postcodes = new[] { "1010" } };
+        var req = new SortPostcodesByRegionRequest { Postcodes = ["1010"] };
 
         var resp = await svc.SortPostcodesByRegionAsync(req);
 
@@ -549,7 +543,7 @@ public class AddressServiceTests
     public async Task SortPostcodesByRegionAsync_InvalidPostcode_ReturnsError()
     {
         var svc = NewSvc(out _, countryCode: "NZ");
-        var req = new SortPostcodesByRegionRequest { Postcodes = new[] { "not-a-number" } };
+        var req = new SortPostcodesByRegionRequest { Postcodes = ["not-a-number"] };
 
         var resp = await svc.SortPostcodesByRegionAsync(req);
 
@@ -560,7 +554,7 @@ public class AddressServiceTests
     public async Task SortPostcodesByRegionAsync_UnknownPostcode_BucketsAsUnassigned()
     {
         var svc = NewSvc(out _, countryCode: "NZ");
-        var req = new SortPostcodesByRegionRequest { Postcodes = new[] { "9999" } };
+        var req = new SortPostcodesByRegionRequest { Postcodes = ["9999"] };
 
         var resp = await svc.SortPostcodesByRegionAsync(req);
 
@@ -580,7 +574,7 @@ public class AddressServiceTests
         seed.BulkZonePostcodes.Add(new BulkZonePostcode { Id = 1, PostCode = 1010, DepotId = 1, Depot = depot, PostcodeGroupId = null });
         await seed.SaveChangesAsync();
 
-        var req = new SortPostcodesByRegionRequest { Postcodes = new[] { "1010", "9999" } };
+        var req = new SortPostcodesByRegionRequest { Postcodes = ["1010", "9999"] };
         var resp = await svc.SortPostcodesByRegionAsync(req);
 
         Assert.True(resp.Success);

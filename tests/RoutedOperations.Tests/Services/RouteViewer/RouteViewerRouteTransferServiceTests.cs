@@ -152,8 +152,8 @@ public class RouteViewerRouteTransferServiceTests
 
         await Assert.ThrowsAnyAsync<Exception>(() => sut.TransferAsync(new TransferRouteRequest
         {
-            JobIds = new List<int> { 1, 2 },
-            NewRouteId = 5,
+            JobIds = [1, 2],
+            NewRouteId = 5
         }));
 
         await guard.Received(1).EnsureTucJobInScopeAsync(1);

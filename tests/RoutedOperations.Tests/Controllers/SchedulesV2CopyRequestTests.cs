@@ -39,8 +39,8 @@ public class SchedulesV2CopyRequestTests
         var body = new CopyScheduleRequest
         {
             NewName = "X (copy)",
-            ClientIds = new[] { 5, 6 },
-            IsDefault = true,
+            ClientIds = [5, 6],
+            IsDefault = true
         };
 
         var req = body.ToServiceRequest(42);

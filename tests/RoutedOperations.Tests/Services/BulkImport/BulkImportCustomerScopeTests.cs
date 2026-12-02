@@ -47,7 +47,7 @@ public class BulkImportCustomerScopeTests
             FixedAmount = 99f,
             AgentAmount = 50f,
             AgentCourierID = 12,
-            FuelSurchargeAmount = 5f,
+            FuelSurchargeAmount = 5f
         }
     };
 
@@ -116,7 +116,7 @@ public class BulkImportCustomerScopeTests
 
     private static async Task<bool> IsVoid(DynamicDespatchDbContext seed, int id)
     {
-        var job = seed.TucJobs.Find(id)!;
+        var job = (await seed.TucJobs.FindAsync(id))!;
         await seed.Entry(job).ReloadAsync();
         return job.UcjbVoid;
     }
@@ -186,7 +186,7 @@ public class BulkImportCustomerScopeTests
         ImportAsCompleted = asCompleted,
         Jobs =
         [
-            new() { JobNumber = "J1", ToAddress = "T", ToContact = "C", Amount = 1m, CourierPercentageOverride = 0.9m, CourierCode = "C1", CourierId = 5 }
+            new BulkImportJobCreateDto { JobNumber = "J1", ToAddress = "T", ToContact = "C", Amount = 1m, CourierPercentageOverride = 0.9m, CourierCode = "C1", CourierId = 5 }
         ]
     };
 
@@ -290,7 +290,7 @@ public class BulkImportCustomerScopeTests
         seed.BulkZonePostcodes.Add(new BulkZonePostcode { Id = 1, PostCode = 8011, Zone = 1, DepotId = 1, Depot = depot });
         // Client 200 has no schedule at depot 1: honouring its clientId would
         // flag the depot HasSchedules = false and so reveal that.
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var accessor = BulkImportTestHarness.Accessor("NZ", Customer);
         var here = new HereGeocodeService(new HttpClient(), new AppSettings());

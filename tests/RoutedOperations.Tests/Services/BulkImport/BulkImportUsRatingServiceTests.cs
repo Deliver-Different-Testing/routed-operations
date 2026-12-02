@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http;
 using System.Reflection;
 using System.Text;
 using Microsoft.AspNetCore.Http;
@@ -41,22 +40,23 @@ public class BulkImportUsRatingServiceTests
         }
     }
 
-    private sealed class Svc : BulkImportServiceV2
+    private sealed class Svc(
+        DbContextOptions<DespatchContext> opts,
+        IHttpContextAccessor accessor,
+        HttpMessageHandler here)
+        : BulkImportServiceV2(BulkImportTestHarness.Factory(opts), new FakeHttpClientFactory(here), accessor,
+            new AddressService(BulkImportTestHarness.Factory(opts), accessor,
+                new HereGeocodeService(new HttpClient(here), new AppSettings { HereMapsApiKey = string.Empty }),
+                BulkImportTestHarness.Cache(accessor), new BulkClientScope(accessor)),
+            new BulkClientScope(accessor), Substitute.For<IBulkTruckPreflight>(), Substitute.For<IBulkTruckInserter>(),
+            Substitute.For<IBulkP2PItemInserter>())
     {
-        public Svc(DbContextOptions<DespatchContext> opts, IHttpContextAccessor accessor, HttpMessageHandler here)
-            : base(BulkImportTestHarness.Factory(opts), new FakeHttpClientFactory(here), accessor,
-                new AddressService(BulkImportTestHarness.Factory(opts), accessor,
-                    new HereGeocodeService(new HttpClient(here), new AppSettings { HereMapsApiKey = string.Empty }),
-                    BulkImportTestHarness.Cache(accessor), new BulkClientScope(accessor)),
-                new BulkClientScope(accessor), Substitute.For<IBulkTruckPreflight>(), Substitute.For<IBulkTruckInserter>(), Substitute.For<IBulkP2PItemInserter>())
-        { }
-
-        public List<ExceleratorRateRow> ProcRows { get; set; } = new();
+        public List<ExceleratorRateRow> ProcRows { get; set; } = [];
         public int? Miles { get; set; } = 480;
         public bool UseRealMiles { get; set; }
-        public List<ExceleratorRateRequest> ProcCalls { get; } = new();
-        public List<(string From, string To)> MilesCalls { get; } = new();
-        public List<(int ClientId, int Speed)> KmCalls { get; } = new();
+        public List<ExceleratorRateRequest> ProcCalls { get; } = [];
+        public List<(string From, string To)> MilesCalls { get; } = [];
+        public List<(int ClientId, int Speed)> KmCalls { get; } = [];
         public int? BookingStp { get; set; }
 
         protected override Task<IReadOnlyList<ExceleratorRateRow>> GetExceleratorRatesAsync(ExceleratorRateRequest r)
@@ -122,14 +122,15 @@ public class BulkImportUsRatingServiceTests
         ToSuburb = "Irvine",
         Qty = 1,
         Weight = 4m,
-        Size = 1,
+        Size = 1
     };
 
     private static async Task<(List<TblBulkJob> zoneRated, List<TblBulkJob> kmRated, List<PendingBulkJobItem> pending)> Price(
         BulkImportServiceV2 svc, List<TblBulkJob> jobs, List<PendingBulkJobItem>? kmPending = null, int? scheduleId = ScheduleId)
     {
         var m = typeof(BulkImportServiceV2).GetMethod("PriceAndSplitJobsAndReturnKmRatedJobs", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var task = (Task<(List<TblBulkJob>, List<TblBulkJob>, List<PendingBulkJobItem>)>)m.Invoke(svc, new object?[] { Guid.NewGuid(), jobs, scheduleId, kmPending })!;
+        var task = (Task<(List<TblBulkJob>, List<TblBulkJob>, List<PendingBulkJobItem>)>)m.Invoke(svc, [Guid.NewGuid(), jobs, scheduleId, kmPending
+        ])!;
         return await task;
     }
 
@@ -137,7 +138,11 @@ public class BulkImportUsRatingServiceTests
     {
         var f = typeof(BulkImportServiceV2).GetField("_usRateErrors", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var errors = (Dictionary<TblBulkJob, string>)f.GetValue(svc)!;
-        return kmRated.Select(j => new BulkImportJobCreateDto { JobNumber = j.JobNumber, Amount = j.Amount, ErrorMessage = errors.GetValueOrDefault(j) }).ToList();
+        return
+        [
+            .. kmRated.Select(j => new BulkImportJobCreateDto
+                { JobNumber = j.JobNumber, Amount = j.Amount, ErrorMessage = errors.GetValueOrDefault(j) })
+        ];
     }
 
     // ---- M1 ----
@@ -146,9 +151,9 @@ public class BulkImportUsRatingServiceTests
     public async Task US_row_is_priced_at_the_proc_rate_for_its_own_speed_and_goes_straight_to_insert()
     {
         var (svc, _) = NewSvc("US");
-        svc.ProcRows = new() { new() { JobTypeID = 399, Rate = 1443.74m }, new() { JobTypeID = SameDay, Rate = 88.50m } };
+        svc.ProcRows = [new ExceleratorRateRow { JobTypeID = 399, Rate = 1443.74m }, new ExceleratorRateRow { JobTypeID = SameDay, Rate = 88.50m }];
 
-        var (zoneRated, kmRated, pending) = await Price(svc, new() { Row() });
+        var (zoneRated, kmRated, pending) = await Price(svc, [Row()]);
 
         var job = Assert.Single(zoneRated);
         Assert.Equal(88.50m, job.Amount);
@@ -164,9 +169,9 @@ public class BulkImportUsRatingServiceTests
         // No BulkZoneSchedule / ZoneZip rows are seeded and the speed is ZoneRated = false.
         // The old gate sent such a row to NZ km pricing.
         var (svc, _) = NewSvc("US");
-        svc.ProcRows = new() { new() { JobTypeID = SameDay, Rate = 60m } };
+        svc.ProcRows = [new ExceleratorRateRow { JobTypeID = SameDay, Rate = 60m }];
 
-        var (zoneRated, _, _) = await Price(svc, new() { Row() });
+        var (zoneRated, _, _) = await Price(svc, [Row()]);
 
         Assert.Equal(60m, Assert.Single(zoneRated).Amount);
     }
@@ -175,9 +180,9 @@ public class BulkImportUsRatingServiceTests
     public async Task US_distance_is_taken_from_the_row_pickup()
     {
         var (svc, _) = NewSvc("US");
-        svc.ProcRows = new() { new() { JobTypeID = SameDay, Rate = 60m } };
+        svc.ProcRows = [new ExceleratorRateRow { JobTypeID = SameDay, Rate = 60m }];
 
-        await Price(svc, new() { Row() });
+        await Price(svc, [Row()]);
 
         Assert.Equal(("39.5287132,-119.8175988", "33.5873885,-117.7268957"), Assert.Single(svc.MilesCalls));
         Assert.Equal(480m, Assert.Single(svc.ProcCalls).TotalDistance);
@@ -187,10 +192,10 @@ public class BulkImportUsRatingServiceTests
     public async Task US_row_without_pickup_point_measures_from_the_schedule_region()
     {
         var (svc, _) = NewSvc("US");
-        svc.ProcRows = new() { new() { JobTypeID = SameDay, Rate = 60m } };
+        svc.ProcRows = [new ExceleratorRateRow { JobTypeID = SameDay, Rate = 60m }];
         var row = Row(); row.PickUpLatitude = null; row.PickUpLongitude = null;
 
-        await Price(svc, new() { row });
+        await Price(svc, [row]);
 
         Assert.Equal("38.9,-94.5", Assert.Single(svc.MilesCalls).From);
     }
@@ -207,9 +212,9 @@ public class BulkImportUsRatingServiceTests
     public async Task US_row_with_no_rate_goes_back_for_review_with_blank_amount_and_reason()
     {
         var (svc, _) = NewSvc("US");
-        svc.ProcRows = new() { new() { JobTypeID = 399, Rate = 1443.74m } };   // a price exists, just not for Same Day
+        svc.ProcRows = [new ExceleratorRateRow { JobTypeID = 399, Rate = 1443.74m }];   // a price exists, just not for Same Day
 
-        var (zoneRated, kmRated, _) = await Price(svc, new() { Row() });
+        var (zoneRated, kmRated, _) = await Price(svc, [Row()]);
 
         Assert.Empty(zoneRated);
         var dto = Assert.Single(ResponseRows(svc, kmRated));
@@ -223,9 +228,9 @@ public class BulkImportUsRatingServiceTests
     {
         // Non-staff second pass calls the same entry with kmPendingJobItems set.
         var (svc, _) = NewSvc("US");
-        svc.ProcRows = new() { new() { JobTypeID = SameDay, Rate = 70m } };
+        svc.ProcRows = [new ExceleratorRateRow { JobTypeID = SameDay, Rate = 70m }];
 
-        var (zoneRated, _, pending) = await Price(svc, new() { Row() }, kmPending: new List<PendingBulkJobItem>());
+        var (zoneRated, _, pending) = await Price(svc, [Row()], kmPending: []);
 
         Assert.Equal(70m, Assert.Single(zoneRated).Amount);
         Assert.Single(pending);
@@ -237,7 +242,7 @@ public class BulkImportUsRatingServiceTests
     {
         var (svc, _) = NewSvc("NZ", new HereRouteHandler(("car", 12000f)));
 
-        var (_, kmRated, _) = await Price(svc, new() { Row() });
+        var (_, kmRated, _) = await Price(svc, [Row()]);
 
         Assert.Equal((1, SameDay), Assert.Single(svc.KmCalls));
         Assert.Empty(svc.ProcCalls);
@@ -253,10 +258,10 @@ public class BulkImportUsRatingServiceTests
         // sp_BulkZoneRate_AdditionalSpecialRate has no US rate data; the US proc
         // already priced the whole quantity, so the row amount is the proc Rate.
         var (svc, _) = NewSvc("US");
-        svc.ProcRows = new() { new() { JobTypeID = SameDay, Rate = 90m } };
+        svc.ProcRows = [new ExceleratorRateRow { JobTypeID = SameDay, Rate = 90m }];
         var row = Row(); row.Qty = 3;
 
-        var (zoneRated, _, pending) = await Price(svc, new() { row });
+        var (zoneRated, _, pending) = await Price(svc, [row]);
 
         Assert.Equal(0, svc.SpecialRateCalls);
         Assert.Equal(90m, Assert.Single(zoneRated).Amount);
@@ -269,7 +274,7 @@ public class BulkImportUsRatingServiceTests
         var (svc, _) = NewSvc("NZ", new HereRouteHandler(("car", 12000f)));
         var row = Row(); row.Qty = 2;
 
-        await Price(svc, new() { row });
+        await Price(svc, [row]);
 
         Assert.Equal(1, svc.SpecialRateCalls);
     }
@@ -280,11 +285,11 @@ public class BulkImportUsRatingServiceTests
     public async Task US_row_with_no_schedule_is_rated_from_its_own_pickup_and_keeps_no_schedule()
     {
         var (svc, _) = NewSvc("US");
-        svc.ProcRows = new() { new() { JobTypeID = SameDay, Rate = 55m } };
+        svc.ProcRows = [new ExceleratorRateRow { JobTypeID = SameDay, Rate = 55m }];
         var single = Row("J1");
         var multi = Row("J2"); multi.Qty = 2;        // the split path that sets ScheduleId / ScheduleName
 
-        var (zoneRated, _, _) = await Price(svc, new() { single, multi }, scheduleId: null);
+        var (zoneRated, _, _) = await Price(svc, [single, multi], scheduleId: null);
 
         Assert.Equal(2, zoneRated.Count);
         Assert.All(zoneRated, j => Assert.Equal(55m, j.Amount));
@@ -311,11 +316,11 @@ public class BulkImportUsRatingServiceTests
         seed.TucNoteTypes.Add(new TucNoteType { NoteTypeId = 3, NoteTypeName = "Delivery Notes" });
         var job = Row(); job.Notes = "Leave at door"; job.ImportId = 11;
         seed.TblBulkJobs.Add(job);
-        seed.SaveChanges();
+        await seed.SaveChangesAsync();
         svc.BookingStp = null;
 
         var m = typeof(BulkImportServiceV2).GetMethod("InsertBulkJobDeliveryNotes", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        await (Task)m.Invoke(svc, new object[] { new List<TblBulkJob> { job }, 900 })!;
+        await (Task)m.Invoke(svc, [new List<TblBulkJob> { job }, 900])!;
 
         seed.ChangeTracker.Clear();
         var note = Assert.Single(seed.TblBulkJobNotes);

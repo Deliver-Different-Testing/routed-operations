@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
-using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
 
@@ -52,7 +51,7 @@ public class RunViewerEventControllerTests : IDisposable
         var factory = ControllerTestHarness.Factory(opts);
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(new NpScope(isAdmin, npAgentId));
-        var svc = new RouteViewerEventService(factory, resolver, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+        var svc = new RouteViewerEventService(factory, resolver, Branches.BranchTestDoubles.Unrestricted(),
             NullLogger<RouteViewerEventService>.Instance);
         var controller = new RunViewerEventController(svc);
         ControllerTestHarness.AttachHttpContext(controller);
@@ -149,7 +148,7 @@ public class RunViewerEventControllerTests : IDisposable
     public async Task UploadIntelPhoto_EmptyFile_ReturnsBadRequest()
     {
         var (ctl, _) = NewCtl();
-        var file = new FormFile(new MemoryStream(Array.Empty<byte>()), 0, 0, "file", "empty.jpg");
+        var file = new FormFile(new MemoryStream([]), 0, 0, "file", "empty.jpg");
 
         var result = await ctl.UploadIntelPhoto(file, mobile: "0210000000",
             description: null, s3: NewS3Reader());
@@ -165,7 +164,7 @@ public class RunViewerEventControllerTests : IDisposable
         var file = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "file", "a.jpg")
         {
             Headers = new HeaderDictionary(),
-            ContentType = "image/jpeg",
+            ContentType = "image/jpeg"
         };
 
         var result = await ctl.UploadIntelPhoto(file, mobile: "  ",
@@ -222,7 +221,7 @@ public class RunViewerEventControllerTests : IDisposable
             JobId = 20849,
             Notes = "n",
             Name = "Kev",
-            EventDate = DateTime.Today,
+            EventDate = DateTime.Today
         });
 
         var bad = Assert.IsType<BadRequestObjectResult>(result);

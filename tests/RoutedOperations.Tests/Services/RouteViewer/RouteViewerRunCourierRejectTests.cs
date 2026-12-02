@@ -51,12 +51,12 @@ public class RouteViewerRunCourierRejectTests
         var errorCtor = typeof(SqlError).GetConstructors(Any).OrderByDescending(c => c.GetParameters().Length).First();
         var args = errorCtor.GetParameters().Select(p => p.Name switch
         {
-            "infoNumber" or "number" => (object?)number,
-            "errorState" or "state" => (object?)(byte)1,
-            "errorClass" or "class" => (object?)(byte)16,
+            "infoNumber" or "number" => number,
+            "errorState" or "state" => (byte)1,
+            "errorClass" or "class" => (byte)16,
             "errorMessage" or "message" => message,
             "server" or "procedure" => "",
-            _ => p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null,
+            _ => p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null
         }).ToArray();
         var error = (SqlError)errorCtor.Invoke(args);
         var errors = (SqlErrorCollection)typeof(SqlErrorCollection).GetConstructors(Any)[0].Invoke(null);
@@ -77,7 +77,7 @@ public class RouteViewerRunCourierRejectTests
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(new NpScope(true, null));
         var svc = new RouteViewerAssignmentService(factory, resolver, Substitute.For<INpScopeGuard>(),
-            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+            Branches.BranchTestDoubles.Unrestricted(),
             NullLogger<RouteViewerAssignmentService>.Instance);
         var ctl = new RunViewerAssignmentController(svc);
         ControllerTestHarness.AttachHttpContext(ctl);

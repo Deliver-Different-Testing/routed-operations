@@ -1,6 +1,5 @@
 using System.Globalization;
 using Dapper;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using RoutedOperations.Core.Application.Dtos.Run;
 using RoutedOperations.Core.Application.Services.Branches;
@@ -53,7 +52,7 @@ public class RunCommitService(
     public async Task<List<DispatchResult>> DispatchAsync(IEnumerable<InsertOrUpdateRunRequest> runs)
     {
         var results = new List<DispatchResult>();
-        runs = runs.ToList();
+        runs = [.. runs];
         var allowed = await ActionableAsync(runs.SelectMany(r => r.Jobs.Select(j => j.BulkJobId)));
         var usableCouriers = await UsableCouriersAsync(runs.Select(r => r.Courier?.CourierId));
         if (allowed is not null && !runs.Any(r => CourierUsable(usableCouriers, r.Courier?.CourierId) && r.Jobs.Any(j => allowed.Contains(j.BulkJobId))))
@@ -151,7 +150,7 @@ public class RunCommitService(
         {
             courierPercentage = float.Parse(
                 request.CourierPercent.TrimEnd('%', ' '),
-                System.Globalization.CultureInfo.InvariantCulture) / 100f;
+                CultureInfo.InvariantCulture) / 100f;
         }
 
         await using var conn = new SqlConnection(connectionString);
@@ -177,7 +176,7 @@ public class RunCommitService(
                         RunName = runName,
                         RunOrder = runOrder++,
                         CourierPercentage = courierPercentage,
-                        RunStatus = request.Status,
+                        RunStatus = request.Status
                     },
                     commandType: System.Data.CommandType.StoredProcedure);
                 results.Add(new DispatchResult { Result = "Success" });
@@ -188,7 +187,7 @@ public class RunCommitService(
                 results.Add(new DispatchResult
                 {
                     Result = "Failed",
-                    Message = ex.InnerException?.Message ?? ex.Message,
+                    Message = ex.InnerException?.Message ?? ex.Message
                 });
             }
         }

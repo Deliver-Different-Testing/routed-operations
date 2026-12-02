@@ -46,7 +46,7 @@ public class AutoAssignLogControllerTests
         seed.RouteAutoAssignLogs.Add(new RouteAutoAssignLog
         {
             LogId = 1, CreatedAtUtc = DateTime.UtcNow.AddMinutes(-30),
-            Outcome = "AssignedToRoute", TriggerSource = "test", Side = "Pickup",
+            Outcome = "AssignedToRoute", TriggerSource = "test", Side = "Pickup"
         });
         await seed.SaveChangesAsync();
 
@@ -68,12 +68,12 @@ public class AutoAssignLogControllerTests
             new RouteAutoAssignLog
             {
                 LogId = 1, CreatedAtUtc = DateTime.UtcNow.AddMinutes(-10),
-                Outcome = "AssignedToRoute", TriggerSource = "t", Side = "Pickup",
+                Outcome = "AssignedToRoute", TriggerSource = "t", Side = "Pickup"
             },
             new RouteAutoAssignLog
             {
                 LogId = 2, CreatedAtUtc = DateTime.UtcNow.AddMinutes(-5),
-                Outcome = "NoMatch", TriggerSource = "t", Side = "Pickup",
+                Outcome = "NoMatch", TriggerSource = "t", Side = "Pickup"
             });
         await seed.SaveChangesAsync();
 

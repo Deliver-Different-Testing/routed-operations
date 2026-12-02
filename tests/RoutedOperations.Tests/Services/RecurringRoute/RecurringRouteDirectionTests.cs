@@ -28,7 +28,7 @@ public class RecurringRouteDirectionTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>())),
+            User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>()))
         });
         return new RecurringRouteService(CockpitTestHarness.Factory(opts), accessor);
     }
@@ -37,7 +37,7 @@ public class RecurringRouteDirectionTests
         byte direction = RouteDirections.FirstMile,
         int? depotId = null,
         RouteOriginDto? origin = null) =>
-        new("Route A", "Area A", null, null, new List<int>(), true, new List<int>(),
+        new("Route A", "Area A", null, null, [], true, [],
             null, direction, depotId, origin);
 
     private static RouteOriginDto Origin(
@@ -181,9 +181,9 @@ public class RecurringRouteDirectionTests
         {
             RouteId = 900, Name = "Broken", Area = "", Active = true,
             CreatedAt = DateTime.UtcNow, CreatedBy = "seed",
-            Direction = RouteDirections.FinalMile,   // final mile with no origin
+            Direction = RouteDirections.FinalMile // final mile with no origin
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Before Feature 5.1, CopyAsync called no validation at all.
         await Assert.ThrowsAsync<InvalidOperationException>(

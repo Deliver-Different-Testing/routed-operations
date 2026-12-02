@@ -2,12 +2,11 @@
 // Tests cover scope-guard invariants, empty-input short-circuits, and
 // GetClientIntelImagesAsync / GetBulkJobPhotosAsync fail-soft behaviour when
 // S3Bucket env var is unset.
-using System.Net;
+
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
-using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
 
@@ -26,7 +25,7 @@ public class RouteViewerJobServiceTests
         var guard = Substitute.For<INpScopeGuard>();
         var s3 = Substitute.For<IAmazonS3>();
         var reader = new S3PhotoReader(s3, NullLogger<S3PhotoReader>.Instance);
-        var sut = new RouteViewerJobService(factory, resolver, guard, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), reader,
+        var sut = new RouteViewerJobService(factory, resolver, guard, Branches.BranchTestDoubles.Unrestricted(), reader,
             NullLogger<RouteViewerJobService>.Instance);
         return (sut, guard, resolver, s3);
     }
@@ -87,7 +86,7 @@ public class RouteViewerJobServiceTests
                 RunDate = DateTime.Today,
                 ClientId = 5,
                 ClientIds = "1,2",
-                RegionIds = "9",
+                RegionIds = "9"
             }));
     }
 
@@ -165,7 +164,7 @@ public class RouteViewerJobServiceTests
         {
             var (sut, _, _, s3) = NewSvc(new NpScope(true, null));
             s3.ListObjectsV2Async(Arg.Any<ListObjectsV2Request>(), Arg.Any<CancellationToken>())
-                .Returns(new ListObjectsV2Response { S3Objects = new List<S3Object>() });
+                .Returns(new ListObjectsV2Response { S3Objects = [] });
 
             var result = await sut.GetClientIntelImagesAsync("027");
 

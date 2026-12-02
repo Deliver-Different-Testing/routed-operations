@@ -1,96 +1,92 @@
-using System;
-using System.Linq;
-using Microsoft.AspNetCore.Http;
 using Serilog;
 
-namespace RoutedOperations.Core.Application.Utilities
+namespace RoutedOperations.Core.Application.Utilities;
+
+/// <summary>
+/// Utility class for handling tenant-specific timezone conversions.
+/// Ported verbatim from BulkImportHyper.
+/// </summary>
+public static class TimeZoneUtility
 {
-    /// <summary>
-    /// Utility class for handling tenant-specific timezone conversions.
-    /// Ported verbatim from BulkImportHyper.
-    /// </summary>
-    public static class TimeZoneUtility
+    public static DateTime GetTenantNow(IHttpContextAccessor httpContextAccessor)
     {
-        public static DateTime GetTenantNow(IHttpContextAccessor httpContextAccessor)
+        var tenantTimeZoneId = httpContextAccessor.HttpContext?.User?.Claims
+            .FirstOrDefault(x => x.Type == "TimeZone")?.Value;
+
+        var utcNow = DateTime.UtcNow;
+
+        if (string.IsNullOrEmpty(tenantTimeZoneId))
         {
-            var tenantTimeZoneId = httpContextAccessor.HttpContext?.User?.Claims
-                .FirstOrDefault(x => x.Type == "TimeZone")?.Value;
+            Log.Warning("[TimeZone] No timezone claim found in JWT. Falling back to UTC. UTC Now: {UtcNow}", utcNow);
+            return utcNow;
+        }
 
+        var tenantNow = GetTenantNow(tenantTimeZoneId);
+        Log.Information("[TimeZone] Tenant timezone: {TimeZoneId}, UTC Now: {UtcNow}, Tenant Now: {TenantNow}",
+            tenantTimeZoneId, utcNow, tenantNow);
+
+        return tenantNow;
+    }
+
+    public static DateTime GetTenantNow(string timeZoneId)
+    {
+        try
+        {
+            var tenantTimeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
             var utcNow = DateTime.UtcNow;
+            var tenantNow = TimeZoneInfo.ConvertTimeFromUtc(utcNow, tenantTimeZone);
 
-            if (string.IsNullOrEmpty(tenantTimeZoneId))
-            {
-                Log.Warning("[TimeZone] No timezone claim found in JWT. Falling back to UTC. UTC Now: {UtcNow}", utcNow);
-                return utcNow;
-            }
-
-            var tenantNow = GetTenantNow(tenantTimeZoneId);
-            Log.Information("[TimeZone] Tenant timezone: {TimeZoneId}, UTC Now: {UtcNow}, Tenant Now: {TenantNow}",
-                tenantTimeZoneId, utcNow, tenantNow);
+            Log.Debug("[TimeZone] Converting UTC to tenant time. TimeZoneId: {TimeZoneId}, UTC: {UtcNow}, Tenant: {TenantNow}, Offset: {Offset}",
+                timeZoneId, utcNow, tenantNow, tenantTimeZone.GetUtcOffset(utcNow));
 
             return tenantNow;
         }
-
-        public static DateTime GetTenantNow(string timeZoneId)
+        catch (TimeZoneNotFoundException ex)
         {
-            try
-            {
-                var tenantTimeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-                var utcNow = DateTime.UtcNow;
-                var tenantNow = TimeZoneInfo.ConvertTimeFromUtc(utcNow, tenantTimeZone);
+            Log.Error(ex, "[TimeZone] TimeZone not found: {TimeZoneId}. Falling back to UTC", timeZoneId);
+            return DateTime.UtcNow;
+        }
+    }
 
-                Log.Debug("[TimeZone] Converting UTC to tenant time. TimeZoneId: {TimeZoneId}, UTC: {UtcNow}, Tenant: {TenantNow}, Offset: {Offset}",
-                    timeZoneId, utcNow, tenantNow, tenantTimeZone.GetUtcOffset(utcNow));
+    public static DateTime ConvertToTenantTime(DateTime dateTime, IHttpContextAccessor httpContextAccessor)
+    {
+        var tenantTimeZoneId = httpContextAccessor.HttpContext?.User?.Claims
+            .FirstOrDefault(x => x.Type == "TimeZone")?.Value;
 
-                return tenantNow;
-            }
-            catch (TimeZoneNotFoundException ex)
-            {
-                Log.Error(ex, "[TimeZone] TimeZone not found: {TimeZoneId}. Falling back to UTC.", timeZoneId);
-                return DateTime.UtcNow;
-            }
+        if (string.IsNullOrEmpty(tenantTimeZoneId))
+        {
+            return dateTime;
         }
 
-        public static DateTime ConvertToTenantTime(DateTime dateTime, IHttpContextAccessor httpContextAccessor)
-        {
-            var tenantTimeZoneId = httpContextAccessor.HttpContext?.User?.Claims
-                .FirstOrDefault(x => x.Type == "TimeZone")?.Value;
+        return ConvertToTenantTime(dateTime, tenantTimeZoneId);
+    }
 
-            if (string.IsNullOrEmpty(tenantTimeZoneId))
+    public static DateTime ConvertToTenantTime(DateTime dateTime, string timeZoneId)
+    {
+        try
+        {
+            var tenantTimeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+
+            if (dateTime.Kind == DateTimeKind.Utc)
             {
-                return dateTime;
+                return TimeZoneInfo.ConvertTimeFromUtc(dateTime, tenantTimeZone);
             }
 
-            return ConvertToTenantTime(dateTime, tenantTimeZoneId);
-        }
-
-        public static DateTime ConvertToTenantTime(DateTime dateTime, string timeZoneId)
-        {
-            try
+            if (dateTime.Kind == DateTimeKind.Unspecified)
             {
-                var tenantTimeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-
-                if (dateTime.Kind == DateTimeKind.Utc)
-                {
-                    return TimeZoneInfo.ConvertTimeFromUtc(dateTime, tenantTimeZone);
-                }
-
-                if (dateTime.Kind == DateTimeKind.Unspecified)
-                {
-                    return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(dateTime, DateTimeKind.Utc), tenantTimeZone);
-                }
-
-                return dateTime;
+                return TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(dateTime, DateTimeKind.Utc), tenantTimeZone);
             }
-            catch (TimeZoneNotFoundException)
-            {
-                return dateTime;
-            }
+
+            return dateTime;
         }
-
-        public static DateTime GetTenantToday(IHttpContextAccessor httpContextAccessor)
+        catch (TimeZoneNotFoundException)
         {
-            return GetTenantNow(httpContextAccessor).Date;
+            return dateTime;
         }
+    }
+
+    public static DateTime GetTenantToday(IHttpContextAccessor httpContextAccessor)
+    {
+        return GetTenantNow(httpContextAccessor).Date;
     }
 }

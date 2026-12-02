@@ -78,14 +78,14 @@ public class RunServiceAssignDeadlockRetryTests
         var (opts, conn) = CockpitTestHarness.NewSqliteOptions();
         var faults = new Faults(where, times, number);
         var svcOpts = new DbContextOptionsBuilder<Core.Domain.DespatchContext>(opts).AddInterceptors(faults).Options;
-        var svc = new RunService(CockpitTestHarness.Factory(svcOpts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+        var svc = new RunService(CockpitTestHarness.Factory(svcOpts), Branches.BranchTestDoubles.Unrestricted());
         return (svc, faults, CockpitTestHarness.Context(opts), conn, opts);
     }
 
     private static TblBulkJob NewJob(int id, int? bulkRunId = null) => new()
     {
         BulkJobId = id, JobNumber = "J" + id, ClientId = 1, ClientCode = "C",
-        BookDate = Date, BookTime = Date, FromAddress = "F", ToAddress = "T", BulkRunId = bulkRunId,
+        BookDate = Date, BookTime = Date, FromAddress = "F", ToAddress = "T", BulkRunId = bulkRunId
     };
 
     /// <summary>Job 10 on run 1, runs 1 and 2. The operator moves it 1 -> 2.</summary>
@@ -114,7 +114,7 @@ public class RunServiceAssignDeadlockRetryTests
         Assert.Equal(("Success", "1"), (result, message));
         Assert.Equal(1, faults.Thrown);
         Assert.Equal(RunService.MaxAssignDeadlockAttempts, faults.Transactions);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         // Exactly once: one link row, on the target, and the job row mirrors it.
         // The second attempt must read the link from the database (still run 1),
         // not the first attempt's tracked entity it had already moved to run 2,
@@ -136,7 +136,7 @@ public class RunServiceAssignDeadlockRetryTests
 
         Assert.Equal("Success", result);
         Assert.Equal(RunService.MaxAssignDeadlockAttempts, faults.Transactions);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal(2, verify.TblBulkRuns.Single().Id);
         Assert.Equal(2, verify.TblBulkJobRuns.Single().RunId);
         Assert.Equal(2, verify.TblBulkJobs.Single().BulkRunId);
@@ -153,13 +153,13 @@ public class RunServiceAssignDeadlockRetryTests
         var (result, message) = await svc.CreateRunWithJobsAsync(new InsertOrUpdateRunRequest
         {
             Name = "4410", Status = 0, DespatchDateTime = Date,
-            Jobs = [new RunJobDto { BulkJobId = 10 }, new RunJobDto { BulkJobId = 11 }],
+            Jobs = [new RunJobDto { BulkJobId = 10 }, new RunJobDto { BulkJobId = 11 }]
         });
 
         Assert.Equal("Success", result);
         Assert.Equal(RunService.MaxAssignDeadlockAttempts, faults.Transactions);
         var runId = int.Parse(message);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal(runId, verify.TblBulkRuns.Single().Id);
         Assert.Equal(2, verify.TblBulkJobRuns.Count(l => l.RunId == runId));
         Assert.All(verify.TblBulkJobs, j => Assert.Equal(runId, j.BulkRunId));
@@ -178,7 +178,7 @@ public class RunServiceAssignDeadlockRetryTests
         Assert.IsType<DbUpdateException>(ex);
         Assert.Equal(1205, Assert.IsType<SqlException>(ex.InnerException).Number);
         Assert.Equal(RunService.MaxAssignDeadlockAttempts, faults.Transactions);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal(1, verify.TblBulkJobRuns.Single().RunId);
         conn.Dispose();
     }
@@ -190,7 +190,7 @@ public class RunServiceAssignDeadlockRetryTests
         await SeedJobOnRun1Async(seed);
 
         // The caller thinks the job is on run 2; it is on run 1.
-        var (result, message) = await svc.AssignJobsToRunAsync(2, [new() { JobId = 10, FromRunId = 2 }]);
+        var (result, message) = await svc.AssignJobsToRunAsync(2, [new AssignJobItem { JobId = 10, FromRunId = 2 }]);
 
         Assert.Equal(("Failed", "Job has been moved by another user. Please refresh."), (result, message));
         Assert.Equal(1, faults.Transactions);
@@ -208,7 +208,7 @@ public class RunServiceAssignDeadlockRetryTests
         Assert.Equal(2627, Assert.IsType<SqlException>(ex.InnerException).Number);
         Assert.Equal(1, faults.Thrown);
         Assert.Equal(1, faults.Transactions);
-        using var verify = CockpitTestHarness.Context(opts);
+        await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal(1, verify.TblBulkJobRuns.Single().RunId);
         conn.Dispose();
     }

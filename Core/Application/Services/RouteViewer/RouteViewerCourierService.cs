@@ -10,11 +10,9 @@
 // Section Z decision on whether to patch the SP to TRY_CONVERT is a
 // stakeholder call, not a service-layer one.
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -33,7 +31,7 @@ public class RouteViewerCourierService(
     public async Task<List<CourierListDto>> GetActiveCouriersAsync(DateTime? runDate)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return new List<CourierListDto>();
+        if (!scope.IsAdmin) return [];
 
         var raw = await Context.Database.SqlQueryRaw<RawCourierRow>(
             @"EXEC dbo.RVW_stpActiveCouriers @RunDate = @RunDate",
@@ -41,7 +39,7 @@ public class RouteViewerCourierService(
             .ToListAsync();
 
         // Branches B2: branch-limited staff see only couriers in their branches.
-        return await branchGuard.FilterCourierRowsAsync(raw.Select(MapCourier).ToList(), c => c.CourierId);
+        return await branchGuard.FilterCourierRowsAsync([.. raw.Select(MapCourier)], c => c.CourierId);
     }
 
     /// <summary>GET /api/runviewer/couriers/search?q= - typeahead
@@ -50,7 +48,7 @@ public class RouteViewerCourierService(
     public async Task<List<CourierListDto>> SearchActiveCouriersAsync(string? searchTerm)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return new List<CourierListDto>();
+        if (!scope.IsAdmin) return [];
 
         // Search SP has a DIFFERENT shape (returns just ID + Text - one
         // combined display string, no per-field breakdown). Different
@@ -70,14 +68,16 @@ public class RouteViewerCourierService(
                 .Select(c => new { c.UccrId, c.Code })
                 .ToDictionaryAsync(c => c.UccrId, c => c.Code);
 
-        return await branchGuard.FilterCourierRowsAsync(raw.Select(r => new CourierListDto
-        {
-            CourierId = r.ID,
-            Name = r.Text,
-            Code = codes.TryGetValue(r.ID, out var code) && !string.IsNullOrWhiteSpace(code)
-                ? code.Trim()
-                : null,
-        }).ToList(), c => c.CourierId);
+        return await branchGuard.FilterCourierRowsAsync([
+            .. raw.Select(r => new CourierListDto
+            {
+                CourierId = r.ID,
+                Name = r.Text,
+                Code = codes.TryGetValue(r.ID, out var code) && !string.IsNullOrWhiteSpace(code)
+                    ? code.Trim()
+                    : null
+            })
+        ], c => c.CourierId);
     }
 
     /// <summary>Runs RVW_stpCourierActive. Virtual so tests can supply
@@ -101,7 +101,7 @@ public class RouteViewerCourierService(
         Name = r.courierName,
         Fleet = r.Fleet,
         ActiveJobs = r.ActiveJobs,
-        IsAvailable = r.Available,
+        IsAvailable = r.Available
     };
 
     private class RawCourierRow
@@ -141,7 +141,7 @@ public class RouteViewerCourierService(
         decimal minLng, decimal minLat, decimal maxLng, decimal maxLat)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return new List<AvailableCourierPositionDto>();
+        if (!scope.IsAdmin) return [];
 
         // Cheetah R3 (2026-11-28): MAP_stpEnvelope returns columns this DTO does not have and drops
         // US couriers (PolygonID NULL), so the endpoint 500'd on Cheetah. RVW_stpCourierPositions_Envelope
@@ -191,14 +191,14 @@ public class RouteViewerCourierService(
         string courierCode, DateTime start, DateTime end)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return new List<CourierRoutePointDto>();
+        if (!scope.IsAdmin) return [];
 
         // Branches B2: the GPS trail of a courier outside the caller's branches is not available.
         if (branchGuard.IsRestricted)
         {
             var courierId = await Context.TucCouriers.Where(c => c.Code == courierCode).Select(c => (int?)c.UccrId).FirstOrDefaultAsync();
             if (courierId is null || !(await branchGuard.VisibleCourierIdsAsync([courierId.Value])).Contains(courierId.Value))
-                return new List<CourierRoutePointDto>();
+                return [];
         }
 
         return await Context.Database.SqlQueryRaw<CourierRoutePointDto>(

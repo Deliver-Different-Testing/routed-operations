@@ -335,10 +335,6 @@ public record RouteUsageDto(
     {
         if (IsUnused) return null;
         var parts = new List<string>();
-        void Add(int n, string one, string many)
-        {
-            if (n > 0) parts.Add($"{n} {(n == 1 ? one : many)}");
-        }
         Add(Jobs, "job", "jobs");
         Add(Bookings, "recurring booking", "recurring bookings");
         Add(BulkJobs, "bulk job", "bulk jobs");
@@ -350,5 +346,10 @@ public record RouteUsageDto(
         return $"This route still has {string.Join(", ", parts)}. "
             + (total == 1 ? "Remove it first, " : "Remove them first, ")
             + "or deactivate the route instead.";
+
+        void Add(int n, string one, string many)
+        {
+            if (n > 0) parts.Add($"{n} {(n == 1 ? one : many)}");
+        }
     }
 }

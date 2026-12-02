@@ -91,13 +91,13 @@ public class HistoricArchiveServiceTests
             FileName = "x.csv",
             Mapping = new Dictionary<string, string>
             {
-                ["JobNumber"] = HistoricArchiveField.JobNumber,
+                ["JobNumber"] = HistoricArchiveField.JobNumber
                 // JobDate + ClientCode intentionally missing
             },
-            Rows = new List<Dictionary<string, string?>>
-            {
-                new() { ["JobNumber"] = "JRK1000" },
-            },
+            Rows =
+            [
+                new Dictionary<string, string?> { ["JobNumber"] = "JRK1000" }
+            ]
         };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CommitAsync(request, contactId: 1));
@@ -117,13 +117,13 @@ public class HistoricArchiveServiceTests
             {
                 ["JobNumber"]  = HistoricArchiveField.JobNumber,
                 ["JobDate"]    = HistoricArchiveField.JobDate,
-                ["ClientCode"] = HistoricArchiveField.ClientCode,
+                ["ClientCode"] = HistoricArchiveField.ClientCode
             },
-            Rows = new List<Dictionary<string, string?>>
-            {
-                new() { ["JobNumber"] = "", ["JobDate"] = "2026-04-10", ["ClientCode"] = "JRWHC" },
-                new() { ["JobNumber"] = "JRK2", ["JobDate"] = "not-a-date", ["ClientCode"] = "JRWHC" },
-            },
+            Rows =
+            [
+                new Dictionary<string, string?> { ["JobNumber"] = "", ["JobDate"] = "2026-04-10", ["ClientCode"] = "JRWHC" },
+                new Dictionary<string, string?> { ["JobNumber"] = "JRK2", ["JobDate"] = "not-a-date", ["ClientCode"] = "JRWHC" }
+            ]
         };
 
         var response = await svc.CommitAsync(request, contactId: 42);
@@ -148,7 +148,7 @@ public class HistoricArchiveServiceTests
         var deserialized = HistoricArchiveService.DeserializeErrors(batch.Errors);
         Assert.Equal(2, deserialized.Count);
         Assert.Contains(deserialized, e => e.RowIndex == 1);
-        Assert.Contains(deserialized, e => e.RowIndex == 2 && e.JobNumber == "JRK2");
+        Assert.Contains(deserialized, e => global::e is { RowIndex: 2, JobNumber: "JRK2" });
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public class HistoricArchiveServiceTests
         var options = NewOptions();
         await using (var seed = new DynamicDespatchDbContext(options))
         {
-            seed.HistoricArchiveImportBatches.Add(new()
+            seed.HistoricArchiveImportBatches.Add(new HistoricArchiveImportBatch
             {
                 UploadedByContact = 1,
                 UploadedAt = DateTime.UtcNow,
@@ -169,7 +169,7 @@ public class HistoricArchiveServiceTests
                 ImportedIdStart = 1_900_000_000,
                 ImportedIdEnd = 1_900_000_000,
                 Errors = "[{\"rowIndex\":2,\"jobNumber\":\"J2\",\"message\":\"missing date\"}," +
-                         " {\"rowIndex\":3,\"jobNumber\":null,\"message\":\"blank number\"}]",
+                         " {\"rowIndex\":3,\"jobNumber\":null,\"message\":\"blank number\"}]"
             });
             await seed.SaveChangesAsync();
         }
@@ -202,7 +202,7 @@ public class HistoricArchiveServiceTests
         var options = NewOptions();
         await using (var seed = new DynamicDespatchDbContext(options))
         {
-            seed.HistoricArchiveImportBatches.Add(new()
+            seed.HistoricArchiveImportBatches.Add(new HistoricArchiveImportBatch
             {
                 UploadedByContact = 1,
                 UploadedAt = DateTime.UtcNow,
@@ -212,7 +212,7 @@ public class HistoricArchiveServiceTests
                 InsertedCount = 0,
                 RejectedCount = 2,
                 ImportedIdStart = null,
-                ImportedIdEnd = null,
+                ImportedIdEnd = null
             });
             await seed.SaveChangesAsync();
         }
@@ -234,7 +234,7 @@ public class HistoricArchiveServiceTests
             // a WRONG-SOURCE row at 103 (in range but SourceID != 900),
             // and an OUT-OF-RANGE row at 500 (SourceID=900 but outside
             // the range). Only the first 3 should surface.
-            seed.HistoricArchiveImportBatches.Add(new()
+            seed.HistoricArchiveImportBatches.Add(new HistoricArchiveImportBatch
             {
                 UploadedByContact = 1,
                 UploadedAt = DateTime.UtcNow,
@@ -244,11 +244,11 @@ public class HistoricArchiveServiceTests
                 InsertedCount = 3,
                 RejectedCount = 0,
                 ImportedIdStart = 1_900_000_100,
-                ImportedIdEnd = 1_900_000_103,
+                ImportedIdEnd = 1_900_000_103
             });
             for (var i = 0; i < 3; i++)
             {
-                seed.TucJobArchives.Add(new()
+                seed.TucJobArchives.Add(new TucJobArchive
                 {
                     UcjbId = 1_900_000_100 + i,
                     UcjbNumber = $"JR-{i:D3}",
@@ -258,10 +258,10 @@ public class HistoricArchiveServiceTests
                     SourceId = 900,
                     RatedManually = true,
                     UcjbJobDone = true,
-                    UcjbVoid = false,
+                    UcjbVoid = false
                 });
             }
-            seed.TucJobArchives.Add(new()
+            seed.TucJobArchives.Add(new TucJobArchive
             {
                 UcjbId = 1_900_000_103,
                 UcjbNumber = "WRONG-SOURCE",
@@ -270,9 +270,9 @@ public class HistoricArchiveServiceTests
                 SourceId = 42,
                 RatedManually = true,
                 UcjbJobDone = true,
-                UcjbVoid = false,
+                UcjbVoid = false
             });
-            seed.TucJobArchives.Add(new()
+            seed.TucJobArchives.Add(new TucJobArchive
             {
                 UcjbId = 1_900_000_500,
                 UcjbNumber = "OUT-OF-RANGE",
@@ -281,7 +281,7 @@ public class HistoricArchiveServiceTests
                 SourceId = 900,
                 RatedManually = true,
                 UcjbJobDone = true,
-                UcjbVoid = false,
+                UcjbVoid = false
             });
             await seed.SaveChangesAsync();
         }
@@ -302,7 +302,7 @@ public class HistoricArchiveServiceTests
         var options = NewOptions();
         await using (var seed = new DynamicDespatchDbContext(options))
         {
-            seed.HistoricArchiveImportBatches.Add(new()
+            seed.HistoricArchiveImportBatches.Add(new HistoricArchiveImportBatch
             {
                 UploadedByContact = 1,
                 UploadedAt = DateTime.UtcNow,
@@ -312,11 +312,11 @@ public class HistoricArchiveServiceTests
                 InsertedCount = 5,
                 RejectedCount = 0,
                 ImportedIdStart = 1_900_000_200,
-                ImportedIdEnd = 1_900_000_204,
+                ImportedIdEnd = 1_900_000_204
             });
             for (var i = 0; i < 5; i++)
             {
-                seed.TucJobArchives.Add(new()
+                seed.TucJobArchives.Add(new TucJobArchive
                 {
                     UcjbId = 1_900_000_200 + i,
                     UcjbNumber = $"P-{i}",
@@ -325,7 +325,7 @@ public class HistoricArchiveServiceTests
                     SourceId = 900,
                     RatedManually = true,
                     UcjbJobDone = true,
-                    UcjbVoid = false,
+                    UcjbVoid = false
                 });
             }
             await seed.SaveChangesAsync();
@@ -362,7 +362,7 @@ public class HistoricArchiveServiceTests
         // Line 1 is the header, line 2 is a real IMPERIAL BAG job.
         // The trailing comma count matches the header count exactly so
         // our simple SplitCsvLine keeps the empty tail cells intact.
-        const string OtgCsv =
+        const string otgCsv =
             "OrderTrackingID,Client Code,Company Name,Ref#,Pieces,Weight,"
             + "Pickup Company,Pickup City,Pickup State,"
             + "Delivery Company,Delivery City,Delivery State,"
@@ -382,7 +382,7 @@ public class HistoricArchiveServiceTests
 
         // ---- Stage 1: parse ----
         var svc = new HistoricArchiveService(FactoryOn(NewOptions()), NewAccessor());
-        var response = await svc.ParseUploadAsync(MakeFormFile(OtgCsv, "otg.csv"));
+        var response = await svc.ParseUploadAsync(MakeFormFile(otgCsv, "otg.csv"));
 
         Assert.Equal(35, response.Headers.Count);
         Assert.Single(response.Rows);
@@ -431,7 +431,7 @@ public class HistoricArchiveServiceTests
             // POD Date/Time as the book date so the "required" check
             // passes; the row would still commit under the operator's
             // real mapping choice.
-            [HistoricArchiveField.JobDate]              = "POD Date/Time",
+            [HistoricArchiveField.JobDate]              = "POD Date/Time"
         };
 
         // Synthetic lookup dicts. In production CommitAsync hydrates
@@ -441,14 +441,14 @@ public class HistoricArchiveServiceTests
         var serviceLookup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             ["IMPERIAL"]    = 900_001,
-            ["VAN SERVICE"] = 394,   // real DFRNT ucjtID
+            ["VAN SERVICE"] = 394 // real DFRNT ucjtID
         };
         var vehicleLookup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             ["Van"]      = 1,
             ["Truck"]    = 2,
             ["Sprinter"] = 28,
-            ["Car"]      = 29,
+            ["Car"]      = 29
         };
 
         // ---- Stage 3: BuildRow via reflection ----

@@ -37,7 +37,7 @@ public class S3PhotoReaderTests : IDisposable
     {
         var response = new GetObjectResponse
         {
-            ResponseStream = new MemoryStream(payload),
+            ResponseStream = new MemoryStream(payload)
         };
         if (description != null)
         {
@@ -65,7 +65,7 @@ public class S3PhotoReaderTests : IDisposable
     {
         var (sut, s3) = NewSut();
         s3.ListObjectsV2Async(Arg.Any<ListObjectsV2Request>(), Arg.Any<CancellationToken>())
-            .Returns(new ListObjectsV2Response { S3Objects = new List<S3Object>() });
+            .Returns(new ListObjectsV2Response { S3Objects = [] });
 
         var result = await sut.GetJobDeliveryPhotosAsync(1, 2026, 8);
 
@@ -82,12 +82,12 @@ public class S3PhotoReaderTests : IDisposable
             Arg.Any<CancellationToken>())
             .Returns(new ListObjectsV2Response
             {
-                S3Objects = new List<S3Object> { new S3Object { Key = "DeliveryPhotos/2026/08/42-DeliveryPhoto-a" } },
+                S3Objects = [new S3Object { Key = "DeliveryPhotos/2026/08/42-DeliveryPhoto-a" }]
             });
         s3.ListObjectsV2Async(
             Arg.Is<ListObjectsV2Request>(r => !r.Prefix!.StartsWith("DeliveryPhotos/2026/08/42-DeliveryPhoto-")),
             Arg.Any<CancellationToken>())
-            .Returns(new ListObjectsV2Response { S3Objects = new List<S3Object>() });
+            .Returns(new ListObjectsV2Response { S3Objects = [] });
         s3.GetObjectAsync(BucketName, "DeliveryPhotos/2026/08/42-DeliveryPhoto-a", Arg.Any<CancellationToken>())
             .Returns(BuildGetObjectResponse(payload));
 
@@ -108,7 +108,7 @@ public class S3PhotoReaderTests : IDisposable
             {
                 var req = ci.Arg<ListObjectsV2Request>();
                 seen.Add(req.Prefix!);
-                return new ListObjectsV2Response { S3Objects = new List<S3Object>() };
+                return new ListObjectsV2Response { S3Objects = [] };
             });
 
         await sut.GetJobDeliveryPhotosAsync(7, 2026, 12);
@@ -129,7 +129,7 @@ public class S3PhotoReaderTests : IDisposable
             {
                 var req = ci.Arg<ListObjectsV2Request>();
                 seen.Add(req.Prefix!);
-                return new ListObjectsV2Response { S3Objects = new List<S3Object>() };
+                return new ListObjectsV2Response { S3Objects = [] };
             });
 
         await sut.GetJobDeliveryPhotosAsync(9, 2026, 3);
@@ -150,10 +150,10 @@ public class S3PhotoReaderTests : IDisposable
                 {
                     return new ListObjectsV2Response
                     {
-                        S3Objects = new List<S3Object> { new S3Object { Key = "bad-key" } },
+                        S3Objects = [new S3Object { Key = "bad-key" }]
                     };
                 }
-                return new ListObjectsV2Response { S3Objects = new List<S3Object>() };
+                return new ListObjectsV2Response { S3Objects = [] };
             });
         s3.GetObjectAsync(BucketName, "bad-key", Arg.Any<CancellationToken>())
             .Returns<Task<GetObjectResponse>>(_ => throw new AmazonS3Exception("boom"));
@@ -169,7 +169,7 @@ public class S3PhotoReaderTests : IDisposable
         var (sut, s3) = NewSut();
         s3.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
-        var payload = new MemoryStream(new byte[] { 1, 2 });
+        var payload = new MemoryStream([1, 2]);
 
         var key = await sut.UploadPodPhotoAsync(50, payload, "image/jpeg");
 
@@ -183,7 +183,7 @@ public class S3PhotoReaderTests : IDisposable
         var (sut, s3) = NewSut();
         s3.PutObjectAsync(Arg.Any<PutObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
-        var payload = new MemoryStream(new byte[] { 9 });
+        var payload = new MemoryStream([9]);
 
         var key = await sut.UploadPodPhotoAsync(55, payload, "image/png", isSignature: true);
 
@@ -199,7 +199,7 @@ public class S3PhotoReaderTests : IDisposable
         s3.PutObjectAsync(Arg.Do<PutObjectRequest>(r => captured = r), Arg.Any<CancellationToken>())
             .Returns(new PutObjectResponse());
 
-        await sut.UploadPodPhotoAsync(1, new MemoryStream(new byte[] { 1 }), "image/png", description: "extra");
+        await sut.UploadPodPhotoAsync(1, new MemoryStream([1]), "image/png", description: "extra");
 
         Assert.NotNull(captured);
         Assert.Equal("extra", captured!.Metadata["Description"]);
@@ -246,7 +246,7 @@ public class S3PhotoReaderTests : IDisposable
         s3.DeleteObjectAsync(Arg.Any<DeleteObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns<Task<DeleteObjectResponse>>(_ => throw new AmazonS3Exception("gone")
             {
-                StatusCode = HttpStatusCode.NotFound,
+                StatusCode = HttpStatusCode.NotFound
             });
 
         // Should not throw.
@@ -260,7 +260,7 @@ public class S3PhotoReaderTests : IDisposable
         s3.DeleteObjectAsync(Arg.Any<DeleteObjectRequest>(), Arg.Any<CancellationToken>())
             .Returns<Task<DeleteObjectResponse>>(_ => throw new AmazonS3Exception("perm-denied")
             {
-                StatusCode = HttpStatusCode.Forbidden,
+                StatusCode = HttpStatusCode.Forbidden
             });
 
         await Assert.ThrowsAsync<AmazonS3Exception>(() => sut.DeleteObjectAsync("locked"));
@@ -289,13 +289,13 @@ public class S3PhotoReaderTests : IDisposable
             Arg.Any<CancellationToken>())
             .Returns(new ListObjectsV2Response
             {
-                S3Objects = new List<S3Object>
-                {
-                    new S3Object { Key = "0271234567-ClientIntel-20260813" },
-                },
+                S3Objects =
+                [
+                    new S3Object { Key = "0271234567-ClientIntel-20260813" }
+                ]
             });
         s3.GetObjectAsync(BucketName, "0271234567-ClientIntel-20260813", Arg.Any<CancellationToken>())
-            .Returns(BuildGetObjectResponse(new byte[] { 7, 8 }, description: "dog on porch"));
+            .Returns(BuildGetObjectResponse([7, 8], description: "dog on porch"));
 
         var result = await sut.GetClientIntelPhotosAsync("0271234567");
 
@@ -310,7 +310,7 @@ public class S3PhotoReaderTests : IDisposable
     {
         var (sut, s3) = NewSut();
         s3.ListObjectsV2Async(Arg.Any<ListObjectsV2Request>(), Arg.Any<CancellationToken>())
-            .Returns(new ListObjectsV2Response { S3Objects = new List<S3Object>() });
+            .Returns(new ListObjectsV2Response { S3Objects = [] });
 
         var result = await sut.GetClientIntelPhotosAsync("0000");
 
@@ -324,7 +324,7 @@ public class S3PhotoReaderTests : IDisposable
         s3.ListObjectsV2Async(Arg.Any<ListObjectsV2Request>(), Arg.Any<CancellationToken>())
             .Returns(new ListObjectsV2Response
             {
-                S3Objects = new List<S3Object> { new S3Object { Key = "boom" } },
+                S3Objects = [new S3Object { Key = "boom" }]
             });
         s3.GetObjectAsync(BucketName, "boom", Arg.Any<CancellationToken>())
             .Returns<Task<GetObjectResponse>>(_ => throw new AmazonS3Exception("bad"));

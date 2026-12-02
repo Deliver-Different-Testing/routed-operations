@@ -50,14 +50,14 @@ public class ScheduleOverrideServiceTests
         IsActive = true,
         OverrideCount = 0,
         CreatedUtc = DateTime.UtcNow,
-        CreatedBy = "seed",
+        CreatedBy = "seed"
     };
 
     private static TucClient NewClient(int id) => new()
     {
         UcclId = id,
         UcclCode = $"C{id}",
-        UcclName = $"Client {id}",
+        UcclName = $"Client {id}"
     };
 
     private static async Task SeedAsync(
@@ -105,7 +105,7 @@ public class ScheduleOverrideServiceTests
     public async Task PutAsync_creates_schedule_scope_row_only_when_schedule_fields_set()
     {
         var svc = NewSvc(out var seed, out var opts);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA], [ClientA]);
 
         var req = new ScheduleOverridePutRequest(
             Schedule: ScheduleScope(cutoffDay: 3),
@@ -113,7 +113,7 @@ public class ScheduleOverrideServiceTests
             Delivery: null);
         await svc.PutAsync(HeaderA, ClientA, req, Actor);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var rows = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA)
             .ToListAsync();
@@ -141,14 +141,14 @@ public class ScheduleOverrideServiceTests
         // row is silently discarded and the client quietly falls back to
         // one week's worth.
         var svc = NewSvc(out var seed, out var opts);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA], [ClientA]);
 
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
             Schedule: ScheduleScope(occurrencesAhead: 2),
             Collection: null,
             Delivery: null), Actor);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var single = Assert.Single(await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA).ToListAsync());
         Assert.Equal((byte?)2, single.OccurrencesAhead);
@@ -164,7 +164,7 @@ public class ScheduleOverrideServiceTests
         // caller is told which field is wrong, rather than letting
         // CK_tblBulkRunScheduleOverride_OccurrencesAhead fail the write.
         var svc = NewSvc(out var seed, out _);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA], [ClientA]);
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
             svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
@@ -183,7 +183,7 @@ public class ScheduleOverrideServiceTests
         // If this ever starts preserving the old value, that round-trip
         // becomes dead weight and should be removed with it.
         var svc = NewSvc(out var seed, out var opts);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA], [ClientA]);
 
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
             Schedule: ScheduleScope(occurrencesAhead: 5),
@@ -195,7 +195,7 @@ public class ScheduleOverrideServiceTests
             Collection: null,
             Delivery: null), Actor);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var single = Assert.Single(await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA).ToListAsync());
         Assert.Equal("Weekday Run", single.DisplayName);
@@ -206,7 +206,7 @@ public class ScheduleOverrideServiceTests
     public async Task ListForScheduleAsync_round_trips_occurrences_ahead()
     {
         var svc = NewSvc(out var seed, out _);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA], [ClientA]);
 
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
             Schedule: ScheduleScope(occurrencesAhead: 9),
@@ -221,7 +221,7 @@ public class ScheduleOverrideServiceTests
     public async Task PutAsync_creates_collection_and_delivery_rows_for_leg_scopes()
     {
         var svc = NewSvc(out var seed, out var opts);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA], [ClientA]);
 
         var req = new ScheduleOverridePutRequest(
             Schedule: null,
@@ -229,7 +229,7 @@ public class ScheduleOverrideServiceTests
             Delivery: LegScope(speedId: 200));
         await svc.PutAsync(HeaderA, ClientA, req, Actor);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var rows = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA && o.ClientId == ClientA)
             .OrderBy(o => o.Scope)
@@ -248,7 +248,7 @@ public class ScheduleOverrideServiceTests
     public async Task PutAsync_replaces_existing_rows_for_same_client()
     {
         var svc = NewSvc(out var seed, out var opts);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA], [ClientA]);
 
         // First put: schedule-scope only.
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
@@ -262,7 +262,7 @@ public class ScheduleOverrideServiceTests
             Collection: LegScope(speedId: 999),
             Delivery: null), Actor);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var rows = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA && o.ClientId == ClientA)
             .ToListAsync();
@@ -282,7 +282,7 @@ public class ScheduleOverrideServiceTests
     public async Task PutAsync_deletes_rows_when_scope_wholly_null()
     {
         var svc = NewSvc(out var seed, out var opts);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA], [ClientA]);
 
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
             Schedule: ScheduleScope(cutoffDay: 3),
@@ -295,7 +295,7 @@ public class ScheduleOverrideServiceTests
             Collection: null,
             Delivery: null), Actor);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var rows = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA && o.ClientId == ClientA)
             .ToListAsync();
@@ -309,7 +309,7 @@ public class ScheduleOverrideServiceTests
     public async Task PutAsync_throws_when_schedule_not_found()
     {
         var svc = NewSvc(out var seed, out _);
-        await SeedAsync(seed, headerIds: Array.Empty<int>(), clientIds: new[] { ClientA });
+        await SeedAsync(seed, headerIds: [], clientIds: [ClientA]);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.PutAsync(9999, ClientA, new ScheduleOverridePutRequest(
@@ -341,7 +341,7 @@ public class ScheduleOverrideServiceTests
     public async Task PutAsync_throws_when_client_not_found()
     {
         var svc = NewSvc(out var seed, out _);
-        await SeedAsync(seed, new[] { HeaderA }, clientIds: Array.Empty<int>());
+        await SeedAsync(seed, [HeaderA], clientIds: []);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.PutAsync(HeaderA, 4242, new ScheduleOverridePutRequest(
@@ -357,7 +357,7 @@ public class ScheduleOverrideServiceTests
     public async Task DeleteAsync_removes_all_rows_for_client_on_schedule()
     {
         var svc = NewSvc(out var seed, out var opts);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA, ClientB });
+        await SeedAsync(seed, [HeaderA], [ClientA, ClientB]);
 
         // Two clients with deltas on the same header.
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
@@ -369,7 +369,7 @@ public class ScheduleOverrideServiceTests
             Collection: null,
             Delivery: null), Actor);
 
-        using (var midread = CockpitTestHarness.Context(opts))
+        await using (var midread = CockpitTestHarness.Context(opts))
         {
             var midHeader = await midread.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA);
             Assert.Equal(2, midHeader.OverrideCount);
@@ -377,7 +377,7 @@ public class ScheduleOverrideServiceTests
 
         await svc.DeleteAsync(HeaderA, ClientA);
 
-        using var read = CockpitTestHarness.Context(opts);
+        await using var read = CockpitTestHarness.Context(opts);
         var remaining = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA)
             .ToListAsync();
@@ -394,7 +394,7 @@ public class ScheduleOverrideServiceTests
     public async Task ListForScheduleAsync_returns_one_entry_per_client_with_scopes_populated()
     {
         var svc = NewSvc(out var seed, out _);
-        await SeedAsync(seed, new[] { HeaderA }, new[] { ClientA, ClientB });
+        await SeedAsync(seed, [HeaderA], [ClientA, ClientB]);
 
         // Client A: schedule + collection rows. Client B: delivery row only.
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
@@ -445,7 +445,7 @@ public class ScheduleOverrideServiceTests
     public async Task ListForClientAsync_returns_every_schedule_client_differs_on()
     {
         var svc = NewSvc(out var seed, out _);
-        await SeedAsync(seed, new[] { HeaderA, HeaderB }, new[] { ClientA });
+        await SeedAsync(seed, [HeaderA, HeaderB], [ClientA]);
 
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
             Schedule: ScheduleScope(cutoffDay: 3),
@@ -464,7 +464,7 @@ public class ScheduleOverrideServiceTests
             && r.Scopes.SequenceEqual(new[]
             {
                 BulkRunScheduleOverride.ScopeCollection,
-                BulkRunScheduleOverride.ScopeDelivery,
+                BulkRunScheduleOverride.ScopeDelivery
             }));
     }
 
@@ -475,8 +475,8 @@ public class ScheduleOverrideServiceTests
     {
         var svc = NewSvc(out var seed, out _);
         await SeedAsync(seed,
-            headerIds: new[] { HeaderA, HeaderB, HeaderC },
-            clientIds: new[] { ClientA, ClientB, ClientC });
+            headerIds: [HeaderA, HeaderB, HeaderC],
+            clientIds: [ClientA, ClientB, ClientC]);
 
         // HeaderA: two distinct clients.
         await svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
@@ -494,7 +494,7 @@ public class ScheduleOverrideServiceTests
             Delivery: null), Actor);
         // HeaderC: none.
 
-        var counts = await svc.GetOverrideCountsAsync(new[] { HeaderA, HeaderB, HeaderC });
+        var counts = await svc.GetOverrideCountsAsync([HeaderA, HeaderB, HeaderC]);
         Assert.Equal(2, counts[HeaderA]);
         Assert.Equal(1, counts[HeaderB]);
         Assert.Equal(0, counts[HeaderC]);

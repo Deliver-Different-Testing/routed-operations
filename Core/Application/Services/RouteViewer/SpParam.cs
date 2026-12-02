@@ -30,7 +30,7 @@ public static class SpParam
     {
         // Empty string -> DBNull (matches legacy DespatchContextExtensions
         // coercion for IN-clause filter SPs).
-        if (value is string s && s.Length == 0)
+        if (value is string { Length: 0 })
         {
             return new SqlParameter(name, DBNull.Value);
         }

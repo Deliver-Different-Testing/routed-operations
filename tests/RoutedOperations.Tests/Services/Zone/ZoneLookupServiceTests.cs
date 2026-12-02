@@ -15,10 +15,9 @@ public class ZoneLookupServiceTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext();
         if (countryCode is not null)
-            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
-            {
+            ctx.User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim("CountryCode", countryCode)
-            }));
+            ]));
         accessor.HttpContext.Returns(ctx);
         return new ZoneLookupService(factory, accessor);
     }
@@ -85,7 +84,7 @@ public class ZoneLookupServiceTests
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 1, Name = "Wellington", Active = true });
         seed.BulkZonePostcodes.Add(new BulkZonePostcode
         {
-            Id = 1, DepotId = 1, Zone = 3, PostCode = 6011, Name = "n", PostcodeGroupId = 999,
+            Id = 1, DepotId = 1, Zone = 3, PostCode = 6011, Name = "n", PostcodeGroupId = 999
         });
         await seed.SaveChangesAsync();
 

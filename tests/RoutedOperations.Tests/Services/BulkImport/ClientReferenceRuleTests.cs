@@ -86,11 +86,11 @@ public class ClientReferenceRuleTests
         Job = new BulkImportJobCreateDto
         {
             JobNumber = "T1", FromContact = "Sender", FromAddress = "1 From St", FromSuburb = "Otahuhu",
-            ToAddress = "2 To St", ToSuburb = "Otahuhu", Quantity = 1, Weight = 100, ClientRefA = refA, ClientRefB = refB,
+            ToAddress = "2 To St", ToSuburb = "Otahuhu", Quantity = 1, Weight = 100, ClientRefA = refA, ClientRefB = refB
         },
         ClientId = 5,
         SpeedId = 52,
-        BookDateTime = new DateTime(2031, 3, 4, 9, 30, 0),
+        BookDateTime = new DateTime(2031, 3, 4, 9, 30, 0)
     };
 
     [Fact]
@@ -117,7 +117,7 @@ public class ClientReferenceRuleTests
 
     private const string Refused = "Require \"Reference A\" - \"cat\"";
 
-    public static TheoryData<object?> NoJobId() => new() { null, DBNull.Value, 0 };
+    public static TheoryData<object?> NoJobId() => [null, DBNull.Value, 0];
 
     [Theory]
     [MemberData(nameof(NoJobId))]

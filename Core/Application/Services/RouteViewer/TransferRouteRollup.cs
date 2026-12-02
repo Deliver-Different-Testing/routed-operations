@@ -86,26 +86,32 @@ public static class TransferRouteRollup
                 .Count(),
             ZipMappingsInserted = zips.Count(z => z.InsertedToDestination),
             ZipMappingsDeleted = zips.Count(z => z.DeletedFromSource),
-            ZipCodes = movedZips
-                .Select(z => (z.Zip ?? "").Trim())
-                .Where(z => z.Length > 0)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(z => z, StringComparer.OrdinalIgnoreCase)
-                .ToList(),
-            Families = families
-                .Where(f => f.FamilyRoot.HasValue)
-                .Select(f => f.FamilyRoot!.Value)
-                .Distinct()
-                .Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture))
-                .ToList(),
-            Errors = families
-                .Where(f => !IsSuccess(f.Status))
-                .Select(f => $"Job {f.AnchorJobID}: {DescribeStatus(f.Status)}")
-                .ToList(),
+            ZipCodes =
+            [
+                .. movedZips
+                    .Select(z => (z.Zip ?? "").Trim())
+                    .Where(z => z.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(z => z, StringComparer.OrdinalIgnoreCase)
+            ],
+            Families =
+            [
+                .. families
+                    .Where(f => f.FamilyRoot.HasValue)
+                    .Select(f => f.FamilyRoot!.Value)
+                    .Distinct()
+                    .Select(id => id.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            ],
+            Errors =
+            [
+                .. families
+                    .Where(f => !IsSuccess(f.Status))
+                    .Select(f => $"Job {f.AnchorJobID}: {DescribeStatus(f.Status)}")
+            ],
             NewRouteId = request.NewRouteId,
             NewRouteName = newRouteName,
             AlsoTransferredRecurringBooking = request.AlsoTransferRecurringBooking,
-            AlsoTransferredZipCodes = request.AlsoTransferZipCodes,
+            AlsoTransferredZipCodes = request.AlsoTransferZipCodes
         };
     }
 
@@ -113,6 +119,6 @@ public static class TransferRouteRollup
     {
         null or "" => "not moved (no status returned)",
         var s when string.Equals(s, "NotFound", StringComparison.OrdinalIgnoreCase) => "job not found",
-        var s => $"not moved ({s})",
+        var s => $"not moved ({s})"
     };
 }

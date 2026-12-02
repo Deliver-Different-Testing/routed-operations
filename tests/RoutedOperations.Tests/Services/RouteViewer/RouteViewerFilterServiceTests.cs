@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
-using RoutedOperations.Core.Application.Services.Branches;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
 using RoutedOperations.Core.Domain;
@@ -27,9 +26,9 @@ public class RouteViewerFilterServiceTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")),
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))
         });
-        var sut = new RouteViewerFilterService(factory, resolver, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), accessor,
+        var sut = new RouteViewerFilterService(factory, resolver, Branches.BranchTestDoubles.Unrestricted(), accessor,
             NullLogger<RouteViewerFilterService>.Instance);
         return (sut, seed);
     }
@@ -115,7 +114,7 @@ public class RouteViewerFilterServiceTests
     {
         var settings = new JsonSerializerSettings
         {
-            ContractResolver = new CamelCasePropertyNamesContractResolver(),
+            ContractResolver = new CamelCasePropertyNamesContractResolver()
         };
         var region = JsonConvert.SerializeObject(
             RouteViewerFilterService.ToRegionLookup(31, "Las Vegas", false), settings);

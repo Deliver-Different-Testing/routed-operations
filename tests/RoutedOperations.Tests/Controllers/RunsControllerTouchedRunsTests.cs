@@ -23,7 +23,7 @@ public class RunsControllerTouchedRunsTests
     {
         var (opts, conn) = CockpitTestHarness.NewSqliteOptions();
         var seed = CockpitTestHarness.Context(opts);
-        var runService = new RunService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+        var runService = new RunService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted());
         var cs = Substitute.For<IConnectionStringManager>();
         var ctl = new RunsController(runService, new RunCommitService(cs, ControllerTestHarness.Accessor()));
         ControllerTestHarness.AttachHttpContext(ctl);
@@ -33,7 +33,7 @@ public class RunsControllerTouchedRunsTests
     private static TblBulkJob NewJob(int id, int? bulkRunId = null) => new()
     {
         BulkJobId = id, JobNumber = "J" + id, ClientId = 1, ClientCode = "C",
-        BookDate = Date, BookTime = Date, FromAddress = "F", ToAddress = "T", BulkRunId = bulkRunId,
+        BookDate = Date, BookTime = Date, FromAddress = "F", ToAddress = "T", BulkRunId = bulkRunId
     };
 
     private static object Envelope(IActionResult result)
@@ -63,7 +63,7 @@ public class RunsControllerTouchedRunsTests
 
         var env = Envelope(await ctl.AssignJobs(20, new AssignJobsToRunRequest
         {
-            Jobs = [new AssignJobItem { JobId = 1, FromRunId = 10 }],
+            Jobs = [new AssignJobItem { JobId = 1, FromRunId = 10 }]
         }));
 
         Assert.Equal("Success", Result(env));
@@ -87,7 +87,7 @@ public class RunsControllerTouchedRunsTests
 
         var env = Envelope(await ctl.AssignJobs(20, new AssignJobsToRunRequest
         {
-            Jobs = [new AssignJobItem { JobId = 1, FromRunId = 10 }], DeleteRunId = 10,
+            Jobs = [new AssignJobItem { JobId = 1, FromRunId = 10 }], DeleteRunId = 10
         }));
 
         Assert.Equal("Success", Result(env));
@@ -105,7 +105,7 @@ public class RunsControllerTouchedRunsTests
         var env = Envelope(await ctl.CreateWithJobs(new InsertOrUpdateRunRequest
         {
             Name = "4410", Status = 0, DespatchDateTime = Date,
-            Jobs = [new RunJobDto { BulkJobId = 1 }, new RunJobDto { BulkJobId = 2 }],
+            Jobs = [new RunJobDto { BulkJobId = 1 }, new RunJobDto { BulkJobId = 2 }]
         }));
 
         Assert.Equal("Success", Result(env));
@@ -122,7 +122,7 @@ public class RunsControllerTouchedRunsTests
 
         var env = Envelope(await ctl.InsertOrUpdate(new InsertOrUpdateRunRequest
         {
-            Name = "Empty", Status = 0, DespatchDateTime = Date, Jobs = [],
+            Name = "Empty", Status = 0, DespatchDateTime = Date, Jobs = []
         }));
 
         Assert.Equal("Success", Result(env));
@@ -145,7 +145,7 @@ public class RunsControllerTouchedRunsTests
 
         var env = Envelope(await ctl.Update(20, new InsertOrUpdateRunRequest
         {
-            Name = "Target", Status = 1, DespatchDateTime = Date,
+            Name = "Target", Status = 1, DespatchDateTime = Date
         }));
 
         Assert.Equal("Success", Result(env));
@@ -163,7 +163,7 @@ public class RunsControllerTouchedRunsTests
 
         var env = Envelope(await ctl.Update(99, new InsertOrUpdateRunRequest
         {
-            Name = "Missing", Status = 1, DespatchDateTime = Date,
+            Name = "Missing", Status = 1, DespatchDateTime = Date
         }));
 
         Assert.NotEqual("Success", Result(env));
@@ -186,7 +186,7 @@ public class RunsControllerTouchedRunsTests
         // operator has since moved it to run 20.
         var env = Envelope(await ctl.AssignJobs(30, new AssignJobsToRunRequest
         {
-            Jobs = [new AssignJobItem { JobId = 1, FromRunId = 10 }],
+            Jobs = [new AssignJobItem { JobId = 1, FromRunId = 10 }]
         }));
 
         Assert.Equal("Failed", Result(env));

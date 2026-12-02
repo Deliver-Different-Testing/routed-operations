@@ -9,8 +9,10 @@ public class TimeZoneUtilityTests
     private static IHttpContextAccessor AccessorWith(params Claim[] claims)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var http = new DefaultHttpContext();
-        http.User = new ClaimsPrincipal(new ClaimsIdentity(claims));
+        var http = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims))
+        };
         accessor.HttpContext.Returns(http);
         return accessor;
     }

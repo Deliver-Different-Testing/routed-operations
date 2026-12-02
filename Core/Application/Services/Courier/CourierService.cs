@@ -54,7 +54,7 @@ public class CourierService(
 
         return couriers
             .OrderBy(c => int.TryParse(c.Code, out var n) ? n : int.MaxValue)
-            .ThenBy(c => c.Code)
+            .ThenBy(c => c.Code, StringComparer.Ordinal)
             .ToList();
     }
 
@@ -68,7 +68,7 @@ public class CourierService(
                 Fleet = g.Key,
                 Couriers = g.ToList()
             })
-            .OrderBy(g => g.Fleet)
+            .OrderBy(g => g.Fleet, StringComparer.Ordinal)
             .ToList();
     }
 }

@@ -19,7 +19,7 @@ public class SpParamTests
     [Fact]
     public void Of_NullValue_CoercesToDbNull()
     {
-        var p = SpParam.Of("@X", (object?)null);
+        var p = SpParam.Of("@X", null);
         Assert.Equal(DBNull.Value, p.Value);
     }
 

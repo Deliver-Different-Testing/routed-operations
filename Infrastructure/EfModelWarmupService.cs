@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using RoutedOperations.Core.Domain;
 using Serilog;
@@ -23,11 +22,11 @@ public class EfModelWarmupService(IOptions<DbContextOptions<DespatchContext>> ba
             using var ctx = new DynamicDespatchDbContext(options);
             _ = ctx.Model;
 
-            Log.Information("EF model warmup complete for DynamicDespatchDbContext.");
+            Log.Information("EF model warmup complete for DynamicDespatchDbContext");
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "EF model warmup failed (non-fatal).");
+            Log.Warning(ex, "EF model warmup failed (non-fatal)");
         }
         return Task.CompletedTask;
     }

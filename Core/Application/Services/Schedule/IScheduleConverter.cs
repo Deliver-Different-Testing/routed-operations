@@ -1,7 +1,6 @@
 ﻿using Dapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.Schedule;
 

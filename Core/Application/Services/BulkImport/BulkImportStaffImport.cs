@@ -39,8 +39,8 @@ public partial class BulkImportServiceV2
     public async Task<StaffImportResponse> StaffImport(int contactId, StaffImportRequest request)
     {
         var response = new StaffImportResponse(request.MessageId);
-        int successCount = 0;
-        int rowNumber = 0;
+        var successCount = 0;
+        var rowNumber = 0;
 
         // Cache client lookups so a 1000-row batch doesn't hit the DB 1000
         // times for the same client. Anonymous type -> `dynamic` to preserve
@@ -62,7 +62,7 @@ public partial class BulkImportServiceV2
             Log.Information($"({request.MessageId})({contactId}) [StaffImport] Starting staff import with {request.Jobs.Count()} jobs (tenant={(isNz ? "NZ" : "US")})");
 
             // Get StaffId from contact for opID parameter
-            int? opId = await Context.TucClientContacts
+            var opId = await Context.TucClientContacts
                 .Where(c => c.UcctId == contactId)
                 .Select(c => c.StaffId)
                 .FirstOrDefaultAsync();
@@ -71,7 +71,7 @@ public partial class BulkImportServiceV2
             // when no row can be a truck row, so a P2P import costs one query.
             var truckSpeedIds = isNz
                 ? await Context.TucJobTypes.Where(t => t.TruckJobEntry == true).Select(t => t.UcjtId).ToListAsync()
-                : new List<int>();
+                : [];
             var truckInputs = new List<TruckRowInput>();
             var truckRowNumbers = new List<(int RowNumber, string JobNumber)>();
             var itemJobs = new List<P2PItemJob>();
@@ -82,12 +82,12 @@ public partial class BulkImportServiceV2
                 try
                 {
                     // Get ClientID from the job data - supports ClientID, Client_ID, ClientCode
-                    int? clientId = GetIntValue(jobData, "ClientID", "ClientId", "Client_ID", "clientid");
-                    string clientCode = GetStringValue(jobData, "ClientCode", "Client_Code", "clientcode");
+                    var clientId = GetIntValue(jobData, "ClientID", "ClientId", "Client_ID", "clientid");
+                    var clientCode = GetStringValue(jobData, "ClientCode", "Client_Code", "clientcode");
 
                     dynamic client = null;
 
-                    if (clientId.HasValue && clientId.Value > 0)
+                    if (clientId is > 0)
                     {
                         if (!clientCache.TryGetValue(clientId.Value, out client))
                         {
@@ -128,10 +128,11 @@ public partial class BulkImportServiceV2
 
                     // Before the job number below, so a refused row uses none. Thrown
                     // so the row catch reports it and the rest of the file still books.
-                    string clientRefA = StaffReference(jobData, "ClientRefA", "Client Ref A", "clientrefa", "Ref A", "Reference A");
-                    string clientRefB = StaffReference(jobData, "ClientRefB", "Client Ref B", "clientrefb", "Ref B", "Reference B");
+                    var clientRefA = StaffReference(jobData, "ClientRefA", "Client Ref A", "clientrefa", "Ref A", "Reference A");
+                    var clientRefB = StaffReference(jobData, "ClientRefB", "Client Ref B", "clientrefb", "Ref B", "Reference B");
                     var referenceRefusals = await ReferenceRefusals(
-                        new[] { new ReferenceCheckRow(rowNumber, (int)client.Id, clientRefA ?? string.Empty, clientRefB ?? string.Empty) },
+                        [new ReferenceCheckRow(rowNumber, (int)client.Id, clientRefA ?? string.Empty, clientRefB ?? string.Empty)
+                        ],
                         clientFacts);
                     if (referenceRefusals.TryGetValue(rowNumber, out var referenceRefusal))
                     {
@@ -143,13 +144,13 @@ public partial class BulkImportServiceV2
                     // host culture's, and refuse a cell that cannot be read rather than
                     // booking it on some other day. Before the job number, so a refused
                     // row uses none. A blank date is the tenant's today, not the host's.
-                    DateTime? rowBookDate = StaffCellDate(jobData, !isNz, "Book date not recognised.",
+                    var rowBookDate = StaffCellDate(jobData, !isNz, "Book date not recognised.",
                         "BookDate", "Book Date", "bookdate", "DeliveryDate", "Delivery Date");
-                    DateTime bookDate = rowBookDate ?? TimeZoneUtility.GetTenantToday(_httpContextAccessor);
-                    DateTime? bookTime = StaffCellBookTime(jobData, bookDate, "Book time not recognised.",
+                    var bookDate = rowBookDate ?? TimeZoneUtility.GetTenantToday(httpContextAccessor);
+                    var bookTime = StaffCellBookTime(jobData, bookDate, "Book time not recognised.",
                         "BookTime", "Book Time", "booktime", "DeliveryTime", "Delivery Time");
 
-                    string jobNumber = GetStringValue(jobData, "JobNumber", "Job Number", "jobnumber");
+                    var jobNumber = GetStringValue(jobData, "JobNumber", "Job Number", "jobnumber");
 
                     // Auto-generate job number if not provided or empty. Uses the
                     // shared AssignJobNumbersAsync SP that stamps a client-prefixed
@@ -162,25 +163,25 @@ public partial class BulkImportServiceV2
                     }
 
 
-                    string contact = GetStringValue(jobData, "Contact", "FromContact", "contact", "ContactName");
-                    decimal amount = GetDecimalValue(jobData, "Amount", "amount") ?? 0;
-                    int? speedId = GetIntValue(jobData, "Speed", "SpeedId", "speed", "SpeedID");
+                    var contact = GetStringValue(jobData, "Contact", "FromContact", "contact", "ContactName");
+                    var amount = GetDecimalValue(jobData, "Amount", "amount") ?? 0;
+                    var speedId = GetIntValue(jobData, "Speed", "SpeedId", "speed", "SpeedID");
 
-                    string fromCompany = GetStringValue(jobData, "FromCompany", "From Company", "fromcompany");
-                    string fromAddress = GetStringValue(jobData, "FromAddress", "From Address", "fromaddress");
-                    string fromSuburb = GetStringValue(jobData, "FromSuburb", "From Suburb", "fromsuburb");
-                    string fromCity = GetStringValue(jobData, "FromCity", "From City", "fromcity");
-                    string fromState = GetStringValue(jobData, "FromState", "From State", "fromstate");
-                    int? fromPostCode = GetIntValue(jobData, "FromPostCode", "From PostCode", "frompostcode");
-                    int? fromZipCode = GetIntValue(jobData, "FromZipCode", "From Zip Code", "fromzipcode");
+                    var fromCompany = GetStringValue(jobData, "FromCompany", "From Company", "fromcompany");
+                    var fromAddress = GetStringValue(jobData, "FromAddress", "From Address", "fromaddress");
+                    var fromSuburb = GetStringValue(jobData, "FromSuburb", "From Suburb", "fromsuburb");
+                    var fromCity = GetStringValue(jobData, "FromCity", "From City", "fromcity");
+                    var fromState = GetStringValue(jobData, "FromState", "From State", "fromstate");
+                    var fromPostCode = GetIntValue(jobData, "FromPostCode", "From PostCode", "frompostcode");
+                    var fromZipCode = GetIntValue(jobData, "FromZipCode", "From Zip Code", "fromzipcode");
 
-                    string toCompany = GetStringValue(jobData, "ToCompany", "To Company", "tocompany", "CompanyName");
-                    string toAddress = GetStringValue(jobData, "ToAddress", "To Address", "toaddress");
-                    string toSuburb = GetStringValue(jobData, "ToSuburb", "To Suburb", "tosuburb");
-                    string toCity = GetStringValue(jobData, "ToCity", "To City", "tocity");
-                    string toState = GetStringValue(jobData, "ToState", "To State", "tostate");
-                    int? toPostCode = GetIntValue(jobData, "ToPostCode", "To PostCode", "topostcode");
-                    int? toZipCode = GetIntValue(jobData, "ToZipCode", "To Zip Code", "tozipcode");
+                    var toCompany = GetStringValue(jobData, "ToCompany", "To Company", "tocompany", "CompanyName");
+                    var toAddress = GetStringValue(jobData, "ToAddress", "To Address", "toaddress");
+                    var toSuburb = GetStringValue(jobData, "ToSuburb", "To Suburb", "tosuburb");
+                    var toCity = GetStringValue(jobData, "ToCity", "To City", "tocity");
+                    var toState = GetStringValue(jobData, "ToState", "To State", "tostate");
+                    var toPostCode = GetIntValue(jobData, "ToPostCode", "To PostCode", "topostcode");
+                    var toZipCode = GetIntValue(jobData, "ToZipCode", "To Zip Code", "tozipcode");
 
                     // #333: book the suburb the client remembered in Fix Suburbs,
                     // the same lookup the routed import uses, so both agree. An
@@ -199,23 +200,23 @@ public partial class BulkImportServiceV2
                         fromSuburb = await StaffSuburb(fromSuburb, fromPostCode);
                         toSuburb = await StaffSuburb(toSuburb, toPostCode);
                     }
-                    string toContact = GetStringValue(jobData, "ToContact", "To Contact", "tocontact");
-                    string toContactPhone = GetStringValue(jobData, "ToContactPhone", "To Contact Phone", "tocontactphone");
+                    var toContact = GetStringValue(jobData, "ToContact", "To Contact", "tocontact");
+                    var toContactPhone = GetStringValue(jobData, "ToContactPhone", "To Contact Phone", "tocontactphone");
 
-                    string qtyCell = GetStringValue(jobData, "Qty", "Quantity", "qty", "Items");
-                    if (!BulkQuantity.TryParseCell(qtyCell, out short? qty))
+                    var qtyCell = GetStringValue(jobData, "Qty", "Quantity", "qty", "Items");
+                    if (!BulkQuantity.TryParseCell(qtyCell, out var qty))
                     {
                         throw new Exception($"{BulkQuantity.RangeMessage} This row has '{qtyCell}'.");
                     }
-                    int? size = GetIntValue(jobData, "Size", "size", "VehicleSize");
-                    double? weight = GetDoubleValue(jobData, "Weight", "weight");
-                    decimal? totalWeight = GetDecimalValue(jobData, "TotalWeight", "Total Weight", "totalweight");
-                    int? courierId = GetIntValue(jobData, "CourierId", "Courier Id", "courierid", "CourierID");
-                    string courierCode = GetStringValue(jobData, "CourierCode", "Courier Code", "couriercode");
+                    var size = GetIntValue(jobData, "Size", "size", "VehicleSize");
+                    var weight = GetDoubleValue(jobData, "Weight", "weight");
+                    var totalWeight = GetDecimalValue(jobData, "TotalWeight", "Total Weight", "totalweight");
+                    var courierId = GetIntValue(jobData, "CourierId", "Courier Id", "courierid", "CourierID");
+                    var courierCode = GetStringValue(jobData, "CourierCode", "Courier Code", "couriercode");
 
                     // Resolve courier: prefer explicit CourierId if it exists in tucCourier,
                     // otherwise look up by CourierCode.
-                    if (courierId.HasValue && courierId.Value > 0)
+                    if (courierId is > 0)
                     {
                         var courierExists = await Context.TucCouriers.AnyAsync(c => c.UccrId == courierId.Value);
                         if (!courierExists)
@@ -229,39 +230,39 @@ public partial class BulkImportServiceV2
                             .FirstOrDefaultAsync();
                     }
 
-                    string ourRef = GetStringValue(jobData, "OurRef", "Our Ref", "ourref");
-                    string notes = GetStringValue(jobData, "Notes", "notes");
+                    var ourRef = GetStringValue(jobData, "OurRef", "Our Ref", "ourref");
+                    var notes = GetStringValue(jobData, "Notes", "notes");
 
-                    string trackingEmail = GetStringValue(jobData, "TrackingEmail", "Tracking Email", "trackingemail");
-                    string trackingMobile = GetStringValue(jobData, "TrackingMobile", "Tracking Mobile", "trackingmobile");
-                    string podEmail = GetStringValue(jobData, "PODEmail", "POD Email", "podemail", "Email");
-                    string podMobile = GetStringValue(jobData, "PODMobile", "POD Mobile", "podmobile", "Mobile");
+                    var trackingEmail = GetStringValue(jobData, "TrackingEmail", "Tracking Email", "trackingemail");
+                    var trackingMobile = GetStringValue(jobData, "TrackingMobile", "Tracking Mobile", "trackingmobile");
+                    var podEmail = GetStringValue(jobData, "PODEmail", "POD Email", "podemail", "Email");
+                    var podMobile = GetStringValue(jobData, "PODMobile", "POD Mobile", "podmobile", "Mobile");
 
-                    string pickUpLatitude = GetStringValue(jobData, "PickUpLatitude", "Pickup Latitude", "pickuplatitude", "fromLat");
-                    string pickUpLongitude = GetStringValue(jobData, "PickUpLongitude", "Pickup Longitude", "pickuplongitude", "fromLng");
-                    string deliveryLatitude = GetStringValue(jobData, "DeliveryLatitude", "Delivery Latitude", "deliverylatitude", "toLat");
-                    string deliveryLongitude = GetStringValue(jobData, "DeliveryLongitude", "Delivery Longitude", "deliverylongitude", "toLng");
+                    var pickUpLatitude = GetStringValue(jobData, "PickUpLatitude", "Pickup Latitude", "pickuplatitude", "fromLat");
+                    var pickUpLongitude = GetStringValue(jobData, "PickUpLongitude", "Pickup Longitude", "pickuplongitude", "fromLng");
+                    var deliveryLatitude = GetStringValue(jobData, "DeliveryLatitude", "Delivery Latitude", "deliverylatitude", "toLat");
+                    var deliveryLongitude = GetStringValue(jobData, "DeliveryLongitude", "Delivery Longitude", "deliverylongitude", "toLng");
 
-                    int? fromGeoType = GetIntValue(jobData, "FromGeoType", "fromGeoType");
-                    int? toGeoType = GetIntValue(jobData, "ToGeoType", "toGeoType");
+                    var fromGeoType = GetIntValue(jobData, "FromGeoType", "fromGeoType");
+                    var toGeoType = GetIntValue(jobData, "ToGeoType", "toGeoType");
 
-                    bool? onHold = GetBoolValue(jobData, "OnHold", "On Hold", "onhold");
-                    bool? nwDocJob = GetBoolValue(jobData, "NWDocJob", "NW Doc Job", "nwdocjob");
-                    bool? wellingtonJob = GetBoolValue(jobData, "WellingtonJob", "Wellington Job", "wellingtonjob");
-                    bool? prebookJob = GetBoolValue(jobData, "PrebookJob", "Prebook Job", "prebookjob");
-                    bool? remoteJob = GetBoolValue(jobData, "RemoteJob", "Remote Job", "remotejob", "RemoteScreen");
-                    string runName = GetStringValue(jobData, "RunName", "Run Name", "runname");
+                    var onHold = GetBoolValue(jobData, "OnHold", "On Hold", "onhold");
+                    var nwDocJob = GetBoolValue(jobData, "NWDocJob", "NW Doc Job", "nwdocjob");
+                    var wellingtonJob = GetBoolValue(jobData, "WellingtonJob", "Wellington Job", "wellingtonjob");
+                    var prebookJob = GetBoolValue(jobData, "PrebookJob", "Prebook Job", "prebookjob");
+                    var remoteJob = GetBoolValue(jobData, "RemoteJob", "Remote Job", "remotejob", "RemoteScreen");
+                    var runName = GetStringValue(jobData, "RunName", "Run Name", "runname");
 
-                    bool? okToLeave = GetBoolValue(jobData, "Ok_To_Leave", "OkToLeave", "DeliverToPrivateBusiness");
-                    int? deliverToLeaveId = GetIntValue(jobData, "Location", "DeliverToLeaveID");
+                    var okToLeave = GetBoolValue(jobData, "Ok_To_Leave", "OkToLeave", "DeliverToPrivateBusiness");
+                    var deliverToLeaveId = GetIntValue(jobData, "Location", "DeliverToLeaveID");
 
-                    int? status = GetIntValue(jobData, "Status", "status");
-                    bool? jobDone = GetBoolValue(jobData, "JobDone", "Job Done", "jobdone");
-                    DateTime? complTime = StaffCellDateTime(jobData, !isNz, "ComplTime", "Complete Time", "compltime");
-                    string podName = GetStringValue(jobData, "PODName", "POD Name", "podname");
+                    var status = GetIntValue(jobData, "Status", "status");
+                    var jobDone = GetBoolValue(jobData, "JobDone", "Job Done", "jobdone");
+                    var complTime = StaffCellDateTime(jobData, !isNz, "ComplTime", "Complete Time", "compltime");
+                    var podName = GetStringValue(jobData, "PODName", "POD Name", "podname");
 
-                    string pickupTimeZone = GetTimeZoneCode(pickUpLatitude, pickUpLongitude);
-                    string deliverByTimeZone = GetTimeZoneCode(deliveryLatitude, deliveryLongitude);
+                    var pickupTimeZone = GetTimeZoneCode(pickUpLatitude, pickUpLongitude);
+                    var deliverByTimeZone = GetTimeZoneCode(deliveryLatitude, deliveryLongitude);
 
                     if (!speedId.HasValue || speedId == 0)
                     {
@@ -271,7 +272,7 @@ public partial class BulkImportServiceV2
                     // A text Speed (TECO) only changes the outcome when it names
                     // a truck speed. Other text keeps today's default above.
                     int staffClientId = client.Id;
-                    string rawSpeed = GetStringValue(jobData, "Speed", "SpeedId", "speed", "SpeedID");
+                    var rawSpeed = GetStringValue(jobData, "Speed", "SpeedId", "speed", "SpeedID");
                     List<ClientSpeed> staffSpeeds = null;
                     if (isNz && !string.IsNullOrWhiteSpace(rawSpeed) && !int.TryParse(rawSpeed, out _))
                     {
@@ -331,11 +332,11 @@ public partial class BulkImportServiceV2
                                 TrackingMobile = trackingMobile,
                                 Amount = amount,
                                 OnHold = onHold,
-                                NationwideDoc = nwDocJob,
+                                NationwideDoc = nwDocJob
                             },
                             ClientId = staffClientId,
                             SpeedId = speedId.Value,
-                            BookDateTime = bookDate.Date.Add((bookTime ?? TimeZoneUtility.GetTenantNow(_httpContextAccessor)).TimeOfDay),
+                            BookDateTime = bookDate.Date.Add((bookTime ?? TimeZoneUtility.GetTenantNow(httpContextAccessor)).TimeOfDay),
                             Completed = jobDone == true,
                             PodName = podName,
                             CompletedTime = complTime,
@@ -344,24 +345,24 @@ public partial class BulkImportServiceV2
                             CourierId = courierId,
                             PickupTimeZone = pickupTimeZone,
                             DeliverByTimeZone = deliverByTimeZone,
-                            RowNo = truckInputs.Count,
+                            RowNo = truckInputs.Count
                         });
                         truckRowNumbers.Add((rowNumber, jobNumber));
                         continue;
                     }
 
                     // Read before the job is booked, so a bad value fails the row, not the job's items.
-                    short itemQuantity = qty ?? 1;
+                    var itemQuantity = qty ?? 1;
                     var itemLength = GetDecimalValue(jobData, "Length", "length") ?? 0;
                     var itemWidth = GetDecimalValue(jobData, "Width", "width") ?? 0;
                     var itemHeight = GetDecimalValue(jobData, "Height", "height") ?? 0;
                     var rowWeight = P2PItemCalculator.RowWeight((decimal)(weight ?? 0), totalWeight, qty);
                     var itemWeight = rowWeight.PerPallet;
                     // A speed of 4+ digits is a schedule booking, which keeps the file's raw weight.
-                    bool scheduleBooking = speedId.Value.ToString().Length > 3;
+                    var scheduleBooking = speedId.Value.ToString().Length > 3;
 
                     // ToAddress includes CompanyName prefix like Despatch_Root does
-                    string fullToAddress = !string.IsNullOrEmpty(toCompany)
+                    var fullToAddress = !string.IsNullOrEmpty(toCompany)
                         ? $"{toCompany}, {toAddress}"
                         : toAddress;
 
@@ -465,14 +466,14 @@ public partial class BulkImportServiceV2
                         var jobIdParam = new OutputParameter<int?>();
                         var messageParam = new OutputParameter<string>();
 
-                        string fullFromAddress = string.IsNullOrEmpty(fromCompany)
+                        var fullFromAddress = string.IsNullOrEmpty(fromCompany)
                             ? fromAddress
                             : $"{fromCompany}, {fromAddress}";
 
                         // A P2P job books for the row's BookDate. With no BookDate on the row
                         // the row's time still goes as is and the SP picks the day.
-                        DateTime? p2pBookTime = rowBookDate.HasValue
-                            ? bookDate.Date.Add((bookTime ?? TimeZoneUtility.GetTenantNow(_httpContextAccessor)).TimeOfDay)
+                        var p2pBookTime = rowBookDate.HasValue
+                            ? bookDate.Date.Add((bookTime ?? TimeZoneUtility.GetTenantNow(httpContextAccessor)).TimeOfDay)
                             : bookTime;
 
                         await Context.Procedures.DD_stpJob_InsertExceleratorAsync(
@@ -522,7 +523,7 @@ public partial class BulkImportServiceV2
                             // matches legacy WS_stpJob_Insert semantics.
                             time: scheduleBooking ? bookTime : p2pBookTime,
                             hold: onHold ?? false,
-                            fixedAmount: amount > 0 ? amount : (decimal?)null,
+                            fixedAmount: amount > 0 ? amount : null,
                             agentAmount: null,
                             agentCourierID: courierId,
                             fuelSurchargeAmount: null,
@@ -564,7 +565,7 @@ public partial class BulkImportServiceV2
                             // even when the host runs in a different region.
                             // Sibling call sites (JobFactory) use the same
                             // helper.
-                            tenantCurrentTime: TimeZoneUtility.GetTenantNow(_httpContextAccessor),
+                            tenantCurrentTime: TimeZoneUtility.GetTenantNow(httpContextAccessor),
                             dimensionsType: null,
                             cubicList: string.Empty,
                             weightList: string.Empty,
@@ -601,7 +602,7 @@ public partial class BulkImportServiceV2
                         // proc. Same split as the booking page (JobRepository.cs:4861).
                         if (scheduleBooking)
                         {
-                            for (int qi = 0; qi < itemQuantity; qi++)
+                            for (var qi = 0; qi < itemQuantity; qi++)
                             {
                                 await Context.Procedures.NET_stpBulkJobItems_InsertAsync(
                                     jobIdParam.Value.Value, qi, 1, weight, null, null, null,
@@ -617,7 +618,7 @@ public partial class BulkImportServiceV2
                 }
                 catch (Exception ex)
                 {
-                    string jobNumber = GetStringValue(jobData, "JobNumber", "Job Number", "jobnumber") ?? $"Row {rowNumber}";
+                    var jobNumber = GetStringValue(jobData, "JobNumber", "Job Number", "jobnumber") ?? $"Row {rowNumber}";
                     Log.Error(ex, $"({request.MessageId}) [StaffImport] Error processing row {rowNumber} (Job: {jobNumber}): {ex.Message}");
                     response.FailedJobs.Add(new FailedJobDto
                     {

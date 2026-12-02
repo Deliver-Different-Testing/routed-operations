@@ -29,7 +29,7 @@ public class RouteViewerSplitRunTests
     {
         // Snapshot text + parameters: EF clears command.Parameters once the
         // command has run.
-        public readonly List<(string Text, Dictionary<string, object?> Params)> Commands = new();
+        public readonly List<(string Text, Dictionary<string, object?> Params)> Commands = [];
         public Func<string, DataTable> Result = _ => new DataTable();
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
@@ -63,7 +63,7 @@ public class RouteViewerSplitRunTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext());
         var sut = new RouteViewerRunService(factory, resolver, Substitute.For<INpScopeGuard>(),
-            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+            Branches.BranchTestDoubles.Unrestricted(),
             new SqlTimeZoneNormalizer(factory), accessor, NullLogger<RouteViewerRunService>.Instance);
         return (sut, sql);
     }
@@ -77,7 +77,7 @@ public class RouteViewerSplitRunTests
         await Record.ExceptionAsync(() => sut.GetBulkRunJobsAsync(41, new BulkRunJobsRequest
         {
             RunDate = new DateTime(2099, 1, 5),
-            UnassignedOnly = true,
+            UnassignedOnly = true
         }));
 
         var cmd = Assert.Single(sql.Commands);
@@ -92,7 +92,7 @@ public class RouteViewerSplitRunTests
         await Record.ExceptionAsync(() => sut.GetBulkRunJobsAsync(41, new BulkRunJobsRequest
         {
             RunDate = new DateTime(2099, 1, 5),
-            CourierId = 7,
+            CourierId = 7
         }));
 
         var cmd = Assert.Single(sql.Commands);
@@ -163,7 +163,7 @@ public class RouteViewerSplitRunTests
             ("CourierPercentageFormatted", typeof(string)), ("Kms", typeof(double)), ("Mins", typeof(int)),
             ("PreAssigned", typeof(int)), ("CourierOnlineStatus", typeof(string)),
             ("CourierOfflineMins", typeof(string)), ("Suburbs", typeof(string)), ("Total", typeof(int)),
-            ("Incomplete", typeof(int)), ("HasReturns", typeof(bool)), ("ReturnsTotal", typeof(int)),
+            ("Incomplete", typeof(int)), ("HasReturns", typeof(bool)), ("ReturnsTotal", typeof(int))
         })
             t.Columns.Add(n, ty);
         return t;

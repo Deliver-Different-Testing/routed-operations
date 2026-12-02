@@ -209,7 +209,7 @@ public class RunViewerJobController(
             return BadRequest(new { message = "file is required." });
         try
         {
-            using var stream = file.OpenReadStream();
+            await using var stream = file.OpenReadStream();
             var key = await s3.UploadPodPhotoAsync(jobId, stream, file.ContentType ?? "image/jpeg", isSignature, description);
             return Ok(new { response = new { key } });
         }

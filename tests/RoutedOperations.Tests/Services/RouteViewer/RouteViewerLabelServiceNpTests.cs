@@ -12,7 +12,7 @@
 // Each guard runs before any DB or proxy work, so these assert on the
 // NpLabelScopeException without needing SQL Server or the legacy backend.
 // See NP-PAY-PART4-TODO.md T7/T8.
-using DeliverDifferent.AlertLabel.Data.Services;
+
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;

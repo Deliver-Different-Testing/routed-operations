@@ -23,7 +23,7 @@ public class RouteViewerCourierPositionsTests
     /// <summary>Answers every query with the given rows (contract column names) and records the SQL.</summary>
     private sealed class FakeResultSet(params object?[][] rows) : DbCommandInterceptor, IDbConnectionInterceptor
     {
-        public List<(string Sql, Dictionary<string, object?> Args)> Commands { get; } = new();
+        public List<(string Sql, Dictionary<string, object?> Args)> Commands { get; } = [];
 
         private DbDataReader Reader(DbCommand command)
         {
@@ -36,7 +36,7 @@ public class RouteViewerCourierPositionsTests
             t.Columns.Add("Latitude", typeof(decimal));
             t.Columns.Add("Longitude", typeof(decimal));
             t.Columns.Add("Timestamp", typeof(DateTime));
-            foreach (var r in rows) t.Rows.Add(r.Select(v => v ?? DBNull.Value).ToArray());
+            foreach (var r in rows) t.Rows.Add([.. r.Select(v => v ?? DBNull.Value)]);
             return t.CreateDataReader();
         }
 
@@ -61,7 +61,7 @@ public class RouteViewerCourierPositionsTests
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(new NpScope(admin, null));
         return new RouteViewerCourierService(RouteViewerTestHarness.Factory(opts), resolver,
-            guard ?? RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+            guard ?? Branches.BranchTestDoubles.Unrestricted(),
             NullLogger<RouteViewerCourierService>.Instance);
     }
 
@@ -78,8 +78,8 @@ public class RouteViewerCourierPositionsTests
     public async Task Envelope_calls_the_RVW_proc_and_maps_its_six_columns()
     {
         var fake = new FakeResultSet(
-            new object?[] { 2, "22", "V", 40.712800000m, -74.006000000m, Fix },
-            new object?[] { 17, "17", null, 40.650000000m, -73.950000000m, Fix });
+            [2, "22", "V", 40.712800000m, -74.006000000m, Fix],
+            [17, "17", null, 40.650000000m, -73.950000000m, Fix]);
 
         var rows = await Service(fake).GetAvailableCourierPositionsAsync(-180, -90, 180, 90);
 
@@ -100,8 +100,8 @@ public class RouteViewerCourierPositionsTests
     public async Task Envelope_still_drops_couriers_outside_the_callers_branches()
     {
         var fake = new FakeResultSet(
-            new object?[] { 2, "22", "V", 40.7m, -74.0m, Fix },
-            new object?[] { 17, "17", "C", 40.6m, -73.9m, Fix });
+            [2, "22", "V", 40.7m, -74.0m, Fix],
+            [17, "17", "C", 40.6m, -73.9m, Fix]);
 
         var rows = await Service(fake, OnlyCourier(17)).GetAvailableCourierPositionsAsync(-180, -90, 180, 90);
 
@@ -111,7 +111,7 @@ public class RouteViewerCourierPositionsTests
     [Fact]
     public async Task Last_position_returns_the_run_driver_from_the_RVW_proc()
     {
-        var fake = new FakeResultSet(new object?[] { 2, "22", "V", 40.7128m, -74.006m, Fix });
+        var fake = new FakeResultSet([2, "22", "V", 40.7128m, -74.006m, Fix]);
 
         var pos = await Service(fake).GetCourierLastPositionAsync(2);
 
@@ -126,12 +126,12 @@ public class RouteViewerCourierPositionsTests
     public async Task Last_position_is_null_with_no_fix_no_courier_outside_branches_or_for_NP()
     {
         Assert.Null(await Service(new FakeResultSet()).GetCourierLastPositionAsync(2));                 // never sent a fix
-        var none = new FakeResultSet(new object?[] { 2, "22", "V", 40.7m, -74.0m, Fix });
+        var none = new FakeResultSet([2, "22", "V", 40.7m, -74.0m, Fix]);
         Assert.Null(await Service(none).GetCourierLastPositionAsync(0));                                 // run has no driver
         Assert.Empty(none.Commands);
-        Assert.Null(await Service(new FakeResultSet(new object?[] { 2, "22", "V", 40.7m, -74.0m, Fix }), OnlyCourier(17))
+        Assert.Null(await Service(new FakeResultSet([2, "22", "V", 40.7m, -74.0m, Fix]), OnlyCourier(17))
             .GetCourierLastPositionAsync(2));                                                            // other branch
-        Assert.Null(await Service(new FakeResultSet(new object?[] { 2, "22", "V", 40.7m, -74.0m, Fix }), admin: false)
+        Assert.Null(await Service(new FakeResultSet([2, "22", "V", 40.7m, -74.0m, Fix]), admin: false)
             .GetCourierLastPositionAsync(2));                                                            // NP portal
     }
 }

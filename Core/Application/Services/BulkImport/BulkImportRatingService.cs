@@ -37,7 +37,7 @@ public partial class BulkImportServiceV2
     // (only a crafted request would), so the customer flow is unchanged.
     private void StripPickupCommercialFields(PickupJobRequest request)
     {
-        if (_scope.MaySetCommercialFields) return;
+        if (scope.MaySetCommercialFields) return;
         request.PickupJob.FixedAmount = null;
         request.PickupJob.AgentAmount = null;
         request.PickupJob.AgentCourierID = null;
@@ -46,16 +46,16 @@ public partial class BulkImportServiceV2
 
     public async Task<PickupJobRateResponse> GetPickupRate(int contactId, PickupJobRequest request)
     {
-        PickupJobRateResponse response = new PickupJobRateResponse(request.MessageId);
+        var response = new PickupJobRateResponse(request.MessageId);
 
         // Price only for a client the caller may act for. Before this any
         // caller could read any client's pickup rates by sending its id.
-        if (!await _scope.CanActForClientAsync(Context, contactId, request.PickupJob.ClientID))
+        if (!await scope.CanActForClientAsync(Context, contactId, request.PickupJob.ClientID))
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
 
         if (request.PickupJob.Time.Kind == DateTimeKind.Utc)
         {
-            request.PickupJob.Time = TimeZoneUtility.ConvertToTenantTime(request.PickupJob.Time, _httpContextAccessor);
+            request.PickupJob.Time = TimeZoneUtility.ConvertToTenantTime(request.PickupJob.Time, httpContextAccessor);
             Log.Information($"({request.MessageId})({contactId}) [GetPickupRate] Converted pickup time from UTC to tenant timezone: {request.PickupJob.Time:yyyy-MM-dd HH:mm:ss}");
         }
         request.PickupJob.Quantity = (int)Math.Ceiling((decimal)request.PickupJob.Quantity / request.NumberOfVehicle);
@@ -71,7 +71,7 @@ public partial class BulkImportServiceV2
             .FirstOrDefault(r => r != null);
         response.Amount = request.NumberOfVehicle * rate?.Rate;
 
-        if (response.Amount.HasValue && response.Amount > 0)
+        if (response.Amount is > 0)
         {
             response.Success = true;
         }
@@ -81,24 +81,24 @@ public partial class BulkImportServiceV2
 
     public async Task<PickupJobResponse> BookPickup(int contactId, PickupJobRequest request)
     {
-        PickupJobResponse response = new PickupJobResponse(request.MessageId);
+        var response = new PickupJobResponse(request.MessageId);
 
         // Book only for a client the caller may act for (same rule as Import).
-        if (!await _scope.CanActForClientAsync(Context, contactId, request.PickupJob.ClientID))
+        if (!await scope.CanActForClientAsync(Context, contactId, request.PickupJob.ClientID))
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
 
         StripPickupCommercialFields(request);
 
         if (request.PickupJob.Time.Kind == DateTimeKind.Utc)
         {
-            request.PickupJob.Time = TimeZoneUtility.ConvertToTenantTime(request.PickupJob.Time, _httpContextAccessor);
+            request.PickupJob.Time = TimeZoneUtility.ConvertToTenantTime(request.PickupJob.Time, httpContextAccessor);
             Log.Information($"({request.MessageId})({contactId}) [BookPickup] Converted pickup time from UTC to tenant timezone: {request.PickupJob.Time:yyyy-MM-dd HH:mm:ss}");
         }
 
         request.PickupJob.Quantity = (int)Math.Ceiling((decimal)request.PickupJob.Quantity / request.NumberOfVehicle);
         request.PickupJob.Weight = (Convert.ToDecimal(request.PickupJob.Weight) / request.NumberOfVehicle).ToString();
 
-        for (int i = 0; i < request.NumberOfVehicle; i++)
+        for (var i = 0; i < request.NumberOfVehicle; i++)
         {
             var jobId = new SqlParameter("@JobID", SqlDbType.Int) { Direction = ParameterDirection.Output };
             var message = new SqlParameter("@Message", SqlDbType.NVarChar, 1000) { Direction = ParameterDirection.Output };
@@ -214,7 +214,7 @@ public partial class BulkImportServiceV2
     public static bool RecordPickupBooking(PickupJobResponse response, object? jobId, object? message, int vehiclesRequested)
     {
         var text = message is string s && !string.IsNullOrWhiteSpace(s) ? s : null;
-        if (jobId is int id && id > 0)
+        if (jobId is int id and > 0)
         {
             response.JobId.Add(id);
             response.Success = true;
@@ -303,7 +303,7 @@ public partial class BulkImportServiceV2
         var stateMapping = await GetStateMapping(jobs);
 
         List<ZipCodeDto> zipCodes;
-        Dictionary<string, int?> postCodeLocationMap = new Dictionary<string, int?>();
+        var postCodeLocationMap = new Dictionary<string, int?>();
 
         if (IsUsTenant())
         {
@@ -321,13 +321,16 @@ public partial class BulkImportServiceV2
                 })
                 .ToListAsync();
 
-            zipCodes = zoneZipsData.Select(z => new ZipCodeDto
-            {
-                Id = z.Id,
-                ZoneNumber = z.ZoneNumber,
-                Zip = z.Zip,
-                ClientId = z.ClientId
-            }).ToList();
+            zipCodes =
+            [
+                .. zoneZipsData.Select(z => new ZipCodeDto
+                {
+                    Id = z.Id,
+                    ZoneNumber = z.ZoneNumber,
+                    Zip = z.Zip,
+                    ClientId = z.ClientId
+                })
+            ];
 
             foreach (var z in zoneZipsData)
             {
@@ -350,13 +353,16 @@ public partial class BulkImportServiceV2
                 })
                 .ToListAsync();
 
-            zipCodes = bulkZoneData.Select(x => new ZipCodeDto
-            {
-                Id = x.Id,
-                ZoneNumber = x.ZoneNumber,
-                Zip = x.PostCode,
-                ClientId = null
-            }).ToList();
+            zipCodes =
+            [
+                .. bulkZoneData.Select(x => new ZipCodeDto
+                {
+                    Id = x.Id,
+                    ZoneNumber = x.ZoneNumber,
+                    Zip = x.PostCode,
+                    ClientId = null
+                })
+            ];
 
             foreach (var z in bulkZoneData)
             {
@@ -385,17 +391,11 @@ public partial class BulkImportServiceV2
 
         if (!IsUsTenant())
         {
-            nzDeliveryZones = await ResolveNzDeliveryZonesAsync(jobs.Where(j => zoneSpeedIds.Contains(j.Speed)).ToList());
+            nzDeliveryZones = await ResolveNzDeliveryZonesAsync([.. jobs.Where(j => zoneSpeedIds.Contains(j.Speed))]);
             nzPricingZone = new Dictionary<TblBulkJob, ResolvedBulkZone?>(ReferenceEqualityComparer.Instance);
             foreach (var (job, rows) in nzDeliveryZones)
                 nzPricingZone[job] = BulkZonePick.PricingRow(rows, scheduleId, schedule?.PostcodeGroupId, schedule?.Region, activeZones);
         }
-
-        bool IsInActiveZone(TblBulkJob j) =>
-            nzDeliveryZones == null
-                ? activePostCodes.Contains(j.ToPostCode.ToString())
-                : nzDeliveryZones.TryGetValue(j, out var resolvedRows)
-                    && BulkZonePick.IsInActiveZone(resolvedRows, activeZones);
 
         var zonesToPrice = jobs
             .Where(j => zoneSpeedIds.Contains(j.Speed) && IsInActiveZone(j))
@@ -434,7 +434,7 @@ public partial class BulkImportServiceV2
             .ToList();
 
         var zoneRatedJobs = new List<TblBulkJob>();
-        int zonePricedCount = 0;
+        var zonePricedCount = 0;
         if (zonesToPrice.Any())
         {
             foreach (var group in zonesToPrice)
@@ -446,13 +446,13 @@ public partial class BulkImportServiceV2
                     var firstJob = group.FirstOrDefault();
                     if (firstJob != null)
                     {
-                        int fromZipCode = firstJob.FromPostCode ?? 0;
-                        int toZipCode = firstJob.ToPostCode ?? 0;
-                        string fromState = stateMapping.GetValueOrDefault(firstJob.FromPostCode?.ToString());
-                        string toState = stateMapping.GetValueOrDefault(firstJob.ToPostCode?.ToString());
-                        decimal totalWeight = group.Sum(j => j.Weight ?? 0);
-                        int quantity = group.Sum(j => j.Qty ?? 1);
-                        int vehicleSizeId = EstimateVehicleSize(firstJob.Length ?? 1, firstJob.Width ?? 1, firstJob.Height ?? 1, firstJob.Weight ?? 1);
+                        var fromZipCode = firstJob.FromPostCode ?? 0;
+                        var toZipCode = firstJob.ToPostCode ?? 0;
+                        var fromState = stateMapping.GetValueOrDefault(firstJob.FromPostCode?.ToString());
+                        var toState = stateMapping.GetValueOrDefault(firstJob.ToPostCode?.ToString());
+                        var totalWeight = group.Sum(j => j.Weight ?? 0);
+                        var quantity = group.Sum(j => j.Qty ?? 1);
+                        var vehicleSizeId = EstimateVehicleSize(firstJob.Length ?? 1, firstJob.Width ?? 1, firstJob.Height ?? 1, firstJob.Weight ?? 1);
 
                         decimal kms = 0;
                         if (!string.IsNullOrEmpty(firstJob.PickUpLatitude) && !string.IsNullOrEmpty(firstJob.PickUpLongitude) &&
@@ -578,6 +578,12 @@ public partial class BulkImportServiceV2
         Log.Information($"({messageId}) Pricing completed pricing {jobs.Count(j => j.Amount.HasValue)} out of {jobs.Count()} jobs.");
 
         return (zoneRatedJobs, kmRatedJobs, pendingJobItems);
+
+        bool IsInActiveZone(TblBulkJob j) =>
+            nzDeliveryZones == null
+                ? activePostCodes.Contains(j.ToPostCode.ToString())
+                : nzDeliveryZones.TryGetValue(j, out var resolvedRows)
+                  && BulkZonePick.IsInActiveZone(resolvedRows, activeZones);
     }
 
     // ---- US rating (spec M1) ----------------------------------------------
@@ -662,9 +668,6 @@ public partial class BulkImportServiceV2
     /// </summary>
     protected virtual async Task<IReadOnlyList<ExceleratorRateRow>> GetExceleratorRatesAsync(ExceleratorRateRequest r)
     {
-        static SqlParameter Dec(string name, decimal value) =>
-            new(name, SqlDbType.Decimal) { Precision = 18, Scale = 4, Value = value };
-
         var parameters = new[]
         {
             new SqlParameter("@ClientID", SqlDbType.Int) { Value = r.ClientId },
@@ -689,12 +692,15 @@ public partial class BulkImportServiceV2
             new SqlParameter("@PickupWaitTime", SqlDbType.Int) { Value = DBNull.Value },
             new SqlParameter("@DeliveryWaitTime", SqlDbType.Int) { Value = DBNull.Value },
             new SqlParameter("@DimensionsType", SqlDbType.Int) { Value = DBNull.Value },
-            new SqlParameter("@CubicList", SqlDbType.NVarChar, 400) { Value = r.CubicList },
+            new SqlParameter("@CubicList", SqlDbType.NVarChar, 400) { Value = r.CubicList }
         };
 
         return await Context.Database.SqlQueryRaw<ExceleratorRateRow>(
             "EXEC [dbo].[DD_stpGetExceleratorRates] @ClientID = @ClientID, @FromZipCode = @FromZipCode, @FromState = @FromState, @FromLat = @FromLat, @FromLong = @FromLong, @ToZipCode = @ToZipCode, @ToState = @ToState, @ToLat = @ToLat, @ToLong = @ToLong, @TotalDistance = @TotalDistance, @TotalWeight = @TotalWeight, @Quantity = @Quantity, @Cubic = @Cubic, @TotalPallets = @TotalPallets, @ExtraStopOffs = @ExtraStopOffs, @DateTime = @DateTime, @VehicleSizeID = @VehicleSizeID, @DangerousGoods = @DangerousGoods, @DryIceWeight = @DryIceWeight, @PickupWaitTime = @PickupWaitTime, @DeliveryWaitTime = @DeliveryWaitTime, @DimensionsType = @DimensionsType, @CubicList = @CubicList",
             parameters).ToListAsync();
+
+        static SqlParameter Dec(string name, decimal value) =>
+            new(name, SqlDbType.Decimal) { Precision = 18, Scale = 4, Value = value };
     }
 
     /// <summary>
@@ -709,7 +715,7 @@ public partial class BulkImportServiceV2
             return null;
 
         float totalMeters = 0;
-        for (int i = 0; i < response.routes[0]?.sections.Count; i++)
+        for (var i = 0; i < response.routes[0]?.sections.Count; i++)
         {
             if (response.routes[0]?.sections[i].transport.mode == "car")
                 totalMeters += response.routes[0]?.sections[i].summary.length ?? 0;
@@ -727,12 +733,12 @@ public partial class BulkImportServiceV2
 
     private async Task<PickupJobToCreateResponse> GetBulkHomeDeliveryPickupJob(Guid messageId, dynamic client, TimeSpan scheduleStartTime, List<TblBulkJob> jobs, PickupJobRequest request)
     {
-        PickupJobToCreateResponse response = new PickupJobToCreateResponse();
+        var response = new PickupJobToCreateResponse();
 
-        decimal? weight = jobs.Sum(j => j.Weight);
-        int? qty = jobs.Sum(j => j.Qty);
+        var weight = jobs.Sum(j => j.Weight);
+        var qty = jobs.Sum(j => j.Qty);
 
-        if (request != null && request.PickupJob != null)
+        if (request is { PickupJob: not null })
         {
             request.PickupJob.Quantity += qty;
         }
@@ -754,15 +760,17 @@ public partial class BulkImportServiceV2
             response = jobs
                     .Select(j => new PickupJobToCreateResponse()
                     {
-                        NumberOfVehicles = new List<AngularOption>{
-                            new AngularOption{ label ="1", value="1" },
-                            new AngularOption{ label="2", value="2" },
-                            new AngularOption{ label="3", value="3" }
-                        },
-                        VehicleSizes = new List<AngularOption> {
-                            new AngularOption{ label ="Car (L 1.5m, H 0.73m, W 0.9m)", value="Car" },
-                            new AngularOption{ label="Van (L 2.4m, H 1.10m, W 1.1m)", value="Van" },
-                        },
+                        NumberOfVehicles =
+                        [
+                            new AngularOption { label = "1", value = "1" },
+                            new AngularOption { label = "2", value = "2" },
+                            new AngularOption { label = "3", value = "3" }
+                        ],
+                        VehicleSizes =
+                        [
+                            new AngularOption { label = "Car (L 1.5m, H 0.73m, W 0.9m)", value = "Car" },
+                            new AngularOption { label = "Van (L 2.4m, H 1.10m, W 1.1m)", value = "Van" }
+                        ],
                         PickupJob = new PickupJobToCreateDto()
                         {
                             BookedBy = j.Contact,
@@ -810,7 +818,7 @@ public partial class BulkImportServiceV2
     {
         var result = new Dictionary<TblBulkJob, List<ResolvedBulkZone>>(ReferenceEqualityComparer.Instance);
         foreach (var j in jobs)
-            result[j] = new List<ResolvedBulkZone>();
+            result[j] = [];
         var inputs = jobs
             .Select((j, i) => new { i, p = j.ToPostCode, a = BulkZonePick.ParseCoordinate(j.DeliveryLatitude, 90m), o = BulkZonePick.ParseCoordinate(j.DeliveryLongitude, 180m) })
             .Where(x => x.p.HasValue)
@@ -843,10 +851,10 @@ public partial class BulkImportServiceV2
 
     private void SplitJobAndApplyAmount(List<TblBulkJob> jobs, TblBulkJob job, decimal? amount, List<TblBulkJob> splitJobs, TblBulkRunSchedule? schedule = null, ZoneLinehaulRate zoneRates = null, List<PendingBulkJobItem> pendingJobItems = null)
     {
-        decimal addonPercentage = 0M;
+        var addonPercentage = 0M;
         decimal? specialAddtionalAmount;
 
-        if (amount.HasValue && amount <= 0)
+        if (amount is <= 0)
             amount = null;
 
         if (job.Qty < 2)
@@ -897,10 +905,10 @@ public partial class BulkImportServiceV2
             }
         }
 
-        decimal summedTotal = 0M;
-        for (int i = 1; i <= job.Qty; i++)
+        var summedTotal = 0M;
+        for (var i = 1; i <= job.Qty; i++)
         {
-            decimal? itemAmount = i > 1
+            var itemAmount = i > 1
                 ? (specialAddtionalAmount.HasValue ? specialAddtionalAmount : (amount.HasValue ? Math.Round(amount.Value * addonPercentage, 2, MidpointRounding.AwayFromZero) : amount))
                 : amount;
 
@@ -949,7 +957,7 @@ public partial class BulkImportServiceV2
     {
         var clientAvailableSpeed = Context.TblClientAvailableSpeeds
                                 .FirstOrDefault(s => jobs.Select(j => j.ClientId).Distinct().Contains(s.ClientId) && jobs.Select(j => j.Speed).Distinct().Contains(s.SpeedId) && s.Active == true && s.UseSchedules == true);
-        decimal? clientAvailableSpeedAddonPercentage = clientAvailableSpeed?.AddonPercentage;
+        var clientAvailableSpeedAddonPercentage = clientAvailableSpeed?.AddonPercentage;
 
         if (clientAvailableSpeedAddonPercentage != null)
             return clientAvailableSpeedAddonPercentage.Value;
@@ -967,7 +975,7 @@ public partial class BulkImportServiceV2
         // API instead of blocking on .Result which risks deadlock
         // under sync-context schedulers and starves the thread pool.
         var speed = Context.TucJobTypes.FirstOrDefault(s => s.UcjtId == job.Speed);
-        decimal? speedAddonPercentage = speed?.AddonPercentage;
+        var speedAddonPercentage = speed?.AddonPercentage;
 
         // Client row may not exist (soft-deleted between validate
         // + price, or a race on tenant contact-perm). Fall back
@@ -979,9 +987,9 @@ public partial class BulkImportServiceV2
     private void InsertLinehaulJobsAndApplyAmount(List<TblBulkJob> jobs, TblBulkJob job, ZoneLinehaulRate zoneRates, List<TblBulkJob> splitJobs, TblBulkRunSchedule schedule = null, List<PendingBulkJobItem> pendingJobItems = null)
     {
         var client = Context.TucClients.FirstOrDefault(c => jobs.Select(j => j.ClientId).Distinct().Contains(c.UcclId));
-        decimal? amount = zoneRates?.ZoneAmount;
+        var amount = zoneRates?.ZoneAmount;
 
-        if (amount.HasValue && amount <= 0)
+        if (amount is <= 0)
             amount = null;
 
         // schedule can legitimately be null: on-demand batches pass null and
@@ -995,7 +1003,7 @@ public partial class BulkImportServiceV2
             return;
         }
 
-        var hasPickup = schedule.BookPickup.HasValue && schedule.BookPickup.Value == true;
+        var hasPickup = schedule.BookPickup is true;
         var hasLinehaul = Context.TblBulkScheduleLinehauls.Any(l => l.BulkRunScheduleId == schedule.BulkRunScheduleId && (l.Active ?? false) == true);
 
         var insertParentJob = hasPickup || hasLinehaul;
@@ -1025,7 +1033,7 @@ public partial class BulkImportServiceV2
             job.ScheduleId = schedule?.BulkRunScheduleId;
             job.ScheduleName = schedule?.Name;
 
-            for (int i = 1; i <= job.Qty; i++)
+            for (var i = 1; i <= job.Qty; i++)
             {
                 pendingJobItems?.Add(new PendingBulkJobItem
                 {
@@ -1121,7 +1129,7 @@ public partial class BulkImportServiceV2
             // StartTime is TimeOnly? on TblbulkLinehaulRun. Only override the
             // booking wall-clock when the run actually has one configured;
             // otherwise fall through to the computed CalculateLinehaulBookingDateTime.
-            if (linehaulRun != null && linehaulRun.StartTime.HasValue)
+            if (linehaulRun is { StartTime: not null })
             {
                 linehaulBookingTime = linehaulBookingDateTime.Date.Add(linehaulRun.StartTime.Value.ToTimeSpan());
             }
@@ -1230,39 +1238,46 @@ public partial class BulkImportServiceV2
         // Client may have been soft-deleted between validation and pricing:
         // treat it as zero PPD / zero discount so the batch still lands.
         var client = Context.TucClients.SingleOrDefault(c => c.UcclId == job.ClientId);
-        decimal ppdRate = client?.Ppdrate ?? 0m;
-        decimal ppdDivisor = ppdRate >= 0 ? (1 - ppdRate) : 1;
+        var ppdRate = client?.Ppdrate ?? 0m;
+        var ppdDivisor = ppdRate >= 0 ? (1 - ppdRate) : 1;
         int qty = job.Qty ?? 1;
-        decimal addOnPercentage = qty > 1
+        var addOnPercentage = qty > 1
             ? LinehaulLegPricing.ResolveAddOnPercentage(Context, job.ClientId, job.Speed)
             : 1M;
 
-        return legs.Select(linehaul =>
-        {
-            var runRate = LinehaulLegPricing.FindRunRate(Context, linehaul.LinehaulRunId, schedule?.ScheduleId, job.ClientId, job.Speed);
-            var figures = LinehaulLegPricing.ResolveFigures(linehaul.Amount, linehaul.AmountPercentage, runRate);
-            var raw = LinehaulLegPricing.RawLegPrice(figures, zoneBase ?? 0M) ?? 0M;
-            var single = LinehaulLegPricing.SingleItemPrice(raw, mfv, ppdDivisor,
-                LinehaulLegPricing.DiscountDivisor(linehaul.ApplyDiscount, client?.Discount));
-            return LinehaulLegPricing.LegTotal(single, qty,
-                LinehaulLegPricing.AdditionalItemFactor(linehaul.ApplyAddOnPercentage, addOnPercentage));
-        }).ToList();
+        return
+        [
+            .. legs.Select(linehaul =>
+            {
+                var runRate = LinehaulLegPricing.FindRunRate(Context, linehaul.LinehaulRunId, schedule?.ScheduleId,
+                    job.ClientId, job.Speed);
+                var figures = LinehaulLegPricing.ResolveFigures(linehaul.Amount, linehaul.AmountPercentage, runRate);
+                var raw = LinehaulLegPricing.RawLegPrice(figures, zoneBase ?? 0M) ?? 0M;
+                var single = LinehaulLegPricing.SingleItemPrice(raw, mfv, ppdDivisor,
+                    LinehaulLegPricing.DiscountDivisor(linehaul.ApplyDiscount, client?.Discount));
+                return LinehaulLegPricing.LegTotal(single, qty,
+                    LinehaulLegPricing.AdditionalItemFactor(linehaul.ApplyAddOnPercentage, addOnPercentage));
+            })
+        ];
     }
 
     /// <summary>UC #1115 M3: the fnc's LinehaulSumAmount split pro rata over the leg weights.</summary>
     public static List<decimal> SplitLinehaulSum(decimal linehaulSumAmount, IReadOnlyList<decimal> weights)
     {
         var total = weights.Sum();
-        return weights.Select(w => total > 0
-            ? Math.Round(linehaulSumAmount * (w / total), 2)
-            : Math.Round(linehaulSumAmount / weights.Count, 2)).ToList();
+        return
+        [
+            .. weights.Select(w => total > 0
+                ? Math.Round(linehaulSumAmount * (w / total), 2)
+                : Math.Round(linehaulSumAmount / weights.Count, 2))
+        ];
     }
 
     /// <summary>
     /// Fuel / MFV factor for the linehaul legs (UTL_fncMFV_FAF_Rates), read once per
     /// booking. Was inside the per-leg GetLinehaulAmount before UC #1115 M3.
     /// </summary>
-    private decimal GetLinehaulMfv(int clientId, DateTime? bookDate, int jobTypeId, int? vehicleSize = null)
+    protected virtual decimal GetLinehaulMfv(int clientId, DateTime? bookDate, int jobTypeId, int? vehicleSize = null)
     {
         // UTL_fncMFV_FAF_Rates returns a single scalar wrapped in a Rates row.
         // If the function returns no row (missing rate config for this client
@@ -1313,8 +1328,8 @@ public partial class BulkImportServiceV2
 
         var pickupJobNumber = $"{job.JobNumber}LHP";
 
-        decimal summedAmount = 0M;
-        for (int i = 1; i <= job.Qty; i++)
+        var summedAmount = 0M;
+        for (var i = 1; i <= job.Qty; i++)
         {
             var itemAmount = i > 1 ? zoneRates.PickupAddtionItemAmount : zoneRates.PickupBaseAmount;
             summedAmount += itemAmount ?? 0;
@@ -1405,8 +1420,8 @@ public partial class BulkImportServiceV2
     {
         var deliveryJobNumber = $"{job.JobNumber}DEL";
 
-        decimal summedAmount = 0M;
-        for (int i = 1; i <= job.Qty; i++)
+        var summedAmount = 0M;
+        for (var i = 1; i <= job.Qty; i++)
         {
             var itemAmount = i > 1 ? zoneRates.ZoneAddtionItemAmount : zoneRates.ZoneAmount;
             summedAmount += itemAmount ?? 0;
@@ -1511,26 +1526,26 @@ public partial class BulkImportServiceV2
 
     public DateTime CalculateLinehaulBookingDateTime(DateTime scheduleDateTime, int? linehaulDepartureAdvanceDays, string linehaulWeekday)
     {
-        DateTime linehaulBookingDateTime = scheduleDateTime.AddDays(-linehaulDepartureAdvanceDays ?? 0);
+        var linehaulBookingDateTime = scheduleDateTime.AddDays(-linehaulDepartureAdvanceDays ?? 0);
 
         if (!string.IsNullOrEmpty(linehaulWeekday))
         {
-            string adjustedLinehaulWeekday = linehaulWeekday.Length == 7 ? linehaulWeekday : "000000";
+            var adjustedLinehaulWeekday = linehaulWeekday.Length == 7 ? linehaulWeekday : "000000";
 
-            DayOfWeek currentDayOfWeek = linehaulBookingDateTime.DayOfWeek;
+            var currentDayOfWeek = linehaulBookingDateTime.DayOfWeek;
 
-            int currentIndex = ((int)currentDayOfWeek + 6) % 7;
-            char currentWeekdayChar = adjustedLinehaulWeekday[currentIndex];
+            var currentIndex = ((int)currentDayOfWeek + 6) % 7;
+            var currentWeekdayChar = adjustedLinehaulWeekday[currentIndex];
 
             if (currentWeekdayChar != '1')
             {
-                for (int i = 1; i <= 7; i++)
+                for (var i = 1; i <= 7; i++)
                 {
-                    int forwardIndex = ((int)currentDayOfWeek + 6 + i) % 7;
-                    int backwardIndex = ((int)currentDayOfWeek + 6 - i + 7) % 7;
+                    var forwardIndex = ((int)currentDayOfWeek + 6 + i) % 7;
+                    var backwardIndex = ((int)currentDayOfWeek + 6 - i + 7) % 7;
 
-                    char forwardWeekdayChar = adjustedLinehaulWeekday[forwardIndex];
-                    char backwardWeekdayChar = adjustedLinehaulWeekday[backwardIndex];
+                    var forwardWeekdayChar = adjustedLinehaulWeekday[forwardIndex];
+                    var backwardWeekdayChar = adjustedLinehaulWeekday[backwardIndex];
 
                     if (forwardWeekdayChar == '1')
                     {
@@ -1560,7 +1575,7 @@ public partial class BulkImportServiceV2
 
     private DateTime CalculatePickupBookingDateTime(DateTime bookTime, TblBulkRunSchedule schedule)
     {
-        if (schedule.ApplyPickupCutoff.HasValue && schedule.ApplyPickupCutoff.Value && schedule.PickupCutoff.HasValue && schedule.PickupCutoff.Value > 0)
+        if (schedule.ApplyPickupCutoff.HasValue && schedule.ApplyPickupCutoff.Value && schedule.PickupCutoff is > 0)
         {
             bookTime = bookTime.AddMinutes(-(double)schedule.PickupCutoff.Value);
         }
@@ -1630,7 +1645,7 @@ public partial class BulkImportServiceV2
         }
         else
         {
-            if (!int.TryParse(zipCode, out int postCode))
+            if (!int.TryParse(zipCode, out var postCode))
                 return null;
 
             return await Context.BulkZonePostcodes
@@ -1692,7 +1707,7 @@ public partial class BulkImportServiceV2
                 .Include(z => z.ZoneName.Location)
                 .FirstOrDefaultAsync(z => z.ZoneZipId == zipCode.Id);
 
-            return zoneZip?.ZoneName?.Location?.PickupLatitude != null && zoneZip?.ZoneName?.Location?.PickupLongitude != null
+            return zoneZip?.ZoneName?.Location is { PickupLatitude: not null, PickupLongitude: not null }
                 ? $"{zoneZip.ZoneName.Location.PickupLatitude},{zoneZip.ZoneName.Location.PickupLongitude}"
                 : null;
         }

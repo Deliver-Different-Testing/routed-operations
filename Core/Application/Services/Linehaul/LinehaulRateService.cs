@@ -39,13 +39,6 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
         var depotNames = await Context.TblBulkRegions.AsNoTracking()
             .ToDictionaryAsync(d => d.BulkRegionId, d => d.Name);
 
-        List<LinehaulDepotOptionDto> Options(IEnumerable<int> ids) => ids
-            .Distinct()
-            .Select(id => new LinehaulDepotOptionDto(
-                id, depotNames.TryGetValue(id, out var n) ? n : $"#{id}"))
-            .OrderBy(d => d.Name)
-            .ToList();
-
         var speeds = await Context.TucJobTypes.AsNoTracking()
             .Where(t => t.UcjtName != null)
             .OrderBy(t => t.UcjtName)
@@ -56,6 +49,15 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             Options(runs.Select(r => r.FromDepotId)),
             Options(runs.Select(r => r.ToDepotId)),
             speeds);
+
+        List<LinehaulDepotOptionDto> Options(IEnumerable<int> ids) =>
+        [
+            .. ids
+                .Distinct()
+                .Select(id => new LinehaulDepotOptionDto(
+                    id, depotNames.TryGetValue(id, out var n) ? n : $"#{id}"))
+                .OrderBy(d => d.Name, StringComparer.Ordinal)
+        ];
     }
 
     /// <summary>
@@ -72,7 +74,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
         var runs = await runQuery
             .Select(r => new
             {
-                r.Id, r.RunName, r.FromDepotId, r.ToDepotId, r.StartTime, r.DespatchTime,
+                r.Id, r.RunName, r.FromDepotId, r.ToDepotId, r.StartTime, r.DespatchTime
             })
             .ToListAsync();
         if (runs.Count == 0) return [];
@@ -91,7 +93,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             .Select(x => new
             {
                 x.Id, x.LinehaulRunId, x.ScheduleId, x.SpeedId, x.ClientId,
-                x.Amount, x.AmountPercentage,
+                x.Amount, x.AmountPercentage
             })
             .ToListAsync();
 
@@ -121,26 +123,11 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             // Run-level rows only: a schedule's own price is not a column.
             var runLevel = mine.Where(x => x.ScheduleId == null).ToList();
 
-            // Client beats default at the same speed. Picked here rather than
-            // in SQL so the two passes read the same way.
-            LinehaulSpeedCellDto Cell(int? speedId)
-            {
-                var candidates = runLevel.Where(x => x.SpeedId == speedId).ToList();
-                var pick = candidates.FirstOrDefault(x => x.ClientId != null)
-                           ?? candidates.FirstOrDefault();
-                return new LinehaulSpeedCellDto(
-                    speedId,
-                    speedId == null
-                        ? AnySpeedLabel
-                        : speedNames.TryGetValue(speedId.Value, out var n) ? n : $"#{speedId}",
-                    pick?.Id, pick?.Amount, pick?.AmountPercentage);
-            }
-
             var speedIds = runLevel
                 .Where(x => x.SpeedId != null)
                 .Select(x => x.SpeedId!.Value)
                 .Distinct()
-                .OrderBy(id => speedNames.TryGetValue(id, out var n) ? n : $"#{id}")
+                .OrderBy(id => speedNames.TryGetValue(id, out var n) ? n : $"#{id}", StringComparer.Ordinal)
                 .ToList();
 
             var scheduleRates = mine.Where(x => x.ScheduleId != null).ToList();
@@ -155,22 +142,43 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 Hhmm(run.StartTime),
                 Hhmm(run.DespatchTime),
                 Cell(null),
-                speedIds.Select(id => Cell(id)).ToList(),
+                [.. speedIds.Select(id => Cell(id))],
                 scheduleRates.Count,
                 scheduleRates.Count == 0 ? null : scheduleRates.Min(x => x.Amount),
                 scheduleRates.Count == 0 ? null : scheduleRates.Max(x => x.Amount),
-                scheduleRates
-                    .Select(x => scheduleNames.TryGetValue(x.ScheduleId!.Value, out var n)
-                        ? n : $"#{x.ScheduleId}")
-                    .Where(n => !string.IsNullOrWhiteSpace(n))
-                    .Distinct()
-                    .OrderBy(n => n)
-                    .Take(4)
-                    .ToList()));
+                [
+                    .. scheduleRates
+                        .Select(x => scheduleNames.TryGetValue(x.ScheduleId!.Value, out var n)
+                            ? n
+                            : $"#{x.ScheduleId}")
+                        .Where(n => !string.IsNullOrWhiteSpace(n))
+                        .Distinct()
+                        .OrderBy(n => n, StringComparer.Ordinal)
+                        .Take(4)
+                ]));
+            continue;
+
+            // Client beats default at the same speed. Picked here rather than
+            // in SQL so the two passes read the same way.
+            LinehaulSpeedCellDto Cell(int? speedId)
+            {
+                var candidates = runLevel.Where(x => x.SpeedId == speedId).ToList();
+                var pick = candidates.FirstOrDefault(x => x.ClientId != null)
+                           ?? candidates.FirstOrDefault();
+                return new LinehaulSpeedCellDto(
+                    speedId,
+                    speedId == null
+                        ? AnySpeedLabel
+                        : speedNames.TryGetValue(speedId.Value, out var n) ? n : $"#{speedId}",
+                    pick?.Id, pick?.Amount, pick?.AmountPercentage);
+            }
         }
 
-        return result.OrderBy(r => r.FromDepotName).ThenBy(r => r.ToDepotName)
-            .ThenBy(r => r.RunName).ToList();
+        return
+        [
+            .. result.OrderBy(r => r.FromDepotName, StringComparer.Ordinal).ThenBy(r => r.ToDepotName, StringComparer.Ordinal)
+                .ThenBy(r => r.RunName, StringComparer.Ordinal)
+        ];
     }
 
     /// <summary>Every schedule price on one run, which is what the expanded
@@ -184,7 +192,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             .Select(x => new
             {
                 x.Id, x.ScheduleId, x.SpeedId, x.ClientId, x.Amount,
-                x.AmountPercentage, x.Active,
+                x.AmountPercentage, x.Active
             })
             .ToListAsync();
         if (rows.Count == 0) return [];
@@ -201,23 +209,28 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             .Where(c => c.UcclCode != null)
             .ToDictionaryAsync(c => c.UcclId, c => c.UcclCode);
 
-        return rows
-            .Select(x => new LinehaulScheduleRateDto(
-                x.Id,
-                x.ScheduleId!.Value,
-                names.TryGetValue(x.ScheduleId.Value, out var n) && !string.IsNullOrWhiteSpace(n)
-                    ? n : $"Schedule #{x.ScheduleId}",
-                x.SpeedId,
-                x.SpeedId == null
-                    ? AnySpeedLabel
-                    : speedNames.TryGetValue(x.SpeedId.Value, out var s) ? s : $"#{x.SpeedId}",
-                x.ClientId,
-                x.ClientId != null && clientCodes.TryGetValue(x.ClientId.Value, out var c) ? c : null,
-                x.Amount,
-                x.AmountPercentage,
-                x.Active))
-            .OrderBy(x => x.ScheduleName)
-            .ToList();
+        return
+        [
+            .. rows
+                .Select(x => new LinehaulScheduleRateDto(
+                    x.Id,
+                    x.ScheduleId!.Value,
+                    names.TryGetValue(x.ScheduleId.Value, out var n) && !string.IsNullOrWhiteSpace(n)
+                        ? n
+                        : $"Schedule #{x.ScheduleId}",
+                    x.SpeedId,
+                    x.SpeedId == null
+                        ? AnySpeedLabel
+                        : speedNames.TryGetValue(x.SpeedId.Value, out var s)
+                            ? s
+                            : $"#{x.SpeedId}",
+                    x.ClientId,
+                    x.ClientId != null && clientCodes.TryGetValue(x.ClientId.Value, out var c) ? c : null,
+                    x.Amount,
+                    x.AmountPercentage,
+                    x.Active))
+                .OrderBy(x => x.ScheduleName, StringComparer.Ordinal)
+        ];
     }
 
     /// <summary>
@@ -228,7 +241,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
     /// </summary>
     public async Task<LinehaulSpeedCellDto> UpsertAsync(LinehaulRateUpsertRequest req)
     {
-        if (req.Amount.HasValue && req.AmountPercentage.HasValue)
+        if (req is { Amount: not null, AmountPercentage: not null })
             throw new InvalidOperationException(
                 "A linehaul price is either a dollar amount or a percentage, not both. "
                 + "Clear one of them.");
@@ -269,7 +282,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 ClientId = req.ClientId,
                 Amount = req.Amount,
                 AmountPercentage = req.AmountPercentage,
-                Active = true,
+                Active = true
             };
             Context.BulkLinehaulRates.Add(row);
             await Context.SaveChangesAsync();
@@ -323,7 +336,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             // Seeded, not copied blindly: with no any-speed price the column
             // starts empty rather than at zero, which would be a real price.
             Amount = anySpeed?.Amount,
-            AmountPercentage = anySpeed?.AmountPercentage,
+            AmountPercentage = anySpeed?.AmountPercentage
         });
     }
 

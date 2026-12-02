@@ -3,7 +3,7 @@
 // the same service. Void + BulkMove + SyncHd internally call raw SQL /
 // SPs which InMemory cannot execute; tests there stick to the controller's
 // pre-service short-circuits (ModelState invalid).
-using Microsoft.AspNetCore.Http;
+
 using Microsoft.AspNetCore.Mvc;
 using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.Job;
@@ -20,7 +20,7 @@ public class JobsControllerTests
         var opts = ControllerTestHarness.NewOptions();
         var seed = ControllerTestHarness.Context(opts);
         var factory = ControllerTestHarness.Factory(opts);
-        var jobSvc = new JobService(factory, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+        var jobSvc = new JobService(factory, Branches.BranchTestDoubles.Unrestricted());
         var voidSvc = new VoidJobService(factory);
         var cs = Substitute.For<IConnectionStringManager>();
         cs.GetConnectionStringAsync(Arg.Any<string>()).Returns(Task.FromResult<string?>(null));
@@ -113,7 +113,7 @@ public class JobsControllerTests
         {
             BulkJobId = 100, JobNumber = "J100", ClientId = 1, ClientCode = "C",
             BookDate = DateTime.Today, BookTime = DateTime.Today, JobStatus = 0,
-            Speed = 1, FromAddress = "F", ToAddress = "T",
+            Speed = 1, FromAddress = "F", ToAddress = "T"
         });
         await seed.SaveChangesAsync();
 
@@ -132,7 +132,7 @@ public class JobsControllerTests
 
         var result = await ctl.UpdateDetail(999, new UpdateJobDetailRequest
         {
-            Field = "notes", Value = "hi",
+            Field = "notes", Value = "hi"
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -149,7 +149,7 @@ public class JobsControllerTests
 
         var result = await ctl.UpdateGps(999, new UpdateGpsRequest
         {
-            Address = "Somewhere", Lat = "1", Lng = "2",
+            Address = "Somewhere", Lat = "1", Lng = "2"
         });
 
         var ok = Assert.IsType<OkObjectResult>(result);

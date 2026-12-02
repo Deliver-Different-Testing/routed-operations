@@ -16,8 +16,8 @@ public class BranchScopeResolverTests
 
     private static Claim[] Staff(string? branchIds, string clientType = "4") =>
         branchIds is null
-            ? [new("ClientTypeId", clientType), new("IsNetworkPartner", "False")]
-            : [new("ClientTypeId", clientType), new("IsNetworkPartner", "False"), new("BranchIds", branchIds)];
+            ? [new Claim("ClientTypeId", clientType), new Claim("IsNetworkPartner", "False")]
+            : [new Claim("ClientTypeId", clientType), new Claim("IsNetworkPartner", "False"), new Claim("BranchIds", branchIds)];
 
     // ---- Parse ----
 
@@ -95,7 +95,7 @@ public class BranchScopeResolverTests
     [InlineData(null)]   // no claims at all
     public void CustomersAndAnonymousCallers_AreNotBranchScoped(string? clientType)
     {
-        var claims = clientType is null ? new Claim[] { new("BranchIds", "1") } : [new Claim("ClientTypeId", clientType), new("BranchIds", "1")];
+        var claims = clientType is null ? new Claim[] { new("BranchIds", "1") } : [new Claim("ClientTypeId", clientType), new Claim("BranchIds", "1")];
 
         Assert.False(new BranchScopeResolver(AccessorWith(claims)).Resolve().IsRestricted);
     }

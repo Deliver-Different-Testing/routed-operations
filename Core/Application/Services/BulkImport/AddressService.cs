@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 using RoutedOperations.Core.Application.Services.Routing;
@@ -182,11 +181,11 @@ public class AddressService(
 
     public async Task<GeocodeResponse> Geocode(GeocodeRequest request)
     {
-        GeocodeResponse response = new GeocodeResponse(request.MessageId);
+        var response = new GeocodeResponse(request.MessageId);
 
         // US tenants identify rows by City/State/ZipCode (PickupAddressLine5/6/7,
         // DeliveryAddressLine5/6/7). NZ tenants identify rows by Suburb/PostCode.
-        bool isUs = IsUsTenant();
+        var isUs = IsUsTenant();
 
         // IMPORTANT: the frontend (FixAddressesModal) indexes response.Addresses[i]
         // against request.Addresses[i] as the SAME parsed-file row. Every code
@@ -214,8 +213,8 @@ public class AddressService(
         // rows that happen to have identical content (common: hub returns
         // with same delivery address) both look up independently.
         var perInputRef = new Dictionary<AddressDto, GeocodeAddressDto>(ReferenceEqualityComparer.Instance);
-        List<GeocodeAddressDto> geocodedAddresses = new List<GeocodeAddressDto>();
-        List<AddressDto> missingAddresses = new List<AddressDto>();
+        List<GeocodeAddressDto> geocodedAddresses = [];
+        List<AddressDto> missingAddresses = [];
 
         if (isUs)
         {
@@ -399,7 +398,7 @@ public class AddressService(
                     PostCode = input?.PostCode,
                     Latitude = null,
                     Longitude = null,
-                    GeoType = 0,
+                    GeoType = 0
                 });
             }
         }
@@ -439,7 +438,7 @@ public class AddressService(
                 .GroupBy(s => (s.UcsuName ?? string.Empty).Trim().ToLower())
                 .ToDictionary(g => g.Key, g => (Alias: g.First().GoogleSuburbAlias.Trim(), PostCode: g.First().PostCode));
 
-        int hitCount = 0;
+        var hitCount = 0;
         foreach (var address in addresses)
         {
             // Every branch below writes exactly one entry into perInputRef so
@@ -547,7 +546,7 @@ public class AddressService(
             PostCode = address.PostCode,
             GeoType = 0,
             Latitude = null,
-            Longitude = null,
+            Longitude = null
         };
 
     // Depot preference when a postcode is covered by several depots
@@ -626,10 +625,6 @@ public class AddressService(
                     g => g.Key,
                     g => g.Max(s => s.ClientId.HasValue ? ScheduleRank.OwnSchedule : ScheduleRank.DefaultSchedule));
         }
-        bool HasSchedules(int depotId) => depotScheduleRank == null || depotScheduleRank.ContainsKey(depotId);
-        int RankOf(int depotId) => depotScheduleRank == null
-            ? ScheduleRank.NoSchedule
-            : depotScheduleRank.GetValueOrDefault(depotId, ScheduleRank.NoSchedule);
 
         var ranked = postcodeDepots
             .GroupBy(p => p.PostCode)
@@ -653,23 +648,33 @@ public class AddressService(
             Log.Information($"({messageId}) GetPostcodesByDepot client {clientId?.ToString() ?? "none"}: {line}");
         }
 
-        response.Depots = owners
-            .GroupBy(p => new { p.DepotId, p.Name })
-            .OrderBy(x => x.Key.DepotId)
-            .Select(x => new RegionPostcodesDto()
-            {
-                Id = x.Key.DepotId,
-                Name = x.Key.Name,
-                HasSchedules = HasSchedules(x.Key.DepotId),
-                Postcodes = x
-                    .Select(p => p.PostCode.ToString().PadLeft(4, '0'))
-                    .OrderBy(p => p)
-                    .ToList()
-            })
-            .ToList();
+        response.Depots =
+        [
+            .. owners
+                .GroupBy(p => new { p.DepotId, p.Name })
+                .OrderBy(x => x.Key.DepotId)
+                .Select(x => new RegionPostcodesDto()
+                {
+                    Id = x.Key.DepotId,
+                    Name = x.Key.Name,
+                    HasSchedules = HasSchedules(x.Key.DepotId),
+                    Postcodes =
+                    [
+                        .. x
+                            .Select(p => p.PostCode.ToString().PadLeft(4, '0'))
+                            .OrderBy(p => p, StringComparer.Ordinal)
+                    ]
+                })
+        ];
 
         response.Success = true;
         return response;
+
+        bool HasSchedules(int depotId) => depotScheduleRank == null || depotScheduleRank.ContainsKey(depotId);
+
+        int RankOf(int depotId) => depotScheduleRank == null
+            ? ScheduleRank.NoSchedule
+            : depotScheduleRank.GetValueOrDefault(depotId, ScheduleRank.NoSchedule);
     }
 
     public async Task<SortZipCodesByLocationResponse> GetZipCodesByLocationAsync(Guid messageId)
@@ -685,17 +690,21 @@ public class AddressService(
             })
             .ToListAsync();
 
-        response.Locations = zipCodeLocations
-            .GroupBy(p => new { p.LocationId, p.Name })
-            .Select(x => new LocationZipcodesDto()
-            {
-                Id = x.Key.LocationId.Value,
-                Name = x.Key.Name,
-                ZipCodes = x
-                    .Select(p => p.Zip)
-                    .ToList()
-            })
-            .ToList();
+        response.Locations =
+        [
+            .. zipCodeLocations
+                .GroupBy(p => new { p.LocationId, p.Name })
+                .Select(x => new LocationZipcodesDto()
+                {
+                    Id = x.Key.LocationId.Value,
+                    Name = x.Key.Name,
+                    ZipCodes =
+                    [
+                        .. x
+                            .Select(p => p.Zip)
+                    ]
+                })
+        ];
 
         response.Success = true;
         return response;
@@ -709,14 +718,14 @@ public class AddressService(
         if (!IsNzTenant())
         {
             response.Success = false;
-            response.Messages = new List<Dtos.BulkImport.Common.MessageDto>
-            {
+            response.Messages =
+            [
                 new Dtos.BulkImport.Common.MessageDto { Message = "This endpoint is only available for NZ tenants" }
-            };
+            ];
             return response;
         }
 
-        if (request.Postcodes.Any(p => string.IsNullOrWhiteSpace(p) || !int.TryParse(p.Trim(), out int result)))
+        if (request.Postcodes.Any(p => string.IsNullOrWhiteSpace(p) || !int.TryParse(p.Trim(), out var result)))
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid postcode.");
 
         var postcodesFormatted = request.Postcodes
@@ -735,23 +744,27 @@ public class AddressService(
             })
             .ToListAsync();
 
-        response.Depots = postcodesFormatted
-            .GroupBy(p => postcodeRegions
-                .Where(x => x.PostCode == p)
-                .Select(x => new { DepotId = x.DepotId ?? 0, Name = x.Name ?? "Unassigned" })
-                .FirstOrDefault()
-                ??
-                new { DepotId = 0, Name = "Unassigned" })
-            .Select(x => new RegionPostcodesDto()
-            {
-                Id = x.Key.DepotId,
-                Name = x.Key.Name,
-                Postcodes = x
-                    .Select(p => p.ToString().PadLeft(4, '0'))
-                    .ToList()
-            })
-            .OrderBy(X => X.Name)
-            .ToList();
+        response.Depots =
+        [
+            .. postcodesFormatted
+                .GroupBy(p => postcodeRegions
+                                  .Where(x => x.PostCode == p)
+                                  .Select(x => new { DepotId = x.DepotId ?? 0, Name = x.Name ?? "Unassigned" })
+                                  .FirstOrDefault()
+                              ??
+                              new { DepotId = 0, Name = "Unassigned" })
+                .Select(x => new RegionPostcodesDto()
+                {
+                    Id = x.Key.DepotId,
+                    Name = x.Key.Name,
+                    Postcodes =
+                    [
+                        .. x
+                            .Select(p => p.ToString().PadLeft(4, '0'))
+                    ]
+                })
+                .OrderBy(X => X.Name, StringComparer.Ordinal)
+        ];
 
         response.Success = true;
         return response;

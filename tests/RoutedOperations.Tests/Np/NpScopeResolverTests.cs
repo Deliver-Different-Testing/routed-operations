@@ -12,8 +12,10 @@ public class NpScopeResolverTests
     private static IHttpContextAccessor AccessorWith(params Claim[] claims)
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
-        var http = new DefaultHttpContext();
-        http.User = new ClaimsPrincipal(new ClaimsIdentity(claims));
+        var http = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims))
+        };
         accessor.HttpContext.Returns(http);
         return accessor;
     }
@@ -86,7 +88,7 @@ public class NpScopeResolverTests
         var claims = new List<Claim>();
         if (clientTypeId != null) claims.Add(new Claim("ClientTypeId", clientTypeId));
         if (internalClaim != null) claims.Add(new Claim("Internal", internalClaim));
-        var accessor = AccessorWith(claims.ToArray());
+        var accessor = AccessorWith([.. claims]);
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
         var sut = new NpScopeResolver(accessor, factory);
 

@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Hosting;
-
 namespace RoutedOperations.Core.Application.Services.BulkImport;
 
 // Ported from BulkImportHyper. Resolves a tenant-specific logo asset path

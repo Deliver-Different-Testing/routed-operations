@@ -18,16 +18,12 @@
 // a separate scope; leaving them as proxy keeps the operator-visible
 // paths working when env var RunViewerLabelProxyUrl is set. Label PDF
 // endpoints no longer need that env var.
-using System.Data;
+
 using System.Net.Http.Headers;
 using System.Text;
-using System.Text.Json;
 using Dapper;
-using DeliverDifferent.AlertLabel.Data.Models;
-using DeliverDifferent.AlertLabel.Data.Services;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Domain;
@@ -67,7 +63,7 @@ public class RouteViewerLabelService(
             ConnectionString = TenantConnectionString,
             TemplateId       = templateId,
             JobId            = jobId,
-            Mode             = 1,
+            Mode             = 1
         });
     }
 
@@ -85,7 +81,7 @@ public class RouteViewerLabelService(
             ConnectionString = TenantConnectionString,
             TemplateId       = templateId,
             JobId            = jobId,
-            Mode             = 1,
+            Mode             = 1
         });
     }
 
@@ -98,7 +94,7 @@ public class RouteViewerLabelService(
             ConnectionString = TenantConnectionString,
             TemplateId       = templateId,
             JobId            = bulkJobId,
-            Mode             = 2,
+            Mode             = 2
         });
     }
 
@@ -147,7 +143,7 @@ public class RouteViewerLabelService(
                 BulkJobIds       = NormalizeIdCsv(request.BulkJobIds),
                 SpeedIds         = NormalizeIdCsv(request.SpeedIds),
                 SortMode         = request.SortMode ?? 1,
-                SortDir          = request.SortDir  ?? 1,
+                SortDir          = request.SortDir  ?? 1
             };
         }
 
@@ -164,7 +160,7 @@ public class RouteViewerLabelService(
             BulkJobIds       = NormalizeIdCsv(request.BulkJobIds),
             SpeedIds         = NormalizeIdCsv(request.SpeedIds),
             SortMode         = request.SortMode ?? 1,
-            SortDir          = request.SortDir  ?? 1,
+            SortDir          = request.SortDir  ?? 1
         };
     }
 
@@ -197,7 +193,7 @@ public class RouteViewerLabelService(
             RegionIds        = request.RegionIds,
             BulkJobIds       = request.BulkJobIds,
             SortMode         = request.SortMode ?? 1,
-            SortDir          = request.SortDir  ?? 1,
+            SortDir          = request.SortDir  ?? 1
         });
     }
 
@@ -216,7 +212,7 @@ public class RouteViewerLabelService(
             RunName          = request.RunName?.Trim(),
             ToDepotId        = request.DepotId,
             ClientIds        = request.ClientIds,
-            SpeedIds         = request.SpeedIds,
+            SpeedIds         = request.SpeedIds
         });
     }
 
@@ -379,7 +375,7 @@ public class RouteViewerLabelService(
         {
             logger.LogWarning(
                 "No {Wanted} label template configured; using AlertTemplate {TemplateId} instead. " +
-                "Set tblSetting.{Setting} to choose one explicitly.",
+                "Set tblSetting.{Setting} to choose one explicitly",
                 isBulk ? "bulk" : "job", crossId.Value,
                 isBulk ? "DefaultBulkLabelId" : "DefaultJobLabelId");
             return crossId.Value;

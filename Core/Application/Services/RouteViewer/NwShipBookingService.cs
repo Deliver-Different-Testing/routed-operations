@@ -20,10 +20,8 @@
 //    without a restart.
 
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Microsoft.Extensions.Logging;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
 
@@ -35,7 +33,7 @@ public class NwShipBookingService(
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
     /// <summary>POST /jobs (redelivery / one-off flow). ContactId is
@@ -54,7 +52,7 @@ public class NwShipBookingService(
         {
             2 => "TopUp2ClientID",
             3 => "TopUp3ClientID",
-            _ => "TopUpClientID",
+            _ => "TopUpClientID"
         };
         var raw = Environment.GetEnvironmentVariable(envKey);
         if (!int.TryParse(raw, out var clientId))

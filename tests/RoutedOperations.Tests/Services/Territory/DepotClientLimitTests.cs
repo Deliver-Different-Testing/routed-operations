@@ -37,8 +37,8 @@ public class DepotClientLimitTests
             User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
             {
                 new("CountryCode", "NZ"),
-                new(ClaimTypes.Email, "kevin@urgent.co.nz"),
-            })),
+                new(ClaimTypes.Email, "kevin@urgent.co.nz")
+            }))
         });
         return new TerritoryService(factory, accessor);
     }

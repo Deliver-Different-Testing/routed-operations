@@ -54,7 +54,7 @@ public class RunAssignConcurrencySqlServerTests
             .UseSqlServer(conn)
             .AddInterceptors(interceptor)
             .Options;
-        return new RunService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+        return new RunService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted());
     }
 
     private static DynamicDespatchDbContext Plain(string conn) =>
@@ -192,7 +192,7 @@ public class RunAssignConcurrencySqlServerTests
         var probe = new DeadlockProbe();
         var opts = new DbContextOptionsBuilder<DespatchContext>().UseSqlServer(conn)
             .AddInterceptors(probe, new HoldThenRollback(Task.CompletedTask)).Options;
-        var svc = new RunService(CockpitTestHarness.Factory(opts), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+        var svc = new RunService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted());
 
         await using var xtx = (SqlTransaction)await x.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
         await Cmd(x, xtx, "SET DEADLOCK_PRIORITY HIGH").ExecuteNonQueryAsync(ct);

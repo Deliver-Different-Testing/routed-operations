@@ -55,7 +55,7 @@ public partial class BulkTruckPreviewTests
         EffectiveSpeedId = plan.Input.SpeedId,
         Rate = rate,
         Fuel = fuel,
-        ServerNow = new DateTime(2031, 1, 1),
+        ServerNow = new DateTime(2031, 1, 1)
     };
 
     private static Rig NewRig(string clientTypeId = "4", string tenant = "NZ")
@@ -90,7 +90,7 @@ public partial class BulkTruckPreviewTests
         seed.TucClientContacts.Add(new TucClientContact
         {
             UcctId = ContactId, UcctFirstname = "Pat", UcctSurname = "Test", UcctEmail = "pat@example.invalid", StaffId = 77,
-            UcctClientId = ClientId, Active = true,
+            UcctClientId = ClientId, Active = true
         });
         seed.SaveChanges();
 
@@ -101,19 +101,23 @@ public partial class BulkTruckPreviewTests
             Procs = procs,
             Preflight = preflight,
             Inserter = inserter,
-            Inserted = inserted,
+            Inserted = inserted
         };
         preflight.LoadClientsAsync(Arg.Any<IReadOnlyCollection<int>>())
             .Returns(call => Task.FromResult<IReadOnlyDictionary<int, TruckClientFacts>>(
                 call.Arg<IReadOnlyCollection<int>>().ToDictionary(c => c, c => new TruckClientFacts(c, "ACME", null, rig.Baggage, false, null, false, null))));
         preflight.RunAsync(Arg.Any<IReadOnlyList<TruckRowPlan>>())
-            .Returns(call => Task.FromResult<IReadOnlyList<TruckPreflightRow>>(call.Arg<IReadOnlyList<TruckRowPlan>>().Select(p => rig.Rate(p)).ToList()));
+            .Returns(call => Task.FromResult<IReadOnlyList<TruckPreflightRow>>([
+                .. call.Arg<IReadOnlyList<TruckRowPlan>>().Select(p => rig.Rate(p))
+            ]));
         inserter.InsertAsync(Arg.Any<IReadOnlyList<TruckInsertRow>>(), Arg.Any<DateTime>())
             .Returns(call =>
             {
                 var rows = call.Arg<IReadOnlyList<TruckInsertRow>>();
                 inserted.AddRange(rows);
-                return Task.FromResult<IReadOnlyList<TruckInsertOutcome>>(rows.Select(r => new TruckInsertOutcome(r.RowNo, 1000 + r.RowNo, null, null)).ToList());
+                return Task.FromResult<IReadOnlyList<TruckInsertOutcome>>([
+                    .. rows.Select(r => new TruckInsertOutcome(r.RowNo, 1000 + r.RowNo, null, null))
+                ]);
             });
         return rig;
     }
@@ -139,7 +143,7 @@ public partial class BulkTruckPreviewTests
         Length = 120,
         Width = 100,
         Height = 90,
-        Weight = 250,
+        Weight = 250
     };
 
     private static BulkImportRequest OnDemand(int batchSpeed, int clientId, params BulkImportJobCreateDto[] rows) => new()
@@ -148,7 +152,7 @@ public partial class BulkTruckPreviewTests
         SpeedId = batchSpeed,
         BookDate = new DateTime(2031, 3, 4, 9, 30, 0),
         JobType = "ondemand",
-        Jobs = rows.ToList(),
+        Jobs = [.. rows]
     };
 
     private static BulkImportRequest OnDemand(int batchSpeed, params BulkImportJobCreateDto[] rows) =>
@@ -165,7 +169,6 @@ public partial class BulkTruckPreviewTests
     {
         var rig = NewRig();
         rig.Rate = plan => plan.Input.Job.JobNumber == "T2" ? Priced(plan, 41.4287m, 3.0657m) : Priced(plan, 50m, 2.5m);
-        BulkImportRequest Request() => OnDemand(P2PSpeed, Row("T1", "TECO", qty: 3), Row("T2", "Truck Economy"));
 
         var preview = await rig.Svc.PreviewTruckRows(ContactId, Request());
         NothingWasWritten(rig);
@@ -184,6 +187,9 @@ public partial class BulkTruckPreviewTests
         Assert.Equal(41.4287m, second.Rate);
         Assert.Equal(3.0657m, second.Fuel);
         Assert.Equal(44.4944m, second.Amount);
+        return;
+
+        BulkImportRequest Request() => OnDemand(P2PSpeed, Row("T1", "TECO", qty: 3), Row("T2", "Truck Economy"));
     }
 
     [Fact]
@@ -193,18 +199,20 @@ public partial class BulkTruckPreviewTests
         var rig = NewRig();
         var sent = new List<string>();
         rig.Preflight.RunAsync(Arg.Do<IReadOnlyList<TruckRowPlan>>(p => sent.Add(BulkTruckPreflight.BuildRowsJson(p))));
-        BulkImportRequest Request()
-        {
-            var req = OnDemand(Teco, Row("T1", qty: 2), Row("T2"));
-            req.TruckDefaults = new BulkTruckDefaults { TailLiftDropoff = true, Residential = true };
-            return req;
-        }
 
         await rig.Svc.PreviewTruckRows(ContactId, Request());
         await rig.Svc.Import(ContactId, Request());
 
         Assert.Equal(2, sent.Count);
         Assert.Equal(sent[0], sent[1]);
+        return;
+
+        BulkImportRequest Request()
+        {
+            var req = OnDemand(Teco, Row("T1", qty: 2), Row("T2"));
+            req.TruckDefaults = new BulkTruckDefaults { TailLiftDropoff = true, Residential = true };
+            return req;
+        }
     }
 
     [Fact]
@@ -217,9 +225,9 @@ public partial class BulkTruckPreviewTests
         {
             JobNumber = "OLD", ClientCode = "ACME", FromAddress = "1 From Street", FromSuburb = "Otahuhu", FromPostCode = 1061,
             ToAddress = "9 Other Road", ToSuburb = "Onehunga", ToPostCode = 1061, ToCompany = "To Co",
-            PickUpLatitude = "-36.91", PickUpLongitude = "174.81",
+            PickUpLatitude = "-36.91", PickUpLongitude = "174.81"
         });
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync();
         var first = Row("T1");
         var second = Row("T2");
         foreach (var row in new[] { first, second })
@@ -301,7 +309,7 @@ public partial class BulkTruckPreviewTests
 
         var preview = await rig.Svc.PreviewTruckRows(ContactId, OnDemand(P2PSpeed, Row("T1", "TECO"), Row("C1", "CT"), Row("N1", "Nope")));
 
-        Assert.Equal(new[] { 0, 1, 2 }, preview.Rows.Select(r => r.RowIndex));
+        Assert.Equal([0, 1, 2], preview.Rows.Select(r => r.RowIndex));
         Assert.True(preview.Rows[0].WouldImport);
         Assert.Contains("Chilled Truck cannot be bulk imported", preview.Rows[1].Reason);
         Assert.Equal("Speed Nope is not available for this client.", preview.Rows[2].Reason);
@@ -418,7 +426,7 @@ public partial class BulkTruckPreviewTests
         Assert.Null(row.Fuel);
         Assert.Equal(52.5m, row.Amount);
         Assert.Equal(60.38m, row.AmountInclGst);
-        Assert.Equal(new[] { "Truck Economy", "Tail Lift Surcharge" }, row.PriceLines!.Select(l => l.Label));
+        Assert.Equal(["Truck Economy", "Tail Lift Surcharge"], row.PriceLines!.Select(l => l.Label));
         NothingWasWritten(rig);
     }
 
@@ -449,7 +457,7 @@ public partial class BulkTruckPreviewTests
         Assert.Equal(2.5m, row.Fuel);
         Assert.Null(row.AmountInclGst);
         Assert.Null(row.PriceLines);
-        await rig.Preflight.DidNotReceiveWithAnyArgs().PublicDescriptionsAsync(default!);
+        await rig.Preflight.DidNotReceiveWithAnyArgs().PublicDescriptionsAsync(null!);
     }
 
     // ---- Steve rulings 3 and 4 --------------------------------------------------
@@ -458,12 +466,6 @@ public partial class BulkTruckPreviewTests
     public async Task Both_weights_import_on_weight_with_a_warning_shown_in_the_preview()
     {
         var rig = NewRig();
-        BulkImportJobCreateDto Both()
-        {
-            var row = Row("T1", qty: 2);
-            row.TotalWeight = 900;
-            return row;
-        }
 
         var row = Assert.Single((await rig.Svc.PreviewTruckRows(ContactId, OnDemand(Teco, Both()))).Rows);
         await rig.Svc.Import(ContactId, OnDemand(Teco, Both()));
@@ -472,18 +474,20 @@ public partial class BulkTruckPreviewTests
         Assert.Contains("Weight was used", row.Warning);
         Assert.Null(row.WarningLevel);
         Assert.Equal(500m, Assert.Single(rig.Inserted).ucjbWeight);
+        return;
+
+        BulkImportJobCreateDto Both()
+        {
+            var row = Row("T1", qty: 2);
+            row.TotalWeight = 900;
+            return row;
+        }
     }
 
     [Fact]
     public async Task A_row_with_no_weight_or_dimensions_imports_and_is_amber_in_the_preview()
     {
         var rig = NewRig();
-        BulkImportJobCreateDto Empty()
-        {
-            var row = Row("T1");
-            row.Length = row.Width = row.Height = row.Weight = 0;
-            return row;
-        }
 
         var row = Assert.Single((await rig.Svc.PreviewTruckRows(ContactId, OnDemand(Teco, Empty()))).Rows);
         await rig.Svc.Import(ContactId, OnDemand(Teco, Empty()));
@@ -492,6 +496,14 @@ public partial class BulkTruckPreviewTests
         Assert.Equal("amber", row.WarningLevel);
         Assert.Contains("No weight, length, width, height", row.Warning);
         Assert.Single(rig.Inserted);
+        return;
+
+        BulkImportJobCreateDto Empty()
+        {
+            var row = Row("T1");
+            row.Length = row.Width = row.Height = row.Weight = 0;
+            return row;
+        }
     }
 
     [Fact]
@@ -499,7 +511,7 @@ public partial class BulkTruckPreviewTests
     {
         var rig = NewRig();
         rig.Seed.TblGssstockSizes.Add(new TblGssstockSize { Id = 1, Name = "Half Pallet", Length = 120, Width = 100, Height = 90, Weight = 250 });
-        rig.Seed.SaveChanges();
+        await rig.Seed.SaveChangesAsync();
         var input = Row("T1");
         input.Length = input.Width = input.Height = input.Weight = 0;
         input.PalletType = "Half Pallet";
@@ -523,7 +535,7 @@ public partial class BulkTruckPreviewTests
         Assert.Equal("Invalid client.", Assert.Single(preview.Messages).Message);
         Assert.Equal(Assert.Single(import.Messages).Message, preview.Messages[0].Message);
         Assert.Empty(preview.Rows);
-        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(default!);
+        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(null!);
     }
 
     [Fact]
@@ -593,6 +605,6 @@ public partial class BulkTruckPreviewTests
         Assert.True(preview.Success);
         Assert.Empty(preview.Rows);
         Assert.Equal(1, preview.OtherRowCount);
-        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(default!);
+        await rig.Preflight.DidNotReceiveWithAnyArgs().RunAsync(null!);
     }
 }

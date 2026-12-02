@@ -15,18 +15,14 @@ public class SuburbAliasDto
     public string PostCode { get; set; }
 }
 
-public class SuburbAliasesResponse : BaseResponse
+public class SuburbAliasesResponse(Guid messageId) : BaseResponse(messageId)
 {
-    public SuburbAliasesResponse(Guid messageId) : base(messageId) { }
-
     // The client's own rows first, then the tenant-wide (ClientId NULL) rows.
     public List<SuburbAliasDto> Aliases { get; set; } = new List<SuburbAliasDto>();
 }
 
-public class SuburbAliasResponse : BaseResponse
+public class SuburbAliasResponse(Guid messageId) : BaseResponse(messageId)
 {
-    public SuburbAliasResponse(Guid messageId) : base(messageId) { }
-
     public SuburbAliasDto Alias { get; set; }
 }
 

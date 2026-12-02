@@ -11,12 +11,9 @@
 // Actually per standards we use ILogger<T> going forward - swap on
 // consolidation review; this service adopts it immediately.
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Microsoft.AspNetCore.Http;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -58,17 +55,17 @@ public class RouteViewerRunService(
 
         // NP-scoped session with no agent linkage returns empty (defence
         // in depth on top of the SP's own @NpAgentId=null branch).
-        if (!scope.IsAdmin && scope.NpAgentId == null)
+        if (scope is { IsAdmin: false, NpAgentId: null })
         {
-            logger.LogWarning("NP scope without agent id - returning empty run list.");
-            return new List<BulkRunDto>();
+            logger.LogWarning("NP scope without agent id - returning empty run list");
+            return [];
         }
 
         // NP-scoped sessions also null the client filter - the NP portal
         // client is not the customer client whose jobs they handle
         // (per master Section 1 NP scope rules).
-        int? effectiveClientId = scope.IsAdmin ? request.ClientId : null;
-        string? effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
+        var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
+        var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
         // Primary: RVW_stpBulkRuns_2. Tenant SP signature: 8 params as of
         // dbmigrationsv2 20260930170700 (Feature 5.4) - RunDate, ClientID,
@@ -135,16 +132,20 @@ public class RouteViewerRunService(
             SpParam.Of("@NpAgentId", scope.NpAgentId))
             .ToListAsync();
 
-        // Branches B2: branch-limited staff are listed the runs whose courier is theirs or that hold at least one job of theirs.
-        // The procedures take no branch parameter, so the rows are narrowed here.
-        static int RunKey(string? id) => int.TryParse(id, out var i) ? i : 0;
         rawPrimary = await branchGuard.FilterRunRowsAsync(rawPrimary, r => RunKey(r.ID));
         rawMissing = await branchGuard.FilterRunRowsAsync(rawMissing, r => RunKey(r.ID));
 
-        return rawPrimary
-            .Select(r => MapBulkRun(r, isMissing: false))
-            .Concat(rawMissing.Select(MapMissingRun))
-            .ToList();
+        return
+        [
+            .. rawPrimary
+                .Select(r => MapBulkRun(r, isMissing: false)),
+
+            .. rawMissing.Select(MapMissingRun)
+        ];
+
+        // Branches B2: branch-limited staff are listed the runs whose courier is theirs or that hold at least one job of theirs.
+        // The procedures take no branch parameter, so the rows are narrowed here.
+        static int RunKey(string? id) => int.TryParse(id, out var i) ? i : 0;
     }
 
     private static BulkRunDto MapMissingRun(RawMissingRunRow r) => new()
@@ -166,7 +167,7 @@ public class RouteViewerRunService(
         CourierCode = r.CourierCode,
         CourierPercentageFormatted = r.CourierPercentageFormatted,
         CourierOnlineStatus = r.CourierOnlineStatus,
-        CourierOfflineMins = r.CourierOfflineMins,
+        CourierOfflineMins = r.CourierOfflineMins
     };
 
     private class RawMissingRunRow
@@ -225,7 +226,7 @@ public class RouteViewerRunService(
         AgentName = r.AgentName,
         IsNpAgent = r.IsNpAgent,
         OriginLatitude = r.OriginLatitude,
-        OriginLongitude = r.OriginLongitude,
+        OriginLongitude = r.OriginLongitude
     };
 
     // Row shape matching what RVW_stpBulkRuns_2 + RVW_stpGetMissingJobRuns
@@ -282,10 +283,10 @@ public class RouteViewerRunService(
             throw new ArgumentException("RunDate is required for BulkRunJobs (SP raises on null date, synthetic-run safeguard).");
 
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<BulkJobDto>();
+        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
 
-        int? effectiveClientId = scope.IsAdmin ? request.ClientId : null;
-        string? effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
+        var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
+        var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
         logger.LogInformation(
             "GetBulkRunJobsAsync runId={RunId} date={Date} NpAgentId={NpAgentId}",
@@ -443,7 +444,7 @@ public class RouteViewerRunService(
             Return = r.Return,
             ClientIntel = r.ClientIntel,
             TrackingLink = r.TrackingLink,
-            PickupLocation = r.PickupLocation.HasValue ? (int)r.PickupLocation.Value : null,
+            PickupLocation = r.PickupLocation.HasValue ? (int)r.PickupLocation.Value : null
         };
     }
 
@@ -538,10 +539,10 @@ public class RouteViewerRunService(
     public async Task<List<LinehaulRunDto>> GetLinehaulRunListAsync(LinehaulRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<LinehaulRunDto>();
+        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
 
-        int? effectiveClientId = scope.IsAdmin ? request.ClientId : null;
-        string? effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
+        var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
+        var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
         // Tenant SP (7 params): RunDate, ClientID, FromRegions, Regions,
         // ClientIDs, SpeedIDs, NpAgentId. Result-set shape kept loose
@@ -565,25 +566,28 @@ public class RouteViewerRunService(
             SpParam.Of("@NpAgentId", scope.NpAgentId))
             .ToListAsync();
 
-        return raw.Select(r => new LinehaulRunDto
-        {
-            Id = r.LinehaulRunID,
-            Name = r.Name,
-            MasterJobNumber = r.MasterJobNumber,
-            FromDepot = r.FromDepot,
-            ToDepot = r.ToDepot,
-            ToDepotId = r.ToDepotId,
-            Jobs = r.TotalJobs,
-            ScannedItems = r.ScannedItems,
-            ExpectedItems = r.ExpectedItems,
-            TransitScan = r.ScannedItems,
-            Pallet = r.Pallet,
-            CourierName = r.CourierName,
-            CourierCode = r.CourierCode,
-            AgentId = r.AgentID,
-            AgentName = r.AgentName,
-            IsNpAgent = r.IsNpAgent,
-        }).ToList();
+        return
+        [
+            .. raw.Select(r => new LinehaulRunDto
+            {
+                Id = r.LinehaulRunID,
+                Name = r.Name,
+                MasterJobNumber = r.MasterJobNumber,
+                FromDepot = r.FromDepot,
+                ToDepot = r.ToDepot,
+                ToDepotId = r.ToDepotId,
+                Jobs = r.TotalJobs,
+                ScannedItems = r.ScannedItems,
+                ExpectedItems = r.ExpectedItems,
+                TransitScan = r.ScannedItems,
+                Pallet = r.Pallet,
+                CourierName = r.CourierName,
+                CourierCode = r.CourierCode,
+                AgentId = r.AgentID,
+                AgentName = r.AgentName,
+                IsNpAgent = r.IsNpAgent
+            })
+        ];
     }
 
     // Actual RVW_stpLineHaulRuns output columns (verified 2026-08-07
@@ -617,9 +621,9 @@ public class RouteViewerRunService(
     public async Task<List<RegionOverviewDto>> GetRunRegionOverviewAsync(RegionOverviewRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<RegionOverviewDto>();
+        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
 
-        string? effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
+        var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
         // Tenant SP (4 params): RunDate, ClientIds, SpeedIds, NpAgentId.
         // Result: ID, Label, Active, SortScan, PickedUp, RunScan, ToDo,
@@ -637,7 +641,7 @@ public class RouteViewerRunService(
             SpParam.Of("@NpAgentId", scope.NpAgentId))
             .ToListAsync();
 
-        return rows.Select(MapOverview).ToList();
+        return [.. rows.Select(MapOverview)];
     }
 
     private static RegionOverviewDto MapOverview(RawOverviewRow r) => new()
@@ -652,7 +656,7 @@ public class RouteViewerRunService(
         Percent = r.Percent,
         Class = r.@class,
         Active = r.Active,
-        Pallet = null, // home variant does not carry Pallet
+        Pallet = null // home variant does not carry Pallet
     };
 
     private class RawOverviewRow
@@ -696,9 +700,9 @@ public class RouteViewerRunService(
     public async Task<List<RegionOverviewDto>> GetLinehaulRegionOverviewAsync(RegionOverviewRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<RegionOverviewDto>();
+        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
 
-        string? effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
+        var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
         // Tenant SP (6 params, verified 2026-08-07): RunDate, ClientIds,
         // SpeedIds, FromRegions, Regions, NpAgentId.
@@ -718,20 +722,23 @@ public class RouteViewerRunService(
             SpParam.Of("@NpAgentId", scope.NpAgentId))
             .ToListAsync();
 
-        return rows.Select(r => new RegionOverviewDto
-        {
-            RegionId = r.ID,
-            Region = r.Label,
-            Total = r.Total,
-            SortScan = 0,   // not returned by linehaul variant
-            RunScan = 0,    // not returned by linehaul variant
-            PickedUp = r.PickedUp,
-            ToDo = r.ToDo,
-            Percent = r.Percent,
-            Class = r.@class,
-            Active = r.Active,
-            Pallet = r.Pallet,
-        }).ToList();
+        return
+        [
+            .. rows.Select(r => new RegionOverviewDto
+            {
+                RegionId = r.ID,
+                Region = r.Label,
+                Total = r.Total,
+                SortScan = 0, // not returned by linehaul variant
+                RunScan = 0, // not returned by linehaul variant
+                PickedUp = r.PickedUp,
+                ToDo = r.ToDo,
+                Percent = r.Percent,
+                Class = r.@class,
+                Active = r.Active,
+                Pallet = r.Pallet
+            })
+        ];
     }
 
     /// <summary>
@@ -743,7 +750,7 @@ public class RouteViewerRunService(
     public async Task<List<SiblingJobDto>> GetJobSiblingsAsync(int jobId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin && scope.NpAgentId == null) return new List<SiblingJobDto>();
+        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
 
         // SP signature is (@JobID) only - does NOT accept @NpAgentId.
         // The family is derived from tucJob.ParentID/RootParentId, so an
@@ -765,7 +772,7 @@ public class RouteViewerRunService(
         // NULL RETURN;` and produces NO result set. EF's SqlQueryRaw
         // surfaces the empty reader as "column missing", not "0 rows",
         // so guard here rather than letting the raw exception bubble.
-        if (jobId <= 0) return new List<SiblingJobDto>();
+        if (jobId <= 0) return [];
 
         // Throws NpLabelScopeException -> 403 at RunViewerRunController:142.
         // No-op for admin scope.
@@ -789,7 +796,7 @@ public class RouteViewerRunService(
             // SP hit the early-return branch (job not in tucJob yet, or
             // family root missing). Empty family = no tabs to render.
             logger.LogDebug("JobSiblings early-return for jobId={JobId}: {Msg}", jobId, ex.Message);
-            return new List<SiblingJobDto>();
+            return [];
         }
 
         // NP leak K7 (2026-11-13, Kevin's call, supersedes D7 above): a family
@@ -805,7 +812,7 @@ public class RouteViewerRunService(
                 .Where(j => familyIds.Contains(j.UcjbId) && j.NpAgentId == scope.NpAgentId)
                 .Select(j => j.UcjbId)
                 .ToListAsync()).ToHashSet();
-            raw = raw.Where(r => ownIds.Contains(r.JobID)).ToList();
+            raw = [.. raw.Where(r => ownIds.Contains(r.JobID))];
         }
 
         // RVW_stpJobSiblings emits `CAST(NULL as int) AS BulkJobID` for
@@ -825,21 +832,24 @@ public class RouteViewerRunService(
                 .GroupBy(x => x.JobId)          // defensive - a tucJob CAN have multiple bulk rows historically
                 .ToDictionary(g => g.Key, g => g.First().BulkJobId);
 
-        return raw.Select(r =>
-        {
-            var bulkJobId = bulkLookup.TryGetValue(r.JobID, out var bid) ? bid : 0;
-            return new SiblingJobDto
+        return
+        [
+            .. raw.Select(r =>
             {
-                JobId = r.JobID,
-                BulkJobId = bulkJobId,
-                JobNumber = r.JobNumber,
-                JobStatus = r.JobStatus,
-                TabLabel = DeriveTabLabel(r.JobNumber),
-                // Reuse the shared mapper so tab-click renders read
-                // the same wide-row shape as the run-jobs grid.
-                Job = MapRawBulkJobRowToDto(r, bulkJobId),
-            };
-        }).ToList();
+                var bulkJobId = bulkLookup.TryGetValue(r.JobID, out var bid) ? bid : 0;
+                return new SiblingJobDto
+                {
+                    JobId = r.JobID,
+                    BulkJobId = bulkJobId,
+                    JobNumber = r.JobNumber,
+                    JobStatus = r.JobStatus,
+                    TabLabel = DeriveTabLabel(r.JobNumber),
+                    // Reuse the shared mapper so tab-click renders read
+                    // the same wide-row shape as the run-jobs grid.
+                    Job = MapRawBulkJobRowToDto(r, bulkJobId)
+                };
+            })
+        ];
     }
 
     // Family-tab label heuristic:
@@ -854,7 +864,7 @@ public class RouteViewerRunService(
         if (trimmed.EndsWith("LHP")) return "*LHP";
         if (trimmed.EndsWith("DEL")) return "*DEL";
         // LH1..LHn (n up to 2 digits)
-        for (int digits = 2; digits >= 1; digits--)
+        for (var digits = 2; digits >= 1; digits--)
         {
             if (trimmed.Length >= 2 + digits)
             {

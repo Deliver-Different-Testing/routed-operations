@@ -45,12 +45,12 @@ public class LinehaulRateServiceTests
             new TblbulkLinehaulRun
             {
                 Id = 1, RunName = "AKL to HAM 5am", FromDepotId = 8, ToDepotId = 4,
-                StartTime = new TimeOnly(5, 0), DespatchTime = new TimeOnly(7, 30),
+                StartTime = new TimeOnly(5, 0), DespatchTime = new TimeOnly(7, 30)
             },
             new TblbulkLinehaulRun
             {
                 Id = 2, RunName = "AKL to TNG 6am", FromDepotId = 8, ToDepotId = 3,
-                StartTime = new TimeOnly(6, 0),
+                StartTime = new TimeOnly(6, 0)
             });
         db.TucJobTypes.AddRange(
             new TucJobType { UcjtId = 112, UcjtName = "Regional Home Delivery" },
