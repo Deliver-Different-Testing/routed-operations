@@ -54,7 +54,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.7.1",
     "husky": "^9.1.7",
-    "jsdom": "^25.0.1",
+    "jsdom": "^26.1.0",
     "msw": "^2.15.0",
     "postcss": "^8.5.34",
     "postcss-preset-mantine": "^1.18.0",
