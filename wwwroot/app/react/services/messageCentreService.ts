@@ -134,6 +134,8 @@ export interface SendNotificationsRequest {
   /** Tenant wall clock "yyyy-MM-ddTHH:mm"; omitted = send now. */
   scheduledForLocal?: string;
   skipConfirmedOrPending: boolean;
+  /** One per submit click: a repeated request with the same id is the same send, never a second one. */
+  clientRequestId?: string;
 }
 
 export interface SendNotificationsResult {

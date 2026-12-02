@@ -99,6 +99,7 @@ export function SendNotificationsModal({
       window: windowText,
       scheduledForLocal: when === 'later' ? at : undefined,
       skipConfirmedOrPending: skip,
+      clientRequestId: crypto.randomUUID(),
     });
   };
 

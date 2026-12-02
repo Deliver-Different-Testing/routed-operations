@@ -178,19 +178,40 @@ public static partial class MessageCentreRules
         if (!DateTime.TryParseExact(local, new[] { "yyyy-MM-ddTHH:mm", "yyyy-MM-ddTHH:mm:ss" },
                 CultureInfo.InvariantCulture, DateTimeStyles.None, out var wall))
             return null;
-        wall = DateTime.SpecifyKind(wall, DateTimeKind.Unspecified);
-        if (string.IsNullOrEmpty(timeZoneId)) return DateTime.SpecifyKind(wall, DateTimeKind.Utc);
+        // A missing or unknown zone is refused: reading the wall clock as UTC would send hours early or late.
+        return WallToUtc(wall, timeZoneId)
+               ?? throw new ArgumentException("Your session has no usable time zone, so the send time can't be set. Sign in again.");
+    }
+
+    /// <summary>A wall-clock time in the tenant's zone as UTC. Null when the zone is missing or unknown.</summary>
+    public static DateTime? WallToUtc(DateTime local, string? timeZoneId)
+    {
+        if (string.IsNullOrEmpty(timeZoneId)) return null;
         try
         {
             var zone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            var wall = DateTime.SpecifyKind(local, DateTimeKind.Unspecified);
             if (zone.IsInvalidTime(wall)) wall = wall.AddHours(1); // the hour skipped at the clock change
             return TimeZoneInfo.ConvertTimeToUtc(wall, zone);
         }
-        catch (TimeZoneNotFoundException)
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
         {
-            return DateTime.SpecifyKind(wall, DateTimeKind.Utc);
+            return null;
         }
     }
+
+    /// <summary>Caps on what dispatch can type, so nothing is silently cut off later.</summary>
+    public static void CheckLengths(string? sms, string? emailBody, string? subject, string? callScript, string? window)
+    {
+        if ((sms?.Length ?? 0) > 1000) throw new ArgumentException("The text message is too long (1000 characters at most).");
+        if ((emailBody?.Length ?? 0) > 20000) throw new ArgumentException("The email is too long (20000 characters at most).");
+        if ((subject?.Length ?? 0) > 200) throw new ArgumentException("The email subject is too long (200 characters at most).");
+        if ((callScript?.Length ?? 0) > 500) throw new ArgumentException("The call notes are too long (500 characters at most).");
+        if ((window?.Length ?? 0) > 100) throw new ArgumentException("The delivery window is too long (100 characters at most).");
+    }
+
+    /// <summary>SQL Server duplicate-key errors (unique index / constraint).</summary>
+    public static bool IsDuplicateKeyNumber(int number) => number is 2601 or 2627;
 
     /// <summary>E.164 for DFRNT Voice: "+..." kept, "00" -> "+", a leading 0
     /// gets the country's dial code. Null when it can't be made one.</summary>

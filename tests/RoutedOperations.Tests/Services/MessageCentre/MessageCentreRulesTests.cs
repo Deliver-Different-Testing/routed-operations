@@ -114,6 +114,44 @@ public class MessageCentreRulesTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Not/AZone")]
+    public void Local_time_without_a_usable_zone_is_refused_not_read_as_UTC(string? zone)
+    {
+        Assert.Throws<ArgumentException>(() => MessageCentreRules.LocalToUtc("2026-12-03T09:00", zone));
+    }
+
+    [Fact]
+    public void Wall_clock_without_a_usable_zone_is_refused_for_display_too()
+    {
+        Assert.Null(MessageCentreRules.WallToUtc(new DateTime(2026, 12, 3, 9, 0, 0), null));
+        Assert.Null(MessageCentreRules.WallToUtc(new DateTime(2026, 12, 3, 9, 0, 0), "Not/AZone"));
+        Assert.Equal(new DateTime(2026, 12, 2, 20, 0, 0, DateTimeKind.Utc),
+            MessageCentreRules.WallToUtc(new DateTime(2026, 12, 3, 9, 0, 0), "Pacific/Auckland"));
+    }
+
+    [Fact]
+    public void Over_long_text_is_refused_and_normal_text_passes()
+    {
+        MessageCentreRules.CheckLengths("Hi [FirstName]", "<p>Hello</p>", "Your delivery", "Ask for the gate code", "9am to 1pm");
+        Assert.Throws<ArgumentException>(() => MessageCentreRules.CheckLengths(new string('a', 1001), null, null, null, null));
+        Assert.Throws<ArgumentException>(() => MessageCentreRules.CheckLengths(null, new string('a', 20001), null, null, null));
+        Assert.Throws<ArgumentException>(() => MessageCentreRules.CheckLengths(null, null, new string('a', 201), null, null));
+        Assert.Throws<ArgumentException>(() => MessageCentreRules.CheckLengths(null, null, null, new string('a', 501), null));
+        Assert.Throws<ArgumentException>(() => MessageCentreRules.CheckLengths(null, null, null, null, new string('a', 101)));
+    }
+
+    [Theory]
+    [InlineData(2601, true)]
+    [InlineData(2627, true)]
+    [InlineData(547, false)]
+    public void Duplicate_key_errors_are_recognised(int number, bool expected)
+    {
+        Assert.Equal(expected, MessageCentreRules.IsDuplicateKeyNumber(number));
+    }
+
+    [Theory]
     [InlineData("021 555 123", "NZ", "+6421555123")]
     [InlineData("+64 21 555 123", "AU", "+6421555123")]
     [InlineData("0064 21 555 123", "NZ", "+6421555123")]

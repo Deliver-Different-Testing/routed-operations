@@ -129,6 +129,8 @@ public class SendNotificationsRequest : MessageCentreJobsQuery
     /// <summary>Tenant wall clock "yyyy-MM-ddTHH:mm". Null = send now.</summary>
     public string? ScheduledForLocal { get; set; }
     public bool SkipConfirmedOrPending { get; set; } = true;
+    /// <summary>One id per submit click. Two requests with the same id are one send: the second can't queue or book again.</summary>
+    public Guid? ClientRequestId { get; set; }
 }
 
 public class SkippedJobDto

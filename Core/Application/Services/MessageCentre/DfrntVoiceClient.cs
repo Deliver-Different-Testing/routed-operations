@@ -50,7 +50,7 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
             var body = await res.Content.ReadFromJsonAsync<VoiceStatus>(Json);
             return body?.Enabled == true;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
             Log.Warning(ex, "DFRNT Voice status check failed for tenant {TenantId}", tenantId);
             return false;
@@ -66,13 +66,19 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
         {
             using var res = await http.SendAsync(Request(HttpMethod.Post, tenantId, "/calls", booking));
             if (res.IsSuccessStatusCode)
-                return (await res.Content.ReadFromJsonAsync<VoiceCall>(Json))!;
+            {
+                var booked = await res.Content.ReadFromJsonAsync<VoiceCall>(Json);
+                if (string.IsNullOrEmpty(booked?.Id))
+                    throw new VoiceBookingException("DFRNT Voice answered without a booking id, so the call can't be tracked. Check with DFRNT Voice before retrying.");
+                return booked;
+            }
             var error = await ReadError(res);
             throw new VoiceBookingException(error ?? $"DFRNT Voice refused the call (HTTP {(int)res.StatusCode}).");
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
-            throw new VoiceBookingException("DFRNT Voice could not be reached.", ex);
+            // A timeout may still have booked the call, so the row stays visible and the message says so.
+            throw new VoiceBookingException("DFRNT Voice could not be reached, or its answer was unreadable. The call may still have been booked: check this call's status before sending again.", ex);
         }
     }
 
@@ -88,7 +94,7 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
             var body = await res.Content.ReadFromJsonAsync<VoiceCallList>(Json);
             return body?.Rows ?? new();
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
             Log.Warning(ex, "DFRNT Voice call list failed for tenant {TenantId}", tenantId);
             return new();
@@ -104,7 +110,7 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
             using var res = await http.SendAsync(Request(HttpMethod.Get, tenantId, $"/calls/{Uri.EscapeDataString(id)}"));
             return res.IsSuccessStatusCode ? await res.Content.ReadFromJsonAsync<VoiceCall>(Json) : null;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
             Log.Warning(ex, "DFRNT Voice call read failed for {CallId}", id);
             return null;
@@ -122,7 +128,7 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
                 Request(HttpMethod.Post, tenantId, $"/calls/{Uri.EscapeDataString(id)}/cancel", new { by }));
             return res.StatusCode == HttpStatusCode.OK;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or NotSupportedException)
         {
             Log.Warning(ex, "DFRNT Voice cancel failed for {CallId}", id);
             throw new ArgumentException("DFRNT Voice could not be reached to cancel the call. Try again in a moment.");
