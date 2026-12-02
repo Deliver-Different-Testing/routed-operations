@@ -1,6 +1,7 @@
 import { Checkbox } from '@mantine/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels';
+import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';
+import { RvResizeHandle } from '../route-viewer/RvResizeHandle';
 import { useCockpitState } from './CockpitState';
 import type { CockpitPatch } from './cockpitPatch';
 import { Button } from '../common/Button';
@@ -1800,7 +1801,7 @@ export function CockpitPage() {
                 />
                 </div>
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={45} minSize={20}>
                 <div className="h-full" onMouseDownCapture={() => setActivePane('jobs')}>
                 <JobsList
@@ -1820,7 +1821,7 @@ export function CockpitPage() {
                 />
                 </div>
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={30} minSize={15}>
                 <JobDetail
                   job={selectedJob}
@@ -1833,7 +1834,7 @@ export function CockpitPage() {
             </PanelGroup>
           </Panel>
 
-          <PanelResizeHandle className="w-1" />
+          <RvResizeHandle direction="horizontal" />
 
           <Panel defaultSize={26} minSize={15}>
             <PanelGroup direction="vertical" ref={runVerticalRef}>
@@ -1876,7 +1877,7 @@ export function CockpitPage() {
                 />
                 </div>
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={50} minSize={20}>
                 <RunBuilder
                   run={selectedRun}
@@ -1894,7 +1895,7 @@ export function CockpitPage() {
             </PanelGroup>
           </Panel>
 
-          <PanelResizeHandle className="w-1" />
+          <RvResizeHandle direction="horizontal" />
 
           <Panel defaultSize={14} minSize={10}>
             <FleetsPanel
@@ -1904,7 +1905,7 @@ export function CockpitPage() {
             />
           </Panel>
 
-          <PanelResizeHandle className="w-1" />
+          <RvResizeHandle direction="horizontal" />
 
           <Panel defaultSize={32} minSize={20}>
             <GoogleMap

@@ -1,0 +1,36 @@
+/* Transparent at rest, glowing on hover, brighter while dragging. The state is
+   an attribute on the handle itself, so this cannot be a prop. */
+.handle {
+  flex: 0 0 2px;
+  background-color: transparent;
+  border-radius: var(--mantine-radius-sm);
+  transition:
+    background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.col {
+  width: 2px;
+  cursor: col-resize;
+}
+
+.row {
+  height: 2px;
+  cursor: row-resize;
+}
+
+.handle[data-resize-handle-state='hover'] {
+  background-color: var(--mantine-primary-color-light);
+  box-shadow: 0 0 8px var(--mantine-primary-color-light);
+}
+
+.handle[data-resize-handle-state='drag'] {
+  background-color: var(--mantine-primary-color-filled);
+  box-shadow: 0 0 12px var(--mantine-primary-color-filled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle {
+    transition: none;
+  }
+}

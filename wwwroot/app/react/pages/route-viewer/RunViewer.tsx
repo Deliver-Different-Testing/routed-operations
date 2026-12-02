@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Checkbox } from '@mantine/core';
-import { Panel, PanelGroup, PanelResizeHandle, type ImperativePanelGroupHandle } from 'react-resizable-panels';
+import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';
+import { RvResizeHandle } from '../../components/route-viewer/RvResizeHandle';
 import { useAuth } from '../../context/AuthContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
 import { useHotkeys } from '../../hooks/useHotkeys';
@@ -777,7 +778,7 @@ export default function RunViewer() {
         }
       />
 
-      <div className="flex-1 min-h-0">
+      <div className="flex-1 min-h-0 p-1">
         <PanelGroup direction="horizontal" ref={hRef}>
           {/* Left column: Overview + RunList */}
           <Panel defaultSize={DEFAULT_LAYOUT.rvHorizontal![0]} minSize={12}>
@@ -791,7 +792,7 @@ export default function RunViewer() {
                   speedIds={filters.speedIds}
                 />
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={DEFAULT_LAYOUT.rvLeftV![1]} minSize={20}>
                 <RvBox title="Run List">
                   <RvRunList
@@ -852,7 +853,7 @@ export default function RunViewer() {
             </PanelGroup>
           </Panel>
 
-          <PanelResizeHandle className="w-1" />
+          <RvResizeHandle direction="horizontal" />
 
           {/* Middle column: RunJobs + JobDetail */}
           <Panel defaultSize={DEFAULT_LAYOUT.rvHorizontal![1]} minSize={15}>
@@ -1120,7 +1121,7 @@ export default function RunViewer() {
                   )}
                 </RvBox>
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={DEFAULT_LAYOUT.rvMidV![1]} minSize={15}>
                 <RvJobDetail
                   bulkJobId={siblingOverride?.bulkJobId ?? selectedRowBulkJobId}
@@ -1170,7 +1171,7 @@ export default function RunViewer() {
             </PanelGroup>
           </Panel>
 
-          <PanelResizeHandle className="w-1" />
+          <RvResizeHandle direction="horizontal" />
 
           {/* Slim column: Pre Assigned / Returns / Exceptions.
               Tier-3 item 16: admin-only. NP operators only see their own
@@ -1191,7 +1192,7 @@ export default function RunViewer() {
                       onVisibleRunsChange={(ids) => { preAssignedVisibleRef.current = ids; }}
                     />
                   </Panel>
-                  <PanelResizeHandle className="h-1" />
+                  <RvResizeHandle direction="vertical" />
                   <Panel defaultSize={DEFAULT_LAYOUT.rvSlimV![1]} minSize={10}>
                     <RvRunListLite
                       variant="returns"
@@ -1203,7 +1204,7 @@ export default function RunViewer() {
                       onVisibleRunsChange={(ids) => { returnsVisibleRef.current = ids; }}
                     />
                   </Panel>
-                  <PanelResizeHandle className="h-1" />
+                  <RvResizeHandle direction="vertical" />
                   <Panel defaultSize={DEFAULT_LAYOUT.rvSlimV![2]} minSize={10}>
                     <RvRunListLite
                       variant="exceptions"
@@ -1218,7 +1219,7 @@ export default function RunViewer() {
                 </PanelGroup>
               </Panel>
 
-              <PanelResizeHandle className="w-1" />
+              <RvResizeHandle direction="horizontal" />
             </>
           )}
 
@@ -1239,7 +1240,7 @@ export default function RunViewer() {
                   runCourierId={singleRun?.courierId ?? null}
                 />
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={12} minSize={8}>
                 <RvCouriersBox
                   runDate={filters.runDate}
@@ -1253,13 +1254,13 @@ export default function RunViewer() {
                   }}
                 />
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={12} minSize={8}>
                 <div ref={clientIntelRef} className="h-full">
                   <RvClientIntelBox mobile={selectedJobDetail?.deliverToPhone ?? selectedJobDetail?.phone ?? null} />
                 </div>
               </Panel>
-              <PanelResizeHandle className="h-1" />
+              <RvResizeHandle direction="vertical" />
               <Panel defaultSize={DEFAULT_LAYOUT.rvRightV![1]} minSize={15}>
                 <RvScanDetailBox selectedJobId={selectedRowBulkJobId} />
               </Panel>
