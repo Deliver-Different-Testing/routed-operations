@@ -11,7 +11,7 @@ describe('Modal', () => {
 
   it('renders title and children when open is true', () => {
     render(<Modal open onClose={() => {}} title="Visible">contents</Modal>);
-    expect(screen.getByRole('heading', { name: 'Visible', level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Visible' })).toBeInTheDocument();
     expect(screen.getByText('contents')).toBeInTheDocument();
   });
 
@@ -25,9 +25,8 @@ describe('Modal', () => {
   });
 
   it('applies the size class for the requested size', () => {
-    const { container } = render(<Modal open onClose={() => {}} title="T" size="2xl">body</Modal>);
-    const panel = container.querySelector('.max-w-2xl');
-    expect(panel).not.toBeNull();
+    render(<Modal open onClose={() => {}} title="T" size="2xl">body</Modal>);
+    expect(document.querySelector('.mantine-Modal-root')?.getAttribute('style')).toContain('calc(42rem');
   });
 
   it('fires onClose when the close (X) button is clicked', () => {
@@ -39,8 +38,8 @@ describe('Modal', () => {
 
   it('fires onClose when the backdrop is clicked', () => {
     const onClose = vi.fn();
-    const { container } = render(<Modal open onClose={onClose} title="T">x</Modal>);
-    const backdrop = container.querySelector('[data-modal-open="true"]') as HTMLElement;
+    render(<Modal open onClose={onClose} title="T">x</Modal>);
+    const backdrop = document.querySelector('.mantine-Modal-overlay') as HTMLElement;
     fireEvent.click(backdrop);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -55,7 +54,7 @@ describe('Modal', () => {
   it('closes on Escape by default', () => {
     const onClose = vi.fn();
     render(<Modal open onClose={onClose} title="T">x</Modal>);
-    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

@@ -1,3 +1,5 @@
+import { Box, Group, Paper, Title } from '@mantine/core';
+
 interface PanelProps {
   title?: string;
   actions?: React.ReactNode;
@@ -5,16 +7,16 @@ interface PanelProps {
   className?: string;
 }
 
-export function Panel({ title, actions, children, className = '' }: PanelProps) {
+export function Panel({ title, actions, children, className }: PanelProps) {
   return (
-    <div className={`flex flex-col h-full bg-surface-white border border-border rounded shadow-sm ${className}`}>
+    <Paper withBorder h="100%" display="flex" className={className} style={{ flexDirection: 'column', overflow: 'hidden' }}>
       {(title || actions) && (
-        <div className="flex items-center justify-between px-3 py-2 border-b border-border-light bg-surface-cream">
-          {title && <h3 className="text-sm font-semibold text-text-primary">{title}</h3>}
-          {actions && <div className="flex gap-2">{actions}</div>}
-        </div>
+        <Group justify="space-between" px="sm" py={8} style={{ borderBottom: '1px solid var(--dd-outline-variant)', background: 'var(--dd-surface)' }}>
+          {title && <Title order={3} fz="sm" fw={600}>{title}</Title>}
+          {actions && <Group gap="xs">{actions}</Group>}
+        </Group>
       )}
-      <div className="flex-1 overflow-auto">{children}</div>
-    </div>
+      <Box flex={1} style={{ overflow: 'auto' }}>{children}</Box>
+    </Paper>
   );
 }

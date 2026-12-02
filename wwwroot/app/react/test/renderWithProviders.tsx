@@ -36,6 +36,7 @@ export function renderWithProviders(ui: ReactElement, options: Options = {}) {
             <MantineProvider
               theme={dfrntTheme}
               forceColorScheme="light"
+              env="test"
               cssVariablesResolver={dfrntCssVariablesResolver}
             >
               <ToastProvider>

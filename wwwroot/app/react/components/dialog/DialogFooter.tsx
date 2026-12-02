@@ -7,7 +7,8 @@ export type DialogTone = 'default' | 'danger';
 
 export interface DialogFooterProps {
   cancelLabel?: string;
-  onCancel: () => void;
+  /** Omit to drop the Cancel button (the footer then only holds `children`). */
+  onCancel?: () => void;
   cancelDisabled?: boolean;
   /** Omit to render a custom primary action via `children`. */
   submitLabel?: string;
@@ -39,9 +40,11 @@ export function DialogFooter({
       className={classes.footer}
       style={bar ? { backgroundColor: 'var(--dd-dialog-bar)', borderTop: dialogKeyline } : undefined}
     >
-      <Button variant="default" miw={100} onClick={onCancel} disabled={cancelDisabled} data-autofocus={focusCancel ? true : undefined}>
-        {cancelLabel}
-      </Button>
+      {onCancel && (
+        <Button variant="default" miw={100} onClick={onCancel} disabled={cancelDisabled} data-autofocus={focusCancel ? true : undefined}>
+          {cancelLabel}
+        </Button>
+      )}
       {children}
       {submitLabel && (
         <Button

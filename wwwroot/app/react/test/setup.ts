@@ -4,7 +4,7 @@
 // window.__APP_USER__ blob so useAuth() has a sensible default.
 import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/dom';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { server } from './server';
 
 // Bump findBy* / waitFor default timeout from 1000ms to 5000ms.
@@ -24,6 +24,39 @@ configure({ asyncUtilTimeout: 5000 });
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
+
+// Shared components (Button, Modal, ...) are Mantine, so a bare render() needs a
+// MantineProvider. Wrap every render/renderHook in one unless the test passes its
+// own wrapper (renderWithProviders does).
+vi.mock('@testing-library/react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@testing-library/react')>();
+  const { createElement } = await import('react');
+  const { MantineProvider } = await import('@mantine/core');
+  const { dfrntTheme, dfrntCssVariablesResolver } = await import('../styles/mantineTheme');
+  const Wrapper = ({ children }: { children?: React.ReactNode }) =>
+    // env 'test' turns off transitions and portals (a modal is in the DOM at once). No injected
+    // <style>: tests that assert an empty container would otherwise see it.
+    createElement(MantineProvider, {
+      theme: dfrntTheme, forceColorScheme: 'light', env: 'test', withCssVariables: false, withGlobalClasses: false,
+      cssVariablesResolver: dfrntCssVariablesResolver,
+    }, children);
+  // A test's own wrapper goes inside ours, so it still gets a MantineProvider above it.
+  const withMantine = (options?: { wrapper?: React.ComponentType<{ children?: React.ReactNode }> }) => {
+    const Own = options?.wrapper;
+    return {
+      ...options,
+      wrapper: Own
+        ? ({ children }: { children?: React.ReactNode }) => createElement(Wrapper, null, createElement(Own, null, children))
+        : Wrapper,
+    };
+  };
+  return {
+    ...actual,
+    render: (ui: React.ReactElement, options?: Record<string, unknown>) => actual.render(ui, withMantine(options)),
+    renderHook: (hook: (props: unknown) => unknown, options?: Record<string, unknown>) =>
+      actual.renderHook(hook, withMantine(options)),
+  };
+});
 
 // jsdom gaps Mantine relies on. Guarded so a test that stubs its own still wins.
 if (typeof window.matchMedia !== 'function') {
