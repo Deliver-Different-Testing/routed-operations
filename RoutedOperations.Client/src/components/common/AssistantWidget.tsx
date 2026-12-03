@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type FC } from 'react';
-import { ActionIcon, Alert, Badge, Group, Loader, Paper, Text, Tooltip, Transition } from '@mantine/core';
+import { ActionIcon, Alert, Anchor, Badge, Group, Loader, Paper, Text, Tooltip, Transition } from '@mantine/core';
 import { FileText, Send, X } from 'lucide-react';
 import { Icon } from './icon/Icon';
 import type { Options as ReactMarkdownOptions } from 'react-markdown';
@@ -25,9 +25,9 @@ const trusted = (href?: string) => {
 const MARKDOWN_COMPONENTS: ReactMarkdownOptions['components'] = {
   a: ({ href, children }) =>
     trusted(href) ? (
-      <a href={href} target="_blank" rel="noopener noreferrer">
+      <Anchor href={href} target="_blank" rel="noopener noreferrer" inherit>
         {children}
-      </a>
+      </Anchor>
     ) : (
       <>{children}</>
     ),

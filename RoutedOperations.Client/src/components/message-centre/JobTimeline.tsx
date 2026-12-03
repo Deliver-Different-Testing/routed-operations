@@ -2,7 +2,7 @@ import { StatusChip } from './StatusChip';
 import { Button } from '../common/Button';
 import type { NotificationDetail, Outcome } from '../../services/messageCentreService';
 import { callResultLabel, channelLabel, outcomeChip, statusChip } from '../../lib/messageCentre';
-import { Box, Group, Stack, Text } from '@mantine/core';
+import { Accordion, Box, Group, Stack, Text } from '@mantine/core';
 import classes from './JobTimeline.module.css';
 
 // Everything sent to one receiver, oldest first: each text / email / call,
@@ -84,14 +84,18 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
                     </Box>
                   )}
                   {n.call && n.call.transcript.length > 0 && (
-                    <details open>
-                      <summary className={classes.transcriptSummary}>Transcript</summary>
-                      <Stack gap={6} mt={6}>
-                        {n.call.transcript.map((t, i) => (
-                          <Bubble key={i} who={t.speaker === 'Agent' ? 'us' : 'them'}>{t.text}</Bubble>
-                        ))}
-                      </Stack>
-                    </details>
+                    <Accordion defaultValue="transcript" variant="unstyled" chevronPosition="left">
+                      <Accordion.Item value="transcript">
+                        <Accordion.Control p={0}>Transcript</Accordion.Control>
+                        <Accordion.Panel>
+                          <Stack gap={6} mt={6}>
+                            {n.call.transcript.map((t, i) => (
+                              <Bubble key={i} who={t.speaker === 'Agent' ? 'us' : 'them'}>{t.text}</Bubble>
+                            ))}
+                          </Stack>
+                        </Accordion.Panel>
+                      </Accordion.Item>
+                    </Accordion>
                   )}
                   {n.status === 'Answered' && n.call && n.call.transcript.length === 0 && (
                     <Text component="p" fz="xs" c="dimmed">The transcript isn't available yet.</Text>

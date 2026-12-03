@@ -23,7 +23,7 @@ import {
   LinehaulMode,
   LinehaulModeValue,
 } from '@/services/linehaulService';
-import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid, SegmentedControl, Table } from '@mantine/core';
+import { Anchor, Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid, SegmentedControl, Table } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import styles from './LinehaulTab.module.css';
@@ -291,10 +291,10 @@ function LinehaulSchedulesList({ runId }: { runId: number }) {
               {s.active ? 'Active' : 'Inactive'}
             </span>
             {scheduleEditorUrl && (
-              <a href={scheduleEditorUrl} target="_blank" rel="noopener noreferrer"
+              <Anchor href={scheduleEditorUrl} target="_blank" rel="noopener noreferrer"
                 className={styles.s26} title="Open in DespatchWeb">
                 Open {'↗'}
-              </a>
+              </Anchor>
             )}
           </Group>
         </li>
