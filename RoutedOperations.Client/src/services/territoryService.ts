@@ -363,6 +363,9 @@ export const territoryService = {
   /** Group detail: the group plus its zones, attached schedules and bound polygons. */
   postcodeGroupDetail: (id: number) =>
     request<{ response: PostcodeGroupDetail }>(`/territory/postcode-groups/${id}/detail`),
+  /** ZG6: ids of the groups holding a member code; `code` may use * as a wildcard. */
+  postcodeGroupIdsByMember: (code: string) =>
+    request<{ response: number[] }>(`/territory/postcode-groups/by-member${buildQuery({ code })}`),
   nzPostcodes: () => request<{ response: NzPostcode[] }>('/territory/nz/postcodes'),
   usZipZones: () => request<{ response: UsZipZone[] }>('/territory/us/zip-zones'),
   usZoneNames: () => request<{ response: ZoneNameRow[] }>('/territory/us/zone-names'),

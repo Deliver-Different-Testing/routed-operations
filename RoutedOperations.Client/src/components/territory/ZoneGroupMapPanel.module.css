@@ -44,3 +44,32 @@
   font-family: var(--mantine-font-family-monospace);
 }
 
+
+/* ZG2: a legend entry is a button that picks the zone. */
+.legendButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: rem(2px) rem(8px);
+  font-size: rem(11px);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-xl);
+
+  @mixin hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.legendButtonActive {
+  font-weight: 500;
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}
+
+.pickLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: rem(11px);
+  color: var(--mantine-color-dimmed);
+}

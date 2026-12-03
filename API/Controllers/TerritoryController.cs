@@ -144,6 +144,15 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
     }
 
     /// <summary>
+    /// ZG6: ids of the postcode / zip groups holding a member that matches
+    /// <paramref name="code"/>, an exact code or a pattern with * as the
+    /// wildcard (e.g. 21*). Not a code search returns an empty list.
+    /// </summary>
+    [HttpGet("postcode-groups/by-member")]
+    public async Task<IActionResult> GetPostcodeGroupIdsByMember([FromQuery] string? code = null) =>
+        await Wrap(() => svc.GetPostcodeGroupIdsByMemberAsync(code));
+
+    /// <summary>
     /// One postcode group plus everything that references it: its zones,
     /// the schedules using it for delivery and for pickup, and the
     /// polygons bound to it. Backs the group detail view.
