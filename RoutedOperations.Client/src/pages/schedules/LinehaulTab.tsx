@@ -52,6 +52,9 @@ export function LinehaulTab() {
 
   const [expanded, setExpanded] = useState<number | null>(null);
   const [scheduleRates, setScheduleRates] = useState<LinehaulScheduleRate[]>([]);
+  // A cleared schedule price is kept as an inactive row (it bills nothing),
+  // so it is neither listed nor counted (review round 2, F4).
+  const activeScheduleRates = scheduleRates.filter((s) => s.active);
   const [scheduleLoading, setScheduleLoading] = useState(false);
 
   const [addingSpeedFor, setAddingSpeedFor] = useState<number | null>(null);
@@ -119,19 +122,26 @@ export function LinehaulTab() {
     key: string,
     body: Parameters<typeof linehaulRateService.upsert>[0],
     text: string,
-  ) => {
+  ): Promise<boolean> => {
+    // Returns false when nothing was saved, so the cell can put the saved
+    // figure back instead of showing a price that is not the one billed.
     const parsed = parseAmount(text);
-    if (parsed.error) { toast.show(parsed.error, 'error'); return; }
+    if (parsed.error) { toast.show(parsed.error, 'error'); return false; }
     setBusyKey(key);
     try {
       await linehaulRateService.upsert({ ...body, amount: parsed.value, amountPercentage: null });
+    } catch (e) { toast.show((e as Error).message, 'error'); setBusyKey(null); return false; }
+    // Saved. A failed refresh after this must not put the old figure back
+    // in the box, since the new one is the price now (review round 2, F3).
+    try {
       await load();
       if (expanded != null && body.scheduleId != null) {
         const res = await linehaulRateService.scheduleRates(expanded, clientId);
         setScheduleRates(res.response ?? []);
       }
-    } catch (e) { toast.show((e as Error).message, 'error'); }
+    } catch (e) { toast.show(`Saved, but the list did not refresh: ${(e as Error).message}`, 'error'); }
     finally { setBusyKey(null); }
+    return true;
   };
 
   const addSpeed = async (runId: number, speedId: number) => {
@@ -302,10 +312,9 @@ export function LinehaulTab() {
                       <td colSpan={8 + speedColumns.length} className={styles.s21}>
                         {scheduleLoading ? (
                           <Text component="p" fs="italic" className={styles.s2}>Loading schedule prices...</Text>
-                        ) : scheduleRates.length === 0 ? (
+                        ) : activeScheduleRates.length === 0 ? (
                           <Text component="p" fs="italic" className={styles.s2}>
-                            No schedule carries its own price on this run, so every schedule using it
-                            pays the run price above.
+                            {RUN_PRICE_SENTENCE[runPriceKind(r)]}
                           </Text>
                         ) : (
                           <table className={styles.s22} data-testid={`lh-schedules-${r.runId}`}>
@@ -318,7 +327,7 @@ export function LinehaulTab() {
                               </tr>
                             </thead>
                             <tbody>
-                              {scheduleRates.map((s) => (
+                              {activeScheduleRates.map((s) => (
                                 <ScheduleRow
                                   key={s.rateId}
                                   row={s}
@@ -355,6 +364,21 @@ export function LinehaulTab() {
  * component declared inside the render is a new type on every parent render,
  * so React unmounts and remounts it and the box loses focus mid-keystroke.
  */
+// Billing falls back to the leg's own Amount when no rate row matches, so
+// the empty-state line must not point at a run price that is not there, and
+// a price for some speeds only leaves every other speed on the leg (F4).
+type RunPriceKind = 'any' | 'someSpeeds' | 'none';
+function runPriceKind(run: LinehaulRunRate): RunPriceKind {
+  const priced = (c: LinehaulSpeedCell) => c.amount != null || c.amountPercentage != null;
+  if (priced(run.anySpeed)) return 'any';
+  return run.speedCells.some(priced) ? 'someSpeeds' : 'none';
+}
+const RUN_PRICE_SENTENCE: Record<RunPriceKind, string> = {
+  any: 'No schedule carries its own price on this run, so every schedule using it pays the run price above.',
+  someSpeeds: 'No schedule carries its own price on this run, and the run is priced only for some speeds: a job at one of those speeds pays that run price, any other speed is billed the price on its own leg in the schedule editor.',
+  none: 'No schedule carries its own price on this run and the run has no price yet, so each schedule is billed the price on its own leg in the schedule editor.',
+};
+
 function RunCell({ run, cell, clientId, busyKey, onCommit }: {
   run: LinehaulRunRate;
   cell: LinehaulSpeedCell;
@@ -364,7 +388,7 @@ function RunCell({ run, cell, clientId, busyKey, onCommit }: {
     key: string,
     body: Parameters<typeof linehaulRateService.upsert>[0],
     text: string,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
 }) {
   const key = `${run.runId}-${cell.speedId ?? 'any'}`;
   const [draft, setDraft] = useState(money(cell.amount));
@@ -382,7 +406,7 @@ function RunCell({ run, cell, clientId, busyKey, onCommit }: {
         void onCommit(key, {
           linehaulRunId: run.runId, scheduleId: null,
           speedId: cell.speedId, clientId,
-        }, draft);
+        }, draft).then((saved) => { if (!saved) setDraft(money(cell.amount)); });
       }}
       placeholder="-"
     />
@@ -398,7 +422,7 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
     key: string,
     body: Parameters<typeof linehaulRateService.upsert>[0],
     text: string,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
 }) {
   const key = `sched-${row.rateId}`;
   const [draft, setDraft] = useState(money(row.amount));
@@ -427,7 +451,7 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
               scheduleId: row.scheduleId,
               speedId: row.speedId,
               clientId: row.clientId ?? clientId,
-            }, draft);
+            }, draft).then((saved) => { if (!saved) setDraft(money(row.amount)); });
           }}
           placeholder="-"
         />

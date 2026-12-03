@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.Schedule;
 using RoutedOperations.Core.Application.Services.Courier;
+using RoutedOperations.Core.Application.Services.Pricing;
 using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -965,10 +966,11 @@ public class ScheduleService(
             clientJunctions.Select(x => x.ClientId));
         var detail = await Context.BulkRunScheduleDetails.AsNoTracking()
             .FirstOrDefaultAsync(d => d.ScheduleId == header.ScheduleId);
+        var linehaulPrices = await LoadLinehaulPriceBookAsync([header.ScheduleId]);
         return MapGroup(header, rows, detail, _lastConvert is { CanConvert: false } ? _lastConvert.Reasons : null,
             clientJunctions, postcodeJunctions, polygonJunctions,
             depotNames, speedNames, groupNames, dropOffNames, clientCodes, clientNames,
-            clientsWithoutGeocode);
+            clientsWithoutGeocode, linehaulPrices);
     }
 
     /// <summary>
@@ -1072,6 +1074,7 @@ public class ScheduleService(
         var detailsById = await Context.BulkRunScheduleDetails.AsNoTracking()
             .Where(d => headerIdsOnPage.Contains(d.ScheduleId))
             .ToDictionaryAsync(d => d.ScheduleId);
+        var linehaulPrices = await LoadLinehaulPriceBookAsync(headerIdsOnPage);
 
         var groups = rows
             .GroupBy(r => r.ScheduleId)
@@ -1085,7 +1088,7 @@ public class ScheduleService(
                 return MapGroup(header, g.ToList(), detail, null,
                     scoped, postcodeJunctions, polygonJunctions,
                     depotNames, speedNames, groupNames, dropOffNames, clientCodes, clientNames,
-                    clientsWithoutGeocode);
+                    clientsWithoutGeocode, linehaulPrices);
             })
             .ToList();
 
@@ -1159,6 +1162,26 @@ public class ScheduleService(
             where EF.Functions.Like(c.UcclCode, pattern)
             select sc.ScheduleId).Distinct().ToListAsync();
         return ids.ToHashSet();
+    }
+
+    /// <summary>
+    /// SP1: the schedule (header id) that owns day row <paramref name="dayRowId"/>.
+    /// Legacy RunBuilder and Bulk Import (BulkZoneSchedule.ScheduleId) name a
+    /// schedule by this id, so the list search accepts it. Reads the day
+    /// table, not the view, so a day the weekday mask switched off still finds
+    /// its schedule. A primary-key seek. A live header with the same id wins
+    /// tenant-wide, so a client-scoped list that cannot see that header does
+    /// not fall back to an unrelated schedule (review round 2, F5).
+    /// </summary>
+    public async Task<HashSet<int>> ScheduleIdsOwningDayRowAsync(int dayRowId)
+    {
+        if (await Context.BulkRunScheduleHeaders.AsNoTracking()
+                .AnyAsync(h => h.ScheduleId == dayRowId && h.RetiredUtc == null))
+            return new HashSet<int>();
+        return (await Context.TblBulkRunScheduleDays.AsNoTracking()
+            .Where(d => d.BulkRunScheduleId == dayRowId)
+            .Select(d => d.ScheduleId)
+            .ToListAsync()).ToHashSet();
     }
 
     /// <param name="includeInactive">S3: when true, inactive accounts are
@@ -3125,6 +3148,43 @@ public class ScheduleService(
         return found.ToHashSet();
     }
 
+    /// <summary>
+    /// The any-speed, any-client BulkLinehaulRate rows that bill a set of
+    /// schedules' legs: the schedule's own row for a run, else the run's
+    /// default row. Speed and client rows are left out because the editor
+    /// shows one price per leg, the one that applies to every job.
+    /// Read-only: the editor never writes these rows (Kevin 2026-12-03,
+    /// option C). A leg they price is locked in the editor (UC1115 Part B 2)
+    /// and edited on the Linehaul tab; a leg with no row is priced from its
+    /// own Amount, which the editor saves.
+    /// </summary>
+    private sealed class LinehaulPriceBook(
+        Dictionary<(int ScheduleId, int RunId), BulkLinehaulRate> scheduleRows,
+        Dictionary<int, BulkLinehaulRate> runDefaults)
+    {
+        public BulkLinehaulRate? For(int scheduleId, int? runId) =>
+            runId is not int run ? null
+            : scheduleRows.TryGetValue((scheduleId, run), out var own) ? own
+            : runDefaults.GetValueOrDefault(run);
+    }
+
+    private async Task<LinehaulPriceBook> LoadLinehaulPriceBookAsync(List<int> scheduleIds)
+    {
+        var rows = await Context.BulkLinehaulRates.AsNoTracking()
+            .Where(r => r.Active && r.SpeedId == null && r.ClientId == null
+                        && (r.ScheduleId == null || scheduleIds.Contains(r.ScheduleId.Value)))
+            .ToListAsync();
+        // UX_BulkLinehaulRate keeps one active row per key; the lowest id
+        // wins if a harness without the index ever holds two.
+        return new LinehaulPriceBook(
+            rows.Where(r => r.ScheduleId != null)
+                .GroupBy(r => (r.ScheduleId!.Value, r.LinehaulRunId))
+                .ToDictionary(g => g.Key, g => g.OrderBy(r => r.Id).First()),
+            rows.Where(r => r.ScheduleId == null)
+                .GroupBy(r => r.LinehaulRunId)
+                .ToDictionary(g => g.Key, g => g.OrderBy(r => r.Id).First()));
+    }
+
     private static ScheduleGroupDto MapGroup(
         BulkRunScheduleHeader header,
         List<TblBulkRunSchedule> rows,
@@ -3151,7 +3211,10 @@ public class ScheduleService(
         Dictionary<int, string> clientNames,
         // Client ids with no tucClient.Latitude/Longitude. Supplied by the
         // caller because MapGroup is static and must not touch the DB.
-        HashSet<int> clientsWithoutGeocode)
+        HashSet<int> clientsWithoutGeocode,
+        // The any-speed, any-client BulkLinehaulRate rows that bill these
+        // legs. Null leaves the leg figures as stored.
+        LinehaulPriceBook? linehaulPrices = null)
     {
         string LookupClientCode(int id) =>
             clientCodes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c : $"#{id}";
@@ -3162,6 +3225,7 @@ public class ScheduleService(
         string LookupSpeed(int? id) => id.HasValue && speedNames.TryGetValue(id.Value, out var n) ? n : null;
         string LookupGroup(int? id) => id.HasValue && groupNames.TryGetValue(id.Value, out var n) ? n : null;
         string LookupDropOff(int? id) => id.HasValue && dropOffNames.TryGetValue(id.Value, out var n) ? n : null;
+        BulkLinehaulRate? RateFor(TblBulkScheduleLinehaul l) => linehaulPrices?.For(header.ScheduleId, l.LinehaulRunId);
 
         var linksForHeader = clientJunctions
             .Where(x => x.ScheduleId == header.ScheduleId)
@@ -3232,13 +3296,30 @@ public class ScheduleService(
         var linehauls = t.TblBulkScheduleLinehauls
             .OrderBy(l => l.LegOrder ?? int.MaxValue)
             .ThenBy(l => l.Id)
-            .Select(l => new ScheduleLinehaulDto(
-                l.Id, l.Name, l.Active, l.Amount, l.AmountPercentage,
-                l.FromDepotId, l.ToDepotId, l.Minutes, l.LinehaulRunId,
-                l.InsertToBulk, l.ApplyDiscount, l.ApplyAddOnPercentage,
-                ParseWeekday(l.WeekDay), l.DepartureAdvanceDays,
-                l.FromClientAddress, l.DropOffLocationId,
-                l.SpeedId, LookupSpeed(l.SpeedId), l.LegOrder, l.ChargePerConsignment))
+            // Linehaul M2: show the price billing uses. A leg on a run with a
+            // rate row is billed from the row, where the leg's own figure may
+            // have drifted (prod schedule 99 run 41: leg 62.22, billed 60.00;
+            // the LIFEH / LIFEC legs raised 3.7%), so the editor shows the
+            // Billed figures. Amount / AmountPercentage stay the stored leg
+            // figures: the editor sends them back on save, and a billed
+            // figure there would overwrite the leg with the rate's price
+            // (review round 2, F1).
+            .Select(l =>
+            {
+                // REVIEW4 F4-1: Billed* only when a rate row prices the leg, so
+                // the editor can tell "priced by the tab" from "priced from the
+                // leg" even when the two figures happen to match.
+                var billed = LinehaulLegPricing.ResolveFigures(l.Amount, l.AmountPercentage, RateFor(l));
+                return new ScheduleLinehaulDto(
+                    l.Id, l.Name, l.Active, l.Amount, l.AmountPercentage,
+                    l.FromDepotId, l.ToDepotId, l.Minutes, l.LinehaulRunId,
+                    l.InsertToBulk, l.ApplyDiscount, l.ApplyAddOnPercentage,
+                    ParseWeekday(l.WeekDay), l.DepartureAdvanceDays,
+                    l.FromClientAddress, l.DropOffLocationId,
+                    l.SpeedId, LookupSpeed(l.SpeedId), l.LegOrder, l.ChargePerConsignment,
+                    billed.FromRunRate ? billed.Amount : null,
+                    billed.FromRunRate ? billed.AmountPercentage : null);
+            })
             .ToList();
 
         return new ScheduleGroupDto(

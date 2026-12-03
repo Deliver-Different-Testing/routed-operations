@@ -265,6 +265,49 @@ public class TerritoryService(
         ];
     }
 
+    /// <summary>
+    /// ZG6: the LIKE pattern for a member-code search, or null when the
+    /// needle is not one. Digits plus <c>*</c> / <c>%</c> as the wildcard,
+    /// at least one digit, no more digits than a code has (4 NZ, 5 US).
+    /// Without a wildcard it is one exact code, padded to the width the
+    /// operator sees: the NZ column is an int, so 0110 is stored as 110.
+    /// Only digits and % come out, so no LIKE metacharacter reaches SQL.
+    /// </summary>
+    public static string? MemberCodePattern(string? needle, bool isUs)
+    {
+        var text = needle?.Trim() ?? "";
+        var width = isUs ? 5 : 4;
+        var digits = text.Count(char.IsAsciiDigit);
+        if (digits == 0 || digits > width || !text.All(c => char.IsAsciiDigit(c) || c is '*' or '%'))
+            return null;
+        var pattern = text.Replace('*', '%');
+        return pattern.Contains('%') ? pattern : pattern.PadLeft(width, '0');
+    }
+
+    /// <summary>ZG6: ids of the groups holding a member code that matches
+    /// <paramref name="code"/> (see <see cref="MemberCodePattern"/>). Members
+    /// are BulkZonePostcode on NZ and ZoneZip on US, as in the detail view.
+    /// An empty list when the needle is not a code search.</summary>
+    public async Task<List<int>> GetPostcodeGroupIdsByMemberAsync(string? code)
+    {
+        var isUs = IsUsTenant();
+        var pattern = MemberCodePattern(code, isUs);
+        if (pattern == null) return [];
+        return isUs
+            ? await Context.Database.SqlQuery<int>($"""
+                SELECT DISTINCT z.ZoneZipGroupID AS Value
+                FROM dbo.ZoneZip z
+                WHERE z.ZoneZipGroupID IS NOT NULL
+                  AND RIGHT('00000' + LTRIM(RTRIM(z.Zip)), 5) LIKE {pattern}
+                """).ToListAsync()
+            : await Context.Database.SqlQuery<int>($"""
+                SELECT DISTINCT p.PostcodeGroupId AS Value
+                FROM dbo.BulkZonePostcode p
+                WHERE p.PostcodeGroupId IS NOT NULL
+                  AND RIGHT('0000' + CAST(p.PostCode AS varchar(11)), 4) LIKE {pattern}
+                """).ToListAsync();
+    }
+
     /// <summary>Group detail: the group plus every reference to it. Nothing
     /// on the group row itself gives it force (no stored procedure reads
     /// its ClientId or DepotId), so the references ARE the detail.</summary>

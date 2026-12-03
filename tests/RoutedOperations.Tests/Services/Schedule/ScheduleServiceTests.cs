@@ -2722,4 +2722,53 @@ public class ScheduleServiceTests : IDisposable
             Assert.Empty(await svc.ScheduleIdsLinkedToClientCodeAsync("BOLT"));
         }
     }
+
+    // ---- SP1: a day-row id finds the schedule that owns it ------------------
+
+    [Fact]
+    public async Task ScheduleIdsOwningDayRowAsync_maps_a_day_row_id_to_its_schedule()
+    {
+        // Marcus searched #2746, which on staging is a day-row id (legacy
+        // RunBuilder and Bulk Import show that id), not a header id.
+        var svc = NewSvcWithSeed(out var seed, out _);
+        await using (seed)
+        {
+            seed.TblBulkRunScheduleDays.Add(new TblBulkRunScheduleDay { BulkRunScheduleId = 2746, ScheduleId = 233, DayOfWeek = 1 });
+            seed.TblBulkRunScheduleDays.Add(new TblBulkRunScheduleDay { BulkRunScheduleId = 2747, ScheduleId = 321, DayOfWeek = 2 });
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            Assert.Equal(new[] { 233 }, await svc.ScheduleIdsOwningDayRowAsync(2746));
+            Assert.Empty(await svc.ScheduleIdsOwningDayRowAsync(274));
+        }
+    }
+
+    [Fact]
+    public async Task ScheduleIdsOwningDayRowAsync_finds_nothing_when_a_live_header_has_that_id()
+    {
+        // Review round 2, F5: the controller only checked the header ids in
+        // the client-scoped list, so a header owned by another client let the
+        // day-row fallback return an unrelated schedule. A header id wins
+        // tenant-wide.
+        var svc = NewSvcWithSeed(out var seed, out _);
+        await using (seed)
+        {
+            seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader
+            {
+                ScheduleId = 2746, Name = "Other client's schedule", IsDefault = false, IsActive = true,
+                CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+            });
+            seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader
+            {
+                ScheduleId = 2747, Name = "Retired", IsDefault = false, IsActive = false,
+                CreatedUtc = DateTime.UtcNow, CreatedBy = "seed", RetiredUtc = DateTime.UtcNow,
+            });
+            seed.TblBulkRunScheduleDays.Add(new TblBulkRunScheduleDay { BulkRunScheduleId = 2746, ScheduleId = 233, DayOfWeek = 1 });
+            seed.TblBulkRunScheduleDays.Add(new TblBulkRunScheduleDay { BulkRunScheduleId = 2747, ScheduleId = 321, DayOfWeek = 2 });
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            Assert.Empty(await svc.ScheduleIdsOwningDayRowAsync(2746));
+            // A retired header is not in any list, so the day row still finds its owner.
+            Assert.Equal(new[] { 321 }, await svc.ScheduleIdsOwningDayRowAsync(2747));
+        }
+    }
 }

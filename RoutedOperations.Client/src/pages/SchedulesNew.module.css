@@ -466,3 +466,6 @@
 .toggleClickable { cursor: pointer; }
 .toggleDisabled { opacity: 0.6; }
 .knobOn { transform: translateX(1rem); }
+
+/* SP2: "Show All clients schedules" beside View as. */
+.showAllClients { display: inline-flex; align-items: center; gap: 4px; font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); cursor: pointer; }
