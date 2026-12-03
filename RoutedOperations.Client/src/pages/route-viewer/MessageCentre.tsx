@@ -31,7 +31,7 @@ import {
   type JobFilter,
 } from '../../lib/messageCentre';
 import { hasActiveJobs, isTerminalStatus, statusSummary } from '../../lib/messageCentreSend';
-import { Text, Stack, Group, Box } from '@mantine/core';
+import { Text, Stack, Group, Box, Checkbox } from '@mantine/core';
 import classes from './MessageCentre.module.css';
 
 // Message Centre (Run the day). Pick a delivery day, choose receivers, and
@@ -270,7 +270,7 @@ export default function MessageCentre() {
                     <thead className={classes.tableHead}>
                       <tr>
                         <th className={classes.th}>
-                          <input type="checkbox" aria-label="Select all in view" checked={allVisibleSelected} onChange={toggleAll} />
+                          <Checkbox size="xs" aria-label="Select all in view" checked={allVisibleSelected} onChange={toggleAll} />
                         </th>
                         <th className={classes.th}>Job</th>
                         <th className={classes.th}>Receiver</th>
@@ -294,8 +294,8 @@ export default function MessageCentre() {
                             className={isFocus ? classes.rowFocus : classes.row}
                           >
                             <td className={classes.td} onClick={(e) => e.stopPropagation()}>
-                              <input
-                                type="checkbox"
+                              <Checkbox
+                                size="xs"
                                 aria-label={`Select ${j.jobNumber ?? 'job'}`}
                                 checked={selected.has(jobKey(j))}
                                 onChange={() => toggle(j)}

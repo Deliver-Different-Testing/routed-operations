@@ -316,7 +316,14 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
       classNames: { dropdown: dropdownClasses.glassPanel },
     },
     Combobox: { classNames: { dropdown: dropdownClasses.dropdown } },
-    Tooltip: { defaultProps: { radius: 'sm', color: 'ink' } },
+    // Focus is on so keyboard users get the same hint as hover (WCAG 1.4.13);
+    // touch stays off, so a tooltip is never the only place a label lives.
+    Tooltip: {
+      defaultProps: { radius: 'sm', color: 'ink', openDelay: 400, events: { hover: true, focus: true, touch: false } },
+    },
+    Table: { defaultProps: { verticalSpacing: 'xs', horizontalSpacing: 'sm', fz: 'xs' } },
+    MultiSelect: { defaultProps: { radius: 'sm', searchable: true, clearable: true } },
+    Pagination: { defaultProps: { radius: 'sm', size: 'sm' } },
     Badge: { defaultProps: { radius: 'sm' } },
     Chip: { defaultProps: { radius: 'sm' } },
     SegmentedControl: { defaultProps: { radius: 'sm', withItemsBorders: false } },

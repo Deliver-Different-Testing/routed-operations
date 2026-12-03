@@ -384,8 +384,8 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // Page header + 3 tabs. Tab buttons now carry a count pill so their
     // accessible name is like "Schedules 14" - use a startsWith regex.
     await expect(page.getByRole('heading', { name: 'Schedules', level: 1 })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Schedules\b/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Schedule Bundles\b/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Schedules\b/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Schedule Bundles\b/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Recurring Routes\b/ })).toBeVisible();
   });
 
@@ -411,10 +411,10 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
 
     // Modal header + 4 tabs.
     await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Clients', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Route', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Operating days', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Roster', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Clients', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Route', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Operating days', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Roster', exact: true })).toBeVisible();
 
     // Clients tab is default. The chip reads "configured", not "linked":
     // spec 6.1 rule 2 renamed it because a link row means the schedule is
@@ -436,12 +436,12 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // badge span so the editable ChainBuilder chooser at the bottom
     // (which also renders COLLECTION / DELIVERY add buttons) doesn't
     // trip strict-mode.
-    await page.getByRole('button', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route', exact: true }).click();
     await expect(page.locator('span').filter({ hasText: /^COLLECTION$/ }).first()).toBeVisible();
     await expect(page.locator('span').filter({ hasText: /^DELIVERY$/ }).first()).toBeVisible();
 
     // Operating days tab: editable time + cut-off inputs.
-    await page.getByRole('button', { name: 'Operating days', exact: true }).click();
+    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
     await expect(page.getByText('Mon').first()).toBeVisible();
     await expect(page.locator('input[type=time]').first()).toBeVisible();
 
@@ -476,7 +476,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await stubBundleDetail(page);
     await page.goto('/schedules-new');
 
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
 
     const row = page.getByRole('row').filter({ hasText: 'AKL medical overnight bundle' });
     await expect(row).toBeVisible();
@@ -690,7 +690,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
       });
     });
     await page.goto('/schedules-new');
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
 
     // + New bundle opens the modal + submits.
     await page.getByRole('button', { name: '+ New bundle' }).click();
@@ -723,7 +723,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
       return route.fallback();
     });
     await page.goto('/schedules-new');
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
 
     // Delete left the row when the tab became a table: it lives inside the
     // bundle itself now, as "Delete bundle".
@@ -894,7 +894,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
       return route.fallback();
     });
     await page.goto('/schedules-new');
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
 
     // Adding a client to a bundle moved inside the bundle, next to its member
     // list, rather than being a link on a card in the list.
@@ -954,7 +954,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     });
 
     await page.goto('/schedules-new');
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
     await page.getByRole('row').filter({ hasText: 'AKL medical overnight bundle' })
       .getByRole('button', { name: 'Open' }).click();
     const dialog = page.getByRole('dialog');

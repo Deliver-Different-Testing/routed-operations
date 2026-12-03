@@ -7,7 +7,7 @@ import {
 } from '../../lib/polygonFilters';
 import { NO_LAYER } from '../../lib/polygonLayers';
 import { DropdownCheckRow, FilterDropdown } from './FilterDropdown';
-import { Anchor, TextInput, UnstyledButton, Group, Box, Text } from '@mantine/core';
+import { Anchor, TextInput, Group, Box, Text, SegmentedControl, Switch, Tooltip } from '@mantine/core';
 import classes from './PolygonFilterBar.module.css';
 interface FilterablePolygon {
   polygonId: number;
@@ -96,30 +96,32 @@ export function PolygonFilterBar<T extends FilterablePolygon>({
 
       <Box flex={1} />
 
-      <Text component="span" display="inline-flex" bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.c5} role="group" aria-label="Others">
-        <Text component="span" px={8} tt="uppercase" className={classes.c4}>Others</Text>
-        {(['faded', 'hidden'] as const).map((m) => (
-          <UnstyledButton key={m} type="button" aria-pressed={filters.others === m}
-            onClick={() => set({ others: m })}
-            className={`${classes.c8} ${filters.others === m ? classes.c6 : classes.c7}`}
-            title={m === 'faded'
-              ? 'Draw polygons that do not match as thin grey outlines you cannot click'
-              : 'Do not draw polygons that do not match'}>
-            {m === 'faded' ? 'Faded' : 'Hidden'}
-          </UnstyledButton>
-        ))}
-      </Text>
+      <Group gap={6} wrap="nowrap">
+        <Text component="span" fz="xs" c="dimmed" fw={500}>Others</Text>
+        <SegmentedControl
+          size="xs"
+          aria-label="Others"
+          value={filters.others}
+          onChange={(v) => set({ others: v as 'faded' | 'hidden' })}
+          data={[
+            { value: 'faded', label: 'Faded' },
+            { value: 'hidden', label: 'Hidden' },
+          ]}
+        />
+      </Group>
 
-      <UnstyledButton type="button" aria-pressed={filters.showPostcodes}
-        onClick={() => set({ showPostcodes: !filters.showPostcodes })}
-        className={`${classes.c11} ${filters.showPostcodes
-          ? classes.c9
-          : classes.c10}`}
-        title={filters.showPostcodes
-          ? `${zipShortLower} boundaries are shown and auto-load as you pan. Click to hide them and stop loading more.`
-          : `${zipShortLower} boundaries are hidden. Click to show them again.`}>
-        {filters.showPostcodes ? '✓ ' : ''}{postcodeLabel}
-      </UnstyledButton>
+      <Tooltip
+        label={filters.showPostcodes
+          ? `${zipShortLower} boundaries are shown and auto-load as you pan. Switch off to hide them and stop loading more.`
+          : `${zipShortLower} boundaries are hidden. Switch on to show them again.`}
+      >
+        <Switch
+          size="sm"
+          label={postcodeLabel}
+          checked={filters.showPostcodes}
+          onChange={(e) => set({ showPostcodes: e.currentTarget.checked })}
+        />
+      </Tooltip>
 
       <Text data-testid="pb-filter-count" component="span" className={classes.c12}>
         <strong className={classes.c13}>{matchCount}</strong> of {polygons.length}

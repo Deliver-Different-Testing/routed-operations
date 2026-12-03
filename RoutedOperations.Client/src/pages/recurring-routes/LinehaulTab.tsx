@@ -22,7 +22,7 @@ import {
   LinehaulMode,
   LinehaulModeValue,
 } from '@/services/linehaulService';
-import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid, SegmentedControl } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import styles from './LinehaulTab.module.css';
@@ -537,18 +537,16 @@ function LinehaulEditModal({
 
           <div>
             <label className={styles.s37}>Mode</label>
-            <Box display="inline-flex" bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={2} className={styles.s39} role="group" aria-label="Linehaul mode">
-              {([
-                { value: LinehaulMode.Road, label: 'Road', icon: '\u{1F69A}' },
-                { value: LinehaulMode.Flight, label: 'Flight', icon: '✈' },
-              ] as const).map((opt) => (
-                <UnstyledButton key={opt.value} type="button" onClick={() => setMode(opt.value)}
-                  aria-pressed={mode === opt.value}
-                  className={`${styles.modeBtn} ${mode === opt.value ? styles.modeBtnOn : styles.modeBtnOff}`}>
-                  <Text component="span" mr={4} aria-hidden>{opt.icon}</Text>{opt.label}
-                </UnstyledButton>
-              ))}
-            </Box>
+            <SegmentedControl
+              size="xs"
+              aria-label="Linehaul mode"
+              value={String(mode)}
+              onChange={(v) => setMode(Number(v) as typeof mode)}
+              data={[
+                { value: String(LinehaulMode.Road), label: '🚚 Road' },
+                { value: String(LinehaulMode.Flight), label: '✈ Flight' },
+              ]}
+            />
             <Text component="p" mt={4} className={styles.s24}>
               {isFlight
                 ? "Flight - this run's master linehaul job books through the existing domestic/nationwide flight flow. Choose a Flight service level below; no other flight details are entered here."

@@ -6,87 +6,30 @@
   background-color: var(--dd-surface-container);
   border-color: var(--dd-outline-variant);
 }
-
 .c2 {
   border-top-width: 1px;
   border-style: solid;
   border-color: var(--dd-outline-variant);
 }
-
 .c3 {
   align-items: center;
   gap: 0.5rem;
 }
-
 .c4 {
   font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
-
-.c5 {
-  align-items: center;
-  border-color: var(--dd-outline-variant);
-  overflow: hidden;
-}
-
-.c6 {
-  background-color: var(--mantine-primary-color-filled);
-  color: var(--mantine-primary-color-contrast);
-  font-weight: 600;
-}
-
-.c7 {
-  color: var(--mantine-color-text);
-
-  &:hover {
-    background-color: var(--dd-surface);
-  }
-}
-
-.c8 {
-  padding-inline: 0.5rem;
-  padding-block: 0.25rem;
-}
-
-.c9 {
-  border-color: var(--mantine-primary-color-filled);
-  background-color: var(--mantine-primary-color-light);
-  color: var(--mantine-color-text);
-  font-weight: 600;
-}
-
-.c10 {
-  border-color: var(--dd-outline-variant);
-  color: var(--mantine-color-text);
-
-  &:hover {
-    border-color: var(--mantine-primary-color-filled);
-  }
-}
-
-.c11 {
-  border-width: 1px;
-  border-style: solid;
-  border-color: var(--dd-outline-variant);
-  padding-inline: 0.5rem;
-  padding-block: 0.25rem;
-  border-radius: var(--mantine-radius-sm);
-}
-
 .c12 {
   color: var(--mantine-color-text);
   white-space: nowrap;
 }
-
 .c13 {
   color: var(--mantine-color-text);
 }
-
 .c14 {
 
   &:disabled {
     opacity: 0.4;
   }
 }
-

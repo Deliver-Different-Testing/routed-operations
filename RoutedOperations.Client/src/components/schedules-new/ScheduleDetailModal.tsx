@@ -46,7 +46,7 @@ import { useToast } from '../../context/ToastContext';
 import { messageWithRef } from '../../services/api';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
 import { clientsService, type ClientGeocodeResult } from '../../services/clientsService';
-import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack } from '@mantine/core';
+import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './ScheduleDetailModal.module.css';
 
@@ -1584,26 +1584,15 @@ export function ScheduleDetailModal({
             )}
           </SimpleGrid>
 
-          <nav
-            className={classes.el1}
-            aria-label="Schedule detail tabs"
-          >
-            <TabButton active={tab === 'clients'} onClick={() => setTab('clients')}>
-              Clients
-            </TabButton>
-            <TabButton active={tab === 'route'} onClick={() => setTab('route')}>
-              Route
-            </TabButton>
-            <TabButton active={tab === 'days'} onClick={() => setTab('days')}>
-              Operating days
-            </TabButton>
-            <TabButton active={tab === 'coverage'} onClick={() => setTab('coverage')}>
-              Coverage
-            </TabButton>
-            <TabButton active={tab === 'roster'} onClick={() => setTab('roster')}>
-              Roster
-            </TabButton>
-          </nav>
+          <Tabs value={tab} onChange={(v) => v && setTab(v as ModalTab)}>
+            <Tabs.List aria-label="Schedule detail tabs">
+              <Tabs.Tab value="clients">Clients</Tabs.Tab>
+              <Tabs.Tab value="route">Route</Tabs.Tab>
+              <Tabs.Tab value="days">Operating days</Tabs.Tab>
+              <Tabs.Tab value="coverage">Coverage</Tabs.Tab>
+              <Tabs.Tab value="roster">Roster</Tabs.Tab>
+            </Tabs.List>
+          </Tabs>
 
           {tab === 'clients' && (
             <ClientsTab
@@ -3268,30 +3257,6 @@ function TargetTypeChip({ type }: { type: number | string | null }) {
 }
 
 // ─── Bits ────────────────────────────────────────────────────────────
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <UnstyledButton
-      type="button"
-      onClick={onClick}
-      className={`${classes.unstyledbutton1} ${
-        active
-          ? classes.unstyledbutton2
-          : classes.unstyledbutton3
-      }`}
-    >
-      {children}
-    </UnstyledButton>
-  );
-}
 
 /** Spec 6.1 rule 5. `onSelect` omitted keeps the old read-only rendering,
  *  which override mode still wants: an override cannot change who can book
