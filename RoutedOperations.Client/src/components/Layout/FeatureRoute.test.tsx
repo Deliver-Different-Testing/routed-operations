@@ -29,7 +29,7 @@ describe('FeatureRoute', () => {
 
   it('waits while loading rather than mounting the page', () => {
     page(['ro-quoting']);
-    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading...');
     expect(screen.queryByText('the page')).not.toBeInTheDocument();
   });
 

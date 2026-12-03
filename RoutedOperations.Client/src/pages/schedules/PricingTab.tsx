@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import {
@@ -182,7 +183,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
     } catch (e) { toast.show((e as Error).message, 'error'); }
   };
 
-  if (loading) return <Text component="p" fz="xs" fs="italic" className={styles.s2}>Loading rates...</Text>;
+  if (loading) return <LoadingState>Loading rates...</LoadingState>;
   if (!grid) return null;
 
   if (grid.speeds.length === 0) {
@@ -368,7 +369,7 @@ function DimensionsView({ clientId }: { clientId: number | null }) {
     } catch (e) { toast.show((e as Error).message, 'error'); }
   };
 
-  if (loading) return <Text component="p" fz="xs" fs="italic" className={styles.s2}>Loading bands...</Text>;
+  if (loading) return <LoadingState>Loading bands...</LoadingState>;
   if (!data) return null;
 
   return (

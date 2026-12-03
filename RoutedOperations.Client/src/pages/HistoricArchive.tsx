@@ -18,6 +18,7 @@
 //   auto-suggest heuristics, template save/reuse, courier-code lookup,
 //   HERE geocoding fallback. Operator maps every column manually.
 
+import { LoadingState } from '../components/common/LoadingState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NativeSelect, Textarea, Box, Text, Group, SimpleGrid, Table } from '@mantine/core';
 import { useAuth } from '../context/AuthContext';
@@ -389,7 +390,7 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
         </Group>
 
         {loading && batches.length === 0 ? (
-          <Text component="p" py={24} ta="center" fz="sm" className={styles.s1}>Loading import history...</Text>
+          <LoadingState>Loading import history...</LoadingState>
         ) : batches.length === 0 ? (
           <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={24} ta="center" fz="sm" className={styles.s1}>
             <p>No historic archive imports for this tenant yet.</p>

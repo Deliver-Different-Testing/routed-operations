@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useToast } from '../../context/ToastContext';
@@ -158,7 +159,7 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
           </Text>
         )}
         <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" bg="var(--dd-surface-container)" className={classes.c4}>
-          {loading && <Box p={24} ta="center" fz="xs" fs="italic" className={classes.c2}>Loading...</Box>}
+          {loading && <LoadingState>Loading...</LoadingState>}
           {!loading && filtered.length === 0 && (
             <Box p={24} ta="center" fz="xs" fs="italic" className={classes.c2}>
               No polygons available to {app === 'ZONE_RATING' ? 'Zone rating' : 'Schedules'}.

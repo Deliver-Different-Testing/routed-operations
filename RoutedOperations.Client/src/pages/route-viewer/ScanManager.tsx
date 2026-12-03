@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import { LoadingState, TableSkeletonRows } from '../../components/common/LoadingState';
 import { Pager } from '../../components/common/Pager';
 import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
@@ -347,7 +348,7 @@ export function FragmentRow({
       {expanded && (
         <Table.Tr>
           <Table.Td colSpan={10} className={classes.c27}>
-            {itemsQ.isLoading && <Box className={classes.c28}>Loading item progress...</Box>}
+            {itemsQ.isLoading && <LoadingState>Loading item progress...</LoadingState>}
             {!itemsQ.isLoading && grouped.size === 0 && (
               <Box className={classes.c28}>No item-progress rows yet.</Box>
             )}
@@ -1077,7 +1078,7 @@ export default function ScanManager() {
                     <Table.Tr><Table.Td className={classes.c49} colSpan={12}>No scan rows for this date.</Table.Td></Table.Tr>
                   )}
                   {bulkQ.isLoading && (
-                    <Table.Tr><Table.Td className={classes.c49} colSpan={12}>Loading...</Table.Td></Table.Tr>
+                    <TableSkeletonRows colSpan={12} />
                   )}
                 </Table.Tbody>
               </Table>
@@ -1122,7 +1123,7 @@ export default function ScanManager() {
                     <Table.Tr><Table.Td className={classes.c49} colSpan={10}>No routed shipments for this date.</Table.Td></Table.Tr>
                   )}
                   {routedQ.isLoading && (
-                    <Table.Tr><Table.Td className={classes.c49} colSpan={10}>Loading...</Table.Td></Table.Tr>
+                    <TableSkeletonRows colSpan={10} />
                   )}
                 </Table.Tbody>
               </Table>
@@ -1166,7 +1167,7 @@ export default function ScanManager() {
                     <Table.Tr><Table.Td className={classes.c56} colSpan={3}>No scans on file.</Table.Td></Table.Tr>
                   )}
                   {detailQ.isLoading && (
-                    <Table.Tr><Table.Td className={classes.c56} colSpan={3}>Loading...</Table.Td></Table.Tr>
+                    <TableSkeletonRows colSpan={3} />
                   )}
                 </Table.Tbody>
               </Table>

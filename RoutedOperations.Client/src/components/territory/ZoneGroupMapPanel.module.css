@@ -1,50 +1,37 @@
-.c1 {
-  color: var(--mantine-color-dimmed);
-}
-
 .c2 {
 
   > * + * {
     margin-top: 0.5rem;
   }
 }
-
 .c3 {
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-orange-text);
 }
-
 .c4 {
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
-
 .c5 {
   overflow: hidden;
   border-color: var(--dd-outline-variant);
 }
-
 .c6 {
   border-style: dashed;
   border-color: var(--dd-outline-variant);
 }
-
 .c7 {
   opacity: 0.4;
 }
-
 .c8 {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   font-size: var(--mantine-font-size-xs);
 }
-
 .c9 {
   font-family: var(--mantine-font-family-monospace);
 }
-
-
 /* ZG2: a legend entry is a button that picks the zone. */
 .legendButton {
   display: inline-flex;
@@ -59,13 +46,11 @@
     background-color: var(--mantine-color-default-hover);
   }
 }
-
 .legendButtonActive {
   font-weight: 500;
   border-color: var(--mantine-primary-color-filled);
   background-color: var(--mantine-primary-color-light);
 }
-
 .pickLabel {
   display: flex;
   align-items: center;

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ActionIcon, Box, Group, Text } from '@mantine/core';
+import { ActionIcon, Box, Group, Text, Tooltip } from '@mantine/core';
 import { routeViewerService } from '../../services/routeViewerService';
 import classes from './PodPhotoCarousel.module.css';
 
@@ -76,20 +76,20 @@ export function PodPhotoCarousel({ bulkJobId, jobId }: Props) {
           <Group gap={4} wrap="nowrap" ml="auto">
             {photos.length > 1 && (
               <>
-                <ActionIcon variant="default" size="sm"
+                <Tooltip label="Previous"><ActionIcon variant="default" size="sm"
                   type="button"
                   onClick={prev}
-                  title="Previous"
+                  aria-label="Previous"
                 >
                   ◀
-                </ActionIcon>
-                <ActionIcon variant="default" size="sm"
+                </ActionIcon></Tooltip>
+                <Tooltip label="Next"><ActionIcon variant="default" size="sm"
                   type="button"
                   onClick={next}
-                  title="Next"
+                  aria-label="Next"
                 >
                   ▶
-                </ActionIcon>
+                </ActionIcon></Tooltip>
               </>
             )}
           </Group>

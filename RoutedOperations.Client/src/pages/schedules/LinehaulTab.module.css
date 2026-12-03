@@ -1,32 +1,26 @@
 .s1 {
   color:var(--mantine-color-dimmed);
 }
-
 .s2 {
   font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
 }
-
 .s3 {
   overflow-x:auto;
   background:var(--dd-surface-container);
 }
-
 .s4 {
   min-width:900px;
   width:100%;
   font-size:12px;
 }
-
 .s5 {
   background:var(--dd-surface);
 }
-
 .s6 {
   text-align:left;
   color:var(--mantine-color-dimmed);
 }
-
 .s7 {
   padding-left:12px;
   padding-right:12px;
@@ -34,7 +28,6 @@
   padding-bottom:8px;
   font-weight:500;
 }
-
 .s8 {
   padding-left:12px;
   padding-right:12px;
@@ -43,7 +36,6 @@
   font-weight:500;
   text-align:right;
 }
-
 .s9 {
   padding-left:12px;
   padding-right:12px;
@@ -52,7 +44,6 @@
   font-weight:500;
   width:96px;
 }
-
 .s10 {
   padding-left:12px;
   padding-right:12px;
@@ -62,34 +53,29 @@
   color:var(--mantine-color-dimmed);
   font-style:italic;
 }
-
 .s11 {
   border-top:1px solid var(--dd-outline-variant);
   &:hover {
     background:var(--dd-surface);
   }
 }
-
 .s12 {
   padding-left:12px;
   padding-right:12px;
   padding-top:6px;
   padding-bottom:6px;
 }
-
 .s13 {
   color:var(--mantine-color-text);
   &:hover {
     color:var(--mantine-primary-color-light-color);
   }
 }
-
 .s14 {
   font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
   font-variant-numeric:tabular-nums;
 }
-
 .s15 {
   padding-left:12px;
   padding-right:12px;
@@ -97,7 +83,6 @@
   padding-bottom:6px;
   color:var(--mantine-color-dimmed);
 }
-
 .s16 {
   padding-left:12px;
   padding-right:12px;
@@ -105,7 +90,6 @@
   padding-bottom:6px;
   text-align:right;
 }
-
 .s17 {
   padding-left:12px;
   padding-right:12px;
@@ -114,7 +98,6 @@
   color:var(--mantine-color-dimmed);
   font-variant-numeric:tabular-nums;
 }
-
 .s18 {
   padding-left:12px;
   padding-right:12px;
@@ -126,7 +109,6 @@
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-
 .s19 {
   font-size:var(--mantine-font-size-xs);
   color:var(--mantine-primary-color-light-color);
@@ -134,29 +116,24 @@
     text-decoration:underline;
   }
 }
-
 .s20 {
   background:color-mix(in srgb,var(--dd-surface) 40%,transparent);
 }
-
 .s21 {
   padding-left:12px;
   padding-right:12px;
   padding-top:8px;
   padding-bottom:8px;
 }
-
 .s22 {
   width:100%;
   font-size:var(--mantine-font-size-xs);
 }
-
 .s23 {
   padding-top:4px;
   padding-bottom:4px;
   font-weight:500;
 }
-
 .s24 {
   padding-top:4px;
   padding-bottom:4px;
@@ -164,23 +141,19 @@
   text-align:right;
   width:112px;
 }
-
 .s25 {
   border-top:1px solid var(--dd-outline-variant);
 }
-
 .s26 {
   padding-top:4px;
   padding-bottom:4px;
   color:var(--mantine-color-text);
 }
-
 .s27 {
   padding-top:4px;
   padding-bottom:4px;
   color:var(--mantine-color-dimmed);
 }
-
 .s28 {
   padding-top:4px;
   padding-bottom:4px;

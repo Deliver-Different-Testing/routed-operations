@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { SpeedChip } from '@/components/tenant/SpeedChip';
 import { ModalCloseButton } from '@/components/common/ModalCloseButton';
 import { bulkJobService, BulkJobListItem, BulkJobDetail, JobSource } from '@/services/bulkJobService';
@@ -121,7 +122,7 @@ export function MappedStopsDrilldown({
         <Box flex={1} className={styles.s7}>
           {error && <Box m="md" bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s8}>{error}</Box>}
           {loading ? (
-            <Box p={40} ta="center" fz="sm" className={styles.s9}>Loading jobs...</Box>
+            <LoadingState>Loading jobs...</LoadingState>
           ) : filtered.length === 0 ? (
             <Box p={40} ta="center" fz="sm" className={styles.s9}>
               {(tab === 'route' ? search.trim() : appliedSearch.trim())
@@ -278,7 +279,7 @@ function JobDetailModal({
         <Box className={styles.s19}>
           {err && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} fz="sm" className={styles.s8}>{err}</Box>}
           {loading || !detail ? (
-            <Box py="xl" ta="center" fz="sm" className={styles.s9}>Loading...</Box>
+            <LoadingState>Loading...</LoadingState>
           ) : (
             <>
               <SimpleGrid cols={2} spacing={0} fz="sm" className={styles.s20}>

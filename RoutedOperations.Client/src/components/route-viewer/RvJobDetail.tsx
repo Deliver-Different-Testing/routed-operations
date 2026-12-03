@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, CornerUpRight, ExternalLink, Info, Phone, Printer, User } from 'lucide-react';
+import { LoadingState } from '../common/LoadingState';
 import { IconTruck } from '@tabler/icons-react';
 import { Icon } from '../common/icon/Icon';
 import { useMemo, useState } from 'react';
@@ -150,7 +151,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
       </Box>
     );
   }
-  if (!skipQuery && jobQ.isLoading) return <Box p="md" fz="xs" className={classes.c2}>Loading job...</Box>;
+  if (!skipQuery && jobQ.isLoading) return <LoadingState>Loading job...</LoadingState>;
   if (!skipQuery && jobQ.error) return <Box p="md" fz="xs" c="red">Failed: {(jobQ.error as Error).message}</Box>;
   if (!job) return null;
 

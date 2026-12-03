@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { RosterPickerModal } from '@/components/tenant/RosterPickerModal';
 import { TargetTypeChip } from '@/components/tenant/TargetTypeChip';
 import { AssignTargetValue } from '@/components/common/AssignTargetPicker';
@@ -82,7 +83,7 @@ export function LinehaulRosterTab() {
   };
 
   if (loading) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading roster...</Box>;
+    return <LoadingState>Loading roster...</LoadingState>;
   }
 
   const editRow = editing ? grid?.rows.find((r) => r.runId === editing.runId) ?? null : null;

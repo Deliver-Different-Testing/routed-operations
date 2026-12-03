@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { useToast } from '../../context/ToastContext';
 import {
   linehaulRateService,
@@ -311,7 +312,7 @@ export function LinehaulTab() {
                     <Table.Tr className={styles.s20}>
                       <Table.Td colSpan={8 + speedColumns.length} className={styles.s21}>
                         {scheduleLoading ? (
-                          <Text component="p" fs="italic" className={styles.s2}>Loading schedule prices...</Text>
+                          <LoadingState>Loading schedule prices...</LoadingState>
                         ) : activeScheduleRates.length === 0 ? (
                           <Text component="p" fs="italic" className={styles.s2}>
                             {RUN_PRICE_SENTENCE[runPriceKind(r)]}

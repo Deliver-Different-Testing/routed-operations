@@ -1,4 +1,5 @@
 import { ChevronLeft, Funnel } from 'lucide-react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { Icon } from '../../components/common/icon/Icon';
 import { useMemo, useState } from 'react';
 import { Checkbox, TextInput, Stack, Group, Box, Text, SimpleGrid } from '@mantine/core';
@@ -549,7 +550,7 @@ export default function Mobile() {
           </RvBox>
         )}
         {tab === 'runs' && drill === 'detail' && !job && jobDetailQuery.isLoading && (
-          <Box p={24} ta="center" className={classes.c4}>Loading job...</Box>
+          <LoadingState>Loading job...</LoadingState>
         )}
       </Box>
 

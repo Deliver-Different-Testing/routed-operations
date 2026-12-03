@@ -22,6 +22,7 @@
 // per-row errors + jobs as compact tables mirroring the history-view
 // table style so the UI is instantly familiar.
 
+import { LoadingState } from '../common/LoadingState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -286,7 +287,7 @@ function JobsTab({
       </Group>
 
       {loading && jobs.length === 0 ? (
-        <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>Loading imported jobs...</Text>
+        <LoadingState>Loading imported jobs...</LoadingState>
       ) : jobs.length === 0 ? (
         <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>No imported jobs to show.</Text>
       ) : (
@@ -355,7 +356,7 @@ function ErrorsTab({
   }
 
   if (loading) {
-    return <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>Loading errors...</Text>;
+    return <LoadingState>Loading errors...</LoadingState>;
   }
 
   const errors = detail?.errors ?? [];

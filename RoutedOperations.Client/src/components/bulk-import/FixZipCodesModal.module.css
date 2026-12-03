@@ -2,43 +2,33 @@
   max-height: 60vh;
   overflow-y: auto;
 }
-
 .text1 {
   color: var(--mantine-color-dimmed);
 }
-
 .box2 {
   border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 30%, transparent);
 }
-
 .box3 {
 
 }
-
 .box3 > * + * {
   margin-top: rem(4px);
 }
-
 .group1 {
   border-color: var(--dd-outline-variant);
 }
-
 .box4 {
   border-color: color-mix(in srgb, var(--mantine-color-green-filled) 30%, transparent);
 }
-
 .box5 {
 
 }
-
 .box5 > * + * {
   margin-top: var(--mantine-spacing-xs);
 }
-
 .simplegrid1 {
   align-items: center;
 }
-
 .box6 {
   color: var(--mantine-color-text);
   border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);

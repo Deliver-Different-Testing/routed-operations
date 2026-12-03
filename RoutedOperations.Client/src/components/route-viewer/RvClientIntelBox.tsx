@@ -1,4 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
+import { LoadingState } from '../common/LoadingState';
 import { Icon } from '../common/icon/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { routeViewerService } from '../../services/routeViewerService';
@@ -48,7 +49,7 @@ export function RvClientIntelBox({ mobile }: Props) {
         </Box>
       )}
       {enabled && intelQ.isLoading && (
-        <Box p="sm" fz="xs" className={classes.c1}>Loading intel...</Box>
+        <LoadingState>Loading intel...</LoadingState>
       )}
       {enabled && !intelQ.isLoading && !intel && (
         <Box p="sm" fz="xs" className={classes.c1}>

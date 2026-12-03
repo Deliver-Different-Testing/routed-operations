@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
 import { TextInput, Stack, Group, Box, Text, Table } from '@mantine/core';
@@ -1096,7 +1097,7 @@ function LinehaulRow({
               <Box className={classes.c39}>No depot lookup keys for this run.</Box>
             )}
             {((canLoad && jobsQ.isLoading) || masterQ.isLoading) && (
-              <Box className={classes.c39}>Loading run jobs...</Box>
+              <LoadingState>Loading run jobs...</LoadingState>
             )}
             {canLoad && !jobsQ.isLoading && !masterQ.isLoading && !masterQ.isError && jobs.length === 0 && masters.length === 0 && (
               <Box className={classes.c39}>No jobs on this run yet.</Box>

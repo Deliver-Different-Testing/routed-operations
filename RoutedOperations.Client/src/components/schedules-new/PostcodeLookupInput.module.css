@@ -2,7 +2,6 @@
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
-
 .box1 {
   border-color: var(--dd-outline-variant);
   font-size: var(--mantine-font-size-xs);
@@ -10,19 +9,15 @@
 .box1 > * + * {
   margin-top: 0.25rem;
 }
-
 .box2 {
   color: var(--mantine-color-dimmed);
 }
-
 .button1 {
   margin-top: 0.25rem;
 }
-
 .box3 {
   font-size: var(--mantine-font-size-xs);
 }
-
 .text2 {
   align-items: center;
   gap: 0.25rem;

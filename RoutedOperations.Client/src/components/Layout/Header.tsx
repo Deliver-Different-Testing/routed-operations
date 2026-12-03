@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { useLocation, useNavigate } from 'react-router';
 import { ActionIcon, Box, CloseButton, Divider, Group, Paper, Text, TextInput, Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
 import { ChevronRight, PanelLeft } from 'lucide-react';
@@ -276,7 +277,7 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
             )}
             {focused && onRouteViewer && rvQuery.trim() && (
               <ResultsPanel>
-                {rvSearching && <Text px="sm" py={8} fz="xs" c="dimmed" fs="italic">Searching...</Text>}
+                {rvSearching && <LoadingState>Searching...</LoadingState>}
                 {!rvSearching && rvHits.length === 0 && (
                   <Text px="sm" py={8} fz="xs" c="dimmed" fs="italic">No matches.</Text>
                 )}

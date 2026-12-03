@@ -1,4 +1,5 @@
 import { Copy, Search, Trash2, User as UserIcon, X } from 'lucide-react';
+import { LoadingState } from '../components/common/LoadingState';
 import { Pager } from '../components/common/Pager';
 import { Icon } from '../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
@@ -657,7 +658,7 @@ function SchedulesTab({
         </Group>
       )}
       {query.isLoading && (
-        <Box fz="sm" py="xl" ta="center" className={classes.text1}>Loading schedules...</Box>
+        <LoadingState>Loading schedules...</LoadingState>
       )}
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">
@@ -1300,7 +1301,7 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
       </Group>
 
       {query.isLoading && (
-        <Box fz="sm" py="xl" ta="center" className={classes.text1}>Loading bundles...</Box>
+        <LoadingState>Loading bundles...</LoadingState>
       )}
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">

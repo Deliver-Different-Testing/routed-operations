@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useToast } from '../../context/ToastContext';
@@ -483,7 +484,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
             {form.postcodeIds.map((p) => (
               <Text key={p} component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s13}>
                 {String(p).padStart(4, '0')}
-                <ActionIcon variant="subtle" color="gray" size="xs" type="button" onClick={() => removePostcode(p)}>x</ActionIcon>
+                <ActionIcon variant="subtle" color="gray" size="xs" type="button" aria-label={`Remove ${p}`} onClick={() => removePostcode(p)}>x</ActionIcon>
               </Text>
             ))}
           </Group>
@@ -497,7 +498,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
           <SimpleGrid cols={1} spacing="sm" className={styles.s15}>
             <div>
               {polygons === null ? (
-                <Box p="sm" fs="italic" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={styles.s2}>Loading polygons...</Box>
+                <LoadingState>Loading polygons...</LoadingState>
               ) : (
                 <ScheduleCoverageMap
                   polygons={schedulePolygons ?? []}

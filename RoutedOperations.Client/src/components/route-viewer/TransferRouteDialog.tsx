@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { Checkbox, NativeSelect, Group, Box, Text, Table } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -207,7 +208,7 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
           <Box fz="sm" mb={8} className={classes.c1}>
             Target route
           </Box>
-          {loading && <Box fz="xs" className={classes.c2}>Loading routes...</Box>}
+          {loading && <LoadingState>Loading routes...</LoadingState>}
           {!loading && (
             <NativeSelect
               size="sm"

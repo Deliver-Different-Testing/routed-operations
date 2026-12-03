@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { RosterPickerModal } from '@/components/tenant/RosterPickerModal';
 import { TargetTypeChip } from '@/components/tenant/TargetTypeChip';
 import { AssignTargetPicker, AssignTargetValue } from '@/components/common/AssignTargetPicker';
@@ -72,7 +73,7 @@ export function RouteRosterTab() {
   useEffect(() => { refresh(); }, [refresh]);
 
   if (bootLoading) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading routes...</Box>;
+    return <LoadingState>Loading routes...</LoadingState>;
   }
 
   if (activeRoutes.length === 0) {
@@ -111,7 +112,7 @@ export function RouteRosterTab() {
       </Group>
 
       {err && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s5}>{err}</Box>}
-      {loading && <Box fz="sm" className={styles.s6}>Loading roster...</Box>}
+      {loading && <LoadingState>Loading roster...</LoadingState>}
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
         <Box className={styles.s2}>

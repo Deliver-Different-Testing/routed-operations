@@ -1,9 +1,10 @@
 import { Printer, RefreshCw, Tag } from 'lucide-react';
+import { TableSkeletonRows } from '../../components/common/LoadingState';
 import { Icon } from '../../components/common/icon/Icon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ActionIcon, Checkbox, Stack, Box, Text, Table } from '@mantine/core';
+import { ActionIcon, Checkbox, Stack, Box, Text, Table, Tooltip } from '@mantine/core';
 import { BoxShell } from '../../components/common/box-shell/BoxShell';
 import { boxShellLayoutProps, useBoxLayout } from '../../components/common/box-shell/useBoxLayout';
 import { LayoutsMenu } from '../../components/common/box-shell/LayoutsMenu';
@@ -788,11 +789,11 @@ export default function RunViewer() {
                       See NP-PAY-PART4-TODO.md F7. */}
                   {!user.isNetworkPartner && (
                   <>
-                  <ActionIcon
+                  <Tooltip label="Print labels for run"><ActionIcon
                     variant="subtle"
                     color="gray"
                     size="md"
-                    title="Print labels for run"
+                    aria-label="Print labels for run"
                     onClick={() => {
                       if (singleRunId == null) return;
                       const payload = runLabelPayload(1);
@@ -805,30 +806,30 @@ export default function RunViewer() {
                   >
                     {/* tag icon */}
                     <Icon lucide={Tag} size={14} />
-                  </ActionIcon>
-                  <ActionIcon
+                  </ActionIcon></Tooltip>
+                  <Tooltip label="Print run (Sort Mode picker)"><ActionIcon
                     variant="subtle"
                     color="gray"
                     size="md"
-                    title="Print run (Sort Mode picker)"
+                    aria-label="Print run (Sort Mode picker)"
                     onClick={() => {
                       if (singleRunId == null) { toast.show('Select a run first.'); return; }
                       setPrintRunOpen(true);
                     }}
                   >
                     <Icon lucide={Printer} size={14} />
-                  </ActionIcon>
+                  </ActionIcon></Tooltip>
                   </>
                   )}
-                  <ActionIcon
+                  <Tooltip label="Refresh"><ActionIcon
                     variant="subtle"
                     color="gray"
                     size="md"
-                    title="Refresh"
+                    aria-label="Refresh"
                     onClick={() => runJobsQuery.refetch()}
                   >
                     <Icon lucide={RefreshCw} size={14} />
-                  </ActionIcon>
+                  </ActionIcon></Tooltip>
                 </>
               }
             >
@@ -1004,7 +1005,7 @@ export default function RunViewer() {
                       );
                     })}
                     {runJobsQuery.isLoading && (
-                      <Table.Tr><Table.Td colSpan={10} className={classes.c19}>Loading...</Table.Td></Table.Tr>
+                      <TableSkeletonRows colSpan={10} />
                     )}
                   </Table.Tbody>
                 </Table>

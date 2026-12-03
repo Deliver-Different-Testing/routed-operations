@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { LoadingState } from '../components/common/LoadingState';
 import { useQuery } from '@tanstack/react-query';
 import { Anchor, Badge, Group, Paper, ScrollArea, Table, Text, TextInput, Title, UnstyledButton, Box } from '@mantine/core';
 import { scheduleService, type LookupItem } from '../services/scheduleService';
@@ -114,7 +115,7 @@ function SingleClientPicker({ selected, onSelect }: ClientPickerProps) {
           />
           <Paper withBorder radius="md" mt="xs">
             <ScrollArea.Autosize mah={224}>
-              {loading && <Text p="sm" fz="xs" fs="italic" c="dimmed">Searching...</Text>}
+              {loading && <LoadingState>Searching...</LoadingState>}
               {error && <Text p="sm" fz="xs" fs="italic" c="red">{error}</Text>}
               {!loading && !error && results.length === 0 && (
                 <Text p="sm" fz="xs" fs="italic" c="dimmed">
@@ -198,7 +199,7 @@ export default function ClientOverrides() {
 
       {selectedClient && (
         <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
-          {overridesQuery.isLoading && <Text p="lg" fz="sm" fs="italic" c="dimmed">Loading...</Text>}
+          {overridesQuery.isLoading && <LoadingState>Loading...</LoadingState>}
           {overridesQuery.isError && (
             <Text p="lg" fz="sm" c="red">
               Failed to load: {(overridesQuery.error as Error).message}

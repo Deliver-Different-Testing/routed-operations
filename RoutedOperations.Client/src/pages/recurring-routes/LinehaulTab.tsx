@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { RouteTypeChip } from '@/components/tenant/RouteTypeChip';
 import { RowActionsMenu } from '@/components/tenant/RowActionsMenu';
 import { TargetTypeChip } from '@/components/tenant/TargetTypeChip';
@@ -105,7 +106,7 @@ export function LinehaulTab() {
   };
 
   if (loading) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading...</Box>;
+    return <LoadingState>Loading...</LoadingState>;
   }
 
   return (
@@ -274,7 +275,7 @@ function LinehaulSchedulesList({ runId }: { runId: number }) {
   }, [runId]);
 
   if (error) return <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} fz="sm" className={styles.s2}>{error}</Box>;
-  if (rows === null) return <Box py={24} ta="center" fz="sm" className={styles.s3}>Loading...</Box>;
+  if (rows === null) return <LoadingState>Loading...</LoadingState>;
   if (rows.length === 0) return <Box py={24} ta="center" fz="sm" className={styles.s3}>Not bound to any schedule.</Box>;
 
   return (
@@ -598,7 +599,7 @@ function LinehaulEditModal({
                   placeholder="Search by job number, name, client, or address..." />
                 {bookingQuery.trim().length >= 2 && (
                   <Box mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={192} className={styles.s42}>
-                    {searchingBookings && <Box px="sm" py={8} className={styles.s32}>Searching...</Box>}
+                    {searchingBookings && <LoadingState>Searching...</LoadingState>}
                     {!searchingBookings && bookingResults.length === 0 && <Box px="sm" py={8} className={styles.s32}>No matching bookings.</Box>}
                     {!searchingBookings && bookingResults.map((b) => {
                       const linkedElsewhere = b.linkedRunId != null && !b.linkedToThisRun;

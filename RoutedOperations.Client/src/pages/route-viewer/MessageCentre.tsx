@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -261,7 +262,7 @@ export default function MessageCentre() {
               </Group>
               <Box mih={0} flex={1} className={classes.scrollArea}>
                 {jobs.isError && <Text component="p" p="md" fz="sm" c="red">Could not load jobs: {messageWithRef(jobs.error)}</Text>}
-                {(jobs.isLoading || lookups.isLoading) && <Text component="p" p="md" fz="sm" c="dimmed">Loading jobs...</Text>}
+                {(jobs.isLoading || lookups.isLoading) && <LoadingState>Loading jobs...</LoadingState>}
                 {jobs.isSuccess && visible.length === 0 && (
                   <Text component="p" p="md" fz="sm" c="dimmed">No jobs {filter === 'all' && !search ? 'for this day' : 'match'}.</Text>
                 )}
@@ -338,7 +339,7 @@ export default function MessageCentre() {
 
           {tab === 'activity' && (
             <Box mih={0} flex={1} className={classes.scrollArea}>
-              {activity.isLoading && <Text component="p" p="md" fz="sm" c="dimmed">Loading...</Text>}
+              {activity.isLoading && <LoadingState>Loading...</LoadingState>}
               {activity.isError && <Text component="p" p="md" fz="sm" c="red">Could not load: {messageWithRef(activity.error)}</Text>}
               {activity.isSuccess && activity.data.length === 0 && (
                 <Text component="p" p="md" fz="sm" c="dimmed">Nothing has been sent for this delivery day.</Text>
@@ -418,7 +419,7 @@ export default function MessageCentre() {
               </Group>
             </Group>
             <Box mih={0} flex={1} bg="var(--dd-surface)" className={classes.scrollArea}>
-              {timeline.isLoading && <Text component="p" p="md" fz="sm" c="dimmed">Loading...</Text>}
+              {timeline.isLoading && <LoadingState>Loading...</LoadingState>}
               {timeline.isError && <Text component="p" p="md" fz="sm" c="red">Could not load: {messageWithRef(timeline.error)}</Text>}
               {timeline.data && (
                 <JobTimeline items={timeline.data} formatTime={fmtDateTime} busyId={busyId} onCancel={cancel} onOutcome={setOutcome} />

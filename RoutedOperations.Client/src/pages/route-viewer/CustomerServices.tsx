@@ -1,4 +1,5 @@
 import { Copy, Globe } from 'lucide-react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { Pager } from '../../components/common/Pager';
 import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -362,7 +363,7 @@ export default function CustomerServices() {
           {jobSearchFocused && jobQuery.trim() && (
             <Box pos="absolute" left={0} mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" w={320} mah={320} className={classes.c6}>
               {jobSearching && (
-                <Box px="sm" py={8} fz="xs" fs="italic" className={classes.c2}>Searching...</Box>
+                <LoadingState>Searching...</LoadingState>
               )}
               {!jobSearching && jobHits.length === 0 && (
                 <Box px="sm" py={8} fz="xs" fs="italic" className={classes.c2}>No results</Box>

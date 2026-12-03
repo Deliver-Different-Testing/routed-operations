@@ -1,5 +1,6 @@
 import { Icon } from '../components/common/icon/Icon';
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { LoadingState } from '../components/common/LoadingState';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAuth } from '../context/AuthContext';
@@ -43,7 +44,7 @@ import {
 } from '../services/recurringRouteService';
 import { bulkPolygonService, type BulkPolygon } from '../services/bulkPolygonService';
 import { MarkerClusterer, SuperClusterAlgorithm, type Renderer } from '@googlemaps/markerclusterer';
-import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid, Table } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid, Table, Tooltip } from '@mantine/core';
 import classes from './ScheduledRoutes.module.css';
 
 /** Zoom threshold at which we render INDIVIDUAL zip pills. Below this the
@@ -1212,7 +1213,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                       {bookingQuery.trim().length >= 2 && (
                         <Box mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={160} className={classes.box8}>
                           {searchingBookings && (
-                            <Box px={8} py={6} className={classes.text8}>Searching...</Box>
+                            <LoadingState>Searching...</LoadingState>
                           )}
                           {!searchingBookings && bookingResults.length === 0 && (
                             <Box px={8} py={6} className={classes.text8}>No matching bookings.</Box>
@@ -1306,7 +1307,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                       </Button>
                       <ActionIcon variant="subtle" color="gray" size="xs" type="button"
                         onClick={() => removeZip(z.zipPolygonId)}
-                        title={`Remove ${z.zip} from route`}>×</ActionIcon>
+                        aria-label={`Remove ${z.zip} from route`}>×</ActionIcon>
                     </Text>
                   ))}
                 </Group>
@@ -1333,7 +1334,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                         </Button>
                         <ActionIcon variant="subtle" color="gray" size="xs" type="button"
                           onClick={() => removeBulkPolygon(id)}
-                          title={`Detach "${label}" from route`}>×</ActionIcon>
+                          aria-label={`Detach "${label}" from route`}>×</ActionIcon>
                       </Text>
                     );
                   })}
@@ -2300,7 +2301,7 @@ function RouteBookingsSection({ routeId, count }: { routeId: number; count: numb
       </UnstyledButton>
       {open && (
         <Box px="sm" pb="sm" className={classes.box15}>
-          {loading && <Box fz="xs" py="sm" className={classes.text1}>Loading bookings...</Box>}
+          {loading && <LoadingState>Loading bookings...</LoadingState>}
           {err && <Box fz="xs" c="red" py="sm">{err}</Box>}
           {!loading && !err && bookings && bookings.length === 0 && (
             <Box fz="xs" py="sm" className={classes.text1}>No live recurring bookings on this route.</Box>

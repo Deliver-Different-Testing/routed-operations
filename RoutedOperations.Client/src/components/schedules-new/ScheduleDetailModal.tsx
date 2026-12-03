@@ -1,4 +1,5 @@
 import { ExternalLink, UserPlus } from 'lucide-react';
+import { LoadingState } from '../common/LoadingState';
 import { IconPlane } from '@tabler/icons-react';
 import { Icon } from '../common/icon/Icon';
 ﻿import { useEffect, useMemo, useState } from 'react';
@@ -1904,7 +1905,7 @@ function ClientsTab({
             </Text>
           </h3>
           {overridesQuery.isLoading && (
-            <Text component="p" fz="xs" fs="italic" mt={8} className={classes.text2}>Loading overrides...</Text>
+            <LoadingState>Loading overrides...</LoadingState>
           )}
           {!overridesQuery.isLoading && overrides.length === 0 && (
             <Text component="p" fz="xs" fs="italic" mt={8} className={classes.text2}>
@@ -2995,7 +2996,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
         </Group>
 
         {routesQuery.isLoading && (
-          <Box fz="xs" fs="italic" className={classes.text2}>Loading routes...</Box>
+          <LoadingState>Loading routes...</LoadingState>
         )}
         {routesQuery.isError && (
           <Box fz="xs" c="red" fs="italic">
