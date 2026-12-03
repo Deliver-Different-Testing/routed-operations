@@ -169,7 +169,7 @@ public class RouteViewerCourierPositionsTests
     [Fact]
     public async Task Track_returns_the_jobs_courier_at_their_last_fix_from_the_RVW_proc()
     {
-        var fake = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8692518m, 174.7648581m, Fix });
+        var fake = new FakeResultSet([5856, "133", "T", -36.8692518m, 174.7648581m, Fix]);
         var svc = TrackService(5856, fake);
 
         var pos = await svc.GetCourierPositionAsync(26524181);
@@ -186,13 +186,13 @@ public class RouteViewerCourierPositionsTests
     [Fact]
     public async Task Track_is_null_for_an_unassigned_job_no_fix_another_branch_or_NP()
     {
-        var unassigned = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix });
+        var unassigned = new FakeResultSet([5856, "133", "T", -36.8m, 174.7m, Fix]);
         Assert.Null(await TrackService(null, unassigned).GetCourierPositionAsync(1));
         Assert.Empty(unassigned.Commands);
         Assert.Null(await TrackService(5856, new FakeResultSet()).GetCourierPositionAsync(1));
-        Assert.Null(await TrackService(5856, new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix }), OnlyCourier(17))
+        Assert.Null(await TrackService(5856, new FakeResultSet([5856, "133", "T", -36.8m, 174.7m, Fix]), OnlyCourier(17))
             .GetCourierPositionAsync(1));
-        Assert.Null(await TrackService(5856, new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix }), admin: false)
+        Assert.Null(await TrackService(5856, new FakeResultSet([5856, "133", "T", -36.8m, 174.7m, Fix]), admin: false)
             .GetCourierPositionAsync(1));
     }
 
@@ -205,7 +205,7 @@ public class RouteViewerCourierPositionsTests
     [Fact]
     public async Task Track_resolves_a_parent_or_baggage_job_to_its_child_courier_with_the_legacy_db_functions()
     {
-        var fake = new FakeResultSet(new object?[] { 3259, "278", "V", -37.78m, 175.28m, Fix }) { JobCourier = [3259] };
+        var fake = new FakeResultSet([3259, "278", "V", -37.78m, 175.28m, Fix]) { JobCourier = [3259] };
 
         var pos = await Service(fake).GetCourierPositionAsync(11121);
 
@@ -228,11 +228,11 @@ public class RouteViewerCourierPositionsTests
     [Fact]
     public async Task Track_skips_the_position_proc_for_an_unknown_job_or_a_job_with_no_courier()
     {
-        var unknown = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix });
+        var unknown = new FakeResultSet([5856, "133", "T", -36.8m, 174.7m, Fix]);
         Assert.Null(await Service(unknown).GetCourierPositionAsync(-1));
         Assert.Single(unknown.Commands);                                                // lookup only
 
-        var noCourier = new FakeResultSet(new object?[] { 5856, "133", "T", -36.8m, 174.7m, Fix }) { JobCourier = [null] };
+        var noCourier = new FakeResultSet([5856, "133", "T", -36.8m, 174.7m, Fix]) { JobCourier = [null] };
         Assert.Null(await Service(noCourier).GetCourierPositionAsync(11119));
         Assert.Single(noCourier.Commands);
     }

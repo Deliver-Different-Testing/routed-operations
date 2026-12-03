@@ -113,7 +113,7 @@ public class SchedulesV2ControllerListTests
     {
         var page = Read(await NewController().List());
 
-        Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Delta", "Echo" }, page.Names.OrderBy(n => n));
+        Assert.Equal(["Alpha", "Bravo", "Charlie", "Delta", "Echo"], page.Names.OrderBy(n => n));
         Assert.Equal(5, page.Total);
         Assert.Equal(0, page.PageSize);
     }
@@ -189,9 +189,9 @@ public class SchedulesV2ControllerListTests
         var c = NewController();
 
         Assert.Equal(new[] { "Alpha" }, Read(await c.List(depots: "hamilton depot")).Names);
-        Assert.Equal(new[] { "Bravo", "Echo" }, Read(await c.List(depots: "Wellington")).Names.OrderBy(n => n));
+        Assert.Equal(["Bravo", "Echo"], Read(await c.List(depots: "Wellington")).Names.OrderBy(n => n));
         var both = Read(await c.List(depots: "Hamilton Depot|Wellington"));
-        Assert.Equal(new[] { "Alpha", "Bravo", "Echo" }, both.Names.OrderBy(n => n));
+        Assert.Equal(["Alpha", "Bravo", "Echo"], both.Names.OrderBy(n => n));
         Assert.Equal(3, both.Total);
     }
 
@@ -220,7 +220,7 @@ public class SchedulesV2ControllerListTests
         Assert.Equal(all.Skip(2).Take(2), p1.Names);
         Assert.Equal(all.Skip(4), p2.Names);
         Assert.Empty(beyond.Names);
-        Assert.All(new[] { p0, p1, p2, beyond }, p => Assert.Equal(5, p.Total));
+        Assert.All([p0, p1, p2, beyond], p => Assert.Equal(5, p.Total));
         Assert.Equal(1, p1.PageNo);
         Assert.Equal(2, p1.PageSize);
     }
@@ -248,7 +248,7 @@ public class SchedulesV2ControllerListTests
     {
         var page = Read(await NewController().List(clientId: 999));
 
-        Assert.Equal(new[] { "Alpha", "Delta" }, page.Names.OrderBy(n => n));
+        Assert.Equal(["Alpha", "Delta"], page.Names.OrderBy(n => n));
     }
 
     [Fact]

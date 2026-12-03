@@ -32,6 +32,7 @@ import {
 } from '../../lib/labelPrint';
 import { RvBox } from '../../components/route-viewer/RvBox';
 import { RvOverviewBox } from '../../components/route-viewer/RvOverviewBox';
+import { RvSummaryStrip } from '../../components/route-viewer/RvSummaryStrip';
 import { RvRunListLite } from '../../components/route-viewer/RvRunListLite';
 import { RvMapBox } from '../../components/route-viewer/RvMapBox';
 import { RvScanDetailBox } from '../../components/route-viewer/RvScanDetailBox';
@@ -1254,6 +1255,14 @@ export default function RunViewer() {
             )}
           />
         }
+      />
+
+      <RvSummaryStrip
+        runDate={filters.runDate}
+        runs={visibleRuns}
+        clientIds={filters.clientIds}
+        regionIds={filters.regionIds}
+        speedIds={filters.speedIds}
       />
 
       <Box flex={1} mih={0} p={4}>

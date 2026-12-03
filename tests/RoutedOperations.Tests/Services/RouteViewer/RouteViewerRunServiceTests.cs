@@ -171,10 +171,9 @@ public class RouteViewerRunServiceTests
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext();
-        ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
-        {
-            new Claim("TimeZone", "Pacific/Auckland"),
-        }));
+        ctx.User = new ClaimsPrincipal(new ClaimsIdentity([
+            new Claim("TimeZone", "Pacific/Auckland")
+        ]));
         accessor.HttpContext.Returns(ctx);
         var (sut, _) = NewSvc(new NpScope(true, null), accessor);
 
@@ -401,13 +400,13 @@ public class RouteViewerRunServiceTests
         IDbContextFactory<DynamicDespatchDbContext> f, INpScopeResolver r, IBranchScopeGuard g, IHttpContextAccessor a)
         : RouteViewerRunService(f, r, Substitute.For<INpScopeGuard>(), g, new SqlTimeZoneNormalizer(f), a, NullLogger<RouteViewerRunService>.Instance)
     {
-        public List<ArchivedLinehaulMasterRow> Rows { get; } = new();
+        public List<ArchivedLinehaulMasterRow> Rows { get; } = [];
         public (List<int> BookingIds, DateTime Day, int? NpAgentId)? Call { get; private set; }
 
         protected override Task<List<ArchivedLinehaulMasterRow>> LoadArchivedLinehaulMastersAsync(
             IReadOnlyList<int> masterBookingIds, DateTime day, int? npAgentId)
         {
-            Call = (masterBookingIds.ToList(), day, npAgentId);
+            Call = ([.. masterBookingIds], day, npAgentId);
             return Task.FromResult(Rows);
         }
     }

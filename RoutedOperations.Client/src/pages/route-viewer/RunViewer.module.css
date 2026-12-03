@@ -22,6 +22,7 @@
 .c4 {
   width: 100%;
   font-size: 0.75rem; line-height: 1rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .c5 {
@@ -29,8 +30,10 @@
   border-style: solid;
   position: sticky;
   top: 0;
-  background-color: var(--mantine-color-body);
-  border-color: var(--mantine-color-default-border);
+  z-index: 1;
+  font-weight: 600;
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
 }
 
 .c6 {
@@ -45,6 +48,7 @@
 
 .c8 {
   background-color: var(--mantine-primary-color-light);
+  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
 }
 
 .c9 {
@@ -85,7 +89,7 @@
   color: var(--mantine-color-text);
   font-size: rem(10px);
   font-style: normal;
-  background-color: var(--mantine-color-gray-2);
+  background-color: var(--dd-surface-container-high, var(--dd-surface-container));
 }
 
 .c15 {
@@ -136,13 +140,13 @@
 }
 
 .k1 {
-  background-color: var(--mantine-color-blue-2);
-  color: var(--mantine-color-blue-9);
+  background-color: var(--mantine-color-blue-light);
+  color: var(--mantine-color-blue-light-color);
 }
 
 .k2 {
-  background-color: var(--mantine-color-green-2);
-  color: var(--mantine-color-green-9);
+  background-color: var(--mantine-color-green-light);
+  color: var(--mantine-color-green-light-color);
 }
 
 .k3 {
@@ -154,23 +158,23 @@
 }
 
 .k4 {
-  background-color: var(--mantine-color-orange-2);
-  color: var(--mantine-color-orange-9);
+  background-color: var(--mantine-color-orange-light);
+  color: var(--mantine-color-orange-light-color);
 }
 
 .k5 {
-  background-color: var(--mantine-color-red-2);
-  color: var(--mantine-color-red-9);
+  background-color: var(--mantine-color-red-light);
+  color: var(--mantine-color-red-light-color);
 }
 
 .k6 {
-  background-color: var(--mantine-color-violet-2);
-  color: var(--mantine-color-violet-9);
+  background-color: var(--mantine-color-violet-light);
+  color: var(--mantine-color-violet-light-color);
 }
 
 .k7 {
   color: var(--mantine-color-text);
-  background-color: var(--mantine-color-gray-2);
+  background-color: var(--dd-surface-container-high, var(--dd-surface-container));
 }
 
 .k8 {
