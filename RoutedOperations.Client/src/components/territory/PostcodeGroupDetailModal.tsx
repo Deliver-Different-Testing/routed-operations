@@ -18,7 +18,7 @@ import {
   type ZoneGroupImportPreview,
 } from '../../services/territoryService';
 import { messageWithRef } from '../../services/api';
-import { Anchor, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton, Text, Group, Box } from '@mantine/core';
+import { Anchor, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton, Text, Group, Box, Table } from '@mantine/core';
 import classes from './PostcodeGroupDetailModal.module.css';
 /** One bucket of a paste result. Renders nothing when the bucket is empty, so
  *  the breakdown only ever shows what actually happened. */
@@ -519,22 +519,22 @@ export function PostcodeGroupDetailModal({
             ) : (
               // ZG1: the open zones fill the tab; the drawer scrolls, not a box in it.
               <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" data-testid="pg-zones-table">
-                <table className={classes.c11}>
-                  <thead className={classes.theadStatic}>
-                    <tr className={classes.c13}>
-                      <th className={classes.c14}>Zone</th>
-                      <th className={classes.c14}>Label</th>
-                      <th className={classes.c15}>{memberWord}s</th>
-                      <th className={classes.c16} />
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className={classes.c11}>
+                  <Table.Thead className={classes.theadStatic}>
+                    <Table.Tr className={classes.c13}>
+                      <Table.Th className={classes.c14}>Zone</Table.Th>
+                      <Table.Th className={classes.c14}>Label</Table.Th>
+                      <Table.Th className={classes.c15}>{memberWord}s</Table.Th>
+                      <Table.Th className={classes.c16} />
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
                     {detail.zones.map((z) => {
                       const open = expanded.has(z.zone);
                       return (
                         <Fragment key={z.zone}>
-                          <tr className={classes.c17}>
-                            <td className={classes.c18}>
+                          <Table.Tr className={classes.c17}>
+                            <Table.Td className={classes.c18}>
                               <UnstyledButton
                                 type="button"
                                 data-testid={`pg-zone-toggle-${z.zone}`}
@@ -545,12 +545,12 @@ export function PostcodeGroupDetailModal({
                                 <Text aria-hidden component="span" className={classes.c3}>{open ? '-' : '+'}</Text>
                                 {z.zone}
                               </UnstyledButton>
-                            </td>
-                            <td className={classes.c20}>
+                            </Table.Td>
+                            <Table.Td className={classes.c20}>
                               {z.label ?? <Text component="span" fs="italic" className={classes.c3}>unnamed</Text>}
-                            </td>
-                            <td className={classes.c21}>{z.memberCount}</td>
-                            <td className={classes.c22}>
+                            </Table.Td>
+                            <Table.Td className={classes.c21}>{z.memberCount}</Table.Td>
+                            <Table.Td className={classes.c22}>
                               {!user.isUsTenant && (
                                 <Anchor
                                   component="button"
@@ -562,12 +562,12 @@ export function PostcodeGroupDetailModal({
                                   + {memberWord}s
                                 </Anchor>
                               )}
-                            </td>
-                          </tr>
+                            </Table.Td>
+                          </Table.Tr>
 
                           {open && (
-                            <tr className={classes.c23}>
-                              <td colSpan={4} className={classes.c24}>
+                            <Table.Tr className={classes.c23}>
+                              <Table.Td colSpan={4} className={classes.c24}>
                                 {z.members.length === 0 ? (
                                   <Text component="p" fz="xs" fs="italic" className={classes.c3}>
                                     No {memberWord}s in this zone.
@@ -624,14 +624,14 @@ export function PostcodeGroupDetailModal({
                                     {pasteResult && renderPasteResult(pasteResult)}
                                   </Box>
                                 )}
-                              </td>
-                            </tr>
+                              </Table.Td>
+                            </Table.Tr>
                           )}
                         </Fragment>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </Table.Tbody>
+                </Table>
               </Box>
             )}
 
@@ -741,38 +741,38 @@ export function PostcodeGroupDetailModal({
               </Text>
             ) : (
               <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm">
-                <table className={classes.c11}>
-                  <thead className={classes.theadStatic}>
-                    <tr className={classes.c13}>
-                      <th className={classes.c14}>Schedule</th>
-                      <th className={classes.c14}>Used for</th>
-                      <th className={classes.c15}>Day rows</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className={classes.c11}>
+                  <Table.Thead className={classes.theadStatic}>
+                    <Table.Tr className={classes.c13}>
+                      <Table.Th className={classes.c14}>Schedule</Table.Th>
+                      <Table.Th className={classes.c14}>Used for</Table.Th>
+                      <Table.Th className={classes.c15}>Day rows</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
                     {shownSchedules.map((s) => (
-                      <tr
+                      <Table.Tr
                         key={s.scheduleId}
                         data-testid={`pg-schedule-${s.scheduleId}`}
                         className={`${classes.c17}${onOpenSchedule ? classes.c34 : ''}`}
                         onClick={onOpenSchedule ? () => { onClose(); onOpenSchedule(s.scheduleId); } : undefined}
                         title={onOpenSchedule ? 'Open this schedule' : undefined}
                       >
-                        <td className={classes.c16}>
+                        <Table.Td className={classes.c16}>
                           <span className={`${classes.c36}${onOpenSchedule ? classes.c35 : ''}`}>{s.name}</span>
                           <Text component="span" ml={4} className={classes.c3}>#{s.scheduleId}</Text>
-                        </td>
-                        <td className={classes.c16}>
+                        </Table.Td>
+                        <Table.Td className={classes.c16}>
                           <Group gap={4} align="stretch" wrap="nowrap">
                             {s.usedForDelivery && <StatusBadge label="Delivery" kind="success" />}
                             {s.usedForPickup && <StatusBadge label="Pickup" kind="info" />}
                           </Group>
-                        </td>
-                        <td className={classes.c21}>{s.dayCount}</td>
-                      </tr>
+                        </Table.Td>
+                        <Table.Td className={classes.c21}>{s.dayCount}</Table.Td>
+                      </Table.Tr>
                     ))}
-                  </tbody>
-                </table>
+                  </Table.Tbody>
+                </Table>
               </Box>
             )}
             <Text component="p" mt={8} className={classes.c5} data-testid="pg-schedules-total">

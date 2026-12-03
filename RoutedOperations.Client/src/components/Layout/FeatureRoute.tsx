@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { usePageAccess } from '../../hooks/queries/useVisibleFeatures';
 import { Box, Stack, Text } from '@mantine/core';
 import styles from './FeatureRoute.module.css';
@@ -32,7 +33,7 @@ export default function FeatureRoute({ requiredKeys, children }: Props) {
   }
 
   if (access === 'loading') {
-    return <Box role="status" aria-label="Loading" p={24} fz="sm" className={styles.s1}>Loading...</Box>;
+    return <LoadingState>Loading...</LoadingState>;
   }
 
   return (

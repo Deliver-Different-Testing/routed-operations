@@ -1,3 +1,6 @@
+import { ChevronDown } from 'lucide-react';
+import { IconCircle as TablerCircle, IconLasso as TablerLasso, IconPencil as TablerPencil, IconPolygon as TablerPolygon, IconRectangle as TablerRectangle, IconShape as TablerShape } from '@tabler/icons-react';
+import { Icon } from '../common/icon/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../common/Button';
 import { Box, Text } from '@mantine/core';
@@ -52,9 +55,7 @@ export function DrawingToolsMenu({ onStartLasso, onStartRect, onStartCircle, onS
         <Text component="span" display="inline-flex" className={classes.c1}>
           <IconNewDrawing />
           New Drawing
-          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path d="M2 3 L5 7 L8 3" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
+          <Icon lucide={ChevronDown} size={10} aria-hidden />
         </Text>
       </Button>
       {open && (
@@ -80,36 +81,19 @@ export function DrawingToolsMenu({ onStartLasso, onStartRect, onStartCircle, onS
 // Inline SVG glyphs. Kept simple (16x16 viewBox, currentColor stroke) so
 // they inherit the surrounding text colour without an image asset load.
 export const IconLasso = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <ellipse cx="8" cy="6.5" rx="5.5" ry="3.5" />
-    <path d="M4.5 9.5 Q5 12 7.5 12.5" strokeDasharray="1.5 1.5" />
-  </svg>
+  <Icon tabler={TablerLasso} size={16} aria-hidden />
 );
 export const IconRect = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-    <rect x="2.5" y="3.5" width="11" height="9" />
-  </svg>
+  <Icon tabler={TablerRectangle} size={16} aria-hidden />
 );
 export const IconCircle = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-    <circle cx="8" cy="8" r="5.5" />
-  </svg>
+  <Icon tabler={TablerCircle} size={16} aria-hidden />
 );
 export const IconPolygon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
-    <polygon points="8,2 14,6 12,13 4,13 2,6" />
-    <circle cx="8" cy="2" r="1.1" fill="currentColor" />
-    <circle cx="14" cy="6" r="1.1" fill="currentColor" />
-    <circle cx="12" cy="13" r="1.1" fill="currentColor" />
-    <circle cx="4" cy="13" r="1.1" fill="currentColor" />
-    <circle cx="2" cy="6" r="1.1" fill="currentColor" />
-  </svg>
+  <Icon tabler={TablerPolygon} size={16} aria-hidden />
 );
 export const IconPencil = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M2 14 L3 10 L11 2 L14 5 L6 13 Z" />
-    <path d="M10 3 L13 6" />
-  </svg>
+  <Icon tabler={TablerPencil} size={14} aria-hidden />
 );
 // Icon for the "New Drawing" toolbar button: a coverage-polygon outline
 // with a small filled "+" badge in the top-right corner. Reads as
@@ -117,20 +101,5 @@ export const IconPencil = () => (
 // label. Uses currentColor so it inherits the surrounding button
 // palette (primary variant = light on dark).
 export const IconNewDrawing = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-    <polygon
-      points="6,4 10.5,4.5 11.5,9.5 8.5,13 3.5,11 3.5,6.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      strokeLinejoin="round"
-    />
-    <circle cx="12.5" cy="3.5" r="2.75" fill="currentColor" />
-    <path
-      d="M 12.5 2 L 12.5 5 M 11 3.5 L 14 3.5"
-      stroke="white"
-      strokeWidth="1.2"
-      strokeLinecap="round"
-    />
-  </svg>
+  <Icon tabler={TablerShape} size={16} aria-hidden />
 );

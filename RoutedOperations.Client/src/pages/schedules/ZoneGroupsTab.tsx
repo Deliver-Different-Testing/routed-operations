@@ -26,7 +26,7 @@ import { StatusBadge } from '../../components/common/StatusBadge';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { BindPolygonsModal } from '../../components/territory/BindPolygonsModal';
 import { PostcodeGroupDetailModal, type ScheduleSide } from '../../components/territory/PostcodeGroupDetailModal';
-import { Checkbox, NativeSelect, Textarea, TextInput, Box, Group, Text } from '@mantine/core';
+import { Anchor, Checkbox, NativeSelect, Textarea, TextInput, Box, Group, Text } from '@mantine/core';
 import styles from './ZoneGroupsTab.module.css';
 
 // Zone Groups tab. Three sub-grids. Same shell as SchedulesTab /
@@ -811,10 +811,10 @@ function CountLink({ value, title, onClick }: { value: number; title: string; on
 function SettingsLink({ href, label }: { href: string | null; label: string }) {
   if (!href) return null;
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer"
+    <Anchor href={href} target="_blank" rel="noopener noreferrer"
       className={styles.s6}>
       {label}
-    </a>
+    </Anchor>
   );
 }
 

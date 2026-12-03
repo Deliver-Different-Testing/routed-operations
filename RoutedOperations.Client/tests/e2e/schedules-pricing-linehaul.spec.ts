@@ -525,7 +525,7 @@ test.describe('Per-client depot limits', () => {
   test('picking a client switches the table into the limit editor', async ({ page }) => {
     await stubDepots(page);
     await page.goto('/schedules-new?tab=zonegroups');
-    await page.getByRole('button', { name: 'Depots', exact: true }).click();
+    await page.getByRole('radio', { name: 'Depots', exact: true }).click();
 
     await pickClient(page, 'depot-client-picker', 'WOOP', 'WOOP Woop Ltd');
 
@@ -539,7 +539,7 @@ test.describe('Per-client depot limits', () => {
     // off or an operator ticks a box that cannot help.
     await stubDepots(page);
     await page.goto('/schedules-new?tab=zonegroups');
-    await page.getByRole('button', { name: 'Depots', exact: true }).click();
+    await page.getByRole('radio', { name: 'Depots', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Show inactive' }).check();
 
     await pickClient(page, 'depot-client-picker', 'WOOP', 'WOOP Woop Ltd');
@@ -558,7 +558,7 @@ test.describe('Per-client depot limits', () => {
     });
 
     await page.goto('/schedules-new?tab=zonegroups');
-    await page.getByRole('button', { name: 'Depots', exact: true }).click();
+    await page.getByRole('radio', { name: 'Depots', exact: true }).click();
     await pickClient(page, 'depot-client-picker', 'WOOP', 'WOOP Woop Ltd');
     // click(), not uncheck(): the box is controlled and only flips once the
     // POST resolves, so uncheck() reports the state as unchanged.
@@ -573,12 +573,12 @@ test.describe('Per-client depot limits', () => {
     // and nothing on screen would say why it is missing.
     await stubDepots(page);
     await page.goto('/schedules-new?tab=zonegroups');
-    await page.getByRole('button', { name: 'Depots', exact: true }).click();
+    await page.getByRole('radio', { name: 'Depots', exact: true }).click();
 
     const search = page.getByTestId('depot-client-picker');
     await expect(search).toBeVisible();
     await search.fill('ASURE');
-    await expect(page.getByTestId('depot-client-picker-option-9673'))
+    await expect(page.getByRole('option', { name: 'ASURE Asure Quality' }))
       .toHaveText('ASURE Asure Quality');
   });
 });

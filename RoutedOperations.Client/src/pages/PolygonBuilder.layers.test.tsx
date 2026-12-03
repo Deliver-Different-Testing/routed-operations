@@ -112,11 +112,11 @@ describe('PolygonBuilder - layers', () => {
 
   it('Postcode lines in the filter bar switches postcode boundaries off and on', async () => {
     renderWithProviders(<PolygonBuilder />);
-    const btn = await screen.findByRole('button', { name: /Postcode lines/ });
-    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    const btn = await screen.findByRole('switch', { name: /Postcode lines/ });
+    expect((btn as HTMLInputElement).checked).toBe(true);
     expect(screen.queryByRole('button', { name: /Hide postcode boundaries/ })).toBeNull();
     fireEvent.click(btn);
-    await waitFor(() => expect(btn.getAttribute('aria-pressed')).toBe('false'));
+    await waitFor(() => expect((btn as HTMLInputElement).checked).toBe(false));
     expect(JSON.parse(window.localStorage.getItem(FILTERS_STORAGE_KEY) ?? '{}').showPostcodes).toBe(false);
   });
 });

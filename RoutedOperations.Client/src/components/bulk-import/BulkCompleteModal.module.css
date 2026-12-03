@@ -15,7 +15,7 @@
 }
 
 .text1 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -75,7 +75,7 @@
 }
 
 .text3 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-text);
   word-break: break-all;
 }

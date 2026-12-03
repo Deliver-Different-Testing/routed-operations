@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Paper, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { useMemo, useState } from 'react';
+import { Popover, Text, TextInput, UnstyledButton } from '@mantine/core';
 import dropdown from '../../styles/dropdownSurface.module.css';
 import { Button } from './Button';
 
@@ -33,27 +33,12 @@ export function SingleSelect({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const wrapperRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
     if (!needle) return options;
     return options.filter((o) => o.label.toLowerCase().includes(needle));
   }, [options, search]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   const pick = (v: string | null) => {
     onChange(v);
@@ -72,7 +57,8 @@ export function SingleSelect({
   const clearText = clearLabel ?? defaultClear;
 
   return (
-    <div style={{ position: 'relative' }} ref={wrapperRef}>
+    <Popover opened={open} onChange={setOpen} position="bottom-start" shadow="md" radius="sm" withinPortal transitionProps={{ duration: 0 }}>
+      <Popover.Target>
       <Button
         variant="neutral"
         size="sm"
@@ -82,18 +68,10 @@ export function SingleSelect({
         title={selectedOption ? selectedOption.label : clearText}
       >
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{triggerLabel}</span>
-        <Text component="span" fz={10} c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
+        <Text component="span" fz="xs" c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
       </Button>
-
-      {open && (
-        <Paper
-          className={dropdown.dropdown}
-          shadow="md"
-          radius="sm"
-          withBorder
-          fz="sm"
-          style={{ position: 'absolute', zIndex: 300, marginTop: 4, minWidth: '16rem', maxWidth: '24rem' }}
-        >
+      </Popover.Target>
+      <Popover.Dropdown p={0} className={dropdown.dropdown} fz="sm" miw="16rem" maw="24rem">
           <div style={{ padding: 8, borderBottom: '1px solid var(--dd-outline-variant)' }}>
             <TextInput
               size="xs"
@@ -141,8 +119,7 @@ export function SingleSelect({
               </li>
             ))}
           </ul>
-        </Paper>
-      )}
-    </div>
+      </Popover.Dropdown>
+    </Popover>
   );
 }

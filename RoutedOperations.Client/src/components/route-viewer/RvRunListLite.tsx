@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Table } from '@mantine/core';
 import type { BulkRun } from '../../services/routeViewerService';
 import { runRowKey } from '../../lib/runViewerSelection';
 import { RvBox } from './RvBox';
@@ -119,18 +120,18 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
 
   return (
     <RvBox title={TITLES[variant]}>
-      <table className={classes.c1}>
-        <thead className={classes.c2}>
-          <tr className={classes.c3}>
-            <th className={thClass} onClick={() => toggleSort('name')}>Run{arrow('name')}</th>
-            <th className={thClass} onClick={() => toggleSort('area')}>Area{arrow('area')}</th>
-            <th className={thClass} onClick={() => toggleSort('to')}>To{arrow('to')}</th>
-            <th className={thClass} onClick={() => toggleSort('jobs')}>Jobs{arrow('jobs')}</th>
-            <th className={thClass} onClick={() => toggleSort('status')}>Status{arrow('status')}</th>
-            <th className={thClass} onClick={() => toggleSort('courier')}>Courier{arrow('courier')}</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className={classes.c1}>
+        <Table.Thead className={classes.c2}>
+          <Table.Tr className={classes.c3}>
+            <Table.Th className={thClass} onClick={() => toggleSort('name')}>Run{arrow('name')}</Table.Th>
+            <Table.Th className={thClass} onClick={() => toggleSort('area')}>Area{arrow('area')}</Table.Th>
+            <Table.Th className={thClass} onClick={() => toggleSort('to')}>To{arrow('to')}</Table.Th>
+            <Table.Th className={thClass} onClick={() => toggleSort('jobs')}>Jobs{arrow('jobs')}</Table.Th>
+            <Table.Th className={thClass} onClick={() => toggleSort('status')}>Status{arrow('status')}</Table.Th>
+            <Table.Th className={thClass} onClick={() => toggleSort('courier')}>Courier{arrow('courier')}</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {sorted.map((r) => {
             const rowKey = runRowKey(r);
             const selected = selectedIds.includes(rowKey);
@@ -139,7 +140,7 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
             // the operator can still tell which extra rows exist.
             const tint = selected ? runColorMap?.[rowKey] : undefined;
             return (
-              <tr
+              <Table.Tr
                 key={rowKey}
                 onClick={(e) => onSelect(rowKey, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey })}
                 onContextMenu={onContextMenu ? (e) => onContextMenu(e, r) : undefined}
@@ -149,26 +150,26 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
                   tint ? '' : selected ? classes.c4 : classes.c5
                 }`}
               >
-                <td className={classes.c7}>{r.name ?? '-'}</td>
-                <td className={classes.c8}>{r.area ?? '-'}</td>
-                <td className={classes.c9} title={r.suburbs ?? undefined}>
+                <Table.Td className={classes.c7}>{r.name ?? '-'}</Table.Td>
+                <Table.Td className={classes.c8}>{r.area ?? '-'}</Table.Td>
+                <Table.Td className={classes.c9} title={r.suburbs ?? undefined}>
                   {r.suburbs?.split(/[;,]/)[0].trim() || '-'}
-                </td>
-                <td className={classes.c8}>{r.jobs - r.incompleteJobs}/{r.jobs}</td>
-                <td className={classes.c8}>{r.status ?? '-'}</td>
-                <td className={classes.c8}>{r.courierName ?? '-'}</td>
-              </tr>
+                </Table.Td>
+                <Table.Td className={classes.c8}>{r.jobs - r.incompleteJobs}/{r.jobs}</Table.Td>
+                <Table.Td className={classes.c8}>{r.status ?? '-'}</Table.Td>
+                <Table.Td className={classes.c8}>{r.courierName ?? '-'}</Table.Td>
+              </Table.Tr>
             );
           })}
           {sorted.length === 0 && (
-            <tr>
-              <td className={classes.c10} colSpan={6}>
+            <Table.Tr>
+              <Table.Td className={classes.c10} colSpan={6}>
                 None.
-              </td>
-            </tr>
+              </Table.Td>
+            </Table.Tr>
           )}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
     </RvBox>
   );
 }

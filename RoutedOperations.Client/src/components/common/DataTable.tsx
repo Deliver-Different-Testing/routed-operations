@@ -146,7 +146,7 @@ export function DataTable<T>({
                   <Table.Th
                     key={col.key}
                     scope="col"
-                    fz={11}
+                    fz="xs"
                     fw={600}
                     c="dimmed"
                     ta={textAlign}
@@ -158,7 +158,7 @@ export function DataTable<T>({
                     <Group component="span" gap={4} wrap="nowrap" display="inline-flex">
                       {col.label}
                       {isSortable && (
-                        <Text component="span" fz={9} c={isActive ? 'brand' : 'dimmed'} aria-hidden>
+                        <Text component="span" fz="xs" c={isActive ? 'brand' : 'dimmed'} aria-hidden>
                           {isActive ? (sort!.dir === 'asc' ? '▲' : '▼') : '⇅'}
                         </Text>
                       )}
@@ -201,7 +201,7 @@ export function DataTable<T>({
       </Paper>
 
       {totalPages > 1 && (
-        <Group justify="space-between" mt={8} gap="xs" fz={11} c="dimmed">
+        <Group justify="space-between" mt={8} gap="xs" fz="xs" c="dimmed">
           <div>
             <span>Showing </span>
             <Text component="span" fw={600} c="var(--mantine-color-text)" inherit>{start + 1}</Text>

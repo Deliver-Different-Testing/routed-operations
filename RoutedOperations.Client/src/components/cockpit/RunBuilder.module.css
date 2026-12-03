@@ -7,7 +7,7 @@
   border-style: solid;
   background-color: var(--mantine-color-default-hover);
   border-color: var(--dd-outline-variant);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c3 {
@@ -134,7 +134,7 @@
 .c23 {
   color: var(--mantine-color-dimmed);
   letter-spacing: 0.025em;
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c24 {

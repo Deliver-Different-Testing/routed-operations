@@ -47,7 +47,7 @@
 }
 
 .text2 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-text);
   font-variant-numeric: tabular-nums;
 }
@@ -58,7 +58,7 @@
 }
 
 .text3 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   letter-spacing: 0.025em;
   padding-left: 0.5rem;
@@ -134,7 +134,7 @@
 }
 
 .text8 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
 }
 
@@ -202,7 +202,7 @@
 
 .text9 {
   grid-column: span 2 / span 2;
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -213,7 +213,7 @@
 }
 
 .text10 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   text-transform: none;
 }

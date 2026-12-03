@@ -9,14 +9,14 @@
 }
 
 .s3 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
 }
 
 .s4 {
   align-items:center;
   border-radius:var(--mantine-radius-sm);
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   background:var(--mantine-primary-color-light);
   color:var(--mantine-primary-color-light-color);
 }

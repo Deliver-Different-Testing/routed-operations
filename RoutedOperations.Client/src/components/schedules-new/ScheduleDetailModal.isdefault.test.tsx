@@ -246,7 +246,7 @@ describe('Schedule detail modal - operating days (M12)', () => {
     installHandlers(detail(twoDays));
     const user = userEvent.setup();
     renderModal();
-    await user.click(await screen.findByRole('button', { name: 'Operating days' }));
+    await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
 
     const titles = screen.getAllByTitle(/^(Cut-off day|Cut-off time|Collection time|Delivery time)$/)
       .slice(0, 4)
@@ -258,7 +258,7 @@ describe('Schedule detail modal - operating days (M12)', () => {
     installHandlers(detail(twoDays));
     const user = userEvent.setup();
     renderModal();
-    await user.click(await screen.findByRole('button', { name: 'Operating days' }));
+    await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
     await user.click(screen.getByTestId('days-tab-copy-monday'));
 
     const save = screen.getByRole('button', { name: /^Save/ });
@@ -278,7 +278,7 @@ describe('Schedule detail modal - operating days (M12)', () => {
     installHandlers(detail(twoDays));
     const user = userEvent.setup();
     renderModal();
-    await user.click(await screen.findByRole('button', { name: 'Operating days' }));
+    await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
     await user.click(screen.getByRole('button', { name: 'Tick Mon to Fri' }));
 
     const save = screen.getByRole('button', { name: /^Save/ });

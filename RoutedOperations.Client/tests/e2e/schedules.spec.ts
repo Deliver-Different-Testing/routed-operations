@@ -205,10 +205,10 @@ test.describe('Schedules module - group-shaped model + junctions', () => {
     // Default tenant in the dev index.html is NZ. Tab labels use the
     // NZ vocabulary (Postcode Groups + Depots) - US tenant would show
     // "Zip Groups" + "Locations" instead.
-    await expect(page.getByRole('button', { name: 'Schedules', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Zones', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Postcode Groups', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Depots', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Schedules', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Zones', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Postcode Groups', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Depots', exact: true })).toBeVisible();
 
     await page.screenshot({ path: 'test-results/schedules-tab-schedules.png', fullPage: true });
   });
@@ -315,7 +315,7 @@ test.describe('Schedules module - group-shaped model + junctions', () => {
   test('Zones tab renders NZ postcode grid', async ({ page }) => {
     await stubApis(page, { tenant: 'NZ' });
     await page.goto('/schedules');
-    await page.getByRole('button', { name: 'Zones', exact: true }).click();
+    await page.getByRole('tab', { name: 'Zones', exact: true }).click();
     await expect(page.getByText('NZ', { exact: true })).toBeVisible();
     await expect(page.getByRole('cell', { name: '1010' })).toBeVisible();
   });
@@ -323,7 +323,7 @@ test.describe('Schedules module - group-shaped model + junctions', () => {
   test('Zone Groups tab shows three sub-grids under US tenant', async ({ page }) => {
     await stubApis(page, { tenant: 'US' });
     await page.goto('/schedules');
-    await page.getByRole('button', { name: 'Postcode Groups', exact: true }).click();
+    await page.getByRole('tab', { name: 'Postcode Groups', exact: true }).click();
     await expect(page.locator('p').getByText('Postcode Groups', { exact: true })).toBeVisible();
     await expect(page.locator('p').getByText('US Zone Groups', { exact: true })).toBeVisible();
     await expect(page.locator('p').getByText('US Zone Names', { exact: true })).toBeVisible();
@@ -364,7 +364,7 @@ test.describe('Schedules module - group-shaped model + junctions', () => {
   test('Depots tab lists depots read-only with show-inactive toggle', async ({ page }) => {
     await stubApis(page, { tenant: 'NZ' });
     await page.goto('/schedules');
-    await page.getByRole('button', { name: 'Depots', exact: true }).click();
+    await page.getByRole('tab', { name: 'Depots', exact: true }).click();
     await expect(page.getByRole('cell', { name: 'Auckland' })).toBeVisible();
     await expect(page.getByRole('cell', { name: 'Christchurch' })).not.toBeVisible();
 
@@ -435,7 +435,7 @@ test.describe('Zone group CSV re-upload (F4)', () => {
     });
 
     await page.goto('/schedules');
-    await page.getByRole('button', { name: 'Postcode Groups', exact: true }).click();
+    await page.getByRole('tab', { name: 'Postcode Groups', exact: true }).click();
     await page.getByTitle('Delivery schedules using Metro AKL').click();
     // The count lands on the Schedules tab (ZG1); these specs work on Zones.
     await page.getByRole('tab', { name: 'Zones' }).click();

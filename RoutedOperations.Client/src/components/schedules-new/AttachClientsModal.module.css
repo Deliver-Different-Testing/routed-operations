@@ -1,12 +1,10 @@
 .text1 {
   color: var(--mantine-color-dimmed);
 }
-
 .box1 {
   overflow-y: auto;
   border-color: var(--dd-outline-variant);
 }
-
 .label1 {
   display: flex;
   align-items: center;
@@ -23,28 +21,23 @@
 .label1:last-child {
   border-bottom-width: 0;
 }
-
 .label2 {
   opacity: 0.6;
   cursor: not-allowed;
 }
-
 .label3:hover {
   background-color: var(--dd-surface);
 }
 .label3 {
   cursor: pointer;
 }
-
 .text2 {
   color: var(--mantine-color-text);
 }
-
 .text3 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
-
 .text4 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
 }

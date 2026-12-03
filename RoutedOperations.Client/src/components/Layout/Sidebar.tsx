@@ -6,6 +6,7 @@ import { useVisibleFeatures } from '../../hooks/queries/useVisibleFeatures';
 import { RoIcon, type RoIconName } from '../common/RoIcon';
 import { navItems, type NavItem } from './navItems';
 import ShellSidebar from './sidebar/Sidebar';
+import { tenantZoneLabel } from '../../lib/tenantDate';
 import logoUrl from '../../assets/favicon.svg';
 import type { NavItem as TreeItem, NavSection } from './sidebar/navTree';
 import styles from './Sidebar.module.css';
@@ -116,8 +117,11 @@ export function Sidebar({ collapsed = false, onExpand, onNavigate }: SidebarProp
       : result;
   }, [visibleItems, home]);
 
+  const zone = auth.timeZone
+    ? { detail: tenantZoneLabel({ isUsTenant: auth.isUsTenant, timeZone: auth.timeZone }), detailTitle: auth.timeZone }
+    : {};
   const person = auth.fullName || auth.email
-    ? { name: auth.fullName ?? auth.email ?? '', email: auth.fullName ? auth.email ?? undefined : undefined }
+    ? { name: auth.fullName ?? auth.email ?? '', email: auth.fullName ? auth.email ?? undefined : undefined, ...zone }
     : undefined;
   return (
     <ShellSidebar

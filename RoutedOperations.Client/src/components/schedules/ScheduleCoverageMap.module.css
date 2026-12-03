@@ -1,5 +1,5 @@
 .s1 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
 }
 
@@ -9,7 +9,7 @@
 
 .s3 {
   background:var(--dd-surface);
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
   border-bottom:1px solid var(--dd-outline-variant);
 }

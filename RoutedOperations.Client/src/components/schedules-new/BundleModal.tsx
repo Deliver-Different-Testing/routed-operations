@@ -1,15 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
 import { StatusBadge } from '../common/StatusBadge';
 import { ClientMultiPicker, type ClientHint } from './ClientMultiPicker';
-import { DropdownPortal } from '../common/DropdownPortal';
 import { schedulesV2Service, type ScheduleBundleMember } from '../../services/schedulesV2Service';
 import { schedulesV2Keys, useSchedulesV2Bundle } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
-import { TextInput, UnstyledButton, Box, Text, Group, SimpleGrid } from '@mantine/core';
+import { Popover, TextInput, UnstyledButton, Box, Text, Group, SimpleGrid, Table } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './BundleModal.module.css';
 
@@ -192,7 +191,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
     >
       {detail.isError && (
         <Box fz="sm" c="red" py={24} ta="center">
-          Failed to load bundle: {(detail.error as Error).message}
+          Couldn’t load bundle: {(detail.error as Error).message}
         </Box>
       )}
       {d && (
@@ -275,21 +274,21 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   </Button>
                 )}
               </Group>
-              <table className={classes.el2}>
-                <thead className={classes.el3}>
-                  <tr>
-                    <th className={classes.headCell1}>Schedule</th>
-                    <th className={classes.headCell1}>Who can book</th>
-                    <th className={classes.headCell1}>Depot</th>
-                    <th className={classes.headCell1}>Speed</th>
-                    <th className={classes.headCell1}>Days</th>
-                    <th className={classes.headCell2} />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className={classes.el2}>
+                <Table.Thead className={classes.el3}>
+                  <Table.Tr>
+                    <Table.Th className={classes.headCell1}>Schedule</Table.Th>
+                    <Table.Th className={classes.headCell1}>Who can book</Table.Th>
+                    <Table.Th className={classes.headCell1}>Depot</Table.Th>
+                    <Table.Th className={classes.headCell1}>Speed</Table.Th>
+                    <Table.Th className={classes.headCell1}>Days</Table.Th>
+                    <Table.Th className={classes.headCell2} />
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {members.map((m) => (
-                    <tr key={m.scheduleId} className={classes.row1}>
-                      <td className={classes.headCell2}>
+                    <Table.Tr key={m.scheduleId} className={classes.row1}>
+                      <Table.Td className={classes.headCell2}>
                         <UnstyledButton
                           type="button"
                           onClick={() => onScheduleClick(m.scheduleId)}
@@ -298,16 +297,16 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                         >
                           {m.name}
                         </UnstyledButton>
-                      </td>
-                      <td className={classes.cell1}>
+                      </Table.Td>
+                      <Table.Td className={classes.cell1}>
                         {m.isDefault
                           ? <StatusBadge label="All clients" kind="success" />
                           : <Text component="span" className={classes.text1}>{m.clientCount} linked</Text>}
-                      </td>
-                      <td className={classes.cell1}>{m.regionName ?? '-'}</td>
-                      <td className={classes.cell1}>{m.speedName ?? '-'}</td>
-                      <td className={classes.headCell2}><DayStrip active={m.activeDays} /></td>
-                      <td className={classes.cell2}>
+                      </Table.Td>
+                      <Table.Td className={classes.cell1}>{m.regionName ?? '-'}</Table.Td>
+                      <Table.Td className={classes.cell1}>{m.speedName ?? '-'}</Table.Td>
+                      <Table.Td className={classes.headCell2}><DayStrip active={m.activeDays} /></Table.Td>
+                      <Table.Td className={classes.cell2}>
                         <Button variant="ghost" size="sm"
                           type="button"
                           onClick={() => handleRemoveSchedule(m)}
@@ -315,14 +314,14 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                         >
                           Remove
                         </Button>
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   ))}
                   {members.length === 0 && (
-                    <tr><td colSpan={6} className={classes.cell3}>No schedules yet. Use + Schedule.</td></tr>
+                    <Table.Tr><Table.Td colSpan={6} className={classes.cell3}>No schedules yet. Use + Schedule.</Table.Td></Table.Tr>
                   )}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
               <Text component="p" mt={8} className={classes.text2}>
                 Removing a schedule from the bundle does not touch the schedule or its client links.
               </Text>
@@ -467,27 +466,21 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
     staleTime: 30_000,
   });
   const rows = (q.data?.rows ?? []).filter((r) => !excludeIds.has(r.scheduleId));
-  // Anchor for the portaled results list. Rendering it as an absolute
-  // sibling put it inside Modal's `overflow-auto` body, which clipped
-  // everything past the modal edge - the original report.
-  const anchorRef = useRef<HTMLDivElement>(null);
   return (
-    <Box ref={anchorRef} pos="relative" w={320}>
-      <TextInput w="100%"
-        type="text"
-        autoFocus
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
-        placeholder="Search schedules by name..."
-      />
-      <DropdownPortal
-        anchorRef={anchorRef}
-        open={true}
-        onDismiss={onCancel}
-        width="anchor"
-        data-testid="bundle-schedule-picker-panel"
-      >
+    <Popover opened onClose={onCancel} width="target" position="bottom-start" withinPortal transitionProps={{ duration: 0 }}>
+      <Popover.Target>
+        <Box w={320}>
+          <TextInput w="100%"
+            type="text"
+            autoFocus
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
+            placeholder="Search schedules by name..."
+          />
+        </Box>
+      </Popover.Target>
+      <Popover.Dropdown p={0} data-testid="bundle-schedule-picker-panel">
       <ul className={classes.list2}>
         {q.isLoading && <li className={classes.item2}>Searching...</li>}
         {rows.map((r) => (
@@ -513,7 +506,7 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
           <UnstyledButton type="button" onClick={onCancel} w="100%" ta="left" px={8} py={6} className={classes.unstyledbutton3}>Cancel</UnstyledButton>
         </li>
       </ul>
-      </DropdownPortal>
-    </Box>
+      </Popover.Dropdown>
+    </Popover>
   );
 }

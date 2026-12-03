@@ -204,7 +204,7 @@ async function stubSchedules(page: import('@playwright/test').Page, detail: unkn
 async function openRoute(page: import('@playwright/test').Page, name: string | RegExp) {
   await page.goto('/schedules-new');
   await page.getByText(name).first().click();
-  await page.getByRole('button', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route', exact: true }).click();
 }
 
 test.describe('Schedule origin: the Collection card', () => {

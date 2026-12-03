@@ -31,7 +31,7 @@
 }
 
 .c5 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
@@ -41,7 +41,7 @@
 }
 
 .c7 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 

@@ -307,7 +307,7 @@ describe('MapColumnsModal', () => {
         onCancel={noop}
       />
     );
-    await waitFor(() => expect(screen.getByText(/Failed to load client settings/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Couldn’t load client settings/i)).toBeInTheDocument());
   });
   // Urgent staging 2026-10-29: the sheet has no sender column, From Contact
   // showed as "( Optional )", and the batch was only refused four steps
@@ -337,7 +337,7 @@ describe('MapColumnsModal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
       expect(onNext).not.toHaveBeenCalled();
       await waitFor(() =>
-        expect(screen.getByText(/Please map required column\(s\):.*From Contact/)).toBeInTheDocument()
+        expect(screen.getByText(/Map required column\(s\):.*From Contact/)).toBeInTheDocument()
       );
     });
 
@@ -424,7 +424,7 @@ describe('MapColumnsModal', () => {
       expect(screen.getByText('From Address')).toBeInTheDocument();
       expect(screen.getByText('From City')).toBeInTheDocument();
       expect(screen.getByText('From Zip Code')).toBeInTheDocument();
-      expect(screen.getByText(/Please map required column\(s\):.*From Address/)).toBeInTheDocument();
+      expect(screen.getByText(/Map required column\(s\):.*From Address/)).toBeInTheDocument();
     });
 
     it('unticked hides the From columns', async () => {

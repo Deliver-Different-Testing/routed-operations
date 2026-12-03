@@ -7,11 +7,11 @@ import { ClientPicker } from './ClientPicker';
 describe('ClientPicker accessible name', () => {
   it('is "Client" unless the caller names it', () => {
     renderWithProviders(<ClientPicker value={null} onChange={() => {}} defaultLabel="Default" />);
-    expect(screen.getByRole('combobox', { name: 'Client' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Client' })).toBeInTheDocument();
   });
 
   it('uses the label the caller gives', () => {
     renderWithProviders(<ClientPicker value={null} onChange={() => {}} defaultLabel="All clients" label="Depot access client" />);
-    expect(screen.getByRole('combobox', { name: 'Depot access client' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Depot access client' })).toBeInTheDocument();
   });
 });

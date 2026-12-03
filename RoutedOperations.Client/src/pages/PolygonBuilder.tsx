@@ -1181,7 +1181,7 @@ export default function PolygonBuilder() {
       else missing.push(zs);
     }
     if (resolved.length === 0) {
-      toast.show(`Could not resolve any of the ${zipStrings.length} zip(s) to shapes.`, 'error');
+      toast.show(`Couldn’t resolve any of the ${zipStrings.length} zip(s) to shapes.`, 'error');
       return;
     }
     try {

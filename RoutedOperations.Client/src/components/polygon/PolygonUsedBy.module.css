@@ -1,5 +1,5 @@
 .c1 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   white-space: nowrap;
 }
@@ -11,12 +11,12 @@
 }
 
 .c3 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   line-height: rem(14px);
 }
 
 .c4 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
@@ -46,7 +46,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   padding-inline: 0.375rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);
@@ -61,7 +61,7 @@
   justify-content: center;
   border-color: var(--dd-outline-variant);
   background-color: var(--dd-surface-container);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c10 {
@@ -73,7 +73,7 @@
   border-width: 1px;
   border-style: solid;
   border-color: var(--dd-outline-variant);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   padding-inline: 0.375rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);
@@ -84,6 +84,6 @@
 }
 
 .c12 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
 }
 

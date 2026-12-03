@@ -51,13 +51,13 @@ export function BuildConfigModal({
 
   const commit = () => {
     if (isNaN(draft.minutesPerStop) || draft.minutesPerStop < 0) {
-      void alert({ title: 'Invalid value', message: 'Minutes per stop must be a non-negative number.' });
+      void alert({ title: 'Check the value', message: 'Minutes per stop must be a non-negative number.' });
       return;
     }
     if (draft.vehicleCapacityEnabled) {
       const cap = Number(draft.vehicleCubicCap);
       if (isNaN(cap) || cap <= 0) {
-        void alert({ title: 'Invalid value', message: 'Vehicle cubic capacity must be greater than 0.' });
+        void alert({ title: 'Check the value', message: 'Vehicle cubic capacity must be greater than 0.' });
         return;
       }
     }

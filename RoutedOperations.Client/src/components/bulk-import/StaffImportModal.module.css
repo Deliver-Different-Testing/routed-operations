@@ -45,7 +45,7 @@
 
 .box6 {
   background-color: var(--mantine-primary-color-light);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-text);
   border-color: var(--mantine-primary-color-filled);
 }
@@ -58,7 +58,7 @@
 
 .table1 {
   width: 100%;
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .thead1 {
@@ -149,7 +149,7 @@
 }
 
 .text3 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .label2 {

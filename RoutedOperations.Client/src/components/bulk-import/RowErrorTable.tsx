@@ -1,4 +1,4 @@
-import { Box } from '@mantine/core';
+import { Box, Table } from '@mantine/core';
 import classes from './RowErrorTable.module.css';
 export interface RowError {
   rowNumber: number;
@@ -10,24 +10,24 @@ export interface RowError {
 export function RowErrorTable({ rows, testId }: { rows: RowError[]; testId?: string }) {
   return (
     <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={288} className={classes.box1} data-testid={testId}>
-      <table className={classes.table1}>
-        <thead className={classes.thead1}>
-          <tr>
-            <th className={classes.th1}>Row</th>
-            <th className={classes.th1}>Job Number</th>
-            <th className={classes.th1}>Error</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className={classes.table1}>
+        <Table.Thead className={classes.thead1}>
+          <Table.Tr>
+            <Table.Th className={classes.th1}>Row</Table.Th>
+            <Table.Th className={classes.th1}>Job Number</Table.Th>
+            <Table.Th className={classes.th1}>Error</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {rows.map((row, i) => (
-            <tr key={i} className={classes.tr1}>
-              <td className={classes.td1}>{row.rowNumber}</td>
-              <td className={classes.td1}>{row.jobNumber ?? '-'}</td>
-              <td className={classes.td2} style={{ whiteSpace: 'pre-line' }}>{row.error}</td>
-            </tr>
+            <Table.Tr key={i} className={classes.tr1}>
+              <Table.Td className={classes.td1}>{row.rowNumber}</Table.Td>
+              <Table.Td className={classes.td1}>{row.jobNumber ?? '-'}</Table.Td>
+              <Table.Td className={classes.td2} style={{ whiteSpace: 'pre-line' }}>{row.error}</Table.Td>
+            </Table.Tr>
           ))}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
     </Box>
   );
 }

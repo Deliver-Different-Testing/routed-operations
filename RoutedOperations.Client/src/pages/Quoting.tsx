@@ -180,7 +180,7 @@ export default function Quoting() {
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
                   rows={6}
-                  styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)', fontSize: 10 } }}
+                  styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)', fontSize: 'var(--mantine-font-size-xs)' } }}
                 />
               </label>
             )}

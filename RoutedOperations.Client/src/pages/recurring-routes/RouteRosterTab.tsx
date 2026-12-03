@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { RosterPickerModal } from '@/components/tenant/RosterPickerModal';
 import { TargetTypeChip } from '@/components/tenant/TargetTypeChip';
 import { AssignTargetPicker, AssignTargetValue } from '@/components/common/AssignTargetPicker';
@@ -14,6 +15,7 @@ import { ROUTE_ROSTER_DOW_LABELS as DOW_LABELS } from '@/lib/routeRosterDow';
 import { NativeSelect, TextInput, Box, Group, Text, SimpleGrid } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import styles from './RouteRosterTab.module.css';
+import { NoData } from '../../components/common/no-data';
 
 // Route Roster tab (Recurring Routes spec 4). Per-route weekly DOW pattern +
 // date overrides + 14-day preview. Ported from Configurator's inline RosterTab.
@@ -63,7 +65,7 @@ export function RouteRosterTab() {
       const res = await recurringRouteService.getRoster(selectedRouteId);
       setEntries(res.response ?? []);
     } catch (e: unknown) {
-      setErr((e as Error).message ?? 'Failed to load roster');
+      setErr((e as Error).message ?? 'Couldn’t load roster');
     } finally {
       setLoading(false);
     }
@@ -72,11 +74,11 @@ export function RouteRosterTab() {
   useEffect(() => { refresh(); }, [refresh]);
 
   if (bootLoading) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading routes...</Box>;
+    return <LoadingState>Loading routes...</LoadingState>;
   }
 
   if (activeRoutes.length === 0) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>No active routes. Activate one on the Routes tab first.</Box>;
+    return <NoData title="No active routes" message="Activate a route on the Routes tab first." />;
   }
 
   const route = activeRoutes.find((r) => r.routeId === selectedRouteId) ?? activeRoutes[0];
@@ -111,7 +113,7 @@ export function RouteRosterTab() {
       </Group>
 
       {err && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s5}>{err}</Box>}
-      {loading && <Box fz="sm" className={styles.s6}>Loading roster...</Box>}
+      {loading && <LoadingState>Loading roster...</LoadingState>}
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
         <Box className={styles.s2}>

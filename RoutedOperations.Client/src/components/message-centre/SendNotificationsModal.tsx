@@ -10,7 +10,7 @@ import type {
 } from '../../services/messageCentreService';
 import { previewTemplate, schedulePresets, smsLength, spokenDate, wouldSkip } from '../../lib/messageCentre';
 import { channelCounts, confirmTitle, countsPhrase, newRequestId, retryableJobNumbers, whenText } from '../../lib/messageCentreSend';
-import { Box, Group, Stack, Text } from '@mantine/core';
+import { Box, Checkbox, Group, Input, NativeSelect, Radio, Stack, Text, Textarea, TextInput } from '@mantine/core';
 import classes from './SendNotificationsModal.module.css';
 
 // "Send notifications" dialog. Shape follows the brief's example: who it goes
@@ -118,7 +118,7 @@ export function SendNotificationsModal({
       setStep('result');
       requestId.current = newRequestId(); // anything sent next is a new send
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send.'); // stay open; the same id is reused on retry
+      setError(e instanceof Error ? e.message : 'Couldn’t send.'); // stay open; the same id is reused on retry
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -257,38 +257,39 @@ export function SendNotificationsModal({
 
       <div className={step === 'edit' ? classes.editGrid : classes.editGridHidden}>
         <Stack gap="md">
-          <fieldset>
-            <legend className={classes.fieldLabel}>Send to</legend>
-            <label className={classes.optionRow}>
-              <input type="radio" checked={scope === 'selected'} disabled={selected.length === 0} onChange={() => setScope('selected')} />
-              {selected.length} selected job{selected.length === 1 ? '' : 's'}
-            </label>
-            <label className={classes.optionRow}>
-              <input type="radio" checked={scope === 'matching'} onChange={() => setScope('matching')} />
-              All {matching.length} job{matching.length === 1 ? '' : 's'} in this view
-            </label>
-            <label className={classes.skipCallout}>
-              <input type="checkbox" className={classes.calloutCheck} checked={skip} onChange={(e) => setSkip(e.target.checked)} />
-              <span>
-                Leave out jobs that have already confirmed or already have a message waiting to go
-                {willSkip > 0 && <strong> ({willSkip} left out)</strong>}.
-              </span>
-            </label>
-          </fieldset>
+          <Stack gap={6}>
+            <Radio.Group label="Send to" value={scope} onChange={(v) => setScope(v as typeof scope)}>
+              <Stack gap={6} mt={4}>
+                <Radio
+                  value="selected"
+                  disabled={selected.length === 0}
+                  label={`${selected.length} selected job${selected.length === 1 ? '' : 's'}`}
+                />
+                <Radio value="matching" label={`All ${matching.length} job${matching.length === 1 ? '' : 's'} in this view`} />
+              </Stack>
+            </Radio.Group>
+            <Checkbox
+              checked={skip}
+              onChange={(e) => setSkip(e.currentTarget.checked)}
+              label={
+                <>
+                  Leave out jobs that have already confirmed or already have a message waiting to go
+                  {willSkip > 0 && <strong> ({willSkip} left out)</strong>}.
+                </>
+              }
+            />
+          </Stack>
 
-          <fieldset>
-            <legend className={classes.fieldLabel}>Channels</legend>
-            <Group gap="md" align="stretch">
+          <Input.Wrapper label="Channels">
+            <Group gap="md" align="stretch" mt={4}>
               {(['Sms', 'Email', 'Call'] as Channel[]).map((c) => (
-                <label key={c} className={c === 'Call' && !callsEnabled ? classes.optionRowDisabled : classes.optionRow}>
-                  <input
-                    type="checkbox"
-                    checked={channels[c]}
-                    disabled={c === 'Call' && !callsEnabled}
-                    onChange={(e) => setChannels((p) => ({ ...p, [c]: e.target.checked }))}
-                  />
-                  {c === 'Sms' ? 'Text' : c === 'Email' ? 'Email' : 'Call (DFRNT Voice)'}
-                </label>
+                <Checkbox
+                  key={c}
+                  checked={channels[c]}
+                  disabled={c === 'Call' && !callsEnabled}
+                  onChange={(e) => { const checked = e.currentTarget.checked; setChannels((p) => ({ ...p, [c]: checked })); }}
+                  label={c === 'Sms' ? 'Text' : c === 'Email' ? 'Email' : 'Call (DFRNT Voice)'}
+                />
               ))}
             </Group>
             {!callsEnabled && (
@@ -301,43 +302,37 @@ export function SendNotificationsModal({
                 Those are skipped for that channel.
               </Text>
             )}
-          </fieldset>
+          </Input.Wrapper>
 
-          <div>
-            <label className={classes.fieldLabel} htmlFor="mc-template">Message</label>
-            <select id="mc-template" className={classes.control} value={templateKey} onChange={(e) => setTemplateKey(e.target.value)}>
-              {templates.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
-            </select>
-          </div>
+          <NativeSelect
+            label="Message"
+            value={templateKey}
+            onChange={(e) => setTemplateKey(e.currentTarget.value)}
+            data={templates.map((t) => ({ value: t.key, label: t.name }))}
+          />
 
-          <div>
-            <label className={classes.fieldLabel} htmlFor="mc-window">Delivery window to tell them (optional)</label>
-            <input
-              id="mc-window"
-              className={classes.control}
-              placeholder="e.g. between 9am and 1pm"
-              value={windowText}
-              onChange={(e) => setWindowText(e.target.value)}
-            />
-          </div>
+          <TextInput
+            label="Delivery window to tell them (optional)"
+            placeholder="e.g. between 9am and 1pm"
+            value={windowText}
+            onChange={(e) => setWindowText(e.currentTarget.value)}
+          />
 
-          <fieldset>
-            <legend className={classes.fieldLabel}>When</legend>
-            <label className={classes.optionRow}>
-              <input type="radio" checked={when === 'now'} onChange={() => setWhen('now')} /> Send now
-            </label>
-            <label className={classes.optionRow}>
-              <input type="radio" checked={when === 'later'} onChange={() => setWhen('later')} /> Schedule for a time that suits
-            </label>
+          <Stack gap={6}>
+            <Radio.Group label="When" value={when} onChange={(v) => setWhen(v as typeof when)}>
+              <Stack gap={6} mt={4}>
+                <Radio value="now" label="Send now" />
+                <Radio value="later" label="Schedule for a time that suits" />
+              </Stack>
+            </Radio.Group>
             {when === 'later' && (
               <Stack gap={6} mt={6} pl={24}>
-                <input
+                <TextInput
                   type="datetime-local"
                   aria-label="Send at"
-                  className={classes.control}
                   value={at}
                   min={nowLocal}
-                  onChange={(e) => setAt(e.target.value)}
+                  onChange={(e) => setAt(e.currentTarget.value)}
                 />
                 <Group gap={6} align="stretch">
                   {presets.map((p) => (
@@ -349,14 +344,13 @@ export function SendNotificationsModal({
                 <Text component="p" fz="xs" c="dimmed">Times are in the tenant's time zone.</Text>
               </Stack>
             )}
-          </fieldset>
+          </Stack>
         </Stack>
 
         <Stack gap="md">
           {channels.Sms && (
             <div>
-              <label className={classes.fieldLabel} htmlFor="mc-sms">Text message</label>
-              <textarea id="mc-sms" rows={4} className={classes.control} value={smsBody} onChange={(e) => setSmsBody(e.target.value)} />
+              <Textarea label="Text message" rows={4} value={smsBody} onChange={(e) => setSmsBody(e.currentTarget.value)} />
               <Text component="p" mt={2} fz="xs" c={sms.segments > 2 ? 'orange' : 'dimmed'}>
                 {sms.chars} characters, {sms.segments} text{sms.segments === 1 ? '' : 's'} each{sms.unicode ? ' (special characters)' : ''}
               </Text>
@@ -365,25 +359,21 @@ export function SendNotificationsModal({
           {channels.Email && (
             <Stack gap={8}>
               <div>
-                <label className={classes.fieldLabel} htmlFor="mc-subject">Email subject</label>
-                <input id="mc-subject" className={classes.control} value={subject} onChange={(e) => setSubject(e.target.value)} />
+                <TextInput label="Email subject" value={subject} onChange={(e) => setSubject(e.currentTarget.value)} />
               </div>
               <div>
-                <label className={classes.fieldLabel} htmlFor="mc-email">Email message</label>
-                <textarea id="mc-email" rows={6} className={classes.control} value={emailBody} onChange={(e) => setEmailBody(e.target.value)} />
+                <Textarea label="Email message" rows={6} value={emailBody} onChange={(e) => setEmailBody(e.currentTarget.value)} />
               </div>
             </Stack>
           )}
           {channels.Call && (
             <div>
-              <label className={classes.fieldLabel} htmlFor="mc-call">Notes for the call (optional)</label>
-              <textarea
-                id="mc-call"
+              <Textarea
+                label="Notes for the call (optional)"
                 rows={3}
-                className={classes.control}
                 placeholder="e.g. Ask for a gate code if it's a rural address"
                 value={callScript}
-                onChange={(e) => setCallScript(e.target.value)}
+                onChange={(e) => setCallScript(e.currentTarget.value)}
               />
               <Text component="p" mt={2} fz="xs" c="dimmed">
                 The DFRNT Voice agent says who's calling and when the delivery is coming, asks if that suits and takes
@@ -411,7 +401,7 @@ export function SendNotificationsModal({
                   <Text component="p" mt={4} className={classes.preWrap}>{previewTemplate(emailBody, sample, { date, window: windowText })}</Text>
                 </Box>
               )}
-              <Text component="p" mt={4} c="dimmed" fz={11}>[Sender] shows the client's name when it is sent.</Text>
+              <Text component="p" mt={4} c="dimmed" fz="xs">[Sender] shows the client's name when it is sent.</Text>
             </Box>
           )}
         </Stack>

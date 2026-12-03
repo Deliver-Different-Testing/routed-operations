@@ -1,4 +1,4 @@
-import { useMantineTheme } from '@mantine/core';
+import { Image, useMantineTheme } from '@mantine/core';
 import dfrntLogoDark from '../../assets/DFRNT_HorizLogo_RGB_dark.png';
 import dfrntLogoLight from '../../assets/DFRNT_HorizLogo_RGB_light.png';
 import { inkReadsOnFill } from '../../styles/appearance';
@@ -7,5 +7,5 @@ import { inkReadsOnFill } from '../../styles/appearance';
 export function BrandLogo() {
   const { other } = useMantineTheme();
   const lightBar = inkReadsOnFill(other.shell.appBar);
-  return <img src={lightBar ? dfrntLogoLight : dfrntLogoDark} alt="DFRNT" style={{ height: 26, display: 'block' }} />;
+  return <Image src={lightBar ? dfrntLogoLight : dfrntLogoDark} alt="DFRNT" h={26} w="auto" fit="contain" display="block" />;
 }

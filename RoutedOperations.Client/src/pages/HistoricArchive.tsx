@@ -18,8 +18,9 @@
 //   auto-suggest heuristics, template save/reuse, courier-code lookup,
 //   HERE geocoding fallback. Operator maps every column manually.
 
+import { LoadingState } from '../components/common/LoadingState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { NativeSelect, Textarea, Box, Text, Group, SimpleGrid } from '@mantine/core';
+import { NativeSelect, Textarea, Box, Text, Group, SimpleGrid, Table } from '@mantine/core';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/common/Button';
@@ -40,6 +41,7 @@ import {
   type HistoricArchiveBatch,
 } from '../services/historicArchiveService';
 import styles from './HistoricArchive.module.css';
+import { NoData } from '../components/common/no-data';
 
 type Step = 'list' | 'upload' | 'map' | 'result';
 
@@ -72,7 +74,7 @@ export default function HistoricArchive() {
       const rows = await historicArchiveService.getBatches(100, 0);
       setBatches(rows);
     } catch (e) {
-      toast.show((e as Error).message ?? 'Failed to load import history.', 'error');
+      toast.show((e as Error).message ?? 'Couldn’t load import history.', 'error');
     } finally {
       setLoadingBatches(false);
     }
@@ -294,24 +296,24 @@ export default function HistoricArchive() {
                   </Button>
                 </Group>
                 <Box mah={256} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s4}>
-                  <table className={styles.s5}>
-                    <thead className={styles.s6}>
-                      <tr>
-                        <th className={styles.s7}>Row</th>
-                        <th className={styles.s7}>Job number</th>
-                        <th className={styles.s7}>Reason</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table className={styles.s5}>
+                    <Table.Thead className={styles.s6}>
+                      <Table.Tr>
+                        <Table.Th className={styles.s7}>Row</Table.Th>
+                        <Table.Th className={styles.s7}>Job number</Table.Th>
+                        <Table.Th className={styles.s7}>Reason</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
                       {commitResult.errors.map((e) => (
-                        <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className={styles.s8}>
-                          <td className={styles.s9}>{e.rowIndex}</td>
-                          <td className={styles.s9}>{e.jobNumber ?? ''}</td>
-                          <td className={styles.s9}>{e.message}</td>
-                        </tr>
+                        <Table.Tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className={styles.s8}>
+                          <Table.Td className={styles.s9}>{e.rowIndex}</Table.Td>
+                          <Table.Td className={styles.s9}>{e.jobNumber ?? ''}</Table.Td>
+                          <Table.Td className={styles.s9}>{e.message}</Table.Td>
+                        </Table.Tr>
                       ))}
-                    </tbody>
-                  </table>
+                    </Table.Tbody>
+                  </Table>
                 </Box>
               </div>
             )}
@@ -389,82 +391,81 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
         </Group>
 
         {loading && batches.length === 0 ? (
-          <Text component="p" py={24} ta="center" fz="sm" className={styles.s1}>Loading import history...</Text>
+          <LoadingState>Loading import history...</LoadingState>
         ) : batches.length === 0 ? (
-          <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={24} ta="center" fz="sm" className={styles.s1}>
-            <p>No historic archive imports for this tenant yet.</p>
-            <Box mt="sm">
-              <Button variant="primary" onClick={onNewUpload}>
-                Upload your first file
-              </Button>
-            </Box>
-          </Box>
+          <NoData
+            title="No imports yet"
+            message="Upload a file to start the historic archive for this tenant."
+            showAction
+            actionText="Upload your first file"
+            onAction={onNewUpload}
+          />
         ) : (
           <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s12}>
-            <table className={styles.s5}>
-              <thead className={styles.s6}>
-                <tr>
-                  <th className={styles.s7}>Batch</th>
-                  <th className={styles.s7}>Uploaded at</th>
-                  <th className={styles.s7}>Uploaded by</th>
-                  <th className={styles.s7}>Client code(s)</th>
-                  <th className={styles.s7}>File</th>
-                  <th className={styles.s13}>Rows</th>
-                  <th className={styles.s13}>Inserted</th>
-                  <th className={styles.s13}>Rejected</th>
-                  <th className={styles.s7}>ID range</th>
-                  <th className={styles.s7}>Status</th>
-                  <th className={styles.s7}>Notes</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={styles.s5}>
+              <Table.Thead className={styles.s6}>
+                <Table.Tr>
+                  <Table.Th className={styles.s7}>Batch</Table.Th>
+                  <Table.Th className={styles.s7}>Uploaded at</Table.Th>
+                  <Table.Th className={styles.s7}>Uploaded by</Table.Th>
+                  <Table.Th className={styles.s7}>Client code(s)</Table.Th>
+                  <Table.Th className={styles.s7}>File</Table.Th>
+                  <Table.Th className={styles.s13}>Rows</Table.Th>
+                  <Table.Th className={styles.s13}>Inserted</Table.Th>
+                  <Table.Th className={styles.s13}>Rejected</Table.Th>
+                  <Table.Th className={styles.s7}>ID range</Table.Th>
+                  <Table.Th className={styles.s7}>Status</Table.Th>
+                  <Table.Th className={styles.s7}>Notes</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {batches.map((b) => {
                   const status = batchStatus(b);
                   return (
-                    <tr
+                    <Table.Tr
                       key={b.id}
                       className={styles.s14}
                       onClick={() => onSelect(b)}
                       title="Click to see imported jobs / rejection reasons"
                     >
-                      <td className={styles.s15}>#{b.id}</td>
-                      <td className={styles.s16}>{formatDateTime(b.uploadedAt)}</td>
-                      <td className={styles.s9} title={`Contact id ${b.uploadedByContact}`}>
+                      <Table.Td className={styles.s15}>#{b.id}</Table.Td>
+                      <Table.Td className={styles.s16}>{formatDateTime(b.uploadedAt)}</Table.Td>
+                      <Table.Td className={styles.s9} title={`Contact id ${b.uploadedByContact}`}>
                         {b.uploadedByName?.trim() || (
                           <Text component="span" className={styles.s1}>#{b.uploadedByContact}</Text>
                         )}
-                      </td>
-                      <td className={styles.s15} title={b.clientCodes ?? ''}>
+                      </Table.Td>
+                      <Table.Td className={styles.s15} title={b.clientCodes ?? ''}>
                         {b.clientCodes || <Text component="span" className={styles.s1}>-</Text>}
-                      </td>
-                      <td className={styles.s17} title={b.fileName}>
+                      </Table.Td>
+                      <Table.Td className={styles.s17} title={b.fileName}>
                         {b.fileName}
-                      </td>
-                      <td className={styles.s13}>{b.rowCount.toLocaleString()}</td>
-                      <td className={styles.s13}>{b.insertedCount.toLocaleString()}</td>
-                      <td className={styles.s13}>
+                      </Table.Td>
+                      <Table.Td className={styles.s13}>{b.rowCount.toLocaleString()}</Table.Td>
+                      <Table.Td className={styles.s13}>{b.insertedCount.toLocaleString()}</Table.Td>
+                      <Table.Td className={styles.s13}>
                         {b.rejectedCount > 0 ? (
                           <Text component="span" c="orange" fw={500}>{b.rejectedCount.toLocaleString()}</Text>
                         ) : (
                           '0'
                         )}
-                      </td>
-                      <td className={styles.s18}>
+                      </Table.Td>
+                      <Table.Td className={styles.s18}>
                         {b.importedIdStart != null
                           ? `${b.importedIdStart} - ${b.importedIdEnd}`
                           : '-'}
-                      </td>
-                      <td className={styles.s9}>
+                      </Table.Td>
+                      <Table.Td className={styles.s9}>
                         <span className={statusClass(status)}>{status}</span>
-                      </td>
-                      <td className={styles.s19} title={b.notes ?? ''}>
+                      </Table.Td>
+                      <Table.Td className={styles.s19} title={b.notes ?? ''}>
                         {b.notes ?? ''}
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   );
                 })}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </Box>
         )}
         </Box>
@@ -602,34 +603,34 @@ function MapAndPreview({
       <Panel title="Preview (first 10 rows)">
         <Box p="sm">
         <Box mah={288} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s4}>
-          <table className={styles.s5}>
-            <thead className={styles.s6}>
-              <tr>
+          <Table className={styles.s5}>
+            <Table.Thead className={styles.s6}>
+              <Table.Tr>
                 {parsed.headers.map((h) => {
                   const target = mapping[h];
                   return (
-                    <th key={h} className={styles.s22}>
+                    <Table.Th key={h} className={styles.s22}>
                       <Box className={styles.s23}>{h}</Box>
                       {target && (
                         <Box fw={400} className={styles.s24}>
                           -&gt; {labelForCanonicalField(target)}
                         </Box>
                       )}
-                    </th>
+                    </Table.Th>
                   );
                 })}
-              </tr>
-            </thead>
-            <tbody>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {preview.map((row, i) => (
-                <tr key={i} className={styles.s8}>
+                <Table.Tr key={i} className={styles.s8}>
                   {parsed.headers.map((h) => (
-                    <td key={h} className={styles.s9}>{row[h] ?? ''}</td>
+                    <Table.Td key={h} className={styles.s9}>{row[h] ?? ''}</Table.Td>
                   ))}
-                </tr>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
         <Text component="p" mt={8} className={styles.s25}>
           Showing {preview.length} of {parsed.rows.length} rows.

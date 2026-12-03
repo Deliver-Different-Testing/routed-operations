@@ -1,7 +1,10 @@
+import { Printer, RefreshCw, Tag } from 'lucide-react';
+import { TableSkeletonRows } from '../../components/common/LoadingState';
+import { Icon } from '../../components/common/icon/Icon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ActionIcon, Checkbox, Stack, Box, Text } from '@mantine/core';
+import { ActionIcon, Checkbox, Stack, Box, Text, Table, Tooltip } from '@mantine/core';
 import { BoxShell } from '../../components/common/box-shell/BoxShell';
 import { boxShellLayoutProps, useBoxLayout } from '../../components/common/box-shell/useBoxLayout';
 import { LayoutsMenu } from '../../components/common/box-shell/LayoutsMenu';
@@ -786,11 +789,11 @@ export default function RunViewer() {
                       See NP-PAY-PART4-TODO.md F7. */}
                   {!user.isNetworkPartner && (
                   <>
-                  <ActionIcon
+                  <Tooltip label="Print labels for run"><ActionIcon
                     variant="subtle"
                     color="gray"
                     size="md"
-                    title="Print labels for run"
+                    aria-label="Print labels for run"
                     onClick={() => {
                       if (singleRunId == null) return;
                       const payload = runLabelPayload(1);
@@ -802,42 +805,31 @@ export default function RunViewer() {
                     }}
                   >
                     {/* tag icon */}
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20.59 13.41 13.41 20.59a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                      <line x1="7" y1="7" x2="7.01" y2="7" />
-                    </svg>
-                  </ActionIcon>
-                  <ActionIcon
+                    <Icon lucide={Tag} size={14} />
+                  </ActionIcon></Tooltip>
+                  <Tooltip label="Print run (Sort Mode picker)"><ActionIcon
                     variant="subtle"
                     color="gray"
                     size="md"
-                    title="Print run (Sort Mode picker)"
+                    aria-label="Print run (Sort Mode picker)"
                     onClick={() => {
                       if (singleRunId == null) { toast.show('Select a run first.'); return; }
                       setPrintRunOpen(true);
                     }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="6 9 6 2 18 2 18 9" />
-                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                      <rect x="6" y="14" width="12" height="8" />
-                    </svg>
-                  </ActionIcon>
+                    <Icon lucide={Printer} size={14} />
+                  </ActionIcon></Tooltip>
                   </>
                   )}
-                  <ActionIcon
+                  <Tooltip label="Refresh"><ActionIcon
                     variant="subtle"
                     color="gray"
                     size="md"
-                    title="Refresh"
+                    aria-label="Refresh"
                     onClick={() => runJobsQuery.refetch()}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="23 4 23 10 17 10" />
-                      <polyline points="1 20 1 14 7 14" />
-                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                    </svg>
-                  </ActionIcon>
+                    <Icon lucide={RefreshCw} size={14} />
+                  </ActionIcon></Tooltip>
                 </>
               }
             >
@@ -845,9 +837,9 @@ export default function RunViewer() {
                 <Box p="sm" fz="xs" className={classes.c3}>Pick a run to see its jobs.</Box>
               )}
               {singleRun != null && (
-                <table className={classes.c4}>
-                  <thead className={classes.c5}>
-                    <tr className={classes.c6}>
+                <Table className={classes.c4}>
+                  <Table.Thead className={classes.c5}>
+                    <Table.Tr className={classes.c6}>
                       <SortableTh label="Status" k="jobStatus" cur={rjSort} onClick={toggleRjSort} />
                       <SortableTh label="Client" k="clientCode" cur={rjSort} onClick={toggleRjSort} />
                       <SortableTh label="Job #" k="jobNumber" cur={rjSort} onClick={toggleRjSort} />
@@ -858,9 +850,9 @@ export default function RunViewer() {
                       <SortableTh label="Agent/NP" k="agentName" cur={rjSort} onClick={toggleRjSort} />
                       <SortableTh label="Courier" k="courierName" cur={rjSort} onClick={toggleRjSort} />
                       <SortableTh label="Speed" k="speedName" cur={rjSort} onClick={toggleRjSort} />
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
                     {runJobs.map((j) => {
                       // Key selection styling on jobId (tucJob.ucjbID),
                       // not bulkJobId - the latter is 0 for every row
@@ -902,7 +894,7 @@ export default function RunViewer() {
                         ? (j.pickUpLatitude == null)
                         : (j.toLat == null);
                       return (
-                        <tr
+                        <Table.Tr
                           key={j.jobId}
                           draggable={singleRun != null && j.jobId > 0}
                           onDragStart={(e) => {
@@ -965,13 +957,13 @@ export default function RunViewer() {
                                 : classes.c9
                           }`}
                         >
-                          <td className={classes.c11}>
+                          <Table.Td className={classes.c11}>
                             <span className={`${classes.c12} ${jobStatusClass(j.jobStatus)}`}>
                               {j.jobStatus ?? '-'}
                             </span>
-                          </td>
-                          <td className={classes.c11}>{j.clientCode ?? '-'}</td>
-                          <td className={classes.c13}>
+                          </Table.Td>
+                          <Table.Td className={classes.c11}>{j.clientCode ?? '-'}</Table.Td>
+                          <Table.Td className={classes.c13}>
                             {j.jobNumber ?? '-'}
                             {j.isRouteMaster && (
                               <Text
@@ -981,10 +973,10 @@ export default function RunViewer() {
                                 Route pay
                               </Text>
                             )}
-                          </td>
-                          <td className={classes.c11}>{dDate}</td>
-                          <td className={classes.c11}>{rTime}</td>
-                          <td className={classes.c15} title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>
+                          </Table.Td>
+                          <Table.Td className={classes.c11}>{dDate}</Table.Td>
+                          <Table.Td className={classes.c11}>{rTime}</Table.Td>
+                          <Table.Td className={classes.c15} title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>
                             {rowAddress}
                             {rowLatMissing && (
                               <Text
@@ -995,28 +987,28 @@ export default function RunViewer() {
                                 !
                               </Text>
                             )}
-                          </td>
-                          <td className={classes.c17}>{rowCity}</td>
-                          <td className={classes.c11}>
+                          </Table.Td>
+                          <Table.Td className={classes.c17}>{rowCity}</Table.Td>
+                          <Table.Td className={classes.c11}>
                             {j.agentName || '-'}
                             {j.isNpAgent && (
                               <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c18}>NP</Text>
                             )}
-                          </td>
-                          <td className={classes.c11}>
+                          </Table.Td>
+                          <Table.Td className={classes.c11}>
                             {j.courierName?.trim()
                               ? (j.courierCode ? `${j.courierName}:${j.courierCode}` : j.courierName)
                               : '-'}
-                          </td>
-                          <td className={classes.c11}>{j.speedName ?? j.speed ?? '-'}</td>
-                        </tr>
+                          </Table.Td>
+                          <Table.Td className={classes.c11}>{j.speedName ?? j.speed ?? '-'}</Table.Td>
+                        </Table.Tr>
                       );
                     })}
                     {runJobsQuery.isLoading && (
-                      <tr><td colSpan={10} className={classes.c19}>Loading...</td></tr>
+                      <TableSkeletonRows colSpan={10} />
                     )}
-                  </tbody>
-                </table>
+                  </Table.Tbody>
+                </Table>
               )}
             </RvBox>
           );
@@ -1265,7 +1257,7 @@ export default function RunViewer() {
         speedIds={filters.speedIds}
       />
 
-      <Box flex={1} mih={0} p={4}>
+      <Box flex={1} mih={0} p={6}>
         <BoxShell
           {...boxShellLayoutProps(boxLayout)}
           boxes={boxes}
@@ -1384,13 +1376,13 @@ function SortableTh({
 }) {
   const active = cur.key === k;
   return (
-    <th
+    <Table.Th
       className={classes.c20}
       onClick={() => onClick(k)}
     >
       {label}
       {active && <Text component="span" ml={4}>{cur.dir === 'asc' ? '▲' : '▼'}</Text>}
-    </th>
+    </Table.Th>
   );
 }
 

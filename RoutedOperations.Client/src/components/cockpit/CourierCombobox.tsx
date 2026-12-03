@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { TextInput, Box } from '@mantine/core';
+import { useMemo } from 'react';
+import { Select } from '@mantine/core';
 import type { Courier } from '../../types';
-import classes from './CourierCombobox.module.css';
 
 interface Props {
   value: number | null;
@@ -13,157 +12,55 @@ interface Props {
   fallbackLabel?: string | null;
 }
 
+const UNASSIGN = '__unassign__';
+
 /**
- * Compact typeahead courier picker for the RunList Courier column. Replaces
- * the raw `<select>` which forced operators to scroll a 100+-row native
- * dropdown to find a courier. Filters client-side against the already-loaded
- * `couriers` prop (no server call).
- *
- * Behaviour:
- *   - Input shows the currently-assigned courier's `code + displayName`
- *   - Focus opens a dropdown of all couriers; typing narrows the list
- *   - Match on `code` and `displayName` (case-insensitive)
- *   - Click / Enter selects, Escape closes without change
- *   - Backspace-empty then Enter unassigns (or click the "-" row)
- *   - List capped at 50 rows to keep the popover snappy
+ * Compact typeahead courier picker for the RunList Courier column, on Mantine
+ * Select. Filters client-side against the already-loaded `couriers` prop on
+ * `code`, `displayName` and `firstName` (case-insensitive), capped at 50 rows.
+ * The first row ("- unassign") clears the courier.
  */
 export function CourierCombobox({ value, couriers, onChange, disabled, fallbackLabel }: Props) {
-  const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
-  const [hi, setHi] = useState(0);
-  // Viewport position of the popover. The list is `position: fixed` so the
-  // RunList panel's horizontal-scroll container cannot clip it on narrow
-  // layouts (an `absolute` list was cut off at the panel edge).
-  const [pos, setPos] = useState<{ top: number; left: number; minWidth: number } | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const selected = value != null ? couriers.find((c) => c.courierId === value) ?? null : null;
-  const selectedLabel = selected ? selected.displayName : value != null ? fallbackLabel ?? '' : '';
-
-  useEffect(() => {
-    if (!open) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (!containerRef.current) return;
-      if (!containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setQuery('');
-      }
-    };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, [open]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return couriers.slice(0, 50);
-    return couriers.filter((c) =>
-      (c.code ?? '').toLowerCase().includes(q)
-      || (c.displayName ?? '').toLowerCase().includes(q)
-      || (c.firstName ?? '').toLowerCase().includes(q)
-    ).slice(0, 50);
-  }, [query, couriers]);
-
-  useEffect(() => { setHi(0); }, [query, open]);
-
-  useEffect(() => {
-    if (!open) { setPos(null); return; }
-    const place = () => {
-      const r = inputRef.current?.getBoundingClientRect();
-      if (!r) return;
-      const minWidth = Math.max(160, r.width);
-      // Keep the list on screen when the input sits near the right edge.
-      const left = Math.max(0, Math.min(r.left, window.innerWidth - minWidth - 4));
-      setPos({ top: r.bottom + 2, left, minWidth });
-    };
-    place();
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, [open]);
-
-  const commit = (courierId: number | null) => {
-    onChange(courierId);
-    setQuery('');
-    setOpen(false);
-    inputRef.current?.blur();
-  };
-
-  const displayValue = open ? query : selectedLabel;
+  const data = useMemo(() => {
+    const rows = couriers.map((c) => ({
+      value: String(c.courierId),
+      label: c.displayName,
+      code: c.code ?? '',
+      firstName: c.firstName ?? '',
+    }));
+    if (value != null && !rows.some((r) => r.value === String(value))) {
+      rows.push({ value: String(value), label: fallbackLabel ?? '', code: '', firstName: '' });
+    }
+    return [{ value: UNASSIGN, label: '- unassign', code: '', firstName: '' }, ...rows];
+  }, [couriers, value, fallbackLabel]);
 
   return (
-    <Box ref={containerRef} pos="relative" miw={96}>
-      <TextInput
-        ref={inputRef}
-        size="xs"
-        styles={{ input: { height: 24, minHeight: 24, paddingInline: 4 } }}
-        type="text"
-        disabled={disabled}
-        value={displayValue}
-        placeholder={selected || (value != null && fallbackLabel) ? '' : 'Assign courier...'}
-        onFocus={() => setOpen(true)}
-        onChange={(e) => {
-          if (!open) setOpen(true);
-          setQuery(e.currentTarget.value);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') { setOpen(false); setQuery(''); inputRef.current?.blur(); return; }
-          if (e.key === 'ArrowDown') { e.preventDefault(); setHi((i) => Math.min(i + 1, filtered.length)); return; }
-          if (e.key === 'ArrowUp') { e.preventDefault(); setHi((i) => Math.max(i - 1, 0)); return; }
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            // Row 0 = "-" (unassign), rows 1..N = filtered[i-1]
-            if (hi === 0) commit(null);
-            else {
-              const pick = filtered[hi - 1];
-              if (pick) commit(pick.courierId);
-            }
-          }
-        }}
-        title="Type to filter couriers"
-        aria-autocomplete="list"
-        aria-expanded={open}
-      />
-      {open && (
-        <ul
-          role="listbox"
-          className={classes.c1}
-          style={{ position: 'fixed', ...(pos ? { top: pos.top, left: pos.left, minWidth: pos.minWidth } : {}) }}
-          onMouseDown={(e) => e.preventDefault()}
-        >
-          <li
-            role="option"
-            aria-selected={value == null}
-            onMouseDown={(e) => { e.preventDefault(); commit(null); }}
-            className={`${classes.c4} ${
-              hi === 0 ? classes.c2 : classes.c3
-            }`}
-          >
-            - unassign
-          </li>
-          {filtered.length === 0 && (
-            <li className={classes.c5}>No matching couriers.</li>
-          )}
-          {filtered.map((c, idx) => (
-            <li
-              key={c.courierId}
-              role="option"
-              aria-selected={value === c.courierId}
-              onMouseDown={(e) => { e.preventDefault(); commit(c.courierId); }}
-              className={`${classes.c6} ${
-                hi === idx + 1 ? classes.c2
-                  : value === c.courierId ? classes.c2
-                  : classes.c3
-              }`}
-            >
-              {c.displayName}
-            </li>
-          ))}
-        </ul>
-      )}
-    </Box>
+    <Select
+      size="xs"
+      miw={160}
+      aria-label="Courier"
+      placeholder="Assign courier..."
+      data={data}
+      value={value != null ? String(value) : null}
+      disabled={disabled}
+      searchable
+      allowDeselect={false}
+      limit={50}
+      filter={({ options, search }) => {
+        const q = search.trim().toLowerCase();
+        if (!q) return options;
+        return options.filter((o) => {
+          const d = data.find((x) => x.value === (o as { value: string }).value);
+          if (!d || d.value === UNASSIGN) return false;
+          return d.label.toLowerCase().includes(q) || d.code.toLowerCase().includes(q) || d.firstName.toLowerCase().includes(q);
+        });
+      }}
+      onChange={(v) => {
+        if (v == null) return;
+        onChange(v === UNASSIGN ? null : Number(v));
+      }}
+      nothingFoundMessage="No matching couriers."
+      comboboxProps={{ withinPortal: true }}
+    />
   );
 }

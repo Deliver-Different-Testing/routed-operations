@@ -309,14 +309,21 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     Autocomplete: { defaultProps: { radius: 'sm' } },
     Menu: {
       defaultProps: { radius: 'sm', shadow: 'md' },
-      classNames: { dropdown: dropdownClasses.dropdown },
+      classNames: { dropdown: dropdownClasses.glassPanel },
     },
     Popover: {
       defaultProps: { radius: 'sm', shadow: 'md' },
-      classNames: { dropdown: dropdownClasses.dropdown },
+      classNames: { dropdown: dropdownClasses.glassPanel },
     },
     Combobox: { classNames: { dropdown: dropdownClasses.dropdown } },
-    Tooltip: { defaultProps: { radius: 'sm', color: 'ink' } },
+    // Focus is on so keyboard users get the same hint as hover (WCAG 1.4.13);
+    // touch stays off, so a tooltip is never the only place a label lives.
+    Tooltip: {
+      defaultProps: { radius: 'sm', color: 'ink', openDelay: 400, events: { hover: true, focus: true, touch: false } },
+    },
+    Table: { defaultProps: { verticalSpacing: 'xs', horizontalSpacing: 'sm', fz: 'xs' } },
+    MultiSelect: { defaultProps: { radius: 'sm', searchable: true, clearable: true } },
+    Pagination: { defaultProps: { radius: 'sm', size: 'sm' } },
     Badge: { defaultProps: { radius: 'sm' } },
     Chip: { defaultProps: { radius: 'sm' } },
     SegmentedControl: { defaultProps: { radius: 'sm', withItemsBorders: false } },
@@ -324,6 +331,16 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     // not the decorative lozenge shape the rest of the controls moved away from.
     Switch: { defaultProps: { radius: 9999 } },
     Radio: { defaultProps: { size: 'sm' } },
+    Checkbox: { defaultProps: { size: 'sm', radius: 'xs' } },
+    NativeSelect: { defaultProps: { radius: 'sm' } },
+    // Loaders and skeletons follow the tenant primary and the control radius, never a stock hue.
+    Loader: { defaultProps: { type: 'oval', color: 'brand' } },
+    Skeleton: { defaultProps: { radius: 'sm' } },
+    // Wizard steps and accordion panels are content containers: keyline-led, softly rounded.
+    Stepper: { defaultProps: { radius: 'sm', size: 'sm' } },
+    Accordion: { defaultProps: { radius: 'sm', variant: 'contained' } },
+    Anchor: { defaultProps: { underline: 'hover' } },
+    Image: { defaultProps: { radius: 'sm' } },
     // Thicker tab targets than Mantine's thin default - comfortable, easier to hit.
     Tabs: { styles: { tab: { paddingBlock: 14, fontWeight: 500 } } },
   },

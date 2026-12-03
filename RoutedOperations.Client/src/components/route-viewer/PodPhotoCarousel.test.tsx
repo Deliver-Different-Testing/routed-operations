@@ -47,8 +47,8 @@ describe('PodPhotoCarousel', () => {
       expect(screen.getByAltText(/POD photo 1$/)).toBeInTheDocument();
     });
     expect(screen.getByText('1 / 1')).toBeInTheDocument();
-    expect(screen.queryByTitle('Previous')).toBeNull();
-    expect(screen.queryByTitle('Next')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Previous' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
   });
 
   it('shows prev/next when 2+ photos and cycles forward', async () => {
@@ -56,12 +56,12 @@ describe('PodPhotoCarousel', () => {
     renderCarousel(1);
     await waitFor(() => expect(screen.getByText('1 / 3')).toBeInTheDocument());
     const user = userEvent.setup();
-    await user.click(screen.getByTitle('Next'));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('2 / 3')).toBeInTheDocument();
-    await user.click(screen.getByTitle('Next'));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('3 / 3')).toBeInTheDocument();
     // Wraps around
-    await user.click(screen.getByTitle('Next'));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('1 / 3')).toBeInTheDocument();
   });
 
@@ -70,9 +70,9 @@ describe('PodPhotoCarousel', () => {
     renderCarousel(1);
     await waitFor(() => expect(screen.getByText('1 / 3')).toBeInTheDocument());
     const user = userEvent.setup();
-    await user.click(screen.getByTitle('Previous'));
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
     expect(screen.getByText('3 / 3')).toBeInTheDocument();
-    await user.click(screen.getByTitle('Previous'));
+    await user.click(screen.getByRole('button', { name: 'Previous' }));
     expect(screen.getByText('2 / 3')).toBeInTheDocument();
   });
 
@@ -114,7 +114,7 @@ describe('PodPhotoCarousel', () => {
     );
     await waitFor(() => expect(screen.getByText('1 / 2')).toBeInTheDocument());
     const user = userEvent.setup();
-    await user.click(screen.getByTitle('Next'));
+    await user.click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('2 / 2')).toBeInTheDocument();
     // Change the job
     rerender(
@@ -153,7 +153,7 @@ describe('PodPhotoCarousel with a tucJob id only (CAPS route job)', () => {
     expect(askedJobId).toBe('500');
     expect(photosCalled).toBe(false);
     expect(screen.getByText('C100 Pickup photo')).toBeInTheDocument();
-    await userEvent.setup().click(screen.getByTitle('Next'));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Next' }));
     expect(screen.getByText('C100-2 Signature')).toBeInTheDocument();
     expect(screen.getByAltText(/POD photo 2$/)).toHaveAttribute('src', 'data:image/jpeg;base64,BBBB');
   });

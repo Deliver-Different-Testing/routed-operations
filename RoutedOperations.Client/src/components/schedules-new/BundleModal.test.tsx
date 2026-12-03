@@ -47,9 +47,9 @@ describe('Bundle modal (F3)', () => {
 
     const notice = await screen.findByTestId('bundle-empty-notice');
     expect(notice).toHaveTextContent(EMPTY_NOTICE);
-    expect(screen.getByRole('button', { name: /Add a schedule first/ })).toBeDisabled();
+    expect(screen.getByPlaceholderText(/Add a schedule first/)).toBeDisabled();
     // m6: the disabled picker says why, programmatically, via the notice.
-    expect(screen.getByRole('button', { name: /Add a schedule first/ })).toHaveAccessibleDescription(EMPTY_NOTICE);
+    expect(screen.getByPlaceholderText(/Add a schedule first/)).toHaveAccessibleDescription(EMPTY_NOTICE);
     // The old grey line is gone; the notice replaces it.
     expect(screen.queryByText(/This bundle has no schedules yet/)).toBeNull();
 
@@ -61,7 +61,7 @@ describe('Bundle modal (F3)', () => {
   it('with a schedule in the bundle the picker is enabled and there is no notice', async () => {
     stubBundle([member]);
     renderWithProviders(<BundleModal bundleId={9} onClose={() => {}} onScheduleClick={() => {}} />);
-    expect(await screen.findByRole('button', { name: /Add clients/ })).toBeEnabled();
+    expect(await screen.findByPlaceholderText(/Add clients/)).toBeEnabled();
     expect(screen.queryByTestId('bundle-empty-notice')).toBeNull();
   });
 });

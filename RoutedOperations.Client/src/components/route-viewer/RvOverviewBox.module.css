@@ -16,7 +16,7 @@
   text-align: left;
   color: var(--mantine-color-dimmed);
   text-transform: uppercase;
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c4 {

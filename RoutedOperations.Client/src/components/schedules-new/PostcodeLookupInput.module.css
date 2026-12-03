@@ -1,33 +1,28 @@
 .text1 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
-
 .box1 {
   border-color: var(--dd-outline-variant);
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
 }
 .box1 > * + * {
   margin-top: 0.25rem;
 }
-
 .box2 {
   color: var(--mantine-color-dimmed);
 }
-
 .button1 {
   margin-top: 0.25rem;
 }
-
 .box3 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
 }
-
 .text2 {
   align-items: center;
   gap: 0.25rem;
   border-radius: var(--mantine-radius-sm);
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
   font-family: var(--mantine-font-family-monospace);

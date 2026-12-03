@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import StepWizard from '../common/StepWizard';
 import FileUploadZone from '../import/FileUploadZone';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -21,7 +20,7 @@ import {
   type GeocodeAddressDto,
   type AddressDto,
 } from '../../services/addressService';
-import { NativeSelect, TextInput, UnstyledButton, Box, Text, SimpleGrid, Group } from '@mantine/core';
+import { NativeSelect, TextInput, UnstyledButton, Box, Text, SimpleGrid, Group, Stepper, Table } from '@mantine/core';
 import classes from './StaffImportModal.module.css';
 interface Props {
   open: boolean;
@@ -347,7 +346,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
         const { response } = await addressService.getSuburbs();
         if (!cancelled) setSuburbs(response.suburbs ?? []);
       } catch (e) {
-        if (!cancelled) toast.show(`Failed to load suburbs: ${(e as Error).message}`, 'error');
+        if (!cancelled) toast.show(`Couldn’t load suburbs: ${(e as Error).message}`, 'error');
       } finally {
         if (!cancelled) setSuburbsLoading(false);
       }
@@ -590,7 +589,9 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
       footer={renderFooter()}
     >
       <Box className={classes.box1}>
-        <StepWizard steps={stepLabels} current={stepIndex[state.step]} />
+        <Stepper active={stepIndex[state.step] - 1} size="xs" allowNextStepsSelect={false} aria-label="Import steps">
+          {stepLabels.map((l) => <Stepper.Step key={l} label={l} />)}
+        </Stepper>
 
         {state.error && (
           <Box p={8} bg="var(--mantine-color-red-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" c="red" className={classes.box2}>
@@ -662,7 +663,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             data-testid="staff-reference-check-failed"
             p={8} bg="var(--mantine-color-orange-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" className={classes.box4}
           >
-            Could not check client references. They will be checked again when the file imports, and any refused row will be listed then.
+            Couldn’t check client references. They will be checked again when the file imports, and any refused row will be listed then.
           </Box>
         )}
         {legacyFields.length > 0 && (
@@ -673,28 +674,28 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
           </Box>
         )}
         <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box7}>
-          <table className={classes.table1}>
-            <thead className={classes.thead1}>
-              <tr>
+          <Table className={classes.table1}>
+            <Table.Thead className={classes.thead1}>
+              <Table.Tr>
                 {previewHeaders.map((h) => (
-                  <th key={h} className={classes.th1}>
+                  <Table.Th key={h} className={classes.th1}>
                     {h}
-                  </th>
+                  </Table.Th>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {previewRows.map((r, i) => (
-                <tr key={i} className={classes.tr1}>
+                <Table.Tr key={i} className={classes.tr1}>
                   {previewHeaders.map((h) => (
-                    <td key={h} className={classes.td1}>
+                    <Table.Td key={h} className={classes.td1}>
                       {String(r[h] ?? '')}
-                    </td>
+                    </Table.Td>
                   ))}
-                </tr>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
       </Box>
     );
