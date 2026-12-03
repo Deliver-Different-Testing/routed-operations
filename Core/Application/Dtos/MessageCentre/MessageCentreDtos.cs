@@ -29,6 +29,8 @@ public class MessageCentreJobDto
     public string? Address { get; set; }
     public string? Suburb { get; set; }
     public string? Mobile { get; set; }
+    /// <summary>The mobile field holds a fixed line, so a text would be skipped.</summary>
+    public bool Landline { get; set; }
     public string? Email { get; set; }
     public string? ReadyTime { get; set; }
     public string? DeliveryDate { get; set; }

@@ -21,7 +21,7 @@ export function channelCounts(
   const out: Record<Channel, number> = { Sms: 0, Email: 0, Call: 0 };
   for (const j of targets) {
     if (skipConfirmedOrPending && wouldSkip(j)) continue;
-    if (channels.includes('Sms') && j.mobile) out.Sms++;
+    if (channels.includes('Sms') && j.mobile && !j.landline) out.Sms++;
     if (channels.includes('Call') && j.mobile) out.Call++;
     if (channels.includes('Email') && j.email) out.Email++;
   }

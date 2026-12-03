@@ -69,6 +69,7 @@ public class MessageCentreRulesTests
     [InlineData("completed", "voicemail", "NoAnswer")]
     [InlineData("completed", "no_answer", "NoAnswer")]
     [InlineData("failed", "failed", "Failed")]
+    [InlineData("completed", "failed", "Failed")]
     public void Call_status_comes_from_dfrnt_voice(string callStatus, string? result, string expected)
     {
         Assert.Equal(expected, MessageCentreRules.Status(3, null, callStatus, result, null, null));
@@ -176,4 +177,12 @@ public class MessageCentreRulesTests
     [InlineData("jane at example", false)]
     [InlineData("", false)]
     public void Email_shape(string value, bool ok) => Assert.Equal(ok, MessageCentreRules.LooksLikeEmail(value));
+
+    [Fact]
+    public void Spoken_date_follows_the_tenant_country()
+    {
+        var d = new DateTime(2026, 12, 3);
+        Assert.Equal("Thursday 3 December", MessageCentreRules.SpokenDate(d));
+        Assert.Equal("Thursday, December 3", MessageCentreRules.SpokenDate(d, "US"));
+    }
 }

@@ -16,7 +16,7 @@ import {
 const base: MessageCentreJob = {
   jobId: 11, bulkJobId: 22, jobNumber: 'E10683T', clientId: 5, clientCode: 'KIT',
   receiverName: 'JANE SMITH', company: null, address: '12 Queen St', suburb: 'Albany',
-  mobile: '021555123', email: 'jane@example.co.nz', readyTime: null, deliveryDate: null,
+  mobile: '021555123', landline: false, email: 'jane@example.co.nz', readyTime: null, deliveryDate: null,
   sms: null, emailState: null, call: null, outcome: null, replyCount: 0, pending: false,
 };
 const job = (over: Partial<MessageCentreJob>): MessageCentreJob => ({ ...base, ...over });

@@ -16,6 +16,8 @@ public static partial class MessageCentreRules
     public const string Email = "Email";
     public const string Call = "Call";
 
+    public const string RepliedOutcome = "Replied";
+
     public static readonly string[] Outcomes = { "Confirmed", "Declined", "Reschedule", "Replied" };
 
     public static byte? ChannelCode(string? channel) => channel switch
@@ -117,8 +119,10 @@ public static partial class MessageCentreRules
     }
 
     /// <summary>"Tuesday 3 December".</summary>
-    public static string SpokenDate(DateTime date) =>
-        date.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("en-NZ"));
+    public static string SpokenDate(DateTime date, string? countryCode = null) =>
+        string.Equals(countryCode, "US", StringComparison.OrdinalIgnoreCase)
+            ? date.ToString("dddd, MMMM d", CultureInfo.GetCultureInfo("en-US"))
+            : date.ToString("dddd d MMMM", CultureInfo.GetCultureInfo("en-NZ"));
 
     /// <summary>The one status a notification shows.</summary>
     public static string Status(byte channel, int? outboxStatus, string? callStatus, string? callResult,
@@ -136,6 +140,8 @@ public static partial class MessageCentreRules
                 "completed" => callResult switch
                 {
                     "no_answer" or "busy" or "voicemail" => "NoAnswer",
+                    // A finished call that never connected must not read as answered.
+                    "failed" or "error" or "unreachable" or "rejected" => "Failed",
                     _ => "Answered",
                 },
                 _ => failureReason != null ? "Failed" : "Scheduled",
@@ -173,7 +179,7 @@ public static partial class MessageCentreRules
         {
             "YES" or "Y" or "YEP" or "YEAH" or "CONFIRM" or "CONFIRMED" or "OK" or "OKAY" => "Confirmed",
             "NO" or "N" or "NOPE" => "Reschedule",
-            _ => "Replied",
+            _ => RepliedOutcome,
         };
     }
 
@@ -277,12 +283,14 @@ public static partial class MessageCentreRules
         && (callCheckedUtc == null || nowUtc - callCheckedUtc.Value > recheck);
 
     /// <summary>A text with replies but no stored outcome yet. A set OutcomeUtc means dispatch decided (even a cleared outcome), so it is not a candidate.</summary>
-    public static bool NeedsReplyRead(byte channel, int replyCount, string? outcome, DateTime? outcomeUtc, DateTime? cancelledUtc) =>
+    public static bool NeedsReplyRead(byte channel, int replyCount, string? outcome, DateTime? outcomeUtc, DateTime? cancelledUtc,
+        string? outcomeBy = null) =>
         channel == RoMessageCentreNotification.ChannelSms
         && replyCount > 0
-        && string.IsNullOrEmpty(outcome)
-        && outcomeUtc == null
-        && cancelledUtc == null;
+        && cancelledUtc == null
+        && ((string.IsNullOrEmpty(outcome) && outcomeUtc == null)
+            // The reader's own placeholder "Replied" is read again, so a later real answer can replace it.
+            || (outcome == RepliedOutcome && outcomeBy == "Text reply"));
 
     /// <summary>"Already confirmed" skip: only when dispatch asked for it and the job's outcome is Confirmed.</summary>
     public static bool SkipAsConfirmed(bool skipConfirmed, string? jobOutcome) => skipConfirmed && jobOutcome == "Confirmed";

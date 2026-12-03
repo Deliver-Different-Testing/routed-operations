@@ -14,7 +14,7 @@ import {
 
 const job = (over: Partial<MessageCentreJob>): MessageCentreJob => ({
   jobId: 1, bulkJobId: 1, jobNumber: 'E1', clientId: 1, clientCode: 'K', receiverName: 'Jo', company: null,
-  address: 'a', suburb: null, mobile: '021 1', email: 'a@b.c', readyTime: null, deliveryDate: null,
+  address: 'a', suburb: null, mobile: '021 1', landline: false, email: 'a@b.c', readyTime: null, deliveryDate: null,
   sms: null, emailState: null, call: null, outcome: null, replyCount: 0, pending: false, ...over,
 });
 

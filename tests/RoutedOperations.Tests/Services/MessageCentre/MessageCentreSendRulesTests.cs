@@ -113,5 +113,7 @@ public class MessageCentreSendRulesTests
         Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 1, "Confirmed", null, null));
         Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 0, null, null, null));
         Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 1, null, new DateTime(2026, 12, 2), null));
+        Assert.True(MessageCentreRules.NeedsReplyRead(Sms, 1, "Replied", new DateTime(2026, 12, 2), null, "Text reply"));
+        Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 1, "Replied", new DateTime(2026, 12, 2), null, "Dispatcher"));
     }
 }
