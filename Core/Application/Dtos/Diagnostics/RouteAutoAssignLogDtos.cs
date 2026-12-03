@@ -46,7 +46,10 @@ public record RouteAutoAssignLogEntryDto(
     // Feature 5.2: which delivery attempt won - 'FM-Depot' / 'FM-Addr' /
     // 'Legacy'. Null on pickup rows and on anything logged before the
     // feature shipped.
-    string? MatchStrategy);
+    string? MatchStrategy,
+    // tblBulkJob.JobNumber for BookingKind 5 rows (JobId is the tblBulkJob id there), so a
+    // leg row (Side = DEL / LHP / LH / Parent) reads as a job number. Null otherwise.
+    string? JobNumber = null);
 
 public record RouteAutoAssignLogPageDto(
     int Total,

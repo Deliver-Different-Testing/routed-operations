@@ -32,6 +32,25 @@ public class AutoAssignLogServiceTests
         };
 
     [Fact]
+    public async Task GetLogAsync_TimestampsAreMarkedUtc()
+    {
+        // The DB returns datetime2 with Kind Unspecified, so System.Text.Json writes no "Z" and
+        // browsers read the value as local time (13 h off in NZ).
+        var svc = NewSvc(out var seed);
+        var created = DateTime.SpecifyKind(DateTime.UtcNow.AddMinutes(-5), DateTimeKind.Unspecified);
+        var row = Row(1, created);
+        row.PickupAtUtc = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+        seed.RouteAutoAssignLogs.Add(row);
+        await seed.SaveChangesAsync();
+
+        var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
+
+        var entry = Assert.Single(page.Entries);
+        Assert.Equal(DateTimeKind.Utc, entry.CreatedAtUtc.Kind);
+        Assert.Equal(DateTimeKind.Utc, entry.PickupAtUtc!.Value.Kind);
+    }
+
+    [Fact]
     public async Task GetLogAsync_EmptyReturnsEmptyPage()
     {
         var svc = NewSvc(out _);

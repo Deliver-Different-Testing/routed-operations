@@ -178,6 +178,9 @@ function AutoAssignLogTab() {
                 <option value="NoMatch">No match</option>
                 <option value="NoWindowMatch">No window match</option>
                 <option value="Ambiguous">Ambiguous</option>
+                <option value="LegAssigned">Leg: route + driver</option>
+                <option value="LegRouteOnly">Leg: route, no driver</option>
+                <option value="LegUnassigned">Leg: no route</option>
               </NativeSelect>
             </label>
             <label className={styles.s5}>
@@ -186,6 +189,10 @@ function AutoAssignLogTab() {
                 <option value="">Both</option>
                 <option value="Pickup">Pickup</option>
                 <option value="Delivery">Delivery</option>
+                <option value="DEL">DEL leg</option>
+                <option value="Parent">Parent leg</option>
+                <option value="LHP">LHP leg</option>
+                <option value="LH">LH leg</option>
               </NativeSelect>
             </label>
             <label className={styles.s6}>
@@ -505,6 +512,9 @@ const OUTCOME_COLOURS: Record<string, string> = {
   NoMatch: 'red',
   NoWindowMatch: 'orange',
   Ambiguous: 'orange',
+  LegAssigned: 'green',
+  LegRouteOnly: 'orange',
+  LegUnassigned: 'red',
 };
 
 function TableRow({ entry: e, expanded, onToggle }: {
@@ -547,7 +557,7 @@ function TableRow({ entry: e, expanded, onToggle }: {
         </td>
         <td className={styles.s25}>{target}</td>
         <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>
-          {e.jobId ?? e.jobBookingId ?? '-'}
+          {e.jobNumber ?? e.jobId ?? e.jobBookingId ?? '-'}
         </td>
         <td className={styles.s26} style={{ color: 'var(--mantine-color-dimmed)' }} title={e.triggerSource}>
           {e.triggerSource}
