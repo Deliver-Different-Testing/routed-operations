@@ -123,7 +123,9 @@ describe('Schedules NEW - Zone groups tab', () => {
     await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
 
     expect(await screen.findByRole('button', { name: /^Postcode Groups$/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Zones$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Postcodes$/ })).toBeInTheDocument();
+    // ZG5 / D3 (Marcus 11 Nov): the NZ sub-view lists postcodes, so it says so.
+    expect(screen.queryByRole('button', { name: /^Zones$/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Depots$/ })).toBeInTheDocument();
   });
 
@@ -151,13 +153,13 @@ describe('Schedules NEW - Zone groups tab', () => {
     expect(screen.queryByText('Rating Zones')).not.toBeInTheDocument();
   });
 
-  it('opens the zone maintenance grid from the Zones sub-view', async () => {
+  it('opens the zone maintenance grid from the Postcodes sub-view', async () => {
     installHandlers('NZ');
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
     await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await user.click(await screen.findByRole('button', { name: /^Zones$/ }));
+    await user.click(await screen.findByRole('button', { name: /^Postcodes$/ }));
 
     // The grid's own add-row action proves we reached the maintenance
     // surface, not just a pill that renders a heading.
@@ -171,13 +173,13 @@ describe('Schedules NEW - Zone groups tab', () => {
     renderWithProviders(<SchedulesNew />);
 
     await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await user.click(await screen.findByRole('button', { name: /^Zones$/ }));
+    await user.click(await screen.findByRole('button', { name: /^Postcodes$/ }));
     await screen.findByRole('button', { name: /^\+ Add Postcode$/ });
     // One for the groups sub-view (mounted on open), one for zones.
     await waitFor(() => expect(bootstrapCalls).toBe(2));
 
     await user.click(screen.getByRole('button', { name: /^Depots$/ }));
-    await user.click(screen.getByRole('button', { name: /^Zones$/ }));
+    await user.click(screen.getByRole('button', { name: /^Postcodes$/ }));
     await screen.findByRole('button', { name: /^\+ Add Postcode$/ });
 
     // Still two. The territory payload is the whole BulkZonePostcode table on
@@ -319,7 +321,7 @@ describe('Schedules NEW - Zone groups tab', () => {
     renderWithProviders(<SchedulesNew />);
 
     await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await user.click(await screen.findByRole('button', { name: /^Zones$/ }));
+    await user.click(await screen.findByRole('button', { name: /^Postcodes$/ }));
 
     expect(await screen.findByRole('columnheader', { name: /^Postcode Group/i })).toBeInTheDocument();
   });

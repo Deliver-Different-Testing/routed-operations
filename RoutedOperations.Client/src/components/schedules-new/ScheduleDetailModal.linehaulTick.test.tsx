@@ -13,6 +13,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { server } from '../../test/server';
 import { ScheduleDetailModal } from './ScheduleDetailModal';
+import { LINEHAUL_LABELS } from '../../lib/linehaulLegRules';
 
 const SCHEDULE_ID = 2894;
 
@@ -20,6 +21,8 @@ let legTick: boolean | null = false;
 // UC #1115 F2 cases below set these; the defaults keep the ZB cases as they were.
 let legRunId: number | null = null;
 let legAmount = 30;
+/** Billed* as the server sends them: null unless a Linehaul tab rate prices the leg. */
+let legBilled: { billedAmount: number | null; billedAmountPercentage: number | null } = { billedAmount: null, billedAmountPercentage: null };
 let headerOverrides: Record<string, unknown> = {};
 
 function detail() {
@@ -49,6 +52,7 @@ function detailBase() {
       weekDay: [1, 1, 1, 1, 1, 0, 0], departureAdvanceDays: 1,
       fromClientAddress: false, dropOffLocationId: null, speedId: null, speedName: null,
       legOrder: 1, chargePerConsignment: false,
+      ...legBilled,
     }],
     clientIds: [], clientCodes: [], clientNames: [], clientLinkedUtcs: [],
     postcodeIds: [], polygonIds: [], displayName: null, displayDescription: null,
@@ -64,6 +68,7 @@ beforeEach(() => {
   legTick = false;
   legRunId = null;
   legAmount = 30;
+  legBilled = { billedAmount: null, billedAmountPercentage: null };
   headerOverrides = {};
   server.use(
     http.get(`/api/v2/schedules/${SCHEDULE_ID}`, () => HttpResponse.json({ response: detail() })),
@@ -160,23 +165,34 @@ function installLinehaulTab() {
   );
 }
 
-async function expectLocked() {
-  expect(await screen.findByText('Set on the Linehaul tab')).toBeInTheDocument();
+// Exact hints: the generic row comes with a billed figure, a client-only row
+// does not (the server's Billed* count only any-speed, any-client rows).
+async function expectLocked(hint: string = LINEHAUL_LABELS.amountFromLinehaulTab) {
+  expect(await screen.findByText(hint)).toBeInTheDocument();
   expect(screen.queryByLabelText(/Plus % of delivery zone rate/)).toBeNull();
 }
 
 async function expectEditable() {
   await waitFor(() => expect(screen.getByLabelText(/Plus % of delivery zone rate/)).toBeInTheDocument());
-  expect(screen.queryByText('Set on the Linehaul tab')).toBeNull();
+  expect(screen.queryByText(LINEHAUL_LABELS.amountFromLinehaulTab)).toBeNull();
+  expect(screen.queryByText(LINEHAUL_LABELS.amountFromLinehaulTabNoFigure)).toBeNull();
 }
 
 describe('Schedule detail modal: Linehaul tab check, generic row only (UC #1115 F2)', () => {
-  beforeEach(() => { tabRows = [{ clientId: null }]; installLinehaulTab(); });
+  // REVIEW4 F4-1: the rate (45) equals the leg's own figure. The server still
+  // sends Billed 45, and the box must show it with the plain hint.
+  beforeEach(() => {
+    tabRows = [{ clientId: null }];
+    legAmount = 45;
+    legBilled = { billedAmount: 45, billedAmountPercentage: 0 };
+    installLinehaulTab();
+  });
 
   it('IsDefault on: the generic row locks the Amount even though a client is attached', async () => {
     headerOverrides = { isDefault: true, ...ZB_CLIENT };
     await openLeg();
     await expectLocked();
+    expect((screen.getByLabelText(/Amount \(\$\)/) as HTMLInputElement).value).toBe('45');
   });
 
   it('IsDefault off: the generic row is visible to the attached client too, so it is locked', async () => {
@@ -201,7 +217,7 @@ describe('Schedule detail modal: Linehaul tab check, client-only row (UC #1115 F
   it('IsDefault off: the only client that can book has a tab row, so the Amount is locked', async () => {
     headerOverrides = { isDefault: false, ...ZB_CLIENT };
     await openLeg();
-    await expectLocked();
+    await expectLocked(LINEHAUL_LABELS.amountFromLinehaulTabNoFigure);
   });
 
   // FIX7 G6: the lock follows the live radio, not the IsDefault loaded with the schedule.
@@ -213,7 +229,7 @@ describe('Schedule detail modal: Linehaul tab check, client-only row (UC #1115 F
     await user.click(await screen.findByTestId('who-can-book-specific-clients'));
     await user.click(screen.getByRole('button', { name: 'Route' }));
     await user.click(await screen.findByText('WLG to Mainfreight AKL'));
-    await expectLocked();
+    await expectLocked(LINEHAUL_LABELS.amountFromLinehaulTabNoFigure);
     await user.click(screen.getByRole('button', { name: 'Clients' }));
     await user.click(await screen.findByTestId('who-can-book-all-clients'));
     await user.click(screen.getByRole('button', { name: 'Route' }));

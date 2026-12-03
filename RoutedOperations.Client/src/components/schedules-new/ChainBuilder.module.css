@@ -250,3 +250,9 @@
 .chevronNeutral { color: var(--mantine-color-dimmed); }
 .chevronOrange { color: color-mix(in srgb, var(--mantine-color-orange-filled) 70%, transparent); }
 .chevronGreen { color: color-mix(in srgb, var(--mantine-color-green-filled) 70%, transparent); }
+
+/* Read-only billed % (Linehaul tab rate); same look as the read-only Amount input. */
+.billedPercent {
+  background: var(--dd-surface);
+  color: var(--mantine-color-dimmed);
+}

@@ -26,7 +26,7 @@ import { NewScheduleModal } from '../components/schedules-new/NewScheduleModal';
 import { CopyScheduleModal } from '../components/schedules-new/CopyScheduleModal';
 import { Modal } from '../components/common/Modal';
 import { BundleModal } from '../components/schedules-new/BundleModal';
-import { depotLabel, postcodeGroupLabel } from '../lib/tenantLabels';
+import { depotLabel, postcodeGroupLabel, postcodePluralLabel } from '../lib/tenantLabels';
 // Territory maintenance, reused verbatim from the legacy /schedules page.
 // Those three tabs are the ONLY surface that maintains the zone / zip /
 // zone-group / depot rows themselves (BulkZonePostcode, ZoneZip, ZoneName,
@@ -39,7 +39,7 @@ import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { DepotsTab } from './schedules/DepotsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
-import { TextInput, Textarea, UnstyledButton, Box, Text, Group } from '@mantine/core';
+import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import classes from './SchedulesNew.module.css';
 
@@ -78,8 +78,11 @@ type ZoneGroupsView = 'groups' | 'zones' | 'depots';
 const ZONE_GROUP_VIEWS: ZoneGroupsView[] = ['groups', 'zones', 'depots'];
 
 /** Sub-view labels. Depots are the same DB entity on both tenants under
- *  different operator words, so that one reads from tenantLabels;
- *  "Zones" is the same word on both.
+ *  different operator words, so that one reads from tenantLabels.
+ *  ZG5 / D3 (Marcus 11 Nov): on NZ the "zones" view is a list of every
+ *  postcode with its group and zone, so it reads "Postcodes" there. US
+ *  keeps "Zones": its grid is ZoneZip rows under zone names, and nobody
+ *  has asked for a change on US.
  *
  *  The first view is NOT symmetric. On NZ it holds postcode groups. On US
  *  the postcode-group section is hidden (Steve 23 Oct: US resolves
@@ -90,7 +93,7 @@ const ZONE_GROUP_VIEWS: ZoneGroupsView[] = ['groups', 'zones', 'depots'];
 function zoneGroupsViewLabel(v: ZoneGroupsView, isUs: boolean): string {
   if (v === 'groups') return isUs ? 'Zone Groups' : postcodeGroupLabel(false, true);
   if (v === 'depots') return depotLabel(isUs, true);
-  return 'Zones';
+  return isUs ? 'Zones' : postcodePluralLabel(false);
 }
 
 const DAY_LABELS: Array<{ n: number; label: string }> = [
@@ -351,6 +354,9 @@ function SchedulesTab({
   const [depotFilter, setDepotFilter] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const [viewAsClientIds, setViewAsClientIds] = useState<number[]>([]);
+  // SP2 (Nisa 2.2): a client view hides the "All clients" schedules unless
+  // the operator asks for them, so the client's own schedules stand out.
+  const [showAllClientsSchedules, setShowAllClientsSchedules] = useState(false);
   const [copySource, setCopySource] = useState<ScheduleGroupSummary | null>(null);
   const query = useSchedulesV2List({
     // 'overrides' is a client-side filter (not a backend value); ask
@@ -361,6 +367,7 @@ function SchedulesTab({
     // S1: filtered on the server before paging, so the total and page
     // count reflect the depot choice.
     depots: depotFilter.length > 0 ? depotFilter : undefined,
+    hideAllClients: viewAsClientIds.length > 0 && !showAllClientsSchedules,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -542,7 +549,7 @@ function SchedulesTab({
         </Text>
         <TextInput w="100%"
           type="search"
-          placeholder="Search schedules by name, route, client or run..."
+          placeholder="Search schedules by name, ID, route, client or run..."
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(0); }}
         />
@@ -559,6 +566,16 @@ function SchedulesTab({
             triggerWidth="w-44"
             compact
           />
+          {viewAsClientIds.length > 0 && (
+            <label className={classes.showAllClients}>
+              <Checkbox
+                size="xs"
+                checked={showAllClientsSchedules}
+                onChange={(e) => { setShowAllClientsSchedules(e.currentTarget.checked); setPage(0); }}
+              />
+              Show All clients schedules
+            </label>
+          )}
         </Group>
 
         <Group gap={0} align="stretch" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={2} className={classes.group2}>

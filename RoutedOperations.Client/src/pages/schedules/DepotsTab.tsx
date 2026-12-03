@@ -226,6 +226,7 @@ export function DepotsTab() {
           <ClientPicker
             value={clientId}
             defaultLabel="All clients (global on/off)"
+            label="Depot access client"
             testId="depot-client-picker"
             onChange={(id, label) => { setClientId(id); setClientLabel(label ?? ''); }}
           />

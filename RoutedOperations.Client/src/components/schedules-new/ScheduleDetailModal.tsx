@@ -3,7 +3,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { Modal } from '../common/Modal';
 import { schedulesV2Keys, useScheduleOccurrences, useSchedulesV2Detail } from '../../hooks/queries/useSchedulesV2';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
-import { scheduleService, type ScheduleGroup, type ScheduleGroupUpsertBody } from '../../services/scheduleService';
+import { scheduleService, type ScheduleGroup, type ScheduleGroupUpsertBody, type ScheduleLinehaul } from '../../services/scheduleService';
 import {
   recurringRouteService,
   type RecurringRoute,
@@ -17,7 +17,7 @@ import {
 } from '../../services/linehaulService';
 import { bulkPolygonService, type BulkPolygon } from '../../services/bulkPolygonService';
 import { polygonsForApp } from '../../lib/polygonAppFilter';
-import { ChainBuilder, deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg } from './ChainBuilder';
+import { ChainBuilder, deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
 import { hasInactiveDepot, INACTIVE_DEPOT_MESSAGE, INACTIVE_DEPOT_OVERRIDE_MESSAGE } from '../../lib/depotOptions';
 import { firstLinehaulPricingError } from '../../lib/linehaulLegRules';
 // Kevin 2026-09-25: `<ClientOverrideEditor>` popup is retired as an
@@ -123,6 +123,17 @@ function seedDaysFromDto(dtoDays: ScheduleGroup['dayWindows']): DayForm[] {
         }
       : { ...EMPTY_DAY, enabled: false };
   });
+}
+
+// Linehaul M2 (review 2, F1): carry the billed figure where a Linehaul tab
+// rate prices the leg. The server sends Billed* only then (REVIEW4 F4-1), so
+// a leg with no rate row (one the operator edits) has none and shows what was
+// typed. Kept even when it equals the leg's own figure: it still says the tab
+// sets the price. Display only: deriveFromLegs sends amount / amountPercentage,
+// the leg's own figures.
+function billedOverride(lh: ScheduleLinehaul): Pick<LinehaulLeg, 'billedAmount' | 'billedAmountPercentage'> {
+  if (lh.billedAmount == null && lh.billedAmountPercentage == null) return {};
+  return { billedAmount: lh.billedAmount ?? null, billedAmountPercentage: lh.billedAmountPercentage ?? null };
 }
 
 // Canonical projection of a linehaul upsert row used ONLY for dirty
@@ -360,6 +371,7 @@ function seedLegsFromDto(d: ScheduleGroup): Leg[] {
       speedId: lh.speedId ?? null,
       amount: lh.amount ?? null,
       amountPercentage: lh.amountPercentage ?? null,
+      ...billedOverride(lh),
       insertToBulk: lh.insertToBulk ?? null,
       applyDiscount: lh.applyDiscount ?? null,
       applyAddOnPercentage: lh.applyAddOnPercentage ?? null,

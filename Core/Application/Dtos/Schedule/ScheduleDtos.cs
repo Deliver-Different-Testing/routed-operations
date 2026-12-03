@@ -467,7 +467,17 @@ public record ScheduleLinehaulDto(
     /// </summary>
     int? LegOrder,
     /// <summary>Cartons once (see TblBulkScheduleLinehaul.ChargePerConsignment).</summary>
-    bool ChargePerConsignment = false);
+    bool ChargePerConsignment = false,
+    /// <summary>
+    /// The price billing uses for this leg: the active any-speed, any-client
+    /// BulkLinehaulRate row (the schedule's own, else the run default); null
+    /// when no such row prices the leg (it is then billed from the leg's own
+    /// Amount / AmountPercentage). Display only. Amount and
+    /// AmountPercentage above stay the leg's stored figures, the ones a save
+    /// sends back, so saving never copies a rate figure into the leg.
+    /// </summary>
+    decimal? BilledAmount = null,
+    decimal? BilledAmountPercentage = null);
 
 /// <summary>
 /// Bundled lookup payload for the schedule edit modal. One roundtrip

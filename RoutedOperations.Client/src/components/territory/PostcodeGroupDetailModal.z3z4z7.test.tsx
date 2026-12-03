@@ -56,6 +56,7 @@ describe('PostcodeGroupDetailModal - Z7 schedule rows open the schedule', () => 
     const user = userEvent.setup();
     render({ onOpenSchedule, onClose });
 
+    await user.click(await screen.findByRole('tab', { name: 'Schedules using this group' }));
     await user.click(await screen.findByTestId('pg-schedule-2908'));
 
     expect(onClose).toHaveBeenCalled();

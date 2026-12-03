@@ -106,6 +106,11 @@ export interface LinehaulLeg {
   applyAddOnPercentage: boolean | null;
   /** Cartons once: pallets per unit, all cartons charged as one. */
   chargePerConsignment?: boolean;
+  /** The price billing uses when a Linehaul tab row prices the leg. Display
+   *  only and never sent: amount / amountPercentage stay the leg's own
+   *  figures so a save does not copy the rate into the leg (review 2, F1). */
+  billedAmount?: number | null;
+  billedAmountPercentage?: number | null;
   /** Human-readable leg name (surfaces in the roster chip strip).
    *  Falls back to `Linehaul run #{linehaulRunId}` when null. */
   name: string | null;
@@ -740,6 +745,7 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
     );
   }
   if (leg.type === 'linehaul') {
+    const [shownAmount, shownPercent] = billedFigures(leg);
     return (
       <>
         <Group gap={8} wrap="nowrap" fw={500} className={classes.text4}>
@@ -757,10 +763,11 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
           {leg.dropOffLocationId != null && (
             <> · drop-off {dropOffName(leg.dropOffLocationId) ?? `#${leg.dropOffLocationId}`}</>
           )}
-          {/* UC 1115: show the stored value (money keeps 4 decimals), not a rounded one. */}
-          {leg.amount != null && <> · ${formatLegAmount(leg.amount)}</>}
-          {leg.amountPercentage != null && leg.amountPercentage !== 0 && (
-            <> · {formatZonePercent(leg.amountPercentage)}</>
+          {/* UC 1115: show the stored value (money keeps 4 decimals), not a rounded one.
+              Linehaul M2: the billed figure where a Linehaul tab row prices the leg. */}
+          {shownAmount != null && <> · ${formatLegAmount(shownAmount)}</>}
+          {shownPercent != null && shownPercent !== 0 && (
+            <> · {formatZonePercent(shownPercent)}</>
           )}
         </Box>
       </>
@@ -928,27 +935,56 @@ export function LegZonePicker({
 
 /**
  * UC 1115 spec v2 Part B 2. When a Linehaul tab row prices the leg (fncT, and job creation
- * under J2), Amount is shown read-only with its stored value (never patched, so saving keeps
- * it) and "Plus % of delivery zone rate" is hidden, unless its stored value is out of range,
- * so the operator can still clear a value that would fail the save.
+ * under J2), the price billing uses is shown read-only (a rate percentage as a percentage,
+ * not as $0) and "Plus % of delivery zone rate" is hidden, unless its stored value is out of
+ * range, so the operator can still clear a value that would fail the save. The leg's own
+ * figures are never patched here, so saving keeps them.
  */
+/** The figures billing uses: the Linehaul tab rate where one prices the leg,
+ *  else the leg's own. */
+function billedFigures(leg: LinehaulLeg): [number | null, number | null] {
+  return leg.billedAmount != null || leg.billedAmountPercentage != null
+    ? [leg.billedAmount ?? null, leg.billedAmountPercentage ?? null]
+    : [leg.amount, leg.amountPercentage];
+}
+
 function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPatch: (patch: Partial<Leg>) => void; fromTab: boolean }) {
   const showPercent = !fromTab || zonePercentError(leg.amountPercentage) != null;
+  // A rate is an Amount or a percentage, never both (CK_BulkLinehaulRate_OneOf).
+  const billedPercent = fromTab && (leg.billedAmountPercentage ?? 0) > 0 && !((leg.billedAmount ?? 0) > 0)
+    ? leg.billedAmountPercentage!
+    : null;
+  // REVIEW3 C-2: locked with no billed figure means the price varies by speed
+  // or client (or the run changed since load); the leg's own figure would
+  // read as the tab price, so the box stays empty and says why.
+  const noBilledFigure = fromTab && leg.billedAmount == null && leg.billedAmountPercentage == null;
+  const shownAmount = noBilledFigure ? null : fromTab ? billedFigures(leg)[0] : leg.amount;
+  const fromTabLabel = noBilledFigure ? LINEHAUL_LABELS.amountFromLinehaulTabNoFigure : LINEHAUL_LABELS.amountFromLinehaulTab;
   return (
     <>
+      {billedPercent != null ? (
+        <Box fz="xs">
+          <Text component="span" display="block" fz="xs">Price</Text>
+          <Box component="span" display="block" mt={4} px={8} py={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.billedPercent} data-testid="linehaul-billed-percent">
+            {formatZonePercent(billedPercent)}
+          </Box>
+          <Text component="span" mt={2} display="block" className={classes.text5}>{LINEHAUL_LABELS.amountFromLinehaulTab}</Text>
+        </Box>
+      ) : (
       <label className={classes.label5}>
         Amount ($)
         <TextInput
           type="number"
           step="0.01"
           min={0}
-          value={leg.amount ?? ''}
+          value={shownAmount ?? ''}
           readOnly={fromTab}
           onChange={fromTab ? undefined : (e) => onPatch({ amount: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)} styles={fromTab ? { input: { background: 'var(--dd-surface)', color: 'var(--mantine-color-dimmed)' } } : undefined}
           placeholder="inherit"
         />
-        {fromTab && <Text component="span" mt={2} display="block" className={classes.text5}>{LINEHAUL_LABELS.amountFromLinehaulTab}</Text>}
+        {fromTab && <Text component="span" mt={2} display="block" className={classes.text5}>{fromTabLabel}</Text>}
       </label>
+      )}
       {showPercent && (
         <Box fz="xs">
           <label className={classes.label6}>
@@ -1227,6 +1263,9 @@ function LegEditor({
                 linehaulRunId: id,
                 fromDepotId: run?.fromDepotId ?? leg.fromDepotId,
                 toDepotId: run?.toDepotId ?? leg.toDepotId,
+                // REVIEW3 C-1: the billed figure was the loaded run's.
+                billedAmount: null,
+                billedAmountPercentage: null,
               } as Partial<Leg>);
             }}
           >

@@ -67,6 +67,27 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
   // Z1: name / depot / client search over the loaded group list. The list is
   // already fully loaded by the territory bootstrap, so this stays client-side.
   const [pgSearch, setPgSearch] = useState('');
+  // ZG6: a needle that looks like a postcode (digits, * as the wildcard) also
+  // asks the server which groups hold a matching member. The members are not
+  // in the bootstrap, so this one part cannot stay client-side.
+  const [memberHitIds, setMemberHitIds] = useState<Set<number> | null>(null);
+  useEffect(() => {
+    const code = pgSearch.trim();
+    // Review S3: drop the previous code's hits now, so a pending lookup never
+    // filters the new text by them. Name / depot / client still match meanwhile.
+    setMemberHitIds(null);
+    if (!/^[0-9*%]+$/.test(code) || !/[0-9]/.test(code)) return;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const res = await territoryService.postcodeGroupIdsByMember(code);
+        if (!cancelled) setMemberHitIds(new Set(res.response ?? []));
+      } catch {
+        if (!cancelled) setMemberHitIds(null);
+      }
+    }, 250);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [pgSearch]);
   const [duplicatingPg, setDuplicatingPg] = useState<PostcodeGroup | null>(null);
   const [editingZn, setEditingZn] = useState<ZoneNameRow | 'new' | null>(null);
   const [editingZg, setEditingZg] = useState<ZoneGroupRow | 'new' | null>(null);
@@ -161,7 +182,8 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
             type="search"
             value={pgSearch}
             onChange={(e) => setPgSearch(e.target.value)}
-            placeholder={`Search ${groupPlural.toLowerCase()}...`}
+            placeholder="Name, depot, client or postcode (21*)"
+            title="A postcode finds the groups holding it; * is a wildcard, e.g. 21* or *10."
             aria-label={`Search ${groupPlural.toLowerCase()}`}
           />
           <Button variant="primary" size="sm"
@@ -174,6 +196,7 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
           rows={(bootstrap?.postcodeGroups ?? []).filter((g) => {
             const n = pgSearch.trim().toLowerCase();
             if (!n) return true;
+            if (memberHitIds?.has(g.id)) return true;
             return [g.name, g.depotName, g.clientCode].some((v) => v != null && v.toLowerCase().includes(n));
           })}
           columns={[
@@ -242,7 +265,9 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
           rowKey={(g) => g.id}
           onRowClick={(g) => openDetail(g.id)}
           loading={loading}
-          emptyMessage={`No ${groupPlural.toLowerCase()} yet. Click "+ Add ${groupSingular}" to create one.`}
+          emptyMessage={pgSearch.trim()
+            ? `No ${groupPlural.toLowerCase()} match "${pgSearch.trim()}".`
+            : `No ${groupPlural.toLowerCase()} yet. Click "+ Add ${groupSingular}" to create one.`}
           minWidth="min-w-[1000px]"
           defaultSort={{ key: 'name', dir: 'asc' }}
         />

@@ -24,6 +24,9 @@ export interface SchedulesV2Filters {
   /** S1: depot names (origin depot or delivery region). Filtered on the
    *  server before paging. Sent pipe-separated. */
   depots?: string[];
+  /** SP2: with clientIds/clientId set, the server drops the base "All
+   *  clients" schedules before paging. Ignored without a client view. */
+  hideAllClients?: boolean;
   /** 0-indexed page number. Only applies when `pageSize > 0`. */
   page?: number;
   /** Server-side pagination window. `0` = return everything (back-
@@ -114,6 +117,7 @@ export const schedulesV2Service = {
         depots: filters?.depots && filters.depots.length > 0
           ? filters.depots.join('|')
           : undefined,
+        hideAllClients: filters?.hideAllClients ? 'true' : undefined,
         page: filters?.page ?? undefined,
         pageSize: filters?.pageSize ?? undefined,
       })}`,
