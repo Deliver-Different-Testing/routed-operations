@@ -1063,7 +1063,7 @@ export default function ScanManager() {
         <RvOverviewBox runDate={runDate} />
       </Box>
 
-      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c43}>
+      <Group gap={6} p={6} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c43}>
         <Stack gap={0} flex={1} className={classes.c46}>
           <RvBox title={mode === 'Bulk' ? 'Bulk Scans' : 'Routed Scans'}>
             {mode === 'Bulk' && (

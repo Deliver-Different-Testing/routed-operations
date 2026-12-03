@@ -448,7 +448,7 @@ export default function CustomerServices() {
         />
       )}
 
-      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c3}>
+      <Group gap={6} p={6} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c3}>
         <Stack gap={0} w="50%" className={classes.c11}>
           <RvBox title="Events">
             <table className={classes.c12}>
@@ -567,7 +567,7 @@ export default function CustomerServices() {
           <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
         </Stack>
 
-        <Stack gap={0} flex={1} className={classes.c3}>
+        <Stack gap={6} flex={1} className={classes.c3}>
           {selectedEventId != null && (
             <EventActions
               eventId={selectedEventId}

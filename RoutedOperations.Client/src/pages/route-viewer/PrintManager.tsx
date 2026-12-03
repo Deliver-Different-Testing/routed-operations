@@ -357,8 +357,8 @@ export default function PrintManager() {
         </Box>
       </Group>
 
-      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c1}>
-        <Stack gap={0} miw={0} className={classes.c4}>
+      <Group gap={6} p={6} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c1}>
+        <Stack gap={6} miw={0} className={classes.c4}>
           {/* Overview - fixed height (~160px), scrolls internally if
               region list overflows. Below it Print list takes flex-1. */}
           <Box h={160} className={classes.c5}>
@@ -523,7 +523,7 @@ export default function PrintManager() {
             legacy `print/tpls/jobDetail.tpl` + `scanList.tpl` right-pane
             layout. Operator drills into a print row to see the full job
             record + scan history without leaving the Print Manager. */}
-        <Stack gap={0} miw={0} className={classes.c28}>
+        <Stack gap={6} miw={0} className={classes.c28}>
           <Box flex={1} mih={0} className={classes.c29}>
             <RvJobDetail
               bulkJobId={siblingOverride?.bulkJobId ?? focusedJobId}

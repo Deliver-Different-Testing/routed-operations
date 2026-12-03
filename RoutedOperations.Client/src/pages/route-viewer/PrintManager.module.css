@@ -14,18 +14,12 @@
 }
 
 .c4 {
-  border-right-width: 1px;
-  border-style: solid;
   overflow: hidden;
-  border-color: var(--mantine-color-default-border);
   flex: 3 1 0%;
 }
 
 .c5 {
-  border-bottom-width: 1px;
-  border-style: solid;
   flex-shrink: 0;
-  border-color: var(--mantine-color-default-border);
   overflow: hidden;
 }
 
@@ -184,10 +178,10 @@
 }
 
 .c29 {
-  border-bottom-width: 1px;
-  border-style: solid;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-card);
+  background-color: var(--dd-surface-container);
   overflow: auto;
-  border-color: var(--mantine-color-default-border);
 }
 
 .k1 {

@@ -625,8 +625,8 @@ export default function Linehaul() {
         </Box>
       </Group>
 
-      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c1}>
-      <Stack gap={0} miw={0} className={classes.c6}>
+      <Group gap={6} p={6} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c1}>
+      <Stack gap={6} miw={0} className={classes.c6}>
         {!user.isNetworkPartner && (
           <Box h={160} className={classes.c7}>
           <RvBox title="Linehaul Region Overview">
@@ -741,7 +741,7 @@ export default function Linehaul() {
             tblBulkJob row and share bulkJobId=0) can still render via
             the sibling.job snapshot. Real-tblBulkJob siblings fall
             back to the focusedJobId path so future refetches work. */}
-        <Stack gap={0} miw={0} className={classes.c24}>
+        <Stack gap={6} miw={0} className={classes.c24}>
           <Box flex={1} mih={0} className={classes.c25}>
             <RvJobDetail
               bulkJobId={siblingOverride?.bulkJobId ?? focusedJobId}

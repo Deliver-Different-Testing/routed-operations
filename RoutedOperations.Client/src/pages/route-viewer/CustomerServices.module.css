@@ -71,10 +71,7 @@
 }
 
 .c11 {
-  border-right-width: 1px;
-  border-style: solid;
   overflow: auto;
-  border-color: var(--mantine-color-default-border);
 }
 
 .c12 {
@@ -208,6 +205,9 @@
 }
 
 .c30 {
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-card);
+  background-color: var(--dd-surface-container);
   overflow: auto;
 }
 

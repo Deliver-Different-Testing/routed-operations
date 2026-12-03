@@ -295,11 +295,10 @@
 }
 
 .c45 {
-  border-bottom-width: 1px;
-  border-style: solid;
   flex-shrink: 0;
-  border-color: var(--mantine-color-default-border);
   overflow: hidden;
+  padding: 6px 6px 0;
+  box-sizing: content-box;
 }
 
 .c46 {
@@ -341,9 +340,6 @@
 }
 
 .c52 {
-  border-left-width: 1px;
-  border-style: solid;
-  border-color: var(--mantine-color-default-border);
   overflow: auto;
 }
 
