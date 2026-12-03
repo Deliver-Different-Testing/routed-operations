@@ -4,22 +4,18 @@
   border-color: var(--mantine-color-default-border);
   background-color: var(--mantine-color-body);
 }
-
 .c2 {
   color: var(--mantine-color-dimmed);
 }
-
 .c3 {
   overflow: hidden;
 }
-
 .c4 {
   border-bottom-width: 1px;
   border-style: solid;
   border-color: var(--mantine-color-default-border);
   background-color: var(--mantine-color-body);
 }
-
 .c5 {
   position: absolute;
   color: var(--mantine-color-dimmed);
@@ -32,7 +28,6 @@
   right: 0.25rem;
   top: 0.125rem;
 }
-
 .c6 {
   top: 100%;
   background-color: var(--mantine-color-body);
@@ -41,14 +36,12 @@
   overflow-y: auto;
   z-index: 40;
 }
-
 .c7 {
 
   > * + * {
     border-top: 1px solid color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent);
   }
 }
-
 .c8 {
   width: 100%;
   text-align: left;
@@ -60,25 +53,20 @@
     background-color: var(--mantine-primary-color-light);
   }
 }
-
 .c9 {
   color: var(--mantine-color-text);
 }
-
 .c10 {
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
-
 .c11 {
   overflow: auto;
 }
-
 .c12 {
   width: 100%;
   font-size: 0.75rem; line-height: 1rem;
 }
-
 .c13 {
   border-bottom-width: 1px;
   border-style: solid;
@@ -87,12 +75,10 @@
   background-color: var(--mantine-color-body);
   border-color: var(--mantine-color-default-border);
 }
-
 .c14 {
   text-align: left;
   color: var(--mantine-color-dimmed);
 }
-
 .c15 {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
@@ -103,60 +89,50 @@
     color: var(--mantine-color-text);
   }
 }
-
 .c16 {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
   width: 2rem;
 }
-
 .c17 {
   background-color: var(--mantine-primary-color-light);
 }
-
 .c18 {
 
   &:hover {
     background-color: color-mix(in srgb,var(--dd-surface-container) 60%,transparent);
   }
 }
-
 .c19 {
   border-bottom-width: 1px;
   border-style: solid;
   cursor: pointer;
   border-color: color-mix(in srgb,var(--mantine-color-default-border) 50%,transparent);
 }
-
 .c20 {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
   font-family: var(--mantine-font-family-monospace);
 }
-
 .c21 {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
 }
-
 .c22 {
   font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-blue-1);
   color: var(--mantine-color-blue-8);
 }
-
 .c23 {
   font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-green-1);
   color: var(--mantine-color-green-8);
 }
-
 .c24 {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
   text-align: center;
 }
-
 .c25 {
   align-items: center;
   justify-content: center;
@@ -164,20 +140,17 @@
   font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-green-5);
 }
-
 .c26 {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
   color: var(--mantine-color-dimmed);
 }
-
 .c27 {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   max-width: 16rem;
 }
-
 .c28 {
   color: var(--mantine-color-dimmed);
   padding: 0.125rem;
@@ -196,25 +169,21 @@
     box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
   }
 }
-
 .c29 {
   padding-inline: 0.75rem;
   padding-block: 1.5rem;
   text-align: center;
   color: var(--mantine-color-dimmed);
 }
-
 .c30 {
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-card);
   background-color: var(--dd-surface-container);
   overflow: auto;
 }
-
 .c31 {
   flex-shrink: 0;
 }
-
 .c32 {
   border-top-width: 1px;
   border-style: solid;
@@ -222,7 +191,6 @@
   border-color: var(--mantine-color-default-border);
   background-color: var(--mantine-color-body);
 }
-
 .c33 {
   border-width: 1px;
   border-style: solid;
@@ -231,7 +199,6 @@
   border-color: var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-sm);
 }
-
 .c34 {
   border-bottom-width: 1px;
   border-style: solid;
@@ -239,11 +206,9 @@
   background-color: var(--mantine-color-body);
   flex-shrink: 0;
 }
-
 .c35 {
   min-width: 12rem;
 }
-
 .c36 {
   border-width: 1px;
   border-style: solid;
@@ -271,8 +236,6 @@
     box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
   }
 }
-
 .c37 {
   font-size: var(--mantine-font-size-xs);
 }
-

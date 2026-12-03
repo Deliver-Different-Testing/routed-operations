@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import { Pager } from '../../components/common/Pager';
 import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -691,42 +692,6 @@ function useDebounced<T>(value: T, delayMs: number): T {
   return debounced;
 }
 
-// Simple numbered pager. Kept local since neither Route Builder nor
-// Route Viewer have a shared paginator component (the only paged surface
-// is AutoAssignLog which paginates server-side via a different shape).
-function Pager({ page, pageCount, onChange }: { page: number; pageCount: number; onChange: (p: number) => void }) {
-  if (pageCount <= 1) return null;
-  // Elide long page runs into: 1 ... p-1 p p+1 ... last. Matches the
-  // legacy AngularJS $scope.pages window used by scans/tpls/jobList.tpl.
-  const pages: (number | 'gap')[] = [];
-  const push = (v: number | 'gap') => { pages.push(v); };
-  const win = 1;
-  push(1);
-  if (page - win > 2) push('gap');
-  for (let p = Math.max(2, page - win); p <= Math.min(pageCount - 1, page + win); p++) push(p);
-  if (page + win < pageCount - 1) push('gap');
-  if (pageCount > 1 && pages[pages.length - 1] !== pageCount) push(pageCount);
-  return (
-    <Group gap={4} justify="center" wrap="nowrap" px={8} py={6} fz="xs" className={classes.c42}>
-      <Button variant="neutral" size="sm" onClick={() => onChange(page - 1)} disabled={page <= 1}>Prev</Button>
-      {pages.map((p, i) => p === 'gap' ? (
-        <Text key={`gap-${i}`} component="span" px={4} className={classes.c20}>...</Text>
-      ) : (
-        <Button
-          key={p}
-          variant="neutral"
-          size="sm"
-          active={p === page}
-          onClick={() => onChange(p)}
-          aria-label={`Page ${p}`}
-        >
-          {p}
-        </Button>
-      ))}
-      <Button variant="neutral" size="sm" onClick={() => onChange(page + 1)} disabled={page >= pageCount}>Next</Button>
-    </Group>
-  );
-}
 
 const BULK_PAGE_SIZE = 100;
 

@@ -1,4 +1,5 @@
 import { Copy, Globe } from 'lucide-react';
+import { Pager } from '../../components/common/Pager';
 import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -95,39 +96,6 @@ function sortEvents(rows: EventRow[], sort: ListSort | null): EventRow[] {
   });
 }
 
-// Numbered pager with prev/next. Same shape used by ScanManager's inline
-// Pager; kept local so CS does not couple to Scan Manager's file.
-function Pager({ page, pageCount, onChange }: { page: number; pageCount: number; onChange: (p: number) => void }) {
-  if (pageCount <= 1) return null;
-  const pages: (number | 'gap')[] = [];
-  const push = (v: number | 'gap') => { pages.push(v); };
-  const win = 1;
-  push(1);
-  if (page - win > 2) push('gap');
-  for (let p = Math.max(2, page - win); p <= Math.min(pageCount - 1, page + win); p++) push(p);
-  if (page + win < pageCount - 1) push('gap');
-  if (pageCount > 1 && pages[pages.length - 1] !== pageCount) push(pageCount);
-  return (
-    <Group gap={4} justify="center" wrap="nowrap" px={8} py={6} fz="xs" className={classes.c1}>
-      <Button variant="neutral" size="sm" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</Button>
-      {pages.map((p, i) => p === 'gap' ? (
-        <Text key={`gap-${i}`} component="span" px={4} className={classes.c2}>...</Text>
-      ) : (
-        <Button
-          key={p}
-          variant="neutral"
-          size="sm"
-          active={p === page}
-          onClick={() => onChange(p)}
-          aria-label={`Page ${p}`}
-        >
-          {p}
-        </Button>
-      ))}
-      <Button variant="neutral" size="sm" onClick={() => onChange(page + 1)} disabled={page >= pageCount} aria-label="Next page">›</Button>
-    </Group>
-  );
-}
 
 export default function CustomerServices() {
   const user = useAuth();

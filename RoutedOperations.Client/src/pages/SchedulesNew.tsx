@@ -1,4 +1,5 @@
 import { Copy, Search, Trash2, User as UserIcon, X } from 'lucide-react';
+import { Pager } from '../components/common/Pager';
 import { Icon } from '../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -694,10 +695,10 @@ function SchedulesTab({
             isActivePendingId={isActiveMut.isPending ? isActiveMut.variables?.id ?? null : null}
           />
           <Pager
-            page={boundedPage}
+            page={boundedPage + 1}
             pageCount={pageCount}
-            total={serverTotal}
-            onPage={setPage}
+            summary={`${boundedPage * PAGE_SIZE + 1}-${Math.min((boundedPage + 1) * PAGE_SIZE, serverTotal)} of ${serverTotal}`}
+            onChange={(p) => setPage(p - 1)}
           />
         </>
       )}
@@ -718,60 +719,6 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
         <Icon lucide={X} size={12} />
       </UnstyledButton>
     </Group>
-  );
-}
-
-// ─── Pagination ─────────────────────────────────────────────────────
-
-function Pager({
-  page,
-  pageCount,
-  total,
-  onPage,
-}: {
-  page: number;
-  pageCount: number;
-  total: number;
-  onPage: (n: number) => void;
-}) {
-  if (pageCount <= 1) return null;
-  const start = page * PAGE_SIZE + 1;
-  const end = Math.min((page + 1) * PAGE_SIZE, total);
-  return (
-    <Group gap={0} justify="space-between" wrap="nowrap" fz="xs" pt={8} className={classes.group3}>
-      <span>
-        {start}-{end} of {total}
-      </span>
-      <Group gap={4} wrap="nowrap">
-        <PagerBtn disabled={page === 0} onClick={() => onPage(0)}>« First</PagerBtn>
-        <PagerBtn disabled={page === 0} onClick={() => onPage(page - 1)}>‹ Prev</PagerBtn>
-        <Text component="span" px="sm">
-          Page {page + 1} of {pageCount}
-        </Text>
-        <PagerBtn disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)}>Next ›</PagerBtn>
-        <PagerBtn disabled={page >= pageCount - 1} onClick={() => onPage(pageCount - 1)}>Last »</PagerBtn>
-      </Group>
-    </Group>
-  );
-}
-
-function PagerBtn({
-  disabled,
-  onClick,
-  children,
-}: {
-  disabled: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Button variant="neutral" size="sm"
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
   );
 }
 
