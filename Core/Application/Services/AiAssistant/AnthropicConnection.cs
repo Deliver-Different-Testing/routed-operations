@@ -13,20 +13,53 @@ namespace RoutedOperations.Core.Application.Services.AiAssistant;
 // (workload identity federation); there is no API key. One connection serves the chat's SDK
 // client. Register it once as a singleton: each identity token can be exchanged only once,
 // so a second connection reading the same token file would be refused (jti_reused).
-public sealed class AnthropicConnection(AnthropicClient? client)
+public sealed class AnthropicConnection
 {
-    public AnthropicClient? Client { get; } = client;
+    private static readonly TimeSpan RetryEvery = TimeSpan.FromSeconds(30);
+    private readonly Func<AnthropicClient?>? _connect;
+    private readonly object _gate = new();
+    private AnthropicClient? _client;
+    private DateTime _lastTryUtc = DateTime.UtcNow;
+
+    // connect: asked again (at most every 30s) while there is no client, because the projected token file can
+    // appear after the pod starts and a check made once would leave the chat hidden until a restart.
+    public AnthropicConnection(AnthropicClient? client, Func<AnthropicClient?>? connect = null)
+    {
+        _client = client;
+        _connect = connect;
+    }
+
+    public AnthropicClient? Client
+    {
+        get
+        {
+            if (_client is not null || _connect is null) return _client;
+            lock (_gate)
+            {
+                if (_client is null && DateTime.UtcNow - _lastTryUtc >= RetryEvery)
+                {
+                    _lastTryUtc = DateTime.UtcNow;
+                    _client = _connect();
+                }
+                return _client;
+            }
+        }
+    }
 
     public bool IsConnected => Client is not null;
 
-    public static AnthropicConnection Create(AnthropicOptions options, HttpClient? httpClient = null)
+    public static AnthropicConnection Create(AnthropicOptions options, HttpClient? httpClient = null) =>
+        new(Connect(options, httpClient), () => Connect(options, httpClient, quiet: true));
+
+    private static AnthropicClient? Connect(AnthropicOptions options, HttpClient? httpClient, bool quiet = false)
     {
         var federation = options.Federation;
         if (!federation.IsConnected)
         {
-            Log.Warning("Claude isn't connected (no workload identity token at {TokenFile}, or AiAssistant:Anthropic:Federation " +
-                        "is incomplete): the Auto-mate chat is hidden", federation.IdentityTokenFile);
-            return new AnthropicConnection(null);
+            if (!quiet)
+                Log.Warning("Claude isn't connected (no workload identity token at {TokenFile}, or AiAssistant:Anthropic:Federation " +
+                            "is incomplete): the Auto-mate chat is hidden until it is", federation.IdentityTokenFile);
+            return null;
         }
 
         Log.Information("Anthropic client authenticating via workload identity federation (rule {RuleId})", federation.RuleId);
@@ -50,7 +83,7 @@ public sealed class AnthropicConnection(AnthropicClient? client)
             clientOptions.HttpClient = httpClient;
         }
 
-        return new AnthropicConnection(new AnthropicClient(clientOptions));
+        return new AnthropicClient(clientOptions);
     }
 
     // Keeps the exchanged access token in one cache so the identity token is exchanged once per access token.

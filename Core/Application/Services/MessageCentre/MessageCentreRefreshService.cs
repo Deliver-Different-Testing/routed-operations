@@ -45,7 +45,7 @@ public class MessageCentreRefreshService(
                 .ToListAsync(ct);
             candidates.AddRange(rows.Where(r =>
                 MessageCentreRules.NeedsCallRefresh(r.Channel, r.VoiceCallId, r.CancelledUtc, r.CallStatus, r.CallCheckedUtc, now, CallRecheck)
-                || MessageCentreRules.NeedsReplyRead(r.Channel, r.ReplyCount, r.Outcome, r.OutcomeUtc, r.CancelledUtc)));
+                || MessageCentreRules.NeedsReplyRead(r.Channel, r.ReplyCount, r.Outcome, r.OutcomeUtc, r.CancelledUtc, r.OutcomeBy)));
         }
         if (candidates.Count == 0) return 0;
 
@@ -157,8 +157,24 @@ public class MessageCentreRefreshService(
                 SpParam.Of("@NotificationId", id))
             .ToListAsync(ct);
         if (replies.Count == 0) return;
-        await SetOutcomeIfNoneAsync(id, MessageCentreRules.OutcomeFromReply(replies[0].Body), "Text reply", ct);
+        // The first reply may be "who is this?"; the answer can be a later one. Take the first reply that
+        // reads as a real outcome, else "Replied" for dispatch to read.
+        var outcome = replies.Select(r => MessageCentreRules.OutcomeFromReply(r.Body))
+            .FirstOrDefault(o => o != MessageCentreRules.RepliedOutcome) ?? MessageCentreRules.RepliedOutcome;
+        await SetOutcomeIfNoneAsync(id, outcome, TextReplyBy, ct);
+        if (outcome != MessageCentreRules.RepliedOutcome)
+        {
+            // A plain "Replied" stored earlier by this reader is only a placeholder: a later real answer replaces it.
+            var now = DateTime.UtcNow;
+            await Context.RoMessageCentreNotifications
+                .Where(n => n.Id == id && n.CancelledUtc == null && n.Outcome == MessageCentreRules.RepliedOutcome && n.OutcomeBy == TextReplyBy)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(n => n.Outcome, outcome)
+                    .SetProperty(n => n.OutcomeUtc, now), ct);
+        }
     }
+
+    private const string TextReplyBy = "Text reply";
 
     private async Task SetOutcomeIfNoneAsync(long id, string outcome, string by, CancellationToken ct)
     {

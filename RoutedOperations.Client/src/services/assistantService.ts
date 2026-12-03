@@ -17,7 +17,7 @@ export interface AiChatRequest {
 }
 
 export interface StreamEvent {
-  type: 'text_delta' | 'tool_use' | 'status' | 'done' | 'error';
+  type: 'text_delta' | 'reset' | 'tool_use' | 'status' | 'done' | 'error';
   text?: string | null;
   toolName?: string | null;
   error?: string | null;
