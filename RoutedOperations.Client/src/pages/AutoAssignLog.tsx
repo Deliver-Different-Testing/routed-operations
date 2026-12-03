@@ -79,7 +79,9 @@ function AutoAssignLogTab() {
   const [loading, setLoading] = useState<boolean>(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  const query = useMemo<AutoAssignLogQuery>(() => {
+  // Built at call time so the time window moves on every load and a page or page-size
+  // change is not read from the previous render's state.
+  const buildQuery = (over: { page?: number; pageSize?: number } = {}): AutoAssignLogQuery => {
     const now = Date.now();
     let fromUtc: string | undefined;
     if (range === '1h') fromUtc = new Date(now - 60 * 60 * 1000).toISOString();
@@ -93,15 +95,15 @@ function AutoAssignLogTab() {
       side: side || undefined,
       fromUtc,
       routeId: Number.isFinite(routeId) ? routeId : undefined,
-      page,
-      pageSize,
+      page: over.page ?? page,
+      pageSize: over.pageSize ?? pageSize,
     };
-  }, [outcome, side, range, routeIdText, page, pageSize]);
+  };
 
-  const load = async () => {
+  const load = async (over: { page?: number; pageSize?: number } = {}) => {
     setLoading(true);
     try {
-      const res = await autoAssignLogService.getLog(query);
+      const res = await autoAssignLogService.getLog(buildQuery(over));
       setData(res.response);
     } catch (e) {
       toast.show((e as Error).message, 'error');
@@ -114,13 +116,13 @@ function AutoAssignLogTab() {
 
   const applyFilters = () => {
     setPage(1);
-    void load();
+    void load({ page: 1 });
   };
 
   const exportCsv = () => {
     if (!data || data.entries.length === 0) return;
     const header = [
-      'LogId', 'CreatedAtUtc', 'Side', 'JobId', 'JobBookingId', 'SpeedId',
+      'LogId', 'CreatedAtUtc', 'Side', 'JobId', 'JobNumber', 'JobBookingId', 'SpeedId',
       'PickupZip', 'PickupAtUtc', 'BookingKind', 'ResolvedRouteId',
       'ResolvedRouteName', 'ResolvedCourier', 'ResolvedAgent', 'ResolvedNpAgent',
       'Outcome', 'MatchStrategy', 'TriggerSource', 'PriorRouteId',
@@ -131,7 +133,7 @@ function AutoAssignLogTab() {
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const rows = data.entries.map((e) => [
-      e.logId, e.createdAtUtc, e.side, e.jobId, e.jobBookingId, e.speedId,
+      e.logId, e.createdAtUtc, e.side, e.jobId, e.jobNumber, e.jobBookingId, e.speedId,
       e.pickupZip, e.pickupAtUtc, e.bookingKindName, e.resolvedRouteId,
       e.resolvedRouteName, e.resolvedCourierName, e.resolvedAgentName,
       e.resolvedNpAgentName, e.outcome, e.matchStrategy, e.triggerSource,
@@ -159,7 +161,7 @@ function AutoAssignLogTab() {
           disabled={!data || data.entries.length === 0}>
           Copy filtered as CSV
         </Button>
-        <Button variant="neutral" size="sm" onClick={load} disabled={loading}>
+        <Button variant="neutral" size="sm" onClick={() => void load()} disabled={loading}>
           {loading ? 'Loading…' : 'Refresh'}
         </Button>
       </Group>
@@ -186,13 +188,14 @@ function AutoAssignLogTab() {
             <label className={styles.s5}>
               <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Side</Text>
               <NativeSelect value={side} onChange={(e) => setSide(e.target.value)} size="xs">
-                <option value="">Both</option>
+                <option value="">All sides</option>
                 <option value="Pickup">Pickup</option>
                 <option value="Delivery">Delivery</option>
                 <option value="DEL">DEL leg</option>
                 <option value="Parent">Parent leg</option>
                 <option value="LHP">LHP leg</option>
                 <option value="LH">LH leg</option>
+                <option value="Leg">Other leg</option>
               </NativeSelect>
             </label>
             <label className={styles.s6}>
@@ -228,7 +231,7 @@ function AutoAssignLogTab() {
                   <th className={styles.s15}>Match strategy</th>
                   <th className={styles.s16}>Resolved Route</th>
                   <th className={styles.s16}>Resolved Target</th>
-                  <th className={styles.s13}>Job Id</th>
+                  <th className={styles.s13}>Job</th>
                   <th className={styles.s17}>Trigger</th>
                 </tr>
               </thead>
@@ -250,11 +253,11 @@ function AutoAssignLogTab() {
             <Group gap={8} wrap="nowrap" mt="sm" fz="xs" px="sm" pb="sm" style={{ color: 'var(--mantine-color-dimmed)' }}>
               <span>Page {data.page} of {totalPages}</span>
               <Box flex={1} />
-              <Button variant="neutral" size="sm" onClick={() => { setPage(1); void load(); }} disabled={data.page === 1}>First</Button>
-              <Button variant="neutral" size="sm" onClick={() => { setPage(data.page - 1); void load(); }} disabled={data.page === 1}>Prev</Button>
-              <Button variant="neutral" size="sm" onClick={() => { setPage(data.page + 1); void load(); }} disabled={data.page >= totalPages}>Next</Button>
-              <Button variant="neutral" size="sm" onClick={() => { setPage(totalPages); void load(); }} disabled={data.page >= totalPages}>Last</Button>
-              <NativeSelect value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); void load(); }}
+              <Button variant="neutral" size="sm" onClick={() => { setPage(1); void load({ page: 1 }); }} disabled={data.page === 1}>First</Button>
+              <Button variant="neutral" size="sm" onClick={() => { setPage(data.page - 1); void load({ page: data.page - 1 }); }} disabled={data.page === 1}>Prev</Button>
+              <Button variant="neutral" size="sm" onClick={() => { setPage(data.page + 1); void load({ page: data.page + 1 }); }} disabled={data.page >= totalPages}>Next</Button>
+              <Button variant="neutral" size="sm" onClick={() => { setPage(totalPages); void load({ page: totalPages }); }} disabled={data.page >= totalPages}>Last</Button>
+              <NativeSelect value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); void load({ page: 1, pageSize: Number(e.target.value) }); }}
                 size="xs" w={96}>
                 <option value="25">25 / page</option>
                 <option value="50">50 / page</option>

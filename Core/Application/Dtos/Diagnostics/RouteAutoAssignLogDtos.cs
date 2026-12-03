@@ -8,6 +8,7 @@ public class RouteAutoAssignLogQuery
     /// Null / empty returns all outcomes.</summary>
     public string? Outcome { get; set; }
     /// <summary>Pickup / Delivery filter. Null returns both sides.</summary>
+    /// <summary>Pickup / Delivery for resolver rows; Parent / LHP / DEL / LH / Leg for leg rows.</summary>
     public string? Side { get; set; }
     /// <summary>Inclusive lower-bound CreatedAtUtc. Defaults to now - 24h.</summary>
     public DateTime? FromUtc { get; set; }
