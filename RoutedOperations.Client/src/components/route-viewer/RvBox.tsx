@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Group, Text, Box } from '@mantine/core';
 import classes from './RvBox.module.css';
 
@@ -7,6 +8,11 @@ import classes from './RvBox.module.css';
 // bold title and the actions on the right, and a keyline (not a colour change)
 // between header and body. Sizing is owned by the surrounding
 // react-resizable-panels Panel; RvBox stays presentational.
+/** Set by a BoxShell card. Inside one the shell draws the title bar, so RvBox
+ *  renders only its body and moves its `actions` into the shell's header slot.
+ *  Outside one (Customer Services) RvBox draws its own header as before. */
+export const RvBoxShellSlot = createContext<{ headerSlot: HTMLElement | null } | null>(null);
+
 interface Props {
   title: string;
   actions?: ReactNode;
@@ -15,6 +21,15 @@ interface Props {
 }
 
 export function RvBox({ title, actions, children, className }: Props) {
+  const shell = useContext(RvBoxShellSlot);
+  if (shell) {
+    return (
+      <>
+        {actions && shell.headerSlot ? createPortal(actions, shell.headerSlot) : null}
+        <Box h="100%" mih={0} className={classes.c2}>{children}</Box>
+      </>
+    );
+  }
   return (
     <div
       style={{

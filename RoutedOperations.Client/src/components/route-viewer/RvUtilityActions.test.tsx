@@ -9,14 +9,7 @@ function renderActions(overrides: Partial<Parameters<typeof RvUtilityActions>[0]
     onPrint: vi.fn(),
     onTopUp: vi.fn(),
     runDate: '2026-08-14',
-    snapshotLayout: vi.fn(() => ({
-      rvHorizontal: [25, 50, 25],
-      rvLeftV: [50, 50],
-      rvMidV: [50, 50],
-      rvSlimV: [50, 50],
-      rvRightV: [50, 50],
-    })),
-    onApplyLayout: vi.fn(),
+    layoutSlot: <button type="button">Layout: Default</button>,
   };
   const props = { ...defaults, ...overrides };
   renderWithProviders(<RvUtilityActions {...props} />);
@@ -34,7 +27,7 @@ describe('RvUtilityActions', () => {
     };
   });
 
-  it('renders Print, Top Up, Layout buttons', () => {
+  it('renders Print, Top Up and the layout slot', () => {
     renderActions();
     expect(screen.getByRole('button', { name: /Print/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Top Up' })).toBeInTheDocument();
@@ -102,45 +95,6 @@ describe('RvUtilityActions', () => {
     expect(props.onTopUp).toHaveBeenCalled();
   });
 
-  it('opens layout menu on Layout click', async () => {
-    renderActions();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /Layout/ }));
-    expect(await screen.findByText(/Save current layout/)).toBeInTheDocument();
-    expect(screen.getByText(/Reset to default/)).toBeInTheDocument();
-    expect(screen.getByText(/No saved layouts/)).toBeInTheDocument();
-  });
-
-  it('applies default layout on Reset click', async () => {
-    const props = renderActions();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /Layout/ }));
-    await user.click(await screen.findByText(/Reset to default/));
-    expect(props.onApplyLayout).toHaveBeenCalled();
-  });
-
-  it('saves a new layout via prompt + then lists it', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValueOnce('MyLayout');
-    const props = renderActions();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /Layout/ }));
-    await user.click(await screen.findByText(/Save current layout/));
-    expect(props.snapshotLayout).toHaveBeenCalled();
-    // Reopen menu; new layout should list
-    await user.click(screen.getByRole('button', { name: /Layout/ }));
-    expect(await screen.findByText('MyLayout')).toBeInTheDocument();
-  });
-
-  it('cancels save when prompt returns null (no name)', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValueOnce(null);
-    const props = renderActions();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /Layout/ }));
-    await user.click(await screen.findByText(/Save current layout/));
-    // snapshotLayout is NOT called if operator cancels
-    expect(props.snapshotLayout).not.toHaveBeenCalled();
-  });
-
   // ── Network partner ──────────────────────────────────────────────
   // Every Print entry is refused server-side for a partner: the four CSVs
   // and the Woop XLSX short-circuit in RouteViewerReportService, and
@@ -155,21 +109,8 @@ describe('RvUtilityActions', () => {
     renderActions();
     expect(screen.queryByRole('button', { name: /Print/ })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Top Up' })).toBeNull();
-    // Layout is per-viewer panel sizing in localStorage, no tenant data.
+    // The layout menu is a personal panel arrangement, no tenant data.
     expect(screen.getByRole('button', { name: /Layout/ })).toBeInTheDocument();
-  });
-
-  it('keeps the Layout menu working for a network partner', async () => {
-    // The guard must take Print and Top Up only. Layout is per-viewer
-    // panel sizing and has to keep working, so this is the assertion that
-    // the hide was scoped rather than blanket.
-    (window as any).__APP_USER__ = {
-      ...(window as any).__APP_USER__, isNetworkPartner: true,
-    };
-    renderActions();
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /Layout/ }));
-    expect(await screen.findByText(/Save current layout/)).toBeInTheDocument();
   });
 
   it('closes print menu on backdrop click', async () => {
