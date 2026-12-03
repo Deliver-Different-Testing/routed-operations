@@ -205,7 +205,7 @@ test.describe('Schedules module - group-shaped model + junctions', () => {
     // Default tenant in the dev index.html is NZ. Tab labels use the
     // NZ vocabulary (Postcode Groups + Depots) - US tenant would show
     // "Zip Groups" + "Locations" instead.
-    await expect(page.getByRole('button', { name: 'Schedules', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Schedules', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Zones', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Postcode Groups', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Depots', exact: true })).toBeVisible();

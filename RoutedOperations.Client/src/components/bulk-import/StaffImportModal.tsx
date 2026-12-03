@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import StepWizard from '../common/StepWizard';
 import FileUploadZone from '../import/FileUploadZone';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -21,7 +20,7 @@ import {
   type GeocodeAddressDto,
   type AddressDto,
 } from '../../services/addressService';
-import { NativeSelect, TextInput, UnstyledButton, Box, Text, SimpleGrid, Group } from '@mantine/core';
+import { NativeSelect, TextInput, UnstyledButton, Box, Text, SimpleGrid, Group, Stepper } from '@mantine/core';
 import classes from './StaffImportModal.module.css';
 interface Props {
   open: boolean;
@@ -590,7 +589,9 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
       footer={renderFooter()}
     >
       <Box className={classes.box1}>
-        <StepWizard steps={stepLabels} current={stepIndex[state.step]} />
+        <Stepper active={stepIndex[state.step] - 1} size="xs" allowNextStepsSelect={false} aria-label="Import steps">
+          {stepLabels.map((l) => <Stepper.Step key={l} label={l} />)}
+        </Stepper>
 
         {state.error && (
           <Box p={8} bg="var(--mantine-color-red-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" c="red" className={classes.box2}>
