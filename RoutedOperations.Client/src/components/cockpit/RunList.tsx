@@ -1,4 +1,4 @@
-import { Checkbox, TextInput, Group, Text, Box } from '@mantine/core';
+import { Checkbox, TextInput, Group, Text, Box, Table } from '@mantine/core';
 import { Fragment, useMemo, useState } from 'react';
 import type { BulkJob, Courier, Run } from '../../types';
 import { CourierCombobox } from './CourierCombobox';
@@ -254,19 +254,19 @@ export function RunList({
         </Button>
       </Group>
 
-      <table className={classes.c2}>
-        <thead className={classes.c3}>
-          <tr className={classes.c4}>
-            <th className={classes.c5}>
+      <Table className={classes.c2}>
+        <Table.Thead className={classes.c3}>
+          <Table.Tr className={classes.c4}>
+            <Table.Th className={classes.c5}>
               <Checkbox
                 size="xs"
                 aria-label="Select all runs"
                 checked={allSelected}
                 onChange={onToggleAllRunMultiselect}
               />
-            </th>
+            </Table.Th>
             {columns.map((c) => (
-              <th
+              <Table.Th
                 key={c.field}
                 onClick={() => c.field !== 'area' && onSetSort(nextSortDirection(sort, c.field))}
                 className={`${classes.c7} ${c.width ?? ''} ${
@@ -275,31 +275,31 @@ export function RunList({
                 title={c.field !== 'area' ? 'Click to sort' : ''}
               >
                 {c.label}{c.field !== 'area' ? sortIndicator(sort, c.field) : ''}
-              </th>
+              </Table.Th>
             ))}
-            <th className={classes.c8}></th>
-          </tr>
-        </thead>
-        <tbody>
+            <Table.Th className={classes.c8}></Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {/* Section headers only render when both groups have members - a
               single-group day should not waste the operator's screen space. */}
           {hasBothGroups && (
-            <tr className={classes.c9}>
-              <td colSpan={columns.length + 2} className={classes.c10}>
+            <Table.Tr className={classes.c9}>
+              <Table.Td colSpan={columns.length + 2} className={classes.c10}>
                 Ready ({unlockedRuns.length})
-              </td>
-            </tr>
+              </Table.Td>
+            </Table.Tr>
           )}
           {[...unlockedRuns, ...lockedRuns].map((r, idx) => (
             <Fragment key={r.id}>
             {hasBothGroups && idx === unlockedRuns.length && (
-              <tr className={classes.c11}>
-                <td colSpan={columns.length + 2} className={classes.c12}>
+              <Table.Tr className={classes.c11}>
+                <Table.Td colSpan={columns.length + 2} className={classes.c12}>
                   Locked ({lockedRuns.length}) - queued for dispatch
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
-            <tr
+            <Table.Tr
               onClick={() => onSelectRun(r.id)}
               onContextMenu={(e) => {
                 e.preventDefault();
@@ -329,15 +329,15 @@ export function RunList({
                   ? 'Multi-selected. Same colour on the map.'
                   : 'Right-click for more actions'}
             >
-              <td className={classes.c17} onClick={(e) => e.stopPropagation()}>
+              <Table.Td className={classes.c17} onClick={(e) => e.stopPropagation()}>
                 <Checkbox
                   size="xs"
                   aria-label={`Select run ${r.name}`}
                   checked={selectedRunSet.has(r.id)}
                   onChange={() => onToggleRunMultiselect(r.id)}
                 />
-              </td>
-              <td className={classes.c18}>
+              </Table.Td>
+              <Table.Td className={classes.c18}>
                 {renamingId === r.id ? (
                   <TextInput
                     autoFocus
@@ -384,26 +384,26 @@ export function RunList({
                     )}
                   </Text>
                 )}
-              </td>
-              <td className={classes.c22}>{runAreas(r, allJobs)}</td>
-              <td className={classes.c17}>{r.jobs.length}</td>
-              <td className={classes.c17}>{r.mins ?? 0}</td>
-              <td className={classes.c17}>{r.kms?.toFixed(1) ?? '0.0'}</td>
-              <td className={`${classes.c17} ${
+              </Table.Td>
+              <Table.Td className={classes.c22}>{runAreas(r, allJobs)}</Table.Td>
+              <Table.Td className={classes.c17}>{r.jobs.length}</Table.Td>
+              <Table.Td className={classes.c17}>{r.mins ?? 0}</Table.Td>
+              <Table.Td className={classes.c17}>{r.kms?.toFixed(1) ?? '0.0'}</Table.Td>
+              <Table.Td className={`${classes.c17} ${
                 r.courierPercentage != null && r.courierPercentage * 100 > 75 ? classes.c23
                   : r.courierPercentage != null && r.courierPercentage * 100 > 65 ? classes.c24
                   : r.courierPercentage != null ? classes.c25
                   : classes.c26
               }`}>
                 {r.courierPercentage != null ? `${(r.courierPercentage * 100).toFixed(0)}%` : '-'}
-              </td>
+              </Table.Td>
               {/* Preassigned CSS class per legacy runList.tpl:31 - a light amber
                   background when the run's Status = 18 (dispatcher has pre-
                   attached a courier before the operator locked the run).
                   The courier picker lives IN this cell (was the last column,
                   which was pushed off-screen on narrow layouts and repeated the
                   name). No `truncate`/overflow here: it would clip the popover. */}
-              <td
+              <Table.Td
                 className={`${classes.c28} ${r.status === 18 ? classes.c27 : ''}`}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -422,14 +422,14 @@ export function RunList({
                     {r.fleet}
                   </Box>
                 )}
-              </td>
-              <td className={classes.c17}>
+              </Table.Td>
+              <Table.Td className={classes.c17}>
                 <StatusBadge
                   label={r.isVoidRun ? 'Void' : r.status && r.status > 0 ? 'Locked' : 'Ready'}
                   kind={r.isVoidRun ? 'error' : r.status && r.status > 0 ? 'success' : 'info'}
                 />
-              </td>
-              <td className={classes.c17} onClick={(e) => e.stopPropagation()}>
+              </Table.Td>
+              <Table.Td className={classes.c17} onClick={(e) => e.stopPropagation()}>
                 {!r.isVoidRun && selectedJobCount > 0 && (
                   <Button
                     variant="secondary"
@@ -440,19 +440,19 @@ export function RunList({
                     + {selectedJobCount}
                   </Button>
                 )}
-              </td>
-            </tr>
+              </Table.Td>
+            </Table.Tr>
             </Fragment>
           ))}
           {runs.length === 0 && (
-            <tr>
-              <td colSpan={columns.length + 2} className={classes.c31}>
+            <Table.Tr>
+              <Table.Td colSpan={columns.length + 2} className={classes.c31}>
                 No runs yet. Enter a name above and click Create.
-              </td>
-            </tr>
+              </Table.Td>
+            </Table.Tr>
           )}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
 
       <RowContextMenu
         clientX={ctx?.x ?? null}

@@ -2,7 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { Icon } from '../../components/common/icon/Icon';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text, Table } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { routeViewerService, type BulkJob, type SiblingJob } from '../../services/routeViewerService';
@@ -36,7 +36,7 @@ type PrintColumn = {
   label: string;
   field: string;                             // used as ListSort field id + search matching
   get: (j: BulkJob) => string | number | null;
-  className?: string;                        // per-<td> width / truncation
+  className?: string;                        // per-<Table.Td> width / truncation
   align?: 'left' | 'center' | 'right';
 };
 
@@ -366,37 +366,37 @@ export default function PrintManager() {
           </Box>
           <Box flex={1} mih={0} className={classes.c6}>
         <RvBox title="Print list">
-          <table className={classes.c7}>
-            <thead className={classes.c8}>
-              <tr className={classes.c9}>
-                <th className={classes.c10}>
+          <Table className={classes.c7}>
+            <Table.Thead className={classes.c8}>
+              <Table.Tr className={classes.c9}>
+                <Table.Th className={classes.c10}>
                   <Checkbox
                     size="xs"
                     checked={selectedIds.length > 0 && selectedIds.length === visible.length}
                     onChange={(e) => (e.target.checked ? selectAll() : clearAll())}
                   />
-                </th>
+                </Table.Th>
                 {/* Chevron column - only meaningful for multibox parent
                     rows, kept empty in the header to match the legacy
                     layout which put the expand icon inline in the Items
                     cell. Given the current 13-column shape it's cleaner
                     as a dedicated leading column so widths don't shift
                     when a chevron appears mid-row. */}
-                <th className={classes.c11}></th>
+                <Table.Th className={classes.c11}></Table.Th>
                 {COLUMNS.map((c) => (
-                  <th
+                  <Table.Th
                     key={c.field}
                     onClick={() => { setColumnSort(nextSortDirection(columnSort, c.field)); }}
                     className={`${classes.c13} ${c.align === 'center' ? classes.c12 : ''}`}
                     title="Click to sort. Click again to reverse."
                   >
                     {c.label}{sortIndicator(columnSort, c.field)}
-                  </th>
+                  </Table.Th>
                 ))}
-                <th className={classes.c14}></th>
-              </tr>
-            </thead>
-            <tbody>
+                <Table.Th className={classes.c14}></Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {visible.map((r) => {
                 const key = printRowKey(r);
                 const isOnDemand = isOnDemandKey(key);
@@ -408,21 +408,21 @@ export default function PrintManager() {
                 const children = childrenCache.get(r.bulkJobId) ?? [];
                 return (
                   <Fragment key={key}>
-                    <tr
+                    <Table.Tr
                       onClick={() => { toggle(key); if (!isOnDemand) setFocusedJobId(r.bulkJobId); }}
                       className={`${classes.c17} ${
                         focused ? classes.c15 : selected ? classes.c15 : classes.c16
                       }`}
                     >
-                      <td className={classes.c18}>
+                      <Table.Td className={classes.c18}>
                         <Checkbox
                           size="xs"
                           checked={selected}
                           onChange={() => toggle(key)}
                           onClick={(e) => e.stopPropagation()}
                         />
-                      </td>
-                      <td className={classes.c19}>
+                      </Table.Td>
+                      <Table.Td className={classes.c19}>
                         {isMultiBox && (
                           <button
                             type="button"
@@ -436,7 +436,7 @@ export default function PrintManager() {
                             <Icon lucide={ChevronRight} size={14} className={`${classes.c22} ${isExpanded ? classes.c21 : ''}`} />
                           </button>
                         )}
-                      </td>
+                      </Table.Td>
                       {COLUMNS.map((c) => {
                         const raw = c.get(r);
                         const display =
@@ -446,16 +446,16 @@ export default function PrintManager() {
                               ? tenantTimeFromSpString(r.bookTime, user.isUsTenant) || '-'
                               : (raw == null || raw === '' ? '-' : String(raw));
                         return (
-                          <td
+                          <Table.Td
                             key={c.field}
                             className={`${classes.c18} ${c.className ?? ''} ${c.align === 'center' ? classes.c12 : ''}`}
                             title={raw != null && raw !== '' ? String(raw) : undefined}
                           >
                             {display}
-                          </td>
+                          </Table.Td>
                         );
                       })}
-                      <td className={classes.c18}>
+                      <Table.Td className={classes.c18}>
                         {!isOnDemand && (
                           <button
                             type="button"
@@ -468,20 +468,20 @@ export default function PrintManager() {
                             Edit qty
                           </button>
                         )}
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                     {/* Every child carries the parent's bulkJobId (one row per
                         tblBulkJobItems item), so key on the item barcode plus
                         the index to stay unique. */}
                     {isExpanded && children.map((child, childIdx) => (
-                      <tr
+                      <Table.Tr
                         key={`c-${r.bulkJobId}-${child.jobNumber ?? ''}-${childIdx}`}
                         data-child-of={r.bulkJobId}
                         onClick={() => setFocusedJobId(child.bulkJobId)}
                         className={classes.c24}
                       >
-                        <td className={classes.c18}></td>
-                        <td className={classes.c25}></td>
+                        <Table.Td className={classes.c18}></Table.Td>
+                        <Table.Td className={classes.c25}></Table.Td>
                         {COLUMNS.map((c, idx) => {
                           const raw = c.get(child);
                           const display =
@@ -491,30 +491,30 @@ export default function PrintManager() {
                                 ? tenantTimeFromSpString(child.bookTime, user.isUsTenant) || '-'
                                 : (raw == null || raw === '' ? '-' : String(raw));
                           return (
-                            <td
+                            <Table.Td
                               key={c.field}
                               className={`${classes.c18} ${c.className ?? ''} ${c.align === 'center' ? classes.c12 : ''} ${idx === 0 ? classes.c26 : ''}`}
                               title={raw != null && raw !== '' ? String(raw) : undefined}
                             >
                               {display}
-                            </td>
+                            </Table.Td>
                           );
                         })}
-                        <td className={classes.c18}></td>
-                      </tr>
+                        <Table.Td className={classes.c18}></Table.Td>
+                      </Table.Tr>
                     ))}
                   </Fragment>
                 );
               })}
               {visible.length === 0 && !q.isLoading && (
-                <tr>
-                  <td className={classes.c27} colSpan={COLUMNS.length + 3}>
+                <Table.Tr>
+                  <Table.Td className={classes.c27} colSpan={COLUMNS.length + 3}>
                     No print-eligible jobs for this date.
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               )}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </RvBox>
           </Box>
         </Stack>

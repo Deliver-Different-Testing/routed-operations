@@ -33,7 +33,7 @@ import {
   type HistoricArchiveBatchDetail,
   type HistoricArchiveJob,
 } from '../../services/historicArchiveService';
-import { Box, Group, Text, SimpleGrid } from '@mantine/core';
+import { Box, Group, Text, SimpleGrid, Table } from '@mantine/core';
 import styles from './BatchDetailModal.module.css';
 
 type Tab = 'jobs' | 'errors';
@@ -291,44 +291,44 @@ function JobsTab({
         <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>No imported jobs to show.</Text>
       ) : (
         <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s8}>
-          <table className={styles.s9}>
-            <thead className={styles.s10}>
-              <tr>
-                <th className={styles.s11}>Archive id</th>
-                <th className={styles.s11}>Job number</th>
-                <th className={styles.s11}>Client</th>
-                <th className={styles.s11}>Date</th>
-                <th className={styles.s12}>Amount</th>
-                <th className={styles.s12}>Courier pay</th>
-                <th className={styles.s11}>POD name</th>
-                <th className={styles.s11}>Delivery</th>
-                <th className={styles.s11}>Suburb / city</th>
-                <th className={styles.s11}>Post code</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={styles.s9}>
+            <Table.Thead className={styles.s10}>
+              <Table.Tr>
+                <Table.Th className={styles.s11}>Archive id</Table.Th>
+                <Table.Th className={styles.s11}>Job number</Table.Th>
+                <Table.Th className={styles.s11}>Client</Table.Th>
+                <Table.Th className={styles.s11}>Date</Table.Th>
+                <Table.Th className={styles.s12}>Amount</Table.Th>
+                <Table.Th className={styles.s12}>Courier pay</Table.Th>
+                <Table.Th className={styles.s11}>POD name</Table.Th>
+                <Table.Th className={styles.s11}>Delivery</Table.Th>
+                <Table.Th className={styles.s11}>Suburb / city</Table.Th>
+                <Table.Th className={styles.s11}>Post code</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {jobs.map((j) => (
-                <tr key={j.ucjbId} className={styles.s13}>
-                  <td className={styles.s14}>{j.ucjbId}</td>
-                  <td className={styles.s14}>{j.jobNumber ?? ''}</td>
-                  <td className={styles.s14}>{j.clientCode ?? ''}</td>
-                  <td className={styles.s15}>{formatDate(j.jobDate)}</td>
-                  <td className={styles.s12}>{fmtMoney(j.amount)}</td>
-                  <td className={styles.s12}>{fmtMoney(j.courierPayment)}</td>
-                  <td className={styles.s16} title={j.podName ?? ''}>
+                <Table.Tr key={j.ucjbId} className={styles.s13}>
+                  <Table.Td className={styles.s14}>{j.ucjbId}</Table.Td>
+                  <Table.Td className={styles.s14}>{j.jobNumber ?? ''}</Table.Td>
+                  <Table.Td className={styles.s14}>{j.clientCode ?? ''}</Table.Td>
+                  <Table.Td className={styles.s15}>{formatDate(j.jobDate)}</Table.Td>
+                  <Table.Td className={styles.s12}>{fmtMoney(j.amount)}</Table.Td>
+                  <Table.Td className={styles.s12}>{fmtMoney(j.courierPayment)}</Table.Td>
+                  <Table.Td className={styles.s16} title={j.podName ?? ''}>
                     {j.podName ?? ''}
-                  </td>
-                  <td className={styles.s17} title={j.deliveryCompany ?? ''}>
+                  </Table.Td>
+                  <Table.Td className={styles.s17} title={j.deliveryCompany ?? ''}>
                     {j.deliveryCompany ?? ''}
-                  </td>
-                  <td className={styles.s16} title={j.deliveryCity ?? ''}>
+                  </Table.Td>
+                  <Table.Td className={styles.s16} title={j.deliveryCity ?? ''}>
                     {j.deliveryCity ?? ''}
-                  </td>
-                  <td className={styles.s18}>{j.deliveryPostCode ?? ''}</td>
-                </tr>
+                  </Table.Td>
+                  <Table.Td className={styles.s18}>{j.deliveryPostCode ?? ''}</Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
       )}
     </Box>
@@ -382,24 +382,24 @@ function ErrorsTab({
         </Button>
       </Group>
       <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s8}>
-        <table className={styles.s9}>
-          <thead className={styles.s10}>
-            <tr>
-              <th className={styles.s11}>Row</th>
-              <th className={styles.s11}>Job number</th>
-              <th className={styles.s11}>Reason</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={styles.s9}>
+          <Table.Thead className={styles.s10}>
+            <Table.Tr>
+              <Table.Th className={styles.s11}>Row</Table.Th>
+              <Table.Th className={styles.s11}>Job number</Table.Th>
+              <Table.Th className={styles.s11}>Reason</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {errors.map((e) => (
-              <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className={styles.s19}>
-                <td className={styles.s18}>{e.rowIndex}</td>
-                <td className={styles.s14}>{e.jobNumber ?? ''}</td>
-                <td className={styles.s18}>{e.message}</td>
-              </tr>
+              <Table.Tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className={styles.s19}>
+                <Table.Td className={styles.s18}>{e.rowIndex}</Table.Td>
+                <Table.Td className={styles.s14}>{e.jobNumber ?? ''}</Table.Td>
+                <Table.Td className={styles.s18}>{e.message}</Table.Td>
+              </Table.Tr>
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       </Box>
     </Box>
   );

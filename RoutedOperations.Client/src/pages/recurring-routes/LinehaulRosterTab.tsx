@@ -9,7 +9,7 @@ import {
   LinehaulRosterRow,
 } from '@/services/linehaulService';
 import { useSharedTargets } from './SharedTargetsContext';
-import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Table } from '@mantine/core';
 import styles from './LinehaulRosterTab.module.css';
 
 // Linehaul Roster tab (Recurring Routes spec 4 + Fixes 6). Run x Day target grid
@@ -117,24 +117,24 @@ export function LinehaulRosterTab() {
         ) : rows.length === 0 ? (
           <Box p={40} ta="center" fz="sm" className={styles.s6}>No runs match the current filters.</Box>
         ) : (
-          <table className={styles.s7}>
-            <thead className={styles.s8}>
-              <tr className={styles.s9}>
-                <th className={styles.s10}>Run</th>
-                {DAYS.map((d) => <th key={d.dow} className={styles.s11}>{d.label}</th>)}
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={styles.s7}>
+            <Table.Thead className={styles.s8}>
+              <Table.Tr className={styles.s9}>
+                <Table.Th className={styles.s10}>Run</Table.Th>
+                {DAYS.map((d) => <Table.Th key={d.dow} className={styles.s11}>{d.label}</Table.Th>)}
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {rows.map((row) => (
-                <tr key={row.runId} className={styles.s12}>
-                  <td className={styles.s13}>
+                <Table.Tr key={row.runId} className={styles.s12}>
+                  <Table.Td className={styles.s13}>
                     <Box fw={500} className={styles.s14}>{row.runName}</Box>
                     <Box className={styles.s15}>{row.fromDepotName || '-'} {'→'} {row.toDepotName || '-'}</Box>
-                  </td>
+                  </Table.Td>
                   {DAYS.map((d) => {
                     const cell = row.cells.find((c) => c.dayOfWeek === d.dow) ?? null;
                     return (
-                      <td key={d.dow} className={styles.s16}>
+                      <Table.Td key={d.dow} className={styles.s16}>
                         <UnstyledButton
                           onClick={() => setEditing({ runId: row.runId, dow: d.dow })}
                           className={`${styles.cellBtn} ${cell?.targetName ? styles.cellBtnSet : styles.cellBtnEmpty}`}
@@ -148,13 +148,13 @@ export function LinehaulRosterTab() {
                           ) : '- ·'}
                           <Text component="span" className={styles.s17}>{'▾'}</Text>
                         </UnstyledButton>
-                      </td>
+                      </Table.Td>
                     );
                   })}
-                </tr>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         )}
       </Box>
 

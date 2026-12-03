@@ -9,7 +9,7 @@ import { schedulesV2Keys, useSchedulesV2Bundle } from '../../hooks/queries/useSc
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
-import { TextInput, UnstyledButton, Box, Text, Group, SimpleGrid } from '@mantine/core';
+import { TextInput, UnstyledButton, Box, Text, Group, SimpleGrid, Table } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './BundleModal.module.css';
 
@@ -275,21 +275,21 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   </Button>
                 )}
               </Group>
-              <table className={classes.el2}>
-                <thead className={classes.el3}>
-                  <tr>
-                    <th className={classes.headCell1}>Schedule</th>
-                    <th className={classes.headCell1}>Who can book</th>
-                    <th className={classes.headCell1}>Depot</th>
-                    <th className={classes.headCell1}>Speed</th>
-                    <th className={classes.headCell1}>Days</th>
-                    <th className={classes.headCell2} />
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className={classes.el2}>
+                <Table.Thead className={classes.el3}>
+                  <Table.Tr>
+                    <Table.Th className={classes.headCell1}>Schedule</Table.Th>
+                    <Table.Th className={classes.headCell1}>Who can book</Table.Th>
+                    <Table.Th className={classes.headCell1}>Depot</Table.Th>
+                    <Table.Th className={classes.headCell1}>Speed</Table.Th>
+                    <Table.Th className={classes.headCell1}>Days</Table.Th>
+                    <Table.Th className={classes.headCell2} />
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {members.map((m) => (
-                    <tr key={m.scheduleId} className={classes.row1}>
-                      <td className={classes.headCell2}>
+                    <Table.Tr key={m.scheduleId} className={classes.row1}>
+                      <Table.Td className={classes.headCell2}>
                         <UnstyledButton
                           type="button"
                           onClick={() => onScheduleClick(m.scheduleId)}
@@ -298,16 +298,16 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                         >
                           {m.name}
                         </UnstyledButton>
-                      </td>
-                      <td className={classes.cell1}>
+                      </Table.Td>
+                      <Table.Td className={classes.cell1}>
                         {m.isDefault
                           ? <StatusBadge label="All clients" kind="success" />
                           : <Text component="span" className={classes.text1}>{m.clientCount} linked</Text>}
-                      </td>
-                      <td className={classes.cell1}>{m.regionName ?? '-'}</td>
-                      <td className={classes.cell1}>{m.speedName ?? '-'}</td>
-                      <td className={classes.headCell2}><DayStrip active={m.activeDays} /></td>
-                      <td className={classes.cell2}>
+                      </Table.Td>
+                      <Table.Td className={classes.cell1}>{m.regionName ?? '-'}</Table.Td>
+                      <Table.Td className={classes.cell1}>{m.speedName ?? '-'}</Table.Td>
+                      <Table.Td className={classes.headCell2}><DayStrip active={m.activeDays} /></Table.Td>
+                      <Table.Td className={classes.cell2}>
                         <Button variant="ghost" size="sm"
                           type="button"
                           onClick={() => handleRemoveSchedule(m)}
@@ -315,14 +315,14 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                         >
                           Remove
                         </Button>
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   ))}
                   {members.length === 0 && (
-                    <tr><td colSpan={6} className={classes.cell3}>No schedules yet. Use + Schedule.</td></tr>
+                    <Table.Tr><Table.Td colSpan={6} className={classes.cell3}>No schedules yet. Use + Schedule.</Table.Td></Table.Tr>
                   )}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
               <Text component="p" mt={8} className={classes.text2}>
                 Removing a schedule from the bundle does not touch the schedule or its client links.
               </Text>

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { screen } from '@testing-library/react';
+import { Table } from '@mantine/core';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { FragmentRow, chipTint, legTint, stageTint, tintTone } from './ScanManager';
 
@@ -83,7 +84,7 @@ describe('routed row leg chips', () => {
       { Leg: 'DEL', State: 'pending' },
     ];
     renderWithProviders(
-      <table><tbody>
+      <Table><Table.Tbody>
         <FragmentRow
           row={row}
           legs={legs}
@@ -93,7 +94,7 @@ describe('routed row leg chips', () => {
           onToggle={() => {}}
           onContextMenu={() => {}}
         />
-      </tbody></table>,
+      </Table.Tbody></Table>,
     );
     // Chips carry a "<Leg>: <state>" title; select on that so the test
     // does not depend on markup added by the fix.
@@ -113,7 +114,7 @@ describe('routed row leg chips', () => {
       { Leg: 'DEL', State: 'pending' },
     ];
     renderWithProviders(
-      <table><tbody>
+      <Table><Table.Tbody>
         <FragmentRow
           row={row}
           legs={legs}
@@ -123,7 +124,7 @@ describe('routed row leg chips', () => {
           onToggle={() => {}}
           onContextMenu={() => {}}
         />
-      </tbody></table>,
+      </Table.Tbody></Table>,
     );
     expect(screen.getByText('Awaiting LHP pickup')).toHaveAttribute('data-tone', AWAITING_BLUE);
     const chip = (label: string) => screen.getByTitle(new RegExp(`^${label}: `));

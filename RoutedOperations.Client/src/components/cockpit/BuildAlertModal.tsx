@@ -1,6 +1,6 @@
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { Group, Box } from '@mantine/core';
+import { Group, Box, Table } from '@mantine/core';
 import classes from './BuildAlertModal.module.css';
 
 export interface BuildBucketPreview {
@@ -87,30 +87,30 @@ export function BuildAlertModal({
             No buckets formed. Adjust the selection or the build config and try again.
           </Box>
         ) : (
-          <table className={classes.c3}>
-            <thead className={classes.c4}>
-              <tr className={classes.c5}>
-                <th className={classes.c6}>Bucket</th>
+          <Table className={classes.c3}>
+            <Table.Thead className={classes.c4}>
+              <Table.Tr className={classes.c5}>
+                <Table.Th className={classes.c6}>Bucket</Table.Th>
                 {buckets.some((b) => b.windowLabel) && (
-                  <th className={classes.c6}>Window</th>
+                  <Table.Th className={classes.c6}>Window</Table.Th>
                 )}
-                <th className={classes.c7}>Jobs</th>
-              </tr>
-            </thead>
-            <tbody>
+                <Table.Th className={classes.c7}>Jobs</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {buckets.map((b) => (
-                <tr key={`${b.key}-${b.hhmm ?? ''}`} className={classes.c8}>
-                  <td className={classes.c9}>
+                <Table.Tr key={`${b.key}-${b.hhmm ?? ''}`} className={classes.c8}>
+                  <Table.Td className={classes.c9}>
                     {b.hhmm ? `DW${b.hhmm}` : b.key}
-                  </td>
+                  </Table.Td>
                   {buckets.some((x) => x.windowLabel) && (
-                    <td className={classes.c10}>{b.windowLabel ?? ''}</td>
+                    <Table.Td className={classes.c10}>{b.windowLabel ?? ''}</Table.Td>
                   )}
-                  <td className={classes.c11}>{b.jobCount}</td>
-                </tr>
+                  <Table.Td className={classes.c11}>{b.jobCount}</Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         )}
         <Box className={classes.c12}>
           Each bucket may split into multiple runs after the vehicle-capacity /

@@ -11,7 +11,7 @@ import {
   type ZoneRateGrid,
 } from '../../services/pricingService';
 import { ClientPicker } from '../../components/common/ClientPicker';
-import { Checkbox, NativeSelect, TextInput, Box, Group, Text } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, Box, Group, Text, Table } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import styles from './PricingTab.module.css';
 
@@ -230,27 +230,27 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
       )}
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s10}>
-        <table className={styles.s11} data-testid="pricing-grid">
-          <thead className={styles.s12}>
-            <tr className={styles.s13}>
-              <th className={styles.s14}>Zone</th>
+        <Table className={styles.s11} data-testid="pricing-grid">
+          <Table.Thead className={styles.s12}>
+            <Table.Tr className={styles.s13}>
+              <Table.Th className={styles.s14}>Zone</Table.Th>
               {grid.speeds.map((s) => (
-                <th key={s.speedId} className={styles.s15}>
+                <Table.Th key={s.speedId} className={styles.s15}>
                   {s.name}
-                </th>
+                </Table.Th>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {grid.zones.map((zone) => (
-              <tr key={zone} className={styles.s16}>
-                <td className={styles.s17}>
+              <Table.Tr key={zone} className={styles.s16}>
+                <Table.Td className={styles.s17}>
                   Zone {zone}
-                </td>
+                </Table.Td>
                 {grid.speeds.map((s) => {
                   const cell = cellAt.get(`${zone}-${s.speedId}`);
                   return (
-                    <td key={s.speedId} className={styles.s18}>
+                    <Table.Td key={s.speedId} className={styles.s18}>
                       <RateInput
                         zone={zone}
                         speedId={s.speedId}
@@ -260,15 +260,15 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
                         busy={busy === `${zone}-${s.speedId}`}
                         onCommit={commit}
                       />
-                    </td>
+                    </Table.Td>
                   );
                 })}
-              </tr>
+              </Table.Tr>
             ))}
-            <tr className={styles.s19}>
-              <td className={styles.s20}>
+            <Table.Tr className={styles.s19}>
+              <Table.Td className={styles.s20}>
                 Courier %
-              </td>
+              </Table.Td>
               {grid.speeds.map((s) => {
                 // One figure per column: the courier percentage is set per
                 // cell in the data but is in practice the same down a column,
@@ -279,16 +279,16 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
                   .filter((v): v is number => v != null);
                 const distinct = [...new Set(inColumn)];
                 return (
-                  <td key={s.speedId} className={styles.s21}>
+                  <Table.Td key={s.speedId} className={styles.s21}>
                     {distinct.length === 0 ? '-'
                       : distinct.length === 1 ? `${distinct[0]}%`
                         : <span title={distinct.join(', ')}>{distinct.length} values</span>}
-                  </td>
+                  </Table.Td>
                 );
               })}
-            </tr>
-          </tbody>
-        </table>
+            </Table.Tr>
+          </Table.Tbody>
+        </Table>
       </Box>
 
       {clientId != null && (
@@ -382,45 +382,45 @@ function DimensionsView({ clientId }: { clientId: number | null }) {
       </Text>
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s10}>
-        <table className={styles.s11}>
-          <thead className={styles.s12}>
-            <tr className={styles.s13}>
-              <th className={styles.s24}>Name</th>
-              <th className={styles.s24}>Set</th>
-              <th className={styles.s25}>Cubic from</th>
-              <th className={styles.s25}>Cubic to</th>
-              <th className={styles.s25}>Weight from</th>
-              <th className={styles.s25}>Weight to</th>
-              <th className={styles.s25}>Cubic rate</th>
-              <th className={styles.s26} />
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={styles.s11}>
+          <Table.Thead className={styles.s12}>
+            <Table.Tr className={styles.s13}>
+              <Table.Th className={styles.s24}>Name</Table.Th>
+              <Table.Th className={styles.s24}>Set</Table.Th>
+              <Table.Th className={styles.s25}>Cubic from</Table.Th>
+              <Table.Th className={styles.s25}>Cubic to</Table.Th>
+              <Table.Th className={styles.s25}>Weight from</Table.Th>
+              <Table.Th className={styles.s25}>Weight to</Table.Th>
+              <Table.Th className={styles.s25}>Cubic rate</Table.Th>
+              <Table.Th className={styles.s26} />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {data.rows.length === 0 && (
-              <tr><td colSpan={8} className={styles.s27}>
+              <Table.Tr><Table.Td colSpan={8} className={styles.s27}>
                 No dimension bands.
-              </td></tr>
+              </Table.Td></Table.Tr>
             )}
             {data.rows.map((r) => (
-              <tr key={r.id} className={styles.s16}>
-                <td className={styles.s28}>{r.name ?? '-'}</td>
-                <td className={styles.s29}>{r.setName ?? '-'}</td>
-                <td className={styles.s30}>{r.fromCubic ?? '-'}</td>
-                <td className={styles.s30}>{r.toCubic ?? '-'}</td>
-                <td className={styles.s30}>{r.fromWeight ?? '-'}</td>
-                <td className={styles.s30}>{r.toWeight ?? '-'}</td>
-                <td className={styles.s31}>{r.cubicRate}</td>
-                <td className={styles.s18}>
+              <Table.Tr key={r.id} className={styles.s16}>
+                <Table.Td className={styles.s28}>{r.name ?? '-'}</Table.Td>
+                <Table.Td className={styles.s29}>{r.setName ?? '-'}</Table.Td>
+                <Table.Td className={styles.s30}>{r.fromCubic ?? '-'}</Table.Td>
+                <Table.Td className={styles.s30}>{r.toCubic ?? '-'}</Table.Td>
+                <Table.Td className={styles.s30}>{r.fromWeight ?? '-'}</Table.Td>
+                <Table.Td className={styles.s30}>{r.toWeight ?? '-'}</Table.Td>
+                <Table.Td className={styles.s31}>{r.cubicRate}</Table.Td>
+                <Table.Td className={styles.s18}>
                   {(clientId == null || data.usingOwnRows) && (
                     <Button variant="ghost" size="sm" type="button" onClick={() => remove(r.id)}>
                       Delete
                     </Button>
                   )}
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       </Box>
     </Box>
   );
@@ -508,33 +508,33 @@ function SurchargesView({ clientId }: { clientId: number | null }) {
       </Group>
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s32}>
-        <table className={styles.s11}>
-          <thead className={styles.s12}>
-            <tr className={styles.s13}>
-              <th className={styles.s24}>Postcode</th>
-              <th className={styles.s25}>Surcharge</th>
-              <th className={styles.s26} />
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={styles.s11}>
+          <Table.Thead className={styles.s12}>
+            <Table.Tr className={styles.s13}>
+              <Table.Th className={styles.s24}>Postcode</Table.Th>
+              <Table.Th className={styles.s25}>Surcharge</Table.Th>
+              <Table.Th className={styles.s26} />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={3} className={styles.s27}>
+              <Table.Tr><Table.Td colSpan={3} className={styles.s27}>
                 No surcharges.
-              </td></tr>
+              </Table.Td></Table.Tr>
             )}
             {rows.map((s) => (
-              <tr key={s.id} className={styles.s16}>
-                <td className={styles.s33}>{s.code}</td>
-                <td className={styles.s30}>{money(s.surcharge)}</td>
-                <td className={styles.s18}>
+              <Table.Tr key={s.id} className={styles.s16}>
+                <Table.Td className={styles.s33}>{s.code}</Table.Td>
+                <Table.Td className={styles.s30}>{money(s.surcharge)}</Table.Td>
+                <Table.Td className={styles.s18}>
                   <Button variant="ghost" size="sm" type="button" onClick={() => remove(s)}>
                     Delete
                   </Button>
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       </Box>
     </Box>
   );
@@ -589,18 +589,18 @@ function SpeedsView({ clientId }: { clientId: number | null }) {
       </Group>
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s34}>
-        <table className={styles.s11}>
-          <thead className={styles.s35}>
-            <tr className={styles.s13}>
-              <th className={styles.s36}>Offered</th>
-              <th className={styles.s24}>Speed</th>
-              {clientId != null && <th className={styles.s24}>Globally</th>}
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={styles.s11}>
+          <Table.Thead className={styles.s35}>
+            <Table.Tr className={styles.s13}>
+              <Table.Th className={styles.s36}>Offered</Table.Th>
+              <Table.Th className={styles.s24}>Speed</Table.Th>
+              {clientId != null && <Table.Th className={styles.s24}>Globally</Table.Th>}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {filtered.map((s) => (
-              <tr key={s.speedId} className={styles.s16}>
-                <td className={styles.s37}>
+              <Table.Tr key={s.speedId} className={styles.s16}>
+                <Table.Td className={styles.s37}>
                   <Checkbox
                     size="xs"
                     checked={s.offeredForClient}
@@ -609,17 +609,17 @@ function SpeedsView({ clientId }: { clientId: number | null }) {
                     aria-label={`Offer ${s.name}`}
                     onChange={(e) => toggle(s, e.target.checked)}
                   />
-                </td>
-                <td className={styles.s28}>{s.name}</td>
+                </Table.Td>
+                <Table.Td className={styles.s28}>{s.name}</Table.Td>
                 {clientId != null && (
-                  <td className={styles.s29}>
+                  <Table.Td className={styles.s29}>
                     {s.offeredGlobally ? 'offered' : '-'}
-                  </td>
+                  </Table.Td>
                 )}
-              </tr>
+              </Table.Tr>
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       </Box>
 
       {clientId != null && (

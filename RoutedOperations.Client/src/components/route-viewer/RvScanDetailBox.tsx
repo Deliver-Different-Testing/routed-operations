@@ -3,7 +3,7 @@ import { routeViewerService } from '../../services/routeViewerService';
 import { tenantTime } from '../../lib/tenantDate';
 import { useAuth } from '../../context/AuthContext';
 import { RvBox } from './RvBox';
-import { Box, Group, Text } from '@mantine/core';
+import { Box, Group, Text, Table } from '@mantine/core';
 import classes from './RvScanDetailBox.module.css';
 
 // Scan detail box (master Section 7.13.1). Renders Time / Scan / Location /
@@ -69,16 +69,16 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
         </Box>
       )}
       {hasSelection && (
-        <table className={classes.c2}>
-          <thead className={classes.c3}>
-            <tr className={classes.c4}>
-              <th className={classes.c5}>Time</th>
-              <th className={classes.c5}>Scan</th>
-              <th className={classes.c5}>Location</th>
-              <th className={classes.c5}>Courier</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={classes.c2}>
+          <Table.Thead className={classes.c3}>
+            <Table.Tr className={classes.c4}>
+              <Table.Th className={classes.c5}>Time</Table.Th>
+              <Table.Th className={classes.c5}>Scan</Table.Th>
+              <Table.Th className={classes.c5}>Location</Table.Th>
+              <Table.Th className={classes.c5}>Courier</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {rows.map((s: any, i: number) => {
               const items = parseItemLabels(s.itemLabels);
               const leg = s.leg ?? null;
@@ -89,11 +89,11 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
               const courier = s.courier ?? s.courierName ?? '-';
               const scanText = s.scanDetail ?? s.scanType ?? '-';
               return (
-                <tr key={s.scanId ?? i} className={classes.c6}>
-                  <td className={classes.c7}>
+                <Table.Tr key={s.scanId ?? i} className={classes.c6}>
+                  <Table.Td className={classes.c7}>
                     {s.scanDateTime ? tenantTime(s.scanDateTime, tzOpts) : (s.time ?? '-')}
-                  </td>
-                  <td className={classes.c5}>
+                  </Table.Td>
+                  <Table.Td className={classes.c5}>
                     <Group gap={4}>
                       <span>{scanText}</span>
                       {leg && (
@@ -124,11 +124,11 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
                         {run && <span>Run {run}</span>}
                       </Box>
                     )}
-                  </td>
-                  <td className={classes.c11} title={location ?? undefined}>
+                  </Table.Td>
+                  <Table.Td className={classes.c11} title={location ?? undefined}>
                     {location ?? '-'}
-                  </td>
-                  <td className={classes.c12}>
+                  </Table.Td>
+                  <Table.Td className={classes.c12}>
                     <div>
                       {courier}
                       {s.isNpAgent && (
@@ -145,26 +145,26 @@ export function RvScanDetailBox({ selectedJobId, jobNumber, runDate }: Props) {
                         {role}
                       </Box>
                     )}
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               );
             })}
             {rows.length === 0 && !query.isLoading && (
-              <tr>
-                <td className={classes.c14} colSpan={4}>
+              <Table.Tr>
+                <Table.Td className={classes.c14} colSpan={4}>
                   No scans for this job yet.
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
             {query.isLoading && (
-              <tr>
-                <td className={classes.c14} colSpan={4}>
+              <Table.Tr>
+                <Table.Td className={classes.c14} colSpan={4}>
                   Loading...
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       )}
     </RvBox>
   );

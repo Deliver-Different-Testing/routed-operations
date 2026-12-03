@@ -1,6 +1,6 @@
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { Group, Box } from '@mantine/core';
+import { Group, Box, Table } from '@mantine/core';
 import classes from './OptimizePreviewModal.module.css';
 
 export interface OptimizeStop {
@@ -44,24 +44,24 @@ export function OptimizePreviewModal({ open, runName, stops, onClose, onConfirm 
         RouteSavvy returned this stop order for {stops.length} deliveries.
         Confirm to persist onto <code>tblBulkJobRun.PickRunOrder</code>.
       </Box>
-      <table className={classes.c2}>
-        <thead className={classes.c3}>
-          <tr className={classes.c4}>
-            <th className={classes.c5}>Was</th>
-            <th className={classes.c5}>Now</th>
-            <th className={classes.c6}>Job #</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className={classes.c2}>
+        <Table.Thead className={classes.c3}>
+          <Table.Tr className={classes.c4}>
+            <Table.Th className={classes.c5}>Was</Table.Th>
+            <Table.Th className={classes.c5}>Now</Table.Th>
+            <Table.Th className={classes.c6}>Job #</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {stops.map((s) => (
-            <tr key={s.bulkJobId} className={classes.c7}>
-              <td className={classes.c8}>{s.originalOrder ?? '-'}</td>
-              <td className={classes.c9}>{s.newOrder}</td>
-              <td className={classes.c6}>{s.jobNumber ?? s.bulkJobId}</td>
-            </tr>
+            <Table.Tr key={s.bulkJobId} className={classes.c7}>
+              <Table.Td className={classes.c8}>{s.originalOrder ?? '-'}</Table.Td>
+              <Table.Td className={classes.c9}>{s.newOrder}</Table.Td>
+              <Table.Td className={classes.c6}>{s.jobNumber ?? s.bulkJobId}</Table.Td>
+            </Table.Tr>
           ))}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
     </Modal>
   );
 }

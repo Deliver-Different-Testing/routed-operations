@@ -4,7 +4,7 @@ import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { Checkbox, Radio, TextInput, Group, Text, Stack, Box } from '@mantine/core';
+import { Checkbox, Radio, TextInput, Group, Text, Stack, Box, Table } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -419,11 +419,11 @@ export default function CustomerServices() {
       <Group gap={6} p={6} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c3}>
         <Stack gap={0} w="50%" className={classes.c11}>
           <RvBox title="Events">
-            <table className={classes.c12}>
-              <thead className={classes.c13}>
-                <tr className={classes.c14}>
+            <Table className={classes.c12}>
+              <Table.Thead className={classes.c13}>
+                <Table.Tr className={classes.c14}>
                   {visibleColumns.map((c) => (
-                    <th
+                    <Table.Th
                       key={c.field}
                       className={classes.c15}
                       onClick={onHeaderClick(c.field)}
@@ -436,12 +436,12 @@ export default function CustomerServices() {
                       title="Click to sort. Click again to reverse."
                     >
                       {c.label}{sortIndicator(sort, c.field)}
-                    </th>
+                    </Table.Th>
                   ))}
-                  <th className={classes.c16} aria-label="Actions"></th>
-                </tr>
-              </thead>
-              <tbody>
+                  <Table.Th className={classes.c16} aria-label="Actions"></Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {paged.map((r) => {
                   const active = selectedEventId === r.bulkEventId;
                   // Legacy csControl.generateDirectLink returns early
@@ -449,7 +449,7 @@ export default function CustomerServices() {
                   // to build the URL server-side.
                   const canCopyLink = !r.internal && r.clientId != null;
                   return (
-                    <tr
+                    <Table.Tr
                       key={r.bulkEventId}
                       onClick={() => {
                         setSelectedEventId(r.bulkEventId);
@@ -468,17 +468,17 @@ export default function CustomerServices() {
                         active ? classes.c17 : classes.c18
                       }`}
                     >
-                      <td className={classes.c20}>{tenantDateTime(r.created, tzOpts)}</td>
-                      <td className={classes.c20}>{r.bulkEventId}</td>
-                      <td className={classes.c20}>{r.jobNumber ?? '-'}</td>
-                      <td className={classes.c21}>{r.courierCode ?? '-'}</td>
-                      <td className={classes.c21}>{r.createdByName ?? '-'}</td>
-                      <td className={classes.c21}>
+                      <Table.Td className={classes.c20}>{tenantDateTime(r.created, tzOpts)}</Table.Td>
+                      <Table.Td className={classes.c20}>{r.bulkEventId}</Table.Td>
+                      <Table.Td className={classes.c20}>{r.jobNumber ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c21}>{r.courierCode ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c21}>{r.createdByName ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c21}>
                         {r.internal && <Text component="span" display="inline-block" px={4} bdrs="sm" mr={2} className={classes.c22}>TEAM</Text>}
                         {r.clientFollowup && <Text component="span" display="inline-block" px={4} bdrs="sm" className={classes.c23}>CLIENT</Text>}
-                      </td>
+                      </Table.Td>
                       {showClientVisibleCol && (
-                        <td className={classes.c24}>
+                        <Table.Td className={classes.c24}>
                           {!r.internal && (
                             <Text
                               aria-label="Client visible"
@@ -488,15 +488,15 @@ export default function CustomerServices() {
                               ✓
                             </Text>
                           )}
-                        </td>
+                        </Table.Td>
                       )}
-                      <td className={classes.c26}>
+                      <Table.Td className={classes.c26}>
                         {r.closedDate ? `${tenantDateTime(r.closedDate, tzOpts)} (${r.closedByName ?? '?'})` : '-'}
-                      </td>
-                      <td className={classes.c27} title={r.notes ?? undefined}>
+                      </Table.Td>
+                      <Table.Td className={classes.c27} title={r.notes ?? undefined}>
                         {r.notes ?? '-'}
-                      </td>
-                      <td className={classes.c24}>
+                      </Table.Td>
+                      <Table.Td className={classes.c24}>
                         {canCopyLink && (
                           <button
                             type="button"
@@ -513,24 +513,24 @@ export default function CustomerServices() {
                             <Icon lucide={Copy} size={14} aria-hidden />
                           </button>
                         )}
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   );
                 })}
                 {sorted.length === 0 && !q.isLoading && (
-                  <tr>
-                    <td className={classes.c29} colSpan={colCount + 1}>
+                  <Table.Tr>
+                    <Table.Td className={classes.c29} colSpan={colCount + 1}>
                       No events for this date / filter.
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
                 {q.isLoading && (
-                  <tr>
-                    <td className={classes.c29} colSpan={colCount + 1}>Loading...</td>
-                  </tr>
+                  <Table.Tr>
+                    <Table.Td className={classes.c29} colSpan={colCount + 1}>Loading...</Table.Td>
+                  </Table.Tr>
                 )}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </RvBox>
           <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
         </Stack>

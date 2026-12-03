@@ -21,7 +21,7 @@ import { Button } from '../common/Button';
 // paths keep working (RunViewer.tsx + RvRunList.test.tsx today). Imported
 // locally too because this file uses ViewMode in its own type annotations.
 import type { ViewMode } from '../../lib/runViewerViewMode';
-import { Text, Stack, Group, Box } from '@mantine/core';
+import { Text, Stack, Group, Box, Table } from '@mantine/core';
 import classes from './RvRunList.module.css';
 export type { ViewMode };
 
@@ -215,9 +215,9 @@ export function RvRunList({
       </Group>
 
       <Box flex={1} className={classes.c7}>
-        <table className={classes.c8}>
-          <thead className={classes.c9}>
-            <tr className={classes.c10}>
+        <Table className={classes.c8}>
+          <Table.Thead className={classes.c9}>
+            <Table.Tr className={classes.c10}>
               <Th onClick={() => toggleSort('Name')}>Run{sortArrow('Name')}</Th>
               <Th>From</Th>
               <Th onClick={() => toggleSort('area')}>To{sortArrow('area')}</Th>
@@ -226,9 +226,9 @@ export function RvRunList({
               <Th onClick={() => toggleSort('Velocity')}>Vel{sortArrow('Velocity')}</Th>
               <Th onClick={() => toggleSort('AgentName')}>Agent/NP{sortArrow('AgentName')}</Th>
               <Th onClick={() => toggleSort('CourierName')}>Courier{sortArrow('CourierName')}</Th>
-            </tr>
-          </thead>
-          <tbody>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {sorted.map((run) => {
               const rowKey = runRowKey(run);
               const selected = selectedIds.includes(rowKey);
@@ -243,7 +243,7 @@ export function RvRunList({
               const tint = selected ? runColorMap?.[rowKey] : undefined;
               const dropHover = dropTargetId === rowKey;
               return (
-                <tr
+                <Table.Tr
                   key={rowKey}
                   onClick={(e) => onSelect(rowKey, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey })}
                   onContextMenu={onContextMenu ? (e) => onContextMenu(e, run) : undefined}
@@ -297,39 +297,39 @@ export function RvRunList({
                   } ${run.isMissing && !tint ? classes.c14 : ''}`}
                   title={run.suburbs ?? undefined}
                 >
-                  <td className={classes.c16}>
+                  <Table.Td className={classes.c16}>
                     {run.name ?? '-'}
                     {run.preAssigned === 1 && (
                       <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c17}>P</Text>
                     )}
-                  </td>
-                  <td className={classes.c18} title={fromValue || undefined}>
+                  </Table.Td>
+                  <Table.Td className={classes.c18} title={fromValue || undefined}>
                     {fromValue || <Text component="span" className={classes.c5}>-</Text>}
-                  </td>
-                  <td className={classes.c18} title={toValue || undefined}>
+                  </Table.Td>
+                  <Table.Td className={classes.c18} title={toValue || undefined}>
                     {toValue || <Text component="span" className={classes.c5}>-</Text>}
-                  </td>
+                  </Table.Td>
                   {/* Jobs cell stacks total on top of incomplete
                       (matches legacy runList.tpl:52-54 <br/>). */}
-                  <td className={classes.c19}>
+                  <Table.Td className={classes.c19}>
                     <div>{jobs.top}</div>
                     <Box className={classes.c5}>{jobs.bottom}</Box>
-                  </td>
-                  <td className={classes.c20}>
+                  </Table.Td>
+                  <Table.Td className={classes.c20}>
                     <span data-testid="run-status" className={`${classes.c21} ${statusClass(run.status)}`}>
                       {run.status ?? '-'}
                     </span>
-                  </td>
-                  <td className={classes.c20}>
+                  </Table.Td>
+                  <Table.Td className={classes.c20}>
                     <VelocityDot velocity={run.velocity} />
-                  </td>
-                  <td className={classes.c20}>
+                  </Table.Td>
+                  <Table.Td className={classes.c20}>
                     {run.agentName || <Text component="span" className={classes.c5}>-</Text>}
                     {run.isNpAgent && (
                       <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c22}>NP</Text>
                     )}
-                  </td>
-                  <td className={classes.c20}>
+                  </Table.Td>
+                  <Table.Td className={classes.c20}>
                     {run.courierName?.trim() ? (
                       <>
                         {run.courierName}
@@ -341,19 +341,19 @@ export function RvRunList({
                     ) : (
                       <Text component="span" className={classes.c5}>-</Text>
                     )}
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               );
             })}
             {sorted.length === 0 && !isLoading && (
-              <tr>
-                <td className={classes.c23} colSpan={8}>
+              <Table.Tr>
+                <Table.Td className={classes.c23} colSpan={8}>
                   No runs for this date + filter combination.
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       </Box>
     </Stack>
   );
@@ -361,11 +361,11 @@ export function RvRunList({
 
 function Th({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
   return (
-    <th
+    <Table.Th
       className={`${classes.c16} ${onClick ? classes.c24 : ''}`}
       onClick={onClick}
     >
       {children}
-    </th>
+    </Table.Th>
   );
 }

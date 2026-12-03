@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { Icon } from '../components/common/icon/Icon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActionIcon, Checkbox, TextInput, UnstyledButton, Stack, Group, Text, Box } from '@mantine/core';
+import { ActionIcon, Checkbox, TextInput, UnstyledButton, Stack, Group, Text, Box, Table } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -378,14 +378,14 @@ export default function BulkImportPage() {
 
       <main className={classes.main1}>
         <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box2}>
-          <table className={classes.table1}>
-            <thead className={classes.thead1}>
-              <tr>
-                <th className={classes.th1}>
+          <Table className={classes.table1}>
+            <Table.Thead className={classes.thead1}>
+              <Table.Tr>
+                <Table.Th className={classes.th1}>
                   <Checkbox aria-label={allDeletableSelected ? 'Unselect all' : 'Select all deletable rows'} title={allDeletableSelected ? 'Unselect all' : 'Select all deletable rows'} checked={allDeletableSelected} ref={(el) => {
                       if (el) el.indeterminate = someDeletableSelected;
                     }} disabled={deletableFiltered.length === 0} onChange={toggleSelectAll} size="xs" />
-                </th>
+                </Table.Th>
                 <SortableTh label="Job Number" k="jobNumber" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortableTh label="Book Date" k="bookDate" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <SortableTh label="Client Code" k="clientCode" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
@@ -397,29 +397,29 @@ export default function BulkImportPage() {
                 <SortableTh label="Qty" k="quantity" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} align="right" />
                 <SortableTh label="Amount" k="amount" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} align="right" />
                 <SortableTh label="Type" k="type" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                <th className={classes.th2}>Delete</th>
-              </tr>
-            </thead>
-            <tbody>
+                <Table.Th className={classes.th2}>Delete</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {loading && pageRows.length === 0 && (
                 <>
                   {Array.from({ length: 8 }).map((_, i) => (
-                    <tr key={`sk-${i}`} className={classes.tr1}>
-                      <td colSpan={13} className={classes.td1}>
+                    <Table.Tr key={`sk-${i}`} className={classes.tr1}>
+                      <Table.Td colSpan={13} className={classes.td1}>
                         <Box h={12} bdrs="sm" className={classes.box3} />
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   ))}
                 </>
               )}
               {!loading && pageRows.length === 0 && (
-                <tr>
-                  <td colSpan={13} className={classes.td2}>
+                <Table.Tr>
+                  <Table.Td colSpan={13} className={classes.td2}>
                     {rows.length === 0
                       ? 'No imports yet. Click New Import to get started.'
                       : 'No imports match the current filter.'}
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               )}
               {pageRows.map((r) => {
                 const key = rowKey(r);
@@ -432,43 +432,43 @@ export default function BulkImportPage() {
                 // washing out text. Selected takes precedence and darkens.
                 const rowClass = isSelected ? classes.rowSelected : classes.rowZebra;
                 return (
-                <tr
+                <Table.Tr
                   key={key}
                   className={`${classes.tr2} ${rowClass}`}
                 >
-                  <td className={classes.td3}>
+                  <Table.Td className={classes.td3}>
                     <Checkbox checked={isSelected} disabled={!r.canDelete || bulkDeleting} onChange={() => toggleRowSelected(r)} aria-label={`Select job ${r.jobNumber ?? r.id}`} size="xs" />
-                  </td>
-                  <td className={classes.td4}>
+                  </Table.Td>
+                  <Table.Td className={classes.td4}>
                     {r.jobNumber ?? '-'}
-                  </td>
-                  <td className={classes.td5}>
+                  </Table.Td>
+                  <Table.Td className={classes.td5}>
                     {formatDate(r.bookDate)}
-                  </td>
-                  <td className={classes.td6}>{r.clientCode ?? '-'}</td>
-                  <td className={classes.td6}>{r.speed ?? '-'}</td>
-                  <td className={classes.td7} title={r.fromAddress ?? ''}>
+                  </Table.Td>
+                  <Table.Td className={classes.td6}>{r.clientCode ?? '-'}</Table.Td>
+                  <Table.Td className={classes.td6}>{r.speed ?? '-'}</Table.Td>
+                  <Table.Td className={classes.td7} title={r.fromAddress ?? ''}>
                     {r.fromAddress ?? '-'}
-                  </td>
-                  <td className={classes.td7} title={r.toAddress ?? ''}>
+                  </Table.Td>
+                  <Table.Td className={classes.td7} title={r.toAddress ?? ''}>
                     {r.toAddress ?? '-'}
-                  </td>
-                  <td className={classes.td6}>
+                  </Table.Td>
+                  <Table.Td className={classes.td6}>
                     {(isUsTenant ? r.toCity : r.toSuburb) ?? '-'}
-                  </td>
-                  <td className={classes.td6}>
+                  </Table.Td>
+                  <Table.Td className={classes.td6}>
                     {(isUsTenant ? r.toZipCode : r.toPostCode) ?? '-'}
-                  </td>
-                  <td className={classes.td8}>
+                  </Table.Td>
+                  <Table.Td className={classes.td8}>
                     {r.quantity ?? 0}
-                  </td>
-                  <td className={classes.td8}>
+                  </Table.Td>
+                  <Table.Td className={classes.td8}>
                     {formatAmount(r.amount, isUsTenant)}
-                  </td>
-                  <td className={classes.td9}>
+                  </Table.Td>
+                  <Table.Td className={classes.td9}>
                     <ImportTypePill type={r.type} isUsTenant={isUsTenant} />
-                  </td>
-                  <td className={classes.td3}>
+                  </Table.Td>
+                  <Table.Td className={classes.td3}>
                     <ActionIcon
                       type="button"
                       variant="subtle"
@@ -490,12 +490,12 @@ export default function BulkImportPage() {
                     >
                       <TrashIcon />
                     </ActionIcon>
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
                 );
               })}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
 
         {totalPages > 1 && (

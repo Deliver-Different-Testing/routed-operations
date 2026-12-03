@@ -12,7 +12,7 @@ import {
   sourceRowsCsv,
   type CsvCell,
 } from './sourceRowExport';
-import { Checkbox, Group, Box, Text } from '@mantine/core';
+import { Checkbox, Group, Box, Text, Table } from '@mantine/core';
 import classes from './KmRatedReviewModal.module.css';
 interface Props {
   open: boolean;
@@ -199,46 +199,46 @@ export function KmRatedReviewModal({
           Amount in column A. {KM_RATED_DISCLAIMER}
         </Box>
         <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box5}>
-          <table className={classes.table1}>
-            <thead className={classes.thead1}>
-              <tr>
-                <th className={classes.th1}>
+          <Table className={classes.table1}>
+            <Table.Thead className={classes.thead1}>
+              <Table.Tr>
+                <Table.Th className={classes.th1}>
                   <Checkbox checked={allSelected} onChange={toggleAll} aria-label="Toggle all" size="xs" />
-                </th>
-                <th className={classes.th2}>#</th>
-                <th className={classes.th2}>Job Number</th>
-                <th className={classes.th2}>To Address</th>
-                <th className={classes.th2}>{isUs ? 'Zip' : 'Suburb'}</th>
-                <th className={classes.th3}>Amount</th>
-                <th className={classes.th2}>Error</th>
-              </tr>
-            </thead>
-            <tbody>
+                </Table.Th>
+                <Table.Th className={classes.th2}>#</Table.Th>
+                <Table.Th className={classes.th2}>Job Number</Table.Th>
+                <Table.Th className={classes.th2}>To Address</Table.Th>
+                <Table.Th className={classes.th2}>{isUs ? 'Zip' : 'Suburb'}</Table.Th>
+                <Table.Th className={classes.th3}>Amount</Table.Th>
+                <Table.Th className={classes.th2}>Error</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {rows.map((r, i) => (
-                <tr
+                <Table.Tr
                   key={i}
                   className={`${classes.tr1} ${ state.kmRatedSelected.has(i) ? '' : classes.tr2 }`}
                 >
-                  <td className={classes.td1}>
+                  <Table.Td className={classes.td1}>
                     <Checkbox checked={state.kmRatedSelected.has(i)} onChange={() => dispatch({ type: 'TOGGLE_KMRATED_ROW', index: i })} size="xs" />
-                  </td>
-                  <td className={classes.td1}>{i + 1}</td>
-                  <td className={classes.td2}>{r.jobNumber ?? '-'}</td>
-                  <td className={classes.td1}>{r.toAddress ?? '-'}</td>
-                  <td className={classes.td1}>{isUs ? r.toZipCode ?? '-' : r.toSuburb ?? '-'}</td>
-                  <td className={classes.th3}>{fmtAmount(r.amount ?? null)}</td>
-                  <td className={classes.td3}>{r.errorMessage ?? ''}</td>
-                </tr>
+                  </Table.Td>
+                  <Table.Td className={classes.td1}>{i + 1}</Table.Td>
+                  <Table.Td className={classes.td2}>{r.jobNumber ?? '-'}</Table.Td>
+                  <Table.Td className={classes.td1}>{r.toAddress ?? '-'}</Table.Td>
+                  <Table.Td className={classes.td1}>{isUs ? r.toZipCode ?? '-' : r.toSuburb ?? '-'}</Table.Td>
+                  <Table.Td className={classes.th3}>{fmtAmount(r.amount ?? null)}</Table.Td>
+                  <Table.Td className={classes.td3}>{r.errorMessage ?? ''}</Table.Td>
+                </Table.Tr>
               ))}
               {rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className={classes.td4}>
+                <Table.Tr>
+                  <Table.Td colSpan={7} className={classes.td4}>
                     No km-rated rows to review.
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               )}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
       </Box>
     </Modal>

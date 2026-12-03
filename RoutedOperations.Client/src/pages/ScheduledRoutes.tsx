@@ -43,7 +43,7 @@ import {
 } from '../services/recurringRouteService';
 import { bulkPolygonService, type BulkPolygon } from '../services/bulkPolygonService';
 import { MarkerClusterer, SuperClusterAlgorithm, type Renderer } from '@googlemaps/markerclusterer';
-import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid, Table } from '@mantine/core';
 import classes from './ScheduledRoutes.module.css';
 
 /** Zoom threshold at which we render INDIVIDUAL zip pills. Below this the
@@ -213,22 +213,22 @@ export default function ScheduledRoutes() {
       </Group>
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={classes.box1}>
-          <table className={classes.el1}>
-            <thead className={classes.el2}>
-              <tr className={classes.row1}>
-                <th className={classes.headCell1}>Name</th>
-                <th className={classes.headCell1}>Type</th>
-                <th className={classes.headCell1}>Area</th>
-                <th className={classes.headCell1}>Schedule</th>
-                <th className={classes.headCell1}>Default</th>
-                <th className={classes.headCell1}>{zipLongLabel}s</th>
-                <th className={classes.headCell1}>Roster</th>
-                <th className={classes.headCell1} title="Non-void jobs currently allocated to this route, from any source">Mapped Stops</th>
-                <th className={classes.headCell1}>Status</th>
-                <th className={classes.headCell2}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={classes.el1}>
+            <Table.Thead className={classes.el2}>
+              <Table.Tr className={classes.row1}>
+                <Table.Th className={classes.headCell1}>Name</Table.Th>
+                <Table.Th className={classes.headCell1}>Type</Table.Th>
+                <Table.Th className={classes.headCell1}>Area</Table.Th>
+                <Table.Th className={classes.headCell1}>Schedule</Table.Th>
+                <Table.Th className={classes.headCell1}>Default</Table.Th>
+                <Table.Th className={classes.headCell1}>{zipLongLabel}s</Table.Th>
+                <Table.Th className={classes.headCell1}>Roster</Table.Th>
+                <Table.Th className={classes.headCell1} title="Non-void jobs currently allocated to this route, from any source">Mapped Stops</Table.Th>
+                <Table.Th className={classes.headCell1}>Status</Table.Th>
+                <Table.Th className={classes.headCell2}>Actions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {visible.map((r) => {
                 // Row-level click opens the edit modal. Inline action buttons
                 // (Roster, Edit, Pause, Delete) stopPropagation so they don't
@@ -244,12 +244,12 @@ export default function ScheduledRoutes() {
                     : ''}`)
                   .join(' | ');
                 return (
-                  <tr
+                  <Table.Tr
                     key={r.routeId}
                     onClick={openEdit}
                     className={classes.row2}
                   >
-                    <td className={classes.cell1}>
+                    <Table.Td className={classes.cell1}>
                       {r.name}
                       {/* Final-mile route setup spec 3.2.6. The "Master: ..."
                           label used to sit on the Schedules NEW Recurring
@@ -262,14 +262,14 @@ export default function ScheduledRoutes() {
                           Master: {r.masterBookingLabel}
                         </Box>
                       )}
-                    </td>
-                    <td className={classes.headCell1}>
+                    </Table.Td>
+                    <Table.Td className={classes.headCell1}>
                       <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.text2}>
                         First/Final Mile
                       </Text>
-                    </td>
-                    <td className={classes.cell2}>{r.area || '-'}</td>
-                    <td className={classes.headCell1}>
+                    </Table.Td>
+                    <Table.Td className={classes.cell2}>{r.area || '-'}</Table.Td>
+                    <Table.Td className={classes.headCell1}>
                       {r.schedules.length > 0 ? (
                         <Group gap={4} align="stretch" title={scheduleTitle}>
                           {r.schedules.map((s) => (
@@ -291,8 +291,8 @@ export default function ScheduledRoutes() {
                           ))}
                         </Group>
                       ) : <Text component="span" className={classes.text1}>-</Text>}
-                    </td>
-                    <td className={classes.headCell1}>
+                    </Table.Td>
+                    <Table.Td className={classes.headCell1}>
                       {r.defaultTargetName ? (
                         <Group gap={4} wrap="nowrap" className={classes.group1}>
                           {r.defaultTargetName}
@@ -303,12 +303,12 @@ export default function ScheduledRoutes() {
                           )}
                         </Group>
                       ) : <Text component="span" className={classes.text1}>-</Text>}
-                    </td>
-                    <td className={classes.cell2} title={r.zipcodes.map((z) => z.zip).join(', ')}>
+                    </Table.Td>
+                    <Table.Td className={classes.cell2} title={r.zipcodes.map((z) => z.zip).join(', ')}>
                       <Text component="span" fw={600} className={classes.group1}>{r.zipcodes.length}</Text>
                       <Text component="span" ml={4} className={classes.text4}>codes</Text>
-                    </td>
-                    <td className={classes.headCell1}>
+                    </Table.Td>
+                    <Table.Td className={classes.headCell1}>
                       <Button variant="ghost" size="sm"
                         type="button"
                         onClick={stop(() => setRosterOpen(r))}
@@ -317,8 +317,8 @@ export default function ScheduledRoutes() {
                         <Text component="span" fw={600} className={classes.group1}>{r.rosterEntryCount}</Text>
                         <Text component="span" ml={4} className={classes.text4}>entries</Text>
                       </Button>
-                    </td>
-                    <td className={classes.headCell1}>
+                    </Table.Td>
+                    <Table.Td className={classes.headCell1}>
                       <Button variant="ghost" size="sm"
                         type="button"
                         onClick={stop(() => setDrillRoute(r))}
@@ -331,15 +331,15 @@ export default function ScheduledRoutes() {
                       <Text component="p" className={classes.text3} title="Postcodes and polygons attached to this route">
                         {r.zipcodes.length} {postcodePluralLabel(user.isUsTenant).toLowerCase()} - {r.bulkPolygons.length} polygon{r.bulkPolygons.length === 1 ? '' : 's'}
                       </Text>
-                    </td>
-                    <td className={classes.headCell1}>
+                    </Table.Td>
+                    <Table.Td className={classes.headCell1}>
                       <span className={`${classes.text5} ${
                         r.active ? classes.statusOn : classes.statusOff
                       }`}>
                         {r.active ? 'Active' : 'Inactive'}
                       </span>
-                    </td>
-                    <td className={classes.headCell2}>
+                    </Table.Td>
+                    <Table.Td className={classes.headCell2}>
                       <RowActionsMenu
                         actions={[
                           { label: 'Edit', onClick: () => setEditing(r) },
@@ -351,19 +351,19 @@ export default function ScheduledRoutes() {
                             : []),
                         ]}
                       />
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 );
               })}
               {visible.length === 0 && (
-                <tr>
-                  <td colSpan={10} className={classes.cell3}>
+                <Table.Tr>
+                  <Table.Td colSpan={10} className={classes.cell3}>
                     {loading ? 'Loading...' : 'No routes yet. Click "+ Add Route" to create one.'}
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               )}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
       </Box>
 
       {editing && (
@@ -2306,26 +2306,26 @@ function RouteBookingsSection({ routeId, count }: { routeId: number; count: numb
             <Box fz="xs" py="sm" className={classes.text1}>No live recurring bookings on this route.</Box>
           )}
           {!loading && !err && bookings && bookings.length > 0 && (
-            <table className={classes.el4}>
-              <thead>
-                <tr className={classes.row3}>
-                  <th className={classes.headCell3}>Client</th>
-                  <th className={classes.headCell3}>Pickup</th>
-                  <th className={classes.headCell3}>Days</th>
-                  <th className={classes.headCell4}>Next due</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={classes.el4}>
+              <Table.Thead>
+                <Table.Tr className={classes.row3}>
+                  <Table.Th className={classes.headCell3}>Client</Table.Th>
+                  <Table.Th className={classes.headCell3}>Pickup</Table.Th>
+                  <Table.Th className={classes.headCell3}>Days</Table.Th>
+                  <Table.Th className={classes.headCell4}>Next due</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {bookings.map((b) => (
-                  <tr key={b.id} className={classes.row4}>
-                    <td className={classes.cell4}>{b.clientName || '-'}</td>
-                    <td className={classes.cell5}>{b.pickupWindow || '-'}</td>
-                    <td className={classes.headCell3}>{b.days || '-'}</td>
-                    <td className={classes.cell6}>{fmtNextDue(b.nextDue)}</td>
-                  </tr>
+                  <Table.Tr key={b.id} className={classes.row4}>
+                    <Table.Td className={classes.cell4}>{b.clientName || '-'}</Table.Td>
+                    <Table.Td className={classes.cell5}>{b.pickupWindow || '-'}</Table.Td>
+                    <Table.Td className={classes.headCell3}>{b.days || '-'}</Table.Td>
+                    <Table.Td className={classes.cell6}>{fmtNextDue(b.nextDue)}</Table.Td>
+                  </Table.Tr>
                 ))}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           )}
           <Text component="p" mt={8} className={classes.text8}>
             Read-only. Re-assign bookings to a different route from the Dispatch app's Recurring list / Route Viewer.

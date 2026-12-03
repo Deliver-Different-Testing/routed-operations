@@ -41,7 +41,7 @@ import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { Modal } from '../components/common/Modal';
 import { MultiSelect } from '../components/common/MultiSelect';
-import { Button as MantineButton, Checkbox, NativeSelect, TextInput, Stack, Group, Text, Box, SimpleGrid } from '@mantine/core';
+import { Button as MantineButton, Checkbox, NativeSelect, TextInput, Stack, Group, Text, Box, SimpleGrid, Table } from '@mantine/core';
 import styles from './DriverScheduling.module.css';
 export default function DriverScheduling() {
   const user = useAuth();
@@ -397,35 +397,35 @@ export default function DriverScheduling() {
                 );
               })}
             </Group>
-            <table className={styles.s17}>
-              <thead className={styles.s2}>
-                <tr className={styles.s18}>
-                  <th className={styles.s19}>Code</th>
-                  <th className={styles.s19}>Name</th>
-                  <th className={styles.s19}>Vehicle</th>
-                  <th className={styles.s19}>Time Slot</th>
-                  <th className={styles.s19}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={styles.s17}>
+              <Table.Thead className={styles.s2}>
+                <Table.Tr className={styles.s18}>
+                  <Table.Th className={styles.s19}>Code</Table.Th>
+                  <Table.Th className={styles.s19}>Name</Table.Th>
+                  <Table.Th className={styles.s19}>Vehicle</Table.Th>
+                  <Table.Th className={styles.s19}>Time Slot</Table.Th>
+                  <Table.Th className={styles.s19}>Actions</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {filteredCouriers.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className={styles.s20}>
+                  <Table.Tr>
+                    <Table.Td colSpan={5} className={styles.s20}>
                       {selectedScheduleId ? 'No couriers in this bucket.' : 'Select a schedule to view its couriers.'}
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
                 {filteredCouriers.map((row) => (
-                  <tr key={row.courier.id} className={styles.s21}>
-                    <td className={styles.s22}>{row.courier.code ?? '-'}</td>
-                    <td className={styles.s19}>{[row.courier.firstName, row.courier.surname].filter(Boolean).join(' ') || '-'}</td>
-                    <td className={styles.s19}>{row.courier.vehicleType ?? '-'}</td>
-                    <td className={styles.s19}>
+                  <Table.Tr key={row.courier.id} className={styles.s21}>
+                    <Table.Td className={styles.s22}>{row.courier.code ?? '-'}</Table.Td>
+                    <Table.Td className={styles.s19}>{[row.courier.firstName, row.courier.surname].filter(Boolean).join(' ') || '-'}</Table.Td>
+                    <Table.Td className={styles.s19}>{row.courier.vehicleType ?? '-'}</Table.Td>
+                    <Table.Td className={styles.s19}>
                       {row.scheduleResponse?.timeSlot
                         ? formatTime(row.scheduleResponse.timeSlot.bookDateTime)
                         : row.scheduleResponse?.statusId === 1 ? 'Reserve' : '-'}
-                    </td>
-                    <td className={styles.s23}>
+                    </Table.Td>
+                    <Table.Td className={styles.s23}>
                       {responseTab !== 'available' && (
                         <MantineButton
                           type="button"
@@ -465,11 +465,11 @@ export default function DriverScheduling() {
                           {row.scheduleResponse?.timeSlot ? 'Reassign' : 'Assign'}
                         </MantineButton>
                       )}
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 ))}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </Panel>
         </Box>
       </Group>
@@ -674,32 +674,32 @@ function NotifyPendingModal({
           <Box ta="center" py={24} className={styles.s4}>No pending schedules.</Box>
         )}
         {rows.length > 0 && (
-          <table className={styles.s26}>
-            <thead className={styles.s27}>
-              <tr>
-                <th className={styles.s28}></th>
-                <th className={styles.s19}>Date</th>
-                <th className={styles.s19}>Location</th>
-                <th className={styles.s19}>Name</th>
-                <th className={styles.s19}>Window</th>
-                <th className={styles.s29}>Wanted</th>
-                <th className={styles.s28}></th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={styles.s26}>
+            <Table.Thead className={styles.s27}>
+              <Table.Tr>
+                <Table.Th className={styles.s28}></Table.Th>
+                <Table.Th className={styles.s19}>Date</Table.Th>
+                <Table.Th className={styles.s19}>Location</Table.Th>
+                <Table.Th className={styles.s19}>Name</Table.Th>
+                <Table.Th className={styles.s19}>Window</Table.Th>
+                <Table.Th className={styles.s29}>Wanted</Table.Th>
+                <Table.Th className={styles.s28}></Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {rows.map((s) => {
                 const included = selectedIds.has(s.id);
                 return (
-                  <tr key={s.id} className={`${styles.batchRow} ${included ? '' : styles.batchRowOff}`}>
-                    <td className={styles.s19}>
+                  <Table.Tr key={s.id} className={`${styles.batchRow} ${included ? '' : styles.batchRowOff}`}>
+                    <Table.Td className={styles.s19}>
                       <Checkbox checked={included} onChange={() => toggle(s.id)} size="xs" />
-                    </td>
-                    <td className={styles.s22}>{s.bookDate.slice(0, 10)}</td>
-                    <td className={styles.s19}>{s.location}</td>
-                    <td className={styles.s19}>{s.name}</td>
-                    <td className={styles.s30}>{s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}</td>
-                    <td className={styles.s29}>{s.wanted}</td>
-                    <td className={styles.s19}>
+                    </Table.Td>
+                    <Table.Td className={styles.s22}>{s.bookDate.slice(0, 10)}</Table.Td>
+                    <Table.Td className={styles.s19}>{s.location}</Table.Td>
+                    <Table.Td className={styles.s19}>{s.name}</Table.Td>
+                    <Table.Td className={styles.s30}>{s.startTime.slice(0, 5)} - {s.endTime.slice(0, 5)}</Table.Td>
+                    <Table.Td className={styles.s29}>{s.wanted}</Table.Td>
+                    <Table.Td className={styles.s19}>
                       <button
                         type="button"
                         onClick={() => toggle(s.id)}
@@ -708,12 +708,12 @@ function NotifyPendingModal({
                       >
                         {included ? '×' : '+'}
                       </button>
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 );
               })}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         )}
       </Box>
     </Modal>

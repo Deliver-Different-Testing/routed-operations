@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Checkbox, NativeSelect, Group, Box, Text } from '@mantine/core';
+import { Checkbox, NativeSelect, Group, Box, Text, Table } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { routeViewerService } from '../../services/routeViewerService';
@@ -267,49 +267,49 @@ export function TransferRouteDialog({ runId, onClose, onSuccess, jobs, runDate, 
               Route cell is green so the eye picks up the transfer
               direction at a glance. */}
           <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={256} className={classes.c5}>
-            <table
+            <Table
               className={classes.c6}
               data-testid="transfer-preview-table"
             >
-              <thead className={classes.c7}>
-                <tr className={classes.c8}>
-                  <th className={classes.c9}>Job #</th>
-                  <th className={classes.c9}>From Address</th>
-                  <th className={classes.c9}>From Route</th>
-                  <th className={classes.c9}>To Route</th>
-                </tr>
-              </thead>
-              <tbody>
+              <Table.Thead className={classes.c7}>
+                <Table.Tr className={classes.c8}>
+                  <Table.Th className={classes.c9}>Job #</Table.Th>
+                  <Table.Th className={classes.c9}>From Address</Table.Th>
+                  <Table.Th className={classes.c9}>From Route</Table.Th>
+                  <Table.Th className={classes.c9}>To Route</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {jobsLoading && !jobs && (
-                  <tr>
-                    <td colSpan={4} className={classes.c10}>
+                  <Table.Tr>
+                    <Table.Td colSpan={4} className={classes.c10}>
                       Loading jobs...
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
                 {!jobsLoading && previewJobs.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className={classes.c10}>
+                  <Table.Tr>
+                    <Table.Td colSpan={4} className={classes.c10}>
                       No jobs to display
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
                 {previewJobs.map((row) => (
-                  <tr key={row.jobId} className={classes.c11}>
-                    <td className={classes.c12}>
+                  <Table.Tr key={row.jobId} className={classes.c11}>
+                    <Table.Td className={classes.c12}>
                       {row.jobNumber || `#${row.jobId}`}
-                    </td>
-                    <td className={classes.c13}>{row.fromAddress || '-'}</td>
-                    <td data-route="from" className={classes.c14}>
+                    </Table.Td>
+                    <Table.Td className={classes.c13}>{row.fromAddress || '-'}</Table.Td>
+                    <Table.Td data-route="from" className={classes.c14}>
                       {row.currentRouteName || 'unassigned'}
-                    </td>
-                    <td data-route="to" className={classes.c15}>
+                    </Table.Td>
+                    <Table.Td data-route="to" className={classes.c15}>
                       {toRoute.label}
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 ))}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </Box>
         </div>
       )}

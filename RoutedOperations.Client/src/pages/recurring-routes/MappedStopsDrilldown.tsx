@@ -4,7 +4,7 @@ import { ModalCloseButton } from '@/components/common/ModalCloseButton';
 import { bulkJobService, BulkJobListItem, BulkJobDetail, JobSource } from '@/services/bulkJobService';
 import { extractLinehaulError } from '@/services/linehaulService';
 import { rateScheduleService, ReportingSpeed } from '@/services/rateScheduleService';
-import { NativeSelect, TextInput, Group, Box, Stack, Text, SimpleGrid } from '@mantine/core';
+import { NativeSelect, TextInput, Group, Box, Stack, Text, SimpleGrid, Table } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import styles from './MappedStopsDrilldown.module.css';
@@ -129,30 +129,30 @@ export function MappedStopsDrilldown({
                 : 'No jobs mapped to this run yet.'}
             </Box>
           ) : (
-            <table className={styles.s10}>
-              <thead className={styles.s11}>
-                <tr className={styles.s12}>
-                  <th className={styles.s13}>Job #</th>
-                  <th className={styles.s13}>Pickup</th>
-                  <th className={styles.s13}>Drop</th>
-                  <th className={styles.s13}>Speed</th>
-                  <th className={styles.s13}>Despatch</th>
-                  <th className={styles.s13}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={styles.s10}>
+              <Table.Thead className={styles.s11}>
+                <Table.Tr className={styles.s12}>
+                  <Table.Th className={styles.s13}>Job #</Table.Th>
+                  <Table.Th className={styles.s13}>Pickup</Table.Th>
+                  <Table.Th className={styles.s13}>Drop</Table.Th>
+                  <Table.Th className={styles.s13}>Speed</Table.Th>
+                  <Table.Th className={styles.s13}>Despatch</Table.Th>
+                  <Table.Th className={styles.s13}>Status</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {filtered.map((j) => (
-                  <tr key={`${j.source}:${j.id}`} className={styles.s14} onClick={() => setSelectedJob({ id: j.id, source: j.source })}>
-                    <td className={styles.s15}>{j.jobNumber || '-'}</td>
-                    <td className={styles.s16}>{j.pickup || '-'}</td>
-                    <td className={styles.s16}>{j.drop || '-'}</td>
-                    <td className={styles.s13}><SpeedChip shortName={j.speedShortName} name={j.speedName} groupingName={j.speedGroupingName} /></td>
-                    <td className={styles.s17}>{[j.bookDate, j.bookTime].filter(Boolean).join(' ') || '-'}</td>
-                    <td className={styles.s17}>{j.statusName || '-'}</td>
-                  </tr>
+                  <Table.Tr key={`${j.source}:${j.id}`} className={styles.s14} onClick={() => setSelectedJob({ id: j.id, source: j.source })}>
+                    <Table.Td className={styles.s15}>{j.jobNumber || '-'}</Table.Td>
+                    <Table.Td className={styles.s16}>{j.pickup || '-'}</Table.Td>
+                    <Table.Td className={styles.s16}>{j.drop || '-'}</Table.Td>
+                    <Table.Td className={styles.s13}><SpeedChip shortName={j.speedShortName} name={j.speedName} groupingName={j.speedGroupingName} /></Table.Td>
+                    <Table.Td className={styles.s17}>{[j.bookDate, j.bookTime].filter(Boolean).join(' ') || '-'}</Table.Td>
+                    <Table.Td className={styles.s17}>{j.statusName || '-'}</Table.Td>
+                  </Table.Tr>
                 ))}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           )}
         </Box>
 

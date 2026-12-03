@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { UnstyledButton, Box, SimpleGrid, Text, Stack } from '@mantine/core';
+import { UnstyledButton, Box, SimpleGrid, Text, Stack, Table } from '@mantine/core';
 import type { Run, RunJob } from '../../types';
 import { Panel } from '../common/Panel';
 import { Button } from '../common/Button';
@@ -172,30 +172,30 @@ export function RunBuilder({
         </SimpleGrid>
       )}
 
-      <table className={classes.c3}>
-        <thead className={classes.c4}>
-          <tr className={classes.c5}>
-            {canReorder && <th className={classes.c6} title="Drag rows to re-order"></th>}
-            <th className={classes.c6}></th>
-            <th className={classes.c7}>#</th>
-            <th className={classes.c8}>Client</th>
-            <th className={classes.c8}>Job #</th>
-            <th className={classes.c8}>Time</th>
-            <th className={classes.c8}>To</th>
-            <th className={classes.c8}>Suburb</th>
-            <th className={classes.c8}>{zipLabel}</th>
-            <th className={classes.c8}>Courier</th>
-            <th className={classes.c8}>Speed</th>
-            <th className={classes.c9}></th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className={classes.c3}>
+        <Table.Thead className={classes.c4}>
+          <Table.Tr className={classes.c5}>
+            {canReorder && <Table.Th className={classes.c6} title="Drag rows to re-order"></Table.Th>}
+            <Table.Th className={classes.c6}></Table.Th>
+            <Table.Th className={classes.c7}>#</Table.Th>
+            <Table.Th className={classes.c8}>Client</Table.Th>
+            <Table.Th className={classes.c8}>Job #</Table.Th>
+            <Table.Th className={classes.c8}>Time</Table.Th>
+            <Table.Th className={classes.c8}>To</Table.Th>
+            <Table.Th className={classes.c8}>Suburb</Table.Th>
+            <Table.Th className={classes.c8}>{zipLabel}</Table.Th>
+            <Table.Th className={classes.c8}>Courier</Table.Th>
+            <Table.Th className={classes.c8}>Speed</Table.Th>
+            <Table.Th className={classes.c9}></Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {run.jobs.map((j) => {
             const missingGps = !j.deliveryLatitude;
             const isDragging = dragJobId === j.bulkJobId;
             const isDropTarget = dropTargetJobId === j.bulkJobId && dragJobId != null && dragJobId !== j.bulkJobId;
             return (
-              <tr
+              <Table.Tr
                 key={j.bulkJobId}
                 className={`${classes.c14} ${
                   missingGps ? classes.c10 : ''
@@ -225,7 +225,7 @@ export function RunBuilder({
                   : 'Click to select. Right-click for more actions. Del to remove.'}
               >
                 {canReorder && (
-                  <td
+                  <Table.Td
                     className={classes.c15}
                     draggable
                     onDragStart={(e) => {
@@ -240,25 +240,25 @@ export function RunBuilder({
                     title="Drag to re-order"
                   >
                     ::
-                  </td>
+                  </Table.Td>
                 )}
-                <td className={classes.c8}>
+                <Table.Td className={classes.c8}>
                   {j.isStart && <Text title="Start point" component="span" className={classes.c16}>▶</Text>}
                   {j.isEnd && <Text title="End point" component="span" className={classes.c17}>⚑</Text>}
-                </td>
-                <td className={classes.c8}>{j.builderIndex ?? '-'}</td>
-                <td className={classes.c8}>{j.clientCode ?? ''}</td>
-                <td className={classes.c18}>
+                </Table.Td>
+                <Table.Td className={classes.c8}>{j.builderIndex ?? '-'}</Table.Td>
+                <Table.Td className={classes.c8}>{j.clientCode ?? ''}</Table.Td>
+                <Table.Td className={classes.c18}>
                   {j.jobNumber}
                   {missingGps && <Text title="Missing GPS coordinates" component="span" ml={4}>!</Text>}
-                </td>
-                <td className={classes.c8}>{formatTime(j.bookTime)}</td>
-                <td className={classes.c19}>{j.toAddress ?? ''}</td>
-                <td className={classes.c8}>{j.toSuburb ?? ''}</td>
-                <td className={classes.c8}>{j.toPostCode ?? ''}</td>
-                <td className={classes.c20}>{j.courierName ?? ''}</td>
-                <td className={classes.c20}>{j.speedName ?? ''}</td>
-                <td className={classes.c8}>
+                </Table.Td>
+                <Table.Td className={classes.c8}>{formatTime(j.bookTime)}</Table.Td>
+                <Table.Td className={classes.c19}>{j.toAddress ?? ''}</Table.Td>
+                <Table.Td className={classes.c8}>{j.toSuburb ?? ''}</Table.Td>
+                <Table.Td className={classes.c8}>{j.toPostCode ?? ''}</Table.Td>
+                <Table.Td className={classes.c20}>{j.courierName ?? ''}</Table.Td>
+                <Table.Td className={classes.c20}>{j.speedName ?? ''}</Table.Td>
+                <Table.Td className={classes.c8}>
                   <UnstyledButton
                     type="button"
                     onClick={() => onRemoveJob(j.bulkJobId)}
@@ -267,19 +267,19 @@ export function RunBuilder({
                   >
                     Remove
                   </UnstyledButton>
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             );
           })}
           {run.jobs.length === 0 && (
-            <tr>
-              <td colSpan={canReorder ? 12 : 11} className={classes.c22}>
+            <Table.Tr>
+              <Table.Td colSpan={canReorder ? 12 : 11} className={classes.c22}>
                 Run is empty. Select jobs in the Jobs pane and use the "+ job(s)" button on this run.
-              </td>
-            </tr>
+              </Table.Td>
+            </Table.Tr>
           )}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
       <RowContextMenu
         clientX={ctx?.x ?? null}
         clientY={ctx?.y ?? null}

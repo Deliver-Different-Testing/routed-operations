@@ -20,7 +20,7 @@ import {
   type GeocodeAddressDto,
   type AddressDto,
 } from '../../services/addressService';
-import { NativeSelect, TextInput, UnstyledButton, Box, Text, SimpleGrid, Group, Stepper } from '@mantine/core';
+import { NativeSelect, TextInput, UnstyledButton, Box, Text, SimpleGrid, Group, Stepper, Table } from '@mantine/core';
 import classes from './StaffImportModal.module.css';
 interface Props {
   open: boolean;
@@ -674,28 +674,28 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
           </Box>
         )}
         <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box7}>
-          <table className={classes.table1}>
-            <thead className={classes.thead1}>
-              <tr>
+          <Table className={classes.table1}>
+            <Table.Thead className={classes.thead1}>
+              <Table.Tr>
                 {previewHeaders.map((h) => (
-                  <th key={h} className={classes.th1}>
+                  <Table.Th key={h} className={classes.th1}>
                     {h}
-                  </th>
+                  </Table.Th>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {previewRows.map((r, i) => (
-                <tr key={i} className={classes.tr1}>
+                <Table.Tr key={i} className={classes.tr1}>
                   {previewHeaders.map((h) => (
-                    <td key={h} className={classes.td1}>
+                    <Table.Td key={h} className={classes.td1}>
                       {String(r[h] ?? '')}
-                    </td>
+                    </Table.Td>
                   ))}
-                </tr>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
       </Box>
     );

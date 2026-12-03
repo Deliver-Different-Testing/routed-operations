@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
-import { TextInput, Stack, Group, Box, Text } from '@mantine/core';
+import { TextInput, Stack, Group, Box, Text, Table } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -630,19 +630,19 @@ export default function Linehaul() {
         {!user.isNetworkPartner && (
           <Box h={160} className={classes.c7}>
           <RvBox title="Linehaul Region Overview">
-            <table className={classes.c8}>
-              <thead className={classes.c9}>
-                <tr className={classes.c10}>
-                  <th className={classes.c11}>Region</th>
-                  <th className={classes.c11}>Total</th>
-                  <th className={classes.c11}>Sort Scan</th>
-                  <th className={classes.c11}>Run Scan</th>
-                  <th className={classes.c11}>Picked Up</th>
-                  <th className={classes.c11}>Pallet</th>
-                  <th className={classes.c12}>Todo</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={classes.c8}>
+              <Table.Thead className={classes.c9}>
+                <Table.Tr className={classes.c10}>
+                  <Table.Th className={classes.c11}>Region</Table.Th>
+                  <Table.Th className={classes.c11}>Total</Table.Th>
+                  <Table.Th className={classes.c11}>Sort Scan</Table.Th>
+                  <Table.Th className={classes.c11}>Run Scan</Table.Th>
+                  <Table.Th className={classes.c11}>Picked Up</Table.Th>
+                  <Table.Th className={classes.c11}>Pallet</Table.Th>
+                  <Table.Th className={classes.c12}>Todo</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {(overviewQ.data ?? []).map((r) => {
                   const bar = r.class === 'green' ? classes.k1
                     : r.class === 'orange' ? classes.k2
@@ -650,41 +650,41 @@ export default function Linehaul() {
                     : classes.k4;
                   const pct = Math.max(0, Math.min(100, Number(r.percent) || 0));
                   return (
-                    <tr key={r.regionId} className={classes.c13}>
-                      <td className={classes.c14}>
+                    <Table.Tr key={r.regionId} className={classes.c13}>
+                      <Table.Td className={classes.c14}>
                         <div
                           className={`${classes.c15} ${bar} ${classes.c16}`}
                           style={{ width: `${pct}%` }}
                         />
                         {r.region ?? '-'}
-                      </td>
-                      <td className={classes.c11}>{r.total}</td>
-                      <td className={classes.c11}>{r.sortScan}</td>
-                      <td className={classes.c11}>{r.runScan}</td>
-                      <td className={classes.c11}>{r.pickedUp}</td>
-                      <td className={classes.c11}>{r.pallet ?? '-'}</td>
-                      <td className={classes.c17}>{r.toDo}</td>
-                    </tr>
+                      </Table.Td>
+                      <Table.Td className={classes.c11}>{r.total}</Table.Td>
+                      <Table.Td className={classes.c11}>{r.sortScan}</Table.Td>
+                      <Table.Td className={classes.c11}>{r.runScan}</Table.Td>
+                      <Table.Td className={classes.c11}>{r.pickedUp}</Table.Td>
+                      <Table.Td className={classes.c11}>{r.pallet ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c17}>{r.toDo}</Table.Td>
+                    </Table.Tr>
                   );
                 })}
                 {(overviewQ.data ?? []).length === 0 && !overviewQ.isLoading && (
-                  <tr>
-                    <td className={classes.c18} colSpan={7}>
+                  <Table.Tr>
+                    <Table.Td className={classes.c18} colSpan={7}>
                       No linehaul regions with jobs for this date.
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </RvBox>
           </Box>
         )}
         <Box flex={1} mih={0} className={classes.c19}>
         <RvBox title="Linehaul Runs">
-          <table className={classes.c8}>
-            <thead className={classes.c9}>
-              <tr className={classes.c20}>
-                <th className={classes.c21}></th>
+          <Table className={classes.c8}>
+            <Table.Thead className={classes.c9}>
+              <Table.Tr className={classes.c20}>
+                <Table.Th className={classes.c21}></Table.Th>
                 <SortableTh label="Run" field="name" sort={runSort} onClick={onRunHeader('name')} />
                 <SortableTh label="From" field="fromDepot" sort={runSort} onClick={onRunHeader('fromDepot')} />
                 <SortableTh label="To" field="toDepot" sort={runSort} onClick={onRunHeader('toDepot')} />
@@ -694,10 +694,10 @@ export default function Linehaul() {
                 <SortableTh label="Load" field="percent" sort={runSort} onClick={onRunHeader('percent')} width="w-24" />
                 <SortableTh label="Courier" field="courier" sort={runSort} onClick={onRunHeader('courier')} />
                 <SortableTh label="Agent" field="agent" sort={runSort} onClick={onRunHeader('agent')} />
-                <th className={classes.c22}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+                <Table.Th className={classes.c22}>Actions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {sortedRuns.map((r) => (
                 <LinehaulRow
                   key={r.id}
@@ -719,14 +719,14 @@ export default function Linehaul() {
                 />
               ))}
               {sortedRuns.length === 0 && !runsQ.isLoading && (
-                <tr>
-                  <td className={classes.c23} colSpan={11}>
+                <Table.Tr>
+                  <Table.Td className={classes.c23} colSpan={11}>
                     No linehaul runs for this date.
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               )}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </RvBox>
         </Box>
       </Stack>
@@ -890,7 +890,7 @@ function LinehaulAssignBridge({
   );
 }
 
-// Small header helper. Renders a clickable <th> with the sort arrow
+// Small header helper. Renders a clickable <Table.Th> with the sort arrow
 // pulled from `sortIndicator`. Keeps the JSX in the main table
 // readable and consistent across the run + jobs tables.
 function SortableTh({
@@ -905,7 +905,7 @@ function SortableTh({
 }) {
   const alignClass = align === 'center' ? classes.k5 : '';
   return (
-    <th
+    <Table.Th
       className={`${classes.c26} ${alignClass} ${width ?? ''}`.trim()}
       onClick={onClick}
       role="columnheader"
@@ -916,7 +916,7 @@ function SortableTh({
       }
     >
       {label}{sortIndicator(sort, field)}
-    </th>
+    </Table.Th>
   );
 }
 
@@ -1012,7 +1012,7 @@ function LinehaulRow({
 
   return (
     <>
-      <tr
+      <Table.Tr
         className={classes.c27}
         onContextMenu={(e) => {
           // stopPropagation prevents ancestor / body-level listeners
@@ -1027,7 +1027,7 @@ function LinehaulRow({
           );
         }}
       >
-        <td className={classes.c28}>
+        <Table.Td className={classes.c28}>
           <button
             type="button"
             onClick={onToggle}
@@ -1036,37 +1036,37 @@ function LinehaulRow({
           >
             <Icon lucide={ChevronRight} size={14} className={`${classes.c31} ${expanded ? classes.c30 : ''}`} />
           </button>
-        </td>
-        <td className={classes.c32}>
+        </Table.Td>
+        <Table.Td className={classes.c32}>
           {row.name ?? '-'}
           {row.masterJobNumber && (
             <Box className={classes.c33}>Master: {row.masterJobNumber}</Box>
           )}
-        </td>
-        <td className={classes.c11}>{row.fromDepot ?? '-'}</td>
-        <td className={classes.c11}>{row.toDepot ?? '-'}</td>
-        <td className={classes.c28}>{row.jobs}</td>
-        <td className={classes.c28}>{row.scannedItems}/{row.expectedItems}</td>
-        <td className={classes.c11}>{row.pallet ?? '-'}</td>
-        <td className={classes.c11}>
+        </Table.Td>
+        <Table.Td className={classes.c11}>{row.fromDepot ?? '-'}</Table.Td>
+        <Table.Td className={classes.c11}>{row.toDepot ?? '-'}</Table.Td>
+        <Table.Td className={classes.c28}>{row.jobs}</Table.Td>
+        <Table.Td className={classes.c28}>{row.scannedItems}/{row.expectedItems}</Table.Td>
+        <Table.Td className={classes.c11}>{row.pallet ?? '-'}</Table.Td>
+        <Table.Td className={classes.c11}>
           <Box pos="relative" h={12} bdrs="sm" className={classes.c34}>
             <div className={`${classes.c15} ${bar}`} style={{ width: `${pct}%` }} />
             <Group gap={0} justify="center" wrap="nowrap" pos="absolute" inset={0} fw={500} className={classes.c35}>
               {pct.toFixed(0)}%
             </Group>
           </Box>
-        </td>
-        <td className={classes.c11}>
+        </Table.Td>
+        <Table.Td className={classes.c11}>
           {row.courierName ?? '-'}
           {row.courierCode && <Text component="span" className={classes.c5}>:{row.courierCode}</Text>}
-        </td>
-        <td className={classes.c11}>
+        </Table.Td>
+        <Table.Td className={classes.c11}>
           {row.agentName ?? '-'}
           {row.isNpAgent && (
             <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c36}>NP</Text>
           )}
-        </td>
-        <td className={classes.c11}>
+        </Table.Td>
+        <Table.Td className={classes.c11}>
           <button
             type="button"
             disabled={row.toDepotId == null || !row.name}
@@ -1087,11 +1087,11 @@ function LinehaulRow({
           >
             Labels
           </button>
-        </td>
-      </tr>
+        </Table.Td>
+      </Table.Tr>
       {expanded && (
-        <tr>
-          <td colSpan={11} className={classes.c38}>
+        <Table.Tr>
+          <Table.Td colSpan={11} className={classes.c38}>
             {!canLoad && masters.length === 0 && !masterQ.isLoading && (
               <Box className={classes.c39}>No depot lookup keys for this run.</Box>
             )}
@@ -1105,21 +1105,21 @@ function LinehaulRow({
               <Box className={classes.c39}>Master job could not load.</Box>
             )}
             {(jobs.length > 0 || masters.length > 0) && (
-              <table className={classes.c40}>
-                <thead>
-                  <tr className={classes.c20}>
+              <Table className={classes.c40}>
+                <Table.Thead>
+                  <Table.Tr className={classes.c20}>
                     <SortableTh label="Client" field="clientCode" sort={jobSort} onClick={onJobHeader('clientCode')} />
                     <SortableTh label="Job #" field="jobNumber" sort={jobSort} onClick={onJobHeader('jobNumber')} />
                     <SortableTh label="To" field="toAddress" sort={jobSort} onClick={onJobHeader('toAddress')} />
                     <SortableTh label="Pallet" field="pallet" sort={jobSort} onClick={onJobHeader('pallet')} />
                     <SortableTh label="Items" field="items" sort={jobSort} onClick={onJobHeader('items')} align="center" />
                     <SortableTh label="Picked" field="pickedUp" sort={jobSort} onClick={onJobHeader('pickedUp')} />
-                    <th className={classes.c41}>Scanned</th>
-                  </tr>
-                </thead>
-                <tbody>
+                    <Table.Th className={classes.c41}>Scanned</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {masters.map((m) => (
-                    <tr
+                    <Table.Tr
                       key={`master-${m.jobId}`}
                       data-testid="lh-master-row"
                       onClick={() => onSelectJob(pickMaster(m))}
@@ -1143,22 +1143,22 @@ function LinehaulRow({
                         selectedJobId === m.jobId ? classes.c42 : classes.c43
                       }`}
                     >
-                      <td className={classes.c41}>{m.clientCode ?? '-'}</td>
-                      <td className={classes.c45}>
+                      <Table.Td className={classes.c41}>{m.clientCode ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c45}>
                         {m.jobNumber ?? '-'}
                         <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c46}>Master</Text>
-                      </td>
-                      <td className={classes.c47} title={m.toAddress ?? undefined}>
+                      </Table.Td>
+                      <Table.Td className={classes.c47} title={m.toAddress ?? undefined}>
                         {m.toAddress ?? '-'}
-                      </td>
-                      <td className={classes.c41}>-</td>
-                      <td className={classes.c48}>{m.qty ?? '-'}</td>
-                      <td className={classes.c41}>-</td>
-                      <td className={classes.c41}>-</td>
-                    </tr>
+                      </Table.Td>
+                      <Table.Td className={classes.c41}>-</Table.Td>
+                      <Table.Td className={classes.c48}>{m.qty ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c41}>-</Table.Td>
+                      <Table.Td className={classes.c41}>-</Table.Td>
+                    </Table.Tr>
                   ))}
                   {sortedJobs.map((j) => (
-                    <tr
+                    <Table.Tr
                       key={j.jobId || `b${j.bulkJobId}`}
                       onClick={() => onSelectJob(pickLeg(j))}
                       onContextMenu={(e) => {
@@ -1180,31 +1180,31 @@ function LinehaulRow({
                         selectedJobId === j.jobId ? classes.c42 : classes.c49
                       }`}
                     >
-                      <td className={classes.c41}>{j.clientCode ?? '-'}</td>
-                      <td className={classes.c45}>{j.jobNumber ?? '-'}</td>
-                      <td className={classes.c47} title={j.toAddress ?? undefined}>
+                      <Table.Td className={classes.c41}>{j.clientCode ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c45}>{j.jobNumber ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c47} title={j.toAddress ?? undefined}>
                         {j.toAddress ?? '-'}
-                      </td>
-                      <td className={classes.c41}>{j.pallet ?? '-'}</td>
-                      <td className={classes.c48}>{j.qty ?? '-'}</td>
-                      <td className={classes.c41}>{j.pickedUp ?? '-'}</td>
-                      <td className={classes.c41}>
+                      </Table.Td>
+                      <Table.Td className={classes.c41}>{j.pallet ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c48}>{j.qty ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c41}>{j.pickedUp ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c41}>
                         <ScanHistoryChips raw={j.scanHistory} />
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   ))}
                   {sortedJobs.length === 0 && masters.length === 0 && (
-                    <tr>
-                      <td className={classes.c51} colSpan={7}>
+                    <Table.Tr>
+                      <Table.Td className={classes.c51} colSpan={7}>
                         No jobs match the current filters.
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   )}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
             )}
-          </td>
-        </tr>
+          </Table.Td>
+        </Table.Tr>
       )}
     </>
   );

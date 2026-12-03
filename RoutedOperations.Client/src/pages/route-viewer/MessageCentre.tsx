@@ -31,7 +31,7 @@ import {
   type JobFilter,
 } from '../../lib/messageCentre';
 import { hasActiveJobs, isTerminalStatus, statusSummary } from '../../lib/messageCentreSend';
-import { Text, Stack, Group, Box, Checkbox } from '@mantine/core';
+import { Text, Stack, Group, Box, Checkbox, Table } from '@mantine/core';
 import classes from './MessageCentre.module.css';
 
 // Message Centre (Run the day). Pick a delivery day, choose receivers, and
@@ -266,67 +266,67 @@ export default function MessageCentre() {
                   <Text component="p" p="md" fz="sm" c="dimmed">No jobs {filter === 'all' && !search ? 'for this day' : 'match'}.</Text>
                 )}
                 {visible.length > 0 && (
-                  <table className={classes.table}>
-                    <thead className={classes.tableHead}>
-                      <tr>
-                        <th className={classes.th}>
+                  <Table className={classes.table}>
+                    <Table.Thead className={classes.tableHead}>
+                      <Table.Tr>
+                        <Table.Th className={classes.th}>
                           <Checkbox size="xs" aria-label="Select all in view" checked={allVisibleSelected} onChange={toggleAll} />
-                        </th>
-                        <th className={classes.th}>Job</th>
-                        <th className={classes.th}>Receiver</th>
-                        <th className={classes.th}>Address</th>
-                        <th className={classes.th}>Mobile / email</th>
-                        <th className={classes.th}>Text</th>
-                        <th className={classes.th}>Email</th>
-                        <th className={classes.th}>Call</th>
-                        <th className={classes.th}>Replies</th>
-                        <th className={classes.th}>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                        </Table.Th>
+                        <Table.Th className={classes.th}>Job</Table.Th>
+                        <Table.Th className={classes.th}>Receiver</Table.Th>
+                        <Table.Th className={classes.th}>Address</Table.Th>
+                        <Table.Th className={classes.th}>Mobile / email</Table.Th>
+                        <Table.Th className={classes.th}>Text</Table.Th>
+                        <Table.Th className={classes.th}>Email</Table.Th>
+                        <Table.Th className={classes.th}>Call</Table.Th>
+                        <Table.Th className={classes.th}>Replies</Table.Th>
+                        <Table.Th className={classes.th}>Status</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
                       {visible.map((j) => {
                         const state = jobState(j);
                         const isFocus = focus && jobKey(focus) === jobKey(j);
                         return (
-                          <tr
+                          <Table.Tr
                             key={jobKey(j)}
                             onClick={() => setFocus(j)}
                             className={isFocus ? classes.rowFocus : classes.row}
                           >
-                            <td className={classes.td} onClick={(e) => e.stopPropagation()}>
+                            <Table.Td className={classes.td} onClick={(e) => e.stopPropagation()}>
                               <Checkbox
                                 size="xs"
                                 aria-label={`Select ${j.jobNumber ?? 'job'}`}
                                 checked={selected.has(jobKey(j))}
                                 onChange={() => toggle(j)}
                               />
-                            </td>
-                            <td className={`${classes.td} ${classes.jobNumber}`}>
+                            </Table.Td>
+                            <Table.Td className={`${classes.td} ${classes.jobNumber}`}>
                               {j.jobNumber}
                               <Text component="div" c="dimmed" fz="xs" ff="text">{j.clientCode}</Text>
-                            </td>
-                            <td className={classes.td}>
+                            </Table.Td>
+                            <Table.Td className={classes.td}>
                               <Text component="div" maw="14rem" truncate>{j.receiverName || <Text component="span" c="dimmed">No name</Text>}</Text>
                               {j.company && <Text component="div" c="dimmed" fz="xs" maw="14rem" truncate>{j.company}</Text>}
-                            </td>
-                            <td className={classes.td}>
+                            </Table.Td>
+                            <Table.Td className={classes.td}>
                               <Text component="div" maw="16rem" truncate>{j.address}</Text>
                               <Text component="div" c="dimmed" fz="xs">{j.suburb}</Text>
-                            </td>
-                            <td className={classes.td}>
+                            </Table.Td>
+                            <Table.Td className={classes.td}>
                               <Text component="div" maw="12rem" truncate>{j.mobile || <Text component="span" c="dimmed">No mobile</Text>}</Text>
                               <Text component="div" c="dimmed" fz="xs" maw="12rem" truncate>{j.email || 'No email'}</Text>
-                            </td>
-                            <td className={classes.td}><ChannelCell state={j.sms} format={fmtTime} /></td>
-                            <td className={classes.td}><ChannelCell state={j.emailState} format={fmtTime} /></td>
-                            <td className={classes.td}><ChannelCell state={j.call} format={fmtTime} /></td>
-                            <td className={`${classes.td} ${classes.center}`}>{j.replyCount > 0 ? j.replyCount : ''}</td>
-                            <td className={classes.td}><StatusChip label={state.label} kind={state.kind} /></td>
-                          </tr>
+                            </Table.Td>
+                            <Table.Td className={classes.td}><ChannelCell state={j.sms} format={fmtTime} /></Table.Td>
+                            <Table.Td className={classes.td}><ChannelCell state={j.emailState} format={fmtTime} /></Table.Td>
+                            <Table.Td className={classes.td}><ChannelCell state={j.call} format={fmtTime} /></Table.Td>
+                            <Table.Td className={`${classes.td} ${classes.center}`}>{j.replyCount > 0 ? j.replyCount : ''}</Table.Td>
+                            <Table.Td className={classes.td}><StatusChip label={state.label} kind={state.kind} /></Table.Td>
+                          </Table.Tr>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </Table.Tbody>
+                  </Table>
                 )}
               </Box>
               <Group gap={0} justify="space-between" wrap="nowrap" bg="var(--dd-surface-container)" px="sm" py={6} fz="xs" c="dimmed" className={classes.footerBar}>
@@ -344,36 +344,36 @@ export default function MessageCentre() {
                 <Text component="p" p="md" fz="sm" c="dimmed">Nothing has been sent for this delivery day.</Text>
               )}
               {activity.isSuccess && activity.data.length > 0 && (
-                <table className={classes.table}>
-                  <thead className={classes.tableHead}>
-                    <tr>
-                      <th className={classes.th}>When</th>
-                      <th className={classes.th}>Channel</th>
-                      <th className={classes.th}>Job</th>
-                      <th className={classes.th}>To</th>
-                      <th className={classes.th}>Status</th>
-                      <th className={classes.th}>Came back</th>
-                      <th className={classes.th}>By</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                <Table className={classes.table}>
+                  <Table.Thead className={classes.tableHead}>
+                    <Table.Tr>
+                      <Table.Th className={classes.th}>When</Table.Th>
+                      <Table.Th className={classes.th}>Channel</Table.Th>
+                      <Table.Th className={classes.th}>Job</Table.Th>
+                      <Table.Th className={classes.th}>To</Table.Th>
+                      <Table.Th className={classes.th}>Status</Table.Th>
+                      <Table.Th className={classes.th}>Came back</Table.Th>
+                      <Table.Th className={classes.th}>By</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
                     {activity.data.map((n) => {
                       const chip = statusChip(n.status);
                       const outcome = outcomeChip(n.outcome);
                       return (
-                        <tr key={n.id} onClick={() => openActivityRow(n)} className={classes.row}>
-                          <td className={`${classes.td} ${classes.nowrap}`}>{fmtDateTime(n.sentAtUtc ?? n.scheduledForUtc)}</td>
-                          <td className={classes.td}>{channelLabel(n.channel)}</td>
-                          <td className={`${classes.td} ${classes.mono}`}>{n.jobNumber}</td>
-                          <td className={classes.td}>
+                        <Table.Tr key={n.id} onClick={() => openActivityRow(n)} className={classes.row}>
+                          <Table.Td className={`${classes.td} ${classes.nowrap}`}>{fmtDateTime(n.sentAtUtc ?? n.scheduledForUtc)}</Table.Td>
+                          <Table.Td className={classes.td}>{channelLabel(n.channel)}</Table.Td>
+                          <Table.Td className={`${classes.td} ${classes.mono}`}>{n.jobNumber}</Table.Td>
+                          <Table.Td className={classes.td}>
                             <Text component="div" maw="14rem" truncate>{n.receiverName}</Text>
                             <Text component="div" c="dimmed" fz="xs" maw="14rem" truncate>{n.recipient}</Text>
-                          </td>
-                          <td className={classes.td}>
+                          </Table.Td>
+                          <Table.Td className={classes.td}>
                             <StatusChip label={chip.label} kind={chip.kind} />
                             {n.failureReason && <Text component="div" c="red" fz="xs" maw="16rem" truncate title={n.failureReason}>{n.failureReason}</Text>}
-                          </td>
-                          <td className={classes.td}>
+                          </Table.Td>
+                          <Table.Td className={classes.td}>
                             <Group gap={4}>
                               {outcome && <StatusChip label={outcome.label} kind={outcome.kind} />}
                               {n.replyCount > 0 && <Text component="span" fz="xs">{n.replyCount} repl{n.replyCount === 1 ? 'y' : 'ies'}</Text>}
@@ -382,13 +382,13 @@ export default function MessageCentre() {
                               )}
                               {n.hasTranscript && <Text component="span" fz="xs" c="dimmed">transcript</Text>}
                             </Group>
-                          </td>
-                          <td className={`${classes.td} ${classes.muted}`}>{n.createdBy}</td>
-                        </tr>
+                          </Table.Td>
+                          <Table.Td className={`${classes.td} ${classes.muted}`}>{n.createdBy}</Table.Td>
+                        </Table.Tr>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </Table.Tbody>
+                </Table>
               )}
             </Box>
           )}

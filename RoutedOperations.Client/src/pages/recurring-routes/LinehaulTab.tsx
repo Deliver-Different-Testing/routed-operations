@@ -22,7 +22,7 @@ import {
   LinehaulMode,
   LinehaulModeValue,
 } from '@/services/linehaulService';
-import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid, SegmentedControl } from '@mantine/core';
+import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid, SegmentedControl, Table } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import styles from './LinehaulTab.module.css';
@@ -137,24 +137,24 @@ export function LinehaulTab() {
             No middle-mile runs yet - click <strong>+ Add Linehaul Run</strong> to create your first.
           </Box>
         ) : (
-          <table className={styles.s6}>
-            <thead className={styles.s7}>
-              <tr className={styles.s8}>
-                <th className={styles.s9}>Name</th>
-                <th className={styles.s9}>Type</th>
-                <th className={styles.s9}>Origin {'→'} Destination</th>
-                <th className={styles.s9}>Start</th>
-                <th className={styles.s9}>Despatch</th>
-                <th className={styles.s9}>Default</th>
-                <th className={styles.s9}>Used by Schedules</th>
-                <th className={styles.s9}>Mapped Stops</th>
-                <th className={styles.s9}>Status</th>
-                <th className={styles.s10}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={styles.s6}>
+            <Table.Thead className={styles.s7}>
+              <Table.Tr className={styles.s8}>
+                <Table.Th className={styles.s9}>Name</Table.Th>
+                <Table.Th className={styles.s9}>Type</Table.Th>
+                <Table.Th className={styles.s9}>Origin {'→'} Destination</Table.Th>
+                <Table.Th className={styles.s9}>Start</Table.Th>
+                <Table.Th className={styles.s9}>Despatch</Table.Th>
+                <Table.Th className={styles.s9}>Default</Table.Th>
+                <Table.Th className={styles.s9}>Used by Schedules</Table.Th>
+                <Table.Th className={styles.s9}>Mapped Stops</Table.Th>
+                <Table.Th className={styles.s9}>Status</Table.Th>
+                <Table.Th className={styles.s10}>Actions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {visible.map((r) => (
-                <tr
+                <Table.Tr
                   key={r.id}
                   onClick={() => setEditing(r)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing(r); } }}
@@ -162,8 +162,8 @@ export function LinehaulTab() {
                   tabIndex={0}
                   className={styles.s11}
                 >
-                  <td className={styles.s12}>{r.runName}</td>
-                  <td className={styles.s9}>
+                  <Table.Td className={styles.s12}>{r.runName}</Table.Td>
+                  <Table.Td className={styles.s9}>
                     <Group gap={4} wrap="nowrap">
                       <RouteTypeChip kind="middle" />
                       {r.mode === LinehaulMode.Flight && (
@@ -172,13 +172,13 @@ export function LinehaulTab() {
                         </Text>
                       )}
                     </Group>
-                  </td>
-                  <td className={styles.s14}>
+                  </Table.Td>
+                  <Table.Td className={styles.s14}>
                     {r.fromDepotName || '-'} <Text component="span" className={styles.s3}>{'→'}</Text> {r.toDepotName || '-'}
-                  </td>
-                  <td className={styles.s15}>{r.startTime || '-'}</td>
-                  <td className={styles.s15}>{r.despatchTime || '-'}</td>
-                  <td className={styles.s9}>
+                  </Table.Td>
+                  <Table.Td className={styles.s15}>{r.startTime || '-'}</Table.Td>
+                  <Table.Td className={styles.s15}>{r.despatchTime || '-'}</Table.Td>
+                  <Table.Td className={styles.s9}>
                     {r.defaultTargetName ? (
                       <div>
                         <Group gap={4} wrap="nowrap" className={styles.s16}>
@@ -188,8 +188,8 @@ export function LinehaulTab() {
                         {r.defaultTargetHint && <Box className={styles.s17}>{r.defaultTargetHint}</Box>}
                       </div>
                     ) : <Text component="span" className={styles.s3}>- Unbound -</Text>}
-                  </td>
-                  <td className={styles.s9}>
+                  </Table.Td>
+                  <Table.Td className={styles.s9}>
                     <Button type="submit" variant="ghost" size="sm"
                       onClick={(e) => { e.stopPropagation(); setSchedRun(r); }}
                       disabled={r.usedBySchedulesCount === 0}
@@ -198,19 +198,19 @@ export function LinehaulTab() {
                       <Text component="span" fw={600} className={styles.s16}>{r.usedBySchedulesCount}</Text>
                       <Text component="span" ml={4} className={styles.s18}>schedule{r.usedBySchedulesCount === 1 ? '' : 's'}</Text>
                     </Button>
-                  </td>
-                  <td className={styles.s9}>
+                  </Table.Td>
+                  <Table.Td className={styles.s9}>
                     <Button type="submit" variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setDrillRun(r); }} title="View mapped stops">
                       <Text component="span" fw={600} className={styles.s16}>{r.mappedStopsCount}</Text>
                       <Text component="span" ml={4} className={styles.s18}>stop{r.mappedStopsCount === 1 ? '' : 's'}</Text>
                     </Button>
-                  </td>
-                  <td className={styles.s9}>
+                  </Table.Td>
+                  <Table.Td className={styles.s9}>
                     {r.active
                       ? <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s19}>Active</Text>
                       : <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s20}>Inactive</Text>}
-                  </td>
-                  <td className={styles.s10}>
+                  </Table.Td>
+                  <Table.Td className={styles.s10}>
                     <RowActionsMenu
                       actions={[
                         { label: 'Edit', onClick: () => setEditing(r) },
@@ -218,11 +218,11 @@ export function LinehaulTab() {
                         { label: 'Delete', onClick: () => handleDelete(r), danger: true },
                       ]}
                     />
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         )}
       </Box>
 

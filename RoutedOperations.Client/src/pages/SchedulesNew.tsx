@@ -42,7 +42,7 @@ import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { DepotsTab } from './schedules/DepotsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
-import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch } from '@mantine/core';
+import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch, Table } from '@mantine/core';
 import { EMPTY_FILTERS, hasActiveFilters, parseFilters, writeFilters, type ScheduleFilters } from './schedulesFilters';
 import { Button } from '../components/common/Button';
 import classes from './SchedulesNew.module.css';
@@ -548,7 +548,7 @@ function SchedulesTab({
     let rows = serverRows;
     // Overrides-only chip: keep just base schedules that have at least
     // one nested override row. The base + its overrides stay together
-    // in the render because ScheduleRow emits its nested <tr>s inline.
+    // in the render because ScheduleRow emits its nested <Table.Tr>s inline.
     if (type === 'overrides') {
       rows = rows.filter((s) => (s.overrides?.length ?? 0) > 0);
     }
@@ -750,11 +750,11 @@ function SchedulesTable({
   isActivePendingId: number | null | undefined;
 }) {
   return (
-    // Scroll container gives the sticky <thead> something to stick
+    // Scroll container gives the sticky <Table.Thead> something to stick
     // within. Height caps at the viewport so a 50-row page scrolls
     // internally while the surrounding page stays put.
     <Box pos="relative" className={classes.box6}>
-      <table className={classes.el4}>
+      <Table className={classes.el4}>
         {/* Explicit column widths - without these, the table auto-layouts on
             intrinsic content and overflows the container (the reason we
             previously had a horizontal scrollbar). Percentages sum >100
@@ -779,21 +779,21 @@ function SchedulesTable({
         {/* Sticky header per audit HIGH #2 (2026-09-17). Was scrolling
             out of view once operators paged past ~15 rows. Wrapper div
             below gives it a scroll container to stick within. */}
-        <thead className={classes.el5}>
-          <tr>
-            <th scope="col" className={classes.headCell1}>Name</th>
-            <th scope="col" className={classes.headCell1}>Days</th>
-            <th scope="col" className={classes.headCell1}>Route</th>
-            <th scope="col" className={classes.headCell1}>Window</th>
-            <th scope="col" className={classes.headCell1}>Cut-off</th>
-            <th scope="col" className={classes.headCell1}>Clients</th>
-            <th scope="col" className={classes.headCell1}>Roster</th>
-            <th scope="col" className={classes.headCell1}>Active</th>
-            <th scope="col" className={classes.headCell1}>AutoBook</th>
-            <th scope="col" className={classes.headCell1}>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
+        <Table.Thead className={classes.el5}>
+          <Table.Tr>
+            <Table.Th scope="col" className={classes.headCell1}>Name</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Days</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Route</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Window</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Cut-off</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Clients</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Roster</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Active</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>AutoBook</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Actions</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {rows.map((s) => (
             <ScheduleRow
               key={s.scheduleId}
@@ -810,8 +810,8 @@ function SchedulesTable({
               isActivePending={isActivePendingId === s.scheduleId}
             />
           ))}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
     </Box>
   );
 }
@@ -845,18 +845,18 @@ function ScheduleRow({
   const cutoff = formatCutoff(s.monCutoffHours, s.otherCutoffHours);
   const originLabel = s.pickupDepotName ?? (s.originType === 'direct' ? 'Direct' : 'Client address');
   // Nested override rows (Steve nested-override brief 2026-09-24). One
-  // per client that owns a delta on this schedule; each nested <tr>
+  // per client that owns a delta on this schedule; each nested <Table.Tr>
   // routes the operator back to the same detail modal so the Client
   // Overrides tab is one click away. Falls through to [] on legacy
   // rows that pre-date the field.
   const overrides = s.overrides ?? [];
   return (
     <>
-    <tr
+    <Table.Tr
       onClick={() => onOpen(s.scheduleId)}
       className={classes.row1}
     >
-      <td className={classes.cell1}>
+      <Table.Td className={classes.cell1}>
         <Group gap={8} wrap="nowrap">
           <UnstyledButton
             type="button"
@@ -891,23 +891,23 @@ function ScheduleRow({
           )}
           {`#${s.scheduleId}${s.description ? ` · ${s.description}` : ''}`}
         </Box>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <DayPills active={s.activeDays} />
-      </td>
-      <td className={classes.cell2}>
+      </Table.Td>
+      <Table.Td className={classes.cell2}>
         {/* pickupDepotName is null for client AND direct origin, so the
             stored originType decides which of the two labels to show
             (2026-10-08). A depot name still wins when there is one. */}
         {s.regionName ? `${originLabel} to ${s.regionName}` : originLabel}
-      </td>
-      <td className={classes.cell3}>{window}</td>
-      <td className={classes.cell3}>{cutoff}</td>
-      <td className={classes.cell1}><ClientChips row={s} /></td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell3}>{window}</Table.Td>
+      <Table.Td className={classes.cell3}>{cutoff}</Table.Td>
+      <Table.Td className={classes.cell1}><ClientChips row={s} /></Table.Td>
+      <Table.Td className={classes.cell1}>
         <RosterChips routeCount={s.routeCount} linehaulHint={s.linehaulHint} />
-      </td>
-      <td
+      </Table.Td>
+      <Table.Td
         className={classes.cell1}
         onClick={(e) => e.stopPropagation()}
         data-testid={`schedule-active-cell-${s.scheduleId}`}
@@ -918,16 +918,16 @@ function ScheduleRow({
           onClick={() => onToggleIsActive(s)}
           disabled={isActivePending}
         />
-      </td>
-      <td className={classes.cell1} onClick={(e) => e.stopPropagation()}>
+      </Table.Td>
+      <Table.Td className={classes.cell1} onClick={(e) => e.stopPropagation()}>
         <ToggleSwitch
           label={`AutoBook: ${s.name ?? `#${s.scheduleId}`}`}
           on={s.autoBook === true}
           onClick={() => onToggleAutoBook(s)}
           disabled={autoBookPending}
         />
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Group gap={4} align="stretch" wrap="nowrap" onClick={(e) => e.stopPropagation()}>
           <ActionIcon
             label="Configure for client"
@@ -945,8 +945,8 @@ function ScheduleRow({
             onClick={() => onRetire(s)}
           />
         </Group>
-      </td>
-    </tr>
+      </Table.Td>
+    </Table.Tr>
     {overrides.map((o) => (
       <OverrideNestedRow
         key={`${s.scheduleId}-o-${o.clientId}`}
@@ -1011,11 +1011,11 @@ function OverrideNestedRow({
       deltaLabels: o.deltaLabels,
     });
   return (
-    <tr
+    <Table.Tr
       onClick={openThisOverride}
       className={classes.row2}
     >
-      <td className={classes.cell4}>
+      <Table.Td className={classes.cell4}>
         <Group gap={8} wrap="nowrap">
           <Text
             component="span" display="inline-flex" w={16} h={16} bd="1px solid var(--dd-outline-variant)" fw={600} className={classes.text6}
@@ -1030,29 +1030,29 @@ function OverrideNestedRow({
         <Box mt={2} lh={1.25} className={classes.box7}>
           {subtitle}
         </Box>
-      </td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></Table.Td>
+      <Table.Td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></Table.Td>
+      <Table.Td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></Table.Td>
+      <Table.Td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></Table.Td>
+      <Table.Td className={classes.cell1}>
         <Text
           component="span" display="inline-block" fw={500} bd="1px solid var(--dd-outline-variant)" px={6} py={1} bdrs="sm" className={classes.text7}
           title={o.clientName ?? o.clientCode}
         >
           {o.clientCode ?? `#${o.clientId}`}
         </Text>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Text component="span" fs="italic" className={classes.box7}>as base</Text>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Text component="span" fs="italic" className={classes.box7}>as base</Text>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Text component="span" fs="italic" className={classes.box7}>as base</Text>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Group gap={4} align="stretch" wrap="nowrap" onClick={(e) => e.stopPropagation()}>
           <ActionIcon
             label="Configure base schedule for client"
@@ -1070,8 +1070,8 @@ function OverrideNestedRow({
             disabled
           />
         </Group>
-      </td>
-    </tr>
+      </Table.Td>
+    </Table.Tr>
   );
 }
 
@@ -1315,35 +1315,35 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
         </Box>
       )}
       {query.data && query.data.length > 0 && (
-        <table className={classes.el6}>
-          <thead className={classes.el7}>
-            <tr>
-              <th className={classes.headCell2}>Bundle</th>
-              <th className={classes.headCell2}>Schedules</th>
-              <th className={classes.headCell2}>Clients</th>
-              <th className={classes.headCell2}>Status</th>
-              <th className={classes.headCell3} />
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={classes.el6}>
+          <Table.Thead className={classes.el7}>
+            <Table.Tr>
+              <Table.Th className={classes.headCell2}>Bundle</Table.Th>
+              <Table.Th className={classes.headCell2}>Schedules</Table.Th>
+              <Table.Th className={classes.headCell2}>Clients</Table.Th>
+              <Table.Th className={classes.headCell2}>Status</Table.Th>
+              <Table.Th className={classes.headCell3} />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {query.data.map((b) => (
-              <tr
+              <Table.Tr
                 key={b.bundleId}
                 className={classes.row3}
                 onClick={() => setOpenBundleId(b.bundleId)}
               >
-                <td className={classes.headCell3}>
+                <Table.Td className={classes.headCell3}>
                   <Box fw={500} className={classes.text4}>{b.name}</Box>
                   {b.description && <Box className={classes.box7}>{b.description}</Box>}
-                </td>
-                <td className={classes.cell5}>
+                </Table.Td>
+                <Table.Td className={classes.cell5}>
                   <div>{b.scheduleCount}</div>
                   <Box maw="28rem" className={classes.box9} title={b.scheduleNames.join(', ')}>
                     {b.scheduleNames.join(' - ')}
                   </Box>
-                </td>
-                <td className={classes.cell5}>{b.clientCount}</td>
-                <td className={classes.headCell3}>
+                </Table.Td>
+                <Table.Td className={classes.cell5}>{b.clientCount}</Table.Td>
+                <Table.Td className={classes.headCell3}>
                   <span
                     className={`${classes.text20} ${
                       b.isActive
@@ -1353,19 +1353,19 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
                   >
                     {b.isActive ? 'Active' : 'Inactive'}
                   </span>
-                </td>
-                <td className={classes.cell6}>
+                </Table.Td>
+                <Table.Td className={classes.cell6}>
                   <Button variant="neutral" size="sm"
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setOpenBundleId(b.bundleId); }}
                   >
                     Open
                   </Button>
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       )}
 
       <CreateBundleModal
