@@ -1,0 +1,21 @@
+.c1 {
+
+  > * + * {
+    margin-top: 0.75rem;
+  }
+}
+
+.c2 {
+  border-color: var(--dd-outline-variant);
+  background-color: var(--mantine-color-default-hover);
+}
+
+.c3 {
+  color: var(--mantine-color-text);
+}
+
+.c4 {
+  color: var(--mantine-color-dimmed);
+  overflow-wrap: break-word;
+}
+

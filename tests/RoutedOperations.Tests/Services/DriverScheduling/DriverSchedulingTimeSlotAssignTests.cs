@@ -19,12 +19,11 @@ public class DriverSchedulingTimeSlotAssignTests
         var http = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext
         {
-            User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]
-            {
+            User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity([
                 new System.Security.Claims.Claim("CountryCode", "NZ"),
                 new System.Security.Claims.Claim("DriverHubUrl", hubUrl ?? string.Empty),
-                new System.Security.Claims.Claim("TimeZone", "Pacific/Auckland"),
-            }, "test")),
+                new System.Security.Claims.Claim("TimeZone", "Pacific/Auckland")
+            ], "test")),
         };
         http.HttpContext.Returns(ctx);
         return new DriverSchedulingService(CockpitTestHarness.Factory(opts), http,

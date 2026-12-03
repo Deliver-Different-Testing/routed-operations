@@ -45,4 +45,13 @@ public partial class DespatchContext
     // the zone group form's Clear-List Area picker (12 Nov). Table
     // pre-existing on every tenant; RO adds no schema.
     public virtual DbSet<TblClearListArea> TblClearListAreas { get; set; }
+
+    // Message Centre (2 Dec 2026): one row per text / email / DFRNT Voice call
+    // to a receiver. Table + procs from dbmigrationsv2
+    // 20261202140100_RoutedOpsMessageCentreTables.
+    public virtual DbSet<RoMessageCentreNotification> RoMessageCentreNotifications { get; set; }
+
+    // Movable / resizable panel layouts saved per person (3 Dec 2026). Table from
+    // dbmigrationsv2 20261203110000_StaffDispatchLayoutContactOwner (shared with DespatchWeb).
+    public virtual DbSet<StaffDispatchLayout> StaffDispatchLayouts { get; set; }
 }

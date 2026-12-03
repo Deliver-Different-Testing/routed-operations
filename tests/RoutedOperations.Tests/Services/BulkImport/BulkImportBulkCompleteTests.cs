@@ -25,8 +25,8 @@ public class BulkImportBulkCompleteTests
             : base(f, Substitute.For<IHttpClientFactory>(), a, addr, new BulkClientScope(a),
                 Substitute.For<IBulkTruckPreflight>(), Substitute.For<IBulkTruckInserter>(), Substitute.For<IBulkP2PItemInserter>()) { }
 
-        public List<(int BulkJobId, int? CourierId, string RunName, int RunOrder)> Calls = new();
-        public HashSet<int> Failing = new();
+        public List<(int BulkJobId, int? CourierId, string RunName, int RunOrder)> Calls = [];
+        public HashSet<int> Failing = [];
 
         protected override Task InsertFromRunBuilderAsync(int bulkJobId, int? courierId, string runName, int runOrder)
         {
@@ -55,7 +55,7 @@ public class BulkImportBulkCompleteTests
         new() { BulkJobId = id, JobNumber = $"B{id}", ClientId = clientId, Done = done };
 
     private static BulkJobCompleteRequest Req(string type, params BulkJobCompleteItem[] items) =>
-        new() { ClientId = ClientId, JobType = type, Jobs = items.ToList() };
+        new() { ClientId = ClientId, JobType = type, Jobs = [.. items] };
 
     private static BulkJobCompleteItem Item(int id, string courier = null, string number = null) =>
         new() { JobId = id, CourierCode = courier, JobNumber = number };
@@ -71,13 +71,13 @@ public class BulkImportBulkCompleteTests
 
         Assert.True(resp.Success);
         Assert.Contains(resp.Messages, m => m.Message == "Successfully completed 2 job(s).");
-        Assert.Equal(new[] { (2, 1), (1, 2) }, svc.Calls.Select(c => (c.BulkJobId, c.RunOrder)));
+        Assert.Equal([(2, 1), (1, 2)], svc.Calls.Select(c => (c.BulkJobId, c.RunOrder)));
         Assert.All(svc.Calls, c => Assert.Equal("BulkImportComplete", c.RunName));
 
         var run = Assert.Single(db.TblBulkRuns);
         Assert.Equal("BulkImportComplete", run.Name);
         var links = db.TblBulkJobRuns.OrderBy(r => r.PickRunOrder).ToList();
-        Assert.Equal(new[] { 2, 1 }, links.Select(l => l.BulkJobId!.Value));
+        Assert.Equal([2, 1], links.Select(l => l.BulkJobId!.Value));
         Assert.All(links, l => Assert.Equal(run.Id, l.RunId));
     }
 
@@ -167,7 +167,7 @@ public class BulkImportBulkCompleteTests
         var resp = await svc.BulkCompleteJobs(1, Req("routed", Item(1), Item(2), Item(3)));
 
         Assert.True(resp.Success); // 1 failure < 3 requested
-        Assert.Equal(new[] { (1, 1), (2, 2), (3, 2) }, svc.Calls.Select(c => (c.BulkJobId, c.RunOrder)));
+        Assert.Equal([(1, 1), (2, 2), (3, 2)], svc.Calls.Select(c => (c.BulkJobId, c.RunOrder)));
         var msg = resp.Messages.Single().Message;
         Assert.Contains("Completed 2 job(s) successfully. Failed to complete 1 job(s)", msg);
         Assert.Contains("B2: proc boom", msg);

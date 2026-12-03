@@ -130,7 +130,7 @@ public class RouteViewerAssignmentService(
     {
         await scopeGuard.EnsureTucJobInScopeAsync(jobId);
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return new List<AssignableTargetDto>();
+        if (!scope.IsAdmin) return [];
 
         var query = Context.TucAgents.Where(a => a.IsNetworkPartner == isNetworkPartner);
         if (!string.IsNullOrWhiteSpace(q))
@@ -423,12 +423,15 @@ public class RouteViewerAssignmentService(
     {
         if (runId < 0 && runDate == null)
             throw new RunCourierRejectedException("Pick a run date first.");
-        var parameters = new List<(string Name, object? Value)> { ("@RunID", runId) };
-        parameters.AddRange(args);
+        List<(string Name, object? Value)> parameters =
+        [
+            ("@RunID", runId),
+            .. args
+        ];
         if (runId < 0)
             parameters.Add(("@RunDate", runDate!.Value.Date));
         var sql = $"EXEC dbo.{proc} " + string.Join(", ", parameters.Select(p => $"{p.Name} = {p.Name}"));
-        return (sql, parameters.Select(p => (object)SpParam.Of(p.Name, p.Value)).ToArray());
+        return (sql, [.. parameters.Select(p => (object)SpParam.Of(p.Name, p.Value))]);
     }
 
     /// <summary>Fix round 1 F1 (Kevin, 2026-11-28, option A): on a CAPS route

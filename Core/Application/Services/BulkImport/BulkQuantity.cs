@@ -25,7 +25,7 @@ public static class BulkQuantity
         quantity = null;
         if (string.IsNullOrWhiteSpace(cell)) return true;
         if (!int.TryParse(cell.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return false;
-        if (n < Min || n > Max) return false;
+        if (n is < Min or > Max) return false;
         quantity = (short)n;
         return true;
     }

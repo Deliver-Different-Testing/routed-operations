@@ -321,13 +321,16 @@ public partial class BulkImportServiceV2
                 })
                 .ToListAsync();
 
-            zipCodes = zoneZipsData.Select(z => new ZipCodeDto
-            {
-                Id = z.Id,
-                ZoneNumber = z.ZoneNumber,
-                Zip = z.Zip,
-                ClientId = z.ClientId
-            }).ToList();
+            zipCodes =
+            [
+                .. zoneZipsData.Select(z => new ZipCodeDto
+                {
+                    Id = z.Id,
+                    ZoneNumber = z.ZoneNumber,
+                    Zip = z.Zip,
+                    ClientId = z.ClientId
+                })
+            ];
 
             foreach (var z in zoneZipsData)
             {
@@ -350,13 +353,16 @@ public partial class BulkImportServiceV2
                 })
                 .ToListAsync();
 
-            zipCodes = bulkZoneData.Select(x => new ZipCodeDto
-            {
-                Id = x.Id,
-                ZoneNumber = x.ZoneNumber,
-                Zip = x.PostCode,
-                ClientId = null
-            }).ToList();
+            zipCodes =
+            [
+                .. bulkZoneData.Select(x => new ZipCodeDto
+                {
+                    Id = x.Id,
+                    ZoneNumber = x.ZoneNumber,
+                    Zip = x.PostCode,
+                    ClientId = null
+                })
+            ];
 
             foreach (var z in bulkZoneData)
             {
@@ -385,7 +391,7 @@ public partial class BulkImportServiceV2
 
         if (!IsUsTenant())
         {
-            nzDeliveryZones = await ResolveNzDeliveryZonesAsync(jobs.Where(j => zoneSpeedIds.Contains(j.Speed)).ToList());
+            nzDeliveryZones = await ResolveNzDeliveryZonesAsync([.. jobs.Where(j => zoneSpeedIds.Contains(j.Speed))]);
             nzPricingZone = new Dictionary<TblBulkJob, ResolvedBulkZone?>(ReferenceEqualityComparer.Instance);
             foreach (var (job, rows) in nzDeliveryZones)
                 nzPricingZone[job] = BulkZonePick.PricingRow(rows, scheduleId, schedule?.PostcodeGroupId, schedule?.Region, activeZones);
@@ -754,15 +760,17 @@ public partial class BulkImportServiceV2
             response = jobs
                     .Select(j => new PickupJobToCreateResponse()
                     {
-                        NumberOfVehicles = new List<AngularOption>{
-                            new AngularOption{ label ="1", value="1" },
-                            new AngularOption{ label="2", value="2" },
-                            new AngularOption{ label="3", value="3" }
-                        },
-                        VehicleSizes = new List<AngularOption> {
-                            new AngularOption{ label ="Car (L 1.5m, H 0.73m, W 0.9m)", value="Car" },
-                            new AngularOption{ label="Van (L 2.4m, H 1.10m, W 1.1m)", value="Van" },
-                        },
+                        NumberOfVehicles =
+                        [
+                            new AngularOption { label = "1", value = "1" },
+                            new AngularOption { label = "2", value = "2" },
+                            new AngularOption { label = "3", value = "3" }
+                        ],
+                        VehicleSizes =
+                        [
+                            new AngularOption { label = "Car (L 1.5m, H 0.73m, W 0.9m)", value = "Car" },
+                            new AngularOption { label = "Van (L 2.4m, H 1.10m, W 1.1m)", value = "Van" }
+                        ],
                         PickupJob = new PickupJobToCreateDto()
                         {
                             BookedBy = j.Contact,
@@ -810,7 +818,7 @@ public partial class BulkImportServiceV2
     {
         var result = new Dictionary<TblBulkJob, List<ResolvedBulkZone>>(ReferenceEqualityComparer.Instance);
         foreach (var j in jobs)
-            result[j] = new List<ResolvedBulkZone>();
+            result[j] = [];
         var inputs = jobs
             .Select((j, i) => new { i, p = j.ToPostCode, a = BulkZonePick.ParseCoordinate(j.DeliveryLatitude, 90m), o = BulkZonePick.ParseCoordinate(j.DeliveryLongitude, 180m) })
             .Where(x => x.p.HasValue)
@@ -1237,25 +1245,32 @@ public partial class BulkImportServiceV2
             ? LinehaulLegPricing.ResolveAddOnPercentage(Context, job.ClientId, job.Speed)
             : 1M;
 
-        return legs.Select(linehaul =>
-        {
-            var runRate = LinehaulLegPricing.FindRunRate(Context, linehaul.LinehaulRunId, schedule?.ScheduleId, job.ClientId, job.Speed);
-            var figures = LinehaulLegPricing.ResolveFigures(linehaul.Amount, linehaul.AmountPercentage, runRate);
-            var raw = LinehaulLegPricing.RawLegPrice(figures, zoneBase ?? 0M) ?? 0M;
-            var single = LinehaulLegPricing.SingleItemPrice(raw, mfv, ppdDivisor,
-                LinehaulLegPricing.DiscountDivisor(linehaul.ApplyDiscount, client?.Discount));
-            return LinehaulLegPricing.LegTotal(single, qty,
-                LinehaulLegPricing.AdditionalItemFactor(linehaul.ApplyAddOnPercentage, addOnPercentage));
-        }).ToList();
+        return
+        [
+            .. legs.Select(linehaul =>
+            {
+                var runRate = LinehaulLegPricing.FindRunRate(Context, linehaul.LinehaulRunId, schedule?.ScheduleId,
+                    job.ClientId, job.Speed);
+                var figures = LinehaulLegPricing.ResolveFigures(linehaul.Amount, linehaul.AmountPercentage, runRate);
+                var raw = LinehaulLegPricing.RawLegPrice(figures, zoneBase ?? 0M) ?? 0M;
+                var single = LinehaulLegPricing.SingleItemPrice(raw, mfv, ppdDivisor,
+                    LinehaulLegPricing.DiscountDivisor(linehaul.ApplyDiscount, client?.Discount));
+                return LinehaulLegPricing.LegTotal(single, qty,
+                    LinehaulLegPricing.AdditionalItemFactor(linehaul.ApplyAddOnPercentage, addOnPercentage));
+            })
+        ];
     }
 
     /// <summary>UC #1115 M3: the fnc's LinehaulSumAmount split pro rata over the leg weights.</summary>
     public static List<decimal> SplitLinehaulSum(decimal linehaulSumAmount, IReadOnlyList<decimal> weights)
     {
         var total = weights.Sum();
-        return weights.Select(w => total > 0
-            ? Math.Round(linehaulSumAmount * (w / total), 2)
-            : Math.Round(linehaulSumAmount / weights.Count, 2)).ToList();
+        return
+        [
+            .. weights.Select(w => total > 0
+                ? Math.Round(linehaulSumAmount * (w / total), 2)
+                : Math.Round(linehaulSumAmount / weights.Count, 2))
+        ];
     }
 
     /// <summary>

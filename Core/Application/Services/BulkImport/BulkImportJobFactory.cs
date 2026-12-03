@@ -347,8 +347,8 @@ public partial class BulkImportServiceV2
         string postalCode = IsNzTenant() ? firstJob.ToPostCode : firstJob.ToZipCode;
         var fromLocation = await GetLocationForZip(postalCode, clientId);
 
-        List<int> createdJobIds = new List<int>();
-        List<BulkImportJobCreateDto> failedJobs = new List<BulkImportJobCreateDto>(refusedByReference);
+        List<int> createdJobIds = [];
+        List<BulkImportJobCreateDto> failedJobs = [.. refusedByReference];
         int successfulJobCount = 0;
 
         // NZ truck rows take the direct-insert path; everything else stays in
@@ -747,7 +747,7 @@ public partial class BulkImportServiceV2
 
             if (failedJobs.Any())
             {
-                response.Jobs = failedJobs.ToList();
+                response.Jobs = [.. failedJobs];
                 response.Messages.Add(new MessageDto
                 {
                     Message = $"Warning: {successfulJobCount} job(s) were created. {failedJobs.Count} job(s) failed. See the table below for the reason against each failed job."
@@ -779,7 +779,7 @@ public partial class BulkImportServiceV2
                     Message = $"Job {f.JobNumber}: {(string.IsNullOrWhiteSpace(f.ErrorMessage) ? "Unknown error - check server logs." : f.ErrorMessage)}"
                 });
             }
-            response.Jobs = failedJobs.ToList();
+            response.Jobs = [.. failedJobs];
         }
 
         return response;
@@ -795,9 +795,11 @@ public partial class BulkImportServiceV2
     private async Task<List<string>> InsertP2PItems(IReadOnlyList<P2PItemJob> jobs)
     {
         var failures = await _p2pItemInserter.InsertAsync(jobs, IsNzTenant());
-        return failures
-            .Select(f => $"Job {f.JobNumber} was created, but its item lines could not be saved: {f.Error}")
-            .ToList();
+        return
+        [
+            .. failures
+                .Select(f => $"Job {f.JobNumber} was created, but its item lines could not be saved: {f.Error}")
+        ];
     }
 
     // ---- ProcessRoutedJobs ------------------------------------------------
@@ -811,7 +813,7 @@ public partial class BulkImportServiceV2
     {
         var contactLabel = IsNzTenant() ? "To Contact" : "Contact";
         var addressLabel = IsNzTenant() ? "To Address" : "Address";
-        var jobs = rows?.ToList() ?? new List<BulkImportJobCreateDto>();
+        var jobs = rows?.ToList() ?? [];
         var errors = new List<string>();
         for (var i = 0; i < jobs.Count; i++)
         {
@@ -1071,9 +1073,9 @@ public partial class BulkImportServiceV2
         // uses. Exact goes first because alias keys are normalised: a fix
         // for 'St. Albans' must not capture a sheet 'St Albans'. Staff
         // Import uses the same order.
-        var suburbAliases = IsNzTenant()
-            ? await BulkSuburbAliases.LoadAsync(Context, new[] { request.ClientId })
-            : new List<TblBulkSuburbAlias>();
+        List<TblBulkSuburbAlias> suburbAliases = IsNzTenant()
+            ? await BulkSuburbAliases.LoadAsync(Context, [request.ClientId])
+            : [];
         var suburbNamesById = suburbs.GroupBy(s => s.UcsuId).ToDictionary(g => g.Key, g => g.First().UcsuName);
         var exactSuburb = BulkSuburbAliases.ExactSuburbMatcher(suburbs.Select(s => s.UcsuName));
         var matchSuburb = BulkSuburbAliases.SuburbMatcher(suburbs.Select(s => s.UcsuName));
@@ -1263,86 +1265,99 @@ public partial class BulkImportServiceV2
             }
         }
 
-        List<TblBulkJob> jobs = request.Jobs
-            .Select(j => new TblBulkJob()
-            {
-                JobNumber = j.JobNumber?.Trim().ToUpper(),
-                BookDate = request.BookDate.Date,
-                BookTime = request.ScheduleId.HasValue
-                    ? DateTime.SpecifyKind(request.BookDate.Date.AddTicks(client.Schedule.StartTime.Ticks), request.BookDate.Kind)
-                    : request.BookDate,
-                Speed = request.SpeedId,
-                ClientId = request.ClientId,
-                ClientCode = client.Code,
-                Contact = string.IsNullOrWhiteSpace(j.FromContact) ? null : j.FromContact.Trim(),
-                FromCompany = resolvedOrigins[j].FromCompany,
-                FromAddress = resolvedOrigins[j].FromAddress,
-                FromSuburb = resolvedOrigins[j].FromSuburb,
-                FromPostCode = resolvedOrigins[j].FromPostCode,
-                PickUpLatitude = resolvedOrigins[j].PickUpLatitude,
-                PickUpLongitude = resolvedOrigins[j].PickUpLongitude,
-                FromGeoType = resolvedOrigins[j].FromGeoType,
-                PickupAddressLine1 = resolvedOrigins[j].AddressLine1,
-                PickupAddressLine2 = resolvedOrigins[j].AddressLine2,
-                PickupAddressLine3 = resolvedOrigins[j].AddressLine3,
-                PickupAddressLine4 = resolvedOrigins[j].AddressLine4,
-                PickupAddressLine5 = resolvedOrigins[j].AddressLine5,
-                PickupAddressLine6 = resolvedOrigins[j].AddressLine6,
-                PickupAddressLine7 = resolvedOrigins[j].AddressLine7,
-                PickupAddressLine8 = resolvedOrigins[j].AddressLine8,
-                DeliverToContact = j.ToContact?.Trim(),
-                DeliverToPhone = string.IsNullOrWhiteSpace(j.ToContactPhone) ? null : j.ToContactPhone.Trim(),
-                ToCompany = string.IsNullOrWhiteSpace(j.ToCompany) ? null : j.ToCompany.Trim(),
-                ToAddress = string.IsNullOrWhiteSpace(j.ToCompany) ? j.ToAddress?.Trim() : j.ToCompany.Trim() + AddressService.TO_COMPANY_SEPERATOR + j.ToAddress?.Trim(),
-                ToSuburb = IsNzTenant() ? NzSuburb(j.ToSuburb, j.ToPostCode) : null,
-                ToPostCode = ParseNullableIntSafe(IsNzTenant() ? j.ToPostCode : j.ToZipCode) ?? 0,
-                DeliveryLatitude = string.IsNullOrWhiteSpace(j.ToLatitude) ? null : j.ToLatitude.Trim(),
-                DeliveryLongitude = string.IsNullOrWhiteSpace(j.ToLongitude) ? null : j.ToLongitude.Trim(),
-                ToGeoType = j.ToGeoType,
-                DeliveryAddressLine1 = string.IsNullOrWhiteSpace(j.ToCompany) ? null : j.ToCompany.Trim(),
-                DeliveryAddressLine2 = null,
-                DeliveryAddressLine3 = null,
-                DeliveryAddressLine4 = j.ToAddress?.Trim(),
-                DeliveryAddressLine5 = IsNzTenant()
-                    ? NzSuburb(j.ToSuburb, j.ToPostCode)
-                    : j.ToCity,
-                DeliveryAddressLine6 = IsNzTenant() ? null : j.ToState,
-                DeliveryAddressLine7 = IsNzTenant() ? j.ToPostCode?.Trim() : j.ToZipCode,
-                DeliveryAddressLine8 = null,
-                Qty = j.Quantity ?? 1,
-                Length = j.Length,
-                Width = j.Width,
-                Height = j.Height,
-                Weight = j.Weight,
-                Size = (short)EstimateVehicleSize(j.Length, j.Width, j.Height, j.Weight),
-                ClientRefa = string.IsNullOrWhiteSpace(j.ClientRefA) ? null : j.ClientRefA.Trim(),
-                ClientRefb = string.IsNullOrWhiteSpace(j.ClientRefB) ? null : j.ClientRefB.Trim(),
-                OurRef = string.IsNullOrWhiteSpace(j.OurRef) ? null : j.OurRef.Trim(),
-                Notes = string.IsNullOrWhiteSpace(j.Notes) ? null : j.Notes.Trim(),
-                TrackingEmail = request.ImportAsCompleted ? null : (string.IsNullOrWhiteSpace(j.TrackingEmail) ? null : j.TrackingEmail.Trim()),
-                TrackingMobile = request.ImportAsCompleted ? null : (string.IsNullOrWhiteSpace(j.TrackingMobile) ? null : j.TrackingMobile.Trim()),
-                ProofOfDeliveryEmail = request.ImportAsCompleted ? null : (string.IsNullOrWhiteSpace(j.TrackingEmail) ? null : j.TrackingEmail.Trim()),
-                ProofOfDeliveryMobile = request.ImportAsCompleted ? null : (string.IsNullOrWhiteSpace(j.TrackingMobile) ? null : j.TrackingMobile.Trim()),
-                JobStatus = request.ImportAsCompleted ? 6 : 0,
-                Done = request.ImportAsCompleted,
-                RemoteJob = client.Speed.ZoneRated ?? false,
-                Amount = j.Amount,
-                ScheduleId = request.ScheduleId.HasValue ? request.ScheduleId : null,
-                DropOffLocationId = schedule?.DropOffLocationId,
-                StorageState = schedule?.StorageState,
-                DeliveryState = schedule?.DeliveryState,
-                ScheduleName = schedule?.Name,
-                SourceId = 3,
-                LoggedInContactId = contactId,
-                CourierPercentageOverride = j.CourierPercentageOverride,
-                CourierId = request.ImportAsCompleted && !string.IsNullOrWhiteSpace(j.CourierCode)
-                    ? (courierCodeToIdMap.ContainsKey(j.CourierCode.Trim().ToUpper())
-                        ? courierCodeToIdMap[j.CourierCode.Trim().ToUpper()]
-                        : null)
-                    : null,
-                ContentsUnknownAtPickup = client.ContentsUnknownForBulkJobs
-            })
-            .ToList();
+        List<TblBulkJob> jobs =
+        [
+            .. request.Jobs
+                .Select(j => new TblBulkJob()
+                {
+                    JobNumber = j.JobNumber?.Trim().ToUpper(),
+                    BookDate = request.BookDate.Date,
+                    BookTime = request.ScheduleId.HasValue
+                        ? DateTime.SpecifyKind(request.BookDate.Date.AddTicks(client.Schedule.StartTime.Ticks),
+                            request.BookDate.Kind)
+                        : request.BookDate,
+                    Speed = request.SpeedId,
+                    ClientId = request.ClientId,
+                    ClientCode = client.Code,
+                    Contact = string.IsNullOrWhiteSpace(j.FromContact) ? null : j.FromContact.Trim(),
+                    FromCompany = resolvedOrigins[j].FromCompany,
+                    FromAddress = resolvedOrigins[j].FromAddress,
+                    FromSuburb = resolvedOrigins[j].FromSuburb,
+                    FromPostCode = resolvedOrigins[j].FromPostCode,
+                    PickUpLatitude = resolvedOrigins[j].PickUpLatitude,
+                    PickUpLongitude = resolvedOrigins[j].PickUpLongitude,
+                    FromGeoType = resolvedOrigins[j].FromGeoType,
+                    PickupAddressLine1 = resolvedOrigins[j].AddressLine1,
+                    PickupAddressLine2 = resolvedOrigins[j].AddressLine2,
+                    PickupAddressLine3 = resolvedOrigins[j].AddressLine3,
+                    PickupAddressLine4 = resolvedOrigins[j].AddressLine4,
+                    PickupAddressLine5 = resolvedOrigins[j].AddressLine5,
+                    PickupAddressLine6 = resolvedOrigins[j].AddressLine6,
+                    PickupAddressLine7 = resolvedOrigins[j].AddressLine7,
+                    PickupAddressLine8 = resolvedOrigins[j].AddressLine8,
+                    DeliverToContact = j.ToContact?.Trim(),
+                    DeliverToPhone = string.IsNullOrWhiteSpace(j.ToContactPhone) ? null : j.ToContactPhone.Trim(),
+                    ToCompany = string.IsNullOrWhiteSpace(j.ToCompany) ? null : j.ToCompany.Trim(),
+                    ToAddress = string.IsNullOrWhiteSpace(j.ToCompany)
+                        ? j.ToAddress?.Trim()
+                        : j.ToCompany.Trim() + AddressService.TO_COMPANY_SEPERATOR + j.ToAddress?.Trim(),
+                    ToSuburb = IsNzTenant() ? NzSuburb(j.ToSuburb, j.ToPostCode) : null,
+                    ToPostCode = ParseNullableIntSafe(IsNzTenant() ? j.ToPostCode : j.ToZipCode) ?? 0,
+                    DeliveryLatitude = string.IsNullOrWhiteSpace(j.ToLatitude) ? null : j.ToLatitude.Trim(),
+                    DeliveryLongitude = string.IsNullOrWhiteSpace(j.ToLongitude) ? null : j.ToLongitude.Trim(),
+                    ToGeoType = j.ToGeoType,
+                    DeliveryAddressLine1 = string.IsNullOrWhiteSpace(j.ToCompany) ? null : j.ToCompany.Trim(),
+                    DeliveryAddressLine2 = null,
+                    DeliveryAddressLine3 = null,
+                    DeliveryAddressLine4 = j.ToAddress?.Trim(),
+                    DeliveryAddressLine5 = IsNzTenant()
+                        ? NzSuburb(j.ToSuburb, j.ToPostCode)
+                        : j.ToCity,
+                    DeliveryAddressLine6 = IsNzTenant() ? null : j.ToState,
+                    DeliveryAddressLine7 = IsNzTenant() ? j.ToPostCode?.Trim() : j.ToZipCode,
+                    DeliveryAddressLine8 = null,
+                    Qty = j.Quantity ?? 1,
+                    Length = j.Length,
+                    Width = j.Width,
+                    Height = j.Height,
+                    Weight = j.Weight,
+                    Size = (short)EstimateVehicleSize(j.Length, j.Width, j.Height, j.Weight),
+                    ClientRefa = string.IsNullOrWhiteSpace(j.ClientRefA) ? null : j.ClientRefA.Trim(),
+                    ClientRefb = string.IsNullOrWhiteSpace(j.ClientRefB) ? null : j.ClientRefB.Trim(),
+                    OurRef = string.IsNullOrWhiteSpace(j.OurRef) ? null : j.OurRef.Trim(),
+                    Notes = string.IsNullOrWhiteSpace(j.Notes) ? null : j.Notes.Trim(),
+                    TrackingEmail = request.ImportAsCompleted
+                        ? null
+                        : (string.IsNullOrWhiteSpace(j.TrackingEmail) ? null : j.TrackingEmail.Trim()),
+                    TrackingMobile = request.ImportAsCompleted
+                        ? null
+                        : (string.IsNullOrWhiteSpace(j.TrackingMobile) ? null : j.TrackingMobile.Trim()),
+                    ProofOfDeliveryEmail = request.ImportAsCompleted
+                        ? null
+                        : (string.IsNullOrWhiteSpace(j.TrackingEmail) ? null : j.TrackingEmail.Trim()),
+                    ProofOfDeliveryMobile = request.ImportAsCompleted
+                        ? null
+                        : (string.IsNullOrWhiteSpace(j.TrackingMobile) ? null : j.TrackingMobile.Trim()),
+                    JobStatus = request.ImportAsCompleted ? 6 : 0,
+                    Done = request.ImportAsCompleted,
+                    RemoteJob = client.Speed.ZoneRated ?? false,
+                    Amount = j.Amount,
+                    ScheduleId = request.ScheduleId.HasValue ? request.ScheduleId : null,
+                    DropOffLocationId = schedule?.DropOffLocationId,
+                    StorageState = schedule?.StorageState,
+                    DeliveryState = schedule?.DeliveryState,
+                    ScheduleName = schedule?.Name,
+                    SourceId = 3,
+                    LoggedInContactId = contactId,
+                    CourierPercentageOverride = j.CourierPercentageOverride,
+                    CourierId = request.ImportAsCompleted && !string.IsNullOrWhiteSpace(j.CourierCode)
+                        ? (courierCodeToIdMap.ContainsKey(j.CourierCode.Trim().ToUpper())
+                            ? courierCodeToIdMap[j.CourierCode.Trim().ToUpper()]
+                            : null)
+                        : null,
+                    ContentsUnknownAtPickup = client.ContentsUnknownForBulkJobs
+                })
+        ];
 
         if (IsNzTenant() && jobs.Any(j => string.IsNullOrWhiteSpace(j.FromSuburb) || string.IsNullOrWhiteSpace(j.ToSuburb)))
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, InvalidSuburbsMessage(request.Jobs, jobs));
@@ -1472,7 +1487,7 @@ public partial class BulkImportServiceV2
             var kmRatedJobs = ratedJobs.kmRatedJobs;
             if (kmRatedJobs.Any())
             {
-                response.Jobs = kmRatedJobs.Select(ToReturnedJobDto).ToList();
+                response.Jobs = [.. kmRatedJobs.Select(ToReturnedJobDto)];
 
                 response.ClientId = request.ClientId;
                 response.BookDate = request.BookDate;
@@ -1501,7 +1516,7 @@ public partial class BulkImportServiceV2
                 // pricing the first pass uses; amounts were already stripped.
                 var reRated = await PriceAndSplitJobsAndReturnKmRatedJobs(
                     request.MessageId, jobs, request.ScheduleId, kmPendingJobItems: kmPendingItems);
-                jobs = reRated.zoneRatedJobs.Concat(reRated.kmRatedJobs).ToList();
+                jobs = [.. reRated.zoneRatedJobs, .. reRated.kmRatedJobs];
                 kmPendingItems.AddRange(reRated.pendingJobItems);
             }
 
@@ -1530,9 +1545,9 @@ public partial class BulkImportServiceV2
                 if (notBooked.Count > 0)
                 {
                     var notBookedNumbers = new HashSet<string?>(notBooked.Select(j => j.JobNumber));
-                    jobs = jobs.Except(notBooked, ReferenceEqualityComparer.Instance).Cast<TblBulkJob>().ToList();
+                    jobs = [.. jobs.Except(notBooked, ReferenceEqualityComparer.Instance).Cast<TblBulkJob>()];
                     kmPendingItems.RemoveAll(p => notBookedNumbers.Contains(p.ParentJobNumber));
-                    response.Jobs = notBooked.Select(ToReturnedJobDto).ToList();
+                    response.Jobs = [.. notBooked.Select(ToReturnedJobDto)];
                     Log.Warning($"({request.MessageId})({contactId}) {notBooked.Count} US row(s) not booked, no rate: {string.Join(",", notBooked.Select(j => j.JobNumber).Take(10))}.");
 
                     if (jobs.Count == 0)

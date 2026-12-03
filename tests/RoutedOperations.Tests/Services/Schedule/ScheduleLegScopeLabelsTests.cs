@@ -24,7 +24,7 @@ public class ScheduleLegScopeLabelsTests
         var labels = new List<string>();
         var m = typeof(ScheduleService).GetMethod("AddLegScopeLabels",
             BindingFlags.NonPublic | BindingFlags.Static)!;
-        m.Invoke(null, new object?[] { labels, row, baseSpeed, baseGroup, baseStart, baseEnd, leg, Speeds, Groups });
+        m.Invoke(null, [labels, row, baseSpeed, baseGroup, baseStart, baseEnd, leg, Speeds, Groups]);
         return labels;
     }
 

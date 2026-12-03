@@ -3,6 +3,8 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RoutedOperations", "RoutedOperations.csproj", "{9B4D7C0C-9C2A-4B77-9F44-1B2B6D6BC001}"
 EndProject
+Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "RoutedOperations.Client", "RoutedOperations.Client\RoutedOperations.Client.esproj", "{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RoutedOperations.Tests", "tests\RoutedOperations.Tests\RoutedOperations.Tests.csproj", "{8735366B-F29A-42AB-BBE6-8907BDC88DA2}"
@@ -41,6 +43,14 @@ Global
 		{8735366B-F29A-42AB-BBE6-8907BDC88DA2}.Release|x64.Build.0 = Release|Any CPU
 		{8735366B-F29A-42AB-BBE6-8907BDC88DA2}.Release|x86.ActiveCfg = Release|Any CPU
 		{8735366B-F29A-42AB-BBE6-8907BDC88DA2}.Release|x86.Build.0 = Release|Any CPU
+		{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}.Release|x64.ActiveCfg = Release|Any CPU
+		{A1C5E2D4-6B7F-4E3A-9D21-5F0C8B7A4E10}.Release|x86.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

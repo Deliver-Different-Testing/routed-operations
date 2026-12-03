@@ -68,9 +68,9 @@ public class DriverSchedulingSummariesTests
         var result = await NewSvc(opts).GetSummariesByBookDateAsync(Day);
 
         // "Auckland" < "Unassigned" < "Wellington"
-        Assert.Equal(new[] { "Auckland", "Unassigned", "Wellington" }, result.Select(r => r.Location));
+        Assert.Equal(["Auckland", "Unassigned", "Wellington"], result.Select(r => r.Location));
         var akl = result[0];
-        Assert.Equal(new[] { "Akl AM", "Akl PM" }, akl.ScheduleSummaries.Select(s => s.Name).OrderBy(n => n));
+        Assert.Equal(["Akl AM", "Akl PM"], akl.ScheduleSummaries.Select(s => s.Name).OrderBy(n => n));
         Assert.Equal("Auckland", akl.ScheduleSummaries[0].Location);
         Assert.Equal(new TimeSpan(8, 0, 0), akl.ScheduleSummaries[0].StartTime);
         Assert.Equal(new TimeSpan(12, 0, 0), akl.ScheduleSummaries[0].EndTime);
@@ -147,7 +147,7 @@ public class DriverSchedulingSummariesTests
         var result = await NewSvc(opts).GetSummariesByBookDateAsync(Day);
 
         var slots = Assert.Single(result).TimeSlots;
-        Assert.Equal(new long[] { 1, 2 }, slots.Select(t => t.Id));
+        Assert.Equal([1, 2], slots.Select(t => t.Id));
         Assert.Equal("Auckland", slots[0].Location);
         Assert.Equal(1, slots[0].Wanted);
         Assert.Equal(new[] { "Bike", "Van" }, slots[0].VehicleTypes);

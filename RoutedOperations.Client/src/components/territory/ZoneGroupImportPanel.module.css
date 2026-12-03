@@ -1,0 +1,57 @@
+.c1 {
+  border-color: var(--dd-outline-variant);
+  background-color: color-mix(in srgb,var(--dd-surface) 40%,transparent);
+
+  > * + * {
+    margin-top: 0.375rem;
+  }
+}
+
+.c2 {
+  color: var(--mantine-color-text);
+}
+
+.c3 {
+  color: var(--mantine-color-red-text);
+
+  > * + * {
+    margin-top: 0.125rem;
+  }
+}
+
+.c4 {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+}
+
+.c5 {
+
+  > * + * {
+    margin-top: 0.125rem;
+  }
+}
+
+.c6 {
+  color: var(--mantine-color-green-text);
+}
+
+.c7 {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.c8 {
+  color: var(--mantine-color-orange-text);
+}
+
+.c9 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c10 {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  cursor: pointer;
+  color: var(--mantine-color-text);
+}
+

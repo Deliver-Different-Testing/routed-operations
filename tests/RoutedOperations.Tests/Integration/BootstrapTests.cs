@@ -44,8 +44,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
         // 503 Service Unavailable is the mapped-status for HealthStatus.Unhealthy.
         // We accept either 200 or 503 to keep the test resilient across CI hosts
         // that might have SQLHealthCheckConnection accidentally exported.
-        Assert.True(res.StatusCode == HttpStatusCode.OK
-                    || res.StatusCode == HttpStatusCode.ServiceUnavailable,
+        Assert.True(res.StatusCode is HttpStatusCode.OK or HttpStatusCode.ServiceUnavailable,
             $"Expected 200 or 503, got {(int)res.StatusCode}");
         Assert.Equal("application/json", res.Content.Headers.ContentType?.MediaType);
         var body = await res.Content.ReadAsStringAsync();
@@ -190,8 +189,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
 
         // At minimum a valid response must have come back; if compression
         // fired the encoding header will contain gzip or br.
-        Assert.True(res.StatusCode == HttpStatusCode.OK
-                    || res.StatusCode == HttpStatusCode.ServiceUnavailable);
+        Assert.True(res.StatusCode is HttpStatusCode.OK or HttpStatusCode.ServiceUnavailable);
         var encodings = res.Content.Headers.ContentEncoding;
         if (encodings.Count > 0)
         {
@@ -229,8 +227,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
 
         var res = await client.GetAsync("/dist/app.js");
 
-        Assert.True(res.StatusCode == HttpStatusCode.OK
-                    || res.StatusCode == HttpStatusCode.NotFound,
+        Assert.True(res.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound,
             $"Expected 200 or 404, got {(int)res.StatusCode}");
     }
 

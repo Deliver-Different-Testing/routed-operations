@@ -47,7 +47,7 @@ public class RouteViewerReportService(
     public async Task<byte[]> GetWoopRunNumberXlsxAsync(ReportRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return Array.Empty<byte>();
+        if (!scope.IsAdmin) return [];
 
         var from = (request.FromDate ?? DateTime.Today).Date;
         var to = (request.ToDate ?? from).Date;
@@ -141,7 +141,7 @@ public class RouteViewerReportService(
     public async Task<byte[]> GetLinehaulCsvAsync(ReportRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return Array.Empty<byte>();
+        if (!scope.IsAdmin) return [];
 
         // Legacy 18-id default (NZ linehaul speeds). Kept here so existing
         // NZ callers behave unchanged when the caller omits the param.
@@ -267,7 +267,7 @@ ORDER BY BookDate, ServiceType";
         // Woop (line 50) and Linehaul (line 144) keep the stricter
         // `!scope.IsAdmin` because their queries are raw SQL in this file
         // with no NP predicate at all.
-        if (!scope.IsAdmin && scope.NpAgentId == null) return Array.Empty<byte>();
+        if (!scope.IsAdmin && scope.NpAgentId == null) return [];
 
         var runDate = request.RunDate ?? DateTime.Today;
         logger.LogInformation(
@@ -335,7 +335,7 @@ ORDER BY BookDate, ServiceType";
     private static string EscapeCsv(string s)
     {
         if (string.IsNullOrEmpty(s)) return string.Empty;
-        var needsQuote = s.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0;
+        var needsQuote = s.IndexOfAny([',', '"', '\r', '\n']) >= 0;
         if (!needsQuote) return s;
         return "\"" + s.Replace("\"", "\"\"") + "\"";
     }

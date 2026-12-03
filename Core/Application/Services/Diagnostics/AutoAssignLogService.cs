@@ -35,8 +35,8 @@ public class AutoAssignLogService(IDbContextFactory<DynamicDespatchDbContext> co
     {
         var pageSize = Math.Clamp(query.PageSize <= 0 ? 50 : query.PageSize, 1, MaxPageSize);
         var page = Math.Max(1, query.Page);
-        var fromUtc = query.FromUtc ?? DateTime.UtcNow.AddHours(-DefaultWindowHours);
-        var toUtc = query.ToUtc ?? DateTime.UtcNow;
+        var fromUtc = ToUtc(query.FromUtc ?? DateTime.UtcNow.AddHours(-DefaultWindowHours));
+        var toUtc = ToUtc(query.ToUtc ?? DateTime.UtcNow);
 
         var q = Context.RouteAutoAssignLogs.AsNoTracking()
             .Where(r => r.CreatedAtUtc >= fromUtc && r.CreatedAtUtc <= toUtc);
@@ -51,6 +51,7 @@ public class AutoAssignLogService(IDbContextFactory<DynamicDespatchDbContext> co
         var total = await q.CountAsync();
         var rows = await q
             .OrderByDescending(r => r.CreatedAtUtc)
+            .ThenByDescending(r => r.LogId)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
@@ -85,9 +86,19 @@ public class AutoAssignLogService(IDbContextFactory<DynamicDespatchDbContext> co
                 .Where(a => agentIds.Contains(a.UcagId))
                 .ToDictionaryAsync(a => a.UcagId, a => a.UcagName ?? string.Empty);
 
+        // BookingKind 5 rows carry the tblBulkJob id in JobId (the leg rows write one per leg).
+        var bulkIds = rows.Where(r => r.BookingKind == 5 && r.JobId.HasValue)
+            .Select(r => r.JobId!.Value).Distinct().ToList();
+        var jobNumbers = bulkIds.Count == 0
+            ? new Dictionary<int, string?>()
+            : await Context.TblBulkJobs.AsNoTracking()
+                .Where(b => bulkIds.Contains(b.BulkJobId))
+                .ToDictionaryAsync(b => b.BulkJobId, b => string.IsNullOrWhiteSpace(b.JobNumber) ? null : b.JobNumber.Trim());
+
         var entries = rows.Select(r => new RouteAutoAssignLogEntryDto(
-            r.LogId, r.CreatedAtUtc,
-            r.JobId, r.JobBookingId, r.SpeedId, r.PickupZip, r.PickupAtUtc,
+            r.LogId, AsUtc(r.CreatedAtUtc),
+            r.JobId, r.JobBookingId, r.SpeedId, r.PickupZip,
+            r.PickupAtUtc.HasValue ? AsUtc(r.PickupAtUtc.Value) : null,
             r.BookingKind,
             r.BookingKind.HasValue && BookingKindNames.TryGetValue(r.BookingKind.Value, out var bk)
                 ? bk : (r.BookingKind.HasValue ? $"Kind {r.BookingKind.Value}" : "Unknown"),
@@ -100,10 +111,24 @@ public class AutoAssignLogService(IDbContextFactory<DynamicDespatchDbContext> co
             r.ResolvedNpAgentId,
             r.ResolvedNpAgentId.HasValue ? agentNames.GetValueOrDefault(r.ResolvedNpAgentId.Value) : null,
             r.Outcome, r.TriggerSource,
-            r.PriorRouteId, r.Side, r.MatchStrategy)).ToList();
+            r.PriorRouteId, r.Side, r.MatchStrategy,
+            r.BookingKind == 5 && r.JobId.HasValue ? jobNumbers.GetValueOrDefault(r.JobId.Value) : null)).ToList();
 
         return new RouteAutoAssignLogPageDto(total, page, pageSize, entries);
     }
+
+    /// <summary>The DB returns datetime2 as Kind Unspecified, so JSON carries no "Z" and a
+    /// browser reads it as local time. These columns hold UTC, so say so.</summary>
+    private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+    /// <summary>The query-string binder turns a trailing Z into Kind Local. Convert it back so
+    /// the comparison against the UTC columns does not shift by the host offset.</summary>
+    private static DateTime ToUtc(DateTime value) => value.Kind switch
+    {
+        DateTimeKind.Local => value.ToUniversalTime(),
+        DateTimeKind.Unspecified => DateTime.SpecifyKind(value, DateTimeKind.Utc),
+        _ => value
+    };
 
     /// <summary>Steve spec §827 diagnostic item #1 - active recurring booking
     /// templates on routed speeds that have no RouteId. Answers "which

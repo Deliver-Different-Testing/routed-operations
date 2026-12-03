@@ -1,0 +1,26 @@
+.c1 {
+
+  > * + * {
+    margin-top: 0.75rem;
+  }
+}
+
+.c2 {
+  font-size: rem(11px);
+  color: var(--mantine-color-dimmed);
+}
+
+.c3 {
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface);
+}
+
+.c4 {
+  color: var(--mantine-color-text);
+}
+
+.c5 {
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-color-text);
+}
+

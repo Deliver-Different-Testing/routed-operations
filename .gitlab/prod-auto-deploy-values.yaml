@@ -75,3 +75,31 @@ lifecycle:
   preStop:
     exec:
       command: ["/bin/sh", "-c", "sleep 10"]
+
+# Projected service-account token the app exchanges with CSP (dfrntcrm) for a
+# Knowledge API access token (Auto-mate help articles). Kubelet rotates it.
+# The second token is exchanged for a short-lived Anthropic token (workload
+# identity federation), so there is no API key. Keep the expiry short: each
+# token can be exchanged only once.
+extraVolumes:
+  - name: dfrnt-csp-token
+    projected:
+      sources:
+        - serviceAccountToken:
+            audience: csp
+            expirationSeconds: 600
+            path: csp-token
+  - name: anthropic-token
+    projected:
+      sources:
+        - serviceAccountToken:
+            audience: https://api.anthropic.com
+            expirationSeconds: 600
+            path: token
+extraVolumeMounts:
+  - name: dfrnt-csp-token
+    mountPath: /var/run/secrets/dfrnt
+    readOnly: true
+  - name: anthropic-token
+    mountPath: /var/run/secrets/anthropic.com
+    readOnly: true

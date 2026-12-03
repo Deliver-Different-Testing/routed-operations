@@ -70,9 +70,9 @@ public partial class BulkImportServiceV2
 
             // NZ truck rows are collected in the loop and inserted after it. Empty
             // when no row can be a truck row, so a P2P import costs one query.
-            var truckSpeedIds = isNz
+            List<int> truckSpeedIds = isNz
                 ? await Context.TucJobTypes.Where(t => t.TruckJobEntry == true).Select(t => t.UcjtId).ToListAsync()
-                : new List<int>();
+                : [];
             var truckInputs = new List<TruckRowInput>();
             var truckRowNumbers = new List<(int RowNumber, string JobNumber)>();
             var itemJobs = new List<P2PItemJob>();
@@ -132,7 +132,8 @@ public partial class BulkImportServiceV2
                     string clientRefA = StaffReference(jobData, "ClientRefA", "Client Ref A", "clientrefa", "Ref A", "Reference A");
                     string clientRefB = StaffReference(jobData, "ClientRefB", "Client Ref B", "clientrefb", "Ref B", "Reference B");
                     var referenceRefusals = await ReferenceRefusals(
-                        new[] { new ReferenceCheckRow(rowNumber, (int)client.Id, clientRefA ?? string.Empty, clientRefB ?? string.Empty) },
+                        [new ReferenceCheckRow(rowNumber, (int)client.Id, clientRefA ?? string.Empty, clientRefB ?? string.Empty)
+                        ],
                         clientFacts);
                     if (referenceRefusals.TryGetValue(rowNumber, out var referenceRefusal))
                     {
@@ -271,7 +272,7 @@ public partial class BulkImportServiceV2
                     string pickupTimeZone = GetTimeZoneCode(pickUpLatitude, pickUpLongitude);
                     string deliverByTimeZone = GetTimeZoneCode(deliveryLatitude, deliveryLongitude);
 
-                    if (!speedId.HasValue || speedId == 0)
+                    if (speedId is null or 0)
                     {
                         speedId = 1;
                     }

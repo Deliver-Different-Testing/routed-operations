@@ -94,9 +94,9 @@ public class HistoricArchiveParseExcelTests
     public async Task Xlsx_HeadersAndRows_Materialised()
     {
         var bytes = BuildXlsx(Sheet(
-            new object?[] { "JobNumber", "Amount", "Notes" },
-            new object?[] { "JRK1", 22.5, "First" },
-            new object?[] { "JRK2", 13.0, "Has, comma & <tag>" }));
+            ["JobNumber", "Amount", "Notes"],
+            ["JRK1", 22.5, "First"],
+            ["JRK2", 13.0, "Has, comma & <tag>"]));
 
         var r = await NewSvc().ParseUploadAsync(File(bytes, "sample.xlsx"));
 
@@ -112,8 +112,8 @@ public class HistoricArchiveParseExcelTests
     public async Task Xlsx_HeaderWhitespace_IsTrimmed()
     {
         var bytes = BuildXlsx(Sheet(
-            new object?[] { "  JobNumber  ", "Amount " },
-            new object?[] { "J1", 1.0 }));
+            ["  JobNumber  ", "Amount "],
+            ["J1", 1.0]));
 
         var r = await NewSvc().ParseUploadAsync(File(bytes, "t.xlsx"));
 
@@ -125,8 +125,8 @@ public class HistoricArchiveParseExcelTests
     public async Task Xlsx_BlankCell_BecomesNull()
     {
         var bytes = BuildXlsx(Sheet(
-            new object?[] { "A", "B", "C" },
-            new object?[] { "x", null, "z" }));
+            ["A", "B", "C"],
+            ["x", null, "z"]));
 
         var r = await NewSvc().ParseUploadAsync(File(bytes, "t.xlsx"));
 
@@ -139,7 +139,7 @@ public class HistoricArchiveParseExcelTests
     [Fact]
     public async Task Xlsx_HeaderOnly_HasHeadersAndNoRows()
     {
-        var bytes = BuildXlsx(Sheet(new object?[] { "A", "B" }));
+        var bytes = BuildXlsx(Sheet(["A", "B"]));
 
         var r = await NewSvc().ParseUploadAsync(File(bytes, "t.xlsx"));
 
@@ -163,8 +163,8 @@ public class HistoricArchiveParseExcelTests
     public async Task Xlsx_OnlyFirstSheetIsRead()
     {
         var bytes = BuildXlsx(
-            Sheet(new object?[] { "A" }, new object?[] { "first" }),
-            Sheet(new object?[] { "Other" }, new object?[] { "second" }));
+            Sheet(["A"], ["first"]),
+            Sheet(["Other"], ["second"]));
 
         var r = await NewSvc().ParseUploadAsync(File(bytes, "t.xlsx"));
 
@@ -175,7 +175,7 @@ public class HistoricArchiveParseExcelTests
     [Fact]
     public async Task Xlsx_UppercaseExtension_IsAccepted()
     {
-        var bytes = BuildXlsx(Sheet(new object?[] { "A" }, new object?[] { "v" }));
+        var bytes = BuildXlsx(Sheet(["A"], ["v"]));
 
         var r = await NewSvc().ParseUploadAsync(File(bytes, "REPORT.XLSX"));
 

@@ -1,0 +1,14 @@
+.c1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c2 {
+  font-family: var(--mantine-font-family-monospace);
+  color: var(--mantine-color-text);
+}
+
+.c3 {
+  font-size: rem(10px);
+  color: var(--mantine-color-dimmed);
+}
+

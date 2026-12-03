@@ -76,8 +76,8 @@ public class HistoricArchiveService(
     {
         var response = new HistoricArchiveUploadResponse
         {
-            CanonicalFields = HistoricArchiveField.All.ToList(),
-            RequiredFields = HistoricArchiveField.Required.ToList()
+            CanonicalFields = [.. HistoricArchiveField.All],
+            RequiredFields = [.. HistoricArchiveField.Required]
         };
 
         if (file == null || file.Length == 0 || string.IsNullOrWhiteSpace(file.FileName))
@@ -567,17 +567,17 @@ public class HistoricArchiveService(
     /// any future consumer that reads the raw column directly.</summary>
     public static List<HistoricArchiveRowError> DeserializeErrors(string? errorsJson)
     {
-        if (string.IsNullOrWhiteSpace(errorsJson)) return new List<HistoricArchiveRowError>();
+        if (string.IsNullOrWhiteSpace(errorsJson)) return [];
         try
         {
             return JsonSerializer.Deserialize<List<HistoricArchiveRowError>>(
                        errorsJson,
                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-                   ?? new List<HistoricArchiveRowError>();
+                   ?? [];
         }
         catch (JsonException)
         {
-            return new List<HistoricArchiveRowError>();
+            return [];
         }
     }
 
@@ -585,7 +585,7 @@ public class HistoricArchiveService(
 
     public async Task<List<HistoricArchiveBatchDto>> GetBatchesAsync(int limit, int offset)
     {
-        if (limit <= 0 || limit > 200) limit = 50;
+        if (limit is <= 0 or > 200) limit = 50;
         if (offset < 0) offset = 0;
 
         // Project the contact name via TucClientContacts and the distinct
@@ -704,7 +704,7 @@ public class HistoricArchiveService(
     /// translate to 404.</summary>
     public async Task<HistoricArchiveJobsPage> GetBatchJobsAsync(int batchId, int limit, int offset)
     {
-        if (limit <= 0 || limit > 500) limit = 50;
+        if (limit is <= 0 or > 500) limit = 50;
         if (offset < 0) offset = 0;
 
         var range = await Context.HistoricArchiveImportBatches
@@ -801,7 +801,7 @@ public class HistoricArchiveService(
     {
         var i = OptInt(raw, map, field);
         if (i == null) return null;
-        if (i.Value < short.MinValue || i.Value > short.MaxValue)
+        if (i.Value is < short.MinValue or > short.MaxValue)
             throw new InvalidOperationException($"Field '{field}' value '{i}' overflows short.");
         return (short)i.Value;
     }

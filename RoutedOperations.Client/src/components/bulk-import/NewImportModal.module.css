@@ -1,0 +1,20 @@
+.box1 {
+
+}
+
+.box1 > * + * {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.label1 {
+  display: block;
+  font-size: rem(12px);
+  font-weight: 500;
+  color: var(--mantine-color-text);
+  margin-bottom: rem(4px);
+}
+
+.text1 {
+  font-size: rem(11px);
+  color: var(--mantine-color-dimmed);
+}

@@ -1,0 +1,239 @@
+.scroll {
+  overflow: auto;
+}
+
+.wrap {
+  max-width: 1240px;
+}
+
+/* Hero banner: tenant shell colour with the radial highlight (the brand's one gradient). */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 24px 28px;
+  border-radius: var(--mantine-radius-card);
+}
+
+.heroChip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--mantine-radius-md);
+}
+
+.heroDate {
+  font-size: 0.7rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.heroTitle {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.heroLine {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 300;
+}
+
+/* Stat cards: 3px accent bar, uppercase label, big number, icon chip. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.stat {
+  overflow: hidden;
+  background: var(--dd-surface-container);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-card);
+  color: var(--mantine-color-text);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.stat:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.statBar {
+  height: 3px;
+}
+
+.statBody {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+}
+
+/* Number comes first in the DOM (screen readers read "12 Runs today"); the label shows above it. */
+.statText {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.statLabel {
+  margin-bottom: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--mantine-color-dimmed);
+}
+
+.statValue {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.statChip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+/* Page groups. */
+.group {
+  margin-bottom: 28px;
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.groupHint {
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.page {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--dd-surface-container);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-card);
+  color: var(--mantine-color-text);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.page:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.pageChip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.pageArrow {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  color: var(--mantine-primary-color-light-color);
+  transition: opacity 150ms ease;
+}
+
+.page:hover .pageArrow {
+  opacity: 1;
+}
+
+.lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--mantine-radius-card);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.lead:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.leadChip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--mantine-radius-md);
+}
+
+@media (min-width: 860px) {
+  .stats {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .lead {
+    grid-column: span 2 / span 2;
+  }
+}
+
+.boxPage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 640px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+.shell {
+  flex: 1;
+  min-height: 0;
+  margin-top: 16px;
+}
+
+.boxBody {
+  padding: 12px 14px 14px;
+}

@@ -226,8 +226,10 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                             : $"#{x.SpeedId}",
                     x.ClientId,
                     x.ClientId != null && clientCodes.TryGetValue(x.ClientId.Value, out var c) ? c : null,
-                    x.Amount,
-                    x.AmountPercentage,
+                    // A retired row keeps its last figure for the CHECK
+                    // constraint; it is not a price, so it is not shown.
+                    x.Active ? x.Amount : null,
+                    x.Active ? x.AmountPercentage : null,
                     x.Active))
                 .OrderBy(x => x.ScheduleName)
         ];
@@ -265,6 +267,10 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                         && x.ScheduleId == req.ScheduleId
                         && x.SpeedId == req.SpeedId
                         && x.ClientId == req.ClientId)
+            // The active row first: retired rows may share the key (the
+            // unique index is filtered on Active = 1), and keeping a retired
+            // one would leave two active rows on the key in one SaveChanges.
+            .OrderByDescending(x => x.Active).ThenBy(x => x.Id)
             .ToListAsync();
 
         var clearing = !req.Amount.HasValue && !req.AmountPercentage.HasValue;
@@ -298,8 +304,15 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
         var keep = existing[0];
         foreach (var dup in existing.Skip(1)) dup.Active = false;
 
-        keep.Amount = req.Amount;
-        keep.AmountPercentage = req.AmountPercentage;
+        // Clearing retires the row and leaves its last figure in place:
+        // CK_BulkLinehaulRate_OneOf needs exactly one of Amount / % on every
+        // row, active or not, so nulling both made SQL Server refuse the save
+        // and the Linehaul tab could never clear a price.
+        if (!clearing)
+        {
+            keep.Amount = req.Amount;
+            keep.AmountPercentage = req.AmountPercentage;
+        }
         keep.Active = !clearing;
         await Context.SaveChangesAsync();
 

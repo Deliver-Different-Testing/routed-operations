@@ -432,7 +432,7 @@ public partial class BulkImportServiceV2 : BaseService
             char ch = content[i];
             if (ch == '"') { inQuotes = !inQuotes; continue; }
             if (inQuotes) continue;
-            if (ch == '\n' || ch == '\r') break;
+            if (ch is '\n' or '\r') break;
             if (ch == ',') commas++;
             else if (ch == ';') semicolons++;
             else if (ch == '\t') tabs++;
@@ -686,9 +686,7 @@ public partial class BulkImportServiceV2 : BaseService
         // DELETE below doesn't re-issue statements for rows we already
         // removed via raw SQL.
         foreach (var entry in Context.ChangeTracker.Entries().Where(e =>
-            e.Entity is TblBulkJobRun
-            || e.Entity is TblBulkJobNote
-            || e.Entity is TblBulkJobItems).ToList())
+            e.Entity is TblBulkJobRun or TblBulkJobNote or TblBulkJobItems).ToList())
         {
             entry.State = EntityState.Detached;
         }
@@ -1551,7 +1549,7 @@ public partial class BulkImportServiceV2 : BaseService
             }
         }
 
-        if (root is FormatException || root is OverflowException)
+        if (root is FormatException or OverflowException)
             return $"Data format problem (likely a numeric or date field): {rootMessage}";
 
         if (root is InvalidOperationException)

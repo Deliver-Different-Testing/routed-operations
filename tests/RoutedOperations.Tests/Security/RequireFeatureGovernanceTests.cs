@@ -14,14 +14,16 @@ namespace RoutedOperations.Tests.Security;
 public class RequireFeatureGovernanceTests
 {
     // Mirror of dbmigrationsv2 20261009180000_RoutedOpsAccessSwitchKeys.sql and
-    // wwwroot/app/react/lib/accessSwitches.ts RO_FEATURE_KEYS.
+    // RoutedOperations.Client/src/lib/accessSwitches.ts RO_FEATURE_KEYS.
     private static readonly HashSet<string> SeededKeys =
     [
         "ro-dashboard", "ro-bulk-import", "ro-route-builder", "ro-route-viewer",
         "ro-route-viewer-runs", "ro-linehaul", "ro-scan-manager", "ro-print-manager",
         "ro-customer-services", "ro-mobile", "ro-quoting", "ro-recurring-routes",
         "ro-schedules", "ro-schedules-new", "ro-client-overrides", "ro-driver-rostering",
-        "ro-polygon-builder", "ro-auto-assign-log", "ro-historic-archive"
+        "ro-polygon-builder", "ro-auto-assign-log", "ro-historic-archive",
+        // dbmigrationsv2 20261202140000_RoutedOpsMessageCentreSwitch.sql
+        "ro-message-centre"
     ];
 
     private static IEnumerable<RequireFeatureAttribute> AllDeclarations()

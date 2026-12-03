@@ -12,10 +12,10 @@ echo "Local test gate: type-check..."
 # `npm run lint` was an alias to the same `tsc --noEmit`; running both
 # doubled local pre-push time for no signal. Type-check is the canonical
 # name.
-npm run type-check || { echo "Type check failed. Push aborted."; exit 1; }
+(cd RoutedOperations.Client && npm run type-check) || { echo "Type check failed. Push aborted."; exit 1; }
 
 echo "Local test gate: frontend unit tests..."
-npm run test || { echo "Frontend unit tests failed. Push aborted."; exit 1; }
+(cd RoutedOperations.Client && npm run test) || { echo "Frontend unit tests failed. Push aborted."; exit 1; }
 
 echo "Local test gate: backend unit tests..."
 (cd tests/RoutedOperations.Tests && dotnet run --configuration Release) \

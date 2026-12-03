@@ -1,0 +1,12 @@
+/*
+ * Card/Paper default surface tone. A class in a layer after mantine but below unlayered
+ * app CSS: Mantine's own Paper background loses to it, and any component class, style
+ * or bg beats it (theme styles would render inline and outrank every consumer class).
+ */
+@layer mantine, dd-defaults;
+
+@layer dd-defaults {
+  .surface {
+    background-color: var(--dd-surface-container);
+  }
+}

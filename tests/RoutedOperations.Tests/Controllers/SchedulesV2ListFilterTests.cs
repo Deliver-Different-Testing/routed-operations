@@ -31,6 +31,48 @@ public class SchedulesV2ListFilterTests
         Assert.True(SchedulesV2Controller.MatchesSearch(1, "Auckland Metro", "ACME", "acm", NoLinks));
     }
 
+    // SP1 (Marcus, 10 Nov): he searched for #2746 and #2761 and got nothing,
+    // because the box only matched names and client codes. An id is a key,
+    // not text: "274" must not bring back #2746, #1274 and #12740.
+
+    [Theory]
+    [InlineData("2746", 2746)]
+    [InlineData("#2746", 2746)]
+    [InlineData(" #2761 ", 2761)]
+    public void An_id_needle_is_digits_with_an_optional_hash(string needle, int expected)
+    {
+        Assert.Equal(expected, SchedulesV2Controller.ParseIdNeedle(needle));
+    }
+
+    [Theory]
+    [InlineData("metro")]
+    [InlineData("27a")]
+    [InlineData("##2746")]
+    [InlineData("# 2746")]
+    [InlineData("#")]
+    [InlineData("0")]
+    [InlineData("99999999999")]
+    public void Anything_else_is_not_an_id_needle(string needle)
+    {
+        Assert.Null(SchedulesV2Controller.ParseIdNeedle(needle));
+    }
+
+    [Fact]
+    public void Search_matches_the_schedule_id_the_list_shows_exactly()
+    {
+        Assert.True(SchedulesV2Controller.MatchesSearch(2746, "Auckland Metro", null, "#2746", NoLinks));
+        Assert.True(SchedulesV2Controller.MatchesSearch(2746, "Auckland Metro", null, "2746", NoLinks));
+        // Exact, never a substring of the id.
+        Assert.False(SchedulesV2Controller.MatchesSearch(12746, "Auckland Metro", null, "2746", NoLinks));
+        Assert.False(SchedulesV2Controller.MatchesSearch(274, "Auckland Metro", null, "2746", NoLinks));
+    }
+
+    [Fact]
+    public void A_number_in_the_name_still_matches_as_text()
+    {
+        Assert.True(SchedulesV2Controller.MatchesSearch(1, "Route 2746 AM", null, "2746", NoLinks));
+    }
+
     [Fact]
     public void Depot_filter_matches_origin_depot_or_delivery_region_by_name()
     {
@@ -45,5 +87,45 @@ public class SchedulesV2ListFilterTests
     public void No_depot_filter_keeps_every_row()
     {
         Assert.True(SchedulesV2Controller.MatchesDepots(null, null, SchedulesV2Controller.ParseDepots(null)));
+    }
+
+    // SP2 (Nisa 2.2, 4 Nov): viewing as a client, the "All clients" schedules
+    // still filled the list, so the client's own schedules were hard to find.
+    // With hideAllClients the base default schedules drop out; shared ones and
+    // overrides (even an override of a default) stay, because those are what
+    // the client was set up with.
+
+    [Fact]
+    public void Client_view_can_hide_the_all_clients_base_schedules()
+    {
+        Assert.False(SchedulesV2Controller.KeepInClientView(isDefault: true, baseScheduleId: null, hideAllClients: true));
+    }
+
+    [Fact]
+    public void Client_view_keeps_shared_schedules_and_overrides_when_hiding()
+    {
+        Assert.True(SchedulesV2Controller.KeepInClientView(isDefault: false, baseScheduleId: null, hideAllClients: true));
+        Assert.True(SchedulesV2Controller.KeepInClientView(isDefault: true, baseScheduleId: 42, hideAllClients: true));
+    }
+
+    [Fact]
+    public void Without_the_flag_every_row_stays()
+    {
+        Assert.True(SchedulesV2Controller.KeepInClientView(isDefault: true, baseScheduleId: null, hideAllClients: false));
+    }
+
+    // REVIEW3 C-7: hiding applies to a client view only, and never to the
+    // "default" type filter, which would otherwise come back empty.
+    [Theory]
+    [InlineData(true, true, null, true)]
+    [InlineData(true, true, "shared", true)]
+    [InlineData(true, true, "default", false)]
+    [InlineData(true, true, "Default", false)]
+    [InlineData(false, true, null, false)]
+    [InlineData(true, false, null, false)]
+    public void Hiding_all_clients_applies_only_where_it_cannot_empty_the_list(
+        bool clientView, bool hideAllClients, string? type, bool expected)
+    {
+        Assert.Equal(expected, SchedulesV2Controller.HidesAllClients(clientView, hideAllClients, type));
     }
 }

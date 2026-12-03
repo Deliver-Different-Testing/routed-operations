@@ -94,10 +94,10 @@ public class HistoricArchiveServiceTests
                 ["JobNumber"] = HistoricArchiveField.JobNumber,
                 // JobDate + ClientCode intentionally missing
             },
-            Rows = new List<Dictionary<string, string?>>
-            {
-                new() { ["JobNumber"] = "JRK1000" },
-            },
+            Rows =
+            [
+                new() { ["JobNumber"] = "JRK1000" }
+            ],
         };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CommitAsync(request, contactId: 1));
@@ -119,11 +119,11 @@ public class HistoricArchiveServiceTests
                 ["JobDate"]    = HistoricArchiveField.JobDate,
                 ["ClientCode"] = HistoricArchiveField.ClientCode,
             },
-            Rows = new List<Dictionary<string, string?>>
-            {
+            Rows =
+            [
                 new() { ["JobNumber"] = "", ["JobDate"] = "2026-04-10", ["ClientCode"] = "JRWHC" },
-                new() { ["JobNumber"] = "JRK2", ["JobDate"] = "not-a-date", ["ClientCode"] = "JRWHC" },
-            },
+                new() { ["JobNumber"] = "JRK2", ["JobDate"] = "not-a-date", ["ClientCode"] = "JRWHC" }
+            ],
         };
 
         var response = await svc.CommitAsync(request, contactId: 42);
