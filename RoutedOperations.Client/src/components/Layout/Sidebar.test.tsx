@@ -46,10 +46,14 @@ describe('Sidebar', () => {
       ...(window as any).__APP_USER__,
       fullName: 'Kevin Tester',
       email: 'kevin@example.com',
+      timeZone: 'Pacific/Auckland',
+      isUsTenant: false,
     };
     renderWithProviders(<Sidebar />);
     expect(screen.getByText('Kevin Tester')).toBeInTheDocument();
     expect(screen.getByText('kevin@example.com')).toBeInTheDocument();
+    // The tenant's zone in words sits under the email.
+    expect(screen.getByText('New Zealand time')).toBeInTheDocument();
   });
 
   it('shows Dashboard as a link and the pages in three sections', () => {

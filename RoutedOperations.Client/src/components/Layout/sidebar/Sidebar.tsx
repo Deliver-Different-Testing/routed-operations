@@ -23,6 +23,9 @@ type ShellColors = typeof sideMenuColors;
 export interface SidebarUser {
   name: string;
   email?: string;
+  /** Extra line under the email, e.g. the tenant's timezone. `detailTitle` is its hover text. */
+  detail?: string;
+  detailTitle?: string;
   /** Defaults to the first letters of the first two words of `name`. */
   initials?: string;
   /** Avatar colour - a theme colour name. Defaults to the shell accent. */
@@ -353,7 +356,7 @@ export default function Sidebar({
       {/* Identity card: the avatar alone, with a tooltip, in the rail */}
       {user && collapsed && (
         <Group justify="center" p="md" style={{ flexShrink: 0, borderTop: `1px solid ${shell.border}` }}>
-          <Tooltip label={user.name} position="right" withArrow openDelay={200}>
+          <Tooltip label={user.detail ? `${user.name} - ${user.detail}` : user.name} position="right" withArrow openDelay={200}>
             <Avatar size={32} color={user.color ?? shell.activeAccent} variant="filled" autoContrast>
               {initials}
             </Avatar>
@@ -369,6 +372,7 @@ export default function Sidebar({
             <Box style={{ flex: 1, minWidth: 0 }}>
               <Text fz="sm" fw={500} c={shell.textPrimary} truncate>{user.name}</Text>
               {user.email && <Text fz="xs" c={shell.textSecondary} truncate>{user.email}</Text>}
+              {user.detail && <Text fz="xs" c={shell.textSecondary} truncate title={user.detailTitle}>{user.detail}</Text>}
             </Box>
           </Group>
         </Box>

@@ -12,7 +12,6 @@ import { routeViewerService } from '../../services/routeViewerService';
 import { usePageAccess } from '../../hooks/queries/useVisibleFeatures';
 import { routeGates } from '../../lib/accessSwitches';
 import { navItems } from './navItems';
-import { tenantZoneLabel } from '../../lib/tenantDate';
 
 /**
  * Layout header. Renders the tenant / user identity strip plus a
@@ -299,15 +298,12 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
       {/* Right: tenant identity + user name. Tenant moved here from the
           left 2026-08-08 so the freed left slot can host the page
           title, which saves a vertical row on every screen. */}
-      {/* Tenant chip and the tenant's zone in words, then the theme menu. The signed-in
-          person sits at the foot of the side menu, as in DFRNT CRM. */}
+      {/* Tenant chip, then the theme menu. The signed-in person and the tenant's zone
+          sit at the foot of the side menu, as in DFRNT CRM. */}
       <Group gap={14} wrap="nowrap" fz={13} fw={300} style={{ whiteSpace: 'nowrap' }}>
         <Box component="span" px={10} py={4} bg={scrim.fill} style={{ borderRadius: 999 }}>
           {user.currentTenantId ? `Tenant ${user.currentTenantId}` : 'Not signed in'}
         </Box>
-        {user.timeZone && (
-          <span title={user.timeZone}>{tenantZoneLabel({ isUsTenant: user.isUsTenant, timeZone: user.timeZone })}</span>
-        )}
         <ThemeMenu />
       </Group>
     </Box>
