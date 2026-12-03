@@ -35,18 +35,3 @@
   background: var(--mantine-primary-color-light);
   border-bottom-right-radius: var(--mantine-radius-sm);
 }
-.outcomeLabel {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--mantine-font-size-xs);
-  color: var(--mantine-color-dimmed);
-}
-.outcomeSelect {
-  padding: 2px 4px;
-  font-size: var(--mantine-font-size-xs);
-  color: var(--mantine-color-text);
-  background: var(--mantine-color-body);
-  border: 1px solid var(--dd-outline-variant);
-  border-radius: var(--mantine-radius-sm);
-}

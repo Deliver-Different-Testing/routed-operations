@@ -2,7 +2,7 @@ import { StatusChip } from './StatusChip';
 import { Button } from '../common/Button';
 import type { NotificationDetail, Outcome } from '../../services/messageCentreService';
 import { callResultLabel, channelLabel, outcomeChip, statusChip } from '../../lib/messageCentre';
-import { Accordion, Box, Group, Stack, Text } from '@mantine/core';
+import { Accordion, Box, Group, NativeSelect, Stack, Text } from '@mantine/core';
 import classes from './JobTimeline.module.css';
 
 // Everything sent to one receiver, oldest first: each text / email / call,
@@ -104,19 +104,15 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
               )}
 
               <Group gap={8} pt={4}>
-                <label className={classes.outcomeLabel}>
-                  Outcome
-                  <select
-                    aria-label={`Outcome for ${channelLabel(n.channel)} ${n.id}`}
-                    className={classes.outcomeSelect}
-                    value={n.outcome ?? ''}
-                    disabled={busyId === n.id}
-                    onChange={(e) => onOutcome(n.id, (e.target.value || null) as Outcome | null)}
-                  >
-                    <option value="">Not set</option>
-                    {OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                </label>
+                <NativeSelect
+                  size="xs"
+                  label="Outcome"
+                  aria-label={`Outcome for ${channelLabel(n.channel)} ${n.id}`}
+                  value={n.outcome ?? ''}
+                  disabled={busyId === n.id}
+                  onChange={(e) => onOutcome(n.id, (e.currentTarget.value || null) as Outcome | null)}
+                  data={[{ value: '', label: 'Not set' }, ...OUTCOMES.map((o) => ({ value: o.value, label: o.label }))]}
+                />
                 {canCancel && (
                   <Button size="sm" variant="danger" disabled={busyId === n.id} onClick={() => onCancel(n.id)}>
                     Cancel {n.status === 'Held' ? 'draft' : 'scheduled'} {channelLabel(n.channel).toLowerCase()}
