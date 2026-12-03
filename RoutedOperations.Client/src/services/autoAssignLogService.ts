@@ -26,6 +26,8 @@ export interface AutoAssignLogEntry {
    *  'Legacy'. Null on pickup rows and on anything logged before the
    *  feature shipped. */
   matchStrategy: string | null;
+  /** tblBulkJob.JobNumber for BookingKind 5 rows (leg rows especially); null otherwise. */
+  jobNumber: string | null;
 }
 
 export interface AutoAssignLogPage {

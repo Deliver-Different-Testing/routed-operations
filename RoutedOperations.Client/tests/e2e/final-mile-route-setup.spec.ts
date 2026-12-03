@@ -255,6 +255,8 @@ test.describe('Final-mile route setup - schedules filtered by coverage', () => {
     // Ticked, no overlap: still listed, still ticked, tagged.
     await expect(scheduleRow(page, 'Delta run')).toContainText('no postcodes in common');
     await expect(scheduleRow(page, 'Delta run').getByRole('checkbox')).toBeChecked();
+    // The warning counts the ticked schedule with no overlap.
+    await expect(page.getByTestId('schedule-coverage-warning')).toContainText('1 ticked schedule has no postcode');
 
     const order = await page.locator('li').getByText(/^(Alpha|Bravo|Delta) run$/).allTextContents();
     expect(order).toEqual(['Bravo run', 'Alpha run', 'Delta run']);
@@ -266,10 +268,13 @@ test.describe('Final-mile route setup - schedules filtered by coverage', () => {
     await textFilter.fill('neo');
     await expect(scheduleRow(page, 'Bravo run')).toBeVisible();
     await expect(scheduleRow(page, 'Alpha run')).toHaveCount(0);
+    // Delta is filtered out of the list but is still ticked and still uncovered.
+    await expect(page.getByTestId('schedule-coverage-warning')).toContainText('1 ticked schedule has no postcode');
 
-    // Off: the lookup, as today.
+    // Off: the lookup, as today. The warning is about allocation, not the display toggle.
     await textFilter.fill('');
     await coverageBox(page).uncheck();
+    await expect(page.getByTestId('schedule-coverage-warning')).toBeVisible();
     await expect(scheduleRow(page, 'Charlie run')).toBeVisible();
     await expect(page.getByText(/of 40 postcodes/)).toHaveCount(0);
   });
