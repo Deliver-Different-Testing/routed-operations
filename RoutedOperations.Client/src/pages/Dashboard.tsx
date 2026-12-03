@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { useCallback, useMemo, useState } from 'react';
 import { useMantineTheme, Text, Box } from '@mantine/core';
 import { heroBackground } from '../styles/heroBackground';
 import { useAuth } from '../context/AuthContext';
@@ -10,6 +11,12 @@ import { isPartnerDeniedPath } from '../lib/partnerAccess';
 import { postcodePluralLabel } from '../lib/tenantLabels';
 import { tenantHour, tenantLongDate } from '../lib/tenantDate';
 import { RoIcon, type RoIconName } from '../components/common/RoIcon';
+import { BoxShell } from '../components/common/box-shell/BoxShell';
+import { boxShellLayoutProps, useBoxLayout } from '../components/common/box-shell/useBoxLayout';
+import { LayoutsMenu } from '../components/common/box-shell/LayoutsMenu';
+import {
+  DASHBOARD_PAGE, DashboardBoxes, createDashboardBoxes, createDefaultDashboardLayout, dashboardStorageKeys,
+} from './dashboardBoxes';
 import styles from './Dashboard.module.css';
 
 // The Routed Operations home page: one card per page, grouped by what the
@@ -35,6 +42,8 @@ interface HomeCard {
 }
 
 interface HomeGroup {
+  /** The movable panel this group's cards sit in. */
+  box: string;
   title: string;
   hint: string;
   cards: HomeCard[];
@@ -45,6 +54,7 @@ function buildGroups(isUs: boolean): HomeGroup[] {
   const codes = isUs ? postcodePluralLabel(true).replace('Zips', 'ZIPs') : postcodePluralLabel(false).toLowerCase();
   return [
     {
+      box: DashboardBoxes.Run,
       title: 'Run the day',
       hint: 'What is happening right now',
       cards: [
@@ -64,6 +74,7 @@ function buildGroups(isUs: boolean): HomeGroup[] {
       ],
     },
     {
+      box: DashboardBoxes.Plan,
       title: 'Plan',
       hint: 'Set up the work before it happens',
       cards: [
@@ -75,6 +86,7 @@ function buildGroups(isUs: boolean): HomeGroup[] {
       ],
     },
     {
+      box: DashboardBoxes.Tools,
       title: 'Tools',
       hint: 'Used now and then',
       cards: [
@@ -219,36 +231,78 @@ export default function Dashboard() {
   const firstName = (user.fullName ?? '').trim().split(/\s+/)[0];
   const greeting = `Good ${partOfDay(tenantHour(now, tenantClock))}${firstName ? `, ${firstName}` : ''}`;
 
+  const contactId = user.contactId ?? null;
+  const storageKeys = useMemo(() => dashboardStorageKeys(contactId), [contactId]);
+  const boxLayout = useBoxLayout({
+    storageKeys,
+    page: DASHBOARD_PAGE,
+    createBoxes: createDashboardBoxes,
+    createDefaultLayout: createDefaultDashboardLayout,
+  });
+  const [columnEditMode, setColumnEditMode] = useState(false);
+
+  // A panel nobody can use today (no counts, or no card in its group) is left out
+  // rather than shown empty. The saved layout keeps its place for when it returns.
+  const present = new Set<string>(groups.map((g) => g.box));
+  if (today.status !== 'off') present.add(DashboardBoxes.Today);
+  const boxes = Object.fromEntries(
+    Object.entries(boxLayout.boxes).map(([key, box]) => [key, { ...box, visible: box.visible !== false && present.has(key) }]),
+  );
+
+  const renderBoxContent = useCallback((boxName: string) => {
+    if (boxName === DashboardBoxes.Today) return <TodayStrip summary={today.summary} />;
+    const group = groups.find((g) => g.box === boxName);
+    if (!group) return null;
+    return (
+      <Box className={styles.boxBody}>
+        <Text component="p" fw={300} c="dimmed" m={0} mb="sm" fz="sm">{group.hint}</Text>
+        <Box display="grid" className={styles.s20}>
+          {group.cards.map((card) =>
+            card.lead ? <LeadCard key={card.to} card={card} /> : <PageCard key={card.to} card={card} />,
+          )}
+        </Box>
+      </Box>
+    );
+    // groups and today are rebuilt each render; their content is what changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today.summary, groups.map((g) => `${g.box}:${g.cards.length}`).join('|')]);
+
   return (
-    <Box style={{ background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }} h="100%" px={28} pb={48} pt={28} fz="sm" className={styles.s13}>
-      <Box className={styles.s14}>
-        <h1 className={styles.s15}>{greeting}</h1>
-        <Text component="p" fw={300} className={styles.s16}>
-          <span>{tenantLongDate(now, tenantClock)}</span>. Here is where today stands.
-        </Text>
+    <Box style={{ background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }} h="100%" px={28} pb={28} pt={28} fz="sm" className={styles.s13}>
+      <Box className={styles.page}>
+        <Box className={styles.headRow}>
+          <Box>
+            <h1 className={styles.s15}>{greeting}</h1>
+            <Text component="p" fw={300} className={styles.s16}>
+              <span>{tenantLongDate(now, tenantClock)}</span>. Here is where today stands.
+            </Text>
+          </Box>
+          {groups.length > 0 && (
+            <LayoutsMenu
+              boxLayout={boxLayout}
+              columnEditMode={columnEditMode}
+              onToggleColumnEditMode={() => setColumnEditMode((v) => !v)}
+            />
+          )}
+        </Box>
 
-        {today.status !== 'off' && <TodayStrip summary={today.summary} />}
-
-        {groups.length === 0 && (
+        {groups.length === 0 ? (
           <Text style={{ background: 'var(--dd-surface-container)' }} component="p" bdrs="var(--mantine-radius-card)" p="lg" fz="sm">
             None of the Routed Operations pages are switched on for you yet.
             Ask your administrator to switch on the pages you need in Access Control.
           </Text>
+        ) : (
+          <Box className={styles.shell}>
+            <BoxShell
+              {...boxShellLayoutProps(boxLayout)}
+              boxes={boxes}
+              renderBoxContent={renderBoxContent}
+              onRefreshBox={() => undefined}
+              columnEditMode={columnEditMode}
+              onExitColumnEditMode={() => setColumnEditMode(false)}
+            />
+          </Box>
         )}
-
-        {groups.map((group) => (
-          <section key={group.title} className={styles.s17}>
-            <h2 className={styles.s18}>
-              {group.title}
-              <Text component="span" fw={300} className={styles.s19}>{group.hint}</Text>
-            </h2>
-            <Box display="grid" className={styles.s20}>
-              {group.cards.map((card) =>
-                card.lead ? <LeadCard key={card.to} card={card} /> : <PageCard key={card.to} card={card} />,
-              )}
-            </Box>
-          </section>
-        ))}
       </Box>
     </Box>
   );
