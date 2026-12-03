@@ -309,11 +309,11 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     Autocomplete: { defaultProps: { radius: 'sm' } },
     Menu: {
       defaultProps: { radius: 'sm', shadow: 'md' },
-      classNames: { dropdown: dropdownClasses.dropdown },
+      classNames: { dropdown: dropdownClasses.glassPanel },
     },
     Popover: {
       defaultProps: { radius: 'sm', shadow: 'md' },
-      classNames: { dropdown: dropdownClasses.dropdown },
+      classNames: { dropdown: dropdownClasses.glassPanel },
     },
     Combobox: { classNames: { dropdown: dropdownClasses.dropdown } },
     Tooltip: { defaultProps: { radius: 'sm', color: 'ink' } },
