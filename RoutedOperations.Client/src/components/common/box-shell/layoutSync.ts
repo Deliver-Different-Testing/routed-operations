@@ -55,6 +55,10 @@ export function rowsToSnapshot(rows: BoxLayoutDto[], defaultLayout: ILayout): La
             continue;
         }
         if (row.name === defaultLayout.name) continue;
+        if (!payload?.layout) {
+            console.error(`Skipping layout "${row.name}" with no layout data`);
+            continue;
+        }
         layouts.push({name: row.name, layout: payload.layout});
         if (payload.boxVisibility) boxVisibility[row.name] = payload.boxVisibility;
         if (row.isActive) lastActiveLayout = row.name;
