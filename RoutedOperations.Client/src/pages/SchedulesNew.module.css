@@ -259,19 +259,6 @@
   border-color: var(--mantine-primary-color-filled);
 }
 
-.text16 {
-  position: absolute;
-  top: 0.125rem;
-  left: 0.125rem;
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 9999px;
-  background-color: var(--mantine-color-white);
-  box-shadow: var(--mantine-shadow-xs);
-  transition-property: transform;
-  transition-duration: 150ms;
-}
-
 .unstyledbutton1 {
   width: 1.5rem;
   height: 1.5rem;
@@ -459,13 +446,6 @@
 .tagShared { background-color: var(--mantine-primary-color-light); color: var(--mantine-primary-color-light-color); border-color: var(--mantine-primary-color-filled); }
 .tagDefault { background-color: var(--mantine-color-green-light); color: var(--mantine-color-green-light-color); border-color: color-mix(in srgb, var(--mantine-color-green-filled) 30%, transparent); }
 
-/* Auto-book toggle: the pill track is the Switch exception. */
-.toggle { width: 2rem; height: 1rem; border-radius: 9999px; position: relative; transition-property: color, background-color, border-color; transition-duration: 150ms; }
-.toggleOn { background-color: var(--mantine-primary-color-filled); }
-.toggleOff { background-color: var(--dd-surface); border: 1px solid var(--dd-outline-variant); }
-.toggleClickable { cursor: pointer; }
-.toggleDisabled { opacity: 0.6; }
-.knobOn { transform: translateX(1rem); }
 
 /* SP2: "Show All clients schedules" beside View as. */
 .showAllClients { display: inline-flex; align-items: center; gap: 4px; font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); cursor: pointer; }

@@ -1,4 +1,5 @@
 import { Checkbox, NativeSelect, TextInput, Box, Text, Group } from '@mantine/core';
+import { Button } from '../common/Button';
 import type { BulkPolygon, PolygonAppCode } from '../../services/bulkPolygonService';
 import type { ZipcodeLookup } from '../../services/recurringRouteService';
 import type { RatingZoneDepot } from '../../services/zoneService';
@@ -109,13 +110,12 @@ export function PolygonSidebar({
                 <ul className={classes.c4}>
                   {zipResults.map((z) => (
                     <li key={z.zipPolygonId}>
-                      <button type="button" onClick={() => loadZip(z)}
-                        className={classes.c5}>
+                      <Button size="sm" variant="ghost" type="button" onClick={() => loadZip(z)}>
                         {z.zip}
                         {z.latitude != null && <Text component="span" ml={4} className={classes.c6}>
                           ({Number(z.latitude).toFixed(2)}, {Number(z.longitude).toFixed(2)})
                         </Text>}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -134,20 +134,18 @@ export function PolygonSidebar({
                   <li key={z.zipPolygonId} className={classes.c9}>
                     <Group gap={4} wrap="nowrap">
                       <Text component="span" flex={1} truncate>{z.zip}</Text>
-                      <button type="button" onClick={() => removeSelection(z.zipPolygonId)}
-                        className={classes.c10} title="Remove">x</button>
+                      <Button size="sm" variant="ghost" type="button" onClick={() => removeSelection(z.zipPolygonId)} title="Remove">x</Button>
                     </Group>
-                    <button
+                    <Button size="sm" variant="ghost"
                       type="button"
                       onClick={() => useZipAsStartingShape(z)}
                       disabled={converting?.zipPolygonId === z.zipPolygonId || mode === 'drawing' || editingId != null}
-                      className={classes.c11}
                       title="Copy this ZIP boundary into a new editable coverage polygon. The source ZIP is not modified."
                     >
                       {converting?.zipPolygonId === z.zipPolygonId
                         ? 'Creating coverage polygon...'
                         : 'Use as starting shape ->'}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -180,10 +178,9 @@ export function PolygonSidebar({
               {polygons.length > 0 && matchingPolygons.length === 0 && (
                 <Box fs="italic" className={classes.c7} data-testid="pb-no-match">
                   No polygons match.{' '}
-                  <button type="button" onClick={() => setFilters((f) => clearFilters(f))}
-                    className={classes.c12}>
+                  <Button size="sm" variant="ghost" type="button" onClick={() => setFilters((f) => clearFilters(f))}>
                     Clear
-                  </button>
+                  </Button>
                 </Box>
               )}
               {/* Layer names offered by every layer input on the page. */}
@@ -229,7 +226,7 @@ export function PolygonSidebar({
                             ? { borderColor: APP_META.PERIMETER.colour, background: 'transparent' }
                             : { background: color }} />
                         <Text component="span" flex={1} miw={0}>
-                          <button
+                          <Button size="sm" variant="ghost"
                             type="button"
                             onClick={(e) => {
                               e.preventDefault();
@@ -248,7 +245,7 @@ export function PolygonSidebar({
                             data-pb-row-name={p.polygonId}
                             className={classes.c25}
                             title="Click to select this polygon, zoom the map to it and open its card"
-                          >{p.name}</button>
+                          >{p.name}</Button>
                           {zone && (
                             <Text component="span" display="block" truncate className={classes.c6} title={zone}>{zone}</Text>
                           )}
@@ -267,17 +264,15 @@ export function PolygonSidebar({
                               onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setLayerEditing(null); } }}
                               placeholder="Layer name (blank = none)"
                               w={144} />
-                            <button type="submit" className={classes.c27}>Save</button>
-                            <button type="button" onClick={() => setLayerEditing(null)}
-                              className={classes.c28}>Cancel</button>
+                            <Button size="sm" variant="primary" type="submit">Save</Button>
+                            <Button size="sm" variant="neutral" type="button" onClick={() => setLayerEditing(null)}>Cancel</Button>
                           </form>
                         ) : (
-                          <button type="button"
+                          <Button size="sm" variant="ghost" type="button"
                             onClick={() => setLayerEditing({ polygonId: p.polygonId, value: layerOf(p) })}
-                            className={classes.c29}
                             title="Move this polygon to a layer (type a new name or pick an existing one)">
                             {layerOf(p) === NO_LAYER ? '+ Layer' : `Layer: ${layerOf(p)}`}
-                          </button>
+                          </Button>
                         )}
                       </Group>
                       {p.sourceType === 1 && p.sourceCode && (
@@ -329,21 +324,19 @@ export function PolygonSidebar({
                               title={`Zone ${m.zone} in ${m.depotName} / ${m.postcodeGroupName}`}>
                               Zone {m.zone} in {m.depotName} / {m.postcodeGroupName}
                             </Text>
-                            <button type="button"
+                            <Button size="sm" variant="ghost" type="button"
                               onClick={async () => {
                                 await bulkPolygonService.removeFromZone(m.id);
                                 await reloadPolygons();
                               }}
-                              className={classes.c33}
-                              title="Remove from this zone">x</button>
+                              title="Remove from this zone">x</Button>
                           </Text>
                         ))}
                         {zonePlacing?.polygonId !== p.polygonId && (
-                          <button type="button"
-                            onClick={() => { setZonePlaceError(null); setZonePlacing({ polygonId: p.polygonId, groupId: null, zone: null }); }}
-                            className={classes.c29}>
+                          <Button size="sm" variant="ghost" type="button"
+                            onClick={() => { setZonePlaceError(null); setZonePlacing({ polygonId: p.polygonId, groupId: null, zone: null }); }}>
                             + Add to zone
-                          </button>
+                          </Button>
                         )}
                       </Group>
                       {zonePlacing?.polygonId === p.polygonId && (
@@ -382,7 +375,7 @@ export function PolygonSidebar({
                                 <option key={z.zone} value={z.zone}>Zone {z.zone}</option>
                               ))}
                           </NativeSelect>
-                          <button type="button"
+                          <Button size="sm" variant="ghost" type="button"
                             disabled={zonePlacing.groupId == null || zonePlacing.zone == null}
                             onClick={async () => {
                               try {
@@ -400,12 +393,11 @@ export function PolygonSidebar({
                             }}
                             className={classes.c35}>
                             Add
-                          </button>
-                          <button type="button"
-                            onClick={() => { setZonePlacing(null); setZonePlaceError(null); }}
-                            className={classes.c36}>
+                          </Button>
+                          <Button size="sm" variant="neutral" type="button"
+                            onClick={() => { setZonePlacing(null); setZonePlaceError(null); }}>
                             Cancel
-                          </button>
+                          </Button>
                           {zonePlaceError && (
                             <Box w="100%" c="red" mt={2} className={classes.c37}>{zonePlaceError}</Box>
                           )}
@@ -454,12 +446,11 @@ export function PolygonSidebar({
                                 <Text component="span" tt="uppercase" className={classes.c41}>
                                   Fully covers {full.length} {plural(full.length)} · partly covers {partial.length}
                                 </Text>
-                                <button type="button"
+                                <Button size="sm" variant="ghost" type="button"
                                   onClick={() => showIncludedZipsOnMap(p)}
-                                  className={classes.c42}
                                   title={`Load the ${full.length + partial.length} ${zipShortLower} boundar${full.length + partial.length === 1 ? 'y' : 'ies'} onto the map. Partly covered ones are shaded lighter.`}>
                                   Show on map
-                                </button>
+                                </Button>
                               </Group>
                               {full.length > 0 && (
                                 <Group gap={2} align="stretch">
@@ -506,12 +497,11 @@ export function PolygonSidebar({
                               <Text component="span" tt="uppercase" className={classes.c41}>
                                 Covers {includedZips.length} {zipShortLower}{includedZips.length === 1 ? '' : 's'}
                               </Text>
-                              <button type="button"
+                              <Button size="sm" variant="ghost" type="button"
                                 onClick={() => showIncludedZipsOnMap(p)}
-                                className={classes.c42}
                                 title={`Load the ${includedZips.length} ${zipShortLower} boundar${includedZips.length === 1 ? 'y' : 'ies'} onto the map for visual confirmation`}>
                                 Show on map
-                              </button>
+                              </Button>
                             </Group>
                             <Group gap={2} align="stretch">
                               {includedZips.slice(0, 12).map((z) => (
@@ -548,14 +538,14 @@ export function PolygonSidebar({
                       )}
                       <Group gap={4} align="stretch" ml="lg" mt={4}>
                         {isEditing
-                          ? <button className={classes.c45}
-                              onClick={stopEdit}>Done editing</button>
-                          : <button className={classes.c46}
+                          ? <Button size="sm" variant="neutral"
+                              onClick={stopEdit}>Done editing</Button>
+                          : <Button size="sm" variant="neutral"
                               onClick={() => startEdit(p.polygonId)}
                               disabled={mode === 'drawing' || p.points.length > MAX_EDIT_HANDLE_VERTICES}
-                              title={p.points.length > MAX_EDIT_HANDLE_VERTICES ? 'Too many vertices - use Cut/Add/Clip in edit mode instead' : undefined}>Edit shape</button>}
-                        <button className={classes.c47}
-                          onClick={() => removePolygon(p)}>Remove</button>
+                              title={p.points.length > MAX_EDIT_HANDLE_VERTICES ? 'Too many vertices - use Cut/Add/Clip in edit mode instead' : undefined}>Edit shape</Button>}
+                        <Button size="sm" variant="danger"
+                          onClick={() => removePolygon(p)}>Remove</Button>
                       </Group>
                     </li>
                   );

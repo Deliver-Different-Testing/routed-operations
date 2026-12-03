@@ -41,7 +41,7 @@ import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { DepotsTab } from './schedules/DepotsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
-import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio } from '@mantine/core';
+import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch } from '@mantine/core';
 import { EMPTY_FILTERS, hasActiveFilters, parseFilters, writeFilters, type ScheduleFilters } from './schedulesFilters';
 import { Button } from '../components/common/Button';
 import classes from './SchedulesNew.module.css';
@@ -1266,45 +1266,19 @@ function ToggleSwitch({
   /** What the switch controls and for which row, e.g. "Active: Weekday run". */
   label: string;
   on: boolean;
-  /** When set, the toggle becomes an interactive button. Click calls
-   *  onClick with the target boolean (the value the toggle would flip
-   *  to). Callers own the row's stopPropagation so a click here does
-   *  not also trigger a row-level navigation. */
+  /** Called with the value the switch would flip to. */
   onClick?: (next: boolean) => void;
   disabled?: boolean;
 }) {
-  const clickable = !!onClick && !disabled;
-  const cls = `${classes.toggle} ${on ? classes.toggleOn : classes.toggleOff} ${clickable ? classes.toggleClickable : ''} ${disabled ? classes.toggleDisabled : ''}`;
-  const knob = (
-    <span
-      className={`${classes.text16} ${
-        on ? classes.knobOn : ''
-      }`}
-    />
-  );
-  if (!clickable) {
-    return (
-      <div className={cls} title={`${label} - ${on ? 'on' : 'off'}`}>
-        {knob}
-      </div>
-    );
-  }
   return (
-    <UnstyledButton
-      type="button"
-      className={cls}
-      title={`${label} - ${on ? 'on, click to turn off' : 'off, click to turn on'}`}
-      role="switch"
-      aria-checked={on}
+    <Switch
+      size="sm"
+      checked={on}
       aria-label={label}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick!(!on);
-      }}
-      disabled={disabled}
-    >
-      {knob}
-    </UnstyledButton>
+      disabled={disabled || !onClick}
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => onClick?.(e.currentTarget.checked)}
+    />
   );
 }
 
