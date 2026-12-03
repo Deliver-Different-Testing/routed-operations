@@ -194,6 +194,92 @@ public class LinehaulRateServiceTests
         Assert.Null(run.AnySpeed.Amount);
     }
 
+    [Theory]
+    [InlineData(18.00, null)]
+    [InlineData(null, 0.25)]
+    public async Task A_cleared_row_still_holds_one_figure_so_CK_BulkLinehaulRate_OneOf_accepts_it(
+        double? amount, double? pct)
+    {
+        // The table requires exactly one of Amount / AmountPercentage on every
+        // row, active or not. Clearing used to null both, and SQL Server
+        // refused the UPDATE (the in-memory provider has no CHECK, so only
+        // the shape is asserted here). Retiring the row is what clears it.
+        var opts = Seed();
+        var svc = Svc(opts);
+        await svc.UpsertAsync(new LinehaulRateUpsertRequest
+        {
+            LinehaulRunId = 1, ScheduleId = 694,
+            Amount = (decimal?)amount, AmountPercentage = (decimal?)pct
+        });
+        await svc.UpsertAsync(new LinehaulRateUpsertRequest { LinehaulRunId = 1, ScheduleId = 694 });
+
+        await using var db = new DynamicDespatchDbContext(opts);
+        var row = await db.BulkLinehaulRates.SingleAsync(TestContext.Current.CancellationToken);
+        Assert.False(row.Active);
+        Assert.True((row.Amount != null) ^ (row.AmountPercentage != null));
+    }
+
+    [Fact]
+    public async Task A_price_typed_where_an_active_and_a_retired_row_share_a_key_updates_the_active_one()
+    {
+        // UX_BulkLinehaulRate is filtered on Active = 1, so a retired row can
+        // share a key with the active one. Keeping the retired row would put
+        // two active rows on the key for one SaveChanges (review N-a).
+        var opts = Seed();
+        await using (var seed = new DynamicDespatchDbContext(opts))
+        {
+            seed.BulkLinehaulRates.AddRange(
+                new BulkLinehaulRate { Id = 501, LinehaulRunId = 1, ScheduleId = 694, Amount = 5m, Active = false },
+                new BulkLinehaulRate { Id = 502, LinehaulRunId = 1, ScheduleId = 694, Amount = 7m, Active = true });
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await Svc(opts).UpsertAsync(new LinehaulRateUpsertRequest
+        { LinehaulRunId = 1, ScheduleId = 694, Amount = 9m });
+
+        await using var db = new DynamicDespatchDbContext(opts);
+        var rows = await db.BulkLinehaulRates.OrderBy(r => r.Id).ToListAsync(TestContext.Current.CancellationToken);
+        Assert.False(rows[0].Active);
+        Assert.Equal(5m, rows[0].Amount);
+        Assert.True(rows[1].Active);
+        Assert.Equal(9m, rows[1].Amount);
+    }
+
+    [Fact]
+    public async Task A_cleared_schedule_price_shows_no_figure_in_the_schedule_list()
+    {
+        var opts = Seed();
+        var svc = Svc(opts);
+        await svc.UpsertAsync(new LinehaulRateUpsertRequest
+        { LinehaulRunId = 1, ScheduleId = 694, Amount = 8.25m });
+        await svc.UpsertAsync(new LinehaulRateUpsertRequest { LinehaulRunId = 1, ScheduleId = 694 });
+
+        var row = Assert.Single(await svc.GetScheduleRatesAsync(1));
+        Assert.False(row.Active);
+        Assert.Null(row.Amount);
+        Assert.Null(row.AmountPercentage);
+    }
+
+    [Fact]
+    public async Task Typing_a_price_into_a_cleared_row_brings_it_back_with_the_new_figure()
+    {
+        var opts = Seed();
+        var svc = Svc(opts);
+        await svc.UpsertAsync(new LinehaulRateUpsertRequest
+        { LinehaulRunId = 1, ScheduleId = 694, Amount = 8.25m });
+        await svc.UpsertAsync(new LinehaulRateUpsertRequest { LinehaulRunId = 1, ScheduleId = 694 });
+        var back = await svc.UpsertAsync(new LinehaulRateUpsertRequest
+        { LinehaulRunId = 1, ScheduleId = 694, AmountPercentage = 0.1m });
+
+        Assert.Null(back.Amount);
+        Assert.Equal(0.1m, back.AmountPercentage);
+        await using var db = new DynamicDespatchDbContext(opts);
+        var row = await db.BulkLinehaulRates.SingleAsync(TestContext.Current.CancellationToken);
+        Assert.True(row.Active);
+        Assert.Null(row.Amount);
+        Assert.Equal(0.1m, row.AmountPercentage);
+    }
+
     [Fact]
     public async Task A_dollar_amount_and_a_percentage_together_are_refused()
     {

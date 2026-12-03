@@ -118,15 +118,81 @@ describe('ChainBuilder leg priced from the Linehaul tab (UC #1115 test 8)', () =
     return spy;
   }
 
-  it('hides "Plus % of delivery zone rate" and makes Amount read-only, keeping the stored Amount', async () => {
+  // REVIEW3 C-2: locked, but no billed figure came with the leg (a rate per
+  // speed or per client, or a run picked since the load). The box must not
+  // show the leg's own figure as if the tab set it.
+  it('locks Amount, hides "Plus % of delivery zone rate", and does not pass the leg figure off as the tab price', async () => {
     const spy = renderLeg(43);
-    expect(await screen.findByText(LINEHAUL_LABELS.amountFromLinehaulTab)).toBeInTheDocument();
+    expect(await screen.findByText(LINEHAUL_LABELS.amountFromLinehaulTabNoFigure)).toBeInTheDocument();
+    expect(screen.queryByText(LINEHAUL_LABELS.amountFromLinehaulTab)).toBeNull();
     expect(screen.queryByLabelText(/Plus % of delivery zone rate/)).toBeNull();
     const amount = screen.getByLabelText(/Amount \(\$\)/) as HTMLInputElement;
     expect(amount).toHaveAttribute('readonly');
-    expect(amount.value).toBe('30');
+    expect(amount.value).toBe('');
     await userEvent.type(amount, '9');
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  // REVIEW3 C-1: the billed figure belongs to the run it was loaded with.
+  it('picking another run drops the old run\'s billed figure and keeps the leg\'s own', async () => {
+    const spy = vi.fn();
+    const lookups = { ...LOOKUPS, linehaulRuns: [
+      { id: 43, runName: 'AKL-TNG', fromDepotId: 1, toDepotId: 2 },
+      { id: 44, runName: 'AKL-WLG', fromDepotId: 1, toDepotId: 3 },
+    ] };
+    function SwitchHarness() {
+      const [legs, setLegs] = useState<Leg[]>([
+        loadedLeg({ linehaulRunId: 43, amount: 62.22, amountPercentage: 0, billedAmount: 60, billedAmountPercentage: 0 }),
+      ]);
+      return (
+        <ChainBuilder legs={legs} lookups={lookups} onChange={(l) => { spy(l); setLegs(l); }}
+          pricing={{ clientIds: [14927], scheduleId: 2736 }} />
+      );
+    }
+    renderWithProviders(<SwitchHarness />);
+    await screen.findByText(LINEHAUL_LABELS.amountFromLinehaulTab);
+    await userEvent.selectOptions(screen.getByLabelText(/Linehaul run/), '44');
+    const leg = lastLinehaul(spy);
+    expect(leg.linehaulRunId).toBe(44);
+    expect(leg.billedAmount ?? null).toBeNull();
+    expect(leg.billedAmountPercentage ?? null).toBeNull();
+    expect(leg.amount).toBe(62.22);
+  });
+
+  // Review round 2, F1: the editor shows the billed figure, but the leg keeps
+  // its own stored figure, which is what a save sends back.
+  it('shows the billed price read-only and leaves the leg\'s own figure as it is', async () => {
+    const spy = vi.fn();
+    function BilledHarness() {
+      const [legs, setLegs] = useState<Leg[]>([
+        loadedLeg({ linehaulRunId: 43, amount: 62.22, amountPercentage: 0, billedAmount: 60, billedAmountPercentage: 0 }),
+      ]);
+      return (
+        <ChainBuilder legs={legs} lookups={LOOKUPS} onChange={(l) => { spy(l); setLegs(l); }}
+          pricing={{ clientIds: [14927], scheduleId: 2736 }} />
+      );
+    }
+    renderWithProviders(<BilledHarness />);
+    await screen.findByText(LINEHAUL_LABELS.amountFromLinehaulTab);
+    expect((screen.getByLabelText(/Amount \(\$\)/) as HTMLInputElement).value).toBe('60');
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  // Review round 2, F2(3): a percentage rate showed as $0.00 with the % hidden.
+  it('shows a billed percentage as a percentage, not as $0', async () => {
+    function PercentHarness() {
+      const [legs, setLegs] = useState<Leg[]>([
+        loadedLeg({ linehaulRunId: 43, amount: 30, amountPercentage: 0, billedAmount: 0, billedAmountPercentage: 0.4 }),
+      ]);
+      return (
+        <ChainBuilder legs={legs} lookups={LOOKUPS} onChange={setLegs}
+          pricing={{ clientIds: [14927], scheduleId: 2736 }} />
+      );
+    }
+    renderWithProviders(<PercentHarness />);
+    await screen.findByText(LINEHAUL_LABELS.amountFromLinehaulTab);
+    expect(screen.getByTestId('linehaul-billed-percent')).toHaveTextContent('+40% of zone rate');
+    expect(screen.queryByLabelText(/Amount \(\$\)/)).toBeNull();
   });
 
   it('a leg with no Linehaul tab row keeps both fields editable', async () => {

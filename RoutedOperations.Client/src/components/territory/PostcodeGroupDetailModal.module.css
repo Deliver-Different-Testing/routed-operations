@@ -47,20 +47,9 @@
   cursor: pointer;
 }
 
-.c10 {
-  overflow-y: auto;
-  border-color: var(--dd-outline-variant);
-}
-
 .c11 {
   width: 100%;
   font-size: 0.75rem; line-height: 1rem;
-}
-
-.c12 {
-  background-color: var(--dd-surface);
-  position: sticky;
-  top: 0;
 }
 
 .c13 {
@@ -218,13 +207,6 @@
   color: var(--mantine-color-text);
 }
 
-.c37 {
-  font-size: 0.875rem; line-height: 1.25rem;
-  font-weight: 700;
-  color: var(--mantine-color-text);
-  margin-bottom: 0.25rem;
-}
-
 .c38 {
   align-items: center;
   gap: 0.375rem;
@@ -233,41 +215,6 @@
   background-color: var(--dd-surface);
   color: var(--mantine-color-text);
 }
-
-.c39 {
-  font-size: rem(11px);
-  letter-spacing: 0.025em;
-  color: var(--mantine-color-dimmed);
-}
-
-.c40 {
-  border-color: var(--dd-outline-variant);
-}
-
-.c41 {
-  border-color: var(--mantine-primary-color-filled);
-  background-color: var(--mantine-primary-color-light);
-}
-
-.c42 {
-  border-color: var(--dd-outline-variant);
-
-  &:hover {
-    background-color: var(--dd-surface);
-  }
-}
-
-.c43 {
-  border-width: 1px;
-  border-style: solid;
-  border-color: var(--dd-outline-variant);
-  text-align: left;
-  border-radius: var(--mantine-radius-sm);
-  padding-inline: 0.75rem;
-  padding-block: 0.5rem;
-  transition: color, background-color, border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
 
 .toneOk {
   color: var(--mantine-color-green-text);
@@ -279,4 +226,42 @@
 
 .toneMuted {
   color: var(--mantine-color-dimmed);
+}
+
+/* ZG1: the drawer's tab strip. */
+.tabList {
+  border-bottom: 1px solid var(--dd-outline-variant);
+}
+
+.tab {
+  margin-bottom: -1px;
+  padding-inline: 0.75rem;
+  padding-block: 0.375rem;
+  font-size: 0.75rem; line-height: 1rem;
+  border-bottom: 2px solid transparent;
+  color: var(--mantine-color-dimmed);
+
+  &:hover {
+    color: var(--mantine-color-text);
+  }
+}
+
+.tabActive {
+  border-bottom-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}
+
+/* ZG1: the tab fills and the drawer scrolls, so the head no longer sticks. */
+.theadStatic {
+  background-color: var(--dd-surface);
+}
+
+/* ZG4: "Zone [n]" in the new-zone box. */
+.newZoneLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem; line-height: 1rem;
+  color: var(--mantine-color-text);
 }

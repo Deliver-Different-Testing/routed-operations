@@ -127,7 +127,7 @@ test.describe('Feature 5 - Route Direction in the Recurring Routes editor', () =
     await expect(page.getByRole('button', { name: 'A depot' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'An address' })).toBeVisible();
     await expect(
-      page.getByText('Switching back to first mile clears the origin below.'),
+      page.getByText('Switching back to first mile clears the origin.', { exact: false }),
     ).toBeVisible();
   });
 

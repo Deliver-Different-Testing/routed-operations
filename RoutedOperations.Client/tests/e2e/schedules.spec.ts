@@ -437,6 +437,8 @@ test.describe('Zone group CSV re-upload (F4)', () => {
     await page.goto('/schedules');
     await page.getByRole('button', { name: 'Postcode Groups', exact: true }).click();
     await page.getByTitle('Delivery schedules using Metro AKL').click();
+    // The count lands on the Schedules tab (ZG1); these specs work on Zones.
+    await page.getByRole('tab', { name: 'Zones' }).click();
     await expect(page.getByTestId('pg-zone-toggle-1')).toBeVisible();
     return calls;
   }
@@ -449,7 +451,6 @@ test.describe('Zone group CSV re-upload (F4)', () => {
 
   test('spec test 7: one changed zone previews as one move, applies, and list and map reload', async ({ page }) => {
     const calls = await openGroup(page);
-    const mapBefore = calls.map;
 
     await page.getByTestId('pg-upload-csv').setInputFiles(
       file('1,1010,Auckland Central\r\n2,1011,Ponsonby\r\n2,1024,"Mt Eden, Auckland"'));
@@ -471,7 +472,10 @@ test.describe('Zone group CSV re-upload (F4)', () => {
     // The list: 1011 is now under zone 2.
     await page.getByTestId('pg-zone-toggle-2').click();
     await expect(page.getByTestId('pg-zone-members-2')).toContainText('1011');
-    // The map refetched rather than keeping the pre-upload shading.
+    // The map loads the group as it is now, not the pre-upload shading
+    // (ZG1: the map tab fetches on open).
+    const mapBefore = calls.map;
+    await page.getByRole('tab', { name: 'Map' }).click();
     await expect.poll(() => calls.map).toBeGreaterThan(mapBefore);
   });
 

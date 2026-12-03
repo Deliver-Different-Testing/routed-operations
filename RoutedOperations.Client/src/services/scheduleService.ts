@@ -59,6 +59,10 @@ export interface ScheduleLinehaul {
   /** Cartons once: pallets charged per unit, all cartons as one. Optional so
    *  fixtures predating the field still type-check; absent = false. */
   chargePerConsignment?: boolean;
+  /** Linehaul M2: the price billing uses (Linehaul tab rate, else the leg's
+   *  own). Display only; amount / amountPercentage are what a save sends. */
+  billedAmount?: number | null;
+  billedAmountPercentage?: number | null;
 }
 
 /** Slim projection returned by GET /schedules for the list table.

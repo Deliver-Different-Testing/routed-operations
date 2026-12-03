@@ -2,7 +2,7 @@
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAuth } from '../context/AuthContext';
-import { postcodeLabel } from '../lib/tenantLabels';
+import { postcodeLabel, postcodePluralLabel } from '../lib/tenantLabels';
 import { tenantMapCentre } from '../lib/mapDefaults';
 import { parseWktPolygon } from '../lib/wktPolygon';
 import { checkToteSave, initialToteScanning, toteSavePayload } from '../lib/finalMileTote';
@@ -222,7 +222,7 @@ export default function ScheduledRoutes() {
                 <th className={classes.headCell1}>Default</th>
                 <th className={classes.headCell1}>{zipLongLabel}s</th>
                 <th className={classes.headCell1}>Roster</th>
-                <th className={classes.headCell1}>Mapped Stops</th>
+                <th className={classes.headCell1} title="Non-void jobs currently allocated to this route, from any source">Mapped Stops</th>
                 <th className={classes.headCell1}>Status</th>
                 <th className={classes.headCell2}>Actions</th>
               </tr>
@@ -327,6 +327,9 @@ export default function ScheduledRoutes() {
                         <Text component="span" fw={600} className={classes.group1}>{r.mappedStopsCount}</Text>
                         <Text component="span" ml={4} className={classes.text4}>stop{r.mappedStopsCount === 1 ? '' : 's'}</Text>
                       </Button>
+                      <Text component="p" className={classes.text3} title="Postcodes and polygons attached to this route">
+                        {r.zipcodes.length} {postcodePluralLabel(user.isUsTenant).toLowerCase()} - {r.bulkPolygons.length} polygon{r.bulkPolygons.length === 1 ? '' : 's'}
+                      </Text>
                     </td>
                     <td className={classes.headCell1}>
                       <span className={`${classes.text5} ${
@@ -731,6 +734,17 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
   const tickedHeaders = useMemo(
     () => tickedHeaderIds(scheduleIds, schedules, initial?.schedules ?? []),
     [scheduleIds, schedules, initial]);
+  // Ticked schedules with no postcode in the route's coverage. Taken from the match answer and
+  // the ticks, not from the rendered list, so the schedule text filter and the coverage-filter
+  // checkbox (a display toggle) cannot hide it. Not shown while a new answer is pending.
+  const uncoveredTickedCount = useMemo(() => {
+    if (!coverageFilterOffered || !hasCoverage || coverageMatchFailed
+        || coverageMatchPending || coverageMatch === null) return 0;
+    const covered = new Set(coverageMatch.rows.map((r) => r.headerId));
+    let n = 0;
+    for (const h of tickedHeaders) if (!covered.has(h)) n++;
+    return n;
+  }, [coverageFilterOffered, hasCoverage, coverageMatchFailed, coverageMatchPending, coverageMatch, tickedHeaders]);
   const scheduleList = useMemo(
     () => buildScheduleList(schedules, scheduleFilter,
       coverageFilterApplied ? coverageMatch : null, tickedHeaders),
@@ -997,6 +1011,14 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                   )}
                 </Box>
               )}
+              {uncoveredTickedCount > 0 && (
+                <Text data-testid="schedule-coverage-warning" role="status" component="p" px={8} py={4} fz="xs"
+                  style={{ color: 'var(--mantine-color-orange-light-color)' }}>
+                  {uncoveredTickedCount} ticked schedule{uncoveredTickedCount === 1 ? ' has' : 's have'} no{' '}
+                  {postcodeLabel(user.isUsTenant, true).toLowerCase()} inside this route's coverage. Jobs on
+                  {uncoveredTickedCount === 1 ? ' it' : ' them'} will not be allocated to this route until one is added.
+                </Text>
+              )}
               <ul className={classes.list1}>
                 {scheduleList.length === 0 && (
                   <li className={classes.item1}>
@@ -1073,11 +1095,11 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                 </Button>
               ))}
             </Group>
-            {direction === RouteDirection.FinalMile && (
-              <Text component="p" mt={4} className={classes.text3}>
-                Switching back to first mile clears the origin below.
-              </Text>
-            )}
+            <Text component="p" mt={4} className={classes.text3}>
+              {direction === RouteDirection.FinalMile
+                ? 'Matches on the delivery postcode, trying jobs that come from the origin below first. Switching back to first mile clears the origin.'
+                : 'Collects from the customer: the pickup postcode of the job is matched first.'}
+            </Text>
           </FieldGroup>
 
           {direction === RouteDirection.FinalMile && (

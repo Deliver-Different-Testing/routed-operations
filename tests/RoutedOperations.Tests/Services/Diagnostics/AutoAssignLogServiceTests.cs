@@ -32,6 +32,58 @@ public class AutoAssignLogServiceTests
         };
 
     [Fact]
+    public async Task GetLogAsync_TimestampsAreMarkedUtc()
+    {
+        // The DB returns datetime2 with Kind Unspecified, so System.Text.Json writes no "Z" and
+        // browsers read the value as local time (13 h off in NZ).
+        var svc = NewSvc(out var seed);
+        var created = DateTime.SpecifyKind(DateTime.UtcNow.AddMinutes(-5), DateTimeKind.Unspecified);
+        var row = Row(1, created);
+        row.PickupAtUtc = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+        seed.RouteAutoAssignLogs.Add(row);
+        await seed.SaveChangesAsync();
+
+        var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
+
+        var entry = Assert.Single(page.Entries);
+        Assert.Equal(DateTimeKind.Utc, entry.CreatedAtUtc.Kind);
+        Assert.Equal(DateTimeKind.Utc, entry.PickupAtUtc!.Value.Kind);
+    }
+
+    [Fact]
+    public async Task GetLogAsync_JobNumberOnlyForKind5Rows()
+    {
+        // Kind 5 writes the tblBulkJob id into JobId; other kinds write the tucJob id, so the
+        // same number would name an unrelated bulk job.
+        var svc = NewSvc(out var seed);
+        seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 4692, JobNumber = "P4692DEL " });
+        var now = DateTime.UtcNow;
+        var kind5 = Row(1, now.AddMinutes(-5)); kind5.JobId = 4692; kind5.BookingKind = 5;
+        var kind6 = Row(2, now.AddMinutes(-6)); kind6.JobId = 4692; kind6.BookingKind = 6;
+        seed.RouteAutoAssignLogs.AddRange(kind5, kind6);
+        await seed.SaveChangesAsync();
+
+        var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
+
+        Assert.Equal("P4692DEL", page.Entries.Single(e => e.LogId == 1).JobNumber);
+        Assert.Null(page.Entries.Single(e => e.LogId == 2).JobNumber);
+    }
+
+    [Fact]
+    public async Task GetLogAsync_SameTimestampOrdersByLogIdDesc()
+    {
+        // One booking writes all its leg rows in a single statement, so they share a timestamp.
+        var svc = NewSvc(out var seed);
+        var t = DateTime.UtcNow.AddMinutes(-5);
+        seed.RouteAutoAssignLogs.AddRange(Row(1, t), Row(3, t), Row(2, t));
+        await seed.SaveChangesAsync();
+
+        var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
+
+        Assert.Equal(new[] { 3L, 2L, 1L }, page.Entries.Select(e => e.LogId).ToArray());
+    }
+
+    [Fact]
     public async Task GetLogAsync_EmptyReturnsEmptyPage()
     {
         var svc = NewSvc(out _);

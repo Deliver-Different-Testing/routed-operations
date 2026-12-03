@@ -28,6 +28,10 @@ export const LINEHAUL_LABELS = {
   amountPercentageHelp: 'Enter 0.5 for 50% of the delivery zone base rate.',
   // Spec v2 Part B 2: shown beside a read-only Amount when a Linehaul tab row prices the leg.
   amountFromLinehaulTab: 'Set on the Linehaul tab',
+  // REVIEW3 C-2: locked, but no billed figure: the rate is per speed or per
+  // client (Billed* count only the any-speed, any-client row), or the run was
+  // changed since the schedule loaded.
+  amountFromLinehaulTabNoFigure: 'Set on the Linehaul tab (by speed or client, or the run was just changed)',
 } as const;
 
 /** Highest accepted zone %: 1 = 100% of the delivery zone base rate. */
