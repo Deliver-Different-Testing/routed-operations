@@ -1,0 +1,183 @@
+.s1 {
+  border-bottom:1px solid var(--dd-outline-variant);
+}
+
+.s2 {
+  font-size:16px;
+  font-weight:600;
+}
+
+.s3 {
+  flex-shrink:0;
+}
+
+.s4 {
+  flex:1 1 0%;
+  min-width:12rem;
+}
+
+.s5 {
+  flex:1 1 0%;
+  min-width:8rem;
+}
+
+.s6 {
+  flex:1 1 0%;
+  min-width:10rem;
+}
+
+.s7 {
+  overflow-x:auto;
+}
+
+.s8 {
+  width:100%;
+  font-size:12px;
+}
+
+.s9 {
+  position:sticky;
+  top:0;
+}
+
+.s10 {
+  text-align:left;
+}
+
+.s11 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  width:160px;
+}
+
+.s12 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  width:64px;
+}
+
+.s13 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  width:80px;
+}
+
+.s14 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  width:176px;
+}
+
+.s15 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  width:112px;
+}
+
+.s16 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+}
+
+.s17 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  width:128px;
+}
+
+.s18 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:24px;
+  padding-bottom:24px;
+  text-align:center;
+  font-style:italic;
+}
+
+.s19 {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:4px;
+}
+
+.s20 {
+  color:var(--mantine-color-text);
+}
+
+.s21 {
+  border-top:1px solid var(--dd-outline-variant);
+}
+
+.s22 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  color:var(--mantine-color-text);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  max-width:16rem;
+}
+
+.s23 {
+  cursor:pointer;
+  border-top:1px solid var(--dd-outline-variant);
+}
+
+.s24 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  white-space:nowrap;
+}
+
+.s25 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  color:var(--mantine-color-text);
+}
+
+.s26 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:4px;
+  padding-bottom:4px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  max-width:8rem;
+}
+
+.s27 {
+  padding-left:16px;
+  padding-right:16px;
+  padding-top:8px;
+  padding-bottom:8px;
+}
+
+.s28 {
+  font-size:10px;
+  padding:8px;
+  border-radius:var(--mantine-radius-sm);
+  overflow-x:auto;
+  border:1px solid var(--dd-outline-variant);
+}

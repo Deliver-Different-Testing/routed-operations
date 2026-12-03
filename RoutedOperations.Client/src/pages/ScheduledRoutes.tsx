@@ -1,0 +1,2314 @@
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useToast } from '../context/ToastContext';
+import { useConfirm } from '../context/ConfirmContext';
+import { useAuth } from '../context/AuthContext';
+import { postcodeLabel } from '../lib/tenantLabels';
+import { tenantMapCentre } from '../lib/mapDefaults';
+import { parseWktPolygon } from '../lib/wktPolygon';
+import { checkToteSave, initialToteScanning, toteSavePayload } from '../lib/finalMileTote';
+import { buildScheduleList, tickedHeaderIds } from '../lib/scheduleCoverageFilter';
+import { ROUTE_ROSTER_DOW_LABELS, ROUTE_ROSTER_DOW_OPTIONS } from '../lib/routeRosterDow';
+import { Button } from '../components/common/Button';
+import { Panel } from '../components/common/Panel';
+import { Modal } from '../components/common/Modal';
+import { RowActionsMenu } from '../components/tenant/RowActionsMenu';
+import { MappedStopsDrilldown } from './recurring-routes/MappedStopsDrilldown';
+// Feature 5.1: depot list for the final-mile origin picker and HERE
+// forward-geocode for the address origin. Both already exist; there is no
+// shared depot-picker component in the codebase to reuse.
+import { addressService, type RegionDto } from '../services/addressService';
+import {
+  recurringRouteService,
+  type RecurringRoute,
+  type UpsertRouteBody,
+  RouteDirection,
+  type RouteDirectionValue,
+  type RouteOrigin,
+  type PickupAddressSuggestion,
+  type ZipcodeLookup,
+  type CoverageLookup,
+  type ZipPolygonShape,
+  type AssignableTargets,
+  type AssignableTarget,
+  type ScheduleLookup,
+  type RouteRosterEntry,
+  type UpsertRosterBody,
+  type RouteBooking,
+  FinalMileDeliveryMode,
+  type FinalMileDeliveryModeValue,
+  type RouteLinkableBooking,
+  type CoverageMatchResponse,
+  mayOfferHardDelete,
+} from '../services/recurringRouteService';
+import { bulkPolygonService, type BulkPolygon } from '../services/bulkPolygonService';
+import { MarkerClusterer, SuperClusterAlgorithm, type Renderer } from '@googlemaps/markerclusterer';
+import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid } from '@mantine/core';
+import classes from './ScheduledRoutes.module.css';
+
+/** Zoom threshold at which we render INDIVIDUAL zip pills. Below this the
+ *  MarkerClusterer collapses them into count bubbles. Matches PolygonBuilder
+ *  so operator behaviour is consistent across the two map surfaces. */
+const INDIVIDUAL_PILL_MIN_ZOOM = 10;
+
+const TARGET_TYPES: Record<number, string> = { 1: 'Courier', 2: 'Agent', 3: 'Network Partner' };
+const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/**
+ * Recurring Routes board. Backed by the Configurator Route table + its
+ * Dispatch_RouteRoster / ZipPolygon relationships - same rows visible in
+ * DF Admin > Operations > Recurring Routes.
+ *
+ * Columns follow the Configurator screenshot: Name / Type / Area / Schedule
+ * / Default / Zip Codes / Roster / Status / Actions.
+ */
+export default function ScheduledRoutes() {
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const user = useAuth();
+  const zipLongLabel = postcodeLabel(user.isUsTenant, false);
+  const [routes, setRoutes] = useState<RecurringRoute[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [showInactive, setShowInactive] = useState(false);
+  const [editing, setEditing] = useState<RecurringRoute | 'new' | null>(null);
+  const [rosterOpen, setRosterOpen] = useState<RecurringRoute | null>(null);
+  const [drillRoute, setDrillRoute] = useState<RecurringRoute | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await recurringRouteService.list();
+      setRoutes(res.response ?? []);
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); }, []);
+
+  // URL param handler: `?edit=<routeId>` auto-opens that route's edit
+  // modal after the route list loads. Set by Polygon Builder's route
+  // link so the operator jumps directly into the coverage-polygon
+  // route's editor. Consumes the param after opening so a refresh
+  // doesn't re-open unexpectedly.
+  useEffect(() => {
+    if (routes.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const editIdRaw = params.get('edit');
+    if (!editIdRaw) return;
+    const editId = Number(editIdRaw);
+    if (!Number.isFinite(editId)) return;
+    const target = routes.find((r) => r.routeId === editId);
+    if (target) {
+      setEditing(target);
+      // Clear the param so a refresh doesn't re-open + so subsequent
+      // deep-links can be re-fired without a full page load.
+      params.delete('edit');
+      const newSearch = params.toString();
+      const newUrl = window.location.pathname + (newSearch ? `?${newSearch}` : '') + window.location.hash;
+      window.history.replaceState({}, '', newUrl);
+    } else {
+      toast.show(`Route #${editId} not found or inactive - can't open editor.`, 'error');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routes]);
+
+  const visible = useMemo(
+    () => showInactive ? routes : routes.filter((r) => r.active),
+    [routes, showInactive]);
+
+  const doDelete = async (r: RecurringRoute) => {
+    if (!(await askConfirm({
+      title: 'Deactivate route',
+      message: `Deactivate route "${r.name}"? It stays in the table but stops driving downstream prebook.`,
+      confirmLabel: 'Deactivate',
+      danger: true,
+    }))) return;
+    try {
+      await recurringRouteService.remove(r.routeId);
+      toast.show('Route deactivated', 'success');
+      await load();
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+  };
+
+  // Permanent delete, offered only on a route nothing references (Steve,
+  // 22 Oct). The confirmation spells out that it cannot be undone and
+  // that deactivation is the alternative, because the two sit next to
+  // each other in the same menu.
+  const doHardDelete = async (r: RecurringRoute) => {
+    if (!(await askConfirm({
+      title: 'Delete route permanently?',
+      message: `Permanently delete "${r.name}" (#${r.routeId})? This cannot be undone. `
+        + 'The route is removed only if nothing references it; the server checks again '
+        + 'as it deletes and refuses if anything does. To keep it on record, deactivate it instead.',
+      confirmLabel: 'Delete permanently',
+      danger: true,
+    }))) return;
+    try {
+      await recurringRouteService.hardRemove(r.routeId);
+      toast.show('Route deleted', 'success');
+      await load();
+    } catch (e) {
+      // 409 carries the server's re-check, which is the authority. It
+      // fires when something claimed the route between the page loading
+      // and this click.
+      toast.show((e as Error).message, 'error');
+      await load();
+    }
+  };
+
+  // Deep-copy the route (name auto-suffixed with "(copy)") + copy zip
+  // codes. Mirrors the Configurator "Copy" row action - the copy inherits
+  // the source route's geometry + default target; roster + bookings start
+  // empty so the operator can wire them fresh.
+  const doCopy = async (r: RecurringRoute) => {
+    try {
+      const res = await recurringRouteService.copy(r.routeId, {
+        name: `${r.name} (copy)`,
+        defaultTargetType: r.defaultTargetType,
+        defaultTargetId: r.defaultTargetId,
+        scheduleIds: r.schedules.map((s) => s.scheduleId),
+        copyZipcodes: true,
+      });
+      toast.show('Route copied', 'success');
+      await load();
+      if (res.response) setEditing(res.response);   // open the clone in edit mode
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+  };
+
+  const doToggleActive = async (r: RecurringRoute) => {
+    try {
+      await recurringRouteService.update(r.routeId, {
+        name: r.name,
+        area: r.area,
+        defaultTargetType: r.defaultTargetType,
+        defaultTargetId: r.defaultTargetId,
+        scheduleIds: r.schedules.map((s) => s.scheduleId),
+        active: !r.active,
+        zipPolygonIds: r.zipcodes.map((z) => z.zipPolygonId),
+      });
+      toast.show(r.active ? 'Route paused' : 'Route reactivated', 'success');
+      await load();
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+  };
+
+  return (
+    <div>
+      {/* Configurator-style header row: route count left, cyan Add Route
+          button right. The outer RecurringRoutes shell already renders the
+          page title + tab bar, so no separate app-header stripe here. */}
+      <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
+        <Text component="p" fz="xs" className={classes.text1}>
+          {visible.length} route{visible.length === 1 ? '' : 's'} configured
+        </Text>
+        <Group gap={8} wrap="nowrap">
+          <label className={classes.label1}>
+            <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+            Show inactive
+          </label>
+          <Button variant="primary" size="sm"
+            onClick={() => setEditing('new')}
+          >
+            + Add Route
+          </Button>
+        </Group>
+      </Group>
+
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={classes.box1}>
+          <table className={classes.el1}>
+            <thead className={classes.el2}>
+              <tr className={classes.row1}>
+                <th className={classes.headCell1}>Name</th>
+                <th className={classes.headCell1}>Type</th>
+                <th className={classes.headCell1}>Area</th>
+                <th className={classes.headCell1}>Schedule</th>
+                <th className={classes.headCell1}>Default</th>
+                <th className={classes.headCell1}>{zipLongLabel}s</th>
+                <th className={classes.headCell1}>Roster</th>
+                <th className={classes.headCell1}>Mapped Stops</th>
+                <th className={classes.headCell1}>Status</th>
+                <th className={classes.headCell2}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((r) => {
+                // Row-level click opens the edit modal. Inline action buttons
+                // (Roster, Edit, Pause, Delete) stopPropagation so they don't
+                // double-fire. Text inside cells stays selectable via drag.
+                const openEdit = () => setEditing(r);
+                const stop = (fn: () => void) => (e: React.MouseEvent) => {
+                  e.stopPropagation();
+                  fn();
+                };
+                const scheduleTitle = r.schedules
+                  .map((s) => `${s.name} ${s.window}${s.days.length > 0
+                    ? ` (${s.days.map((d) => DAYS_OF_WEEK[d - 1] ?? d).join(',')})`
+                    : ''}`)
+                  .join(' | ');
+                return (
+                  <tr
+                    key={r.routeId}
+                    onClick={openEdit}
+                    className={classes.row2}
+                  >
+                    <td className={classes.cell1}>
+                      {r.name}
+                      {/* Final-mile route setup spec 3.2.6. The "Master: ..."
+                          label used to sit on the Schedules NEW Recurring
+                          Routes tab (e75ae7c), which df92581 removed, so it
+                          lives under the route name here. A route without a
+                          master shows nothing: the master is optional. */}
+                      {r.masterBookingLabel && (
+                        <Box fw={400} className={classes.box2}
+                          title="Route's final-mile master booking">
+                          Master: {r.masterBookingLabel}
+                        </Box>
+                      )}
+                    </td>
+                    <td className={classes.headCell1}>
+                      <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.text2}>
+                        First/Final Mile
+                      </Text>
+                    </td>
+                    <td className={classes.cell2}>{r.area || '-'}</td>
+                    <td className={classes.headCell1}>
+                      {r.schedules.length > 0 ? (
+                        <Group gap={4} align="stretch" title={scheduleTitle}>
+                          {r.schedules.map((s) => (
+                            // Chip click jumps to /schedules?edit=<name>
+                            // which the Schedules page consumes to auto-
+                            // open the group's edit modal.
+                            // stopPropagation so the row's own openEdit
+                            // does not also fire.
+                            <a
+                              key={s.scheduleId}
+                              href={`/schedules?edit=${encodeURIComponent(s.name)}`}
+                              onClick={(e) => e.stopPropagation()}
+                              title={`Open schedule "${s.name}" in the Schedules editor`}
+                              className={classes.el3}
+                            >
+                              <Text component="span" fw={500}>{s.name}</Text>
+                              {s.window && <Text component="span" className={classes.text1}>{s.window}</Text>}
+                            </a>
+                          ))}
+                        </Group>
+                      ) : <Text component="span" className={classes.text1}>-</Text>}
+                    </td>
+                    <td className={classes.headCell1}>
+                      {r.defaultTargetName ? (
+                        <Group gap={4} wrap="nowrap" className={classes.group1}>
+                          {r.defaultTargetName}
+                          {r.defaultTargetType != null && (
+                            <Text component="span" className={classes.text3}>
+                              ({TARGET_TYPES[r.defaultTargetType] ?? ''})
+                            </Text>
+                          )}
+                        </Group>
+                      ) : <Text component="span" className={classes.text1}>-</Text>}
+                    </td>
+                    <td className={classes.cell2} title={r.zipcodes.map((z) => z.zip).join(', ')}>
+                      <Text component="span" fw={600} className={classes.group1}>{r.zipcodes.length}</Text>
+                      <Text component="span" ml={4} className={classes.text4}>codes</Text>
+                    </td>
+                    <td className={classes.headCell1}>
+                      <Button variant="ghost" size="sm"
+                        type="button"
+                        onClick={stop(() => setRosterOpen(r))}
+                        title="Manage roster"
+                      >
+                        <Text component="span" fw={600} className={classes.group1}>{r.rosterEntryCount}</Text>
+                        <Text component="span" ml={4} className={classes.text4}>entries</Text>
+                      </Button>
+                    </td>
+                    <td className={classes.headCell1}>
+                      <Button variant="ghost" size="sm"
+                        type="button"
+                        onClick={stop(() => setDrillRoute(r))}
+                        disabled={r.mappedStopsCount === 0}
+                        title={r.mappedStopsCount === 0 ? 'No mapped stops on this route yet' : 'View mapped stops'}
+                      >
+                        <Text component="span" fw={600} className={classes.group1}>{r.mappedStopsCount}</Text>
+                        <Text component="span" ml={4} className={classes.text4}>stop{r.mappedStopsCount === 1 ? '' : 's'}</Text>
+                      </Button>
+                    </td>
+                    <td className={classes.headCell1}>
+                      <span className={`${classes.text5} ${
+                        r.active ? classes.statusOn : classes.statusOff
+                      }`}>
+                        {r.active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td className={classes.headCell2}>
+                      <RowActionsMenu
+                        actions={[
+                          { label: 'Edit', onClick: () => setEditing(r) },
+                          { label: 'Copy', onClick: () => doCopy(r) },
+                          { label: r.active ? 'Pause' : 'Resume', onClick: () => doToggleActive(r) },
+                          { label: 'Deactivate', onClick: () => doDelete(r), danger: true },
+                          ...(mayOfferHardDelete(r)
+                            ? [{ label: 'Delete permanently', onClick: () => doHardDelete(r), danger: true }]
+                            : []),
+                        ]}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+              {visible.length === 0 && (
+                <tr>
+                  <td colSpan={10} className={classes.cell3}>
+                    {loading ? 'Loading...' : 'No routes yet. Click "+ Add Route" to create one.'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+      </Box>
+
+      {editing && (
+        <RouteEditor
+          initial={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => { setEditing(null); await load(); }}
+        />
+      )}
+
+      {rosterOpen && (
+        <RosterModal
+          route={rosterOpen}
+          onClose={() => setRosterOpen(null)}
+          onChanged={async () => { await load(); }}
+        />
+      )}
+
+      {drillRoute && (
+        <MappedStopsDrilldown
+          tab="route"
+          run={{ id: drillRoute.routeId, runName: drillRoute.name, fromDepotName: drillRoute.area || '-', toDepotName: '' }}
+          onClose={() => setDrillRoute(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+interface EditorProps {
+  initial: RecurringRoute | null;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}
+
+function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const user = useAuth();
+  const zipLongLabel = postcodeLabel(user.isUsTenant, false);
+  const isNew = initial === null;
+  const [name, setName] = useState(initial?.name ?? '');
+  const [area, setArea] = useState(initial?.area ?? '');
+  // Multi-select set of bound schedule ids (2026-08-03 M:N migration).
+  const [scheduleIds, setScheduleIds] = useState<Set<number>>(
+    new Set(initial?.schedules.map((s) => s.scheduleId) ?? []));
+  const [scheduleFilter, setScheduleFilter] = useState('');
+  const [targetType, setTargetType] = useState<number | null>(initial?.defaultTargetType ?? null);
+  const [targetId, setTargetId] = useState<number | null>(initial?.defaultTargetId ?? null);
+  const [active, setActive] = useState(initial?.active ?? true);
+  const [zips, setZips] = useState<ZipcodeLookup[]>(
+    initial?.zipcodes.map((z) => ({ zipPolygonId: z.zipPolygonId, zip: z.zip, latitude: null, longitude: null })) ?? []);
+  const [zipSearch, setZipSearch] = useState('');
+  const [coverageResults, setCoverageResults] = useState<CoverageLookup[]>([]);
+  const [targets, setTargets] = useState<AssignableTargets | null>(null);
+  const [schedules, setSchedules] = useState<ScheduleLookup[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  // ── Feature 5.1: direction + origin ──────────────────────────────────
+  // A final-mile route fans out from exactly ONE origin, which is either a
+  // depot or an address the route owns itself. originKind is derived from
+  // what is already stored so reopening a route lands on the tab that
+  // matches its data rather than always on the first one.
+  const [direction, setDirection] = useState<RouteDirectionValue>(
+    initial?.direction ?? RouteDirection.FirstMile);
+  const [originKind, setOriginKind] = useState<'depot' | 'address'>(
+    initial?.depotId != null ? 'depot'
+      : initial?.origin?.latitude != null ? 'address'
+      : 'depot');
+  const [depotId, setDepotId] = useState<number | null>(initial?.depotId ?? null);
+  const [originName, setOriginName] = useState(initial?.origin?.name ?? '');
+  const [originAddress, setOriginAddress] = useState(initial?.origin?.address ?? '');
+  const [originZip, setOriginZip] = useState(initial?.origin?.zip ?? '');
+  const [originLat, setOriginLat] = useState<number | null>(initial?.origin?.latitude ?? null);
+  const [originLng, setOriginLng] = useState<number | null>(initial?.origin?.longitude ?? null);
+  // 5000 m matches the default the resolver applies when the column is null,
+  // so what the operator sees pre-filled is what they would get anyway.
+  const [originRadiusM, setOriginRadiusM] = useState<number>(initial?.origin?.radiusM ?? 5000);
+  // Final-mile tote scanning. The master is the booking whose realised job the
+  // driver opens to scan totes on and off. It is optional (final-mile route
+  // setup spec 3.2): with the switch off the driver gets each delivery as its
+  // own job, the same as any other recurring route.
+  const [toteScanning, setToteScanning] = useState<boolean>(
+    initialToteScanning(initial?.masterBookingId));
+  const [masterBookingId, setMasterBookingId] = useState<number | null>(initial?.masterBookingId ?? null);
+  const [masterLabel, setMasterLabel] = useState<string | null>(initial?.masterBookingLabel ?? null);
+  const [deliveryMode, setDeliveryMode] = useState<FinalMileDeliveryModeValue>(
+    initial?.finalMileDeliveryMode ?? FinalMileDeliveryMode.SealedTotes);
+  const [bookingQuery, setBookingQuery] = useState('');
+  const [bookingResults, setBookingResults] = useState<RouteLinkableBooking[]>([]);
+  const [searchingBookings, setSearchingBookings] = useState(false);
+  const [depots, setDepots] = useState<RegionDto[]>([]);
+  const [geocoding, setGeocoding] = useState(false);
+  // K6: recent pickup addresses for the origin box. Fetched once when the
+  // operator first switches to the address tab, not on mount - most routes
+  // are first mile and never open this.
+  const [addressSuggestions, setAddressSuggestions] = useState<PickupAddressSuggestion[] | null>(null);
+
+  // Loaded ZIP polygon shapes for the map preview. Populated on demand as
+  // the operator adds zips to the route; cached by id so removing + re-adding
+  // doesn't re-fetch.
+  const [zipShapes, setZipShapes] = useState<Map<number, ZipPolygonShape>>(new Map());
+
+  // Coverage (bulk) polygons attached to this route via Polygon Builder's
+  // "Save coverage as Route" flow. The route DTO carries just the polygon
+  // id + name + centroid, so full shapes are fetched lazily and cached.
+  // Local state tracks add / remove within the editor - persisted to the
+  // route on Save via UpsertRouteBody.bulkPolygonIds.
+  const [bulkPolygonIds, setBulkPolygonIds] = useState<Set<number>>(
+    new Set(initial?.bulkPolygons.map((p) => p.polygonId) ?? []));
+  const [bulkPolygonShapes, setBulkPolygonShapes] = useState<Map<number, BulkPolygon>>(new Map());
+
+  // Snapshot of the form's initial state, taken on mount. Compared field by
+  // field on every render to compute isDirty for the "unsaved changes" close
+  // guard below. Ref (not state) because we never want the snapshot itself
+  // to trigger a re-render.
+  const initialSnapshotRef = useRef({
+    name: initial?.name ?? '',
+    area: initial?.area ?? '',
+    scheduleIds: [...(initial?.schedules.map((s) => s.scheduleId) ?? [])].sort((a, b) => a - b),
+    targetType: initial?.defaultTargetType ?? null,
+    targetId: initial?.defaultTargetId ?? null,
+    active: initial?.active ?? true,
+    zipIds: [...(initial?.zipcodes.map((z) => z.zipPolygonId) ?? [])].sort((a, b) => a - b),
+    bulkPolygonIds: [...(initial?.bulkPolygons.map((p) => p.polygonId) ?? [])].sort((a, b) => a - b),
+    direction: initial?.direction ?? RouteDirection.FirstMile,
+    depotId: initial?.depotId ?? null,
+    originName: initial?.origin?.name ?? '',
+    originAddress: initial?.origin?.address ?? '',
+    originZip: initial?.origin?.zip ?? '',
+    originLat: initial?.origin?.latitude ?? null,
+    originLng: initial?.origin?.longitude ?? null,
+    originRadiusM: initial?.origin?.radiusM ?? 5000,
+  });
+  const isDirty = useMemo(() => {
+    const snap = initialSnapshotRef.current;
+    const currentScheduleIds = [...scheduleIds].sort((a, b) => a - b);
+    const currentZipIds = [...zips.map((z) => z.zipPolygonId)].sort((a, b) => a - b);
+    const currentBulkPolygonIds = [...bulkPolygonIds].sort((a, b) => a - b);
+    const arraysEqual = (a: number[], b: number[]) =>
+      a.length === b.length && a.every((v, i) => v === b[i]);
+    return (
+      name.trim() !== snap.name ||
+      area.trim() !== snap.area ||
+      !arraysEqual(currentScheduleIds, snap.scheduleIds) ||
+      targetType !== snap.targetType ||
+      (targetType ? targetId : null) !== snap.targetId ||
+      active !== snap.active ||
+      !arraysEqual(currentZipIds, snap.zipIds) ||
+      !arraysEqual(currentBulkPolygonIds, snap.bulkPolygonIds) ||
+      direction !== snap.direction ||
+      // Only compare the fields the CURRENT direction actually persists.
+      // A first-mile route discards depot + origin on save, so leftover form
+      // values must not light up the unsaved-changes guard.
+      (direction === RouteDirection.FinalMile && (
+        (originKind === 'depot' ? depotId : null) !== snap.depotId ||
+        (originKind === 'address' && (
+          originName.trim() !== snap.originName ||
+          originAddress.trim() !== snap.originAddress ||
+          originZip.trim() !== snap.originZip ||
+          originLat !== snap.originLat ||
+          originLng !== snap.originLng ||
+          originRadiusM !== snap.originRadiusM
+        ))
+      ))
+    );
+  }, [name, area, scheduleIds, targetType, targetId, active, zips, bulkPolygonIds,
+      direction, originKind, depotId, originName, originAddress, originZip,
+      originLat, originLng, originRadiusM]);
+
+  // Confirmation dialog when the operator tries to close with unsaved changes.
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  const handleCloseAttempt = () => {
+    if (isDirty) setShowCloseConfirm(true);
+    else onClose();
+  };
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const [t, s, d] = await Promise.all([
+          recurringRouteService.getAssignableTargets(),
+          recurringRouteService.getSchedules(),
+          // Depot list for the final-mile origin picker. Same endpoint the
+          // rest of the app uses; there is no shared depot picker component
+          // to reuse, so this renders a plain select.
+          addressService.getRegions(),
+        ]);
+        setTargets(t.response);
+        setSchedules(s.response);
+        setDepots(d.response.regions ?? []);
+      } catch (e) { toast.show((e as Error).message, 'error'); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!zipSearch.trim()) { setCoverageResults([]); return; }
+    const t = setTimeout(async () => {
+      try {
+        // Polygons spec part 1: one lookup over postcodes AND polygons.
+        const res = await recurringRouteService.searchCoverage(zipSearch.trim(), 15);
+        setCoverageResults(res.response ?? []);
+      } catch { /* silent */ }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [zipSearch]);
+
+  // A result is either a postcode or a polygon; the chips and the save path
+  // differ, the box does not.
+  const addCoverage = (c: CoverageLookup) => {
+    if (c.kind === 'polygon') {
+      setBulkPolygonIds((prev) => {
+        if (prev.has(c.id)) return prev;
+        const next = new Set(prev);
+        next.add(c.id);
+        return next;
+      });
+    } else {
+      addZip({ zipPolygonId: c.id, zip: c.label, latitude: c.latitude, longitude: c.longitude });
+    }
+    setZipSearch('');
+    setCoverageResults([]);
+  };
+
+  const addZip = (z: ZipcodeLookup) => {
+    if (zips.some((x) => x.zipPolygonId === z.zipPolygonId)) return;
+    setZips([...zips, z]);
+    setZipSearch('');
+    setCoverageResults([]);
+  };
+  const removeZip = (id: number) => setZips(zips.filter((z) => z.zipPolygonId !== id));
+
+  const toggleSchedule = (id: number) => {
+    setScheduleIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  // Fetch WKT shapes for any zip that appears on the route but isn't yet
+  // in the shape cache. Runs whenever zips changes; small (< N * few dozen)
+  // per route, so a single batch fetch is fine.
+  useEffect(() => {
+    const missing = zips
+      .map((z) => z.zipPolygonId)
+      .filter((id) => !zipShapes.has(id));
+    if (missing.length === 0) return;
+    void (async () => {
+      try {
+        const res = await recurringRouteService.getPolygonShapes(missing);
+        const shapes = res.response ?? [];
+        setZipShapes((prev) => {
+          const next = new Map(prev);
+          shapes.forEach((s) => next.set(s.zipPolygonId, s));
+          return next;
+        });
+      } catch { /* silent; map just won't render those shapes */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zips]);
+
+  // Fetch full shapes for bulk polygons attached to the route, on demand.
+  // One GET per polygon (rare - a route usually has 1-3 attached; N+1 is
+  // acceptable here since we cache). Silent on failure - the polygon
+  // just won't render, sidebar list will still show the name.
+  useEffect(() => {
+    const missing = [...bulkPolygonIds].filter((id) => !bulkPolygonShapes.has(id));
+    if (missing.length === 0) return;
+    void (async () => {
+      const fetched: [number, BulkPolygon][] = [];
+      for (const id of missing) {
+        try {
+          const res = await bulkPolygonService.get(id);
+          if (res.response) fetched.push([id, res.response]);
+        } catch { /* silent */ }
+      }
+      if (fetched.length > 0) {
+        setBulkPolygonShapes((prev) => {
+          const next = new Map(prev);
+          fetched.forEach(([id, poly]) => next.set(id, poly));
+          return next;
+        });
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bulkPolygonIds]);
+
+  const removeBulkPolygon = (polygonId: number) => {
+    setBulkPolygonIds((prev) => {
+      const next = new Set(prev);
+      next.delete(polygonId);
+      return next;
+    });
+  };
+
+  // Pill-click focus: bumping the nonce forces the map's focus effect to
+  // re-fire even when the operator clicks the same pill twice (useful
+  // after they've panned away from it).
+  const [focusRequest, setFocusRequest] = useState<
+    { kind: 'zip' | 'bulkPolygon'; id: number; nonce: number } | null
+  >(null);
+  const focusNonceRef = useRef(0);
+  const focusZip = (zipPolygonId: number) => {
+    focusNonceRef.current += 1;
+    setFocusRequest({ kind: 'zip', id: zipPolygonId, nonce: focusNonceRef.current });
+  };
+  const focusBulkPolygon = (polygonId: number) => {
+    focusNonceRef.current += 1;
+    setFocusRequest({ kind: 'bulkPolygon', id: polygonId, nonce: focusNonceRef.current });
+  };
+
+  // ── Coverage filter on the schedules list (final-mile route setup 4.3) ──
+  // Final mile only. TODO(fmr-Q3): first-mile routes would compare the
+  // schedule's pickup end; until Steve answers they keep today's list.
+  const hasCoverage = zips.length > 0 || bulkPolygonIds.size > 0;
+  const coverageFilterOffered = direction === RouteDirection.FinalMile;
+  const [coverageFilterOn, setCoverageFilterOn] = useState(true);
+  const [coverageMatch, setCoverageMatch] = useState<CoverageMatchResponse | null>(null);
+  const [coverageMatchFailed, setCoverageMatchFailed] = useState(false);
+  // A coverage-match answer is due for the latest coverage. The previous
+  // match stays applied meanwhile (no flash to the full lookup); the editor
+  // shows "Checking coverage..." instead.
+  const [coverageMatchPending, setCoverageMatchPending] = useState(false);
+  const coverageSeqRef = useRef(0);
+  const coverageZipKey = zips.map((z) => z.zipPolygonId).sort((a, b) => a - b).join(',');
+  const coveragePolygonKey = [...bulkPolygonIds].sort((a, b) => a - b).join(',');
+
+  useEffect(() => {
+    const seq = ++coverageSeqRef.current;
+    if (!coverageFilterOffered || !hasCoverage) {
+      setCoverageMatch(null);
+      setCoverageMatchFailed(false);
+      setCoverageMatchPending(false);
+      return;
+    }
+    setCoverageMatchPending(true);
+    const t = setTimeout(async () => {
+      try {
+        const res = await recurringRouteService.matchScheduleCoverage({
+          direction,
+          zipPolygonIds: zips.map((z) => z.zipPolygonId),
+          bulkPolygonIds: [...bulkPolygonIds],
+        });
+        if (seq !== coverageSeqRef.current) return;
+        setCoverageMatch(res.response);
+        setCoverageMatchFailed(false);
+        setCoverageMatchPending(false);
+      } catch {
+        if (seq !== coverageSeqRef.current) return;
+        setCoverageMatch(null);
+        setCoverageMatchFailed(true);
+        setCoverageMatchPending(false);
+      }
+    }, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [direction, coverageZipKey, coveragePolygonKey]);
+
+  const coverageFilterApplied = coverageFilterOffered && hasCoverage && coverageFilterOn
+    && !coverageMatchFailed && coverageMatch !== null;
+  // The visible hint under the tick box, for aria-describedby.
+  const coverageHintId = !hasCoverage ? 'schedule-coverage-hint-none'
+    : !coverageFilterOn ? undefined
+    : coverageMatchFailed ? 'schedule-coverage-hint-failed'
+    : coverageMatchPending ? 'schedule-coverage-hint-pending'
+    : undefined;
+  const tickedHeaders = useMemo(
+    () => tickedHeaderIds(scheduleIds, schedules, initial?.schedules ?? []),
+    [scheduleIds, schedules, initial]);
+  const scheduleList = useMemo(
+    () => buildScheduleList(schedules, scheduleFilter,
+      coverageFilterApplied ? coverageMatch : null, tickedHeaders),
+    [schedules, scheduleFilter, coverageFilterApplied, coverageMatch, tickedHeaders]);
+
+  const targetOptions = useMemo<AssignableTarget[]>(() => {
+    if (!targets) return [];
+    return targetType === 1 ? targets.couriers
+      : targetType === 2 ? targets.agents
+      : targetType === 3 ? targets.nps
+      : [];
+  }, [targets, targetType]);
+
+  // K6: load the suggestion list the first time the address tab is shown.
+  // Booking search for the master picker. Two characters minimum and
+  // debounced, the same shape the linehaul picker uses, because this searches
+  // every active parent booking rather than a route-scoped list.
+  useEffect(() => {
+    const term = bookingQuery.trim();
+    if (direction !== RouteDirection.FinalMile || term.length < 2) {
+      setBookingResults([]);
+      return;
+    }
+    let cancelled = false;
+    setSearchingBookings(true);
+    const t = window.setTimeout(() => {
+      recurringRouteService.getLinkableBookings(initial?.routeId ?? 0, term)
+        .then((r) => { if (!cancelled) setBookingResults(r.response ?? []); })
+        .catch(() => { if (!cancelled) setBookingResults([]); })
+        .finally(() => { if (!cancelled) setSearchingBookings(false); });
+    }, 250);
+    return () => { cancelled = true; window.clearTimeout(t); };
+  }, [bookingQuery, direction, initial?.routeId]);
+
+  useEffect(() => {
+    if (direction !== RouteDirection.FinalMile || originKind !== 'address') return;
+    if (addressSuggestions !== null) return;
+    void (async () => {
+      try {
+        const res = await recurringRouteService.getPickupAddressSuggestions();
+        setAddressSuggestions(res.response ?? []);
+      } catch {
+        // A failed suggestion fetch must not block the editor - the operator
+        // can still type an address and press Locate. Empty array so the
+        // effect does not retry on every render.
+        setAddressSuggestions([]);
+      }
+    })();
+  }, [direction, originKind, addressSuggestions]);
+
+  // Picking a suggestion fills the address AND its coordinates, so the
+  // common case needs no geocode round-trip at all.
+  const applySuggestion = (sug: PickupAddressSuggestion) => {
+    setOriginAddress([sug.company, sug.address, sug.city].filter(Boolean).join(', '));
+    if (sug.zip) setOriginZip(sug.zip);
+    if (!originName.trim() && sug.company) setOriginName(sug.company);
+    setOriginLat(sug.latitude);
+    setOriginLng(sug.longitude);
+  };
+
+  // Geocode the typed origin address. Reuses the HERE forward-geocode
+  // endpoint the Fix GPS modal already drives, including its country hint so
+  // a bare street name resolves in the tenant's own hemisphere.
+  const geocodeOrigin = async () => {
+    const q = originAddress.trim();
+    if (!q) { toast.show('Enter an origin address first', 'error'); return; }
+    setGeocoding(true);
+    try {
+      const res = await addressService.forwardGeocode(q, user.isUsTenant ? 'USA' : 'NZL');
+      if (!res.found || res.lat == null || res.lng == null) {
+        toast.show('No results found. Try a more specific address.', 'error');
+        return;
+      }
+      setOriginLat(res.lat);
+      setOriginLng(res.lng);
+      if (res.postCode) setOriginZip(res.postCode);
+      if (res.formattedAddress) setOriginAddress(res.formattedAddress);
+      toast.show('Origin located', 'success');
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+    finally { setGeocoding(false); }
+  };
+
+  const commit = async () => {
+    if (!name.trim()) { toast.show('Route name is required', 'error'); return; }
+    if (targetType && !targetId) { toast.show('Pick a default target or clear the type', 'error'); return; }
+    // Mirror of CK_Routes_Direction and of the server's ValidateDirection, so
+    // the operator finds out before the round-trip. The server still checks;
+    // this is not the enforcement point, it is the fast feedback.
+    if (direction === RouteDirection.FinalMile) {
+      if (originKind === 'depot' && depotId == null) {
+        toast.show('A final-mile route needs a depot to fan out from', 'error'); return;
+      }
+      if (originKind === 'address' && (originLat == null || originLng == null)) {
+        toast.show('Geocode the origin address so it has coordinates', 'error'); return;
+      }
+      if (originKind === 'address' && originRadiusM <= 0) {
+        toast.show('Origin radius must be greater than zero metres', 'error'); return;
+      }
+      const tote = checkToteSave({
+        toteScanning,
+        masterBookingId,
+        initialMasterBookingId: initial?.masterBookingId,
+        initialMasterLabel: initial?.masterBookingLabel,
+      });
+      if (tote.kind === 'refuse') { toast.show(tote.message, 'error'); return; }
+      if (tote.kind === 'confirm' && !(await askConfirm({
+        title: 'Turn off tote scanning',
+        message: tote.message,
+        confirmLabel: 'Turn off and save',
+        danger: true,
+      }))) return;
+    }
+    setSaving(true);
+    try {
+      const body: UpsertRouteBody = {
+        name: name.trim(),
+        area: area.trim(),
+        defaultTargetType: targetType,
+        defaultTargetId: targetType ? targetId : null,
+        scheduleIds: Array.from(scheduleIds),
+        active,
+        zipPolygonIds: zips.map((z) => z.zipPolygonId),
+        // Include the bulk polygon list on every save (empty array clears
+        // the M:N binding; omitting would leave the server-side list
+        // untouched, which is wrong when the operator has removed all).
+        bulkPolygonIds: Array.from(bulkPolygonIds),
+        direction,
+        // Exactly one origin kind is persisted. The server clears the other
+        // side anyway when direction is FirstMile, but sending a coherent
+        // payload keeps the request readable in the network log.
+        depotId: direction === RouteDirection.FinalMile && originKind === 'depot' ? depotId : null,
+        origin: direction === RouteDirection.FinalMile && originKind === 'address'
+          ? {
+              name: originName.trim() || null,
+              address: originAddress.trim() || null,
+              zip: originZip.trim() || null,
+              latitude: originLat,
+              longitude: originLng,
+              radiusM: originRadiusM,
+            } satisfies RouteOrigin
+          : null,
+        // Final-mile only, and 0 rather than null to CLEAR: null means "leave
+        // it alone" on the server, so a first-mile route's save must not send
+        // a value at all or it would be read as a clear it never asked for.
+        // Tote scanning off sends the clear; the mode is only meaningful once
+        // a master exists to carry it.
+        ...(direction === RouteDirection.FinalMile
+          ? toteSavePayload(toteScanning, masterBookingId, deliveryMode)
+          : {}),
+      };
+      if (isNew) {
+        await recurringRouteService.create(body);
+        toast.show(`Route "${name}" created`, 'success');
+      } else {
+        await recurringRouteService.update(initial!.routeId, body);
+        toast.show('Route updated', 'success');
+      }
+      await onSaved();
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+    finally { setSaving(false); }
+  };
+
+  const routeZipShapes = useMemo(
+    () => zips.map((z) => zipShapes.get(z.zipPolygonId)).filter((s): s is ZipPolygonShape => !!s),
+    [zips, zipShapes]);
+
+  return (
+    <>
+    <Modal
+      open={true}
+      onClose={handleCloseAttempt}
+      size="6xl"
+      title={isNew ? 'New route' : `Edit "${initial?.name}"`}
+      footer={
+        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
+          <Button variant="neutral" onClick={handleCloseAttempt}>Cancel</Button>
+          <Button variant="secondary" data-primary="true" onClick={commit} disabled={saving}>
+            {saving ? 'Saving...' : (isNew ? 'Create' : 'Save')}
+          </Button>
+        </Group>
+      }
+    >
+      {/* 2026-08-06: warning banner when the route has BOTH zip codes
+          and coverage polygons attached. Resolver treats them as OR (a
+          job matches this route if EITHER the zip binding or the
+          polygon PIP hits), which is fine mechanically but usually
+          means the operator defined the same coverage area two ways.
+          The banner offers quick-clear buttons so the operator can
+          pick one mechanism in one click. Not a hard block - some
+          rare cases legitimately want both (e.g. small polygon carve-
+          out + big zip catch-all) - but the yellow banner surfaces
+          the overlap so it's a choice, not an accident. */}
+      {zips.length > 0 && bulkPolygonIds.size > 0 && (
+        <Group gap="sm" align="flex-start" wrap="nowrap" mb="sm" p="sm" bdrs="sm" bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-orange-light)" fz="xs" className={classes.group2}>
+          <Text aria-hidden component="span" c="orange" fz="lg" lh={1} mt={2}>!</Text>
+          <Box flex={1}>
+            <Box fw={600} mb={2}>Route uses both zip codes AND coverage polygons.</Box>
+            <Box className={classes.text1}>
+              The resolver treats them as OR - a job matches if EITHER the {zips.length} zip{zips.length === 1 ? '' : 's'} covers it OR the {bulkPolygonIds.size} coverage polygon{bulkPolygonIds.size === 1 ? '' : 's'} contain{bulkPolygonIds.size === 1 ? 's' : ''} it. Usually you want just one mechanism per route.
+            </Box>
+          </Box>
+          <Stack gap={4}>
+            <Button variant="neutral" size="sm"
+              onClick={async () => {
+                if (await askConfirm({
+                  title: 'Clear zip codes',
+                  message: `Clear all ${zips.length} zip code${zips.length === 1 ? '' : 's'} from this route? The coverage polygon${bulkPolygonIds.size === 1 ? '' : 's'} will stay attached.`,
+                  confirmLabel: 'Clear zips',
+                  danger: true,
+                })) {
+                  setZips([]);
+                }
+              }}
+              title="Detach every zip code, keep coverage polygons only">
+              Clear zips
+            </Button>
+            <Button variant="neutral" size="sm"
+              onClick={async () => {
+                if (await askConfirm({
+                  title: 'Detach coverage polygons',
+                  message: `Detach all ${bulkPolygonIds.size} coverage polygon${bulkPolygonIds.size === 1 ? '' : 's'} from this route? The zip code${zips.length === 1 ? '' : 's'} will stay attached.`,
+                  confirmLabel: 'Detach coverage',
+                  danger: true,
+                })) {
+                  setBulkPolygonIds(new Set());
+                }
+              }}
+              title="Detach every coverage polygon, keep zip codes only">
+              Clear coverage
+            </Button>
+          </Stack>
+        </Group>
+      )}
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md" fz="sm">
+        <Box className={classes.box3}>
+          <Field label="Name">
+            <TextInput type="text" value={name} onChange={(e) => setName(e.target.value)}
+              autoFocus placeholder="e.g. RNO200" />
+          </Field>
+          <Field label="Area / description">
+            <TextInput type="text" value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. NeoGenomics medical corridor" />
+          </Field>
+          <Field label={`Schedules (${scheduleIds.size} selected)`}>
+            <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box4}>
+              <TextInput size="xs" type="text" value={scheduleFilter} onChange={(e) => setScheduleFilter(e.target.value)}
+                placeholder="Filter schedules by name or client code..." />
+              {coverageFilterOffered && (
+                <Box px={8} py={4} fz="xs" className={classes.box5}>
+                  <label className={`${classes.label2} ${hasCoverage ? classes.label3 : classes.label4}`}>
+                    <Checkbox size="xs" data-testid="schedule-coverage-filter"
+                      checked={hasCoverage && coverageFilterOn} disabled={!hasCoverage}
+                      aria-describedby={coverageHintId}
+                      onChange={(e) => setCoverageFilterOn(e.target.checked)} />
+                    Only schedules covering this route's postcodes
+                  </label>
+                  {!hasCoverage && (
+                    <Text id="schedule-coverage-hint-none" component="p" ml="lg" className={classes.text3}>Add postcodes or a polygon to filter by coverage</Text>
+                  )}
+                  {hasCoverage && coverageFilterOn && coverageMatchFailed && (
+                    <Text id="schedule-coverage-hint-failed" component="p" ml="lg" className={classes.text3}>Coverage filter unavailable</Text>
+                  )}
+                  {hasCoverage && coverageFilterOn && !coverageMatchFailed && coverageMatchPending && (
+                    <Text id="schedule-coverage-hint-pending" component="p" ml="lg" className={classes.text3}>Checking coverage...</Text>
+                  )}
+                </Box>
+              )}
+              <ul className={classes.list1}>
+                {scheduleList.length === 0 && (
+                  <li className={classes.item1}>
+                    {schedules.length === 0 ? 'Loading schedules...' : 'No matches'}
+                  </li>
+                )}
+                {scheduleList.map(({ schedule: s, overlapLabel, noOverlap }) => {
+                  const checked = scheduleIds.has(s.id);
+                  return (
+                    <li key={s.id}>
+                      <label className={`${classes.label5} ${checked ? classes.label6 : ''}`}>
+                        <Checkbox size="xs" checked={checked}
+                          onChange={() => toggleSchedule(s.id)} />
+                        <Box flex={1} miw={0}>
+                          <Group gap={4} wrap="nowrap" miw={0}>
+                            <Text component="span" fw={500} truncate>{s.name}</Text>
+                            {!s.isActive && (
+                              <Text component="span" px={4} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text6}>
+                                Inactive
+                              </Text>
+                            )}
+                            {noOverlap && (
+                              <Text component="span" px={4} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text7}>
+                                no postcodes in common
+                              </Text>
+                            )}
+                          </Group>
+                          <Box className={classes.text3}>
+                            {overlapLabel && <Text component="span" fw={500} className={classes.group1}>{overlapLabel} - </Text>}
+                            {s.startTime}-{s.endTime}
+                            {s.days.length > 0 && ` (${s.days.map((d) => DAYS_OF_WEEK[d - 1] ?? d).join(',')})`}
+                            {s.clientCodes.length > 0 && ` - ${s.clientCodes.join(', ')}`}
+                          </Box>
+                        </Box>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Box>
+          </Field>
+          <SimpleGrid cols={2} spacing={8}>
+            <Field label="Default target type">
+              <NativeSelect value={targetType ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value ? Number(e.target.value) : null;
+                  setTargetType(v);
+                  setTargetId(null);
+                }}>
+                <option value="">- None -</option>
+                <option value="1">Courier</option>
+                <option value="2">Agent</option>
+                <option value="3">Network Partner</option>
+              </NativeSelect>
+            </Field>
+            <Field label="Default target">
+              <NativeSelect value={targetId ?? ''} onChange={(e) => setTargetId(e.target.value ? Number(e.target.value) : null)} disabled={!targetType}>
+                <option value="">- Pick target -</option>
+                {targetOptions.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </NativeSelect>
+            </Field>
+          </SimpleGrid>
+          <FieldGroup label="Direction">
+            <Group gap={8} align="stretch" wrap="nowrap">
+              {([
+                [RouteDirection.FirstMile, 'First mile', 'Collects from the customer'],
+                [RouteDirection.FinalMile, 'Final mile', 'Fans out from one origin to the drop'],
+              ] as const).map(([value, label, hint]) => (
+                <Button variant="neutral" size="sm" active={direction === value} key={value} type="button" title={hint} aria-label={label}
+                  onClick={() => setDirection(value)}>
+                  {label}
+                </Button>
+              ))}
+            </Group>
+            {direction === RouteDirection.FinalMile && (
+              <Text component="p" mt={4} className={classes.text3}>
+                Switching back to first mile clears the origin below.
+              </Text>
+            )}
+          </FieldGroup>
+
+          {direction === RouteDirection.FinalMile && (
+            <FieldGroup label="Origin">
+              <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} className={classes.box6}>
+                <Group gap={8} align="stretch" wrap="nowrap">
+                  {([['depot', 'A depot'], ['address', 'An address']] as const).map(([kind, label]) => (
+                    <Button variant="neutral" size="sm" active={originKind === kind} key={kind} type="button" aria-label={label}
+                      onClick={() => setOriginKind(kind)}>
+                      {label}
+                    </Button>
+                  ))}
+                </Group>
+
+                {originKind === 'depot' ? (
+                  <NativeSelect value={depotId ?? ''}
+                    onChange={(e) => setDepotId(e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">- Pick a depot -</option>
+                    {depots.map((d) => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </NativeSelect>
+                ) : (
+                  <>
+                    <TextInput value={originName} onChange={(e) => setOriginName(e.target.value)}
+                      placeholder="Origin label (shown on Route Viewer runs)" />
+                    <Group gap={8} align="stretch" wrap="nowrap">
+                      <TextInput value={originAddress} onChange={(e) => setOriginAddress(e.target.value)}
+                        placeholder="Origin address" flex={1} />
+                      <Button variant="neutral" size="sm" type="button" onClick={() => void geocodeOrigin()}
+                        disabled={geocoding || !originAddress.trim()}>
+                        {geocoding ? 'Locating...' : 'Locate'}
+                      </Button>
+                    </Group>
+                    {addressSuggestions !== null && addressSuggestions.length > 0 && (
+                      <div>
+                        <Box mb={4} className={classes.text3}>
+                          Recently collected from
+                        </Box>
+                        <ul className={classes.list2}>
+                          {addressSuggestions.map((sug) => (
+                            <li key={`${sug.company ?? ''}|${sug.zip ?? ''}|${sug.latitude ?? ''}`}>
+                              <UnstyledButton type="button" onClick={() => applySuggestion(sug)}
+                                w="100%" ta="left" px={8} py={4} className={classes.unstyledbutton1}>
+                                <Text component="span" truncate display="block">{sug.label}</Text>
+                                <Text component="span" className={classes.text3}>
+                                  {sug.usageCount} job{sug.usageCount === 1 ? '' : 's'}
+                                  {sug.latitude != null && ' - already located'}
+                                </Text>
+                              </UnstyledButton>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    <SimpleGrid cols={2} spacing={8}>
+                      <TextInput value={originZip} onChange={(e) => setOriginZip(e.target.value)}
+                        placeholder={zipLongLabel} />
+                      <TextInput type="number" min={1} step={100} value={originRadiusM}
+                        onChange={(e) => setOriginRadiusM(Number(e.target.value))}
+                        placeholder="Radius (m)" />
+                    </SimpleGrid>
+                    <Text component="p" className={classes.text3}>
+                      {originLat != null && originLng != null
+                        ? `Located at ${originLat.toFixed(5)}, ${originLng.toFixed(5)}. The route claims a delivery only when the booking's PICKUP point is within ${originRadiusM} m of here.`
+                        : 'Not located yet. Press Locate - a final-mile address origin needs coordinates before it can be saved.'}
+                    </Text>
+                  </>
+                )}
+              </Box>
+            </FieldGroup>
+          )}
+
+          {/* Final-mile tote scanning (spec 4.1 and 4.7). Only a final-mile
+              route has a master: a first-mile route's driver never scans a
+              tote onto a vehicle at the depot. The master is optional
+              (final-mile route setup spec 3.2): the switch decides whether
+              the picker and the mode buttons apply at all. */}
+          {direction === RouteDirection.FinalMile && (
+            <FieldGroup label="Tote scanning">
+              <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} className={classes.box7}>
+                <label className={classes.label7}>
+                  <Switch size="xs" data-testid="final-mile-tote-switch"
+                    checked={toteScanning}
+                    onChange={(e) => setToteScanning(e.target.checked)} />
+                  Use tote scanning on this route
+                </label>
+                {!toteScanning && (
+                  <Text component="p" className={classes.text8}>Drivers get each delivery as its own job.</Text>
+                )}
+                {toteScanning && (<>
+                <div>
+                  <Text component="span" display="block" fw={500} mb={4} className={classes.text8}>
+                    Master job
+                  </Text>
+                  {masterBookingId ? (
+                    <Group gap={8} justify="space-between" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} fz="xs" className={classes.group3}>
+                      <Text component="span" truncate fw={500} className={classes.group1}>
+                        {masterLabel ?? `Booking #${masterBookingId}`}
+                      </Text>
+                      <Button className={classes.button1} variant="ghost" size="sm" type="button" data-testid="clear-final-mile-master"
+                        onClick={() => { setMasterBookingId(null); setMasterLabel(null); }}>Clear</Button>
+                    </Group>
+                  ) : (
+                    <>
+                      <TextInput value={bookingQuery} onChange={(e) => setBookingQuery(e.target.value)}
+                        data-testid="final-mile-master-search"
+                        placeholder="Search by job number, name, client or address..." />
+                      {bookingQuery.trim().length >= 2 && (
+                        <Box mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={160} className={classes.box8}>
+                          {searchingBookings && (
+                            <Box px={8} py={6} className={classes.text8}>Searching...</Box>
+                          )}
+                          {!searchingBookings && bookingResults.length === 0 && (
+                            <Box px={8} py={6} className={classes.text8}>No matching bookings.</Box>
+                          )}
+                          {!searchingBookings && bookingResults.map((b) => (
+                            <UnstyledButton key={b.bookingId} type="button"
+                              disabled={b.isLinehaulMasterElsewhere}
+                              title={b.isLinehaulMasterElsewhere
+                                ? 'This booking is the master job of a linehaul run. Clear it there first.'
+                                : undefined}
+                              onClick={() => {
+                                setMasterBookingId(b.bookingId);
+                                setMasterLabel(b.jobName || b.clientName
+                                  ? `${b.jobNumber} - ${b.jobName ?? b.clientName}`
+                                  : b.jobNumber);
+                                setBookingQuery('');
+                                setBookingResults([]);
+                              }}
+                              w="100%" ta="left" px={8} py={6} fz="xs" display="flex" className={classes.unstyledbutton2}>
+                              <Text component="span" truncate>
+                                <Text component="span" fw={500} className={classes.group1}>{b.jobNumber}</Text>
+                                {(b.jobName || b.clientName) && (
+                                  <Text component="span" className={classes.text1}> - {b.jobName ?? b.clientName}</Text>
+                                )}
+                              </Text>
+                              {b.isLinehaulMasterElsewhere && (
+                                <Text component="span" c="orange" bg="var(--mantine-color-orange-light)" px={6} py={2} className={classes.text9}>
+                                  linehaul master
+                                </Text>
+                              )}
+                              {!b.isLinehaulMasterElsewhere && b.linkedRouteId != null && !b.linkedToThisRoute && (
+                                <Text component="span" className={classes.text10}>on another route</Text>
+                              )}
+                            </UnstyledButton>
+                          ))}
+                        </Box>
+                      )}
+                    </>
+                  )}
+                  <Text component="p" mt={4} className={classes.text3}>
+                    The booking whose daily job the driver opens to scan totes on at the
+                    depot and off at the destination.
+                  </Text>
+                </div>
+
+                <div>
+                  <Text component="span" display="block" fw={500} mb={4} className={classes.text8}>
+                    Delivery scanning
+                  </Text>
+                  <Group gap={8} align="stretch" wrap="nowrap">
+                    {([
+                      [FinalMileDeliveryMode.SealedTotes, 'Accept sealed totes', 'Scan the tote; everything inside is delivered.'],
+                      [FinalMileDeliveryMode.ScanEachItem, 'Scan each item out', 'Scan the tote, then every item out of it.'],
+                    ] as const).map(([value, label, hint]) => (
+                      <Button variant="neutral" size="sm" active={deliveryMode === value} key={value} type="button" title={hint}
+                        data-testid={`delivery-mode-${value}`}
+                        disabled={masterBookingId == null}
+                        onClick={() => setDeliveryMode(value)}>
+                        {label}
+                      </Button>
+                    ))}
+                  </Group>
+                  <Text component="p" mt={4} className={classes.text3}>
+                    {masterBookingId == null
+                      ? 'Set a master job first: the mode is stored on it.'
+                      : 'What the destination expects. The lab decides, not the driver.'}
+                  </Text>
+                </div>
+                </>)}
+              </Box>
+            </FieldGroup>
+          )}
+
+          {/* One Coverage box (polygons spec part 1). Postcodes and custom
+              polygons answer the same question, so they share an input and a
+              chip row; the colour swatch is what tells them apart. */}
+          <Field label={`Coverage (${zips.length + bulkPolygonIds.size})`}>
+            <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} className={classes.box4}>
+              {zips.length > 0 && (
+                <Group gap={4} align="stretch" mb={8}>
+                  {zips.map((z) => (
+                    <Text key={z.zipPolygonId}
+                      component="span" display="inline-flex" bdrs="sm" fz="xs" className={classes.text11}>
+                      {/* Label click = zoom map to this shape. Only the ×
+                          removes. Two distinct hit targets so a mis-hit
+                          on the label doesn't drop coverage. */}
+                      <Button variant="ghost" size="sm" type="button"
+                        onClick={() => focusZip(z.zipPolygonId)}
+                        title={`Zoom map to ${z.zip}`}>
+                        {z.zip}
+                      </Button>
+                      <ActionIcon variant="subtle" color="gray" size="xs" type="button"
+                        onClick={() => removeZip(z.zipPolygonId)}
+                        title={`Remove ${z.zip} from route`}>×</ActionIcon>
+                    </Text>
+                  ))}
+                </Group>
+              )}
+              {bulkPolygonIds.size > 0 && (
+                <Group gap={4} align="stretch" mb={8}>
+                  {[...bulkPolygonIds].map((id) => {
+                    const shape = bulkPolygonShapes.get(id);
+                    // Fall back to the RouteBulkPolygonRef name from the
+                    // initial payload while the full shape is still fetching.
+                    const initialRef = initial?.bulkPolygons.find((pg) => pg.polygonId === id);
+                    const label = shape?.name ?? initialRef?.name ?? `Polygon #${id}`;
+                    const colour = shape?.colorHex ?? '#7c3aed';
+                    return (
+                      <Text key={`poly-${id}`}
+                        component="span" display="inline-flex" bdrs="sm" fz="xs" bd="1px solid var(--dd-outline-variant)" className={classes.text12}
+                        style={{ backgroundColor: `${colour}26`, borderColor: `${colour}80` }}>
+                        <Text component="span" display="inline-block" w={8} h={8} ml={8} bdrs="xs" className={classes.button1}
+                          style={{ backgroundColor: colour }} />
+                        <Button variant="ghost" size="sm" type="button"
+                          onClick={() => focusBulkPolygon(id)}
+                          title={`Zoom map to "${label}"`}>
+                          {label}
+                        </Button>
+                        <ActionIcon variant="subtle" color="gray" size="xs" type="button"
+                          onClick={() => removeBulkPolygon(id)}
+                          title={`Detach "${label}" from route`}>×</ActionIcon>
+                      </Text>
+                    );
+                  })}
+                </Group>
+              )}
+              <TextInput size="xs" type="text" value={zipSearch} onChange={(e) => setZipSearch(e.target.value)} placeholder={`Type a ${zipLongLabel.toLowerCase()} or a polygon name...`} />
+              {coverageResults.length > 0 && (
+                <ul className={classes.list3}>
+                  {(['postcode', 'polygon'] as const).map((kind) => {
+                    const rows = coverageResults.filter((c) => c.kind === kind);
+                    if (rows.length === 0) return null;
+                    return (
+                      <li key={kind}>
+                        <Box px={8} py={2} tt="uppercase" className={classes.box9}>
+                          {kind === 'postcode' ? `${zipLongLabel}s` : 'Polygons'}
+                        </Box>
+                        <ul>
+                          {rows.map((c) => (
+                            <li key={`${c.kind}-${c.id}`}>
+                              <UnstyledButton type="button" onClick={() => addCoverage(c)}
+                                w="100%" ta="left" px={8} py={4} display="flex" className={classes.unstyledbutton3}>
+                                {c.kind === 'polygon' && (
+                                  <Text
+                                    component="span" display="inline-block" w={10} h={10} bdrs="xs" bd="1px solid var(--dd-outline-variant)" className={classes.text13}
+                                    style={{ backgroundColor: c.colorHex ?? '#7c3aed' }}
+                                  />
+                                )}
+                                {c.label}
+                              </UnstyledButton>
+                            </li>
+                          ))}
+                        </ul>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </Box>
+          </Field>
+          {!isNew && initial && <RouteBookingsSection routeId={initial.routeId} count={initial.bookingCount} />}
+
+          <label className={classes.label8}>
+            <Checkbox size="xs" checked={active} onChange={(e) => setActive(e.target.checked)} />
+            Active
+          </label>
+        </Box>
+
+        {/* Right column: ZIP polygon map. Shows every zip currently bound
+            to the route, drawn from the cached shape store. Fits bounds to
+            the loaded shapes so operators see the whole coverage area at a
+            glance. */}
+        <Box className={classes.box10}>
+          <RouteCoverageMap
+            shapes={routeZipShapes}
+            boundZipIds={new Set(zips.map((z) => z.zipPolygonId))}
+            onAddZip={addZip}
+            onRemoveZip={removeZip}
+            bulkPolygons={[...bulkPolygonIds]
+              .map((id) => bulkPolygonShapes.get(id))
+              .filter((p): p is BulkPolygon => !!p)}
+            onRemoveBulkPolygon={removeBulkPolygon}
+            focusRequest={focusRequest}
+            originCircle={
+              direction === RouteDirection.FinalMile && originKind === 'address'
+                && originLat != null && originLng != null
+                ? { lat: originLat, lng: originLng, radiusM: originRadiusM }
+                : null
+            }
+            isUsTenant={user.isUsTenant}
+            googleMapsKey={user.googleMapsKey}
+          />
+        </Box>
+      </SimpleGrid>
+    </Modal>
+
+    {/* Unsaved-changes guard. Renders on top of the editor modal when the
+        operator tries to close (backdrop click, X, Cancel) while dirty.
+        Three intentional actions:
+          - Save changes: run commit() (which closes on success)
+          - Discard: close the editor without saving
+          - Keep editing: dismiss the confirmation, editor stays open
+        Uses the Modal's own backdrop click as "Keep editing" (safer default). */}
+    {showCloseConfirm && (
+      <Modal
+        open={true}
+        onClose={() => setShowCloseConfirm(false)}
+        size="md"
+        title="Unsaved changes"
+        footer={
+          <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
+            <Button variant="neutral" onClick={() => setShowCloseConfirm(false)}>
+              Keep editing
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => { setShowCloseConfirm(false); onClose(); }}
+            >
+              Discard changes
+            </Button>
+            <Button
+              variant="secondary"
+              data-primary="true"
+              disabled={saving}
+              onClick={async () => {
+                await commit();
+                setShowCloseConfirm(false);
+              }}
+            >
+              {saving ? 'Saving...' : 'Save changes'}
+            </Button>
+          </Group>
+        }
+      >
+        <Text component="p" fz="sm" className={classes.group1}>
+          You have unsaved changes to
+          {' '}<Text component="span" fw={600}>{name.trim() || (isNew ? 'this new route' : initial?.name)}</Text>.
+        </Text>
+        <Text component="p" fz="sm" mt={8} className={classes.text1}>
+          Save your changes before closing, or discard them and lose your edits?
+        </Text>
+      </Modal>
+    )}
+    </>
+  );
+}
+
+// ─── Coverage Map ─────────────────────────────────────────────────────────
+
+/** Interactive Google Maps surface for the route editor. Two responsibilities:
+ *   1. Draw the route's currently-bound ZIP polygons in orange. Clicking any
+ *      bound polygon removes that zip from the route (calls onRemoveZip).
+ *   2. Overlay every tenant zip centroid as a MarkerClusterer pill. Clicking
+ *      a pill toggles the zip's inclusion in the route (add if unbound, remove
+ *      if bound). Bound pills render orange, unbound pills render blue - same
+ *      colour convention as PolygonBuilder.
+ *
+ *  Centroids are fetched once on first mount and cached in a ref (Polygon
+ *  Builder does the same; tenant catalogue is ~4.5k US / ~1k NZ, small enough
+ *  to load eagerly). Bounds auto-fit only on the FIRST render that has any
+ *  bound shapes - subsequent toggles don't re-centre the map. */
+function RouteCoverageMap({
+  shapes,
+  boundZipIds,
+  onAddZip,
+  onRemoveZip,
+  bulkPolygons,
+  onRemoveBulkPolygon,
+  focusRequest,
+  originCircle,
+  isUsTenant,
+  googleMapsKey,
+}: {
+  shapes: ZipPolygonShape[];
+  boundZipIds: Set<number>;
+  onAddZip: (z: ZipcodeLookup) => void;
+  /** No longer used by the map (map is display-only 2026-08-06) but kept
+   *  in the prop list so future unbound-pill-click flows can add + remove
+   *  via the same callback ref pair. */
+  onRemoveZip: (id: number) => void;
+  bulkPolygons: BulkPolygon[];
+  /** Symmetrical to onRemoveZip - kept for the same reason. */
+  onRemoveBulkPolygon: (id: number) => void;
+  /** Focus request from the parent's pill-click handler. Nonce bumps on
+   *  every request so the effect re-fires even when the same shape is
+   *  clicked twice. Kind + id identifies the target shape. */
+  focusRequest: { kind: 'zip' | 'bulkPolygon'; id: number; nonce: number } | null;
+  /** Feature 5.1. The address origin of a final-mile route, drawn as a
+   *  radius circle so the operator can see what the resolver will measure
+   *  against. Null for every other route. This is the first persisted
+   *  circle in the codebase - PolygonBuilder's only circle is a transient
+   *  drawing gesture that becomes a 32-vertex polygon before it is saved. */
+  originCircle: { lat: number; lng: number; radiusM: number } | null;
+  isUsTenant: boolean;
+  googleMapsKey: string | null;
+}) {
+  const toast = useToast();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
+  const overlaysRef = useRef<Map<number, any>>(new Map());
+  // Feature 5.1: the single origin-radius circle for a final-mile route
+  // with an address origin. One per map, so a bare ref rather than a Map.
+  const originCircleRef = useRef<any>(null);
+  const centroidsRef = useRef<ZipcodeLookup[]>([]);
+  const centroidMarkersRef = useRef<Map<number, any>>(new Map());
+  const clustererRef = useRef<MarkerClusterer | null>(null);
+  const didInitialFitRef = useRef<boolean>(false);
+  const [ready, setReady] = useState(false);
+  const [centroidsReady, setCentroidsReady] = useState(false);
+
+  // Unbound viewport shapes (blue boundaries auto-loaded for zips in view
+  // that aren't already bound to the route). State so the render effect
+  // fires on updates. Ref caches which ids are already loaded / in-flight /
+  // failed so we don't re-fetch on every viewport sync.
+  const [unboundShapes, setUnboundShapes] = useState<Map<number, ZipPolygonShape>>(new Map());
+  const unboundOverlaysRef = useRef<Map<number, any>>(new Map());
+  const inFlightUnboundRef = useRef<Set<number>>(new Set());
+  const failedUnboundRef = useRef<Set<number>>(new Set());
+
+  // Refs mirror props for use inside event listeners registered once at
+  // marker creation time (closures over stale props are the usual bug).
+  const boundIdsRef = useRef(boundZipIds);
+  boundIdsRef.current = boundZipIds;
+  const onAddRef = useRef(onAddZip);
+  onAddRef.current = onAddZip;
+  const onRemoveRef = useRef(onRemoveZip);
+  onRemoveRef.current = onRemoveZip;
+  const onRemoveBulkRef = useRef(onRemoveBulkPolygon);
+  onRemoveBulkRef.current = onRemoveBulkPolygon;
+
+  // Coverage-polygon overlay store. Renders as purple shapes (distinct
+  // from orange zip polygons) so operators can see at a glance where the
+  // route's shape-based coverage lives. Click a shape to detach it from
+  // the route (calls onRemoveBulkPolygon via ref).
+  const bulkOverlaysRef = useRef<Map<number, any>>(new Map());
+
+  // Wait for the Google Maps JS SDK loaded by the Razor host.
+  useEffect(() => {
+    if (!googleMapsKey) return;
+    const g = (window as any).google;
+    if (g?.maps) { setReady(true); return; }
+    const started = Date.now();
+    const t = setInterval(() => {
+      const gg = (window as any).google;
+      if (gg?.maps) { setReady(true); clearInterval(t); }
+      else if (Date.now() - started > 20000) clearInterval(t);
+    }, 200);
+    return () => clearInterval(t);
+  }, [googleMapsKey]);
+
+  // Fetch the tenant zip centroid catalogue once per mount. Fires alongside
+  // the SDK wait so the two block-conditions clear in parallel.
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await recurringRouteService.getAllZipcodeCentroids();
+        centroidsRef.current = res.response ?? [];
+        setCentroidsReady(true);
+      } catch (e) { toast.show((e as Error).message, 'error'); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Init map + clusterer once when the SDK is ready. Bounds_changed is
+  // debounced to sync markers to the viewport - large tenants (~33k US
+  // zips) would DoS the browser if we added every marker up-front.
+  useEffect(() => {
+    if (!ready || !containerRef.current || mapRef.current) return;
+    const g = (window as any).google;
+    mapRef.current = new g.maps.Map(containerRef.current, {
+      center: tenantMapCentre(isUsTenant),
+      zoom: 10,
+      mapTypeId: g.maps.MapTypeId.ROADMAP,
+      gestureHandling: 'greedy',
+      clickableIcons: false,
+    });
+    clustererRef.current = new MarkerClusterer({
+      map: mapRef.current,
+      algorithm: new SuperClusterAlgorithm({ radius: 60, maxZoom: INDIVIDUAL_PILL_MIN_ZOOM - 1 }),
+      renderer: buildClusterRenderer(),
+    });
+    // Debounced viewport sync. 300ms is snappy without churning marker
+    // instances during pan (same as PolygonBuilder).
+    let syncTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleSync = () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => { syncCentroidsToViewport(); }, 300);
+    };
+    const boundsListener = mapRef.current.addListener('bounds_changed', scheduleSync);
+    // First idle guarantees getProjection() is ready before we hand
+    // markers to the clusterer (otherwise MarkerClusterer's render()
+    // short-circuits silently and no pills ever appear).
+    g.maps.event.addListenerOnce(mapRef.current, 'idle', () => {
+      syncCentroidsToViewport();
+    });
+    return () => {
+      if (syncTimer) clearTimeout(syncTimer);
+      g.maps.event.removeListener(boundsListener);
+      overlaysRef.current.forEach((p) => p.setMap(null));
+      overlaysRef.current.clear();
+      unboundOverlaysRef.current.forEach((p) => p.setMap(null));
+      unboundOverlaysRef.current.clear();
+      bulkOverlaysRef.current.forEach((p) => p.setMap(null));
+      bulkOverlaysRef.current.clear();
+      clustererRef.current?.clearMarkers();
+      (clustererRef.current as any)?.setMap(null);
+      clustererRef.current = null;
+      centroidMarkersRef.current.forEach((m) => m.setMap(null));
+      centroidMarkersRef.current.clear();
+      mapRef.current = null;
+      didInitialFitRef.current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  /** Sync centroid markers to the current viewport. Creates markers for
+   *  zips that entered view, removes ones that left. Caps the render at
+   *  MAX_VIEWPORT_MARKERS with a uniform stride sample when over (matches
+   *  PolygonBuilder's stride behaviour so we don't cluster on one corner
+   *  when zoomed way out). */
+  const syncCentroidsToViewport = () => {
+    const g = (window as any).google;
+    const map = mapRef.current;
+    const clusterer = clustererRef.current;
+    if (!map || !g?.maps || !clusterer) return;
+    const bounds = map.getBounds();
+    if (!bounds) return;
+
+    const MAX_VIEWPORT_MARKERS = 2000;
+
+    const inViewport: ZipcodeLookup[] = [];
+    for (const c of centroidsRef.current) {
+      if (c.latitude == null || c.longitude == null) continue;
+      if (bounds.contains(new g.maps.LatLng(Number(c.latitude), Number(c.longitude)))) {
+        inViewport.push(c);
+      }
+    }
+    let sample = inViewport;
+    if (inViewport.length > MAX_VIEWPORT_MARKERS) {
+      const stride = Math.ceil(inViewport.length / MAX_VIEWPORT_MARKERS);
+      sample = inViewport.filter((_, i) => i % stride === 0);
+    }
+
+    const wantedIds = new Set(sample.map((c) => c.zipPolygonId));
+    const toRemove: any[] = [];
+    centroidMarkersRef.current.forEach((marker, id) => {
+      if (!wantedIds.has(id)) {
+        toRemove.push(marker);
+        centroidMarkersRef.current.delete(id);
+      }
+    });
+    if (toRemove.length > 0) clusterer.removeMarkers(toRemove, true);
+
+    const toAdd: any[] = [];
+    for (const c of sample) {
+      if (centroidMarkersRef.current.has(c.zipPolygonId)) continue;
+      const isBound = boundIdsRef.current.has(c.zipPolygonId);
+      const colour = isBound ? '#F2994A' : '#00A3FF';
+      const marker = new g.maps.Marker({
+        position: { lat: Number(c.latitude), lng: Number(c.longitude) },
+        title: c.zip,
+        icon: zipLabelIcon(c.zip, colour, isBound),
+        zIndex: isBound ? 30 : 20,
+      });
+      marker.addListener('click', () => {
+        if (boundIdsRef.current.has(c.zipPolygonId)) {
+          onRemoveRef.current(c.zipPolygonId);
+        } else {
+          onAddRef.current(c);
+        }
+      });
+      centroidMarkersRef.current.set(c.zipPolygonId, marker);
+      toAdd.push(marker);
+    }
+    if (toAdd.length > 0) clusterer.addMarkers(toAdd, true);
+    clusterer.render();
+
+    // Second pass: auto-load blue boundary shapes for unbound zips in view.
+    // Only fires at INDIVIDUAL_PILL_MIN_ZOOM or above (below that the map
+    // shows cluster bubbles and shapes would be visual noise). Batches at
+    // 50 per fetch, caps the render at 300 shapes so a wide zoom doesn't
+    // drown the map.
+    const currentZoom = map.getZoom() ?? 0;
+    if (currentZoom < INDIVIDUAL_PILL_MIN_ZOOM) return;
+
+    const MAX_UNBOUND_SHAPES = 300;
+    const BATCH = 50;
+    const wanted: number[] = [];
+    for (const c of sample) {
+      if (boundIdsRef.current.has(c.zipPolygonId)) continue;      // bound is drawn from `shapes` prop
+      if (unboundShapes.has(c.zipPolygonId)) continue;             // already loaded
+      if (inFlightUnboundRef.current.has(c.zipPolygonId)) continue; // in flight
+      if (failedUnboundRef.current.has(c.zipPolygonId)) continue;  // gave up
+      wanted.push(c.zipPolygonId);
+      if (wanted.length > MAX_UNBOUND_SHAPES) break;
+    }
+    if (wanted.length === 0) return;
+
+    const batch = wanted.slice(0, BATCH);
+    batch.forEach((id) => inFlightUnboundRef.current.add(id));
+    void (async () => {
+      try {
+        const res = await recurringRouteService.getPolygonShapes(batch);
+        const fetched = res.response ?? [];
+        setUnboundShapes((prev) => {
+          const next = new Map(prev);
+          for (const s of fetched) next.set(s.zipPolygonId, s);
+          return next;
+        });
+      } catch {
+        batch.forEach((id) => failedUnboundRef.current.add(id));
+      } finally {
+        batch.forEach((id) => inFlightUnboundRef.current.delete(id));
+      }
+    })();
+  };
+
+  // Sync bound-zip polygon overlays. Polygons are clickable = remove.
+  // Feature 5.1: draw the origin radius of a final-mile address origin.
+  // This is what the resolver's attempt 2 measures the booking's PICKUP point
+  // against, so seeing it on the map is the difference between an operator
+  // guessing at a radius and choosing one.
+  //
+  // Purple rather than the orange used for zip coverage and the blue used for
+  // unbound viewport shapes: the circle is not coverage, it is where the route
+  // collects FROM, and colouring it like coverage would read as a third
+  // coverage layer.
+  useEffect(() => {
+    const g = (window as any).google;
+    const map = mapRef.current;
+    if (!map || !g?.maps) return;
+
+    if (!originCircle) {
+      if (originCircleRef.current) {
+        originCircleRef.current.setMap(null);
+        originCircleRef.current = null;
+      }
+      return;
+    }
+
+    const centre = { lat: originCircle.lat, lng: originCircle.lng };
+    if (!originCircleRef.current) {
+      originCircleRef.current = new g.maps.Circle({
+        center: centre,
+        radius: originCircle.radiusM,
+        strokeColor: '#9B51E0', strokeOpacity: 0.9, strokeWeight: 2,
+        fillColor: '#9B51E0', fillOpacity: 0.12,
+        // Display-only, same rule the zip overlays follow since 2026-08-06:
+        // an accidental pan-click must never mutate the route.
+        map, clickable: false,
+      });
+    } else {
+      originCircleRef.current.setCenter(centre);
+      originCircleRef.current.setRadius(originCircle.radiusM);
+      originCircleRef.current.setMap(map);
+    }
+  }, [originCircle, ready]);
+
+  // Tear the circle down with the map so a closed editor leaves nothing
+  // attached to a stale map instance.
+  useEffect(() => () => {
+    if (originCircleRef.current) {
+      originCircleRef.current.setMap(null);
+      originCircleRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    const g = (window as any).google;
+    const map = mapRef.current;
+    if (!map || !g?.maps) return;
+
+    const wantedIds = new Set(shapes.map((s) => s.zipPolygonId));
+    overlaysRef.current.forEach((poly, id) => {
+      if (!wantedIds.has(id)) { poly.setMap(null); overlaysRef.current.delete(id); }
+    });
+
+    const bounds = new g.maps.LatLngBounds();
+    let count = 0;
+    shapes.forEach((s) => {
+      const path = parseWktPolygon(s.wkt);
+      if (!path || path.length < 3) return;
+      let poly = overlaysRef.current.get(s.zipPolygonId);
+      if (!poly) {
+        // 2026-08-06 (George): map is display-only. Overlay is not
+        // clickable - removal is exclusively via the × on the sidebar
+        // pill so an accidental pan-click can't silently drop coverage.
+        poly = new g.maps.Polygon({
+          paths: path,
+          strokeColor: '#F2994A', strokeOpacity: 0.9, strokeWeight: 2,
+          fillColor: '#F2994A', fillOpacity: 0.35,
+          map, clickable: false,
+        });
+        overlaysRef.current.set(s.zipPolygonId, poly);
+      } else {
+        poly.setPath(path);
+      }
+      path.forEach((pt) => { bounds.extend(pt); count++; });
+    });
+    // Only fit once on the initial render that has any shapes. Subsequent
+    // toggles keep the operator's current viewport steady.
+    if (count > 0 && !didInitialFitRef.current) {
+      map.fitBounds(bounds);
+      didInitialFitRef.current = true;
+    }
+  }, [shapes]);
+
+  // Sync coverage (bulk) polygon overlays. Renders each attached bulk
+  // polygon as a PURPLE multi-ring shape (distinct from the orange zip
+  // polygons above). Click a shape to detach it from the route. Uses
+  // setPaths(rings) so multi-piece bulk polygons produced by Polygon
+  // Builder's Combine flow render every piece.
+  useEffect(() => {
+    const g = (window as any).google;
+    const map = mapRef.current;
+    if (!map || !g?.maps) return;
+
+    const wantedIds = new Set(bulkPolygons.map((p) => p.polygonId));
+    bulkOverlaysRef.current.forEach((poly, id) => {
+      if (!wantedIds.has(id)) { poly.setMap(null); bulkOverlaysRef.current.delete(id); }
+    });
+
+    // Local ring-grouping helper (mirrors PolygonBuilder.pointsToLatLngRings).
+    // Kept inline to avoid a cross-page import; the shape is small.
+    const pointsToRings = (pts: BulkPolygon['points']) => {
+      const byRing = new Map<number, typeof pts>();
+      for (const p of pts) {
+        const ri = p.ringIndex ?? 0;
+        const list = byRing.get(ri);
+        if (list) list.push(p);
+        else byRing.set(ri, [p]);
+      }
+      return [...byRing.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([, list]) =>
+          list.slice().sort((a, b) => a.orderIndex - b.orderIndex)
+            .map((p) => ({ lat: p.lat, lng: p.lng })));
+    };
+
+    const bounds = new g.maps.LatLngBounds();
+    let boundsCount = 0;
+    bulkPolygons.forEach((bp) => {
+      const rings = pointsToRings(bp.points);
+      if (rings.length === 0 || rings[0].length < 3) return;
+      let poly = bulkOverlaysRef.current.get(bp.polygonId);
+      if (!poly) {
+        // 2026-08-06 (George): map is display-only. Overlay is not
+        // clickable - detach is exclusively via the × on the sidebar
+        // pill so an accidental pan-click can't silently drop coverage.
+        poly = new g.maps.Polygon({
+          paths: rings,
+          // 2026-08-06 (George): match Polygon Builder's coverage-polygon
+          // colour (#f2994a orange, POLYGON_PALETTE[0]) so the same
+          // shape reads the same across both pages. Zip polygons on
+          // this map also render orange (#F2994A) - the two overlap
+          // visually because they represent the same class of thing
+          // (route coverage geometry); the sidebar pill colouring
+          // (cyan for zips, purple for coverage) still distinguishes
+          // them in the field editor.
+          strokeColor: '#f2994a', strokeOpacity: 0.9, strokeWeight: 2,
+          fillColor: '#f2994a', fillOpacity: 0.25,
+          map, clickable: false,
+        });
+        bulkOverlaysRef.current.set(bp.polygonId, poly);
+      } else {
+        poly.setPaths(rings);
+      }
+      rings.forEach((ring) => ring.forEach((pt) => { bounds.extend(pt); boundsCount++; }));
+    });
+    // Fit to the coverage polygons on the first render that has any -
+    // route-created-from-coverage-polygon flow lands here with no zip
+    // shapes to fit to, so this becomes the initial focus.
+    if (boundsCount > 0 && !didInitialFitRef.current) {
+      map.fitBounds(bounds);
+      didInitialFitRef.current = true;
+    }
+  }, [bulkPolygons]);
+
+  // Focus request handler. Parent bumps focusRequest.nonce on every pill
+  // click; this effect resolves the target shape (by kind + id) and
+  // fitBounds the map onto it. Overlays stay rendered - only the
+  // viewport moves. Effect deps include nonce so consecutive clicks on
+  // the same pill still re-fit (useful after the operator pans away).
+  useEffect(() => {
+    if (!focusRequest) return;
+    const g = (window as any).google;
+    const map = mapRef.current;
+    if (!map || !g?.maps) return;
+    const bounds = new g.maps.LatLngBounds();
+    let count = 0;
+    if (focusRequest.kind === 'zip') {
+      const shape = shapes.find((s) => s.zipPolygonId === focusRequest.id);
+      const path = shape ? parseWktPolygon(shape.wkt) : null;
+      if (path) path.forEach((pt) => { bounds.extend(pt); count++; });
+    } else {
+      const bp = bulkPolygons.find((p) => p.polygonId === focusRequest.id);
+      if (bp) {
+        // Same inline ring-grouping used by the bulk overlay sync above.
+        const byRing = new Map<number, typeof bp.points>();
+        for (const p of bp.points) {
+          const ri = p.ringIndex ?? 0;
+          const list = byRing.get(ri);
+          if (list) list.push(p);
+          else byRing.set(ri, [p]);
+        }
+        byRing.forEach((pts) => {
+          pts.forEach((pt) => { bounds.extend({ lat: pt.lat, lng: pt.lng }); count++; });
+        });
+      }
+    }
+    if (count > 0) map.fitBounds(bounds);
+  }, [focusRequest, shapes, bulkPolygons]);
+
+  // Sync unbound blue-boundary overlays. Renders every fetched unbound
+  // shape as a light-blue Google Maps Polygon. Removes overlays for zips
+  // that just became bound (they'll re-render in orange from the effect
+  // above). Click on a blue boundary adds that zip to the route.
+  useEffect(() => {
+    const g = (window as any).google;
+    const map = mapRef.current;
+    if (!map || !g?.maps) return;
+
+    // Prune overlays that either shouldn't be shown anymore (fell out of
+    // the unbound cache) or that became bound (they're now drawn orange).
+    unboundOverlaysRef.current.forEach((poly, id) => {
+      if (!unboundShapes.has(id) || boundZipIds.has(id)) {
+        poly.setMap(null);
+        unboundOverlaysRef.current.delete(id);
+      }
+    });
+
+    unboundShapes.forEach((s, id) => {
+      if (boundZipIds.has(id)) return; // bound - the other effect draws it
+      let poly = unboundOverlaysRef.current.get(id);
+      if (!poly) {
+        const path = parseWktPolygon(s.wkt);
+        if (!path || path.length < 3) return;
+        poly = new g.maps.Polygon({
+          paths: path,
+          strokeColor: '#00A3FF', strokeOpacity: 0.9, strokeWeight: 1.5,
+          fillColor: '#00A3FF', fillOpacity: 0.15,
+          map, clickable: true,
+        });
+        poly.addListener('click', () => {
+          // Unbound boundary click = add zip to route. Look up the
+          // centroid record so the parent's addZip has the right shape.
+          const lookup = centroidsRef.current.find((c) => c.zipPolygonId === id);
+          if (lookup) onAddRef.current(lookup);
+        });
+        unboundOverlaysRef.current.set(id, poly);
+      }
+    });
+  }, [unboundShapes, boundZipIds]);
+
+  // When centroids arrive (or the map becomes ready), kick a viewport sync
+  // so pills appear without waiting for the user to pan. Guarded by the
+  // map's projection state - if not idle yet, the map-init idle listener
+  // will handle it.
+  useEffect(() => {
+    const g = (window as any).google;
+    if (!ready || !centroidsReady || !mapRef.current || !g?.maps) return;
+    if (mapRef.current.getProjection()) {
+      syncCentroidsToViewport();
+    } else {
+      g.maps.event.addListenerOnce(mapRef.current, 'idle', syncCentroidsToViewport);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, centroidsReady]);
+
+  // Recolour centroid markers when the bound-set changes. Cheap - no marker
+  // rebuild, just an icon swap per marker whose state flipped.
+  useEffect(() => {
+    if (centroidMarkersRef.current.size === 0) return;
+    centroidMarkersRef.current.forEach((marker, id) => {
+      const isBound = boundZipIds.has(id);
+      const colour = isBound ? '#F2994A' : '#00A3FF';
+      const zip = marker.getTitle?.() ?? '';
+      marker.setIcon(zipLabelIcon(zip, colour, isBound));
+      marker.setZIndex(isBound ? 30 : 20);
+    });
+  }, [boundZipIds]);
+
+  if (!googleMapsKey) {
+    return (
+      <Group gap={0} justify="center" wrap="nowrap" w="100%" h="100%" bdrs="sm" bd="1px solid var(--dd-outline-variant)" fz="xs" className={classes.group4}>
+        Google Maps API key is not set (GoogleMapsKey env var).
+      </Group>
+    );
+  }
+
+  return (
+    <Box ref={containerRef}
+      w="100%" h="100%" bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.box11} />
+  );
+}
+
+// ─── Map helpers (mirrored from PolygonBuilder so the two surfaces render
+//     centroid pills + cluster bubbles identically) ────────────────────────
+
+/** SVG data-URI for a small rounded rectangle "pill" carrying the zip
+ *  string. Bound pills are orange with a heavier outline; unbound are
+ *  smaller blue rounded rects. */
+function zipLabelIcon(zip: string, colour: string, bold: boolean): any {
+  const w = Math.max(28, zip.length * 6 + 10);
+  const h = bold ? 18 : 16;
+  const border = bold ? 1.5 : 1;
+  const svg = `
+    <svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>
+      <rect x='${border}' y='${border}' rx='6' ry='6'
+            width='${w - border * 2}' height='${h - border * 2}'
+            fill='${colour}' stroke='#1e293b' stroke-width='${border}'
+            fill-opacity='${bold ? 1 : 0.85}' />
+      <text x='${w / 2}' y='${h / 2 + 3.5}' text-anchor='middle'
+            font-family='sans-serif' font-size='${bold ? 10 : 9}'
+            fill='#ffffff' font-weight='${bold ? 700 : 600}'>${zip}</text>
+    </svg>`;
+  const g = (window as any).google;
+  return {
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+    scaledSize: g?.maps ? new g.maps.Size(w, h) : undefined,
+    anchor: g?.maps ? new g.maps.Point(w / 2, h / 2) : undefined,
+  };
+}
+
+function buildClusterRenderer(): Renderer {
+  return {
+    render: ({ count, position }) => {
+      const g = (window as any).google;
+      const size = count < 10 ? 32 : count < 100 ? 40 : 48;
+      const svg = `
+        <svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 ${size} ${size}'>
+          <circle cx='${size / 2}' cy='${size / 2}' r='${size / 2 - 2}'
+                  fill='#00A3FF' fill-opacity='0.9' stroke='#1e293b' stroke-width='1.5' />
+          <text x='${size / 2}' y='${size / 2 + 4}' text-anchor='middle'
+                font-family='sans-serif' font-size='${size < 40 ? 11 : 13}'
+                fill='#ffffff' font-weight='700'>${count}</text>
+        </svg>`;
+      return new g.maps.Marker({
+        position,
+        icon: {
+          url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+          scaledSize: new g.maps.Size(size, size),
+          anchor: new g.maps.Point(size / 2, size / 2),
+        },
+        zIndex: 100 + count,
+      });
+    },
+  };
+}
+
+interface RosterProps {
+  route: RecurringRoute;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}
+
+export function RosterModal({ route, onClose, onChanged }: RosterProps) {
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const [entries, setEntries] = useState<RouteRosterEntry[]>([]);
+  const [showInactive, setShowInactive] = useState(false);
+  const [targets, setTargets] = useState<AssignableTargets | null>(null);
+  const [addTargetType, setAddTargetType] = useState<number>(1);
+  const [addTargetId, setAddTargetId] = useState<number | null>(null);
+  const [addMode, setAddMode] = useState<'dow' | 'date'>('dow');
+  const [addDow, setAddDow] = useState<number>(1);
+  const [addDate, setAddDate] = useState<string>('');
+  const [adding, setAdding] = useState(false);
+
+  const load = async () => {
+    try {
+      const res = await recurringRouteService.getRoster(route.routeId);
+      setEntries(res.response ?? []);
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+  };
+  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void (async () => {
+      try {
+        const t = await recurringRouteService.getAssignableTargets();
+        setTargets(t.response);
+      } catch (e) { toast.show((e as Error).message, 'error'); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const options = useMemo<AssignableTarget[]>(() => {
+    if (!targets) return [];
+    return addTargetType === 1 ? targets.couriers
+      : addTargetType === 2 ? targets.agents
+      : targets.nps;
+  }, [targets, addTargetType]);
+
+  const doAdd = async () => {
+    if (!addTargetId) { toast.show('Pick a target', 'error'); return; }
+    setAdding(true);
+    try {
+      const body: UpsertRosterBody = {
+        targetType: addTargetType,
+        targetId: addTargetId,
+        dayOfWeek: addMode === 'dow' ? addDow : null,
+        rosterDate: addMode === 'date' ? addDate : null,
+      };
+      await recurringRouteService.addRoster(route.routeId, body);
+      toast.show('Roster entry added', 'success');
+      setAddTargetId(null);
+      setAddDate('');
+      await load();
+      await onChanged();
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+    finally { setAdding(false); }
+  };
+
+  const doRemove = async (r: RouteRosterEntry) => {
+    if (!(await askConfirm({
+      title: 'Deactivate roster entry',
+      message: 'Deactivate this roster entry?',
+      confirmLabel: 'Deactivate',
+      danger: true,
+    }))) return;
+    try {
+      await recurringRouteService.removeRoster(route.routeId, r.routeRosterId);
+      toast.show('Roster entry deactivated', 'success');
+      await load();
+      await onChanged();
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+  };
+
+  const visible = showInactive ? entries : entries.filter((e) => e.isActive);
+
+  return (
+    <Modal open={true} onClose={onClose} title={`Roster - ${route.name}`}
+      footer={<Button variant="neutral" onClick={onClose}>Close</Button>}>
+      <Box fz="sm" className={classes.box3}>
+        <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} className={classes.box12}>
+          <Box fz="xs" fw={600} mb={8} className={classes.text1}>Add roster entry</Box>
+          <SimpleGrid cols={2} spacing={8}>
+            <Field label="Target type">
+              <NativeSelect value={addTargetType}
+                onChange={(e) => { setAddTargetType(Number(e.target.value)); setAddTargetId(null); }}>
+                <option value="1">Courier</option>
+                <option value="2">Agent</option>
+                <option value="3">Network Partner</option>
+              </NativeSelect>
+            </Field>
+            <Field label="Target">
+              <NativeSelect value={addTargetId ?? ''}
+                onChange={(e) => setAddTargetId(e.target.value ? Number(e.target.value) : null)}>
+                <option value="">- Pick -</option>
+                {options.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </NativeSelect>
+            </Field>
+          </SimpleGrid>
+          <Box mt={8} display="inline-flex" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" className={classes.box13}>
+            <UnstyledButton type="button" onClick={() => setAddMode('dow')}
+              className={`${classes.unstyledbutton4} ${addMode === 'dow' ? classes.unstyledbutton5 : classes.unstyledbutton6}`}>
+              Weekly (Day of Week)
+            </UnstyledButton>
+            <UnstyledButton type="button" onClick={() => setAddMode('date')}
+              className={`${classes.unstyledbutton4} ${addMode === 'date' ? classes.unstyledbutton5 : classes.unstyledbutton6}`}>
+              One-off date
+            </UnstyledButton>
+          </Box>
+          <Box mt={8}>
+            {addMode === 'dow' ? (
+              <NativeSelect value={addDow} onChange={(e) => setAddDow(Number(e.target.value))}>
+                {ROUTE_ROSTER_DOW_OPTIONS.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+              </NativeSelect>
+            ) : (
+              <TextInput type="date" value={addDate} onChange={(e) => setAddDate(e.currentTarget.value)} />
+            )}
+          </Box>
+          <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap" mt={8}>
+            <Button variant="secondary" size="sm" onClick={doAdd}
+              disabled={adding || !addTargetId || (addMode === 'date' && !addDate)}>
+              {adding ? 'Adding...' : 'Add entry'}
+            </Button>
+          </Group>
+        </Box>
+
+        <Group gap={8} wrap="nowrap" fz="xs">
+          <Text component="span" fw={600} className={classes.text1}>Existing entries</Text>
+          <Text component="span" className={classes.text1}>- {visible.length}</Text>
+          <Box flex={1} />
+          <label className={classes.label9}>
+            <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+            Show inactive
+          </label>
+        </Group>
+        <ul className={classes.list4}>
+          {visible.map((e) => (
+            <li key={e.routeRosterId} className={`${classes.item2} ${!e.isActive ? classes.item3 : ''}`}>
+              <Box flex={1}>
+                <Box fw={500}>{e.targetName || '(unknown)'}</Box>
+                <Box className={classes.box14}>
+                  {e.targetType != null && TARGET_TYPES[e.targetType]}
+                  {' - '}
+                  {e.rosterDate
+                    ? new Date(e.rosterDate).toLocaleDateString('en-GB')
+                    : e.dayOfWeek != null
+                      ? (ROUTE_ROSTER_DOW_LABELS[e.dayOfWeek] ?? '?')
+                      : '?'}
+                </Box>
+              </Box>
+              {e.isActive && (
+                <Button variant="danger" size="sm" onClick={() => doRemove(e)}>Remove</Button>
+              )}
+            </li>
+          ))}
+          {visible.length === 0 && (
+            <li className={classes.item4}>No roster entries.</li>
+          )}
+        </ul>
+      </Box>
+    </Modal>
+  );
+}
+
+/** Same visual shell as Field, but a div rather than a label.
+ *
+ *  Field wraps its children in <label>, which is right for a single input or
+ *  select: the control inherits the label's text as its accessible name. It is
+ *  WRONG for a group of buttons. The accessible-name computation folds the
+ *  label text into every nested button, so the Direction group's "First mile"
+ *  button announced itself as "Direction Final mile" - the opposite of what it
+ *  does. Caught by the Playwright spec, which could not tell the two buttons
+ *  apart.
+ *
+ *  Use Field for one labelable control, FieldGroup for anything else. */
+function FieldGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <Box display="block" role="group" aria-label={label}>
+      <Text component="span" display="block" fz="xs" mb={4} className={classes.text1}>{label}</Text>
+      {children}
+    </Box>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className={classes.label10}>
+      <Text component="span" display="block" fz="xs" mb={4} className={classes.text1}>{label}</Text>
+      {children}
+    </label>
+  );
+}
+
+// Collapsible read-only summary of live recurring bookings on a route. Lazy-
+// loads the detail on first expand (the count is already on the route).
+// Re-assignment is operator-driven in the Dispatch app / Route Viewer - this
+// is view-only. Mirrors the Configurator RouteBookingsSection component.
+function RouteBookingsSection({ routeId, count }: { routeId: number; count: number }) {
+  const [open, setOpen] = useState(false);
+  const [bookings, setBookings] = useState<RouteBooking[] | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const toggle = async () => {
+    const next = !open;
+    setOpen(next);
+    if (next && bookings === null && !loading) {
+      setLoading(true); setErr(null);
+      try {
+        const res = await recurringRouteService.getBookings(routeId);
+        setBookings(res.response ?? []);
+      } catch (e: unknown) {
+        setErr((e as Error).message ?? 'Failed to load bookings');
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  const fmtNextDue = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+
+  return (
+    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.group3}>
+      <UnstyledButton type="button" onClick={toggle}
+        w="100%" display="flex" px="sm" py="xs" ta="left" className={classes.unstyledbutton7}>
+        <Text component="span" fz="xs" fw={500} className={classes.group1}>
+          Bookings on this route <Text component="span" className={classes.text1}>({count})</Text>
+        </Text>
+        <Text component="span" fz="xs" className={classes.text1}>{open ? '▲' : '▼'}</Text>
+      </UnstyledButton>
+      {open && (
+        <Box px="sm" pb="sm" className={classes.box15}>
+          {loading && <Box fz="xs" py="sm" className={classes.text1}>Loading bookings...</Box>}
+          {err && <Box fz="xs" c="red" py="sm">{err}</Box>}
+          {!loading && !err && bookings && bookings.length === 0 && (
+            <Box fz="xs" py="sm" className={classes.text1}>No live recurring bookings on this route.</Box>
+          )}
+          {!loading && !err && bookings && bookings.length > 0 && (
+            <table className={classes.el4}>
+              <thead>
+                <tr className={classes.row3}>
+                  <th className={classes.headCell3}>Client</th>
+                  <th className={classes.headCell3}>Pickup</th>
+                  <th className={classes.headCell3}>Days</th>
+                  <th className={classes.headCell4}>Next due</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bookings.map((b) => (
+                  <tr key={b.id} className={classes.row4}>
+                    <td className={classes.cell4}>{b.clientName || '-'}</td>
+                    <td className={classes.cell5}>{b.pickupWindow || '-'}</td>
+                    <td className={classes.headCell3}>{b.days || '-'}</td>
+                    <td className={classes.cell6}>{fmtNextDue(b.nextDue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <Text component="p" mt={8} className={classes.text8}>
+            Read-only. Re-assign bookings to a different route from the Dispatch app's Recurring list / Route Viewer.
+          </Text>
+        </Box>
+      )}
+    </Box>
+  );
+}

@@ -1,0 +1,40 @@
+.box1 {
+  overflow: auto;
+  border-color: var(--dd-outline-variant);
+}
+
+.table1 {
+  width: 100%;
+  font-size: rem(11px);
+}
+
+.thead1 {
+  background-color: var(--dd-surface);
+  color: var(--mantine-color-text);
+  position: sticky;
+  top: 0;
+}
+
+.th1 {
+  text-align: left;
+  padding-inline: var(--mantine-spacing-xs);
+  padding-block: rem(4px);
+}
+
+.tr1 {
+  border-top: 1px solid var(--dd-outline-variant);
+  border-color: var(--dd-outline-variant);
+}
+
+.td1 {
+  padding-inline: var(--mantine-spacing-xs);
+  padding-block: rem(4px);
+  vertical-align: top;
+}
+
+.td2 {
+  padding-inline: var(--mantine-spacing-xs);
+  padding-block: rem(4px);
+  color: var(--mantine-color-red-text);
+  white-space: pre-line;
+}

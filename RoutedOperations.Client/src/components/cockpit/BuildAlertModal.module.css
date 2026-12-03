@@ -1,0 +1,75 @@
+.c1 {
+
+  > * + * {
+    margin-top: 0.75rem;
+  }
+}
+
+.c2 {
+
+  > * + * {
+    margin-top: 0.125rem;
+  }
+}
+
+.c3 {
+  width: 100%;
+  font-size: 0.75rem; line-height: 1rem;
+  border-collapse: collapse;
+}
+
+.c4 {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.c5 {
+  text-align: left;
+  color: var(--mantine-color-dimmed);
+}
+
+.c6 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  border-color: var(--dd-outline-variant);
+}
+
+.c7 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  border-color: var(--dd-outline-variant);
+  text-align: right;
+}
+
+.c8 {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.c9 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  font-weight: 500;
+}
+
+.c10 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  color: var(--mantine-color-dimmed);
+}
+
+.c11 {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  text-align: right;
+}
+
+.c12 {
+  font-size: rem(10px);
+  color: var(--mantine-color-dimmed);
+}
+

@@ -1,0 +1,70 @@
+.c1 {
+  border-color: var(--dd-outline-variant);
+  overflow: hidden;
+  font-size: rem(10px);
+}
+
+.c2 {
+  background-color: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+  font-weight: 500;
+}
+
+.c3 {
+  background-color: var(--dd-surface-container);
+  color: var(--mantine-color-dimmed);
+
+  &:hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.c4 {
+  padding-inline: 0.5rem;
+  padding-block: 0.125rem;
+}
+
+.c5 {
+
+  > * + * {
+    border-top: 1px solid var(--dd-outline-variant);
+  }
+}
+
+.c6 {
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--mantine-color-default-hover);
+  }
+}
+
+.c7 {
+  cursor: move;
+}
+
+.c8 {
+  padding-inline: 0.75rem;
+  padding-block: 0.5rem;
+}
+
+.c9 {
+  color: var(--mantine-color-text);
+}
+
+.c10 {
+  font-size: rem(10px);
+  color: var(--mantine-color-dimmed);
+}
+
+.c11 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c12 {
+  padding-inline: 0.75rem;
+  padding-block: 1rem;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
+

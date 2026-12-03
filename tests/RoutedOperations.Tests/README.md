@@ -9,8 +9,8 @@ Backend + frontend unit tests for RoutedOperations. Backfill programme approved 
   - Matches Configurator + DespatchWeb's proven shape.
 - **Frontend**: [Vitest](https://vitest.dev/) + [@testing-library/react](https://testing-library.com/docs/react-testing-library/intro) + jsdom + [MSW](https://mswjs.io/).
   - Config: `vitest.config.ts` at repo root.
-  - Shared setup: `wwwroot/app/react/test/setup.ts`.
-  - Test render helper: `wwwroot/app/react/test/renderWithProviders.tsx`.
+  - Shared setup: `RoutedOperations.Client/src/test/setup.ts`.
+  - Test render helper: `RoutedOperations.Client/src/test/renderWithProviders.tsx`.
 
 ## Running tests locally
 
@@ -76,10 +76,10 @@ Tests live NEXT TO the code (not under a parallel tree):
 
 | Source | Test |
 |---|---|
-| `wwwroot/app/react/lib/tenantLabels.ts` | `wwwroot/app/react/lib/tenantLabels.test.ts` |
-| `wwwroot/app/react/components/common/Button.tsx` | `wwwroot/app/react/components/common/Button.test.tsx` |
-| `wwwroot/app/react/context/ConfirmContext.tsx` | `wwwroot/app/react/context/ConfirmContext.test.tsx` |
-| `wwwroot/app/react/services/api.ts` | `wwwroot/app/react/services/api.test.ts` |
+| `RoutedOperations.Client/src/lib/tenantLabels.ts` | `RoutedOperations.Client/src/lib/tenantLabels.test.ts` |
+| `RoutedOperations.Client/src/components/common/Button.tsx` | `RoutedOperations.Client/src/components/common/Button.test.tsx` |
+| `RoutedOperations.Client/src/context/ConfirmContext.tsx` | `RoutedOperations.Client/src/context/ConfirmContext.test.tsx` |
+| `RoutedOperations.Client/src/services/api.ts` | `RoutedOperations.Client/src/services/api.test.ts` |
 
 Import the test render helper for components:
 ```ts

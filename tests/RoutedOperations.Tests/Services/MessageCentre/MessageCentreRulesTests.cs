@@ -81,9 +81,16 @@ public class MessageCentreRulesTests
     }
 
     [Theory]
-    [InlineData("Yes thanks", "Confirmed")]
+    [InlineData("Yes thanks", "Replied")]
+    [InlineData("Yes", "Confirmed")]
+    [InlineData("yes!", "Confirmed")]
+    [InlineData("N", "Reschedule")]
+    [InlineData("No problem", "Replied")]
+    [InlineData("No worries", "Replied")]
+    [InlineData("Ok so I'm not home", "Replied")]
+    [InlineData("Ok, but I need it Friday", "Replied")]
     [InlineData("  y", "Confirmed")]
-    [InlineData("NO not home Tuesday", "Reschedule")]
+    [InlineData("NO not home Tuesday", "Replied")]
     [InlineData("Can you leave it at the back door?", "Replied")]
     [InlineData("Yesterday was better", "Replied")]
     public void Text_replies_are_read_conservatively(string body, string expected)

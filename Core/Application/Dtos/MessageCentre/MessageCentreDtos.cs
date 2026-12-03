@@ -1,4 +1,4 @@
-// Message Centre wire shapes. Mirrors wwwroot/app/react/services/messageCentreService.ts.
+// Message Centre wire shapes. Mirrors RoutedOperations.Client/src/services/messageCentreService.ts.
 namespace RoutedOperations.Core.Application.Dtos.MessageCentre;
 
 /// <summary>The day's job list filter, the same one Print Manager sends

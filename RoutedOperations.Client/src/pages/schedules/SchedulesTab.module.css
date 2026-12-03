@@ -1,0 +1,79 @@
+.s1 {
+  color:var(--mantine-color-text);
+}
+
+.s2 {
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px;
+  vertical-align:middle;
+}
+
+.s3 {
+  align-items:center;
+  border-radius:var(--mantine-radius-sm);
+  font-size:10px;
+  background:var(--mantine-color-orange-light);
+  color:var(--mantine-color-orange-text);
+}
+
+.s4 {
+  align-items:center;
+  border-radius:var(--mantine-radius-sm);
+  font-size:10px;
+  background:var(--dd-surface-container-high, var(--dd-surface-container));
+  color:var(--mantine-color-text);
+}
+
+.s5 {
+  color:var(--mantine-color-dimmed);
+}
+
+.s6 {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  font-size:11px;
+  color:var(--mantine-color-dimmed);
+  cursor:pointer;
+  user-select:none;
+}
+
+.dayBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--mantine-radius-sm);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.pillBtn:hover {
+  opacity: 0.8;
+}
+
+.pillOn {
+  background: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.pillGreen {
+  background: var(--mantine-color-green-light);
+  color: var(--mantine-color-green-text);
+}
+
+.pillOff {
+  background: var(--dd-surface);
+  color: var(--mantine-color-dimmed);
+}

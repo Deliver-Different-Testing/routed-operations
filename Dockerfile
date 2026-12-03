@@ -6,8 +6,8 @@ RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y nodejs
 
 # Cache npm deps
-COPY package.json package-lock.json* ./
-RUN npm install --no-audit --no-fund
+COPY RoutedOperations.Client/package.json RoutedOperations.Client/package-lock.json* ./RoutedOperations.Client/
+RUN cd RoutedOperations.Client && npm install --no-audit --no-fund
 
 # Cache NuGet deps. GITLAB_NUGET_USERNAME/GITLAB_NUGET_TOKEN reach this build
 # as Docker build args (ci-templates/base.yml forwards them via
@@ -25,7 +25,8 @@ RUN GITLAB_NUGET_USERNAME=${GITLAB_NUGET_USERNAME} GITLAB_NUGET_TOKEN=${GITLAB_N
 
 # Copy the rest of the source and build the SPA + backend
 COPY . ./
-RUN npm run build
+# Vite writes to ../wwwroot/dist (the host project's wwwroot).
+RUN cd RoutedOperations.Client && CI=true npm run build
 RUN dotnet publish -c Release -o /publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

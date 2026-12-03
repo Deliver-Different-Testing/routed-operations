@@ -10,7 +10,12 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
+using RoutedOperations.API.Controllers;
+using RoutedOperations.Core.Application.Services.AiAssistant;
+using RoutedOperations.Core.Application.Services.AiAssistant.Tools;
 using DeliverDifferent.AccessControl;
 using RoutedOperations.Core.Application.Security;
 using RoutedOperations.Core.Application.Services.Courier;
@@ -326,6 +331,50 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddHttpClient();
 builder.Services.AddHttpContextAccessor();
 
+// Auto-mate chat, grounded in CSP's help articles via the Knowledge API (ported from the
+// Configurator). The pod's projected service-account token is exchanged for a CSP access
+// token (RFC 8693); Development uses ServiceAuth:ClientSecret instead. An empty
+// CspKnowledge:BaseUrl turns the knowledge base off and the chat answers on its own. The
+// chat stays hidden until Claude is connected (AiAssistant:Anthropic:Federation).
+builder.Services.Configure<AiAssistantOptions>(builder.Configuration.GetSection(AiAssistantOptions.SectionName));
+builder.Services.Configure<AnthropicOptions>(builder.Configuration.GetSection(AnthropicOptions.SectionName));
+builder.Services.AddOptions<CspKnowledgeOptions>()
+    .Bind(builder.Configuration.GetSection(CspKnowledgeOptions.SectionName))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<CspKnowledgeOptions>, CspKnowledgeOptionsValidator>();
+builder.Services.Configure<ServiceAuthOptions>(builder.Configuration.GetSection(ServiceAuthOptions.SectionName));
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(sp =>
+    AnthropicConnection.Create(sp.GetRequiredService<IOptions<AnthropicOptions>>().Value));
+// No retry or shared breaker: a missing CSP must fail fast. Per-call budgets and the
+// breaker live in CspKnowledgeClient / CspKnowledgeCircuit.
+builder.Services.AddSingleton<CspKnowledgeCircuit>();
+// A singleton, not a typed client (those are transient), so the cached CSP token is shared by every request.
+builder.Services.AddSingleton<IServiceTokenProvider>(sp => ActivatorUtilities.CreateInstance<CspTokenProvider>(sp,
+    new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) }) { Timeout = TimeSpan.FromSeconds(5) }));
+builder.Services.AddHttpClient<ICspKnowledgeClient, CspKnowledgeClient>(c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddScoped<KbTurnSources>();
+builder.Services.AddScoped<IAiTool, SearchKnowledgeBaseTool>();
+builder.Services.AddScoped<IAiTool, GetArticleTool>();
+builder.Services.AddScoped<IAiAssistantService, AiAssistantService>();
+
+// Chat turns are rate limited per (tenant, user): Hub user ids are per tenant, so the key carries both,
+// and one busy tenant cannot use up another's allowance.
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    limiter.AddPolicy(AssistantController.ChatRateLimitPolicy, context =>
+        System.Threading.RateLimiting.RateLimitPartition.GetSlidingWindowLimiter(
+            AssistantRateLimit.PartitionKey(context.User),
+            _ => new System.Threading.RateLimiting.SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = AssistantRateLimit.PermitsPerWindow,
+                Window = AssistantRateLimit.Window,
+                SegmentsPerWindow = 5,
+                QueueLimit = 0
+            }));
+});
+
 // Tenant-scoped in-memory cache helper (Phase 2 perf). Wraps IMemoryCache
 // with a per-request tenant prefix so lookup responses (couriers, speeds,
 // regions, suburbs, ...) never leak across tenants. Scoped lifetime picks up
@@ -341,6 +390,7 @@ builder.Services.AddScoped<HdJobSyncService>();
 builder.Services.AddScoped<VoidJobService>();
 builder.Services.AddScoped<BulkRegionService>();
 builder.Services.AddScoped<SpeedService>();
+builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Branding.TenantAppearanceService>();
 builder.Services.AddScoped<VehicleSizeService>();
 builder.Services.AddScoped<CourierService>();
 builder.Services.AddScoped<RouteOptimizationService>();
@@ -649,6 +699,17 @@ app.UseStaticFiles(new StaticFileOptions
     // string on the <script src> in Views/Home/Index.cshtml.
     OnPrepareResponse = ctx =>
     {
+        // The service worker entry points must be re-fetched on every update check, or a
+        // cached sw.js hides new builds and the "Update available" prompt never appears.
+        // Served from /dist/, it needs Service-Worker-Allowed to control the whole app.
+        var swName = ctx.File.Name;
+        if (swName == "sw.js" || swName == "registerSW.js" || swName.StartsWith("workbox-", StringComparison.Ordinal))
+        {
+            ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
+            ctx.Context.Response.Headers.Pragma = "no-cache";
+            ctx.Context.Response.Headers.Expires = "0";
+            if (swName == "sw.js") ctx.Context.Response.Headers["Service-Worker-Allowed"] = "/";
+        }
         if (app.Environment.IsDevelopment())
         {
             ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
@@ -720,6 +781,8 @@ app.UseRequestTimeouts();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+// After routing and authorisation: the chat limiter keys on the signed-in tenant and user.
+app.UseRateLimiter();
 app.UseSession();
 
 // One structured log line per HTTP request (method, path, status, duration).

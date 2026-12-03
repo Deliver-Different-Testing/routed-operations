@@ -1,0 +1,62 @@
+.box1 {
+
+}
+
+.box1 > * + * {
+  margin-top: var(--mantine-spacing-md);
+}
+
+.box2 {
+  color: var(--mantine-color-text);
+}
+
+.label1 {
+  display: block;
+  font-size: rem(12px);
+  font-weight: 500;
+  color: var(--mantine-color-text);
+  margin-bottom: rem(4px);
+}
+
+.text1 {
+  background-color: color-mix(in srgb, var(--mantine-color-red-filled) 6%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-red-filled) 40%, transparent);
+}
+
+.text2 {
+  color: var(--mantine-color-red-text);
+}
+
+.text3 {
+  font-size: rem(11px);
+  color: var(--mantine-color-dimmed);
+}
+
+.box3 {
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
+}
+
+.box3 > * + * {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.label2 {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-size: rem(12px);
+}
+
+.p1 {
+  margin-top: rem(4px);
+  font-size: rem(12px);
+}
+
+.p2 {
+  color: var(--mantine-color-red-text);
+}
+
+.p3 {
+  color: var(--mantine-color-text);
+}

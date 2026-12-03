@@ -164,10 +164,11 @@ public static partial class MessageCentreRules
         _ => null,
     };
 
-    /// <summary>A YES / NO text reply read as an outcome; anything else is just "Replied".</summary>
+    /// <summary>A bare YES / NO text reply (ignoring case and surrounding punctuation) read as an outcome; anything else is just "Replied".</summary>
     public static string OutcomeFromReply(string? body)
     {
-        var word = Regex.Match(body ?? "", @"^\s*([A-Za-z]+)").Groups[1].Value.ToUpperInvariant();
+        // Only a bare token counts: "No problem" or "Ok, but I need it Friday" stay "Replied" for dispatch to read.
+        var word = Regex.Match(body ?? "", @"^[\s\p{P}]*([A-Za-z]+)[\s\p{P}]*$").Groups[1].Value.ToUpperInvariant();
         return word switch
         {
             "YES" or "Y" or "YEP" or "YEAH" or "CONFIRM" or "CONFIRMED" or "OK" or "OKAY" => "Confirmed",
@@ -275,11 +276,12 @@ public static partial class MessageCentreRules
         && (callStatus is null or "scheduled" or "dialling")
         && (callCheckedUtc == null || nowUtc - callCheckedUtc.Value > recheck);
 
-    /// <summary>A text with replies but no stored outcome yet.</summary>
-    public static bool NeedsReplyRead(byte channel, int replyCount, string? outcome, DateTime? cancelledUtc) =>
+    /// <summary>A text with replies but no stored outcome yet. A set OutcomeUtc means dispatch decided (even a cleared outcome), so it is not a candidate.</summary>
+    public static bool NeedsReplyRead(byte channel, int replyCount, string? outcome, DateTime? outcomeUtc, DateTime? cancelledUtc) =>
         channel == RoMessageCentreNotification.ChannelSms
         && replyCount > 0
         && string.IsNullOrEmpty(outcome)
+        && outcomeUtc == null
         && cancelledUtc == null;
 
     /// <summary>"Already confirmed" skip: only when dispatch asked for it and the job's outcome is Confirmed.</summary>

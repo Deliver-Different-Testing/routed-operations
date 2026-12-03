@@ -1,0 +1,643 @@
+.text1 {
+  color: var(--mantine-color-orange-light-color);
+}
+
+.text2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.text3 {
+  background-color: var(--mantine-color-orange-light);
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 30%, transparent);
+  letter-spacing: 0.025em;
+}
+
+.box1 {
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 30%, transparent);
+  background-color: var(--mantine-color-orange-light);
+}
+
+.text4 {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.label1 {
+  display: block;
+}
+
+.text5 {
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+
+.label2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.checkbox1 {
+  accent-color: var(--mantine-primary-color-filled);
+}
+
+.checkbox2 {
+  cursor: not-allowed;
+}
+
+.label3 {
+  grid-column: span 2 / span 2;
+  display: block;
+}
+
+.text6 {
+  color: var(--mantine-color-dimmed);
+  text-transform: none;
+}
+
+.text7 {
+  margin-top: 0.25rem;
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.text8 {
+  color: var(--mantine-color-red-light-color);
+}
+
+.text9 {
+  font-size: 0.6875rem;
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+.el1 {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.box2 {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.el2 {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  color: var(--mantine-color-text);
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.list1 > * + * {
+  margin-top: 0.25rem;
+}
+
+.item1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--mantine-font-size-sm);
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.text10 {
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.text11 {
+  color: var(--mantine-color-text);
+}
+
+.text12 {
+  color: var(--mantine-color-dimmed);
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.text13 {
+  font-size: 0.625rem;
+  letter-spacing: 0.025em;
+}
+
+.el3 {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  color: var(--mantine-color-text);
+  margin-bottom: 0.75rem;
+}
+
+.box3 > * + * {
+  margin-top: 0.5rem;
+}
+
+.label4 {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.box4 {
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.el4 {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  color: var(--mantine-color-text);
+  margin-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.list2 {
+  margin-top: 0.5rem;
+}
+.list2 > * + * {
+  margin-top: 0.25rem;
+}
+
+.item2 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--mantine-font-size-sm);
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.text14 {
+  align-items: center;
+  justify-content: center;
+  font-size: 0.625rem;
+}
+
+.button1 {
+  margin-left: auto;
+}
+
+.box5 {
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
+  background-color: var(--mantine-color-orange-light);
+}
+
+.text15 {
+  font-weight: 500;
+  color: var(--mantine-color-text);
+}
+
+.button2 {
+  margin-right: 0.75rem;
+}
+
+.button3 {
+  margin-top: 0.75rem;
+}
+
+.box6 {
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
+  background-color: var(--mantine-color-orange-light);
+  color: var(--mantine-color-orange-light-color);
+}
+.box6 > * + * {
+  margin-top: 0.5rem;
+}
+
+.list3 {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+}
+
+.label5 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.box7 > * + * {
+  margin-top: 1rem;
+}
+
+.el5 {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  color: var(--mantine-color-text);
+}
+
+.section1 {
+  padding-top: 1rem;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+.section1 > * + * {
+  margin-top: 0.75rem;
+}
+
+.el6 {
+  font-size: var(--mantine-font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+  font-weight: 700;
+}
+
+.text16 {
+  font-size: 0.6875rem;
+  color: var(--mantine-color-dimmed);
+}
+
+.box8 {
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface);
+}
+
+.box9 {
+  font-size: 0.625rem;
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+
+.label6 {
+  display: block;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.section2 {
+  padding-top: 1rem;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+.button4 {
+  width: 100%;
+}
+
+.label7 {
+  grid-column: span 2 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--mantine-font-size-xs);
+  opacity: 0.6;
+}
+
+.label8 {
+  grid-column: span 2 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--mantine-font-size-xs);
+}
+
+.box10 > * + * {
+  margin-top: 1.5rem;
+}
+
+.el7 {
+  font-size: var(--mantine-font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: var(--mantine-color-dimmed);
+  margin-bottom: 0.5rem;
+}
+
+.el8 {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+  color: var(--mantine-color-text);
+  margin-bottom: 0.5rem;
+}
+
+.el9 {
+  color: var(--mantine-primary-color-light-color);
+  text-decoration-line: underline;
+}
+
+@media (min-width: 64em) {
+  .simplegrid1 {
+    grid-template-columns: 1fr 260px;
+  }
+}
+
+.box11 {
+  color: var(--mantine-color-dimmed);
+  border-color: var(--dd-outline-variant);
+}
+
+.box12 {
+  border-color: color-mix(in srgb, var(--mantine-color-red-filled) 30%, transparent);
+}
+
+.box13 {
+  max-height: 360px;
+  overflow-y: auto;
+  border-color: var(--dd-outline-variant);
+}
+
+.label9 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-color: var(--dd-outline-variant);
+  cursor: pointer;
+}
+.label9:last-child {
+  border-bottom-width: 0;
+}
+.label9:hover {
+  background-color: var(--dd-surface);
+}
+
+.label10 {
+  background-color: var(--mantine-primary-color-light);
+}
+
+.text17 {
+  font-size: 0.625rem;
+  color: var(--mantine-color-dimmed);
+}
+
+.box14 {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--mantine-radius-sm);
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.box15 {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}
+
+.label11 {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  justify-content: center;
+}
+
+.simplegrid2 {
+  font-size: 0.625rem;
+}
+
+.box16 {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--mantine-radius-sm);
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  text-align: center;
+}
+
+.box17 {
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
+  color: var(--mantine-color-dimmed);
+}
+
+.box18 {
+  letter-spacing: 0.025em;
+  font-size: 0.5625rem;
+}
+
+.box19 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.box20 {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-color-dimmed);
+}
+
+.el10 {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+
+.box21 {
+  border-color: var(--dd-outline-variant);
+  color: var(--mantine-color-dimmed);
+}
+
+.box22 {
+  border-color: var(--dd-outline-variant);
+}
+
+.text18 {
+  font-size: 0.625rem;
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
+  color: var(--mantine-color-dimmed);
+}
+
+.text19 {
+  font-size: 0.625rem;
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.el11 {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-primary-color-light-color);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+.el11:hover {
+  text-decoration-line: underline;
+}
+
+.box23 {
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--mantine-radius-sm);
+  padding: 0.75rem;
+}
+
+.text20 {
+  font-size: 0.625rem;
+  background-color: var(--dd-surface-container);
+  border-color: var(--dd-outline-variant);
+  color: var(--mantine-color-text);
+}
+
+.text21 {
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.625rem;
+  background-color: var(--mantine-primary-color-light);
+  border-color: var(--dd-outline-variant);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.text22 {
+  color: color-mix(in srgb,var(--mantine-color-dimmed) 60%,transparent);
+}
+
+.text23 {
+  font-family: var(--mantine-font-family-monospace);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.text24 {
+  border-radius: var(--mantine-radius-sm);
+}
+
+.text25 {
+  font-size: 0.5625rem;
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  border-radius: var(--mantine-radius-sm);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.unstyledbutton1 {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  border-bottom-width: 2px;
+  border-bottom-style: solid;
+  transition-property: color, background-color, border-color;
+  transition-duration: 150ms;
+}
+
+.unstyledbutton2 {
+  color: var(--mantine-color-text);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.unstyledbutton3 {
+  color: var(--mantine-color-dimmed);
+  border-color: transparent;
+}
+.unstyledbutton3:hover {
+  color: var(--mantine-color-text);
+}
+
+.label12 {
+  display: block;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.label13 {
+  cursor: pointer;
+}
+.label13:hover {
+  background-color: var(--dd-surface);
+}
+
+.box24 {
+  border-width: 1px;
+  border-style: solid;
+}
+
+.box25 {
+  border-radius: var(--mantine-radius-sm);
+  padding: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.text26 {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-text);
+}
+
+.el12 {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.box26 {
+  font-size: 0.6875rem;
+}
+
+/* Status tones for leg cards, week pills and courier-type chips (tokens only, tenant primary for blue). */
+.toneBlue {
+  background-color: var(--mantine-primary-color-light);
+  border-color: color-mix(in srgb, var(--mantine-primary-color-filled) 40%, transparent);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.toneOrange {
+  background-color: var(--mantine-color-orange-light);
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
+  color: var(--mantine-color-orange-light-color);
+}
+
+.toneGreen {
+  background-color: var(--mantine-color-green-light);
+  border-color: color-mix(in srgb, var(--mantine-color-green-filled) 40%, transparent);
+  color: var(--mantine-color-green-light-color);
+}
+
+.toneNeutral {
+  background-color: var(--dd-surface-container);
+  border-color: var(--dd-outline-variant);
+  color: var(--mantine-color-text);
+}

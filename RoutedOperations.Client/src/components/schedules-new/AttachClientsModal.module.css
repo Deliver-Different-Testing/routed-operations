@@ -1,0 +1,50 @@
+.text1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.box1 {
+  overflow-y: auto;
+  border-color: var(--dd-outline-variant);
+}
+
+.label1 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  font-size: var(--mantine-font-size-sm);
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+.label1:last-child {
+  border-bottom-width: 0;
+}
+
+.label2 {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.label3:hover {
+  background-color: var(--dd-surface);
+}
+.label3 {
+  cursor: pointer;
+}
+
+.text2 {
+  color: var(--mantine-color-text);
+}
+
+.text3 {
+  font-size: 0.625rem;
+  color: var(--mantine-color-dimmed);
+}
+
+.text4 {
+  font-size: 0.625rem;
+}

@@ -1,0 +1,11 @@
+/*
+ * Elevated dropdown surface for Menu / Popover / Select / Combobox panels: opaque
+ * high tonal tier, hairline border, 8px radius, soft shadow. Plain stand-in for
+ * despatchweb glass dropdowns (no glass package).
+ */
+.dropdown {
+  background-color: var(--dd-surface-container-high);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: var(--mantine-shadow-md);
+}

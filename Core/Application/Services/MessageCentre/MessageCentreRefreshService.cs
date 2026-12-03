@@ -45,7 +45,7 @@ public class MessageCentreRefreshService(
                 .ToListAsync(ct);
             candidates.AddRange(rows.Where(r =>
                 MessageCentreRules.NeedsCallRefresh(r.Channel, r.VoiceCallId, r.CancelledUtc, r.CallStatus, r.CallCheckedUtc, now, CallRecheck)
-                || MessageCentreRules.NeedsReplyRead(r.Channel, r.ReplyCount, r.Outcome, r.CancelledUtc)));
+                || MessageCentreRules.NeedsReplyRead(r.Channel, r.ReplyCount, r.Outcome, r.OutcomeUtc, r.CancelledUtc)));
         }
         if (candidates.Count == 0) return 0;
 

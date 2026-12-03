@@ -1,6 +1,6 @@
 // UC #881 cases from the independent review.
 // 1. Parser parity table: the SAME inputs and expected outputs as
-//    wwwroot/app/react/components/bulk-import/bulkTruck881.cases.test.tsx, so a
+//    RoutedOperations.Client/src/components/bulk-import/bulkTruck881.cases.test.tsx, so a
 //    frontend/server disagreement shows up as a red row on one side.
 // 2. RowBookDate window: today with a passed time, date-only and time-only rows
 //    filled from a passed default, and the 30-day edge.

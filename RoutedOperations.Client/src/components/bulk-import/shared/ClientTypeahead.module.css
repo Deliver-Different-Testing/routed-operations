@@ -1,0 +1,38 @@
+.label1 {
+  display: block;
+  font-size: rem(12px);
+  font-weight: 500;
+  color: var(--mantine-color-text);
+  margin-bottom: rem(4px);
+}
+
+.box1 {
+  z-index: 30;
+  background-color: var(--dd-surface-container);
+  box-shadow: var(--mantine-shadow-md);
+  overflow: auto;
+  border-color: var(--dd-outline-variant);
+}
+
+.box2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.text1 {
+  color: var(--mantine-color-text);
+}
+
+.el1 {
+  padding-inline: var(--mantine-spacing-sm);
+  padding-block: var(--mantine-spacing-xs);
+  font-size: rem(14px);
+  cursor: pointer;
+
+  @mixin hover {
+    background-color: var(--mantine-primary-color-light);
+  }
+}
+
+.el2 {
+  background-color: var(--mantine-primary-color-light);
+}

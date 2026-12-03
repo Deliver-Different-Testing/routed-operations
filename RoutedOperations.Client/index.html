@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Routed Operations - Deliver DFRNT (dev)</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      // Dev-only bootstrap so the SPA doesn't crash when running via `npm run dev`.
+      // The real bootstrap comes from Views/Home/Index.cshtml in prod.
+      window.__APP_USER__ = {
+        currentTenantId: null,
+        fullName: 'Dev User',
+        email: 'dev@example.com',
+        timeZone: 'Pacific/Auckland',
+        countryCode: 'NZ',
+        isUsTenant: false,
+        hereMapsApiKey: null,
+        googleMapsKey: null,
+        // Vite dev / Playwright harness: no server, so skip the Access Control
+        // switches the way DF Admin does. The e2e fixtures intercept /api/*.
+        bypassesFeatureSwitches: true,
+      };
+    </script>
+  </head>
+  <body>
+    <div id="routed-operations-root"></div>
+    <script type="module" src="/src/index.tsx"></script>
+  </body>
+</html>

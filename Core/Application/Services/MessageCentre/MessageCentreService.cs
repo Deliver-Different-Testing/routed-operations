@@ -140,7 +140,7 @@ public class MessageCentreService(
         if (raw.Channel == RoMessageCentreNotification.ChannelSms && raw.ReplyCount > 0)
         {
             detail.Replies = await RepliesAsync(raw.Id);
-            if (string.IsNullOrEmpty(raw.Outcome) && detail.Replies.Count > 0)
+            if (raw.OutcomeUtc == null && string.IsNullOrEmpty(raw.Outcome) && detail.Replies.Count > 0)
             {
                 // Shown now; the background refresh is what stores it.
                 detail.Outcome = MessageCentreRules.OutcomeFromReply(detail.Replies[0].Body);

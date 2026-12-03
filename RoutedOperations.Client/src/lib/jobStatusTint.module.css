@@ -1,0 +1,4 @@
+.accepted {
+  background-color: var(--mantine-color-blue-2);
+  color: var(--mantine-color-blue-9);
+}

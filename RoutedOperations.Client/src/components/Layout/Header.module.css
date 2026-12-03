@@ -1,0 +1,15 @@
+/* App bar icon buttons grow on hover instead of washing the background. */
+.growOnHover:hover,
+.growOnHover:focus-visible {
+  background-color: transparent;
+  transform: scale(1.18);
+  transition: transform 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .growOnHover:hover,
+  .growOnHover:focus-visible {
+    transform: none;
+    transition: none;
+  }
+}

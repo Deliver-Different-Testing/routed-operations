@@ -1,0 +1,17 @@
+.box1 {
+
+}
+
+.box1 > * + * {
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.box2 {
+  color: var(--mantine-color-text);
+}
+
+.box3 {
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-color-text);
+  border-color: var(--mantine-primary-color-filled);
+}

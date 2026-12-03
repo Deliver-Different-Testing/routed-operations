@@ -1,0 +1,86 @@
+/*
+ * Chip / filled button chrome, ported from despatchweb ActionButton. Pseudo-state
+ * rules cannot go through the Mantine styles prop (inline), so they live here.
+ * This file is unlayered and Mantine ships in the mantine layer, so these win.
+ */
+.root {
+  border-radius: 9999px;
+  font-weight: 500;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 100ms ease,
+    transform 100ms ease;
+}
+
+.root:active:not(:disabled):not([data-disabled]) {
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
+.root:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+/* Raised chip: opaque surface, hairline border, soft shadow. */
+.chip {
+  --ab-accent: light-dark(var(--mantine-color-brand-7), var(--mantine-color-brand-4));
+  --ab-surface: light-dark(var(--mantine-color-white), var(--mantine-color-dark-5));
+  background-color: var(--ab-surface);
+  border: 1px solid var(--mantine-color-default-border);
+  box-shadow: var(--mantine-shadow-sm);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+}
+
+.chip:hover:not(:disabled):not([data-disabled]) {
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-4));
+}
+
+.chip[data-selected] {
+  background-color: color-mix(in srgb, var(--ab-accent) 12%, var(--ab-surface));
+  border-color: var(--ab-accent);
+  color: light-dark(var(--mantine-color-black), var(--mantine-color-white));
+}
+
+.chip[data-selected]:hover:not(:disabled):not([data-disabled]) {
+  background-color: color-mix(in srgb, var(--ab-accent) 18%, var(--ab-surface));
+}
+
+.chip:disabled,
+.chip[data-disabled] {
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+  border-color: var(--mantine-color-default-border);
+  color: light-dark(var(--mantine-color-gray-5), var(--mantine-color-dark-3));
+  box-shadow: none;
+}
+
+[data-mantine-color-scheme='dark'] .chip {
+  box-shadow: none; /* the charcoal ladder separates by tone, not shadow */
+}
+
+/* Primary and other filled actions: Mantine fill plus the chip's shadow height. */
+.filled {
+  border: 1px solid transparent;
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+[data-mantine-color-scheme='dark'] .filled {
+  box-shadow: none;
+}
+
+/* Tertiary text button: keeps the pill and press but no chrome. */
+.ghost {
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
+
+  .root:active:not(:disabled):not([data-disabled]) {
+    transform: none;
+  }
+}
