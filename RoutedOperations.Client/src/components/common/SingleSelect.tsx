@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Paper, Text, TextInput, UnstyledButton } from '@mantine/core';
+import dropdown from '../../styles/dropdownSurface.module.css';
 import { Button } from './Button';
 
 // Single-select dropdown that visually matches MultiSelect so the two
@@ -86,6 +87,7 @@ export function SingleSelect({
 
       {open && (
         <Paper
+          className={dropdown.dropdown}
           shadow="md"
           radius="sm"
           withBorder

@@ -712,13 +712,15 @@ function EditableNotesCard({
       <Group gap={8} wrap="nowrap" px="sm" py={6} tt="uppercase" fw={500} className={classes.c21}>
         <span>{title}</span>
         {!editing && !readOnly && (
-          <button
-            type="button"
+          <Button
+            variant="subtle"
+            color="gray"
+            size="compact-xs"
+            ml="auto"
             onClick={() => { setDraft(text ?? ''); setEditing(true); }}
-            className={classes.c25}
           >
             edit
-          </button>
+          </Button>
         )}
       </Group>
       <Box px="sm" py={8} fz="sm" className={classes.c18}>

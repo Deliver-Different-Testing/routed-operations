@@ -88,7 +88,7 @@
 
 .el2 {
   font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--mantine-color-text);
   margin-bottom: 0.75rem;
   display: flex;
@@ -136,7 +136,7 @@
 
 .el3 {
   font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--mantine-color-text);
   margin-bottom: 0.75rem;
 }
@@ -161,7 +161,7 @@
 
 .el4 {
   font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--mantine-color-text);
   margin-bottom: 0.25rem;
   display: flex;
@@ -245,7 +245,7 @@
 
 .el5 {
   font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--mantine-color-text);
 }
 
@@ -264,7 +264,7 @@
   text-transform: uppercase;
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .text16 {
@@ -324,14 +324,14 @@
   font-size: var(--mantine-font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--mantine-color-dimmed);
   margin-bottom: 0.5rem;
 }
 
 .el8 {
   font-size: var(--mantine-font-size-sm);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--mantine-color-text);
   margin-bottom: 0.5rem;
 }
@@ -453,7 +453,7 @@
 
 .el10 {
   font-size: var(--mantine-font-size-xs);
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);

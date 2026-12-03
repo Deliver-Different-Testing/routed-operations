@@ -136,7 +136,7 @@ export function DataTable<T>({
     <div>
       <Paper withBorder radius="card" style={{ overflowX: 'auto' }}>
         <Table className={minWidth} fz="xs" horizontalSpacing={8} verticalSpacing={6} highlightOnHover={!!onRowClick}>
-          <Table.Thead style={{ background: 'var(--dd-surface)' }}>
+          <Table.Thead style={{ background: 'var(--dd-surface)', borderBottom: '1px solid var(--dd-outline-variant)' }}>
             <Table.Tr>
               {columns.map((col) => {
                 const isActive = sort?.key === col.key;
@@ -147,6 +147,7 @@ export function DataTable<T>({
                     key={col.key}
                     scope="col"
                     fz={11}
+                    fw={600}
                     c="dimmed"
                     ta={textAlign}
                     className={`${col.className ?? ''} ${col.headerClassName ?? ''}`}

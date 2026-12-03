@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Button as MantineButton, type MantineColor } from '@mantine/core';
+import styles from './ActionButton.module.css';
 
 export type ButtonVariant =
   | 'primary'    // tenant primary - main action per screen (Save, Create, Build)
@@ -42,10 +43,16 @@ const VARIANT: Record<ButtonVariant, { normal: Look; active: Look }> = {
  *   <Button variant="warning" size="sm">Send to Live</Button>
  *   <Button variant="neutral" active={autoZoom}>Auto Zoom</Button>
  */
-export function Button({ variant = 'neutral', size = 'md', active = false, type, children, ...rest }: Props) {
+export function Button({ variant = 'neutral', size = 'md', active = false, type, className, children, ...rest }: Props) {
   const look = active ? VARIANT[variant].active : VARIANT[variant].normal;
+  // despatchweb look: neutral is a raised chip, filled variants share the chip's shadow, ghost stays flat.
+  const tone = variant === 'neutral' ? styles.chip
+    : variant === 'ghost' || (variant === 'danger' && !active) ? styles.ghost
+    : styles.filled;
   return (
     <MantineButton
+      className={[styles.root, tone, className].filter(Boolean).join(' ')}
+      data-selected={variant === 'neutral' && active ? '' : undefined}
       type={type ?? 'button'}
       size={SIZE[size]}
       variant={look.variant}

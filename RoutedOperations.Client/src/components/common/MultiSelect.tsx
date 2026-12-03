@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Anchor, Checkbox, Group, Paper, Text, TextInput } from '@mantine/core';
+import dropdown from '../../styles/dropdownSurface.module.css';
 import { Button } from './Button';
 
 // Shared checkbox multi-select dropdown used by both the Route Builder
@@ -79,6 +80,7 @@ export function MultiSelect({ label, options, selected, onChange, minWidth = '8r
 
       {open && (
         <Paper
+          className={dropdown.dropdown}
           shadow="md"
           radius="sm"
           withBorder

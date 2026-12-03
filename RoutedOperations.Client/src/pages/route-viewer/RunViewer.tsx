@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Checkbox, Stack, Box, Text } from '@mantine/core';
+import { ActionIcon, Checkbox, Stack, Box, Text } from '@mantine/core';
 import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';
 import { RvResizeHandle } from '../../components/route-viewer/RvResizeHandle';
 import { useAuth } from '../../context/AuthContext';
@@ -900,8 +900,10 @@ export default function RunViewer() {
                           See NP-PAY-PART4-TODO.md F7. */}
                       {!user.isNetworkPartner && (
                       <>
-                      <button
-                        type="button"
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        size="md"
                         title="Print labels for run"
                         onClick={() => {
                           if (singleRunId == null) return;
@@ -912,43 +914,44 @@ export default function RunViewer() {
                             toast.show(msg, msg.startsWith('No labels') ? undefined : 'error');
                           });
                         }}
-                        className={classes.c2}
                       >
                         {/* tag icon */}
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M20.59 13.41 13.41 20.59a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
                           <line x1="7" y1="7" x2="7.01" y2="7" />
                         </svg>
-                      </button>
-                      <button
-                        type="button"
+                      </ActionIcon>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        size="md"
                         title="Print run (Sort Mode picker)"
                         onClick={() => {
                           if (singleRunId == null) { toast.show('Select a run first.'); return; }
                           setPrintRunOpen(true);
                         }}
-                        className={classes.c2}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="6 9 6 2 18 2 18 9" />
                           <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                           <rect x="6" y="14" width="12" height="8" />
                         </svg>
-                      </button>
+                      </ActionIcon>
                       </>
                       )}
-                      <button
-                        type="button"
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        size="md"
                         title="Refresh"
                         onClick={() => runJobsQuery.refetch()}
-                        className={classes.c2}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="23 4 23 10 17 10" />
                           <polyline points="1 20 1 14 7 14" />
                           <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                         </svg>
-                      </button>
+                      </ActionIcon>
                     </>
                   }
                 >

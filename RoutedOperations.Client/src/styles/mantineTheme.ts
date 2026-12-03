@@ -27,6 +27,8 @@ import {
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from '@mantine/core';
+import surfaceClasses from './surfaceDefaults.module.css';
+import dropdownClasses from './dropdownSurface.module.css';
 import { generateRamp } from './colorMath';
 import { inkReadsOnFill, TEXT_MIN_CONTRAST, TEXT_MIN_CONTRAST_HIGH, type ThemeAppearance } from './appearance';
 import { contrastRatio, getMd3Scheme, type Md3Mode } from './md3';
@@ -285,11 +287,11 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     // containers read as proportionally roomier than form controls (`sm`, 8px).
     Card: {
       defaultProps: { radius: tokens.radius.card, shadow: 'sm' },
-      styles: { root: { backgroundColor: 'var(--dd-surface-container)' } },
+      classNames: { root: surfaceClasses.surface },
     },
     Paper: {
       defaultProps: { radius: tokens.radius.card, shadow: 'sm' },
-      styles: { root: { backgroundColor: 'var(--dd-surface-container)' } },
+      classNames: { root: surfaceClasses.surface },
     },
     Modal: {
       defaultProps: {
@@ -307,13 +309,13 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     Autocomplete: { defaultProps: { radius: 'sm' } },
     Menu: {
       defaultProps: { radius: 'sm', shadow: 'md' },
-      styles: {
-        dropdown: {
-          backgroundColor: 'var(--dd-surface-container-high)',
-          border: '1px solid var(--dd-outline-variant)',
-        },
-      },
+      classNames: { dropdown: dropdownClasses.dropdown },
     },
+    Popover: {
+      defaultProps: { radius: 'sm', shadow: 'md' },
+      classNames: { dropdown: dropdownClasses.dropdown },
+    },
+    Combobox: { classNames: { dropdown: dropdownClasses.dropdown } },
     Tooltip: { defaultProps: { radius: 'sm', color: 'ink' } },
     Badge: { defaultProps: { radius: 'sm' } },
     Chip: { defaultProps: { radius: 'sm' } },

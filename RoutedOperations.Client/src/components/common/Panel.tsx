@@ -1,4 +1,5 @@
-import { Box, Group, Paper, Title } from '@mantine/core';
+import { Box, Paper } from '@mantine/core';
+import { PanelHeader } from './PanelHeader';
 
 interface PanelProps {
   title?: string;
@@ -10,12 +11,7 @@ interface PanelProps {
 export function Panel({ title, actions, children, className }: PanelProps) {
   return (
     <Paper withBorder h="100%" display="flex" className={className} style={{ flexDirection: 'column', overflow: 'hidden' }}>
-      {(title || actions) && (
-        <Group justify="space-between" px="sm" py={8} style={{ borderBottom: '1px solid var(--dd-outline-variant)', background: 'var(--dd-surface)' }}>
-          {title && <Title order={3} fz="sm" fw={600}>{title}</Title>}
-          {actions && <Group gap="xs">{actions}</Group>}
-        </Group>
-      )}
+      {(title || actions) && <PanelHeader title={title ?? ''} action={actions} headingLevel={3} />}
       <Box flex={1} style={{ overflow: 'auto' }}>{children}</Box>
     </Paper>
   );

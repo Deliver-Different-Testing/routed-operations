@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import dropdown from '../../styles/dropdownSurface.module.css';
 import { createPortal } from 'react-dom';
 import { Paper } from '@mantine/core';
 
@@ -199,6 +200,7 @@ export function DropdownPortal({
         flexDirection: 'column',
         overflow: 'hidden',
       }}
+      className={dropdown.dropdown}
       radius="sm"
       shadow="md"
       withBorder

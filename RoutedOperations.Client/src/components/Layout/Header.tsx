@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { ActionIcon, Box, CloseButton, Group, Paper, Text, TextInput, Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
+import { ActionIcon, Box, CloseButton, Divider, Group, Paper, Text, TextInput, Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
 import { ChevronRight, PanelLeft } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
-import { ThemeMenu } from './ThemeMenu';
 import classes from './Header.module.css';
 import { useAuth } from '../../context/AuthContext';
 import { useGlobalSearch } from '../../context/GlobalSearchContext';
@@ -209,7 +208,7 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
             <BrandLogo />
           </Box>
           {/* Keyline separating the brand mark from the location path */}
-          <Box style={{ width: 1, height: 22, backgroundColor: shell.border, flexShrink: 0 }} />
+          <Divider orientation="vertical" style={{ height: 22, '--divider-color': shell.border, flexShrink: 0 } as CSSProperties} />
         </>
       )}
       {/* Breadcrumb: the menu group, then the page, so it matches the highlighted menu entry.
@@ -219,7 +218,8 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
           {crumbs.map((crumb, i, arr) => {
             const isLast = i === arr.length - 1;
             return (
-              <Group component="li" key={crumb} gap={6} wrap="nowrap" miw={0}>
+              // On phones only the current page shows; the parent crumbs drop out as in DespatchWeb.
+              <Group component="li" key={crumb} gap={6} wrap="nowrap" miw={0} visibleFrom={isLast ? undefined : 'sm'}>
                 <Text component="span" fz="sm" lh={1.2} fw={isLast ? 600 : 400} c={isLast ? shell.textPrimary : shell.textSecondary} truncate>
                   {crumb}
                 </Text>
@@ -306,7 +306,6 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
         {user.timeZone && (
           <span title={user.timeZone}>{tenantZoneLabel({ isUsTenant: user.isUsTenant, timeZone: user.timeZone })}</span>
         )}
-        <ThemeMenu />
       </Group>
     </Box>
   );

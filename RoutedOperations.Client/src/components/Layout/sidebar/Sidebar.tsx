@@ -5,7 +5,8 @@ import {
 import { Link, useLocation } from 'react-router';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { activeLeafId, flattenItems, isGroup, locateLeaf, navTrail, type NavItem, type NavSection } from './navTree';
-import type { sideMenuColors } from '../../../styles/mantineTheme';
+import { onBrandScrim, type sideMenuColors } from '../../../styles/mantineTheme';
+import { ColorModeSwitcher } from './ColorModeSwitcher';
 import classes from './Sidebar.module.css';
 
 // The DFRNT side menu, as built in dfrntdrive_configurator: a solid shell panel
@@ -349,11 +350,27 @@ export default function Sidebar({
         </Box>
       )}
 
-      {/* Identity card */}
+      {/* Colour mode: hidden in the rail, as in DespatchWeb. */}
+      {!collapsed && (
+        <Group justify="center" px={12} py={8} style={{ flexShrink: 0, borderTop: `1px solid ${shell.border}` }}>
+          <ColorModeSwitcher scrim={onBrandScrim} />
+        </Group>
+      )}
+
+      {/* Identity card: the avatar alone, with a tooltip, in the rail */}
+      {user && collapsed && (
+        <Group justify="center" p="md" style={{ flexShrink: 0, borderTop: `1px solid ${shell.border}` }}>
+          <Tooltip label={user.name} position="right" withArrow openDelay={200}>
+            <Avatar size={32} color={user.color ?? shell.activeAccent} variant="filled" autoContrast>
+              {initials}
+            </Avatar>
+          </Tooltip>
+        </Group>
+      )}
       {user && !collapsed && (
         <Box p="md" style={{ flexShrink: 0, borderTop: `1px solid ${shell.border}` }}>
           <Group gap="sm" wrap="nowrap">
-            <Avatar size={32} color={user.color ?? shell.activeAccent} variant="filled" style={{ flexShrink: 0 }}>
+            <Avatar size={32} color={user.color ?? shell.activeAccent} variant="filled" autoContrast style={{ flexShrink: 0 }}>
               {initials}
             </Avatar>
             <Box style={{ flex: 1, minWidth: 0 }}>

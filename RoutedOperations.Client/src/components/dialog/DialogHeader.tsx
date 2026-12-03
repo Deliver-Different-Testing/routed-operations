@@ -37,7 +37,7 @@ export function DialogHeader({
         </ThemeIcon>
       )}
       <Box style={{ flex: 1, minWidth: 0 }}>
-        <Text component="div" fw={600} fz="lg" lh={1.3}>{title}</Text>
+        <Text component="div" fw={700} fz="lg" lh={1.3} style={{ letterSpacing: '-0.01em' }}>{title}</Text>
         {subtitle && <Text size="sm" c="dimmed" mt={2} truncate>{subtitle}</Text>}
       </Box>
       {actions}

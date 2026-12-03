@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { routeViewerService } from '../../services/routeViewerService';
+import { Button } from '../common/Button';
 import { RvBox } from './RvBox';
 import classes from './RvCouriersBox.module.css';
 
@@ -87,14 +88,14 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
   const title = activeFleet ? `Couriers for ${activeFleet}` : 'Fleets';
 
   const backAction = activeFleet ? (
-    <button
-      type="button"
-      className={classes.c1}
+    <Button
+      variant="neutral"
+      size="sm"
       onClick={() => setSelectedFleet(null)}
       title="Back to Fleets"
     >
       {'← Back to Fleets'}
-    </button>
+    </Button>
   ) : undefined;
 
   return (

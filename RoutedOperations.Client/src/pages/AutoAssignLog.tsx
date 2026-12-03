@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../context/ToastContext';
-import { Badge, Button as MButton, Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text } from '@mantine/core';
+import { Badge, Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
+import { PanelHeader } from '../components/common/PanelHeader';
+import { TabStrip } from '../components/common/TabStrip';
 import {
   autoAssignLogService,
   type AutoAssignLogEntry,
@@ -36,30 +38,25 @@ export default function AutoAssignLog() {
 
   return (
     <Stack gap={0} h="100%">
-      <Group gap="md" wrap="nowrap" px="sm" py={6} fz="xs" className={styles.s1} style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
-        <h1 className={styles.s2}>Route Auto-Assign Diagnostics</h1>
-        <TabButton active={tab === 'log'} onClick={() => setTab('log')}>
-          Auto-Assign Log
-        </TabButton>
-        <TabButton active={tab === 'unresolved'} onClick={() => setTab('unresolved')}>
-          Unresolved Recurring Bookings
-        </TabButton>
-      </Group>
+      <PanelHeader
+        title="Route Auto-Assign Diagnostics"
+        headingLevel={1}
+        action={
+          <TabStrip<'log' | 'unresolved'>
+            tabs={[
+              { key: 'log', label: 'Auto-Assign Log' },
+              { key: 'unresolved', label: 'Unresolved Recurring Bookings' },
+            ]}
+            active={tab}
+            onChange={setTab}
+          />
+        }
+      />
 
       <Box flex={1} mih={0}>
         {tab === 'log' ? <AutoAssignLogTab /> : <UnresolvedRecurringBookingsTab />}
       </Box>
     </Stack>
-  );
-}
-
-function TabButton({
-  active, onClick, children,
-}: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <MButton type="button" size="compact-xs" fw={500} variant={active ? 'light' : 'subtle'} color={active ? 'brand' : 'gray'} onClick={onClick}>
-      {children}
-    </MButton>
   );
 }
 

@@ -6,6 +6,7 @@ import { tenantMapCentre } from '../../lib/mapDefaults';
 import { decideRvMapView } from '../../lib/rvMapView';
 import { flagLayerCouriers, mapPollInterval, runDriverMarker } from '../../lib/runDriverMarker';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
+import { Button } from '../common/Button';
 import { RvBox } from './RvBox';
 import classes from './RvMapBox.module.css';
 
@@ -535,14 +536,14 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
               ? 'Select a job to track its courier'
               : 'Poll the selected job courier GPS every 15s'}
           />
-          <button
-            type="button"
+          <Button
+            variant="neutral"
+            size="sm"
             onClick={onClearRoutes}
-            className={classes.c2}
             title="Clear couriers + tracked courier + open info windows"
           >
             Clear
-          </button>
+          </Button>
         </Group>
       }
     >
