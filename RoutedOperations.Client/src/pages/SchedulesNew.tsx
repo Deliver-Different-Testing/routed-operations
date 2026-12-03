@@ -125,7 +125,8 @@ export default function SchedulesNew() {
   const setTab = (next: Tab) => {
     setSearchParams(
       (prev) => {
-        const nextParams = new URLSearchParams(prev);
+        // Leaving Schedules drops its filters so a shared Pricing or Bundles link stays clean.
+        const nextParams = next === 'schedules' ? new URLSearchParams(prev) : writeFilters(prev, EMPTY_FILTERS);
         if (next === 'schedules') nextParams.delete('tab');
         else nextParams.set('tab', next);
         return nextParams;
@@ -356,6 +357,11 @@ function SchedulesTab({
     const t = window.setTimeout(() => setDebouncedQ(q.trim()), 250);
     return () => window.clearTimeout(t);
   }, [q]);
+  // Follow the URL when it changes from outside (a pasted link, back/forward).
+  useEffect(() => {
+    if (filters.q.trim() !== debouncedQ) { setQ(filters.q); setDebouncedQ(filters.q.trim()); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters.q]);
   // Mirror the settled search text into the URL.
   useEffect(() => {
     if (debouncedQ !== parseFilters(searchParams).q.trim()) patchFilters({ q: debouncedQ });

@@ -1,4 +1,3 @@
-import { Icon } from '../components/common/icon/Icon';
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { LoadingState } from '../components/common/LoadingState';
 import { useToast } from '../context/ToastContext';
@@ -46,6 +45,7 @@ import { bulkPolygonService, type BulkPolygon } from '../services/bulkPolygonSer
 import { MarkerClusterer, SuperClusterAlgorithm, type Renderer } from '@googlemaps/markerclusterer';
 import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid, Table, Tooltip } from '@mantine/core';
 import classes from './ScheduledRoutes.module.css';
+import { NoData } from '../components/common/no-data';
 
 /** Zoom threshold at which we render INDIVIDUAL zip pills. Below this the
  *  MarkerClusterer collapses them into count bubbles. Matches PolygonBuilder
@@ -2304,7 +2304,7 @@ function RouteBookingsSection({ routeId, count }: { routeId: number; count: numb
           {loading && <LoadingState>Loading bookings...</LoadingState>}
           {err && <Box fz="xs" c="red" py="sm">{err}</Box>}
           {!loading && !err && bookings && bookings.length === 0 && (
-            <Box fz="xs" py="sm" className={classes.text1}>No live recurring bookings on this route.</Box>
+            <NoData title="No live bookings on this route" message="Recurring bookings appear here once they are live." />
           )}
           {!loading && !err && bookings && bookings.length > 0 && (
             <Table className={classes.el4}>

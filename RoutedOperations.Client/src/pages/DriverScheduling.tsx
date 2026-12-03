@@ -43,6 +43,7 @@ import { Modal } from '../components/common/Modal';
 import { MultiSelect } from '../components/common/MultiSelect';
 import { Button as MantineButton, Checkbox, NativeSelect, TextInput, Stack, Group, Text, Box, SimpleGrid, Table } from '@mantine/core';
 import styles from './DriverScheduling.module.css';
+import { NoData } from '../components/common/no-data';
 export default function DriverScheduling() {
   const user = useAuth();
   const toast = useToast();
@@ -238,7 +239,7 @@ export default function DriverScheduling() {
           {/* Location tabs */}
           <Group gap={4} align="stretch" px="sm" py={8} className={styles.s6}>
             {summaries.length === 0 && !summariesQuery.isLoading && (
-              <Text component="span" fz="xs" className={styles.s4}>No schedules for this date. Click + New Schedule to create one.</Text>
+              <NoData title="No schedules for this date" message="Select New Schedule to create one." />
             )}
             {summaries.map((s) => (
               <button
@@ -671,7 +672,7 @@ function NotifyPendingModal({
     >
       <Box p="md" fz="xs">
         {rows.length === 0 && (
-          <Box ta="center" py={24} className={styles.s4}>No pending schedules.</Box>
+          <NoData title="No pending schedules" message="Schedules waiting for approval appear here." />
         )}
         {rows.length > 0 && (
           <Table className={styles.s26}>

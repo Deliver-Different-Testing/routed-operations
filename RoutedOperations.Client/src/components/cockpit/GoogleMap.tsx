@@ -1,4 +1,3 @@
-import { Icon } from '../common/icon/Icon';
 import { UnstyledButton, Box } from '@mantine/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkJob, Run } from '../../types';

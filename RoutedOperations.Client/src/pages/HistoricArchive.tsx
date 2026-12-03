@@ -41,6 +41,7 @@ import {
   type HistoricArchiveBatch,
 } from '../services/historicArchiveService';
 import styles from './HistoricArchive.module.css';
+import { NoData } from '../components/common/no-data';
 
 type Step = 'list' | 'upload' | 'map' | 'result';
 
@@ -392,14 +393,13 @@ function BatchHistory({ batches, loading, onRefresh, onNewUpload, onSelect }: Ba
         {loading && batches.length === 0 ? (
           <LoadingState>Loading import history...</LoadingState>
         ) : batches.length === 0 ? (
-          <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={24} ta="center" fz="sm" className={styles.s1}>
-            <p>No historic archive imports for this tenant yet.</p>
-            <Box mt="sm">
-              <Button variant="primary" onClick={onNewUpload}>
-                Upload your first file
-              </Button>
-            </Box>
-          </Box>
+          <NoData
+            title="No imports yet"
+            message="Upload a file to start the historic archive for this tenant."
+            showAction
+            actionText="Upload your first file"
+            onAction={onNewUpload}
+          />
         ) : (
           <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s12}>
             <Table className={styles.s5}>

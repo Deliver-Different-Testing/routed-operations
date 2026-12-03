@@ -36,6 +36,7 @@ import {
 } from '../../services/historicArchiveService';
 import { Box, Group, Text, SimpleGrid, Table } from '@mantine/core';
 import styles from './BatchDetailModal.module.css';
+import { NoData } from '../common/no-data';
 
 type Tab = 'jobs' | 'errors';
 
@@ -289,7 +290,7 @@ function JobsTab({
       {loading && jobs.length === 0 ? (
         <LoadingState>Loading imported jobs...</LoadingState>
       ) : jobs.length === 0 ? (
-        <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>No imported jobs to show.</Text>
+        <NoData title="No imported jobs" message="This batch has no jobs to show." />
       ) : (
         <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s8}>
           <Table className={styles.s9}>

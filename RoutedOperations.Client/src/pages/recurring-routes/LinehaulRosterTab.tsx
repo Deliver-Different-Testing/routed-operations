@@ -12,6 +12,7 @@ import {
 import { useSharedTargets } from './SharedTargetsContext';
 import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Table } from '@mantine/core';
 import styles from './LinehaulRosterTab.module.css';
+import { NoData } from '../../components/common/no-data';
 
 // Linehaul Roster tab (Recurring Routes spec 4 + Fixes 6). Run x Day target grid
 // backed by Dispatch_LinehaulRunRoster. Each cell can be a Courier, Agent, or
@@ -116,7 +117,7 @@ export function LinehaulRosterTab() {
             No linehaul runs yet - create one on the <strong>Linehaul</strong> tab first.
           </Box>
         ) : rows.length === 0 ? (
-          <Box p={40} ta="center" fz="sm" className={styles.s6}>No runs match the current filters.</Box>
+          <NoData title="No runs match" message="Change or clear the filters to see more runs." />
         ) : (
           <Table className={styles.s7}>
             <Table.Thead className={styles.s8}>

@@ -4,6 +4,7 @@ import type { NotificationDetail, Outcome } from '../../services/messageCentreSe
 import { callResultLabel, channelLabel, outcomeChip, statusChip } from '../../lib/messageCentre';
 import { Accordion, Box, Group, NativeSelect, Stack, Text } from '@mantine/core';
 import classes from './JobTimeline.module.css';
+import { NoData } from '../common/no-data';
 
 // Everything sent to one receiver, oldest first: each text / email / call,
 // the replies under the text they answered, and each call's result and
@@ -37,7 +38,7 @@ function Bubble({ who, children, at }: { who: 'us' | 'them'; children: React.Rea
 
 export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: Props) {
   if (items.length === 0) {
-    return <Text component="p" p="md" fz="sm" c="dimmed">Nothing has been sent to this receiver yet.</Text>;
+    return <NoData title="Nothing sent to this receiver yet" message="Messages and calls appear here once sent." />;
   }
   return (
     <ol className={classes.list}>

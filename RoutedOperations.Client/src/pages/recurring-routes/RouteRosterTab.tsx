@@ -15,6 +15,7 @@ import { ROUTE_ROSTER_DOW_LABELS as DOW_LABELS } from '@/lib/routeRosterDow';
 import { NativeSelect, TextInput, Box, Group, Text, SimpleGrid } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import styles from './RouteRosterTab.module.css';
+import { NoData } from '../../components/common/no-data';
 
 // Route Roster tab (Recurring Routes spec 4). Per-route weekly DOW pattern +
 // date overrides + 14-day preview. Ported from Configurator's inline RosterTab.
@@ -77,7 +78,7 @@ export function RouteRosterTab() {
   }
 
   if (activeRoutes.length === 0) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>No active routes. Activate one on the Routes tab first.</Box>;
+    return <NoData title="No active routes" message="Activate a route on the Routes tab first." />;
   }
 
   const route = activeRoutes.find((r) => r.routeId === selectedRouteId) ?? activeRoutes[0];

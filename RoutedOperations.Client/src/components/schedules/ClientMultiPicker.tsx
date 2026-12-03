@@ -47,13 +47,12 @@ export function ClientMultiPicker({
   const [results, setResults] = useState<LookupItem[]>(() => initialList ?? []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Cancel any in-flight request when a new keystroke arrives.
+    // A newer keystroke makes this run's response stale; `cancelled` drops it.
+    let cancelled = false;
     if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
-    if (abortRef.current) abortRef.current.abort();
 
     // Empty query: fall back to the initial list (or hit server for a
     // browse if no initial list was supplied). No debounce needed for
@@ -69,16 +68,19 @@ export function ClientMultiPicker({
       setError(null);
       try {
         const res = await scheduleService.searchClients(filter.trim());
+        if (cancelled) return;
         setResults(res.response ?? []);
       } catch (e) {
+        if (cancelled) return;
         setError((e as Error).message);
         setResults([]);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }, debounceMs);
 
     return () => {
+      cancelled = true;
       if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
     };
   }, [filter, initialList, debounceMs]);

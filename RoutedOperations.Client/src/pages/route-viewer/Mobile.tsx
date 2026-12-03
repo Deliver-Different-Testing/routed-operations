@@ -17,6 +17,7 @@ import { Modal } from '../../components/common/Modal';
 import { RvGpsEditModal } from '../../components/route-viewer/RvGpsEditModal';
 import { EditableRow, InfoRow } from '../../components/route-viewer/EditableInfoRow';
 import classes from './Mobile.module.css';
+import { NoData } from '../../components/common/no-data';
 
 // Mobile RunViewer surface (master Section 13). Single-column layout
 // tuned for handheld / tablet operators. Nav flow:
@@ -309,7 +310,7 @@ export default function Mobile() {
               </div>
             )}
             {jobs.length === 0 && !runJobsQuery.isLoading && (
-              <Box px="sm" py={24} ta="center" fz="sm" className={classes.c4}>No jobs on this run.</Box>
+              <NoData title="No jobs on this run" message="Pick another run to see its jobs." />
             )}
           </RvBox>
         )}

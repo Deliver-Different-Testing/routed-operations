@@ -6,7 +6,7 @@ import { Link, useLocation } from 'react-router';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { Icon } from '../../common/icon/Icon';
 import { activeLeafId, flattenItems, isGroup, locateLeaf, navTrail, type NavItem, type NavSection } from './navTree';
-import { onBrandScrim, type sideMenuColors } from '../../../styles/mantineTheme';
+import { type sideMenuColors } from '../../../styles/mantineTheme';
 import classes from './Sidebar.module.css';
 
 // The DFRNT side menu, as built in dfrntdrive_configurator: a solid shell panel

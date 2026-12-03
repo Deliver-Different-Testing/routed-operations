@@ -57,7 +57,7 @@ describe('RouteRosterTab', () => {
     renderTab();
     expect(screen.getByText(/Loading routes/)).toBeInTheDocument();
     expect(
-      await screen.findByText(/No active routes\. Activate one on the Routes tab first\./),
+      await screen.findByText("No active routes"),
     ).toBeInTheDocument();
   });
 

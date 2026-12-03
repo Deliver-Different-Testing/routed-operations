@@ -20,6 +20,7 @@ import { nextSortDirection, sortIndicator } from '../../lib/sortLists';
 import type { ListSort } from '../../components/cockpit/CockpitState';
 import type { BulkJob, SiblingJob } from '../../services/routeViewerService';
 import classes from './Linehaul.module.css';
+import { NoData } from '../../components/common/no-data';
 
 // Linehaul page (master Section 9). Cross-city trunk-move runs with
 // pallet counts, scanned/expected item reconciliation, and a load
@@ -1100,7 +1101,7 @@ function LinehaulRow({
               <LoadingState>Loading run jobs...</LoadingState>
             )}
             {canLoad && !jobsQ.isLoading && !masterQ.isLoading && !masterQ.isError && jobs.length === 0 && masters.length === 0 && (
-              <Box className={classes.c39}>No jobs on this run yet.</Box>
+              <NoData title="No jobs on this run yet" message="Jobs appear here once they are added to the run." />
             )}
             {masterQ.isError && (
               <Box className={classes.c39}>Master job could not load.</Box>

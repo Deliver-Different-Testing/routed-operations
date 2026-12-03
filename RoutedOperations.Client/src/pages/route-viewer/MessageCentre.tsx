@@ -349,7 +349,7 @@ export default function MessageCentre() {
               {activity.isLoading && <LoadingState>Loading...</LoadingState>}
               {activity.isError && <Text component="p" p="md" fz="sm" c="red">Couldn’t load: {messageWithRef(activity.error)}</Text>}
               {activity.isSuccess && activity.data.length === 0 && (
-                <Text component="p" p="md" fz="sm" c="dimmed">Nothing has been sent for this delivery day.</Text>
+                <NoData title="Nothing sent for this day" message="Messages and calls to receivers appear here." />
               )}
               {activity.isSuccess && activity.data.length > 0 && (
                 <Table className={classes.table}>
