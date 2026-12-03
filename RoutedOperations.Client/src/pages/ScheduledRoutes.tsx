@@ -222,7 +222,7 @@ export default function ScheduledRoutes() {
                 <th className={classes.headCell1}>Default</th>
                 <th className={classes.headCell1}>{zipLongLabel}s</th>
                 <th className={classes.headCell1}>Roster</th>
-                <th className={classes.headCell1}>Mapped Stops</th>
+                <th className={classes.headCell1} title="Jobs on this route that came from its bound schedules">Stops on bound schedules</th>
                 <th className={classes.headCell1}>Status</th>
                 <th className={classes.headCell2}>Actions</th>
               </tr>
@@ -327,6 +327,9 @@ export default function ScheduledRoutes() {
                         <Text component="span" fw={600} className={classes.group1}>{r.mappedStopsCount}</Text>
                         <Text component="span" ml={4} className={classes.text4}>stop{r.mappedStopsCount === 1 ? '' : 's'}</Text>
                       </Button>
+                      <Text component="p" className={classes.text3} title="What this route covers: postcodes plus polygons">
+                        {r.zipcodes.length} postcode{r.zipcodes.length === 1 ? '' : 's'} · {r.bulkPolygons.length} polygon{r.bulkPolygons.length === 1 ? '' : 's'}
+                      </Text>
                     </td>
                     <td className={classes.headCell1}>
                       <span className={`${classes.text5} ${
@@ -997,6 +1000,13 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                   )}
                 </Box>
               )}
+              {coverageFilterApplied && scheduleList.some((i) => i.noOverlap) && (
+                <Text id="schedule-coverage-warning" role="alert" component="p" px={8} py={4} className={classes.text3}
+                  style={{ color: 'var(--mantine-color-orange-7)' }}>
+                  {scheduleList.filter((i) => i.noOverlap).length} ticked schedule(s) have no postcode inside this
+                  route's coverage. Jobs on them will not be allocated to this route until a postcode or polygon is added.
+                </Text>
+              )}
               <ul className={classes.list1}>
                 {scheduleList.length === 0 && (
                   <li className={classes.item1}>
@@ -1073,11 +1083,11 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
                 </Button>
               ))}
             </Group>
-            {direction === RouteDirection.FinalMile && (
-              <Text component="p" mt={4} className={classes.text3}>
-                Switching back to first mile clears the origin below.
-              </Text>
-            )}
+            <Text component="p" mt={4} className={classes.text3}>
+              {direction === RouteDirection.FinalMile
+                ? 'Allocation matches on the delivery postcode. Jobs coming from the origin below are matched first. Switching back to first mile clears the origin.'
+                : 'Allocation matches on the pickup postcode of the job.'}
+            </Text>
           </FieldGroup>
 
           {direction === RouteDirection.FinalMile && (
