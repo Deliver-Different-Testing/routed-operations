@@ -109,8 +109,9 @@ public class MessageCentreSendRulesTests
         Assert.False(MessageCentreRules.NeedsCallRefresh(Call, "rc-1", null, "completed", null, now, recheck));
         Assert.False(MessageCentreRules.NeedsCallRefresh(Call, null, null, null, null, now, recheck));
         Assert.False(MessageCentreRules.NeedsCallRefresh(Call, "rc-1", now, "scheduled", null, now, recheck));
-        Assert.True(MessageCentreRules.NeedsReplyRead(Sms, 1, null, null));
-        Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 1, "Confirmed", null));
-        Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 0, null, null));
+        Assert.True(MessageCentreRules.NeedsReplyRead(Sms, 1, null, null, null));
+        Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 1, "Confirmed", null, null));
+        Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 0, null, null, null));
+        Assert.False(MessageCentreRules.NeedsReplyRead(Sms, 1, null, new DateTime(2026, 12, 2), null));
     }
 }

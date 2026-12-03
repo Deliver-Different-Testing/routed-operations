@@ -144,7 +144,7 @@ export interface RouteLinkableBooking {
 }
 
 /** One live recurring booking bound to a route. Populated by
- *  `recurringRouteService.getBookings(routeId)` — lazy-loaded on
+ *  `recurringRouteService.getBookings(routeId)` - lazy-loaded on
  *  expand of the "Bookings on this route" section in the edit modal. */
 export interface RouteBooking {
   id: number;

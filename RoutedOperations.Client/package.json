@@ -18,7 +18,7 @@
     "test:e2e:headed": "playwright test --config=playwright.headed.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:debug": "playwright test --debug",
-    "prepare": "husky"
+    "prepare": "cd .. && husky"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.3.0",

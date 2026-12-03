@@ -1,9 +1,9 @@
 /**
- * DFRNT surface ladder + semantic scheme builder — framework-free, portable.
+ * DFRNT surface ladder + semantic scheme builder - framework-free, portable.
  *
  * This is the single source of truth for DFRNT's colour roles and the dark
  * charcoal surface ladder (shared verbatim with the Hub app's LESS
- * `.dd-dark-scheme()` ramp — keep the two in sync). Copied from the
+ * `.dd-dark-scheme()` ramp - keep the two in sync). Copied from the
  * IntegrationManager AdminPortal (src/styles/md3.ts). No dependencies.
  *
  * `getMd3Scheme(mode)` returns the built-in DFRNT scheme (Cyan on Ink). Tenant colours are layered
@@ -15,7 +15,7 @@ export type Md3Mode = 'light' | 'dark';
 /** The DFRNT brand cyan, for the few literal consumers outside the theme. */
 export const SEEDS = { dfrnt: '#3bc7f4' } as const;
 
-// Primary palette — DFRNT brand cyan (#3bc7f4).
+// Primary palette - DFRNT brand cyan (#3bc7f4).
 export const dfrntPrimaryPalette = {
   50: '#e7f8fe',
   100: '#d8f4fd',
@@ -33,15 +33,15 @@ export const dfrntPrimaryPalette = {
   A700: '#1590c0',
 };
 
-// Accent palette — warm grays (neutral / secondary / surfaces).
+// Accent palette - warm grays (neutral / secondary / surfaces).
 export const accentPalette = {
   50: '#fafaf9', // Warm white
   100: '#f5f5f4', // Very light warm gray
   200: '#e7e5e4', // Light warm gray
   300: '#d6d3d1', // Medium-light warm gray
   400: '#a8a29e', // Medium warm gray
-  500: '#78716c', // Balanced warm gray — MAIN COLOR
-  600: '#57534e', // Dark warm gray — TOOLBAR COLOR
+  500: '#78716c', // Balanced warm gray - MAIN COLOR
+  600: '#57534e', // Dark warm gray - TOOLBAR COLOR
   700: '#44403c', // Darker warm gray
   800: '#292524', // Very dark warm gray
   900: '#1c1917', // Deepest warm gray
@@ -76,7 +76,7 @@ export interface Md3Scheme {
 
 const N = accentPalette;
 
-// Cool soft-charcoal dark tiers — the canonical DFRNT dark surface ladder, shared
+// Cool soft-charcoal dark tiers - the canonical DFRNT dark surface ladder, shared
 // with the Hub app (its `.dd-dark-scheme()` --dd-surface* ramp was ported from these
 // values). A gentle warm-neutral mid-charcoal lifted well clear of near-black. The
 // container ladder stays monotonic (lowest → highest gets progressively lighter),
@@ -86,7 +86,7 @@ const darkSurface = {
   containerLowest: '#252429',
   base: '#2c2a30', // surface / page background
   containerLow: '#312f36',
-  container: '#37353c', // elevated surface — cards / paper in dark
+  container: '#37353c', // elevated surface - cards / paper in dark
   containerHigh: '#413f47', // menus / popovers in dark
   containerHighest: '#4c4952',
   bright: '#56535c', // Hub --dd-surface-variant (lightest neutral fill)
@@ -122,7 +122,7 @@ function buildScheme(dark: boolean): Md3Scheme {
         inverseOnSurface: '#322F35',
       }
     : {
-        // Light — despatchweb exact.
+        // Light - despatchweb exact.
         primary: P[500],
         primaryLight: P[300],
         primaryDark: P[700],
@@ -135,7 +135,7 @@ function buildScheme(dark: boolean): Md3Scheme {
         onSecondaryContainer: N[900],
         surface: '#f4f2f1', // Light Grey page background
         onSurface: '#0d0c2c',
-        onSurfaceVariant: '#6e6d80', // brand Ink-Blue 60% — secondary text/icons (p8)
+        onSurfaceVariant: '#6e6d80', // brand Ink-Blue 60% - secondary text/icons (p8)
         surfaceContainerLowest: '#ffffff',
         surfaceContainerLow: '#f8f7f7',
         surfaceContainer: N[100],

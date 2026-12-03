@@ -14,7 +14,7 @@ namespace RoutedOperations.Core.Application.Services.Branding;
 public class TenantAppearanceService(IDbContextFactory<DynamicDespatchDbContext> contextFactory)
     : BaseService(contextFactory)
 {
-    private static readonly Regex Hex = new("^#[0-9a-fA-F]{6}$", RegexOptions.Compiled);
+    private static readonly Regex Hex = new(@"\A#[0-9a-fA-F]{6}\z",RegexOptions.Compiled);
     private static readonly string[] Contrasts = ["auto", "standard", "high"];
     private static readonly string[] ColourFields = ["primary", "secondary", "textLight", "textDark"];
 

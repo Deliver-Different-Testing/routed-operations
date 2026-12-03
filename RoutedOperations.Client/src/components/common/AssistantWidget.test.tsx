@@ -55,7 +55,10 @@ describe('AssistantWidget', () => {
 
     await ask('Which email should I use?');
 
-    expect(await screen.findByText('Use your company email. See Signing up for an account.')).toBeInTheDocument();
+    // Retry as a unit: the Suspense fallback span is replaced by the rendered markdown, so a found node can detach.
+    await waitFor(() =>
+      expect(screen.getByText('Use your company email. See Signing up for an account.')).toBeInTheDocument(),
+    );
     expect(await screen.findByText('Signing up for an account', { selector: '.mantine-Badge-label' })).toBeInTheDocument();
     expect(body).toEqual({
       messages: [{ role: 'user', content: 'Which email should I use?' }],
@@ -174,6 +177,30 @@ describe('AssistantWidget', () => {
     await ask('Hello');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The assistant is busy right now.');
+  });
+
+  it('shows an error when the connection drops mid-answer', async () => {
+    const frame = (e: object) => new TextEncoder().encode(`data: ${JSON.stringify(e)}\n\n`);
+    server.use(
+      enabled,
+      http.post('/api/assistant/messages', () =>
+        new HttpResponse(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(frame({ type: 'text_delta', text: 'Half an ans' }));
+              controller.error(new Error('network drop'));
+            },
+          }),
+          { headers: { 'Content-Type': 'text/event-stream' } },
+        ),
+      ),
+    );
+    renderWithProviders(<AssistantWidget />);
+
+    await ask('Hello');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The connection was lost');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
   });
 
   it('keeps the chat on screen when scrollIntoView returns a promise, as newer Chrome does', async () => {

@@ -1,5 +1,5 @@
 /*
- * Sidebar layout mechanics only — row colours come from the side menu shell
+ * Sidebar layout mechanics only - row colours come from the side menu shell
  * tokens (rowStyle in Sidebar.tsx), never the tenant primary.
  */
 .aside {

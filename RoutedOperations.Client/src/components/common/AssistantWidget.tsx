@@ -69,12 +69,15 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
   const abort = useRef<AbortController | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const mounted = useRef(true);
 
   useEffect(() => {
     let live = true;
+    mounted.current = true;
     void getAssistantEnabled().then((on) => live && setEnabled(on));
     return () => {
       live = false;
+      mounted.current = false;
       abort.current?.abort();
     };
   }, []);
@@ -115,11 +118,16 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
         else if (evt.type === 'done' && evt.sources?.length) update((last) => ({ ...last, sources: evt.sources ?? undefined }));
         else if (evt.type === 'error') setError(evt.error ?? 'Something went wrong. Please try again.');
       }
+    } catch {
+      // A read failure mid-stream (network drop). Stay quiet if the user closed the widget or we unmounted.
+      if (!controller.signal.aborted && mounted.current) setError('The connection was lost. Please try again.');
     } finally {
       // Drop an empty assistant bubble left by an error, so the conversation sent next time stays valid.
-      setMessages((current) => (current[current.length - 1]?.content ? current : current.slice(0, -1)));
-      setStatus(null);
-      setBusy(false);
+      if (mounted.current) {
+        setMessages((current) => (current[current.length - 1]?.content ? current : current.slice(0, -1)));
+        setStatus(null);
+        setBusy(false);
+      }
     }
   };
 

@@ -36,15 +36,27 @@ function* walk(dir) {
 }
 
 const bad = [];
+const dashes = [];
+// Repo rule: plain ASCII hyphens only. En/em-dashes are banned everywhere in src, comments and allowlisted files included.
+const DASH = /[–—]/;
 for (const file of walk(ROOT)) {
   const rel = relative(ROOT, file).split(sep).join('/');
+  const lines = readFileSync(file, 'utf8').split(/\r?\n/);
+  lines.forEach((line, i) => {
+    if (DASH.test(line)) dashes.push(`${ROOT}/${rel}:${i + 1}: ${line.trim().slice(0, 120)}`);
+  });
   if (ALLOW.some(([re]) => re.test(rel))) continue;
-  readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
+  lines.forEach((line, i) => {
     const t = line.trim();
     if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*')) return;
     const code = line.replace(/\/\*.*?\*\//g, '').replace(/(^|\s)\/\/.*$/, '');
     if (HEX.test(code)) bad.push(`${ROOT}/${rel}:${i + 1}: ${t.slice(0, 120)}`);
   });
+}
+
+if (dashes.length) {
+  console.error(`En/em-dashes found (use a plain hyphen):\n${dashes.join('\n')}`);
+  process.exit(1);
 }
 
 if (bad.length) {

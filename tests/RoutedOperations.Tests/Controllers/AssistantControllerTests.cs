@@ -76,6 +76,7 @@ public class AssistantControllerTests
         await controller.Messages(new AiChatRequest(), CancellationToken.None);
 
         Assert.Equal("text/event-stream", http.Response.ContentType);
+        Assert.Equal("no", http.Response.Headers["X-Accel-Buffering"].ToString());
         var frames = Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray())
             .Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal(

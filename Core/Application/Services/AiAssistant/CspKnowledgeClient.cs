@@ -96,7 +96,7 @@ public sealed class CspKnowledgeClient(
 
             using var _ = response;
 
-            if (response.StatusCode == HttpStatusCode.NotFound && notFoundIsAbsence)
+            if (notFoundIsAbsence && response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
             {
                 return (Outcome.NotFound, null);
             }

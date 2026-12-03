@@ -23,7 +23,7 @@
 
 /*
  * Windows contrast themes (forced colours): the OS picks every colour, so we only restore the
- * boundaries it strips — box-shadow and background fills are dropped, outlines survive — using
+ * boundaries it strips - box-shadow and background fills are dropped, outlines survive - using
  * system colour keywords. Never forced-color-adjust: none.
  */
 @media (forced-colors: active) {

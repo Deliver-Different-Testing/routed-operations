@@ -1,12 +1,12 @@
 /**
- * DFRNT Mantine theme — the single source of truth for the brand. Portable copy
+ * DFRNT Mantine theme - the single source of truth for the brand. Portable copy
  * from the IntegrationManager AdminPortal (src/styles/mantineTheme.ts). Only
  * dependency is `@mantine/core` and the sibling `./md3`.
  *
  * Built 1:1 from the Feb 2026 DFRNT brand guidelines:
- *   Ink Blue  #0d0c2c  — shell (AppBar + sidebar) in both modes, dark-mode page bg
- *   Cyan      #3bc7f4  — primary interactive (buttons, links, active nav, focus)
- *   Light Grey#f4f2f1  — light-mode page background
+ *   Ink Blue  #0d0c2c - shell (AppBar + sidebar) in both modes, dark-mode page bg
+ *   Cyan      #3bc7f4 - primary interactive (buttons, links, active nav, focus)
+ *   Light Grey#f4f2f1 - light-mode page background
  * Secondary accents: Reflex Blue #2a4eff, Purple #824ae0, Green #13b964 (success),
  * Orange #fe811a (warning), Red #dc3246 (error).
  *
@@ -15,12 +15,12 @@
  * Sep 2026 refinement (ported from despatchweb's `dfrntMantineTheme.ts`, the first
  * app to hit this at scale): the fully-rounded lozenge shape read as toy-like on
  * dense operational screens, so buttons/inputs/cards moved to a softly-rounded,
- * squared-off radius scale (Switch keeps its pill track — that's a toggle
+ * squared-off radius scale (Switch keeps its pill track - that's a toggle
  * affordance, not the dropped decorative shape) and the font dropped its
  * variable-weight face for a single static Plus Jakarta Sans. Consuming apps
  * should self-host the static weights they actually use via
  * `@fontsource/plus-jakarta-sans/<weight>.css` (or an equivalent static load, e.g.
- * a Google Fonts link) — not `@fontsource-variable/plus-jakarta-sans`.
+ * a Google Fonts link) - not `@fontsource-variable/plus-jakarta-sans`.
  */
 import {
   createTheme,
@@ -39,37 +39,37 @@ import { contrastRatio, getMd3Scheme, type Md3Mode } from './md3';
 const brand: MantineColorsTuple = [
   '#e7f8fe', '#d8f4fd', '#b1e9fb', '#82dcf8', '#5bd1f5',
   '#3bc7f4', '#1eb2e6', '#1590c0', '#0f6f96', '#0a4d69',
-]; // Cyan — the built-in DFRNT primary
+]; // Cyan - the built-in DFRNT primary
 
 const ink: MantineColorsTuple = [
   '#ecebf1', '#cfced5', '#a8a7b6', '#83829a', '#6e6d80',
   '#4f4e66', '#35334f', '#211f40', '#141233', '#0d0c2c',
-]; // Ink Blue — shell / neutral-dark
+]; // Ink Blue - shell / neutral-dark
 
 const reflex: MantineColorsTuple = [
   '#eaeeff', '#d4dcff', '#aab8ff', '#7d92ff', '#5670ff',
   '#2a4eff', '#233fd6', '#1b31a8', '#132279', '#0b134a',
-]; // #2a4eff — info / links
+]; // #2a4eff - info / links
 
 const grape: MantineColorsTuple = [
   '#f3edfc', '#e6dbf9', '#cdb7f3', '#b088ec', '#9865e5',
   '#824ae0', '#6c3bbe', '#552e95', '#3f226e', '#291546',
-]; // #824ae0 — accent
+]; // #824ae0 - accent
 
 const green: MantineColorsTuple = [
   '#e5f8ee', '#d0f1e0', '#a1e3c1', '#5fd199', '#2ec27a',
   '#13b964', '#0f9d55', '#0b7d44', '#085e33', '#053f22',
-]; // #13b964 — success
+]; // #13b964 - success
 
 const orange: MantineColorsTuple = [
   '#fff3e6', '#ffe6d1', '#ffcda3', '#ffab63', '#fe9333',
   '#fe811a', '#e06d10', '#b3560b', '#853f08', '#582905',
-]; // #fe811a — warning
+]; // #fe811a - warning
 
 const red: MantineColorsTuple = [
   '#fdeaec', '#f8d6da', '#f1adb5', '#e97b88', '#e25062',
   '#dc3246', '#bb2a3c', '#93212f', '#6c1823', '#460f16',
-]; // #dc3246 — error
+]; // #dc3246 - error
 
 // A warm-grey neutral ramp for the light surfaces (Light Grey #f4f2f1 family).
 const gray: MantineColorsTuple = [
@@ -96,7 +96,7 @@ const dark: MantineColorsTuple = [
 ];
 
 // ---------------------------------------------------------------------------
-// DFRNT design tokens — framework-free constants consumed across the app.
+// DFRNT design tokens - framework-free constants consumed across the app.
 // ---------------------------------------------------------------------------
 
 /**
@@ -167,7 +167,7 @@ export const codeBlockPalette = {
 
 /**
  * Radius / duration / shadow tokens (softly-rounded corporate corner scale).
- * `xl` stays large deliberately — it's what makes `radius="xl"` clip to a full
+ * `xl` stays large deliberately - it's what makes `radius="xl"` clip to a full
  * circle on avatars/ThemeIcons app-wide; shrinking it would turn those circles
  * into rounded squares, which was never part of the "less rounded" change.
  */
@@ -175,7 +175,7 @@ export const tokens = {
   radius: { xs: 2, sm: 8, md: 10, lg: 14, xl: 28, full: 9999, tile: 2, card: 16 },
   duration: { instant: 100, fast: 150, normal: 200, slow: 350 },
   // Apple-style "spring" easing for restrained hover/press motion (e.g. a card's
-  // hover scale) — additive, not part of the shared radius/shadow scale below.
+  // hover scale) - additive, not part of the shared radius/shadow scale below.
   easing: { spring: 'cubic-bezier(0.32, 0.72, 0, 1)' },
   shadow: {
     sm: '0 1px 3px 0 rgba(0,0,0,.1), 0 1px 2px -1px rgba(0,0,0,.1)',
@@ -203,7 +203,7 @@ export const brandColors = {
 };
 
 // ---------------------------------------------------------------------------
-// theme.other typing — access via `theme.other.shell` / `.scrim` / `.tokens` etc.
+// theme.other typing - access via `theme.other.shell` / `.scrim` / `.tokens` etc.
 // ---------------------------------------------------------------------------
 declare module '@mantine/core' {
   export interface MantineThemeOther {
@@ -266,12 +266,12 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     fontWeight: '600',
   },
   defaultRadius: 'sm',
-  // `xl` stays large — see the `tokens.radius` comment above.
+  // `xl` stays large - see the `tokens.radius` comment above.
   radius: { xs: '2px', sm: '8px', md: '10px', lg: '14px', xl: '28px' },
   // Wires the app's own soft shadow scale (`tokens.shadow`) into Mantine's native
   // shadow system, so every `var(--mantine-shadow-*)` consumer app-wide gets the
   // same soft values instead of Mantine's un-customized defaults. `tokens.shadow`
-  // has no `xs` tier, so it reuses `sm` — Mantine requires all five sizes.
+  // has no `xs` tier, so it reuses `sm` - Mantine requires all five sizes.
   shadows: { xs: tokens.shadow.sm, ...tokens.shadow },
   components: {
     Button: { defaultProps: { radius: 'sm' } },
@@ -279,9 +279,9 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     // Cards/paper sit one tonal tier above the page in both schemes, plus a soft
     // shadow for a little lift. Background applied as a class-based `styles.root`,
     // NOT a `bg` defaultProp, so a component's own inline `style={{ background }}`
-    // still wins — hero cards paint a dark Ink scrim that way and must not be
+    // still wins - hero cards paint a dark Ink scrim that way and must not be
     // overpainted white in light mode.
-    // Cards/sheets get the larger `card` radius (16px) — Apple-style content
+    // Cards/sheets get the larger `card` radius (16px) - Apple-style content
     // containers read as proportionally roomier than form controls (`sm`, 8px).
     Card: {
       defaultProps: { radius: tokens.radius.card, shadow: 'sm' },
@@ -296,7 +296,7 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
         radius: tokens.radius.card,
         centered: true,
         shadow: 'md',
-        // Native Mantine "glass scrim" behind the sheet — no custom backdrop-filter needed.
+        // Native Mantine "glass scrim" behind the sheet - no custom backdrop-filter needed.
         overlayProps: { backgroundOpacity: 0.35, blur: 3 },
       },
       styles: { content: { backgroundColor: 'var(--dd-surface-container-high)' } },
@@ -322,7 +322,7 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     // not the decorative lozenge shape the rest of the controls moved away from.
     Switch: { defaultProps: { radius: 9999 } },
     Radio: { defaultProps: { size: 'sm' } },
-    // Thicker tab targets than Mantine's thin default — comfortable, easier to hit.
+    // Thicker tab targets than Mantine's thin default - comfortable, easier to hit.
     Tabs: { styles: { tab: { paddingBlock: 14, fontWeight: 500 } } },
   },
   other: {
@@ -336,7 +336,7 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
   });
 }
 
-/** The built-in DFRNT theme (Cyan / Ink-Blue) — what anonymous routes and tenants without branding get. */
+/** The built-in DFRNT theme (Cyan / Ink-Blue) - what anonymous routes and tenants without branding get. */
 export const dfrntTheme = createDfrntTheme();
 
 /** Ramps whose `light`/`text`/`outline` roles carry meaning on the page (badges, links, alerts). */

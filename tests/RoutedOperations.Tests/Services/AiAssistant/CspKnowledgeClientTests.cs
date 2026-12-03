@@ -110,6 +110,28 @@ public class CspKnowledgeClientTests
         Assert.False(_circuit.IsOpen);
     }
 
+    [Fact]
+    public async Task GetArticleAsync_403_IsNotFound_AndDoesNotOpenCircuit()
+    {
+        _handler.Responder = _ => Json("{}", HttpStatusCode.Forbidden);
+
+        var result = await CreateSut().GetArticleAsync(ArticleId, Budget, CancellationToken.None);
+
+        Assert.Equal(CspKbStatus.NotFound, result.Status);
+        Assert.False(_circuit.IsOpen);
+    }
+
+    [Fact]
+    public async Task SearchAsync_403_OpensCircuit()
+    {
+        _handler.Responder = _ => Json("{}", HttpStatusCode.Forbidden);
+
+        var result = await CreateSut().SearchAsync("q", 3, Budget, CancellationToken.None);
+
+        Assert.Equal(CspKbStatus.Unavailable, result.Status);
+        Assert.True(_circuit.IsOpen);
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.BadGateway)]
