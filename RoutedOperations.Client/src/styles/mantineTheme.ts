@@ -331,6 +331,16 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
     // not the decorative lozenge shape the rest of the controls moved away from.
     Switch: { defaultProps: { radius: 9999 } },
     Radio: { defaultProps: { size: 'sm' } },
+    Checkbox: { defaultProps: { size: 'sm', radius: 'xs' } },
+    NativeSelect: { defaultProps: { radius: 'sm' } },
+    // Loaders and skeletons follow the tenant primary and the control radius, never a stock hue.
+    Loader: { defaultProps: { type: 'oval', color: 'brand' } },
+    Skeleton: { defaultProps: { radius: 'sm' } },
+    // Wizard steps and accordion panels are content containers: keyline-led, softly rounded.
+    Stepper: { defaultProps: { radius: 'sm', size: 'sm' } },
+    Accordion: { defaultProps: { radius: 'sm', variant: 'contained' } },
+    Anchor: { defaultProps: { underline: 'hover' } },
+    Image: { defaultProps: { radius: 'sm' } },
     // Thicker tab targets than Mantine's thin default - comfortable, easier to hit.
     Tabs: { styles: { tab: { paddingBlock: 14, fontWeight: 500 } } },
   },

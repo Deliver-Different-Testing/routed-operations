@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
 import { LoadingState } from '../../components/common/LoadingState';
+import { NoData } from '../../components/common/no-data';
+import { Icon } from '../../components/common/icon/Icon';
+import { MessageSquare } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -264,7 +267,11 @@ export default function MessageCentre() {
                 {jobs.isError && <Text component="p" p="md" fz="sm" c="red">Could not load jobs: {messageWithRef(jobs.error)}</Text>}
                 {(jobs.isLoading || lookups.isLoading) && <LoadingState>Loading jobs...</LoadingState>}
                 {jobs.isSuccess && visible.length === 0 && (
-                  <Text component="p" p="md" fz="sm" c="dimmed">No jobs {filter === 'all' && !search ? 'for this day' : 'match'}.</Text>
+                  <NoData
+                    icon={<Icon lucide={MessageSquare} />}
+                    title={filter === 'all' && !search ? 'No jobs for this day' : 'No jobs match'}
+                    message={filter === 'all' && !search ? 'Pick another day to see its jobs.' : 'Try a different filter or search.'}
+                  />
                 )}
                 {visible.length > 0 && (
                   <Table className={classes.table}>
