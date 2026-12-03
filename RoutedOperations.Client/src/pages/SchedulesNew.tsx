@@ -589,7 +589,6 @@ function SchedulesTab({
             onChange={(ids) => { setViewAsClientIds(ids); setPage(0); }}
             placeholder="All schedules"
             panelTitle="View as clients"
-            triggerWidth="w-44"
             compact
           />
           {viewAsClientIds.length > 0 && (
@@ -625,7 +624,6 @@ function SchedulesTab({
             onChange={(names) => { setDepotFilter(names); setPage(0); }}
             placeholder="All depots"
             panelTitle="Filter by depot"
-            triggerWidth="w-44"
             inactive={inactiveDepotNames}
           />
         </Group>

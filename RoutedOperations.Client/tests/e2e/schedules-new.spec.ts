@@ -505,28 +505,26 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await stubApis(page);
     await page.goto('/schedules-new');
 
-    // Trigger reads "All schedules" when nothing selected.
-    const trigger = page.getByRole('button', { name: 'All schedules' });
-    await expect(trigger).toBeVisible();
-    await trigger.click();
-
-    // Panel opens, autofocused search input.
-    const panel = page.getByTestId('client-multi-picker-panel');
-    await expect(panel).toBeVisible();
-    await expect(panel.getByPlaceholder('Search clients...')).toBeVisible();
+    // The picker shows its placeholder when nothing is selected.
+    const picker = page.getByTestId('client-multi-picker');
+    await expect(picker).toHaveAttribute('placeholder', 'All schedules');
+    await picker.click();
+    await expect(page.getByRole('listbox')).toBeVisible();
 
     // Live server-side search (server route stubbed above returns the
     // seeded clients when q is a substring match).
-    await panel.getByPlaceholder('Search clients...').fill('med');
-    await expect(panel.getByText('MedLab Central (MLC)')).toBeVisible();
+    await picker.fill('med');
+    const option = page.getByRole('option', { name: /MedLab Central (MLC)/ });
+    await expect(option).toBeVisible();
 
-    // Tick + verify the trigger label switches to a count.
-    await panel.getByText('MedLab Central (MLC)').click();
-    await expect(page.getByRole('button', { name: 'MedLab Central (MLC)' })).toBeVisible();
+    // Tick; the selection shows as a pill.
+    await option.click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('MedLab Central (MLC)').first()).toBeVisible();
 
-    // Deselect via Clear inside the panel.
-    await panel.getByRole('button', { name: 'Clear' }).click();
-    await expect(page.getByRole('button', { name: 'All schedules' })).toBeVisible();
+    // Deselect via the clear button.
+    await page.getByRole('button', { name: 'Clear selection' }).click();
+    await expect(picker).toHaveAttribute('placeholder', 'All schedules');
   });
 
   test('Attach clients action opens the modal with search + already-attached', async ({ page }) => {
@@ -659,11 +657,11 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // `depot-multi-picker-panel`) with one checkbox row per depot.
     // Assert the trigger exists, then open the panel and assert every
     // seeded depot renders as a row.
-    const trigger = page.getByRole('button', { name: 'All depots' });
+    const trigger = page.getByRole('textbox', { name: 'Filter by depot' });
     await expect(trigger).toBeVisible();
     await trigger.click();
 
-    const panel = page.getByTestId('depot-multi-picker-panel');
+    const panel = page.getByRole('listbox');
     await expect(panel).toBeVisible();
     await expect(panel.getByText('Auckland', { exact: true })).toBeVisible();
     await expect(panel.getByText('Christchurch', { exact: true })).toBeVisible();
@@ -905,10 +903,10 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     const dialog = page.getByRole('dialog');
     // ClientMultiPicker's placeholder is the TRIGGER BUTTON's label, not an
     // input placeholder, so getByPlaceholder never matches it.
-    await dialog.getByRole('button', { name: 'Add clients...' }).click();
-    const panel = page.getByTestId('client-multi-picker-panel');
-    await panel.getByPlaceholder('Search clients...').fill('med');
-    await panel.getByText('MedLab Central (MLC)').click();
+    await dialog.getByPlaceholder('Add clients...').click();
+    await dialog.getByTestId('client-multi-picker').fill('med');
+    await page.getByRole('option', { name: /MedLab Central/ }).click();
+    await page.keyboard.press('Escape');
 
     // The submit button carries the count of what is ticked.
     await dialog.getByRole('button', { name: /^Add 1$/ }).click();
@@ -972,12 +970,12 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     expect(addPayload).toMatchObject({ scheduleIds: [7] });
 
     await expect(notice).toHaveCount(0);
-    const enabledPicker = dialog.getByRole('button', { name: 'Add clients...' });
+    const enabledPicker = dialog.getByPlaceholder('Add clients...');
     await expect(enabledPicker).toBeEnabled();
     await enabledPicker.click();
-    const panel = page.getByTestId('client-multi-picker-panel');
-    await panel.getByPlaceholder('Search clients...').fill('med');
-    await panel.getByText('MedLab Central (MLC)').click();
+    await enabledPicker.fill('med');
+    await page.getByRole('option', { name: /MedLab Central/ }).click();
+    await page.keyboard.press('Escape');
     await dialog.getByRole('button', { name: /^Add 1$/ }).click();
 
     await expect.poll(() => attachPayload).not.toBeNull();
