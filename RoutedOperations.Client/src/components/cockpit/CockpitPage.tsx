@@ -1904,7 +1904,7 @@ export function CockpitPage() {
         onClearSelection={() => dispatch({ type: 'CLEAR_MULTISELECT' })}
       />
 
-      <Box flex={1} mih={0} p={4}>
+      <Box flex={1} mih={0} p={6}>
         <BoxShell
           {...boxShellLayoutProps(boxLayout)}
           boxes={boxLayout.boxes}

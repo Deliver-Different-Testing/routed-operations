@@ -45,6 +45,9 @@ const GLYPHS: Record<RoIconName, Glyph> = {
   alert: { lucide: TriangleAlert },
 };
 
+/** Class for a card-header glyph (20px). */
+export const PANEL_ICON_CLASS = styles.panelIcon;
+
 export function RoIcon({ name, className = styles.icon }: { name: RoIconName; className?: string }) {
   const glyph = GLYPHS[name];
   return <Icon {...glyph} className={className} aria-hidden />;

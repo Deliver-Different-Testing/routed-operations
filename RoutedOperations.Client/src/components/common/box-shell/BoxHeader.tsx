@@ -10,7 +10,7 @@ import {ActionIcon, Box, Tooltip} from '@mantine/core';
 import {EyeOff, GripVertical, RefreshCw} from 'lucide-react';
 import { Icon } from '../icon/Icon';
 import {PanelHeader} from '../PanelHeader';
-import {RoIcon, type RoIconName} from '../RoIcon';
+import {PANEL_ICON_CLASS, RoIcon, type RoIconName} from '../RoIcon';
 
 const PANEL_CONTROL_GLYPH_SIZE = 16;
 const PANEL_CONTROL_HEIGHT = 28;
@@ -154,7 +154,7 @@ export const BoxHeader: React.FC<BoxHeaderProps> = ({
     return (
         <Box>
             <PanelHeader
-                icon={<RoIcon name={icon} />}
+                icon={<RoIcon name={icon} className={PANEL_ICON_CLASS} />}
                 title={composedTitle}
                 badge={locked ? 'LOCKED' : undefined}
                 headingLevel={2}

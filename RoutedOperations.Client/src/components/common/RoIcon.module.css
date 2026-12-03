@@ -2,3 +2,9 @@
   width: 36px;
   height: 36px;
 }
+
+/* Card-header glyph: DespatchWeb's dense UI size, not the 36px feature size. */
+.panelIcon {
+  width: 20px;
+  height: 20px;
+}

@@ -1256,7 +1256,7 @@ export default function RunViewer() {
         speedIds={filters.speedIds}
       />
 
-      <Box flex={1} mih={0} p={4}>
+      <Box flex={1} mih={0} p={6}>
         <BoxShell
           {...boxShellLayoutProps(boxLayout)}
           boxes={boxes}
