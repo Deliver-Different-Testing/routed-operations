@@ -52,7 +52,7 @@
 }
 
 .c8 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -95,7 +95,7 @@
   border-bottom-width: 1px;
   border-style: solid;
   background-color: color-mix(in srgb,var(--dd-surface-container) 95%,transparent);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   border-color: var(--mantine-color-default-border);
 }
@@ -157,7 +157,7 @@
 }
 
 .c21 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 

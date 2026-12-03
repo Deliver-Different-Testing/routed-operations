@@ -29,7 +29,7 @@ function Bubble({ who, children, at }: { who: 'us' | 'them'; children: React.Rea
     <Group justify={who === 'us' ? 'flex-start' : 'flex-end'}>
       <div className={who === 'us' ? classes.bubbleUs : classes.bubbleThem}>
         {children}
-        {at && <Text mt={2} c="dimmed" fz={10}>{at}</Text>}
+        {at && <Text mt={2} c="dimmed" fz="xs">{at}</Text>}
       </div>
     </Group>
   );
@@ -118,7 +118,7 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
                     Cancel {n.status === 'Held' ? 'draft' : 'scheduled'} {channelLabel(n.channel).toLowerCase()}
                   </Button>
                 )}
-                <Text component="span" ml="auto" c="dimmed" fz={11}>by {n.createdBy ?? 'unknown'}</Text>
+                <Text component="span" ml="auto" c="dimmed" fz="xs">by {n.createdBy ?? 'unknown'}</Text>
               </Group>
             </Stack>
           </li>

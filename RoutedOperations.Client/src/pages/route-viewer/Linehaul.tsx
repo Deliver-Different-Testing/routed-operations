@@ -1,3 +1,5 @@
+import { ChevronRight } from 'lucide-react';
+import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
 import { TextInput, Stack, Group, Box, Text } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1032,10 +1034,7 @@ function LinehaulRow({
             className={classes.c29}
             aria-label={expanded ? 'Collapse' : 'Expand'}
           >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
-                 className={`${classes.c31} ${expanded ? classes.c30 : ''}`}>
-              <polyline points="9 6 15 12 9 18" />
-            </svg>
+            <Icon lucide={ChevronRight} size={14} className={`${classes.c31} ${expanded ? classes.c30 : ''}`} />
           </button>
         </td>
         <td className={classes.c32}>

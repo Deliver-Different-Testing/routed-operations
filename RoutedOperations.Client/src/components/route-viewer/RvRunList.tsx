@@ -1,3 +1,5 @@
+import { Check, Triangle } from 'lucide-react';
+import { Icon } from '../common/icon/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkRun } from '../../services/routeViewerService';
 import { runRowKey } from '../../lib/runViewerSelection';
@@ -88,9 +90,7 @@ function VelocityDot({ velocity }: { velocity: string | null | undefined }) {
   const v = (velocity ?? '').toLowerCase();
   if (v === 'red') {
     return (
-      <svg width="14" height="14" viewBox="0 0 24 24" className={classes.c1} aria-label="Red velocity">
-        <path d="M12 2 L22 20 L2 20 Z" />
-      </svg>
+      <Icon lucide={Triangle} size={14} className={classes.c1} aria-label="Red velocity" />
     );
   }
   if (v === 'orange') {
@@ -101,9 +101,7 @@ function VelocityDot({ velocity }: { velocity: string | null | undefined }) {
   }
   if (v === 'done') {
     return (
-      <svg width="14" height="14" viewBox="0 0 24 24" className={classes.c4} aria-label="Done">
-        <path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" />
-      </svg>
+      <Icon lucide={Check} size={14} className={classes.c4} aria-label="Done" />
     );
   }
   return <Text component="span" className={classes.c5}>-</Text>;

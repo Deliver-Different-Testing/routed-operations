@@ -38,7 +38,7 @@
 }
 
 .text4 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--dd-surface);
   color: var(--mantine-color-text);
   letter-spacing: 0.025em;
@@ -60,7 +60,7 @@
 }
 
 .text5 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -80,7 +80,7 @@
 }
 
 .text6 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .label2 {
@@ -94,7 +94,7 @@
 }
 
 .box8 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -113,7 +113,7 @@
 }
 
 .text7 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .el2 {

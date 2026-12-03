@@ -55,7 +55,7 @@ function ChannelCell({ state, format }: { state: ChannelState | null; format: (i
   return (
     <Stack gap={2} align="flex-start">
       <StatusChip label={chip.label} kind={chip.kind} />
-      {state.at && <Text component="span" c="dimmed" fz={11}>{format(state.at)}</Text>}
+      {state.at && <Text component="span" c="dimmed" fz="xs">{format(state.at)}</Text>}
     </Stack>
   );
 }
@@ -303,19 +303,19 @@ export default function MessageCentre() {
                             </td>
                             <td className={`${classes.td} ${classes.jobNumber}`}>
                               {j.jobNumber}
-                              <Text component="div" c="dimmed" fz={11} ff="text">{j.clientCode}</Text>
+                              <Text component="div" c="dimmed" fz="xs" ff="text">{j.clientCode}</Text>
                             </td>
                             <td className={classes.td}>
                               <Text component="div" maw="14rem" truncate>{j.receiverName || <Text component="span" c="dimmed">No name</Text>}</Text>
-                              {j.company && <Text component="div" c="dimmed" fz={11} maw="14rem" truncate>{j.company}</Text>}
+                              {j.company && <Text component="div" c="dimmed" fz="xs" maw="14rem" truncate>{j.company}</Text>}
                             </td>
                             <td className={classes.td}>
                               <Text component="div" maw="16rem" truncate>{j.address}</Text>
-                              <Text component="div" c="dimmed" fz={11}>{j.suburb}</Text>
+                              <Text component="div" c="dimmed" fz="xs">{j.suburb}</Text>
                             </td>
                             <td className={classes.td}>
                               <Text component="div" maw="12rem" truncate>{j.mobile || <Text component="span" c="dimmed">No mobile</Text>}</Text>
-                              <Text component="div" c="dimmed" fz={11} maw="12rem" truncate>{j.email || 'No email'}</Text>
+                              <Text component="div" c="dimmed" fz="xs" maw="12rem" truncate>{j.email || 'No email'}</Text>
                             </td>
                             <td className={classes.td}><ChannelCell state={j.sms} format={fmtTime} /></td>
                             <td className={classes.td}><ChannelCell state={j.emailState} format={fmtTime} /></td>
@@ -367,11 +367,11 @@ export default function MessageCentre() {
                           <td className={`${classes.td} ${classes.mono}`}>{n.jobNumber}</td>
                           <td className={classes.td}>
                             <Text component="div" maw="14rem" truncate>{n.receiverName}</Text>
-                            <Text component="div" c="dimmed" fz={11} maw="14rem" truncate>{n.recipient}</Text>
+                            <Text component="div" c="dimmed" fz="xs" maw="14rem" truncate>{n.recipient}</Text>
                           </td>
                           <td className={classes.td}>
                             <StatusChip label={chip.label} kind={chip.kind} />
-                            {n.failureReason && <Text component="div" c="red" fz={11} maw="16rem" truncate title={n.failureReason}>{n.failureReason}</Text>}
+                            {n.failureReason && <Text component="div" c="red" fz="xs" maw="16rem" truncate title={n.failureReason}>{n.failureReason}</Text>}
                           </td>
                           <td className={classes.td}>
                             <Group gap={4}>

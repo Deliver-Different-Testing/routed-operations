@@ -1,3 +1,5 @@
+import { Copy, Globe } from 'lucide-react';
+import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
@@ -540,21 +542,7 @@ export default function CustomerServices() {
                           >
                             {/* clipboard-copy SVG (16x16) - inline to
                                 avoid an icon-pack dependency for one glyph. */}
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
-                            >
-                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                            </svg>
+                            <Icon lucide={Copy} size={14} aria-hidden />
                           </button>
                         )}
                       </td>
@@ -819,22 +807,7 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
         >
           {/* Globe icon (legacy fa-globe). Inline SVG so we don't pull
               in an icon-pack dependency for this one glyph. */}
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="2" y1="12" x2="22" y2="12"></line>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-          </svg>
+          <Icon lucide={Globe} size={14} aria-hidden />
           Track it
         </button>
       )}

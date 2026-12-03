@@ -57,7 +57,7 @@ export default function StepWizard({ steps, current, onStepClick }: Props) {
             <Box
               component="span"
               mr={6}
-              fz={11}
+              fz="xs"
               fw={600}
               style={{
                 display: 'inline-block',

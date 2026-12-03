@@ -20,7 +20,7 @@
   text-align: left;
   color: var(--mantine-color-dimmed);
   text-transform: uppercase;
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c5 {
@@ -44,18 +44,18 @@
 
 .c8 {
   background-color: var(--mantine-primary-color-filled);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c9 {
   background-color: var(--dd-surface-container);
   color: var(--mantine-color-text);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   border-color: var(--mantine-color-default-border);
 }
 
 .c10 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -74,7 +74,7 @@
 
 .c13 {
   background-color: var(--mantine-color-orange-filled);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c14 {

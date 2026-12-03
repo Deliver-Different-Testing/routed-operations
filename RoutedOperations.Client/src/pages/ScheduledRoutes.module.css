@@ -6,7 +6,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -31,7 +31,7 @@
 
 .row1 {
   text-align: left;
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   color: var(--mantine-color-dimmed);
 }
@@ -74,7 +74,7 @@
 }
 
 .box2 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   font-family: var(--mantine-font-family-monospace);
   color: var(--mantine-primary-color-light-color);
 }
@@ -82,7 +82,7 @@
 .text2 {
   align-items: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
   white-space: nowrap;
@@ -105,7 +105,7 @@
   padding-top: 0.125rem;
   padding-bottom: 0.125rem;
   border-radius: var(--mantine-radius-sm);
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
@@ -120,12 +120,12 @@
 }
 
 .text3 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
 .text4 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .text5 {
@@ -136,7 +136,7 @@
   padding-top: 0.125rem;
   padding-bottom: 0.125rem;
   border-radius: var(--mantine-radius-sm);
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
 }
 
@@ -225,7 +225,7 @@
 .text6 {
   flex-shrink: 0;
   background-color: var(--dd-surface);
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   border-color: var(--dd-outline-variant);
 }
@@ -233,7 +233,7 @@
 .text7 {
   flex-shrink: 0;
   background-color: var(--mantine-color-orange-light);
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-orange-light-color);
   border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
 }
@@ -261,7 +261,7 @@
 }
 
 .unstyledbutton1 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
 }
 .unstyledbutton1:hover {
   background-color: var(--mantine-primary-color-light);
@@ -286,7 +286,7 @@
 }
 
 .text8 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -322,13 +322,13 @@
 }
 
 .text9 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   flex-shrink: 0;
   border-radius: var(--mantine-radius-sm);
 }
 
 .text10 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   flex-shrink: 0;
 }
@@ -359,7 +359,7 @@
 }
 
 .box9 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
   background-color: color-mix(in srgb,var(--dd-surface) 60%,transparent);
@@ -467,7 +467,7 @@
 
 .box14 {
   color: var(--mantine-color-dimmed);
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .item4 {
@@ -501,7 +501,7 @@
 
 .row3 {
   text-align: left;
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   color: var(--mantine-color-dimmed);
   border-bottom-width: 1px;

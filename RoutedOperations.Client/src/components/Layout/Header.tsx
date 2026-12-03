@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useLocation, useNavigate } from 'react-router';
 import { ActionIcon, Box, CloseButton, Divider, Group, Paper, Text, TextInput, Tooltip, UnstyledButton, useMantineTheme } from '@mantine/core';
 import { ChevronRight, PanelLeft } from 'lucide-react';
+import { Icon } from '../common/icon/Icon';
 import { BrandLogo } from './BrandLogo';
+import { ThemeMenu } from './ThemeMenu';
 import classes from './Header.module.css';
 import { useAuth } from '../../context/AuthContext';
 import { useGlobalSearch } from '../../context/GlobalSearchContext';
@@ -98,7 +100,7 @@ function ResultRow({ onPick, title, detail }: { onPick: () => void; title: React
       style={{ display: 'block', textAlign: 'left', borderTop: '1px solid var(--dd-outline-variant)' }}
     >
       <Text fz="xs" fw={500}>{title}</Text>
-      <Text fz={10} c="dimmed">{detail}</Text>
+      <Text fz="xs" c="dimmed">{detail}</Text>
     </UnstyledButton>
   );
 }
@@ -201,7 +203,7 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
               aria-expanded={sidebarOpen}
               style={{ flexShrink: 0 }}
             >
-              <PanelLeft size={18} strokeWidth={1.5} />
+              <Icon lucide={PanelLeft} size={18} />
             </ActionIcon>
           </Tooltip>
           <Box display="flex" style={{ alignItems: 'center', flexShrink: 0 }}>
@@ -225,7 +227,7 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
                 </Text>
                 {!isLast && (
                   <Box component="span" aria-hidden="true" display="flex" c={shell.textMuted} style={{ flexShrink: 0 }}>
-                    <ChevronRight size={14} strokeWidth={1.5} />
+                    <Icon lucide={ChevronRight} size={14} />
                   </Box>
                 )}
               </Group>
@@ -252,7 +254,7 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
                   <Text px="sm" py={8} fz="xs" c="dimmed" fs="italic">No matches in the current view.</Text>
                 ) : (
                   <>
-                    <Text px="sm" py={4} fz={10} tt="uppercase" c="dimmed" bg="var(--dd-surface-container, transparent)">
+                    <Text px="sm" py={4} fz="xs" tt="uppercase" c="dimmed" bg="var(--dd-surface-container, transparent)">
                       {results.length} match{results.length === 1 ? '' : 'es'}{results.length >= 25 ? ' (first 25)' : ''}
                     </Text>
                     {results.map((hit) => (
@@ -306,6 +308,7 @@ export function Header({ sidebarOpen = true, onToggleSidebar }: HeaderProps = {}
         {user.timeZone && (
           <span title={user.timeZone}>{tenantZoneLabel({ isUsTenant: user.isUsTenant, timeZone: user.timeZone })}</span>
         )}
+        <ThemeMenu />
       </Group>
     </Box>
   );

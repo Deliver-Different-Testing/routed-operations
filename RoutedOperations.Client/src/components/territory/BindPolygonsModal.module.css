@@ -40,7 +40,7 @@
 .c7 {
   align-items: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
   white-space: nowrap;
@@ -49,7 +49,7 @@
 .c8 {
   align-items: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-orange-light);
   color: var(--mantine-color-orange-text);
   white-space: nowrap;
@@ -58,14 +58,14 @@
 .c9 {
   align-items: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-grape-light);
   color: var(--mantine-color-grape-text);
   white-space: nowrap;
 }
 
 .c10 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 

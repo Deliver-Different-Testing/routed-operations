@@ -1,5 +1,6 @@
 import { ActionIcon, Menu } from '@mantine/core';
 import { Check, Moon, Sun, SunMoon } from 'lucide-react';
+import { Icon } from '../common/icon/Icon';
 import { useColorMode, type ColorModePreference } from '../../hooks/useColorMode';
 import classes from './Header.module.css';
 
@@ -18,15 +19,15 @@ export function ThemeMenu() {
     <Menu position="bottom-end" width={180}>
       <Menu.Target>
         <ActionIcon variant="subtle" size="lg" radius="xl" className={classes.growOnHover} c="inherit" aria-label="Theme">
-          <Current size={18} strokeWidth={1.5} />
+          <Icon lucide={Current} size={18} />
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
         {THEME_OPTIONS.map(({ value, label, icon: Glyph }) => (
           <Menu.Item
             key={value}
-            leftSection={<Glyph size={16} strokeWidth={1.5} />}
-            rightSection={preference === value ? <Check size={16} strokeWidth={1.5} /> : undefined}
+            leftSection={<Icon lucide={Glyph} size={16} />}
+            rightSection={preference === value ? <Icon lucide={Check} size={16} /> : undefined}
             onClick={() => setPreference(value)}
           >
             {label}

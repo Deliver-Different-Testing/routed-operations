@@ -138,7 +138,7 @@
 .c23 {
   border-width: 1px;
   border-style: solid;
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);

@@ -29,20 +29,20 @@
 }
 
 .s7 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
 }
 
 .s8 {
   align-items:center;
   border-radius:var(--mantine-radius-sm);
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   background:var(--mantine-primary-color-light);
   color:var(--mantine-primary-color-light-color);
 }
 
 .s9 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-orange-text);
 }
 

@@ -4,17 +4,17 @@
 }
 
 .s2 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
 }
 
 .s3 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-red-text);
 }
 
 .s4 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
   border-top:1px solid var(--dd-outline-variant);
 }
@@ -23,7 +23,7 @@
   align-items:center;
   gap:4px;
   border-radius:var(--mantine-radius-sm);
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   background:var(--mantine-primary-color-light);
   color:var(--mantine-primary-color-light-color);
 }

@@ -93,7 +93,7 @@
 
 .el5 {
   text-align: left;
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--mantine-color-dimmed);
@@ -135,12 +135,12 @@
 }
 
 .box7 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
 .text5 {
-  font-size: 0.5625rem;
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   background-color: var(--dd-surface);
   border-color: var(--dd-outline-variant);
@@ -159,7 +159,7 @@
   padding-right: 0.5rem;
   color: var(--mantine-color-dimmed);
   font-family: var(--mantine-font-family-monospace);
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .row2 {
@@ -187,12 +187,12 @@
   border-radius: var(--mantine-radius-sm);
   border-color: var(--mantine-primary-color-filled);
   color: var(--mantine-primary-color-light-color);
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   flex-shrink: 0;
 }
 
 .text7 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--dd-surface);
   color: var(--mantine-color-dimmed);
   border-color: var(--dd-outline-variant);
@@ -202,7 +202,7 @@
   width: 1rem;
   height: 1rem;
   border-radius: var(--mantine-radius-sm);
-  font-size: 0.5625rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -226,7 +226,7 @@
 }
 
 .text11 {
-  font-size: 0.5625rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
   border-width: 1px;
   border-style: solid;
@@ -238,22 +238,22 @@
 }
 
 .text12 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   border-color: color-mix(in srgb, var(--mantine-color-green-filled) 30%, transparent);
 }
 
 .text13 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
 .text14 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 30%, transparent);
 }
 
 .text15 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
   border-color: var(--mantine-primary-color-filled);
@@ -333,7 +333,7 @@
 }
 
 .text17 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   padding-left: 0.375rem;
   padding-right: 0.375rem;
@@ -406,7 +406,7 @@
 }
 
 .box9 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   overflow: hidden;
   text-overflow: ellipsis;

@@ -75,7 +75,7 @@ export function MultiSelect({ label, options, selected, onChange, minWidth = '8r
           : `All ${label.toLowerCase()}`}
       >
         <span>{triggerLabel}</span>
-        <Text component="span" fz={10} c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
+        <Text component="span" fz="xs" c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
       </Button>
 
       {open && (
@@ -140,7 +140,7 @@ export function MultiSelect({ label, options, selected, onChange, minWidth = '8r
           </ul>
 
           {selected.length > 0 && (
-            <Text fz={11} c="dimmed" px="sm" py={6} style={{ borderTop: KEYLINE, background: 'var(--dd-surface)' }}>
+            <Text fz="xs" c="dimmed" px="sm" py={6} style={{ borderTop: KEYLINE, background: 'var(--dd-surface)' }}>
               {selected.length} of {options.length} selected
             </Text>
           )}

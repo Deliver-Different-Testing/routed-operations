@@ -1,6 +1,7 @@
 import React, {Fragment, useCallback, useRef, useState} from 'react';
 import {ActionIcon, Badge, Box, Button, Group, Text} from '@mantine/core';
 import {Check, Columns3, Minus, Plus} from 'lucide-react';
+import { Icon } from '../icon/Icon';
 import {Group as PanelGroup, Panel, Separator as PanelResizeHandle} from 'react-resizable-panels-v4';
 import {IBox, ILayout} from '../../../types/layout.interfaces';
 import {MAX_COLUMNS, MIN_COLUMNS, parsePercent} from './columnLayout';
@@ -75,10 +76,8 @@ const boxCardStyle: React.CSSProperties = {
     height: '100%',
     backgroundColor: 'var(--dd-surface-container)',
     border: '1px solid var(--mantine-color-default-border)',
-    // Rounder than the app's other `sm` chrome - a deliberate, narrow echo of
-    // Xero's card radius on the dispatch page specifically, still well short
-    // of the `xl` "toy" shape the theme otherwise avoids.
-    borderRadius: 'var(--mantine-radius-lg)',
+    // The theme's card radius (16px), as on every other card.
+    borderRadius: 'var(--mantine-radius-card)',
     overflow: 'hidden',
 };
 
@@ -203,7 +202,7 @@ export const BoxShell: React.FC<BoxShellProps> = ({
                         variant="outline"
                         size="md"
                         tt="none"
-                        leftSection={<Columns3 size={14}/>}
+                        leftSection={<Icon lucide={Columns3} size={14} />}
                     >
                         Editing columns
                     </Badge>
@@ -226,7 +225,7 @@ export const BoxShell: React.FC<BoxShellProps> = ({
                                 disabled={columnCount <= MIN_COLUMNS}
                                 onClick={onRemoveColumn}
                             >
-                                <Minus size={16}/>
+                                <Icon lucide={Minus} size={16} />
                             </ActionIcon>
                             <Text
                                 size="sm"
@@ -243,14 +242,14 @@ export const BoxShell: React.FC<BoxShellProps> = ({
                                 disabled={columnCount >= MAX_COLUMNS}
                                 onClick={onAddColumn}
                             >
-                                <Plus size={16}/>
+                                <Icon lucide={Plus} size={16} />
                             </ActionIcon>
                         </Group>
                     )}
                     {onExitColumnEditMode && (
                         <Button
                             size="xs"
-                            leftSection={<Check size={16}/>}
+                            leftSection={<Icon lucide={Check} size={16} />}
                             onClick={onExitColumnEditMode}
                             style={{flexShrink: 0}}
                         >

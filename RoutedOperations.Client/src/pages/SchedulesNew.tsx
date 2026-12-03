@@ -1,3 +1,5 @@
+import { Copy, Search, Trash2, User as UserIcon } from 'lucide-react';
+import { Icon } from '../components/common/icon/Icon';
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
@@ -542,10 +544,7 @@ function SchedulesTab({
     <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="md" className={classes.box5}>
       <Box pos="relative">
         <Text component="span" pos="absolute" left={10} className={classes.text2}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="7" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          <Icon lucide={Search} size={14} />
         </Text>
         <TextInput w="100%"
           type="search"
@@ -1243,11 +1242,7 @@ function ActionIcon({
    *  opacity-40 muted look and swallows clicks. */
   disabled?: boolean;
 }) {
-  const path = icon === 'user'
-    ? <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-7 8-7s8 3 8 7" /></>
-    : icon === 'copy'
-    ? <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></>
-    : <><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" /></>;
+  const glyph = icon === 'user' ? UserIcon : icon === 'copy' ? Copy : Trash2;
   const clickable = !!onClick && !disabled;
   return (
     <UnstyledButton
@@ -1263,9 +1258,7 @@ function ActionIcon({
             : classes.unstyledbutton4
       }`}
     >
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-        {path}
-      </svg>
+      <Icon lucide={glyph} size={14} />
     </UnstyledButton>
   );
 }

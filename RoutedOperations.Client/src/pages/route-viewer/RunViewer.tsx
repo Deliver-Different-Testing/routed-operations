@@ -1,3 +1,5 @@
+import { Printer, RefreshCw, Tag } from 'lucide-react';
+import { Icon } from '../../components/common/icon/Icon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -802,10 +804,7 @@ export default function RunViewer() {
                     }}
                   >
                     {/* tag icon */}
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20.59 13.41 13.41 20.59a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                      <line x1="7" y1="7" x2="7.01" y2="7" />
-                    </svg>
+                    <Icon lucide={Tag} size={14} />
                   </ActionIcon>
                   <ActionIcon
                     variant="subtle"
@@ -817,11 +816,7 @@ export default function RunViewer() {
                       setPrintRunOpen(true);
                     }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="6 9 6 2 18 2 18 9" />
-                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                      <rect x="6" y="14" width="12" height="8" />
-                    </svg>
+                    <Icon lucide={Printer} size={14} />
                   </ActionIcon>
                   </>
                   )}
@@ -832,11 +827,7 @@ export default function RunViewer() {
                     title="Refresh"
                     onClick={() => runJobsQuery.refetch()}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="23 4 23 10 17 10" />
-                      <polyline points="1 20 1 14 7 14" />
-                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                    </svg>
+                    <Icon lucide={RefreshCw} size={14} />
                   </ActionIcon>
                 </>
               }

@@ -1,3 +1,5 @@
+import { ChevronRight } from 'lucide-react';
+import { Icon } from '../../components/common/icon/Icon';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text } from '@mantine/core';
@@ -431,13 +433,7 @@ export default function PrintManager() {
                             title={isExpanded ? 'Collapse children' : 'Expand children'}
                             disabled={isLoadingChildren}
                           >
-                            <svg
-                              width="10" height="10" viewBox="0 0 24 24" fill="none"
-                              stroke="currentColor" strokeWidth="3"
-                              className={`${classes.c22} ${isExpanded ? classes.c21 : ''}`}
-                            >
-                              <polyline points="9 6 15 12 9 18" />
-                            </svg>
+                            <Icon lucide={ChevronRight} size={14} className={`${classes.c22} ${isExpanded ? classes.c21 : ''}`} />
                           </button>
                         )}
                       </td>

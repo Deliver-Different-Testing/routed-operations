@@ -2,7 +2,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-green-5);
 }
 
@@ -10,7 +10,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-red-5);
 }
 
@@ -35,7 +35,7 @@
   height: 1rem;
   border-radius: var(--mantine-radius-sm);
   color: var(--mantine-primary-color-contrast);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c7 {
@@ -51,7 +51,7 @@
 }
 
 .c8 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c9 {
@@ -123,7 +123,7 @@
   padding-inline: 0.375rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
 }
 
@@ -160,7 +160,7 @@
   padding-inline: 0.375rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
 }
 
@@ -180,12 +180,12 @@
 
 .c28 {
   color: var(--mantine-color-dimmed);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c29 {
   width: 100%;
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c30 {
@@ -210,7 +210,7 @@
   padding-inline: 0.25rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
 }
 
@@ -251,7 +251,7 @@
   padding-block: 0.5rem;
   text-align: center;
   color: var(--mantine-color-dimmed);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   background-color: color-mix(in srgb, var(--mantine-color-green-0) 60%, transparent);
 }
 
@@ -266,13 +266,13 @@
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
   font-family: var(--mantine-font-family-monospace);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c41 {
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -358,12 +358,12 @@
   padding-block: 0.25rem;
   white-space: nowrap;
   font-family: var(--mantine-font-family-monospace);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c55 {
   background-color: var(--mantine-color-orange-filled);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c56 {

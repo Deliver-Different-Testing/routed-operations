@@ -163,9 +163,9 @@ export function ClientPicker({ value, onChange, defaultLabel, testId, label = 'C
           )}
         </Box>
       )}
-      {loading && <Text fz={10} c="dimmed">...</Text>}
+      {loading && <Text fz="xs" c="dimmed">...</Text>}
       {capped && !loading && (
-        <Text fz={10} c="orange" title="The server returns at most 200 clients per search.">
+        <Text fz="xs" c="orange" title="The server returns at most 200 clients per search.">
           first 200, narrow the search
         </Text>
       )}

@@ -82,7 +82,7 @@ export function SingleSelect({
         title={selectedOption ? selectedOption.label : clearText}
       >
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{triggerLabel}</span>
-        <Text component="span" fz={10} c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
+        <Text component="span" fz="xs" c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
       </Button>
 
       {open && (

@@ -114,10 +114,10 @@ function SingleClientPicker({ selected, onSelect }: ClientPickerProps) {
           />
           <Paper withBorder radius="md" mt="xs">
             <ScrollArea.Autosize mah={224}>
-              {loading && <Text p="sm" fz={11} fs="italic" c="dimmed">Searching...</Text>}
-              {error && <Text p="sm" fz={11} fs="italic" c="red">{error}</Text>}
+              {loading && <Text p="sm" fz="xs" fs="italic" c="dimmed">Searching...</Text>}
+              {error && <Text p="sm" fz="xs" fs="italic" c="red">{error}</Text>}
               {!loading && !error && results.length === 0 && (
-                <Text p="sm" fz={11} fs="italic" c="dimmed">
+                <Text p="sm" fz="xs" fs="italic" c="dimmed">
                   {filter.trim() ? 'No clients match.' : 'Type to search clients.'}
                 </Text>
               )}
@@ -218,9 +218,9 @@ export default function ClientOverrides() {
               <Table highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th fz={11} tt="uppercase" fw={500} c="dimmed">Schedule</Table.Th>
-                    <Table.Th fz={11} tt="uppercase" fw={500} c="dimmed">Differs on</Table.Th>
-                    <Table.Th fz={11} tt="uppercase" fw={500} c="dimmed">Updated</Table.Th>
+                    <Table.Th fz="xs" tt="uppercase" fw={500} c="dimmed">Schedule</Table.Th>
+                    <Table.Th fz="xs" tt="uppercase" fw={500} c="dimmed">Differs on</Table.Th>
+                    <Table.Th fz="xs" tt="uppercase" fw={500} c="dimmed">Updated</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>

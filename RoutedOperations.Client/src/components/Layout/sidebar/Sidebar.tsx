@@ -4,9 +4,9 @@ import {
 } from '@mantine/core';
 import { Link, useLocation } from 'react-router';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
+import { Icon } from '../../common/icon/Icon';
 import { activeLeafId, flattenItems, isGroup, locateLeaf, navTrail, type NavItem, type NavSection } from './navTree';
 import { onBrandScrim, type sideMenuColors } from '../../../styles/mantineTheme';
-import { ColorModeSwitcher } from './ColorModeSwitcher';
 import classes from './Sidebar.module.css';
 
 // The DFRNT side menu, as built in dfrntdrive_configurator: a solid shell panel
@@ -155,7 +155,7 @@ export default function Sidebar({
 
   const chevron = (expanded: boolean, size: number) => (
     <Box component="span" display="inline-flex" style={{ transition: 'transform 200ms', transform: expanded ? 'rotate(180deg)' : undefined }}>
-      <ChevronDown size={size} strokeWidth={1.75} />
+      <Icon lucide={ChevronDown} size={size} />
     </Box>
   );
 
@@ -235,10 +235,10 @@ export default function Sidebar({
             c={shell.textSecondary}
             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
           >
-            <ChevronLeft size={14} strokeWidth={1.75} />
+            <Icon lucide={ChevronLeft} size={14} />
             <Text component="span" fz="xs">All sections</Text>
           </UnstyledButton>
-          <Text m={0} pl={36} pr="md" pb={8} fz={11} lh={1.25} c={shell.textMuted} truncate>
+          <Text m={0} pl={36} pr="md" pb={8} fz="xs" lh={1.25} c={shell.textMuted} truncate>
             {crumbs.join(' › ')}
           </Text>
         </Box>
@@ -348,13 +348,6 @@ export default function Sidebar({
         <Box px={12} py={8} style={{ flexShrink: 0, borderTop: `1px solid ${shell.border}` }}>
           {actions(collapsed)}
         </Box>
-      )}
-
-      {/* Colour mode: hidden in the rail, as in DespatchWeb. */}
-      {!collapsed && (
-        <Group justify="center" px={12} py={8} style={{ flexShrink: 0, borderTop: `1px solid ${shell.border}` }}>
-          <ColorModeSwitcher scrim={onBrandScrim} />
-        </Group>
       )}
 
       {/* Identity card: the avatar alone, with a tooltip, in the rail */}

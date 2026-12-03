@@ -89,7 +89,7 @@
 }
 
 .c14 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
@@ -145,7 +145,7 @@
   border-bottom-width: 1px;
   border-style: solid;
   border-color: var(--dd-outline-variant);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
@@ -154,7 +154,7 @@
   border-bottom-width: 1px;
   border-style: solid;
   border-color: var(--dd-outline-variant);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   letter-spacing: 0.025em;
   background-color: var(--mantine-color-default-hover);
@@ -169,7 +169,7 @@
 
 .c25 {
   flex-shrink: 0;
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }

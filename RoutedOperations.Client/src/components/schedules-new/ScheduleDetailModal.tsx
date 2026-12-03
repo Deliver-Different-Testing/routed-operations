@@ -1,3 +1,6 @@
+import { ExternalLink, UserPlus } from 'lucide-react';
+import { IconPlane } from '@tabler/icons-react';
+import { Icon } from '../common/icon/Icon';
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
@@ -2107,11 +2110,7 @@ function ClientsTab({
           onClick={() => onAttachClients(data.scheduleId)}
           title="Configure this schedule for one or more clients"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21c0-4 4-7 8-7s8 3 8 7" />
-            <path d="M18 4v6M15 7h6" />
-          </svg>
+          <Icon lucide={UserPlus} size={14} />
           Configure for client
         </Button>
       </section>
@@ -3061,11 +3060,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                     title="Open the Route Roster in a new tab"
                   >
                     Roster
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                      <polyline points="15 3 21 3 21 9" />
-                      <line x1="10" y1="14" x2="21" y2="3" />
-                    </svg>
+                    <Icon lucide={ExternalLink} size={14} />
                   </a>
                 </Group>
 
@@ -3142,9 +3137,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                       )}
                       {isFlight && (
                         <Text component="span" display="inline-flex" fw={500} px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text21}>
-                          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
-                          </svg>
+                          <Icon tabler={IconPlane} size={10} />
                           Flight
                         </Text>
                       )}
@@ -3166,11 +3159,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                     title="Open the Linehaul Roster in a new tab"
                   >
                     Roster
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                      <polyline points="15 3 21 3 21 9" />
-                      <line x1="10" y1="14" x2="21" y2="3" />
-                    </svg>
+                    <Icon lucide={ExternalLink} size={14} />
                   </a>
                 </Group>
 

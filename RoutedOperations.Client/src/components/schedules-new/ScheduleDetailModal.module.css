@@ -65,7 +65,7 @@
 }
 
 .text9 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--dd-surface);
   border-color: var(--dd-outline-variant);
   color: var(--mantine-color-dimmed);
@@ -130,7 +130,7 @@
 }
 
 .text13 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
 }
 
@@ -194,7 +194,7 @@
 .text14 {
   align-items: center;
   justify-content: center;
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .button1 {
@@ -268,7 +268,7 @@
 }
 
 .text16 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -278,7 +278,7 @@
 }
 
 .box9 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
@@ -387,7 +387,7 @@
 }
 
 .text17 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -414,7 +414,7 @@
 }
 
 .simplegrid2 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .box16 {
@@ -436,7 +436,7 @@
 
 .box18 {
   letter-spacing: 0.025em;
-  font-size: 0.5625rem;
+  font-size: var(--mantine-font-size-xs);
 }
 
 .box19 {
@@ -469,14 +469,14 @@
 }
 
 .text18 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--dd-surface);
   border-color: var(--dd-outline-variant);
   color: var(--mantine-color-dimmed);
 }
 
 .text19 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   border-radius: var(--mantine-radius-sm);
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
@@ -502,7 +502,7 @@
 }
 
 .text20 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--dd-surface-container);
   border-color: var(--dd-outline-variant);
   color: var(--mantine-color-text);
@@ -511,7 +511,7 @@
 .text21 {
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-primary-color-light);
   border-color: var(--dd-outline-variant);
   color: var(--mantine-primary-color-light-color);
@@ -531,7 +531,7 @@
 }
 
 .text25 {
-  font-size: 0.5625rem;
+  font-size: var(--mantine-font-size-xs);
   padding-left: 0.25rem;
   padding-right: 0.25rem;
   padding-top: 0.125rem;
@@ -597,7 +597,7 @@
 }
 
 .text26 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   letter-spacing: 0.025em;
   padding-left: 0.5rem;
@@ -614,7 +614,7 @@
 }
 
 .box26 {
-  font-size: 0.6875rem;
+  font-size: var(--mantine-font-size-xs);
 }
 
 /* Status tones for leg cards, week pills and courier-type chips (tokens only, tenant primary for blue). */

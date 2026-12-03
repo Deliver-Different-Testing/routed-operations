@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Tooltip, useMantineTheme } from '@mantine/core';
 import { Monitor, Moon, Sun } from 'lucide-react';
+import { Icon } from '../../common/icon/Icon';
 import { useColorMode, type ColorModePreference } from '../../../hooks/useColorMode';
 import type { onBrandScrim } from '../../../styles/mantineTheme';
 import classes from './ColorModeSwitcher.module.css';
@@ -45,7 +46,7 @@ export function ColorModeSwitcher({ scrim: scrimProp }: { scrim?: typeof onBrand
               checked={preference === value}
               onChange={() => setPreference(value)}
             />
-            <Glyph size={14} strokeWidth={1.75} />
+            <Icon lucide={Glyph} size={14} />
           </label>
         </Tooltip>
       ))}

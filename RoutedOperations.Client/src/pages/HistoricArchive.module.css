@@ -54,7 +54,7 @@
 }
 
 .s11 {
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   letter-spacing:0.025em;
   color:var(--mantine-color-text);
 }
@@ -154,12 +154,12 @@
 }
 
 .s24 {
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-primary-color-light-color);
 }
 
 .s25 {
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-text);
 }
 
@@ -175,7 +175,7 @@
   display: inline-block;
   border-radius: var(--mantine-radius-sm);
   padding: 2px 8px;
-  font-size: 10px;
+  font-size: var(--mantine-font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.025em;
 }

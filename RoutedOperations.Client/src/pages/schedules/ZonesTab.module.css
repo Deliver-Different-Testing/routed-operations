@@ -17,7 +17,7 @@
 }
 
 .s4 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
 }
 
@@ -30,7 +30,7 @@
   align-items: center;
   padding: 2px 6px;
   border-radius: var(--mantine-radius-sm);
-  font-size: 10px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
 }
 

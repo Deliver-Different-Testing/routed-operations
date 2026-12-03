@@ -286,7 +286,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
         title: (p.jobNumber ?? String(p.bulkJobId)) + ` (${p.kind})`,
         icon: teardropIcon(g, colour, isSel),
         label: p.runOrder != null && p.runOrder > 0
-          ? { text: String(p.runOrder), color: '#fff', fontSize: '10px', fontWeight: 'bold' }
+          ? { text: String(p.runOrder), color: '#fff', fontSize: 'var(--mantine-font-size-xs)', fontWeight: 'bold' }
           : undefined,
         zIndex: isSel ? 999 : (p.kind === 'delivery' ? 10 : 5),
       });
@@ -387,7 +387,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
         title: label || `Courier ${c.courierId}`,
         icon: flagIcon(g),
         label: label
-          ? { text: label, color: '#111', fontSize: '10px', fontWeight: 'bold', className: 'rv-flag-label' }
+          ? { text: label, color: '#111', fontSize: 'var(--mantine-font-size-xs)', fontWeight: 'bold', className: 'rv-flag-label' }
           : undefined,
         zIndex: 3,
       });
@@ -412,7 +412,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
       return;
     }
     const pos = { lat: m.lat, lng: m.lng };
-    const label = { text: m.label, color: '#111', fontSize: '11px', fontWeight: 'bold', className: 'rv-car-label' };
+    const label = { text: m.label, color: '#111', fontSize: 'var(--mantine-font-size-xs)', fontWeight: 'bold', className: 'rv-car-label' };
     if (driverMarkerRef.current) {
       driverMarkerRef.current.setPosition(pos);
       driverMarkerRef.current.setLabel(label);

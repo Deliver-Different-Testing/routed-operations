@@ -14,7 +14,7 @@
 
 .c3 {
   color: var(--mantine-color-text);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
 }
 
@@ -41,13 +41,13 @@
 }
 
 .c6 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
 .c7 {
   color: var(--mantine-color-dimmed);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c8 {
@@ -79,7 +79,7 @@
 
 .c11 {
   width: 100%;
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   color: var(--mantine-color-grape-text);
   text-align: left;
@@ -116,12 +116,12 @@
 }
 
 .c15 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
 }
 
 .c16 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -196,7 +196,7 @@
 }
 
 .c27 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   padding-inline: 0.375rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);
@@ -205,7 +205,7 @@
 }
 
 .c28 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   padding-inline: 0.25rem;
   padding-block: 0.125rem;
   color: var(--mantine-color-dimmed);
@@ -218,7 +218,7 @@
 .c29 {
   border-width: 1px;
   border-style: solid;
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   padding-inline: 0.375rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);
@@ -233,7 +233,7 @@
 .c30 {
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-color-text);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c31 {
@@ -250,7 +250,7 @@
   gap: 0.125rem;
   background-color: var(--mantine-color-grape-light);
   color: var(--mantine-color-text);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c33 {
@@ -269,7 +269,7 @@
 }
 
 .c35 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
   border-radius: var(--mantine-radius-sm);
@@ -282,7 +282,7 @@
 }
 
 .c36 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   padding-inline: 0.375rem;
   padding-block: 0.125rem;
   color: var(--mantine-color-dimmed);
@@ -293,13 +293,13 @@
 }
 
 .c37 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c38 {
   align-items: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
 }
@@ -307,7 +307,7 @@
 .c39 {
   align-items: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-orange-light);
   color: var(--mantine-color-orange-text);
 }
@@ -315,19 +315,19 @@
 .c40 {
   align-items: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-grape-light);
   color: var(--mantine-color-grape-text);
 }
 
 .c41 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
 
 .c42 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   color: var(--mantine-color-grape-text);
 
@@ -338,24 +338,24 @@
 
 .c43 {
   color: var(--mantine-color-dimmed);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c44 {
   border-style: dashed;
   border-color: var(--mantine-primary-color-filled);
   color: var(--mantine-color-text);
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c45 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   color: var(--mantine-color-green-text);
 }
 
 .c46 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   color: var(--mantine-color-grape-text);
 
@@ -365,7 +365,7 @@
 }
 
 .c47 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-red-text);
 
   &:hover {

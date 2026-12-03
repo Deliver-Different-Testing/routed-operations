@@ -1,3 +1,5 @@
+import { Trash2 } from 'lucide-react';
+import { Icon } from '../components/common/icon/Icon';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActionIcon, Checkbox, TextInput, UnstyledButton, Stack, Group, Text, Box } from '@mantine/core';
 import { Button } from '../components/common/Button';
@@ -652,21 +654,6 @@ function formatAmount(amount: number | null, isUsTenant: boolean) {
 
 function TrashIcon() {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round" className={classes.svg1}
-      aria-hidden="true"
-    >
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <path d="M10 11v6" />
-      <path d="M14 11v6" />
-      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-    </svg>
+    <Icon lucide={Trash2} className={classes.svg1} aria-hidden />
   );
 }

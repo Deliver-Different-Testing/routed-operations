@@ -1,5 +1,5 @@
 .c1 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c2 {

@@ -1,3 +1,5 @@
+import { ChevronRight } from 'lucide-react';
+import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TextInput, Text, Group, Box, Stack } from '@mantine/core';
@@ -270,10 +272,7 @@ export function FragmentRow({
             className={classes.c13}
             aria-label={expanded ? 'Collapse' : 'Expand'}
           >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
-                 className={`${classes.c15} ${expanded ? classes.c14 : ''}`}>
-              <polyline points="9 6 15 12 9 18" />
-            </svg>
+            <Icon lucide={ChevronRight} size={14} className={`${classes.c15} ${expanded ? classes.c14 : ''}`} />
           </button>
         </td>
         <td className={classes.c16}>{row.clientCode ?? '-'}</td>
@@ -428,17 +427,7 @@ function ExpandChevron({ expanded, onClick, hidden = false }: {
       className={classes.c34}
       aria-label={expanded ? 'Collapse' : 'Expand'}
     >
-      <svg
-        width="9"
-        height="9"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        className={`${classes.c15} ${expanded ? classes.c14 : ''}`}
-      >
-        <polyline points="9 6 15 12 9 18" />
-      </svg>
+      <Icon lucide={ChevronRight} size={14} className={`${classes.c15} ${expanded ? classes.c14 : ''}`} />
     </button>
   );
 }

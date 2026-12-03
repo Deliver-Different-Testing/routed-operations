@@ -411,7 +411,7 @@ export function SendNotificationsModal({
                   <Text component="p" mt={4} className={classes.preWrap}>{previewTemplate(emailBody, sample, { date, window: windowText })}</Text>
                 </Box>
               )}
-              <Text component="p" mt={4} c="dimmed" fz={11}>[Sender] shows the client's name when it is sent.</Text>
+              <Text component="p" mt={4} c="dimmed" fz="xs">[Sender] shows the client's name when it is sent.</Text>
             </Box>
           )}
         </Stack>

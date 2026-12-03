@@ -66,7 +66,7 @@
 }
 
 .c10 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -143,13 +143,13 @@
 }
 
 .c22 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-blue-1);
   color: var(--mantine-color-blue-8);
 }
 
 .c23 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-green-1);
   color: var(--mantine-color-green-8);
 }
@@ -164,7 +164,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--mantine-radius-sm);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-green-5);
 }
 
@@ -254,7 +254,7 @@
   border-radius: var(--mantine-radius-sm);
   padding-inline: 0.5rem;
   padding-block: 0.25rem;
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 
   &:hover {
@@ -273,6 +273,6 @@
 }
 
 .c37 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
