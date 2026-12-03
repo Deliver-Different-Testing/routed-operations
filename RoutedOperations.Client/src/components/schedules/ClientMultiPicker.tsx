@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { scheduleService, type LookupItem } from '../../services/scheduleService';
-import { ActionIcon, Checkbox, TextInput, Box, Text, Group } from '@mantine/core';
-import styles from './ClientMultiPicker.module.css';
+import { Loader, MultiSelect } from '@mantine/core';
 
 interface Props {
   /** Currently-selected client codes. Kept as a Set of code strings
@@ -84,64 +83,51 @@ export function ClientMultiPicker({
     };
   }, [filter, initialList, debounceMs]);
 
-  const shown = useMemo(() => results.slice(0, maxRender), [results, maxRender]);
-
   const codeFromLabel = (label: string): string => {
     const trimmed = (label ?? '').trim();
     const space = trimmed.indexOf(' ');
     return space > 0 ? trimmed.slice(0, space) : trimmed;
   };
 
+  // Selected codes stay in `data` even when they drop out of the current
+  // search hits, so their pills keep rendering.
+  const data = useMemo(() => {
+    const seen = new Set<string>();
+    const rows: { value: string; label: string }[] = [];
+    for (const c of results.slice(0, maxRender)) {
+      const code = codeFromLabel(c.name);
+      if (!code || seen.has(code)) continue;
+      seen.add(code);
+      rows.push({ value: code, label: c.name });
+    }
+    for (const code of selectedCodes) {
+      if (!seen.has(code)) rows.push({ value: code, label: code });
+    }
+    return rows;
+  }, [results, maxRender, selectedCodes]);
+
   return (
-    <div>
-      <TextInput w="100%" mb={8}
-        type="text"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        placeholder={placeholder}
-      />
-      <Box mah={224} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s1}>
-        {loading && (
-          <Box p="sm" fs="italic" className={styles.s2}>Searching...</Box>
-        )}
-        {error && (
-          <Box p="sm" fs="italic" className={styles.s3}>{error}</Box>
-        )}
-        {!loading && !error && shown.length === 0 && (
-          <Box p="sm" fs="italic" className={styles.s2}>
-            {filter.trim() ? 'No clients match.' : 'Type to search clients.'}
-          </Box>
-        )}
-        {!loading && !error && shown.map((c) => {
-          const code = codeFromLabel(c.name);
-          const checked = selectedCodes.has(code);
-          return (
-            <label
-              key={c.id}
-              className={`${styles.row} ${checked ? styles.rowOn : ''}`}
-            >
-              <Checkbox size="xs" checked={checked}
-                onChange={() => onToggle(code)} />
-              <Text component="span" fz="xs">{c.name}</Text>
-            </label>
-          );
-        })}
-        {!loading && results.length > maxRender && (
-          <Box p={8} ta="center" fs="italic" className={styles.s4}>
-            Showing first {maxRender} of {results.length}. Refine the search to narrow.
-          </Box>
-        )}
-      </Box>
-      {selectedCodes.size > 0 && (
-        <Group gap={4} align="stretch" mt={8}>
-          {Array.from(selectedCodes).sort().map((c) => (
-            <Text key={c} component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s5}>
-              {c}
-              <ActionIcon variant="subtle" color="gray" size="xs" type="button" onClick={() => onToggle(c)}>x</ActionIcon>
-            </Text>
-          ))}
-        </Group>
-      )}
-    </div>
+    <MultiSelect
+      size="xs"
+      w="100%"
+      aria-label="Clients"
+      placeholder={placeholder}
+      data={data}
+      value={Array.from(selectedCodes).sort()}
+      onChange={(next) => {
+        const nextSet = new Set(next);
+        for (const c of selectedCodes) if (!nextSet.has(c)) onToggle(c);
+        for (const c of next) if (!selectedCodes.has(c)) onToggle(c);
+      }}
+      searchable
+      searchValue={filter}
+      onSearchChange={setFilter}
+      filter={({ options }) => options}
+      hidePickedOptions={false}
+      rightSection={loading ? <Loader size={12} /> : undefined}
+      nothingFoundMessage={error ?? (filter.trim() ? 'No clients match.' : 'Type to search clients.')}
+      comboboxProps={{ withinPortal: true }}
+      maxDropdownHeight={224}
+    />
   );
 }

@@ -270,30 +270,31 @@ describe('RunList', () => {
     const courierCol = headers.findIndex((h) => h.startsWith('Courier'));
     const row = screen.getByText('Unassigned').closest('tr')!;
     const cell = row.querySelectorAll('td')[courierCol];
-    const input = cell.querySelector('input[type="text"]') as HTMLInputElement;
+    const input = cell.querySelector('input[aria-label="Courier"]') as HTMLInputElement;
     expect(input).not.toBeNull();
     expect(input.placeholder).toBe('Assign courier...');
-    expect(row.querySelectorAll('input[type="text"]')).toHaveLength(1);
+    expect(row.querySelectorAll('input[aria-label="Courier"]')).toHaveLength(1);
   });
 
   it('shows the assigned courier name once (inside the picker), not twice', () => {
     const runs = [makeRun({ id: 1, name: 'Assigned', courierId: 501, courierName: 'Bob' })];
     renderWithProviders(<RunList {...props({ runs })} />);
     const row = screen.getByText('Assigned').closest('tr')!;
-    expect((row.querySelector('input[type="text"]') as HTMLInputElement).value).toBe('Bob');
-    expect(row.textContent).not.toContain('Bob');
+    expect((row.querySelector('input[aria-label="Courier"]') as HTMLInputElement).value).toBe('Bob');
+    const clone = row.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('[role="listbox"], [role="option"]').forEach((n) => n.remove());
+    expect(clone.textContent).not.toContain('Bob');
   });
 
-  it('assigning from the Courier column picker emits onAssignCourier and does not select the row', () => {
+  it('assigning from the Courier column picker emits onAssignCourier and does not select the row', async () => {
     const onAssignCourier = vi.fn();
     const onSelectRun = vi.fn();
     const runs = [makeRun({ id: 8, name: 'Pick' })];
     renderWithProviders(<RunList {...props({ runs, onAssignCourier, onSelectRun })} />);
     const row = screen.getByText('Pick').closest('tr')!;
-    const input = row.querySelector('input[type="text"]') as HTMLInputElement;
+    const input = row.querySelector('input[aria-label="Courier"]') as HTMLInputElement;
     fireEvent.click(input);
-    fireEvent.focus(input);
-    fireEvent.mouseDown(screen.getByText('Alice'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Alice' }));
     expect(onAssignCourier).toHaveBeenCalledWith(8, 500);
     expect(onSelectRun).not.toHaveBeenCalled();
   });
@@ -302,7 +303,7 @@ describe('RunList', () => {
     const runs = [makeRun({ id: 1, name: 'Void Jobs', isVoidRun: true })];
     renderWithProviders(<RunList {...props({ runs, selectedJobCount: 2 })} />);
     const row = screen.getByText('Void Jobs').closest('tr')!;
-    expect(row.querySelector('input[type="text"]')).toBeNull();
+    expect(row.querySelector('input[aria-label="Courier"]')).toBeNull();
     expect(screen.getByText('no courier')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /\+ 2/ })).not.toBeInTheDocument();
   });

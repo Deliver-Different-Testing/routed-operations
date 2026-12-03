@@ -1,15 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
 import { StatusBadge } from '../common/StatusBadge';
 import { ClientMultiPicker, type ClientHint } from './ClientMultiPicker';
-import { DropdownPortal } from '../common/DropdownPortal';
 import { schedulesV2Service, type ScheduleBundleMember } from '../../services/schedulesV2Service';
 import { schedulesV2Keys, useSchedulesV2Bundle } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
-import { TextInput, UnstyledButton, Box, Text, Group, SimpleGrid, Table } from '@mantine/core';
+import { Popover, TextInput, UnstyledButton, Box, Text, Group, SimpleGrid, Table } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './BundleModal.module.css';
 
@@ -467,27 +466,21 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
     staleTime: 30_000,
   });
   const rows = (q.data?.rows ?? []).filter((r) => !excludeIds.has(r.scheduleId));
-  // Anchor for the portaled results list. Rendering it as an absolute
-  // sibling put it inside Modal's `overflow-auto` body, which clipped
-  // everything past the modal edge - the original report.
-  const anchorRef = useRef<HTMLDivElement>(null);
   return (
-    <Box ref={anchorRef} pos="relative" w={320}>
-      <TextInput w="100%"
-        type="text"
-        autoFocus
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
-        placeholder="Search schedules by name..."
-      />
-      <DropdownPortal
-        anchorRef={anchorRef}
-        open={true}
-        onDismiss={onCancel}
-        width="anchor"
-        data-testid="bundle-schedule-picker-panel"
-      >
+    <Popover opened onClose={onCancel} width="target" position="bottom-start" withinPortal transitionProps={{ duration: 0 }}>
+      <Popover.Target>
+        <Box w={320}>
+          <TextInput w="100%"
+            type="text"
+            autoFocus
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
+            placeholder="Search schedules by name..."
+          />
+        </Box>
+      </Popover.Target>
+      <Popover.Dropdown p={0} data-testid="bundle-schedule-picker-panel">
       <ul className={classes.list2}>
         {q.isLoading && <li className={classes.item2}>Searching...</li>}
         {rows.map((r) => (
@@ -513,7 +506,7 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
           <UnstyledButton type="button" onClick={onCancel} w="100%" ta="left" px={8} py={6} className={classes.unstyledbutton3}>Cancel</UnstyledButton>
         </li>
       </ul>
-      </DropdownPortal>
-    </Box>
+      </Popover.Dropdown>
+    </Popover>
   );
 }

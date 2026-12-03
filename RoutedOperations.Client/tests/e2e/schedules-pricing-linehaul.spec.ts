@@ -578,7 +578,7 @@ test.describe('Per-client depot limits', () => {
     const search = page.getByTestId('depot-client-picker');
     await expect(search).toBeVisible();
     await search.fill('ASURE');
-    await expect(page.getByTestId('depot-client-picker-option-9673'))
+    await expect(page.getByRole('option', { name: 'ASURE Asure Quality' }))
       .toHaveText('ASURE Asure Quality');
   });
 });
