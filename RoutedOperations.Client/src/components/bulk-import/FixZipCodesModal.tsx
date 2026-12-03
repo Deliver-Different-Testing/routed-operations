@@ -320,7 +320,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
         ),
       ]);
     } catch {
-      setRememberError(`Could not remember the fix for ${bad.display}; it still applies to this import.`);
+      setRememberError(`Couldn’t remember the fix for ${bad.display}; it still applies to this import.`);
     }
   }
 
@@ -333,7 +333,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
       setRemembered((prev) => prev.filter((a) => a.id !== fix.id));
       dispatch({ type: 'SET_FIXED_ZIP', badZip: bad.storeKey, corrected: '' });
     } catch {
-      setRememberError(`Could not clear the remembered fix for ${bad.display}.`);
+      setRememberError(`Couldn’t clear the remembered fix for ${bad.display}.`);
     }
   }
 

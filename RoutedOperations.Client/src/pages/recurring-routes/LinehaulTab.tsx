@@ -61,7 +61,7 @@ export function LinehaulTab() {
       setRuns(r);
       setLookups(l);
     } catch (e: unknown) {
-      setError(extractLinehaulError(e, 'Failed to load linehaul runs'));
+      setError(extractLinehaulError(e, 'Couldn’t load linehaul runs'));
     } finally {
       setLoading(false);
     }
@@ -270,7 +270,7 @@ function LinehaulSchedulesList({ runId }: { runId: number }) {
     let alive = true;
     linehaulService.schedulesForRun(runId)
       .then((r) => { if (alive) setRows(r); })
-      .catch((e: unknown) => { if (alive) setError(extractLinehaulError(e, 'Failed to load schedules')); });
+      .catch((e: unknown) => { if (alive) setError(extractLinehaulError(e, 'Couldn’t load schedules')); });
     return () => { alive = false; };
   }, [runId]);
 

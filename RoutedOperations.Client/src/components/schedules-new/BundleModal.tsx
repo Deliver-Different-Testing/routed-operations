@@ -191,7 +191,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
     >
       {detail.isError && (
         <Box fz="sm" c="red" py={24} ta="center">
-          Failed to load bundle: {(detail.error as Error).message}
+          Couldn’t load bundle: {(detail.error as Error).message}
         </Box>
       )}
       {d && (

@@ -1270,7 +1270,7 @@ export function ScheduleDetailModal({
     >
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">
-          Failed to load schedule: {(query.error as Error).message}
+          Couldn’t load schedule: {(query.error as Error).message}
         </Box>
       )}
 
@@ -1510,7 +1510,7 @@ export function ScheduleDetailModal({
                     <Text component="span" fz="xs" className={classes.text2}>Working out the dates...</Text>
                   ) : occurrencesQuery.isError ? (
                     <Text component="span" fz="xs" className={classes.text2}>
-                      Could not work out the dates just now.
+                      Couldn’t work out the dates just now.
                     </Text>
                   ) : (occurrencesQuery.data?.length ?? 0) === 0 ? (
                     <Text component="span" fz="xs" className={classes.text2}>
@@ -1763,7 +1763,7 @@ function ClientsTab({
       toast.show('Override removed. This client now follows the schedule.', 'success');
     },
     onError: (e: Error) => {
-      toast.show(`Could not remove the override: ${e.message}`, 'error');
+      toast.show(`Couldn’t remove the override: ${e.message}`, 'error');
     },
   });
 
@@ -2580,7 +2580,7 @@ function CoverageTab({
             )}
             {polygonsError && !polygonsLoading && (
               <Box p="sm" fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box12}>
-                Failed to load polygons: {polygonsError}
+                Couldn’t load polygons: {polygonsError}
               </Box>
             )}
             {!polygonsLoading && !polygonsError && (
@@ -3000,7 +3000,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
         )}
         {routesQuery.isError && (
           <Box fz="xs" c="red" fs="italic">
-            Failed to load routes: {(routesQuery.error as Error).message}
+            Couldn’t load routes: {(routesQuery.error as Error).message}
           </Box>
         )}
         {!routesQuery.isLoading && boundRoutes.length === 0 && (

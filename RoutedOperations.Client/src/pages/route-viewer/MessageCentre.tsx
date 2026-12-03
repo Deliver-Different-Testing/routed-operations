@@ -164,7 +164,7 @@ export default function MessageCentre() {
         regionIds: messageCentreService.csv(regionIds),
       });
     } catch (e) {
-      throw new Error(`Could not send: ${messageWithRef(e)}.`);
+      throw new Error(`Couldn’t send: ${messageWithRef(e)}.`);
     }
     setSelected(new Set());
     refresh();
@@ -179,7 +179,7 @@ export default function MessageCentre() {
       toast.show(r.cancelled ? 'Cancelled.' : 'Too late to cancel: it has already gone.', r.cancelled ? 'success' : 'warning');
       refresh();
     } catch (e) {
-      toast.show(`Could not cancel: ${messageWithRef(e)}`, 'error');
+      toast.show(`Couldn’t cancel: ${messageWithRef(e)}`, 'error');
     } finally {
       setBusyId(null);
     }
@@ -191,7 +191,7 @@ export default function MessageCentre() {
       await messageCentreService.setOutcome(id, outcome);
       refresh();
     } catch (e) {
-      toast.show(`Could not save: ${messageWithRef(e)}`, 'error');
+      toast.show(`Couldn’t save: ${messageWithRef(e)}`, 'error');
     } finally {
       setBusyId(null);
     }
@@ -264,7 +264,7 @@ export default function MessageCentre() {
                 ))}
               </Group>
               <Box mih={0} flex={1} className={classes.scrollArea}>
-                {jobs.isError && <Text component="p" p="md" fz="sm" c="red">Could not load jobs: {messageWithRef(jobs.error)}</Text>}
+                {jobs.isError && <Text component="p" p="md" fz="sm" c="red">Couldn’t load jobs: {messageWithRef(jobs.error)}</Text>}
                 {(jobs.isLoading || lookups.isLoading) && <LoadingState>Loading jobs...</LoadingState>}
                 {jobs.isSuccess && visible.length === 0 && (
                   <NoData
@@ -347,7 +347,7 @@ export default function MessageCentre() {
           {tab === 'activity' && (
             <Box mih={0} flex={1} className={classes.scrollArea}>
               {activity.isLoading && <LoadingState>Loading...</LoadingState>}
-              {activity.isError && <Text component="p" p="md" fz="sm" c="red">Could not load: {messageWithRef(activity.error)}</Text>}
+              {activity.isError && <Text component="p" p="md" fz="sm" c="red">Couldn’t load: {messageWithRef(activity.error)}</Text>}
               {activity.isSuccess && activity.data.length === 0 && (
                 <Text component="p" p="md" fz="sm" c="dimmed">Nothing has been sent for this delivery day.</Text>
               )}
@@ -427,7 +427,7 @@ export default function MessageCentre() {
             </Group>
             <Box mih={0} flex={1} bg="var(--dd-surface)" className={classes.scrollArea}>
               {timeline.isLoading && <LoadingState>Loading...</LoadingState>}
-              {timeline.isError && <Text component="p" p="md" fz="sm" c="red">Could not load: {messageWithRef(timeline.error)}</Text>}
+              {timeline.isError && <Text component="p" p="md" fz="sm" c="red">Couldn’t load: {messageWithRef(timeline.error)}</Text>}
               {timeline.data && (
                 <JobTimeline items={timeline.data} formatTime={fmtDateTime} busyId={busyId} onCancel={cancel} onOutcome={setOutcome} />
               )}

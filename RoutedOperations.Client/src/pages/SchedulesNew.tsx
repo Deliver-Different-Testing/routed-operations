@@ -439,7 +439,7 @@ function SchedulesTab({
     onError: (e: Error, vars, ctx) => {
       // Roll back the optimistic flip if the server rejected.
       if (ctx?.previous) for (const [key, data] of ctx.previous) qc.setQueryData(key, data);
-      toast.show(`Could not change AutoBook on "${vars.name ?? `#${vars.id}`}": ${e.message}`, 'error');
+      toast.show(`Couldn’t change AutoBook on "${vars.name ?? `#${vars.id}`}": ${e.message}`, 'error');
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
@@ -471,7 +471,7 @@ function SchedulesTab({
     },
     onError: (e: Error, vars, ctx) => {
       if (ctx?.previous) for (const [key, data] of ctx.previous) qc.setQueryData(key, data);
-      toast.show(`Could not change Active on "${vars.name ?? `#${vars.id}`}": ${e.message}`, 'error');
+      toast.show(`Couldn’t change Active on "${vars.name ?? `#${vars.id}`}": ${e.message}`, 'error');
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
@@ -662,7 +662,7 @@ function SchedulesTab({
       )}
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">
-          Failed to load schedules: {(query.error as Error).message}
+          Couldn’t load schedules: {(query.error as Error).message}
         </Box>
       )}
       {query.data && filtered.length === 0 && (
@@ -1305,7 +1305,7 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
       )}
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">
-          Failed to load bundles: {(query.error as Error).message}
+          Couldn’t load bundles: {(query.error as Error).message}
         </Box>
       )}
       {query.data && query.data.length === 0 && (

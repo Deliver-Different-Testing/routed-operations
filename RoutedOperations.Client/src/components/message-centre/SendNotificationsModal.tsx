@@ -118,7 +118,7 @@ export function SendNotificationsModal({
       setStep('result');
       requestId.current = newRequestId(); // anything sent next is a new send
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send.'); // stay open; the same id is reused on retry
+      setError(e instanceof Error ? e.message : 'Couldn’t send.'); // stay open; the same id is reused on retry
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -287,7 +287,7 @@ export function SendNotificationsModal({
                   key={c}
                   checked={channels[c]}
                   disabled={c === 'Call' && !callsEnabled}
-                  onChange={(e) => setChannels((p) => ({ ...p, [c]: e.currentTarget.checked }))}
+                  onChange={(e) => { const checked = e.currentTarget.checked; setChannels((p) => ({ ...p, [c]: checked })); }}
                   label={c === 'Sms' ? 'Text' : c === 'Email' ? 'Email' : 'Call (DFRNT Voice)'}
                 />
               ))}

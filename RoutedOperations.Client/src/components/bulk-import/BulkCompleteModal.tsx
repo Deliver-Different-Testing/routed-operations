@@ -71,7 +71,7 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
           setClientList(list);
           if (list.length === 1 && !client) setClient(list[0]);
         } catch (e) {
-          if (!cancelled) toast.show(`Failed to load clients: ${(e as Error).message}`, 'error');
+          if (!cancelled) toast.show(`Couldn’t load clients: ${(e as Error).message}`, 'error');
         } finally {
           if (!cancelled) setClientsLoading(false);
         }

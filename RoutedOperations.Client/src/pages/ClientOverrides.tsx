@@ -202,7 +202,7 @@ export default function ClientOverrides() {
           {overridesQuery.isLoading && <LoadingState>Loading...</LoadingState>}
           {overridesQuery.isError && (
             <Text p="lg" fz="sm" c="red">
-              Failed to load: {(overridesQuery.error as Error).message}
+              Couldn’t load: {(overridesQuery.error as Error).message}
             </Text>
           )}
           {!overridesQuery.isLoading && !overridesQuery.isError && rows.length === 0 && (

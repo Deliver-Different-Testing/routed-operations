@@ -850,7 +850,7 @@ export function CockpitPage() {
       await alert({
         title: 'Unlocked runs',
         message: `You have ${unlocked.length} unlocked run(s) (${names}${tail}). ` +
-                 `Please lock all runs before dispatch, or continue to dispatch only the ${locked.length} locked run(s).`,
+                 `Lock all runs before dispatch, or continue to dispatch only the ${locked.length} locked run(s).`,
       });
       // Fall through to the normal confirm so the operator can still choose
       // to dispatch just the locked ones - matches legacy prompt-then-continue.

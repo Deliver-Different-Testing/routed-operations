@@ -77,7 +77,7 @@ export function MappedStopsDrilldown({
         setTotal(result.total);
       }
     } catch (e: unknown) {
-      setError(extractLinehaulError(e, 'Failed to load jobs'));
+      setError(extractLinehaulError(e, 'Couldn’t load jobs'));
     } finally {
       setLoading(false);
     }
@@ -227,7 +227,7 @@ function JobDetailModal({
         setSpeedId(d.speedId);
         setSpeeds(s.data);
       } catch (e: unknown) {
-        if (alive) setErr(extractLinehaulError(e, 'Failed to load job'));
+        if (alive) setErr(extractLinehaulError(e, 'Couldn’t load job'));
       } finally {
         if (alive) setLoading(false);
       }
@@ -253,7 +253,7 @@ function JobDetailModal({
       setDetail(updated);
       onSaved(updated);
     } catch (e: unknown) {
-      setErr(extractLinehaulError(e, 'Failed to update speed'));
+      setErr(extractLinehaulError(e, 'Couldn’t update speed'));
     } finally {
       setSaving(false);
     }

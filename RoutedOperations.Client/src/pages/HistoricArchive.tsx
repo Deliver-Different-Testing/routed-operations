@@ -73,7 +73,7 @@ export default function HistoricArchive() {
       const rows = await historicArchiveService.getBatches(100, 0);
       setBatches(rows);
     } catch (e) {
-      toast.show((e as Error).message ?? 'Failed to load import history.', 'error');
+      toast.show((e as Error).message ?? 'Couldn’t load import history.', 'error');
     } finally {
       setLoadingBatches(false);
     }

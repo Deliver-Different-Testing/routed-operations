@@ -83,7 +83,7 @@ export function BatchDetailModal({ batch, open, onClose }: Props) {
     historicArchiveService
       .getBatch(batch.id)
       .then(setDetail)
-      .catch((e) => toast.show((e as Error).message ?? 'Failed to load batch detail.', 'error'))
+      .catch((e) => toast.show((e as Error).message ?? 'Couldn’t load batch detail.', 'error'))
       .finally(() => setDetailLoading(false));
   }, [open, batch, initialTab, toast]);
 
@@ -98,7 +98,7 @@ export function BatchDetailModal({ batch, open, onClose }: Props) {
         setJobsOffset(offset);
         setJobsFetched(true);
       } catch (e) {
-        toast.show((e as Error).message ?? 'Failed to load imported jobs.', 'error');
+        toast.show((e as Error).message ?? 'Couldn’t load imported jobs.', 'error');
       } finally {
         setJobsLoading(false);
       }

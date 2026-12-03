@@ -388,7 +388,7 @@ export function PolygonSidebar({
                                 // The server refuses an overlap with a shape in
                                 // a different zone of the same group and names
                                 // it (spec 3.6). Surface that verbatim.
-                                setZonePlaceError(err instanceof Error ? err.message : 'Could not add to zone.');
+                                setZonePlaceError(err instanceof Error ? err.message : 'Couldn’t add to zone.');
                               }
                             }}
                             className={classes.c35}>

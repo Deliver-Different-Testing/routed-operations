@@ -66,7 +66,7 @@ export default function BulkImportPage() {
       const { response } = await bulkImportService.getJobs();
       setRows(response.jobs ?? []);
     } catch (e) {
-      toast.show(`Failed to load imports: ${(e as Error).message}`, 'error');
+      toast.show(`Couldn’t load imports: ${(e as Error).message}`, 'error');
       setRows([]);
     } finally {
       setLoading(false);

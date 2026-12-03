@@ -46,7 +46,7 @@ export function LinehaulRosterTab() {
     try {
       setGrid(await linehaulService.rosterGrid());
     } catch (e: unknown) {
-      setError(extractLinehaulError(e, 'Failed to load roster'));
+      setError(extractLinehaulError(e, 'Couldn’t load roster'));
     } finally {
       setLoading(false);
     }
@@ -78,7 +78,7 @@ export function LinehaulRosterTab() {
       }
       await refresh();
     } catch (e: unknown) {
-      setError(extractLinehaulError(e, 'Failed to update roster cell'));
+      setError(extractLinehaulError(e, 'Couldn’t update roster cell'));
     }
   };
 

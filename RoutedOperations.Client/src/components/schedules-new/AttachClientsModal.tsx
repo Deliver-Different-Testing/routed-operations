@@ -173,7 +173,7 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
         )}
         {clientsQuery.isError && (
           <Box p="md" fz="xs" c="red" ta="center">
-            Failed to load clients: {(clientsQuery.error as Error).message}
+            Couldn’t load clients: {(clientsQuery.error as Error).message}
           </Box>
         )}
         {options.length === 0 && !clientsQuery.isLoading && (

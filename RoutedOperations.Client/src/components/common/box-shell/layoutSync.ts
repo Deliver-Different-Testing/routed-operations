@@ -113,7 +113,7 @@ export function queueRemotePush(page: string, rows: BoxLayoutDto[]): void {
     if (pushTimers[page]) clearTimeout(pushTimers[page]);
     pushTimers[page] = setTimeout(() => {
         void saveLayouts(page, rows).catch(error =>
-            console.error('Failed to sync dispatch layouts to server:', error),
+            console.error('Couldn’t sync dispatch layouts to server:', error),
         );
     }, PUSH_DEBOUNCE_MS);
 }

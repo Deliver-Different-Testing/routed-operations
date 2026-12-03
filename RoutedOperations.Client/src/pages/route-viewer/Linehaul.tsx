@@ -869,7 +869,7 @@ function LinehaulAssignBridge({
         setJobIds(ids);
       } catch (e) {
         if (cancelled) return;
-        toast.show(`Failed to load run jobs: ${(e as Error).message}`, 'error');
+        toast.show(`Couldn’t load run jobs: ${(e as Error).message}`, 'error');
         onClose();
       }
     })();

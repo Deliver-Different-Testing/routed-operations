@@ -32,7 +32,7 @@ export function SharedTargetsProvider({ children }: { children: ReactNode }) {
       const res = await recurringRouteService.getAssignableTargets();
       setTargets(res.response ?? null);
     } catch (e: unknown) {
-      setError((e as Error).message ?? 'Failed to load assignable targets');
+      setError((e as Error).message ?? 'Couldn’t load assignable targets');
     } finally {
       setLoading(false);
     }

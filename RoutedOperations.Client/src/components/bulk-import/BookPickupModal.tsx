@@ -109,7 +109,7 @@ export function BookPickupModal({ open, state, onClose, onBooked }: Props) {
         if (id !== requestIdRef.current) return;
         setAmount(response.amount ?? null);
         if (!response.success) {
-          setError(response.messages?.[0]?.message ?? 'Could not price this pickup.');
+          setError(response.messages?.[0]?.message ?? 'Couldn’t price this pickup.');
         }
       } catch (e) {
         if (id !== requestIdRef.current) return;

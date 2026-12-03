@@ -2280,7 +2280,7 @@ function RouteBookingsSection({ routeId, count }: { routeId: number; count: numb
         const res = await recurringRouteService.getBookings(routeId);
         setBookings(res.response ?? []);
       } catch (e: unknown) {
-        setErr((e as Error).message ?? 'Failed to load bookings');
+        setErr((e as Error).message ?? 'Couldn’t load bookings');
       } finally {
         setLoading(false);
       }

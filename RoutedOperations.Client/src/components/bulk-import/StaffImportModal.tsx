@@ -346,7 +346,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
         const { response } = await addressService.getSuburbs();
         if (!cancelled) setSuburbs(response.suburbs ?? []);
       } catch (e) {
-        if (!cancelled) toast.show(`Failed to load suburbs: ${(e as Error).message}`, 'error');
+        if (!cancelled) toast.show(`Couldn’t load suburbs: ${(e as Error).message}`, 'error');
       } finally {
         if (!cancelled) setSuburbsLoading(false);
       }
@@ -663,7 +663,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             data-testid="staff-reference-check-failed"
             p={8} bg="var(--mantine-color-orange-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" fz="xs" className={classes.box4}
           >
-            Could not check client references. They will be checked again when the file imports, and any refused row will be listed then.
+            Couldn’t check client references. They will be checked again when the file imports, and any refused row will be listed then.
           </Box>
         )}
         {legacyFields.length > 0 && (

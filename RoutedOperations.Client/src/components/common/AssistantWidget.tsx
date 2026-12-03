@@ -118,11 +118,11 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
         else if (evt.type === 'status') setStatus(statusLabel(evt.text));
         else if (evt.type === 'tool_use') setStatus(statusLabel(evt.toolName));
         else if (evt.type === 'done' && evt.sources?.length) update((last) => ({ ...last, sources: evt.sources ?? undefined }));
-        else if (evt.type === 'error') setError(evt.error ?? 'Something went wrong. Please try again.');
+        else if (evt.type === 'error') setError(evt.error ?? 'Something went wrong. Try again.');
       }
     } catch {
       // A read failure mid-stream (network drop). Stay quiet if the user closed the widget or we unmounted.
-      if (!controller.signal.aborted && mounted.current) setError('The connection was lost. Please try again.');
+      if (!controller.signal.aborted && mounted.current) setError('Connection lost. Try again.');
     } finally {
       // Drop an empty assistant bubble left by an error, so the conversation sent next time stays valid.
       if (mounted.current) {

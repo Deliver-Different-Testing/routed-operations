@@ -64,7 +64,7 @@ export function RouteRosterTab() {
       const res = await recurringRouteService.getRoster(selectedRouteId);
       setEntries(res.response ?? []);
     } catch (e: unknown) {
-      setErr((e as Error).message ?? 'Failed to load roster');
+      setErr((e as Error).message ?? 'Couldn’t load roster');
     } finally {
       setLoading(false);
     }
