@@ -39,15 +39,14 @@ internal static class OverrideRowsHarness
         var snap = Activator.CreateInstance(tSnap, cutoffDay, cutoffTime, start, end, depot, pickupSpeed,
             pickupGroup, deliverySpeed, deliveryGroup)!;
         var m = typeof(ScheduleService).GetMethod("BuildOverrideRows", BindingFlags.NonPublic | BindingFlags.Static)!;
-        return (List<ScheduleOverrideRowDto>)m.Invoke(null, new object?[]
-        {
-            rows, header ?? Hdr(), snap, activeDays ?? new[] { 1, 2, 3, 4, 5 },
-            codes ?? Codes, names ?? Names, Speeds, Groups, Depots,
-        })!;
+        return (List<ScheduleOverrideRowDto>)m.Invoke(null, [
+            rows, header ?? Hdr(), snap, activeDays ?? [1, 2, 3, 4, 5],
+            codes ?? Codes, names ?? Names, Speeds, Groups, Depots
+        ])!;
     }
 
     public static string[] Labels(BulkRunScheduleOverride row, BulkRunScheduleHeader? header = null,
         byte? cutoffDay = null, TimeSpan? cutoffTime = null, int[]? activeDays = null)
-        => Build(new() { row }, header, cutoffDay, cutoffTime, activeDays: activeDays).SingleOrDefault()?.DeltaLabels
-           ?? Array.Empty<string>();
+        => Build([row], header, cutoffDay, cutoffTime, activeDays: activeDays).SingleOrDefault()?.DeltaLabels
+           ?? [];
 }
