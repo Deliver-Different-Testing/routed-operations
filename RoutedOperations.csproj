@@ -103,6 +103,9 @@
     <!-- Access Control switches shared with Hub and the configurator: CallerLane,
          ClientTypeFeatureResolver, [RequireFeature]. Private feed, see nuget.config. -->
     <PackageReference Include="DeliverDifferent.AccessControl" Version="1.0.0" />
+    <!-- Auto-mate chat (Claude streaming + workload identity federation). Same
+         version as the Configurator, which this chat is ported from. -->
+    <PackageReference Include="Anthropic" Version="13.7.0" />
   </ItemGroup>
 
   <ItemGroup>
