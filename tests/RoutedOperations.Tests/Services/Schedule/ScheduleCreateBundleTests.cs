@@ -37,7 +37,7 @@ public class ScheduleCreateBundleTests
     public async Task Blank_name_is_rejected(string? name)
     {
         var svc = NewSvc(out var seed);
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateBundleAsync(name!, "d", new[] { 1 }));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateBundleAsync(name!, "d", [1]));
         Assert.Contains("name is required", ex.Message);
         Assert.Empty(await seed.BulkRunScheduleBundles.ToListAsync());
     }
@@ -52,7 +52,7 @@ public class ScheduleCreateBundleTests
         });
         await seed.SaveChangesAsync();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateBundleAsync("  Medical ", "", Array.Empty<int>()));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateBundleAsync("  Medical ", "", []));
         Assert.Contains("'Medical' already exists", ex.Message);
         Assert.Single(await seed.BulkRunScheduleBundles.ToListAsync());
     }
@@ -64,7 +64,7 @@ public class ScheduleCreateBundleTests
         Header(seed, 1);
         await seed.SaveChangesAsync();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateBundleAsync("B", "", new[] { 1, 99 }));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateBundleAsync("B", "", [1, 99]));
         Assert.Contains("not found or retired: 99", ex.Message);
         Assert.Empty(await seed.BulkRunScheduleBundles.ToListAsync());
         Assert.Empty(await seed.BulkRunScheduleBundleMembers.ToListAsync());
@@ -78,7 +78,7 @@ public class ScheduleCreateBundleTests
         Header(seed, 2, retired: true);
         await seed.SaveChangesAsync();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateBundleAsync("B", "", new[] { 1, 2 }));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CreateBundleAsync("B", "", [1, 2]));
         Assert.Contains("not found or retired: 2", ex.Message);
         Assert.Empty(await seed.BulkRunScheduleBundles.ToListAsync());
     }
@@ -92,7 +92,7 @@ public class ScheduleCreateBundleTests
         await seed.SaveChangesAsync();
 
         // 0 and -3 are dropped, 2 is de-duplicated.
-        var id = await svc.CreateBundleAsync("  Medical  ", "  desc  ", new[] { 1, 2, 2, 0, -3 });
+        var id = await svc.CreateBundleAsync("  Medical  ", "  desc  ", [1, 2, 2, 0, -3]);
 
         var bundle = await seed.BulkRunScheduleBundles.AsNoTracking().SingleAsync(b => b.BundleId == id);
         Assert.Equal("Medical", bundle.Name);
@@ -100,7 +100,7 @@ public class ScheduleCreateBundleTests
         Assert.True(bundle.IsActive);
         Assert.Equal("RoutedOps:bundle-create", bundle.CreatedBy);
         var members = await seed.BulkRunScheduleBundleMembers.AsNoTracking().Where(m => m.BundleId == id).ToListAsync();
-        Assert.Equal(new[] { 1, 2 }, members.Select(m => m.ScheduleId).OrderBy(x => x));
+        Assert.Equal([1, 2], members.Select(m => m.ScheduleId).OrderBy(x => x));
     }
 
     [Fact]

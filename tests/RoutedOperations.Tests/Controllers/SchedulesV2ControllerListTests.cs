@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.API.Controllers;
@@ -26,9 +27,11 @@ public class SchedulesV2ControllerListTests
     private const int Delta = 4;    // default, region Auckland, linked to client 100 (ACME)
     private const int Echo = 5;     // shared, region Wellington, legacy code "ZED"
 
-    private static SchedulesV2Controller NewController()
+    private static SchedulesV2Controller NewController() => NewController(out _);
+
+    private static SchedulesV2Controller NewController(out DbContextOptions<DespatchContext> opts)
     {
-        var opts = ControllerTestHarness.NewOptions();
+        opts = ControllerTestHarness.NewOptions();
         var factory = ControllerTestHarness.Factory(opts);
         using (var seed = ControllerTestHarness.Context(opts))
         {
@@ -110,7 +113,7 @@ public class SchedulesV2ControllerListTests
     {
         var page = Read(await NewController().List());
 
-        Assert.Equal(new[] { "Alpha", "Bravo", "Charlie", "Delta", "Echo" }, page.Names.OrderBy(n => n));
+        Assert.Equal(["Alpha", "Bravo", "Charlie", "Delta", "Echo"], page.Names.OrderBy(n => n));
         Assert.Equal(5, page.Total);
         Assert.Equal(0, page.PageSize);
     }
@@ -142,6 +145,38 @@ public class SchedulesV2ControllerListTests
         Assert.Empty(Read(await c.List(q: "nothing-matches")).Names);
     }
 
+    // SP1 review S1: on NZ staging most header ids are also the day-row id of
+    // a different schedule, so "type 2746 and the schedule is the only result"
+    // only holds if a header id wins over a day-row id.
+
+    private static SchedulesV2Controller NewControllerWithDayRows(params (int DayRowId, int Owner)[] rows)
+    {
+        var c = NewController(out var opts);
+        using var seed = ControllerTestHarness.Context(opts);
+        foreach (var (dayRowId, owner) in rows)
+            seed.TblBulkRunScheduleDays.Add(new TblBulkRunScheduleDay { BulkRunScheduleId = dayRowId, ScheduleId = owner, DayOfWeek = 1 });
+        seed.SaveChanges();
+        return c;
+    }
+
+    [Fact]
+    public async Task An_id_that_is_a_header_finds_only_that_header_even_when_a_day_row_shares_it()
+    {
+        // Day row 2 belongs to Echo, and Bravo's header id is 2.
+        var c = NewControllerWithDayRows((Bravo, Echo));
+
+        Assert.Equal(new[] { "Bravo" }, Read(await c.List(q: "2")).Names);
+        Assert.Equal(new[] { "Bravo" }, Read(await c.List(q: "#2")).Names);
+    }
+
+    [Fact]
+    public async Task An_id_with_no_header_finds_the_schedule_owning_that_day_row()
+    {
+        var c = NewControllerWithDayRows((2746, Echo));
+
+        Assert.Equal(new[] { "Echo" }, Read(await c.List(q: "#2746")).Names);
+    }
+
     [Fact]
     public async Task Whitespace_search_is_ignored()
     {
@@ -154,9 +189,9 @@ public class SchedulesV2ControllerListTests
         var c = NewController();
 
         Assert.Equal(new[] { "Alpha" }, Read(await c.List(depots: "hamilton depot")).Names);
-        Assert.Equal(new[] { "Bravo", "Echo" }, Read(await c.List(depots: "Wellington")).Names.OrderBy(n => n));
+        Assert.Equal(["Bravo", "Echo"], Read(await c.List(depots: "Wellington")).Names.OrderBy(n => n));
         var both = Read(await c.List(depots: "Hamilton Depot|Wellington"));
-        Assert.Equal(new[] { "Alpha", "Bravo", "Echo" }, both.Names.OrderBy(n => n));
+        Assert.Equal(["Alpha", "Bravo", "Echo"], both.Names.OrderBy(n => n));
         Assert.Equal(3, both.Total);
     }
 
@@ -185,7 +220,7 @@ public class SchedulesV2ControllerListTests
         Assert.Equal(all.Skip(2).Take(2), p1.Names);
         Assert.Equal(all.Skip(4), p2.Names);
         Assert.Empty(beyond.Names);
-        Assert.All(new[] { p0, p1, p2, beyond }, p => Assert.Equal(5, p.Total));
+        Assert.All([p0, p1, p2, beyond], p => Assert.Equal(5, p.Total));
         Assert.Equal(1, p1.PageNo);
         Assert.Equal(2, p1.PageSize);
     }
@@ -213,7 +248,7 @@ public class SchedulesV2ControllerListTests
     {
         var page = Read(await NewController().List(clientId: 999));
 
-        Assert.Equal(new[] { "Alpha", "Delta" }, page.Names.OrderBy(n => n));
+        Assert.Equal(["Alpha", "Delta"], page.Names.OrderBy(n => n));
     }
 
     [Fact]

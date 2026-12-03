@@ -16,7 +16,9 @@
         "RouteSavyID": "<ROUTE-SAVVY-APP-ID>",
         "RedisConfig": "<REDIS-HOST>:<PORT>,password=<REDIS-PASSWORD>,ssl=true,abortConnect=false,sslprotocols=tls12",
         "HeremapApiKey": "<HERE-MAPS-API-KEY>",
-        "GoogleMapsKey": "<GOOGLE-MAPS-JS-API-KEY>"
+        "GoogleMapsKey": "<GOOGLE-MAPS-JS-API-KEY>",
+        "CspKnowledge__BaseUrl": "<CSP-URL e.g. http://localhost:5310; empty turns the Auto-mate knowledge base off>",
+        "ServiceAuth__ClientSecret": "<same value as CSP KnowledgeApi__DevBootstrapSecret; Development only>"
       }
     },
     "IIS Express": {
@@ -31,7 +33,9 @@
         "RouteSavyID": "<ROUTE-SAVVY-APP-ID>",
         "RedisConfig": "<REDIS-HOST>:<PORT>,password=<REDIS-PASSWORD>,ssl=true,abortConnect=false,sslprotocols=tls12",
         "HeremapApiKey": "<HERE-MAPS-API-KEY>",
-        "GoogleMapsKey": "<GOOGLE-MAPS-JS-API-KEY>"
+        "GoogleMapsKey": "<GOOGLE-MAPS-JS-API-KEY>",
+        "CspKnowledge__BaseUrl": "<CSP-URL e.g. http://localhost:5310; empty turns the Auto-mate knowledge base off>",
+        "ServiceAuth__ClientSecret": "<same value as CSP KnowledgeApi__DevBootstrapSecret; Development only>"
       }
     }
   },

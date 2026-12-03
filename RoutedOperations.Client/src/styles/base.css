@@ -1,0 +1,72 @@
+/*
+ * Base resets the app relies on (margins, lists, media, buttons, tables, borders),
+ * carried over from the old Tailwind preflight. Loaded after the Mantine CSS and
+ * before index.css. Everything is wrapped in :where() so specificity stays at zero
+ * and CSS modules and Mantine rules always win. No literal colours here.
+ */
+
+:where(*, ::before, ::after) {
+  border-width: 0;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+}
+
+:where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) {
+  margin: 0;
+}
+
+:where(h1, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+:where(ol, ul, menu) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Block-level media, as preflight does (icons from Lucide/Tabler included). */
+:where(img, svg, video, canvas, audio, iframe, embed, object) {
+  display: block;
+  vertical-align: middle;
+}
+
+:where(img, video) {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Native buttons only; Mantine components style their own. */
+:where(button:not([class*='mantine-'])) {
+  background-color: transparent;
+  background-image: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+:where(table) {
+  border-collapse: collapse;
+  border-color: inherit;
+  text-indent: 0;
+}
+
+/* Raw anchors and form controls inherit text styling, as preflight did. */
+:where(a:not([class*='mantine-'])) {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+:where(input, select, textarea, optgroup):not([class*='mantine-']) {
+  font: inherit;
+  color: inherit;
+}
+
+:where(b, strong) {
+  font-weight: bolder;
+}
+
+:where([hidden]:not([hidden='until-found'])) {
+  display: none;
+}

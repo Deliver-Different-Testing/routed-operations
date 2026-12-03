@@ -68,6 +68,8 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     ///   depots = pipe-separated depot names. Keeps a schedule whose origin
     ///           depot or delivery region has one of the names. Applied before
     ///           paging (S1); it used to run in the browser on one page only.
+    ///   hideAllClients = SP2. With clientIds/clientId set, drop the base
+    ///           "All clients" schedules before paging. Ignored otherwise.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> List(
@@ -77,7 +79,8 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
         [FromQuery] string clientIds = null,
         [FromQuery] int page = 0,
         [FromQuery] int pageSize = 0,
-        [FromQuery] string depots = null)
+        [FromQuery] string depots = null,
+        [FromQuery] bool hideAllClients = false)
     {
         try
         {
@@ -137,9 +140,23 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
             {
                 var needle = q.Trim();
                 var linkedIds = await svc.ScheduleIdsLinkedToClientCodeAsync(needle);
+                // SP1: legacy RunBuilder and Bulk Import name a schedule by its
+                // day-row id, so that id finds the schedule that owns the row.
+                // A header id wins: most header ids are also the day-row id of
+                // a different schedule, so the day row is only a fallback when
+                // no live header has that id, in this list or (checked in the
+                // service, F5) anywhere in the tenant.
+                if (ParseIdNeedle(needle) is int idNeedle && !all.Any(s => s.ScheduleId == idNeedle))
+                    linkedIds.UnionWith(await svc.ScheduleIdsOwningDayRowAsync(idNeedle));
                 filtered = filtered.Where(s =>
                     MatchesSearch(s.ScheduleId, s.Name, s.LegacyClientCode, needle, linkedIds));
             }
+
+            // SP2: only a client view hides the "All clients" schedules; the
+            // unfiltered list keeps them whatever the flag says.
+            var clientView = parsedIds.Count > 0 || clientId is > 0;
+            if (HidesAllClients(clientView, hideAllClients, type))
+                filtered = filtered.Where(s => KeepInClientView(s.IsDefault, s.BaseScheduleId, hideAllClients));
 
             var wantedDepots = ParseDepots(depots);
             if (wantedDepots.Count > 0)
@@ -182,11 +199,26 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
 
     /// <summary>S2: list search. Name, legacy per-client code, or any linked
     /// client code (<paramref name="linkedScheduleIds"/>, resolved from the
-    /// link table).</summary>
-    public static bool MatchesSearch(int scheduleId, string name, string legacyClientCode, string needle, ISet<int> linkedScheduleIds) =>
-        (name != null && name.Contains(needle, StringComparison.OrdinalIgnoreCase))
+    /// link table, plus SP1's owners of a matching day-row id). SP1: an id
+    /// needle (<see cref="ParseIdNeedle"/>) also matches the header id the
+    /// list shows as "#id", exactly.</summary>
+    public static bool MatchesSearch(int scheduleId, string? name, string? legacyClientCode, string needle, ISet<int> linkedScheduleIds) =>
+        ParseIdNeedle(needle) == scheduleId
+        || (name != null && name.Contains(needle, StringComparison.OrdinalIgnoreCase))
         || (legacyClientCode != null && legacyClientCode.Contains(needle, StringComparison.OrdinalIgnoreCase))
         || linkedScheduleIds.Contains(scheduleId);
+
+    /// <summary>SP1: a needle that is only digits, optionally prefixed with
+    /// one <c>#</c> ("2746" or "#2746"), is also a schedule id. Anything else,
+    /// zero, or a number past int range is not.</summary>
+    public static int? ParseIdNeedle(string needle)
+    {
+        var text = needle?.Trim() ?? "";
+        if (text.StartsWith('#')) text = text[1..];
+        return text.Length > 0 && text.All(char.IsAsciiDigit) && int.TryParse(text, out var id) && id > 0
+            ? id
+            : null;
+    }
 
     /// <summary>S1: pipe-separated depot names from the list's depot filter.
     /// Pipe, not comma, because depot names are free text.</summary>
@@ -203,6 +235,19 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
         wanted.Count == 0
         || (pickupDepotName != null && wanted.Contains(pickupDepotName))
         || (regionName != null && wanted.Contains(regionName));
+
+    /// <summary>SP2 / REVIEW3 C-7: hiding applies only in a client view, and
+    /// never with the "default" type filter, which lists nothing else and
+    /// would come back empty.</summary>
+    public static bool HidesAllClients(bool clientView, bool hideAllClients, string? type) =>
+        clientView && hideAllClients && !string.Equals(type, "default", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>SP2: viewing as a client with <paramref name="hideAllClients"/>
+    /// set drops the base "All clients" schedules (header IsDefault, not an
+    /// override). Shared schedules and overrides stay: those are the ones the
+    /// client was set up with. Without the flag every row stays.</summary>
+    public static bool KeepInClientView(bool isDefault, int? baseScheduleId, bool hideAllClients) =>
+        !hideAllClients || baseScheduleId != null || !isDefault;
 
     /// <summary>
     /// Full detail for one schedule header. Used by the edit modal's

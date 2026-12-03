@@ -1,0 +1,156 @@
+.box1 {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.box2 {
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 40%, transparent);
+}
+
+.box2 > * + * {
+  margin-top: rem(4px);
+}
+
+.text1 {
+  color: var(--mantine-color-text);
+}
+
+.text2 {
+  gap: rem(4px);
+  flex-shrink: 0;
+}
+
+.text3 {
+  color: var(--mantine-color-dimmed);
+}
+
+.box3 {
+  border-color: color-mix(in srgb, var(--mantine-color-green-filled) 30%, transparent);
+}
+
+.box4 {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.box4 > * + * {
+  margin-top: rem(4px);
+}
+
+.text4 {
+  font-size: rem(10px);
+  background-color: var(--dd-surface);
+  color: var(--mantine-color-text);
+  letter-spacing: 0.025em;
+}
+
+.box5 {
+
+}
+
+.box5 > * + * {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.label1 {
+  display: block;
+  font-size: rem(12px);
+  font-weight: 500;
+  color: var(--mantine-color-text);
+}
+
+.text5 {
+  font-size: rem(11px);
+  color: var(--mantine-color-dimmed);
+}
+
+.group1 {
+  border-style: dashed;
+  color: var(--mantine-color-dimmed);
+  border-color: var(--dd-outline-variant);
+}
+
+.box6 {
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
+}
+
+.box6 > * + * {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.text6 {
+  font-size: rem(11px);
+}
+
+.label2 {
+  display: block;
+  font-size: rem(12px);
+}
+
+.box7 {
+  overflow: hidden;
+  border-color: var(--dd-outline-variant);
+}
+
+.box8 {
+  font-size: rem(10px);
+  color: var(--mantine-color-dimmed);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.el1 {
+  padding-inline: var(--mantine-spacing-sm);
+  padding-block: var(--mantine-spacing-xs);
+  font-size: rem(12px);
+  cursor: pointer;
+
+  @mixin hover {
+    background-color: var(--mantine-primary-color-light);
+  }
+}
+
+.text7 {
+  font-size: rem(10px);
+}
+
+.el2 {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: rem(12px);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  padding-inline: var(--mantine-spacing-xs);
+  padding-block: rem(6px);
+}
+
+.el3 {
+  background-color: var(--mantine-primary-color-light);
+  border-color: var(--mantine-primary-color-filled);
+}
+
+.el4 {
+  background-color: color-mix(in srgb, var(--mantine-color-green-filled) 5%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-green-filled) 50%, transparent);
+}
+
+.el5 {
+  background-color: color-mix(in srgb, var(--mantine-color-red-filled) 5%, transparent);
+  border-color: color-mix(in srgb, var(--mantine-color-red-filled) 50%, transparent);
+}
+
+.suggestions {
+  position: absolute;
+  z-index: 30;
+  margin-top: rem(4px);
+  width: 100%;
+  max-height: rem(224px);
+  overflow: auto;
+  background-color: var(--dd-surface-container);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: var(--mantine-shadow-md);
+}

@@ -301,7 +301,7 @@ public static class TruckRowCalculator
 
         var dgClass = job.DgClass ?? 0;
         // The WS note prefix casts the class to one character, so only 1-9 survive.
-        if (dgClass < 0 || dgClass > 9)
+        if (dgClass is < 0 or > 9)
             return Fail($"DG class must be between 1 and 9. This row has {dgClass}.");
         var dangerous = job.DangerousGoods == true || dgClass > 0;
 

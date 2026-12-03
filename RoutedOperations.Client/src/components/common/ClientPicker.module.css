@@ -1,0 +1,32 @@
+/* Listbox of the ClientPicker combobox; same surface as ClientTypeahead. */
+.list {
+  z-index: 30;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding-inline: 0;
+  background-color: var(--dd-surface-container);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.option {
+  padding: rem(4px) rem(8px);
+  cursor: pointer;
+  color: var(--mantine-color-text);
+}
+
+.active {
+  background-color: var(--mantine-primary-color-light);
+}
+
+.defaultOption {
+  font-style: italic;
+  color: var(--mantine-color-dimmed);
+}
+
+.muted {
+  cursor: default;
+  color: var(--mantine-color-dimmed);
+}

@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '../common/Button';
+import { Box, Text } from '@mantine/core';
+import classes from './DrawingToolsMenu.module.css';
+
+export interface DrawingToolsMenuProps {
+  onStartLasso: () => void;
+  onStartRect: () => void;
+  onStartCircle: () => void;
+  onStartPoints: () => void;
+}
+
+export function DrawingToolsMenu({ onStartLasso, onStartRect, onStartCircle, onStartPoints }: DrawingToolsMenuProps) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    // Delay-add so the same click that opened the dropdown doesn't dismiss it.
+    const t = setTimeout(() => {
+      document.addEventListener('mousedown', onClick);
+      document.addEventListener('keydown', onKey);
+    }, 0);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const fire = (fn: () => void) => { setOpen(false); fn(); };
+
+  // 2026-08-05 (George feedback): "Vertex polygon" (click-to-add-vertex)
+  // dropped from the toolbar as slower than the drag-based tools.
+  // 2026-11-12 (Steve): back as "Draw by points". It is the only tool that
+  // snaps to postcode boundaries and other polygons, and it now follows a
+  // boundary between two clicks, which the drag tools cannot do.
+  const items: Array<{ label: string; shortcut: string; onClick: () => void; icon: React.ReactNode; primary?: boolean }> = [
+    { label: 'Freehand lasso', shortcut: 'L', onClick: onStartLasso, icon: <IconLasso />, primary: true },
+    { label: 'Rectangle',      shortcut: 'R', onClick: onStartRect,   icon: <IconRect /> },
+    { label: 'Circle',         shortcut: 'C', onClick: onStartCircle, icon: <IconCircle /> },
+    { label: 'Draw by points (snaps to boundaries)', shortcut: 'P', onClick: onStartPoints, icon: <IconPolygon /> },
+  ];
+  return (
+    <Box ref={wrapRef} pos="relative">
+      <Button variant="primary" size="sm" onClick={() => setOpen((o) => !o)}
+        title="Start a new coverage polygon - pick a drawing tool to lay down the initial shape, then refine with Add / Cut / Clip / Split before saving.">
+        <Text component="span" display="inline-flex" className={classes.c1}>
+          <IconNewDrawing />
+          New Drawing
+          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M2 3 L5 7 L8 3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        </Text>
+      </Button>
+      {open && (
+        <Box pos="absolute" right={0} mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" py={4} fz="xs" className={classes.c2}>
+          {items.map((it) => (
+            <button
+              key={it.label}
+              type="button"
+              onClick={() => fire(it.onClick)}
+              className={`${classes.c5} ${it.primary ? classes.c3 : classes.c4} ${classes.c6}`}
+            >
+              <Text component="span" w={20} h={20} display="flex" className={classes.c7}>{it.icon}</Text>
+              <Text component="span" flex={1}>{it.label}</Text>
+              <Text component="span" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={4} py={2} className={classes.c8}>{it.shortcut}</Text>
+            </button>
+          ))}
+        </Box>
+      )}
+    </Box>
+  );
+}
+
+// Inline SVG glyphs. Kept simple (16x16 viewBox, currentColor stroke) so
+// they inherit the surrounding text colour without an image asset load.
+export const IconLasso = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <ellipse cx="8" cy="6.5" rx="5.5" ry="3.5" />
+    <path d="M4.5 9.5 Q5 12 7.5 12.5" strokeDasharray="1.5 1.5" />
+  </svg>
+);
+export const IconRect = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <rect x="2.5" y="3.5" width="11" height="9" />
+  </svg>
+);
+export const IconCircle = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <circle cx="8" cy="8" r="5.5" />
+  </svg>
+);
+export const IconPolygon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+    <polygon points="8,2 14,6 12,13 4,13 2,6" />
+    <circle cx="8" cy="2" r="1.1" fill="currentColor" />
+    <circle cx="14" cy="6" r="1.1" fill="currentColor" />
+    <circle cx="12" cy="13" r="1.1" fill="currentColor" />
+    <circle cx="4" cy="13" r="1.1" fill="currentColor" />
+    <circle cx="2" cy="6" r="1.1" fill="currentColor" />
+  </svg>
+);
+export const IconPencil = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 14 L3 10 L11 2 L14 5 L6 13 Z" />
+    <path d="M10 3 L13 6" />
+  </svg>
+);
+// Icon for the "New Drawing" toolbar button: a coverage-polygon outline
+// with a small filled "+" badge in the top-right corner. Reads as
+// "start a new shape" at a glance without needing to squint at the
+// label. Uses currentColor so it inherits the surrounding button
+// palette (primary variant = light on dark).
+export const IconNewDrawing = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+    <polygon
+      points="6,4 10.5,4.5 11.5,9.5 8.5,13 3.5,11 3.5,6.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+    <circle cx="12.5" cy="3.5" r="2.75" fill="currentColor" />
+    <path
+      d="M 12.5 2 L 12.5 5 M 11 3.5 L 14 3.5"
+      stroke="white"
+      strokeWidth="1.2"
+      strokeLinecap="round"
+    />
+  </svg>
+);

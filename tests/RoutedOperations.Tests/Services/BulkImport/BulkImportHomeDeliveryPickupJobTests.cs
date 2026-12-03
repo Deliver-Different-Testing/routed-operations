@@ -18,7 +18,7 @@ public class BulkImportHomeDeliveryPickupJobTests
     private static async Task<PickupJobToCreateResponse> Run(BulkImportServiceV2 svc, object client, List<TblBulkJob> jobs, PickupJobRequest request)
     {
         var m = typeof(BulkImportServiceV2).GetMethod("GetBulkHomeDeliveryPickupJob", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        return await (Task<PickupJobToCreateResponse>)m.Invoke(svc, new[] { Guid.NewGuid(), client, TimeSpan.FromHours(10), jobs, request })!;
+        return await (Task<PickupJobToCreateResponse>)m.Invoke(svc, [Guid.NewGuid(), client, TimeSpan.FromHours(10), jobs, request])!;
     }
 
     private static TucClient Client(int? suburbId = null) => new()
@@ -38,7 +38,7 @@ public class BulkImportHomeDeliveryPickupJobTests
         var svc = BulkImportServiceV2CoreTests.NewSvc(out _, out _, countryCode: "NZ");
         var request = new PickupJobRequest { PickupJob = new PickupJobToCreateDto { Quantity = 2 } };
 
-        var response = await Run(svc, Client(), new List<TblBulkJob> { Job("Ann", 3, 4m), Job("Bob", 2, 1m) }, request);
+        var response = await Run(svc, Client(), [Job("Ann", 3, 4m), Job("Bob", 2, 1m)], request);
 
         Assert.Equal(7, request.PickupJob.Quantity);
         Assert.Null(response.PickupJob);
@@ -51,7 +51,7 @@ public class BulkImportHomeDeliveryPickupJobTests
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 12, UcsuName = "Ponsonby" });
         seed.SaveChanges();
 
-        var response = await Run(svc, Client(suburbId: 12), new List<TblBulkJob> { Job("Ann", 3, 4m, "fragile"), Job("Bob", 2, 1m) }, null);
+        var response = await Run(svc, Client(suburbId: 12), [Job("Ann", 3, 4m, "fragile"), Job("Bob", 2, 1m)], null);
 
         var p = response.PickupJob;
         Assert.Equal("1 Client St", p.FromAddress);
@@ -79,7 +79,7 @@ public class BulkImportHomeDeliveryPickupJobTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out _, out _, countryCode: "NZ");
 
-        var response = await Run(svc, Client(suburbId), new List<TblBulkJob> { Job("Ann", 1, 2m) }, null);
+        var response = await Run(svc, Client(suburbId), [Job("Ann", 1, 2m)], null);
 
         Assert.Null(response.PickupJob.FromSuburb);
         Assert.Equal("1 Client St", response.PickupJob.FromAddress);
@@ -90,7 +90,7 @@ public class BulkImportHomeDeliveryPickupJobTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out _, out _, countryCode: "NZ");
 
-        var response = await Run(svc, Client(), new List<TblBulkJob>(), new PickupJobRequest());
+        var response = await Run(svc, Client(), [], new PickupJobRequest());
 
         Assert.Null(response);
     }

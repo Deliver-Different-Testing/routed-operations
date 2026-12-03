@@ -1,0 +1,136 @@
+.s1 {
+  background:var(--dd-surface-container);
+  color:var(--mantine-color-dimmed);
+}
+
+.s2 {
+  & > :not(:first-child) {
+    margin-top:16px;
+  }
+}
+
+.s3 {
+  background:var(--mantine-color-red-light);
+  color:var(--mantine-color-red-text);
+}
+
+.s4 {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  font-size:11px;
+  color:var(--mantine-color-dimmed);
+}
+
+.s5 {
+  background:var(--dd-surface-container);
+  overflow-x:auto;
+}
+
+.s6 {
+  color:var(--mantine-color-dimmed);
+}
+
+.s7 {
+  width:100%;
+  font-size:12px;
+  min-width:900px;
+}
+
+.s8 {
+  background:var(--dd-surface);
+  border-bottom:1px solid var(--dd-outline-variant);
+}
+
+.s9 {
+  text-align:left;
+  font-size:11px;
+  font-weight:600;
+  color:var(--mantine-color-dimmed);
+}
+
+.s10 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:6px;
+  padding-bottom:6px;
+  min-width:160px;
+}
+
+.s11 {
+  padding-left:6px;
+  padding-right:6px;
+  padding-top:6px;
+  padding-bottom:6px;
+  text-align:center;
+  min-width:100px;
+}
+
+.s12 {
+  border-bottom:1px solid var(--dd-outline-variant);
+  &:last-child {
+    border-bottom:0;
+  }
+}
+
+.s13 {
+  padding-left:8px;
+  padding-right:8px;
+  padding-top:6px;
+  padding-bottom:6px;
+  vertical-align:top;
+}
+
+.s14 {
+  color:var(--mantine-color-text);
+}
+
+.s15 {
+  font-size:10px;
+  color:var(--mantine-color-dimmed);
+}
+
+.s16 {
+  padding-left:4px;
+  padding-right:4px;
+  padding-top:4px;
+  padding-bottom:4px;
+  text-align:center;
+  border-left:1px solid color-mix(in srgb,var(--dd-outline-variant) 50%,transparent);
+}
+
+.s17 {
+  color:var(--mantine-color-dimmed);
+  font-size:10px;
+}
+
+.s18 {
+  font-size:12px;
+  color:var(--mantine-color-dimmed);
+}
+
+.cellBtn {
+  width: 100%;
+  border-radius: var(--mantine-radius-sm);
+  padding: 4px 6px;
+  font-size: 11px;
+  transition: all 150ms ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.cellBtnSet {
+  color: var(--mantine-color-text);
+  &:hover {
+    background: var(--mantine-primary-color-light);
+  }
+}
+
+.cellBtnEmpty {
+  color: var(--mantine-color-dimmed);
+  &:hover {
+    background: var(--dd-surface);
+  }
+}

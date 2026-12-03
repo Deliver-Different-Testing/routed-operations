@@ -1,0 +1,633 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
+import {
+  pricingService,
+  type OfferedSpeed,
+  type PackageRates,
+  type PricingBootstrap,
+  type RateCell,
+  type Surcharge,
+  type ZoneRateGrid,
+} from '../../services/pricingService';
+import { ClientPicker } from '../../components/common/ClientPicker';
+import { Checkbox, NativeSelect, TextInput, Box, Group, Text } from '@mantine/core';
+import { Button } from '../../components/common/Button';
+import styles from './PricingTab.module.css';
+
+type SubView = 'rates' | 'dimensions' | 'surcharges' | 'speeds';
+const SUB_VIEWS: { key: SubView; label: string }[] = [
+  { key: 'rates', label: 'Zone rates' },
+  { key: 'dimensions', label: 'Dimensions' },
+  { key: 'surcharges', label: 'Surcharges' },
+  { key: 'speeds', label: 'Speeds' },
+];
+
+const money = (v: number | null | undefined) => (v == null ? '' : v.toFixed(2));
+
+function parseMoney(text: string): { value: number | null; error: string | null } {
+  const t = text.trim();
+  if (!t) return { value: null, error: null };
+  const n = Number(t.replace(/[$,\s]/g, ''));
+  if (!Number.isFinite(n)) return { value: null, error: `"${text}" is not a number.` };
+  if (n < 0) return { value: null, error: 'A rate cannot be negative.' };
+  return { value: n, error: null };
+}
+
+/**
+ * Pricing tab (spec 3.3). A zone group and a client at the top, then four
+ * sub-views: the zone rates grid, dimension bands, surcharges and which
+ * speeds are offered.
+ *
+ * Two things on this screen are easy to misread, so both are stated on it
+ * rather than left to be inferred.
+ *
+ *  * Zone rates inherit per cell: a client cell shows its own price in black,
+ *    or the default greyed when it has none. Typing into a grey cell creates
+ *    the override; clearing a black one removes it and the default shows
+ *    through again.
+ *  * Dimension bands do NOT inherit that way. A client with any bands of its
+ *    own uses only its own, with no merge against the default. That is the
+ *    legacy behaviour and changing it would silently reprice, so the sub-view
+ *    says which set is in force.
+ */
+export function PricingTab() {
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const [boot, setBoot] = useState<PricingBootstrap | null>(null);
+  const [clientLabel, setClientLabel] = useState<string | null>(null);
+  const [groupId, setGroupId] = useState<number | null>(null);
+  const [clientId, setClientId] = useState<number | null>(null);
+  const [view, setView] = useState<SubView>('rates');
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const b = await pricingService.bootstrap();
+        setBoot(b.response);
+        if (b.response.groups.length > 0) setGroupId(b.response.groups[0].id);
+      } catch (e) { toast.show((e as Error).message, 'error'); }
+    })();
+  }, [toast]);
+
+  const group = boot?.groups.find((g) => g.id === groupId) ?? null;
+
+  return (
+    <Box className={styles.s1}>
+      <Group gap={8} fz="xs">
+        <label className={styles.s2}>Zone group</label>
+        <NativeSelect className={styles.s3}
+          value={groupId ?? ''}
+          data-testid="pricing-group"
+          onChange={(e) => setGroupId(e.target.value ? Number(e.target.value) : null)}
+        >
+          <option value="">Pick a zone group...</option>
+          {(boot?.groups ?? []).map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}{g.depotName ? ` (${g.depotName})` : ''}
+            </option>
+          ))}
+        </NativeSelect>
+        <label className={styles.s4}>Client</label>
+        <ClientPicker
+          value={clientId}
+          defaultLabel="Default"
+          testId="pricing-client"
+          onChange={(id, label) => { setClientId(id); setClientLabel(label); }}
+        />
+      </Group>
+
+      <Group gap={2} align="stretch" wrap="nowrap" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={2} w="fit-content" className={styles.s5}>
+        {SUB_VIEWS.map((v) => (
+          <Button variant="neutral" size="sm" active={view === v.key}
+            key={v.key}
+            type="button"
+            data-testid={`pricing-view-${v.key}`}
+            onClick={() => setView(v.key)}
+          >
+            {v.label}
+          </Button>
+        ))}
+      </Group>
+
+      {view === 'rates' && (
+        groupId == null
+          ? <Text component="p" fz="xs" fs="italic" className={styles.s2}>Pick a zone group to see its rates.</Text>
+          : <ZoneRatesView groupId={groupId} clientId={clientId} groupHasDepot={group?.depotId != null} />
+      )}
+      {view === 'dimensions' && <DimensionsView clientId={clientId} />}
+      {view === 'surcharges' && <SurchargesView clientId={clientId} />}
+      {view === 'speeds' && <SpeedsView clientId={clientId} />}
+    </Box>
+  );
+}
+
+// ─── ZONE RATES ────────────────────────────────────────────────────────────
+
+function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
+  groupId: number; clientId: number | null; groupHasDepot: boolean;
+}) {
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const [grid, setGrid] = useState<ZoneRateGrid | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await pricingService.zoneRates(groupId, clientId);
+      setGrid(res.response);
+    } catch (e) { toast.show((e as Error).message, 'error'); setGrid(null); }
+    finally { setLoading(false); }
+  }, [groupId, clientId, toast]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const cellAt = useMemo(() => {
+    const m = new Map<string, RateCell>();
+    for (const c of grid?.cells ?? []) m.set(`${c.zone}-${c.speedId}`, c);
+    return m;
+  }, [grid]);
+
+  const commit = async (zone: number, speedId: number, text: string) => {
+    const parsed = parseMoney(text);
+    if (parsed.error) { toast.show(parsed.error, 'error'); return; }
+    const key = `${zone}-${speedId}`;
+    setBusy(key);
+    try {
+      await pricingService.upsertZoneRate({
+        postcodeGroupId: groupId, zone, speedId, clientId,
+        amount: parsed.value,
+        courierPercentage: cellAt.get(key)?.courierPercentage ?? null,
+      });
+      await load();
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+    finally { setBusy(null); }
+  };
+
+  const resetAll = async () => {
+    if (clientId == null || grid == null) return;
+    const ok = await askConfirm({
+      title: 'Reset to default',
+      message: `Remove all ${grid.overriddenCellCount} of ${grid.clientLabel}'s own prices in "${grid.postcodeGroupName}"? They will fall back to the default prices.`,
+      confirmLabel: 'Reset',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const res = await pricingService.resetOverrides(groupId, clientId);
+      toast.show(`${res.response} price${res.response === 1 ? '' : 's'} reset to default`, 'success');
+      await load();
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+  };
+
+  if (loading) return <Text component="p" fz="xs" fs="italic" className={styles.s2}>Loading rates...</Text>;
+  if (!grid) return null;
+
+  if (grid.speeds.length === 0) {
+    return (
+      <Text component="p" fz="xs" fs="italic" className={styles.s2}>
+        No prices on "{grid.postcodeGroupName}" yet.
+        {!groupHasDepot && ' This group has no depot, and prices are still found by depot, so nothing can resolve to it until Phase 2 moves them onto the group.'}
+      </Text>
+    );
+  }
+
+  return (
+    <Box className={styles.s6}>
+      <Group gap={8}>
+        <Text component="p" className={styles.s7}>
+          {grid.postcodeGroupName}
+          {grid.depotName && <Text component="span" className={styles.s2}> - {grid.depotName}</Text>}
+          {' '}- prices for <Text component="span" fw={500}>{grid.clientLabel}</Text>
+        </Text>
+        {clientId != null && (
+          <>
+            <Text
+              data-testid="pricing-override-chip"
+              component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s8}
+            >
+              {grid.overriddenCellCount === 0
+                ? 'No prices of their own'
+                : `Differs from default: ${grid.overriddenCellCount} cell${grid.overriddenCellCount === 1 ? '' : 's'}`}
+            </Text>
+            {grid.overriddenCellCount > 0 && (
+              <Button variant="ghost" size="sm" type="button" onClick={resetAll}>
+                Reset all to default
+              </Button>
+            )}
+          </>
+        )}
+      </Group>
+
+      {grid.resolvedByDepot && (
+        <Text component="p" className={styles.s9}>
+          These prices are still stored against the{' '}
+          {grid.depotName ? `${grid.depotName} depot` : 'depot'} rather than against this zone
+          group. Editing one moves it onto the group.
+        </Text>
+      )}
+
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s10}>
+        <table className={styles.s11} data-testid="pricing-grid">
+          <thead className={styles.s12}>
+            <tr className={styles.s13}>
+              <th className={styles.s14}>Zone</th>
+              {grid.speeds.map((s) => (
+                <th key={s.speedId} className={styles.s15}>
+                  {s.name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {grid.zones.map((zone) => (
+              <tr key={zone} className={styles.s16}>
+                <td className={styles.s17}>
+                  Zone {zone}
+                </td>
+                {grid.speeds.map((s) => {
+                  const cell = cellAt.get(`${zone}-${s.speedId}`);
+                  return (
+                    <td key={s.speedId} className={styles.s18}>
+                      <RateInput
+                        zone={zone}
+                        speedId={s.speedId}
+                        speedName={s.name}
+                        cell={cell ?? null}
+                        showingClient={clientId != null}
+                        busy={busy === `${zone}-${s.speedId}`}
+                        onCommit={commit}
+                      />
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+            <tr className={styles.s19}>
+              <td className={styles.s20}>
+                Courier %
+              </td>
+              {grid.speeds.map((s) => {
+                // One figure per column: the courier percentage is set per
+                // cell in the data but is in practice the same down a column,
+                // so a footer reading several different values says so rather
+                // than picking one.
+                const inColumn = grid.zones
+                  .map((z) => cellAt.get(`${z}-${s.speedId}`)?.courierPercentage)
+                  .filter((v): v is number => v != null);
+                const distinct = [...new Set(inColumn)];
+                return (
+                  <td key={s.speedId} className={styles.s21}>
+                    {distinct.length === 0 ? '-'
+                      : distinct.length === 1 ? `${distinct[0]}%`
+                        : <span title={distinct.join(', ')}>{distinct.length} values</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        </table>
+      </Box>
+
+      {clientId != null && (
+        <Text component="p" fs="italic" className={styles.s7}>
+          Grey is the default price this client inherits. Typing over it creates their own price;
+          clearing the box removes it and the default applies again.
+        </Text>
+      )}
+    </Box>
+  );
+}
+
+function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onCommit }: {
+  zone: number;
+  speedId: number;
+  speedName: string;
+  cell: RateCell | null;
+  showingClient: boolean;
+  busy: boolean;
+  onCommit: (zone: number, speedId: number, text: string) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState(money(cell?.amount));
+  useEffect(() => { setDraft(money(cell?.amount)); }, [cell?.amount]);
+  const inherited = showingClient && (cell?.inherited ?? true);
+  return (
+    <Text component="span" display="inline-flex" className={styles.s22}>
+      {showingClient && !inherited && cell?.amount != null && (
+        <Text component="span" w={6} h={6} className={styles.s23} title="This client's own price" />
+      )}
+      <TextInput
+        type="text"
+        value={draft}
+        disabled={busy}
+        data-testid={`rate-${zone}-${speedId}`}
+        aria-label={`${speedName} price for zone ${zone}`}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          if (draft === money(cell?.amount)) return;
+          void onCommit(zone, speedId, draft);
+        }}
+        placeholder="-" size="xs" w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(inherited ? { color: 'var(--mantine-color-dimmed)' } : { color: 'var(--mantine-color-text)', fontWeight: 500 }) } }}
+      />
+    </Text>
+  );
+}
+
+// ─── DIMENSIONS ────────────────────────────────────────────────────────────
+
+function DimensionsView({ clientId }: { clientId: number | null }) {
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const [data, setData] = useState<PackageRates | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await pricingService.packageRates(clientId);
+      setData(res.response);
+    } catch (e) { toast.show((e as Error).message, 'error'); setData(null); }
+    finally { setLoading(false); }
+  }, [clientId, toast]);
+  useEffect(() => { void load(); }, [load]);
+
+  const remove = async (id: number) => {
+    const ok = await askConfirm({
+      title: 'Delete band',
+      message: 'Delete this dimension band? Jobs falling in it will then use whichever band does cover them, or none.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await pricingService.deletePackageRate(id);
+      toast.show('Band deleted', 'success');
+      await load();
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+  };
+
+  if (loading) return <Text component="p" fz="xs" fs="italic" className={styles.s2}>Loading bands...</Text>;
+  if (!data) return null;
+
+  return (
+    <Box className={styles.s6}>
+      <Text component="p" className={styles.s7} data-testid="dimensions-rule">
+        {clientId == null
+          ? 'The default bands. Every client without bands of its own uses these.'
+          : data.usingOwnRows
+            ? `${data.clientLabel} has its own bands and uses only these. The default bands do not apply to them at all.`
+            : `${data.clientLabel} has no bands of its own, so the default bands below apply. Adding one here means only their own bands apply from then on, with no merge.`}
+      </Text>
+
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s10}>
+        <table className={styles.s11}>
+          <thead className={styles.s12}>
+            <tr className={styles.s13}>
+              <th className={styles.s24}>Name</th>
+              <th className={styles.s24}>Set</th>
+              <th className={styles.s25}>Cubic from</th>
+              <th className={styles.s25}>Cubic to</th>
+              <th className={styles.s25}>Weight from</th>
+              <th className={styles.s25}>Weight to</th>
+              <th className={styles.s25}>Cubic rate</th>
+              <th className={styles.s26} />
+            </tr>
+          </thead>
+          <tbody>
+            {data.rows.length === 0 && (
+              <tr><td colSpan={8} className={styles.s27}>
+                No dimension bands.
+              </td></tr>
+            )}
+            {data.rows.map((r) => (
+              <tr key={r.id} className={styles.s16}>
+                <td className={styles.s28}>{r.name ?? '-'}</td>
+                <td className={styles.s29}>{r.setName ?? '-'}</td>
+                <td className={styles.s30}>{r.fromCubic ?? '-'}</td>
+                <td className={styles.s30}>{r.toCubic ?? '-'}</td>
+                <td className={styles.s30}>{r.fromWeight ?? '-'}</td>
+                <td className={styles.s30}>{r.toWeight ?? '-'}</td>
+                <td className={styles.s31}>{r.cubicRate}</td>
+                <td className={styles.s18}>
+                  {(clientId == null || data.usingOwnRows) && (
+                    <Button variant="ghost" size="sm" type="button" onClick={() => remove(r.id)}>
+                      Delete
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Box>
+    </Box>
+  );
+}
+
+// ─── SURCHARGES ────────────────────────────────────────────────────────────
+
+function SurchargesView({ clientId }: { clientId: number | null }) {
+  const toast = useToast();
+  const askConfirm = useConfirm();
+  const [rows, setRows] = useState<Surcharge[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [newCode, setNewCode] = useState('');
+  const [newAmount, setNewAmount] = useState('');
+  const [adding, setAdding] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await pricingService.surcharges(clientId);
+      setRows(res.response ?? []);
+    } catch (e) { toast.show((e as Error).message, 'error'); setRows([]); }
+    finally { setLoading(false); }
+  }, [clientId, toast]);
+  useEffect(() => { void load(); }, [load]);
+
+  const add = async () => {
+    const parsed = parseMoney(newAmount);
+    if (parsed.error) { toast.show(parsed.error, 'error'); return; }
+    setAdding(true);
+    try {
+      await pricingService.upsertSurcharge({
+        postcode: newCode, clientId, surcharge: parsed.value,
+      });
+      setNewCode(''); setNewAmount('');
+      await load();
+      toast.show('Surcharge saved', 'success');
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+    finally { setAdding(false); }
+  };
+
+  const remove = async (s: Surcharge) => {
+    const ok = await askConfirm({
+      title: 'Delete surcharge',
+      message: `Remove the surcharge on ${s.code}?`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await pricingService.deleteSurcharge(s.id);
+      await load();
+      toast.show('Surcharge deleted', 'success');
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+  };
+
+  return (
+    <Box className={styles.s6}>
+      <Group gap={8}>
+        <TextInput w={112}
+          type="text"
+          value={newCode}
+          onChange={(e) => setNewCode(e.target.value)}
+          placeholder="Postcode"
+          data-testid="surcharge-code"
+        />
+        <TextInput w={112} styles={{ input: { textAlign: 'right' } }}
+          type="text"
+          value={newAmount}
+          onChange={(e) => setNewAmount(e.target.value)}
+          placeholder="Surcharge"
+          data-testid="surcharge-amount"
+        />
+        <Button variant="primary" size="sm"
+          type="button"
+          disabled={adding || !newCode.trim()}
+          onClick={add}
+          data-testid="surcharge-add"
+        >
+          {adding ? 'Saving...' : 'Add'}
+        </Button>
+        <Text component="span" className={styles.s7}>
+          {loading ? 'Loading...' : `${rows.length} surcharge${rows.length === 1 ? '' : 's'}`}
+        </Text>
+      </Group>
+
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s32}>
+        <table className={styles.s11}>
+          <thead className={styles.s12}>
+            <tr className={styles.s13}>
+              <th className={styles.s24}>Postcode</th>
+              <th className={styles.s25}>Surcharge</th>
+              <th className={styles.s26} />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && !loading && (
+              <tr><td colSpan={3} className={styles.s27}>
+                No surcharges.
+              </td></tr>
+            )}
+            {rows.map((s) => (
+              <tr key={s.id} className={styles.s16}>
+                <td className={styles.s33}>{s.code}</td>
+                <td className={styles.s30}>{money(s.surcharge)}</td>
+                <td className={styles.s18}>
+                  <Button variant="ghost" size="sm" type="button" onClick={() => remove(s)}>
+                    Delete
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Box>
+    </Box>
+  );
+}
+
+// ─── SPEEDS ────────────────────────────────────────────────────────────────
+
+function SpeedsView({ clientId }: { clientId: number | null }) {
+  const toast = useToast();
+  const [rows, setRows] = useState<OfferedSpeed[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [q, setQ] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await pricingService.speeds(clientId);
+      setRows(res.response ?? []);
+    } catch (e) { toast.show((e as Error).message, 'error'); setRows([]); }
+    finally { setLoading(false); }
+  }, [clientId, toast]);
+  useEffect(() => { void load(); }, [load]);
+
+  const toggle = async (s: OfferedSpeed, offered: boolean) => {
+    setBusy(s.speedId);
+    try {
+      const res = await pricingService.setSpeedOffered(s.speedId, offered, clientId);
+      setRows((prev) => prev.map((x) => x.speedId === s.speedId ? res.response : x));
+    } catch (e) { toast.show((e as Error).message, 'error'); }
+    finally { setBusy(null); }
+  };
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return needle ? rows.filter((r) => r.name.toLowerCase().includes(needle)) : rows;
+  }, [rows, q]);
+
+  return (
+    <Box className={styles.s6}>
+      <Group gap={8} justify="space-between" wrap="nowrap">
+        <Text component="p" className={styles.s7}>
+          {loading ? 'Loading...' : `${filtered.length} speed${filtered.length === 1 ? '' : 's'}`}
+          {clientId != null && ' - ticked means offered on this client\'s scheduled jobs.'}
+        </Text>
+        <TextInput w={192}
+          type="text"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search speeds..."
+        />
+      </Group>
+
+      <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s34}>
+        <table className={styles.s11}>
+          <thead className={styles.s35}>
+            <tr className={styles.s13}>
+              <th className={styles.s36}>Offered</th>
+              <th className={styles.s24}>Speed</th>
+              {clientId != null && <th className={styles.s24}>Globally</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((s) => (
+              <tr key={s.speedId} className={styles.s16}>
+                <td className={styles.s37}>
+                  <Checkbox
+                    size="xs"
+                    checked={s.offeredForClient}
+                    disabled={busy === s.speedId}
+                    data-testid={`speed-offered-${s.speedId}`}
+                    aria-label={`Offer ${s.name}`}
+                    onChange={(e) => toggle(s, e.target.checked)}
+                  />
+                </td>
+                <td className={styles.s28}>{s.name}</td>
+                {clientId != null && (
+                  <td className={styles.s29}>
+                    {s.offeredGlobally ? 'offered' : '-'}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Box>
+
+      {clientId != null && (
+        <Text component="p" fs="italic" className={styles.s7}>
+          A client with any speeds of its own is offered exactly those, so the global column is
+          context rather than a second answer.
+        </Text>
+      )}
+    </Box>
+  );
+}

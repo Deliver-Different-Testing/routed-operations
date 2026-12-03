@@ -1,0 +1,11 @@
+.c1 {
+
+  > * + * {
+    margin-top: 0.75rem;
+  }
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+}
+

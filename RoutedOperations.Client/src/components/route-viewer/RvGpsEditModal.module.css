@@ -1,0 +1,14 @@
+.c1 {
+  @media (min-width: 48em) {
+    grid-column: span 3 / span 3;
+  }
+}
+
+.c2 {
+  color: var(--mantine-color-dimmed);
+}
+
+.c3 {
+  border-color: var(--mantine-color-default-border);
+}
+

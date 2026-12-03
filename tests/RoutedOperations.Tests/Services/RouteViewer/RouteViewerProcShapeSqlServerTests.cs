@@ -25,7 +25,7 @@ namespace RoutedOperations.Tests.Services.RouteViewer;
 /// </summary>
 public class RouteViewerProcShapeSqlServerTests
 {
-    public static TheoryData<string> Tenants => new() { "RO_SQLSERVER_TEST_CONN", "RO_SQLSERVER_TEST_CONN_US" };
+    public static TheoryData<string> Tenants => ["RO_SQLSERVER_TEST_CONN", "RO_SQLSERVER_TEST_CONN_US"];
 
     private static async Task<(SqlConnection c, SqlTransaction tx)> OpenLocalAsync(string envVar)
     {

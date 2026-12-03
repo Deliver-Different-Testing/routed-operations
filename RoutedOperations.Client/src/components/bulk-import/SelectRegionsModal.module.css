@@ -1,0 +1,70 @@
+.box1 {
+
+}
+
+.box1 > * + * {
+  margin-top: var(--mantine-spacing-sm);
+}
+
+.text1 {
+  color: var(--mantine-color-dimmed);
+}
+
+.box2 {
+  border-color: color-mix(in srgb, var(--mantine-color-red-filled) 40%, transparent);
+}
+
+.box3 {
+  color: var(--mantine-color-text);
+}
+
+.box4 {
+  max-height: rem(400px);
+  overflow-y: auto;
+}
+
+.box4 > * + * {
+  margin-top: var(--mantine-spacing-xs);
+}
+
+.label1 {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-size: rem(14px);
+  font-weight: 500;
+}
+
+.text2 {
+  width: rem(13px);
+}
+
+.text3 {
+  font-size: rem(11px);
+}
+
+.div1 {
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  padding: var(--mantine-spacing-sm);
+}
+
+.regionWarn {
+  border-color: color-mix(in srgb, var(--mantine-color-orange-filled) 50%, transparent);
+  background-color: color-mix(in srgb, var(--mantine-color-orange-filled) 5%, transparent);
+}
+
+.regionDone {
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface);
+  opacity: 0.6;
+}
+
+.regionActive {
+  border-color: var(--mantine-primary-color-filled);
+  background-color: var(--mantine-primary-color-light);
+}
+
+.lineThrough {
+  text-decoration: line-through;
+}

@@ -1,0 +1,55 @@
+.s1 {
+  overflow:auto;
+}
+
+.s2 {
+  border-bottom:1px solid var(--dd-outline-variant);
+}
+
+.s3 {
+  & > :not(:first-child) {
+    margin-top:12px;
+  }
+}
+
+.s4 {
+  display:block;
+}
+
+.s5 {
+  font-size:10px;
+}
+
+.s6 {
+  & > :not(:first-child) {
+    border-top:1px solid var(--dd-outline-variant);
+  }
+}
+
+.s7 {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding-top:6px;
+  padding-bottom:6px;
+}
+
+.s8 {
+  font-size:11px;
+}
+
+.s9 {
+  font-size:10px;
+  letter-spacing:0.025em;
+}
+
+.setBtn {
+  flex: 1 1 0%;
+  text-align: left;
+  padding: 2px 8px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.setBtnOn {
+  font-weight: 500;
+}

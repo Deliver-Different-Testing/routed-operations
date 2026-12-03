@@ -1,0 +1,36 @@
+.box1 > * + * {
+  margin-top: 1rem;
+}
+
+.section1 {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  padding: 0.75rem;
+  background-color: var(--dd-surface);
+}
+
+.box2 {
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+
+.box3 {
+  color: var(--mantine-color-text);
+}
+
+.box4 {
+  color: var(--mantine-color-dimmed);
+}
+
+.label1 {
+  display: block;
+}
+
+.label2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--mantine-font-size-sm);
+}

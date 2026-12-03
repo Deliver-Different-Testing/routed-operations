@@ -95,7 +95,7 @@ public static class ZoneGroupCsvImport
                 ok = false;
             }
 
-            string code = null;
+            string? code = null;
             if (codeText.Length == 0)
             {
                 errors.Add($"Row {line}: the {noun} is empty.");
@@ -168,16 +168,16 @@ public static class ZoneGroupCsvImport
     public static ZoneGroupImportPreview Diff(
         IReadOnlyList<CurrentRow> current, ParseResult parsed, Func<string, bool> isKnown)
     {
-        var errors = new List<string>(parsed.Errors);
-
-        foreach (var split in current.GroupBy(c => c.Code)
-                     .Where(g => g.Select(c => c.Zone).Distinct().Count() > 1)
-                     .OrderBy(g => g.Key))
-        {
-            var zones = string.Join(" and ", split.Select(c => c.Zone).Distinct().OrderBy(z => z));
-            errors.Add($"{split.Key} is in zones {zones} of this group already. The file has one zone "
-                + "per code, so it cannot say which to keep. Fix that code in the group first.");
-        }
+        List<string> errors =
+        [
+            .. parsed.Errors,
+            .. from split in current.GroupBy(c => c.Code)
+                .Where(g => g.Select(c => c.Zone).Distinct().Count() > 1)
+                .OrderBy(g => g.Key)
+            let zones = string.Join(" and ", split.Select(c => c.Zone).Distinct().OrderBy(z => z))
+            select $"{split.Key} is in zones {zones} of this group already. The file has one zone " +
+                   "per code, so it cannot say which to keep. Fix that code in the group first."
+        ];
 
         var byCode = current.GroupBy(c => c.Code).ToDictionary(g => g.Key, g => g.ToList());
         var unchanged = 0;

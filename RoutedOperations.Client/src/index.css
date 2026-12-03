@@ -1,0 +1,31 @@
+
+html, body, #routed-operations-root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Tokens from the DFRNT Mantine theme, so the page follows light/dark. */
+  background: var(--mantine-color-body, #f4f2f1);
+  color: var(--mantine-color-text, #0d0c2c);
+}
+
+/* React Resizable Panels handle - shared between the Route Builder
+   cockpit and the Route Viewer cockpit. */
+[data-panel-resize-handle-enabled] {
+  background: var(--dd-outline-variant, var(--mantine-color-default-border));
+  transition: background 0.15s ease;
+}
+[data-panel-resize-handle-enabled]:hover {
+  background: var(--mantine-primary-color-filled);
+}
+
+/* Route Viewer run-driver car label: white halo so the code + fix time
+   stay readable over job pins and map text. */
+.rv-car-label {
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff;
+  white-space: nowrap;
+}
