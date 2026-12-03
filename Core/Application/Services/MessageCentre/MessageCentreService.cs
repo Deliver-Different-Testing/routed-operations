@@ -87,6 +87,7 @@ public class MessageCentreService(
                 Address = j.ToAddress,
                 Suburb = j.ToSuburb,
                 Mobile = j.DeliverToPhone ?? j.ProofOfDeliveryMobile,
+                Landline = MessageCentreRules.IsLandline(j.DeliverToPhone ?? j.ProofOfDeliveryMobile, Claim("CountryCode")),
                 Email = j.TrackingEmail ?? j.ProofOfDeliveryEmail,
                 ReadyTime = j.ReadyTime,
                 DeliveryDate = j.BookDate,
@@ -292,8 +293,8 @@ public class MessageCentreService(
         // Always read what is already queued: a channel that is still waiting to go is never queued twice.
         var existing = await ListAsync(runDate, null);
         var senders = await ClientNamesAsync(jobs.Values.Select(j => j.ClientId).OfType<int>().Distinct().ToList());
-        var spokenDate = MessageCentreRules.SpokenDate(runDate);
         var country = Claim("CountryCode");
+        var spokenDate = MessageCentreRules.SpokenDate(runDate, country);
         // The browser's request id makes a retried request the same batch, so the unique index and the
         // call booking reference both recognise it instead of sending a second time.
         var batch = req.ClientRequestId is { } rid && rid != Guid.Empty ? rid : Guid.NewGuid();
@@ -469,6 +470,10 @@ public class MessageCentreService(
         if (row.CancelledUtc != null) return true;
         if (row.Channel == RoMessageCentreNotification.ChannelCall)
         {
+            // An unconfirmed booking (timeout, 5xx) may exist at Voice with no id stored here, so it cannot be
+            // cancelled from this side: say no rather than show Cancelled while Voice may still ring the customer.
+            if (string.IsNullOrEmpty(row.VoiceCallId) && row.FailureReason == MessageCentreRules.AmbiguousCallReason)
+                return false;
             var done = string.IsNullOrEmpty(row.VoiceCallId) || await voice.CancelAsync(TenantId, row.VoiceCallId, UserName);
             if (!done) return false;
             row.CancelledUtc = DateTime.UtcNow;

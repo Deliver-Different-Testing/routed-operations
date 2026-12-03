@@ -41,7 +41,7 @@ public class ScheduleBuildOverrideRowsScopeTests
     [Fact]
     public void Weekdays_mask_ignores_out_of_range_active_days_and_matches_base()
         => Assert.Empty(Labels(new() { ClientId = 1, Scope = "schedule", WeekDays = "1000001" },
-            activeDays: new[] { 1, 7, 0, 9 }));
+            activeDays: [1, 7, 0, 9]));
 
     [Fact]
     public void Display_name_differing_uses_header_display_name_as_base()

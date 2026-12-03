@@ -466,9 +466,9 @@ public partial class BulkTruckRoutingTests
     private static string Fixture(string name)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "tests", "e2e", "fixtures", "bulk-truck")))
+        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "RoutedOperations.Client", "tests", "e2e", "fixtures", "bulk-truck")))
             dir = dir.Parent;
-        return Path.Combine(dir!.FullName, "tests", "e2e", "fixtures", "bulk-truck", name);
+        return Path.Combine(dir!.FullName, "RoutedOperations.Client", "tests", "e2e", "fixtures", "bulk-truck", name);
     }
 
     private static async Task<List<Dictionary<string, JsonElement>>> Upload(Rig rig, string name)

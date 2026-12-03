@@ -1,7 +1,10 @@
 import { Checkbox, Stack, Group, Text, Box } from '@mantine/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';
-import { RvResizeHandle } from '../route-viewer/RvResizeHandle';
+import { BoxShell } from '../common/box-shell/BoxShell';
+import { boxShellLayoutProps, useBoxLayout } from '../common/box-shell/useBoxLayout';
+import { LayoutsMenu } from '../common/box-shell/LayoutsMenu';
+import { CockpitBoxes, COCKPIT_PAGE, cockpitStorageKeys, createCockpitBoxes, createDefaultCockpitLayout } from '../../pages/cockpitBoxes';
+import { useAuth } from '../../context/AuthContext';
 import { useCockpitState } from './CockpitState';
 import type { CockpitPatch } from './cockpitPatch';
 import { Button } from '../common/Button';
@@ -20,9 +23,7 @@ import { OptimizePreviewModal, type OptimizeStop } from './OptimizePreviewModal'
 import { BuildConfigModal } from './BuildConfigModal';
 import { BuildAlertModal, type BuildBucketPreview, type BuildSkipReport } from './BuildAlertModal';
 import { FixGpsModal } from './FixGpsModal';
-import { LayoutMenu } from './LayoutMenu';
 import { FilterPresetsMenu } from './FilterPresetsMenu';
-import { DEFAULT_LAYOUT, deleteLayout, loadLayouts, saveLayouts, upsertLayout, type CockpitLayout } from '../../lib/layouts';
 import { deleteFilterPreset, loadFilterPresets, saveFilterPresets, upsertFilterPreset, type FilterPreset } from '../../lib/filterPresets';
 import { jobService } from '../../services/jobService';
 import { runService, type InsertOrUpdateRunBody } from '../../services/runService';
@@ -101,11 +102,17 @@ export function CockpitPage() {
     try { localStorage.setItem('routed-operations.autoRoute', autoRoute ? '1' : '0'); }
     catch { /* localStorage disabled */ }
   }, [autoRoute]);
-  const [layouts, setLayouts] = useState<CockpitLayout[]>(() => loadLayouts());
+  const auth = useAuth();
+  const contactId = auth.contactId ?? null;
+  const storageKeys = useMemo(() => cockpitStorageKeys(contactId), [contactId]);
+  const boxLayout = useBoxLayout({
+    storageKeys,
+    page: COCKPIT_PAGE,
+    createBoxes: createCockpitBoxes,
+    createDefaultLayout: createDefaultCockpitLayout,
+  });
+  const [columnEditMode, setColumnEditMode] = useState(false);
   const [filterPresets, setFilterPresets] = useState<FilterPreset[]>(() => loadFilterPresets());
-  const horizontalRef = useRef<ImperativePanelGroupHandle | null>(null);
-  const leftVerticalRef = useRef<ImperativePanelGroupHandle | null>(null);
-  const runVerticalRef = useRef<ImperativePanelGroupHandle | null>(null);
 
   const loadLookups = useCallback(async (date: string) => {
     try {
@@ -1275,32 +1282,6 @@ export function CockpitPage() {
     }
   };
 
-  // ---- Layout save/load -----------------------------------------------------
-  const handleSaveLayout = (name: string) => {
-    const snap: CockpitLayout = {
-      name,
-      horizontal: horizontalRef.current?.getLayout() ?? DEFAULT_LAYOUT.horizontal,
-      leftVertical: leftVerticalRef.current?.getLayout() ?? DEFAULT_LAYOUT.leftVertical,
-      runVertical: runVerticalRef.current?.getLayout() ?? DEFAULT_LAYOUT.runVertical,
-    };
-    const next = upsertLayout(layouts, snap);
-    setLayouts(next);
-    saveLayouts(next);
-    toast.show(`Layout "${name}" saved`, 'success');
-  };
-  const handleLoadLayout = (layout: CockpitLayout) => {
-    horizontalRef.current?.setLayout(layout.horizontal);
-    leftVerticalRef.current?.setLayout(layout.leftVertical);
-    runVerticalRef.current?.setLayout(layout.runVertical);
-    toast.show(`Layout "${layout.name}" applied`, 'info');
-  };
-  const handleDeleteLayout = (name: string) => {
-    const next = deleteLayout(layouts, name);
-    setLayouts(next);
-    saveLayouts(next);
-    toast.show(`Layout "${name}" deleted`, 'info');
-  };
-
   // ---- Filter presets (Plan §Phase 3 §7) -----------------------------------
   const handleSaveFilterPreset = (name: string) => {
     // Deep-clone the filters snapshot so subsequent mutations don't leak.
@@ -1702,6 +1683,150 @@ export function CockpitPage() {
     { label: 'Remove from run', onClick: () => handleRemoveJobFromRun(job.bulkJobId), danger: true },
   ];
 
+  // Each movable panel's content. The BoxShell card draws the title bar.
+  const renderBoxContent = (boxName: string) => {
+    switch (boxName) {
+      case CockpitBoxes.Groups:
+        return (
+          <Box h="100%" onMouseDownCapture={() => setActivePane('groups')}>
+          <GroupedJobs
+            jobs={displayedJobs}
+            search={state.groupSearch}
+            mode={state.groupMode}
+            onSetMode={(m) => dispatch({ type: 'SET_GROUP_MODE', payload: m })}
+            onSetSearch={(s) => dispatch({ type: 'SET_GROUP_SEARCH', payload: s })}
+            onSelectGroup={(ids) => dispatch({ type: 'REPLACE_MULTISELECT', payload: ids })}
+            onBulkMoveGroup={(ids) => {
+              dispatch({ type: 'REPLACE_MULTISELECT', payload: ids });
+              setBulkMoveOpen(true);
+            }}
+            onContextMenuItems={(ids, label, isTime) => groupContextMenu(ids, label, isTime)}
+            onDragStart={(ids) => dispatch({ type: 'REPLACE_MULTISELECT', payload: ids })}
+          />
+          </Box>
+        );
+      case CockpitBoxes.Jobs:
+        return (
+          <Box h="100%" onMouseDownCapture={() => setActivePane('jobs')}>
+          <JobsList
+            jobs={displayedJobs}
+            sort={state.jobSort}
+            sizeFilter={state.sizeFilter}
+            search={state.jobSearch}
+            onSetSort={(m) => dispatch({ type: 'SET_JOB_SORT', payload: m })}
+            onSetSizeFilter={(f) => dispatch({ type: 'SET_SIZE_FILTER', payload: f })}
+            onSetSearch={(s) => dispatch({ type: 'SET_JOB_SEARCH', payload: s })}
+            selectedJobId={state.selectedJobId}
+            selectedJobIds={state.selectedJobIds}
+            onSelectJob={(id) => dispatch({ type: 'SELECT_JOB', payload: id })}
+            onToggleMultiselect={(id) => dispatch({ type: 'TOGGLE_JOB_MULTISELECT', payload: id })}
+            onToggleAllMultiselect={handleToggleAllMultiselect}
+            onContextMenuItems={(job) => jobContextMenu(job)}
+          />
+          </Box>
+        );
+      case CockpitBoxes.JobDetail:
+        return (
+          <JobDetail
+            job={selectedJob}
+            speeds={state.speeds}
+            onUpdateField={handleUpdateJobField}
+            onOpenGpsFix={(j, leg) => setGpsFixJob({ job: j, leg })}
+            onPrint={(j) => { void handlePrintJobLabel(j); }}
+          />
+        );
+      case CockpitBoxes.Runs:
+        return (
+          <Stack gap={0} h="100%" onMouseDownCapture={() => setActivePane('runs')}>
+          <RunActionToolbar
+            selectedRunCount={state.selectedRunIds.length}
+            hasLockedInSelection={state.runs.some((r) => state.selectedRunIds.includes(r.id) && (r.status ?? 0) > 0)}
+            hasUnlockedInSelection={state.runs.some((r) => state.selectedRunIds.includes(r.id) && (r.status ?? 0) === 0)}
+            onLockAll={() => bulkLockSelected(true)}
+            onUnlockAll={() => bulkLockSelected(false)}
+            onDispatchAll={handleBulkDispatchSelected}
+            onDeleteAll={handleBulkDeleteSelected}
+            onClearSelection={() => dispatch({ type: 'CLEAR_RUN_MULTISELECT' })}
+          />
+          <RunList
+            runs={displayedRuns}
+            allJobs={state.jobs}
+            couriers={allCouriers}
+            selectedRunId={state.selectedRunId}
+            selectedRunIds={state.selectedRunIds}
+            sort={state.runSort}
+            search={state.runSearch}
+            onSetSort={(s) => dispatch({ type: 'SET_RUN_SORT', payload: s })}
+            onSetSearch={(s) => dispatch({ type: 'SET_RUN_SEARCH', payload: s })}
+            onSelectRun={(id) => dispatch({ type: 'SELECT_RUN', payload: id })}
+            onToggleRunMultiselect={(id) => dispatch({ type: 'TOGGLE_RUN_MULTISELECT', payload: id })}
+            onToggleAllRunMultiselect={handleToggleAllRunMultiselect}
+            onCreateRun={handleCreateRun}
+            onRenameRun={handleRenameRun}
+            onDeleteRun={handleDeleteRun}
+            onAssignCourier={handleAssignCourier}
+            onLockRun={handleLockRun}
+            onDispatch={handleDispatch}
+            onPrebook={handlePrebook}
+            onAssignSelectedJobs={handleAssignSelectedJobs}
+            onDropJobs={handleDropJobs}
+            onContextMenuItems={(run, helpers) => runContextMenu(run, helpers)}
+            selectedJobCount={state.selectedJobIds.length}
+          />
+          </Stack>
+        );
+      case CockpitBoxes.RunBuilder:
+        return (
+          <RunBuilder
+            run={selectedRun}
+            selectedJobId={state.selectedJobId}
+            onSelectJob={(id) => dispatch({ type: 'SELECT_JOB', payload: id })}
+            onRemoveJob={handleRemoveJobFromRun}
+            onOptimize={() => { void handleOptimizeRun(); }}
+            onToggleStart={handleToggleStart}
+            onToggleEnd={handleToggleEnd}
+            onVoidJob={handleVoidRunBuilderJob}
+            onUnvoidJob={handleUnvoidRunBuilderJob}
+            onReorderJobs={(r, jobs) => { void handleReorderRunJobs(r, jobs); }}
+          />
+        );
+      case CockpitBoxes.Fleets:
+        return (
+          <FleetsPanel
+            fleets={state.fleets}
+            search={state.fleetSearch}
+            onSetSearch={(s) => dispatch({ type: 'SET_FLEET_SEARCH', payload: s })}
+          />
+        );
+      case CockpitBoxes.Map:
+        return (
+          <GoogleMap
+            // Pass the full jobs list (not displayedJobs) so the map can show
+            // both unassigned pins (grey) AND pins for jobs already on runs
+            // (coloured). Legacy also renders both sets - the Jobs list
+            // filter only affects the LIST, not the map.
+            jobs={state.jobs}
+            selectedRun={selectedRun}
+            // Wire selectedJobId so the map bounces the matching marker
+            // whenever the operator picks a job in the Jobs list, Run
+            // Builder, or group list. Matches legacy highlightPin(job).
+            selectedJobId={state.selectedJobId}
+            // Tint pins from every other run the operator has multi-selected
+            // in the Run List (legacy MULTI_RUN_COLOURS palette). Skips the
+            // primary selectedRun since that already gets sequenced orange.
+            // useMemo keeps the array reference stable so GoogleMap's marker
+            // useEffect only re-runs when the actual selection changes.
+            multiSelectedRuns={mapMultiSelectedRuns}
+            onPinClick={handleMapPinClick}
+            onPinContextMenu={handleMapPinContextMenu}
+            onAddToRunFromMap={handleAddToRunFromMap}
+          />
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <Stack gap={0} pos="relative" h="100%">
       <FiltersBar
@@ -1763,11 +1888,10 @@ export function CockpitPage() {
           onLoad={handleLoadFilterPreset}
           onDelete={handleDeleteFilterPreset}
         />
-        <LayoutMenu
-          layouts={layouts}
-          onSave={handleSaveLayout}
-          onLoad={handleLoadLayout}
-          onDelete={handleDeleteLayout}
+        <LayoutsMenu
+          boxLayout={boxLayout}
+          columnEditMode={columnEditMode}
+          onToggleColumnEditMode={() => setColumnEditMode((v) => !v)}
         />
       </Group>
 
@@ -1780,158 +1904,15 @@ export function CockpitPage() {
         onClearSelection={() => dispatch({ type: 'CLEAR_MULTISELECT' })}
       />
 
-      <Box flex={1} mih={0}>
-        <PanelGroup direction="horizontal" ref={horizontalRef}>
-          <Panel defaultSize={28} minSize={15}>
-            <PanelGroup direction="vertical" ref={leftVerticalRef}>
-              <Panel defaultSize={25} minSize={15}>
-                <Box h="100%" onMouseDownCapture={() => setActivePane('groups')}>
-                <GroupedJobs
-                  jobs={displayedJobs}
-                  search={state.groupSearch}
-                  mode={state.groupMode}
-                  onSetMode={(m) => dispatch({ type: 'SET_GROUP_MODE', payload: m })}
-                  onSetSearch={(s) => dispatch({ type: 'SET_GROUP_SEARCH', payload: s })}
-                  onSelectGroup={(ids) => dispatch({ type: 'REPLACE_MULTISELECT', payload: ids })}
-                  onBulkMoveGroup={(ids) => {
-                    dispatch({ type: 'REPLACE_MULTISELECT', payload: ids });
-                    setBulkMoveOpen(true);
-                  }}
-                  onContextMenuItems={(ids, label, isTime) => groupContextMenu(ids, label, isTime)}
-                  onDragStart={(ids) => dispatch({ type: 'REPLACE_MULTISELECT', payload: ids })}
-                />
-                </Box>
-              </Panel>
-              <RvResizeHandle direction="vertical" />
-              <Panel defaultSize={45} minSize={20}>
-                <Box h="100%" onMouseDownCapture={() => setActivePane('jobs')}>
-                <JobsList
-                  jobs={displayedJobs}
-                  sort={state.jobSort}
-                  sizeFilter={state.sizeFilter}
-                  search={state.jobSearch}
-                  onSetSort={(m) => dispatch({ type: 'SET_JOB_SORT', payload: m })}
-                  onSetSizeFilter={(f) => dispatch({ type: 'SET_SIZE_FILTER', payload: f })}
-                  onSetSearch={(s) => dispatch({ type: 'SET_JOB_SEARCH', payload: s })}
-                  selectedJobId={state.selectedJobId}
-                  selectedJobIds={state.selectedJobIds}
-                  onSelectJob={(id) => dispatch({ type: 'SELECT_JOB', payload: id })}
-                  onToggleMultiselect={(id) => dispatch({ type: 'TOGGLE_JOB_MULTISELECT', payload: id })}
-                  onToggleAllMultiselect={handleToggleAllMultiselect}
-                  onContextMenuItems={(job) => jobContextMenu(job)}
-                />
-                </Box>
-              </Panel>
-              <RvResizeHandle direction="vertical" />
-              <Panel defaultSize={30} minSize={15}>
-                <JobDetail
-                  job={selectedJob}
-                  speeds={state.speeds}
-                  onUpdateField={handleUpdateJobField}
-                  onOpenGpsFix={(j, leg) => setGpsFixJob({ job: j, leg })}
-                  onPrint={(j) => { void handlePrintJobLabel(j); }}
-                />
-              </Panel>
-            </PanelGroup>
-          </Panel>
-
-          <RvResizeHandle direction="horizontal" />
-
-          <Panel defaultSize={26} minSize={15}>
-            <PanelGroup direction="vertical" ref={runVerticalRef}>
-              <Panel defaultSize={50} minSize={20}>
-                <Stack gap={0} h="100%" onMouseDownCapture={() => setActivePane('runs')}>
-                <RunActionToolbar
-                  selectedRunCount={state.selectedRunIds.length}
-                  hasLockedInSelection={state.runs.some((r) => state.selectedRunIds.includes(r.id) && (r.status ?? 0) > 0)}
-                  hasUnlockedInSelection={state.runs.some((r) => state.selectedRunIds.includes(r.id) && (r.status ?? 0) === 0)}
-                  onLockAll={() => bulkLockSelected(true)}
-                  onUnlockAll={() => bulkLockSelected(false)}
-                  onDispatchAll={handleBulkDispatchSelected}
-                  onDeleteAll={handleBulkDeleteSelected}
-                  onClearSelection={() => dispatch({ type: 'CLEAR_RUN_MULTISELECT' })}
-                />
-                <RunList
-                  runs={displayedRuns}
-                  allJobs={state.jobs}
-                  couriers={allCouriers}
-                  selectedRunId={state.selectedRunId}
-                  selectedRunIds={state.selectedRunIds}
-                  sort={state.runSort}
-                  search={state.runSearch}
-                  onSetSort={(s) => dispatch({ type: 'SET_RUN_SORT', payload: s })}
-                  onSetSearch={(s) => dispatch({ type: 'SET_RUN_SEARCH', payload: s })}
-                  onSelectRun={(id) => dispatch({ type: 'SELECT_RUN', payload: id })}
-                  onToggleRunMultiselect={(id) => dispatch({ type: 'TOGGLE_RUN_MULTISELECT', payload: id })}
-                  onToggleAllRunMultiselect={handleToggleAllRunMultiselect}
-                  onCreateRun={handleCreateRun}
-                  onRenameRun={handleRenameRun}
-                  onDeleteRun={handleDeleteRun}
-                  onAssignCourier={handleAssignCourier}
-                  onLockRun={handleLockRun}
-                  onDispatch={handleDispatch}
-                  onPrebook={handlePrebook}
-                  onAssignSelectedJobs={handleAssignSelectedJobs}
-                  onDropJobs={handleDropJobs}
-                  onContextMenuItems={(run, helpers) => runContextMenu(run, helpers)}
-                  selectedJobCount={state.selectedJobIds.length}
-                />
-                </Stack>
-              </Panel>
-              <RvResizeHandle direction="vertical" />
-              <Panel defaultSize={50} minSize={20}>
-                <RunBuilder
-                  run={selectedRun}
-                  selectedJobId={state.selectedJobId}
-                  onSelectJob={(id) => dispatch({ type: 'SELECT_JOB', payload: id })}
-                  onRemoveJob={handleRemoveJobFromRun}
-                  onOptimize={() => { void handleOptimizeRun(); }}
-                  onToggleStart={handleToggleStart}
-                  onToggleEnd={handleToggleEnd}
-                  onVoidJob={handleVoidRunBuilderJob}
-                  onUnvoidJob={handleUnvoidRunBuilderJob}
-                  onReorderJobs={(r, jobs) => { void handleReorderRunJobs(r, jobs); }}
-                />
-              </Panel>
-            </PanelGroup>
-          </Panel>
-
-          <RvResizeHandle direction="horizontal" />
-
-          <Panel defaultSize={14} minSize={10}>
-            <FleetsPanel
-              fleets={state.fleets}
-              search={state.fleetSearch}
-              onSetSearch={(s) => dispatch({ type: 'SET_FLEET_SEARCH', payload: s })}
-            />
-          </Panel>
-
-          <RvResizeHandle direction="horizontal" />
-
-          <Panel defaultSize={32} minSize={20}>
-            <GoogleMap
-              // Pass the full jobs list (not displayedJobs) so the map can show
-              // both unassigned pins (grey) AND pins for jobs already on runs
-              // (coloured). Legacy also renders both sets - the Jobs list
-              // filter only affects the LIST, not the map.
-              jobs={state.jobs}
-              selectedRun={selectedRun}
-              // Wire selectedJobId so the map bounces the matching marker
-              // whenever the operator picks a job in the Jobs list, Run
-              // Builder, or group list. Matches legacy highlightPin(job).
-              selectedJobId={state.selectedJobId}
-              // Tint pins from every other run the operator has multi-selected
-              // in the Run List (legacy MULTI_RUN_COLOURS palette). Skips the
-              // primary selectedRun since that already gets sequenced orange.
-              // useMemo keeps the array reference stable so GoogleMap's marker
-              // useEffect only re-runs when the actual selection changes.
-              multiSelectedRuns={mapMultiSelectedRuns}
-              onPinClick={handleMapPinClick}
-              onPinContextMenu={handleMapPinContextMenu}
-              onAddToRunFromMap={handleAddToRunFromMap}
-            />
-          </Panel>
-        </PanelGroup>
+      <Box flex={1} mih={0} p={4}>
+        <BoxShell
+          {...boxShellLayoutProps(boxLayout)}
+          boxes={boxLayout.boxes}
+          renderBoxContent={renderBoxContent}
+          onRefreshBox={() => undefined}
+          columnEditMode={columnEditMode}
+          onExitColumnEditMode={() => setColumnEditMode(false)}
+        />
       </Box>
 
       <BulkMoveDateModal

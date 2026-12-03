@@ -1,16 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
 import { LabelsSortPickerModal, type LabelsSortMode } from './LabelsSortPickerModal';
 import { WoopReportDatePickerModal } from './WoopReportDatePickerModal';
-import {
-  loadLayouts,
-  saveLayouts,
-  upsertLayout,
-  deleteLayout,
-  DEFAULT_LAYOUT,
-  type CockpitLayout,
-} from '../../lib/layouts';
 import { Box, Group } from '@mantine/core';
 import classes from './RvUtilityActions.module.css';
 
@@ -51,8 +43,8 @@ interface Props {
    *  moment Save-current fires. Kept as a callback (not a snapshot
    *  prop) so we always capture the LIVE arrangement rather than a
    *  stale react state value from an earlier render. */
-  snapshotLayout: () => Pick<CockpitLayout, 'rvHorizontal' | 'rvLeftV' | 'rvMidV' | 'rvSlimV' | 'rvRightV'>;
-  onApplyLayout: (layout: CockpitLayout) => void;
+  /** The page's Layouts menu (movable panels), shown at the end of the cluster. */
+  layoutSlot?: ReactNode;
 }
 
 const PRINT_OPTIONS: Array<[PrintKind, string]> = [
@@ -64,7 +56,7 @@ const PRINT_OPTIONS: Array<[PrintKind, string]> = [
   ['woop', 'Woop Report'],
 ];
 
-export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, onApplyLayout }: Props) {
+export function RvUtilityActions({ onPrint, onTopUp, runDate, layoutSlot }: Props) {
   const user = useAuth();
   // Network partners get neither cluster.
   //
@@ -79,30 +71,11 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
   // Amount ($) input and posts to /runviewer/booking/top-up. One entry
   // gated and the other open is not a decision, it is a miss.
   //
-  // Layout stays: it is per-viewer panel sizing in localStorage, no data.
   // See NP-PAY-PART4-TODO.md T9 / M18.
   const hideTenantActions = user.isNetworkPartner;
-  const [layouts, setLayoutsState] = useState<CockpitLayout[]>(() => loadLayouts('home'));
-  const [layoutOpen, setLayoutOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [labelsModalOpen, setLabelsModalOpen] = useState(false);
   const [woopModalOpen, setWoopModalOpen] = useState(false);
-
-  const saveCurrent = () => {
-    const name = window.prompt('Layout name');
-    if (!name) return;
-    const sizes = snapshotLayout();
-    const next: CockpitLayout = { ...DEFAULT_LAYOUT, name, ...sizes };
-    const updated = upsertLayout(layouts, next);
-    setLayoutsState(updated);
-    saveLayouts(updated, 'home');
-    setLayoutOpen(false);
-  };
-  const removeLayout = (name: string) => {
-    const updated = deleteLayout(layouts, name);
-    setLayoutsState(updated);
-    saveLayouts(updated, 'home');
-  };
 
   const pickPrintOption = (kind: PrintKind) => {
     setPrintOpen(false);
@@ -141,52 +114,7 @@ export function RvUtilityActions({ onPrint, onTopUp, runDate, snapshotLayout, on
       {!hideTenantActions && (
         <Button variant="neutral" size="sm" onClick={onTopUp}>Top Up</Button>
       )}
-      <Box pos="relative" mt={-4}>
-        <Button variant="neutral" size="sm" onClick={() => setLayoutOpen((v) => !v)}>Layout ▾</Button>
-        {layoutOpen && (
-          <>
-            <Box pos="fixed" inset={0} data-testid="menu-backdrop" className={classes.c1} onClick={() => setLayoutOpen(false)} />
-            <Box pos="absolute" right={0} mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c4}>
-              <button
-                type="button"
-                onClick={saveCurrent}
-                className={classes.c5}
-              >
-                + Save current layout...
-              </button>
-              <button
-                type="button"
-                onClick={() => { onApplyLayout(DEFAULT_LAYOUT); setLayoutOpen(false); }}
-                className={classes.c6}
-              >
-                Reset to default
-              </button>
-              {layouts.length === 0 && (
-                <Box px="sm" py={8} fz="xs" className={classes.c7}>No saved layouts.</Box>
-              )}
-              {layouts.map((l) => (
-                <Group key={l.name} gap={0} wrap="nowrap" className={classes.c8}>
-                  <button
-                    type="button"
-                    onClick={() => { onApplyLayout(l); setLayoutOpen(false); }}
-                    className={classes.c9}
-                  >
-                    {l.name}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeLayout(l.name)}
-                    className={classes.c10}
-                    title="Delete"
-                  >
-                    ×
-                  </button>
-                </Group>
-              ))}
-            </Box>
-          </>
-        )}
-      </Box>
+      {layoutSlot}
       <LabelsSortPickerModal
         open={labelsModalOpen}
         onClose={() => setLabelsModalOpen(false)}

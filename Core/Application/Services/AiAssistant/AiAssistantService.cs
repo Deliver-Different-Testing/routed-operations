@@ -84,7 +84,10 @@ public sealed class AiAssistantService(
             yield break;
         }
 
+        // JSON can carry a null element or a null content despite the non-nullable types.
         var cappedMessages = request.Messages
+            .Where(m => m is not null)
+            .Select(m => new AiChatMessage { Role = m.Role ?? string.Empty, Content = m.Content ?? string.Empty })
             .TakeLast(opts.MaxConversationMessages)
             .SkipWhile(m => m.Role == "assistant")
             .ToList();
@@ -190,7 +193,7 @@ public sealed class AiAssistantService(
 
                         rawEvent = stream.Current;
                     }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                     {
                         error = DescribeFailure(ex, anthropic.Model);
                         break;
@@ -202,6 +205,10 @@ public sealed class AiAssistantService(
                         if (evt.Type == "text_delta")
                         {
                             answer.Append(evt.Text);
+                        }
+                        else if (evt.Type == "reset")
+                        {
+                            answer.Clear();
                         }
 
                         yield return evt;
@@ -279,6 +286,7 @@ public sealed class AiAssistantService(
     {
         var grounding = hits.Select(h => new KbSource(h.ArticleId, h.Title, h.IsFaq)).ToList();
         var named = grounding.Concat(seen)
+            .Where(s => !string.IsNullOrEmpty(s.Title))
             .DistinctBy(s => s.ArticleId)
             .Where(s => answer.Contains(s.Title, StringComparison.OrdinalIgnoreCase))
             .ToList();
@@ -311,7 +319,7 @@ public sealed class AiAssistantService(
             var result = await knowledge.SearchAsync(query, GroundingArticles, TimeSpan.FromMilliseconds(timeoutMs), ct);
             return result.Status == CspKbStatus.Ok ? result.Hits : [];
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             Log.Warning(ex, "Knowledge base grounding failed; continuing without it");
             return [];
@@ -342,7 +350,8 @@ public sealed class AiAssistantService(
             if (blockStart.ContentBlock.TryPickBetaFallback(out _))
             {
                 state.DropDeclinedPartial();
-                return null;
+                // Text already streamed from the declined attempt is withdrawn, or the answer would show twice.
+                return new AiAssistantStreamEvent { Type = "reset" };
             }
 
             state.Current = StartBlock(blockStart.ContentBlock);
@@ -412,7 +421,7 @@ public sealed class AiAssistantService(
             var result = await toolImpl.ExecuteAsync(tool.ParsedInput.Value, ct);
             return (ToolOutput.Truncate(result, maxResultChars)!, ToolOutput.IsError(result));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
             Log.Error(ex, "Tool {ToolName} execution failed", tool.Name);
             return (ToolOutput.Error("Tool execution failed."), true);

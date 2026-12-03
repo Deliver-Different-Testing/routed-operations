@@ -36,6 +36,7 @@
 .c8 {
   width: 100%;
   font-size: 0.75rem; line-height: 1rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .c9 {
@@ -43,8 +44,10 @@
   border-style: solid;
   position: sticky;
   top: 0;
-  background-color: var(--mantine-color-body);
-  border-color: var(--mantine-color-default-border);
+  z-index: 1;
+  font-weight: 600;
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
 }
 
 .c10 {
@@ -53,14 +56,15 @@
 }
 
 .c11 {
-  background-color: var(--mantine-color-green-1);
+  background-color: var(--mantine-color-green-light);
   outline-style: solid;
   outline-width: 2px;
-  outline-color: var(--mantine-color-green-4);
+  outline-color: var(--mantine-color-green-filled);
 }
 
 .c12 {
   background-color: var(--mantine-primary-color-light);
+  box-shadow: inset 3px 0 0 var(--mantine-primary-color-filled);
 }
 
 .c13 {
@@ -144,22 +148,22 @@
 }
 
 .k1 {
-  background-color: var(--mantine-color-green-1);
-  color: var(--mantine-color-green-8);
+  background-color: var(--mantine-color-green-light);
+  color: var(--mantine-color-green-light-color);
 }
 
 .k2 {
-  background-color: var(--mantine-color-blue-1);
-  color: var(--mantine-color-blue-8);
+  background-color: var(--mantine-color-blue-light);
+  color: var(--mantine-color-blue-light-color);
 }
 
 .k3 {
-  color: var(--mantine-color-red-text);
-  background-color: var(--mantine-color-red-1);
+  background-color: var(--mantine-color-red-light);
+  color: var(--mantine-color-red-light-color);
 }
 
 .k4 {
-  background-color: var(--mantine-color-orange-1);
-  color: var(--mantine-color-orange-8);
+  background-color: var(--mantine-color-orange-light);
+  color: var(--mantine-color-orange-light-color);
 }
 

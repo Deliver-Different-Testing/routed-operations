@@ -113,7 +113,8 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
         if (evt.type === 'text_delta' && evt.text) {
           setStatus(null);
           update((last) => ({ ...last, content: last.content + evt.text }));
-        } else if (evt.type === 'status') setStatus(statusLabel(evt.text));
+        } else if (evt.type === 'reset') update((last) => ({ ...last, content: '' }));
+        else if (evt.type === 'status') setStatus(statusLabel(evt.text));
         else if (evt.type === 'tool_use') setStatus(statusLabel(evt.toolName));
         else if (evt.type === 'done' && evt.sources?.length) update((last) => ({ ...last, sources: evt.sources ?? undefined }));
         else if (evt.type === 'error') setError(evt.error ?? 'Something went wrong. Please try again.');
@@ -129,6 +130,12 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
         setBusy(false);
       }
     }
+  };
+
+  // Closing the panel stops the answer being generated, so nothing keeps streaming (and costing) unseen.
+  const close = () => {
+    abort.current?.abort();
+    setOpened(false);
   };
 
   const submit = (event: FormEvent) => {
@@ -165,14 +172,14 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
             radius="sm"
             role="dialog"
             aria-label="Auto-mate assistant"
-            onKeyDown={(e) => e.key === 'Escape' && setOpened(false)}
+            onKeyDown={(e) => e.key === 'Escape' && close()}
           >
             <Group className={classes.header} gap="xs" px="md" py="sm" wrap="nowrap">
               <AutoMateLogo size={22} />
               <Text fw={700} size="sm" style={{ flex: 1 }}>
                 Auto-mate assistant
               </Text>
-              <ActionIcon variant="subtle" color="gray" onClick={() => setOpened(false)} aria-label="Close assistant">
+              <ActionIcon variant="subtle" color="gray" onClick={close} aria-label="Close assistant">
                 <X size={18} />
               </ActionIcon>
             </Group>

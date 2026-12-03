@@ -37,6 +37,7 @@ export interface MessageCentreJob {
   address: string | null;
   suburb: string | null;
   mobile: string | null;
+  landline: boolean;
   email: string | null;
   readyTime: string | null;
   deliveryDate: string | null;

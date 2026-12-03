@@ -14,7 +14,7 @@ public class BulkPolygonBuildWktTests
 
     private static string Build(params PolygonPointDto[] pts)
     {
-        try { return (string)Method.Invoke(null, new object[] { pts.ToList() })!; }
+        try { return (string)Method.Invoke(null, [pts.ToList()])!; }
         catch (TargetInvocationException e) { throw e.InnerException!; }
     }
 
@@ -33,7 +33,7 @@ public class BulkPolygonBuildWktTests
     [Fact]
     public void SingleRing_OpenRing_IsAutoClosed()
     {
-        var wkt = Build(Ccw(0, 0, 0, 10).ToArray());
+        var wkt = Build([.. Ccw(0, 0, 0, 10)]);
 
         Assert.Equal("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))", wkt);
     }
@@ -41,7 +41,7 @@ public class BulkPolygonBuildWktTests
     [Fact]
     public void SingleRing_AlreadyClosed_IsNotDoubleClosed()
     {
-        var wkt = Build(Ccw(0, 0, 0, 10, closed: true).ToArray());
+        var wkt = Build([.. Ccw(0, 0, 0, 10, closed: true)]);
 
         Assert.Equal("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0))", wkt);
     }
@@ -57,7 +57,7 @@ public class BulkPolygonBuildWktTests
     [Fact]
     public void FirstRingClockwise_StillBecomesOuterPiece()
     {
-        var wkt = Build(Cw(0, 0, 0, 10).ToArray());
+        var wkt = Build([.. Cw(0, 0, 0, 10)]);
 
         Assert.StartsWith("POLYGON((", wkt);
         Assert.DoesNotContain("MULTIPOLYGON", wkt);
@@ -66,7 +66,7 @@ public class BulkPolygonBuildWktTests
     [Fact]
     public void CwRingAfterCcw_IsHoleOfSamePolygon()
     {
-        var wkt = Build(Ccw(0, 0, 0, 10).Concat(Cw(1, 2, 2, 4)).ToArray());
+        var wkt = Build([.. Ccw(0, 0, 0, 10), .. Cw(1, 2, 2, 4)]);
 
         Assert.StartsWith("POLYGON((0 0, 10 0, 10 10, 0 10, 0 0), (", wkt);
         Assert.DoesNotContain("MULTIPOLYGON", wkt);
@@ -76,7 +76,7 @@ public class BulkPolygonBuildWktTests
     [Fact]
     public void SecondCcwRing_StartsNewPiece_AsMultiPolygon()
     {
-        var wkt = Build(Ccw(0, 0, 0, 10).Concat(Ccw(1, 20, 20, 5)).ToArray());
+        var wkt = Build([.. Ccw(0, 0, 0, 10), .. Ccw(1, 20, 20, 5)]);
 
         Assert.Equal(
             "MULTIPOLYGON(((0 0, 10 0, 10 10, 0 10, 0 0)), ((20 20, 25 20, 25 25, 20 25, 20 20)))", wkt);
@@ -99,7 +99,7 @@ public class BulkPolygonBuildWktTests
     [Fact]
     public void Rings_AreProcessedInRingIndexOrder_NotInputOrder()
     {
-        var wkt = Build(Ccw(1, 20, 20, 5).Concat(Ccw(0, 0, 0, 10)).ToArray());
+        var wkt = Build([.. Ccw(1, 20, 20, 5), .. Ccw(0, 0, 0, 10)]);
 
         Assert.StartsWith("MULTIPOLYGON(((0 0,", wkt);
     }
@@ -108,7 +108,7 @@ public class BulkPolygonBuildWktTests
     public void DegenerateRings_UnderThreeVertices_AreDropped()
     {
         var pts = Ccw(0, 0, 0, 10)
-            .Concat(new[] { new PolygonPointDto(1, 0, 50, 50), new PolygonPointDto(1, 1, 51, 51) })
+            .Concat([new PolygonPointDto(1, 0, 50, 50), new PolygonPointDto(1, 1, 51, 51)])
             .ToArray();
 
         var wkt = Build(pts);

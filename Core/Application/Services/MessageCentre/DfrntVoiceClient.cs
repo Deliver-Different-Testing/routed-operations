@@ -62,6 +62,13 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
     public async Task<VoiceCall> BookAsync(string tenantId, VoiceBookingRequest booking)
     {
         if (!Configured) throw new VoiceBookingException("DFRNT Voice is not connected to Routed Operations.");
+        // Serialising the request happens before anything is sent, so a failure here means no call exists at
+        // Voice and must not be reported as a call that may have been placed.
+        try { JsonSerializer.Serialize(booking, Json); }
+        catch (Exception ex) when (ex is NotSupportedException or JsonException)
+        {
+            throw new VoiceBookingException("The call could not be prepared.", ex);
+        }
         try
         {
             using var res = await http.SendAsync(Request(HttpMethod.Post, tenantId, "/calls", booking));

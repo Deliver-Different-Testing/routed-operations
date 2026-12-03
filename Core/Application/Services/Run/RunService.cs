@@ -203,7 +203,7 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                                       j.RegionID) IN ({inList}) ) )
                      AND ISNULL(j.Done, 0) = 0
                      {dateClause}";
-            var jobIds = await QueryRegionJobIdsAsync(sql, parameters.ToArray());
+            var jobIds = await QueryRegionJobIdsAsync(sql, [.. parameters]);
             jobQuery = jobQuery.Where(j => jobIds.Contains(j.BulkJobId));
         }
 
@@ -470,7 +470,7 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
             : JsonConvert.SerializeObject(run.GoogleRouteResponse);
         TblBulkRun? entity;
 
-        if (!run.Id.HasValue || run.Id.Value == 0)
+        if (run.Id is null or 0)
         {
             entity = new TblBulkRun
             {

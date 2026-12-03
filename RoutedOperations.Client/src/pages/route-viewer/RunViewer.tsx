@@ -2,8 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActionIcon, Checkbox, Stack, Box, Text } from '@mantine/core';
-import { Panel, PanelGroup, type ImperativePanelGroupHandle } from 'react-resizable-panels';
-import { RvResizeHandle } from '../../components/route-viewer/RvResizeHandle';
+import { BoxShell } from '../../components/common/box-shell/BoxShell';
+import { boxShellLayoutProps, useBoxLayout } from '../../components/common/box-shell/useBoxLayout';
+import { LayoutsMenu } from '../../components/common/box-shell/LayoutsMenu';
+import { RvBoxShellSlot } from '../../components/route-viewer/RvBox';
+import {
+  RUN_VIEWER_PAGE, RvBoxes, SLIM_BOXES, createDefaultRunViewerLayout, createRunViewerBoxes, runViewerStorageKeys,
+} from './runViewerBoxes';
 import { useAuth } from '../../context/AuthContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
 import { useHotkeys } from '../../hooks/useHotkeys';
@@ -27,6 +32,7 @@ import {
 } from '../../lib/labelPrint';
 import { RvBox } from '../../components/route-viewer/RvBox';
 import { RvOverviewBox } from '../../components/route-viewer/RvOverviewBox';
+import { RvSummaryStrip } from '../../components/route-viewer/RvSummaryStrip';
 import { RvRunListLite } from '../../components/route-viewer/RvRunListLite';
 import { RvMapBox } from '../../components/route-viewer/RvMapBox';
 import { RvScanDetailBox } from '../../components/route-viewer/RvScanDetailBox';
@@ -36,7 +42,6 @@ import { RvUtilityActions } from '../../components/route-viewer/RvUtilityActions
 import { TopUpDialog } from '../../components/route-viewer/TopUpDialog';
 import { TransferRouteDialog } from '../../components/route-viewer/TransferRouteDialog';
 import { pickSiblingAction } from '../../lib/siblingTab';
-import { DEFAULT_LAYOUT, type CockpitLayout } from '../../lib/layouts';
 import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
 import { routeViewerService, type BulkJob, type BulkRun } from '../../services/routeViewerService';
 import { useToast } from '../../context/ToastContext';
@@ -44,23 +49,11 @@ import classes from './RunViewer.module.css';
 
 // Route Viewer Home / Run Viewer cockpit.
 //
-// Layout uses react-resizable-panels (same library the Routes cockpit
-// uses) so both surfaces share resize + save-layout UX exactly. Nested
-// PanelGroup structure:
-//
-//   PanelGroup horizontal
-//   ├── Panel Left (Overview + RunList stacked)
-//   ├── PanelResizeHandle
-//   ├── Panel Middle (RunJobs + JobDetail stacked)
-//   ├── PanelResizeHandle
-//   ├── Panel Slim (PreAssigned + Returns + Exceptions stacked)
-//   ├── PanelResizeHandle
-//   └── Panel Right (Map + ScanDetail stacked)
-//
-// Sizes are read/written via imperative refs on Save / Apply so the
-// Layout dropdown captures the actual current arrangement. Persistence
-// piggybacks on the same lib/layouts.ts store the Routes cockpit uses,
-// scoped to 'home' so Route Viewer + Route Builder don't collide.
+// The panels (Overview, Run List, Run, Detail, Pre Assigned / Returns /
+// Exceptions, Map, Couriers, Client Intel, Scan Detail) sit in the shared
+// BoxShell, so a person can drag them between columns, resize them and save
+// named layouts to their account (see runViewerBoxes.ts and the Layout menu in
+// the top bar). Each panel's content is rendered by renderBoxContent below.
 export default function RunViewer() {
   const user = useAuth();
   const toast = useToast();
@@ -147,13 +140,15 @@ export default function RunViewer() {
   // detail flow resumes cleanly.
   const [selectedCourier, setSelectedCourier] = useState<{ code: string; name: string } | null>(null);
 
-  // Imperative refs on each PanelGroup so the Layout menu can snapshot
-  // current sizes for Save and reset them on Apply.
-  const hRef = useRef<ImperativePanelGroupHandle | null>(null);
-  const leftVRef = useRef<ImperativePanelGroupHandle | null>(null);
-  const midVRef = useRef<ImperativePanelGroupHandle | null>(null);
-  const slimVRef = useRef<ImperativePanelGroupHandle | null>(null);
-  const rightVRef = useRef<ImperativePanelGroupHandle | null>(null);
+  const contactId = user.contactId ?? null;
+  const storageKeys = useMemo(() => runViewerStorageKeys(contactId), [contactId]);
+  const boxLayout = useBoxLayout({
+    storageKeys,
+    page: RUN_VIEWER_PAGE,
+    createBoxes: createRunViewerBoxes,
+    createDefaultLayout: createDefaultRunViewerLayout,
+  });
+  const [columnEditMode, setColumnEditMode] = useState(false);
   // Anchor for the Client Intel jump icon in the JobDetail header.
   // Wrapper div around <RvClientIntelBox> gets a plain HTMLDivElement
   // ref so we can scrollIntoView on click, matching legacy
@@ -445,26 +440,6 @@ export default function RunViewer() {
     } catch { /* skip */ }
   }, [viewMode, filterStorageKey]);
 
-  // Snapshot the live layout for the Save-current-layout action. Falls
-  // back to DEFAULT_LAYOUT arrays if a ref isn't attached yet (should
-  // never happen after first paint but stays defensive).
-  const snapshotLayout = useCallback((): Pick<CockpitLayout, 'rvHorizontal' | 'rvLeftV' | 'rvMidV' | 'rvSlimV' | 'rvRightV'> => ({
-    rvHorizontal: hRef.current?.getLayout() ?? DEFAULT_LAYOUT.rvHorizontal,
-    rvLeftV: leftVRef.current?.getLayout() ?? DEFAULT_LAYOUT.rvLeftV,
-    rvMidV: midVRef.current?.getLayout() ?? DEFAULT_LAYOUT.rvMidV,
-    rvSlimV: slimVRef.current?.getLayout() ?? DEFAULT_LAYOUT.rvSlimV,
-    rvRightV: rightVRef.current?.getLayout() ?? DEFAULT_LAYOUT.rvRightV,
-  }), []);
-
-  const applyLayout = (layout: CockpitLayout) => {
-    if (layout.rvHorizontal) hRef.current?.setLayout(layout.rvHorizontal);
-    if (layout.rvLeftV) leftVRef.current?.setLayout(layout.rvLeftV);
-    if (layout.rvMidV) midVRef.current?.setLayout(layout.rvMidV);
-    if (layout.rvSlimV) slimVRef.current?.setLayout(layout.rvSlimV);
-    if (layout.rvRightV) rightVRef.current?.setLayout(layout.rvRightV);
-    toast.show(`Applied layout: ${layout.name}`);
-  };
-
   // #1002: no visible run selected = empty grid, even if the query cache
   // still holds rows for the previous selection.
   const rawRunJobs = singleRun != null ? (runJobsQuery.data ?? []) : [];
@@ -705,6 +680,495 @@ export default function RunViewer() {
     onArrowDown: () => moveArrow(1),
   });
 
+  // Each movable panel's content. The BoxShell card draws the title bar; RvBox
+  // moves its actions into that bar (see RvBoxShellSlot).
+  const renderBoxContent = (boxName: string, headerSlot?: HTMLElement | null) => {
+    const content = (() => {
+      switch (boxName) {
+        case RvBoxes.Overview:
+          return (
+            <RvOverviewBox
+              runDate={filters.runDate}
+              onRegionPick={(regionId) => onFiltersChange({ ...filters, regionIds: [regionId] })}
+              clientIds={filters.clientIds}
+              regionIds={filters.regionIds}
+              speedIds={filters.speedIds}
+            />
+          );
+        case RvBoxes.RunList:
+          return (
+            <RvBox title="Run List">
+              <RvRunList
+                runs={visibleRuns}
+                selectedIds={selectedRunKeys}
+                onSelect={onSelectRunFromTable('runList')}
+                onContextMenu={onContextMenu}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
+                isLoading={runsQuery.isLoading}
+                runColorMap={runColorMap}
+                onVisibleRunsChange={(ids) => { runListVisibleRef.current = ids; }}
+                onDropCourier={(run, courierCode) => {
+                  // #311/#326 + #816: `from` is the dropped-on ROW's
+                  // courier, so only that half of a split run moves.
+                  const from = run.courierCode ?? null;
+                  // Cheetah R2: runDate lets a route run (id < 0) resolve its jobs.
+                  routeViewerService.preAssignRun(run.id, courierCode, from, filters.runDate)
+                    .then((res) => {
+                      // F1: a route run reports moved / skipped / failed counts.
+                      toast.show(formatRunAssignToast(res, `Pre-assigned ${courierCode} to run ${run.name ?? run.id}.`));
+                      runsQuery.refetch();
+                    })
+                    .catch((err) => toast.show(`Assign failed: ${err.message}`));
+                }}
+                onDropRunJobs={(toRun, fromRunId, jobIds) => {
+                  const toRunId = toRun.id;
+                  // #1004: a synthetic route run's id is -RouteId, so
+                  // the route id is the negated run id. A real bulk run
+                  // is not a route and is refused (it used to send
+                  // tblBulkRun.ID as a RouteId). Same-run drop = no-op.
+                  const target = resolveRunDropRoute(toRunId, fromRunId, toRun.name);
+                  if (target.kind === 'same-run') return;
+                  if (target.kind === 'not-a-route') {
+                    toast.show(target.message, 'error');
+                    return;
+                  }
+                  routeViewerService.transferRoute({
+                    jobIds,
+                    toRouteId: target.routeId,
+                    transferBooking: false,
+                    transferZipcodes: false,
+                  })
+                    .then((res) => {
+                      toast.show(
+                        `Moved ${res.succeeded} job${res.succeeded === 1 ? '' : 's'} to run ${toRun.name ?? toRunId}.`,
+                      );
+                      runsQuery.refetch();
+                      if (singleRunId != null) {
+                        queryClient.invalidateQueries({ queryKey: ['rv-run-jobs', singleRunId] });
+                      }
+                    })
+                    .catch((err) => toast.show(`Move failed: ${err.message}`));
+                }}
+              />
+            </RvBox>
+          );
+        case RvBoxes.RunJobs:
+          return (
+            <RvBox
+              title={singleRun ? `Run - ${singleRun.name ?? singleRun.id}` : 'Run - (select a run)'}
+              actions={
+                <>
+                  {/* Tier-2 item 14: cancelled + multibox toggles.
+                      Hidden by default (per master spec) so the
+                      grid isn't cluttered with V-status jobs or
+                      child boxes; operators opt in when needed. */}
+                  <Checkbox
+                    size="xs"
+                    label="Cancelled"
+                    title="Show cancelled (V) jobs"
+                    checked={rjShowCancelled}
+                    onChange={(e) => setRjShowCancelled(e.target.checked)}
+                  />
+                  <Checkbox
+                    size="xs"
+                    label="Multibox"
+                    title="Show multibox child rows"
+                    checked={rjShowMultibox}
+                    onChange={(e) => setRjShowMultibox(e.target.checked)}
+                  />
+                  {/* Both print controls are bulk-label flows, which the
+                      server refuses for a partner
+                      (EnsureBulkLabelFlowSupportedForNpAsync). Hiding them
+                      so a partner is not handed two buttons whose only
+                      outcome is a failure toast. Same reasoning as the
+                      Print menu in RvUtilityActions.
+                      See NP-PAY-PART4-TODO.md F7. */}
+                  {!user.isNetworkPartner && (
+                  <>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size="md"
+                    title="Print labels for run"
+                    onClick={() => {
+                      if (singleRunId == null) return;
+                      const payload = runLabelPayload(1);
+                      if (payload.jobIds == null && payload.bulkJobIds == null) { toast.show(NO_LABELS_MESSAGE); return; }
+                      openLabelPdf(payload).catch((e) => {
+                        const msg = labelFailureText('Print labels failed', (e as Error).message);
+                        toast.show(msg, msg.startsWith('No labels') ? undefined : 'error');
+                      });
+                    }}
+                  >
+                    {/* tag icon */}
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20.59 13.41 13.41 20.59a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                      <line x1="7" y1="7" x2="7.01" y2="7" />
+                    </svg>
+                  </ActionIcon>
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size="md"
+                    title="Print run (Sort Mode picker)"
+                    onClick={() => {
+                      if (singleRunId == null) { toast.show('Select a run first.'); return; }
+                      setPrintRunOpen(true);
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="6 9 6 2 18 2 18 9" />
+                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                      <rect x="6" y="14" width="12" height="8" />
+                    </svg>
+                  </ActionIcon>
+                  </>
+                  )}
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    size="md"
+                    title="Refresh"
+                    onClick={() => runJobsQuery.refetch()}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="23 4 23 10 17 10" />
+                      <polyline points="1 20 1 14 7 14" />
+                      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                    </svg>
+                  </ActionIcon>
+                </>
+              }
+            >
+              {singleRun == null && (
+                <Box p="sm" fz="xs" className={classes.c3}>Pick a run to see its jobs.</Box>
+              )}
+              {singleRun != null && (
+                <table className={classes.c4}>
+                  <thead className={classes.c5}>
+                    <tr className={classes.c6}>
+                      <SortableTh label="Status" k="jobStatus" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="Client" k="clientCode" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="Job #" k="jobNumber" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="D Date" k="bookDate" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="R Time" k="bookTime" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="Address" k="toAddress" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="City" k="toCity" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="Agent/NP" k="agentName" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="Courier" k="courierName" cur={rjSort} onClick={toggleRjSort} />
+                      <SortableTh label="Speed" k="speedName" cur={rjSort} onClick={toggleRjSort} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {runJobs.map((j) => {
+                      // Key selection styling on jobId (tucJob.ucjbID),
+                      // not bulkJobId - the latter is 0 for every row
+                      // on synthetic Route runs so bulkJobId keying
+                      // makes every row appear selected at once.
+                      const active = selectedJobId === j.jobId;
+                      const multiSel = selectedJobIds.includes(j.jobId);
+                      // Legacy tenantDate / tenantDateTime filter behaviour:
+                      //   NZ -> dd/MM/yyyy + HH:mm (24h)
+                      //   US -> MM/dd/yyyy + h:mm AM/PM (12h)
+                      // SP already emits dd/MM/yyyy + HH:mm:ss so the
+                      // helpers just re-shape the string per tenant.
+                      const dDate = tenantDateFromSpString(j.bookDate, user.isUsTenant) || '-';
+                      const rTime = tenantTimeFromSpString(j.bookTime, user.isUsTenant) || '-';
+                      // Per-row Address / City resolution, matching
+                      // legacy showsPickupSideForRow + runBuilder.tpl:
+                      //   Inbound   -> always pickup side.
+                      //   Outbound  -> always delivery side.
+                      //   Combined  -> per-row: LHP shows pickup,
+                      //                everything else shows delivery.
+                      // Rolls up to: "LHP row shows pickup" (works
+                      // uniformly because Inbound is already LHP-only
+                      // and Outbound already excludes LHP).
+                      const jnUpper = (j.jobNumber ?? '').trim().toUpperCase();
+                      const showPickupSide = jnUpper.endsWith('LHP');
+                      const rowAddress = showPickupSide ? (j.fromAddress ?? '-') : (j.toAddress ?? '-');
+                      const rowCity = showPickupSide
+                        ? (j.fromCity ?? j.fromSuburb ?? '-')
+                        : (j.toCity ?? j.toSuburb ?? '-');
+                      // Missing-GPS warning per legacy runBuilder.tpl:37,40:
+                      // legacy renders a `fa fa-exclamation` next to the
+                      // address string when the row's relevant lat is
+                      // null. LHP rows check pickup lat (fromLat), other
+                      // rows check delivery lat (toLat). Operators use
+                      // this to spot jobs that will fail routing before
+                      // drilling into the Detail panel. Without it the
+                      // grid hides a real dispatch signal.
+                      const rowLatMissing = showPickupSide
+                        ? (j.pickUpLatitude == null)
+                        : (j.toLat == null);
+                      return (
+                        <tr
+                          key={j.jobId}
+                          draggable={singleRun != null && j.jobId > 0}
+                          onDragStart={(e) => {
+                            // Audit item 20: batch payload = "drop
+                            // this whole selection", so include every
+                            // multi-selected id when the dragged row
+                            // is part of it; otherwise just this row.
+                            // #1004: the transfer-route proc anchors
+                            // on tucJob.ucjbID (RVW_stpTransferRouteForFamilies
+                            // @JobIDs), so the payload carries jobIds.
+                            // It used to carry bulkJobIds, which are 0
+                            // on every synthetic route row (Medical)
+                            // and a different id space elsewhere.
+                            const inSel = selectedJobIds.includes(j.jobId);
+                            const jobIds = inSel && selectedJobIds.length > 1
+                              ? selectedJobIds.filter((id) => id > 0 && runJobs.some((row) => row.jobId === id))
+                              : (j.jobId > 0 ? [j.jobId] : []);
+                            if (jobIds.length === 0) {
+                              e.preventDefault();
+                              return;
+                            }
+                            e.dataTransfer.setData(
+                              'application/rv-run-jobs',
+                              JSON.stringify({ fromRunId: singleRunId ?? 0, jobIds }),
+                            );
+                            e.dataTransfer.effectAllowed = 'move';
+                            // Legacy homeView.html #draggingItems
+                            // floating pill: build a small "N Jobs"
+                            // element off-screen and use it as the
+                            // drag image so the operator sees what
+                            // they're moving instead of a row ghost.
+                            try {
+                              const pill = document.createElement('div');
+                              pill.textContent = `${jobIds.length} Job${jobIds.length === 1 ? '' : 's'}`;
+                              pill.style.position = 'absolute';
+                              pill.style.top = '-1000px';
+                              pill.style.left = '-1000px';
+                              pill.style.padding = '4px 8px';
+                              pill.style.background = 'var(--mantine-primary-color-filled)';
+                              pill.style.color = 'var(--mantine-primary-color-contrast)';
+                              pill.style.borderRadius = '4px';
+                              pill.style.fontSize = '12px';
+                              pill.style.fontWeight = '600';
+                              document.body.appendChild(pill);
+                              e.dataTransfer.setDragImage(pill, 0, 0);
+                              // Clean the transient element after
+                              // the browser has snapshotted it.
+                              window.setTimeout(() => {
+                                if (pill.parentNode) pill.parentNode.removeChild(pill);
+                              }, 0);
+                            } catch { /* setDragImage unsupported - ignore */ }
+                          }}
+                          onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
+                          onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
+                          className={`${classes.c10} ${j.isRouteMaster ? classes.c7 : ''}${
+                            active
+                              ? classes.c8
+                              : multiSel
+                                ? classes.c8
+                                : classes.c9
+                          }`}
+                        >
+                          <td className={classes.c11}>
+                            <span className={`${classes.c12} ${jobStatusClass(j.jobStatus)}`}>
+                              {j.jobStatus ?? '-'}
+                            </span>
+                          </td>
+                          <td className={classes.c11}>{j.clientCode ?? '-'}</td>
+                          <td className={classes.c13}>
+                            {j.jobNumber ?? '-'}
+                            {j.isRouteMaster && (
+                              <Text
+                                component="span" ml={4} display="inline-block" px={4} bdrs="sm" className={classes.c14}
+                                title="Route pay job: not a delivery, never sent to the driver's phone"
+                              >
+                                Route pay
+                              </Text>
+                            )}
+                          </td>
+                          <td className={classes.c11}>{dDate}</td>
+                          <td className={classes.c11}>{rTime}</td>
+                          <td className={classes.c15} title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>
+                            {rowAddress}
+                            {rowLatMissing && (
+                              <Text
+                                component="span" ml={4} display="inline-flex" w={16} h={16} fw={700} className={classes.c16}
+                                title="GPS missing - job will fail routing"
+                                aria-label="GPS missing"
+                              >
+                                !
+                              </Text>
+                            )}
+                          </td>
+                          <td className={classes.c17}>{rowCity}</td>
+                          <td className={classes.c11}>
+                            {j.agentName || '-'}
+                            {j.isNpAgent && (
+                              <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c18}>NP</Text>
+                            )}
+                          </td>
+                          <td className={classes.c11}>
+                            {j.courierName?.trim()
+                              ? (j.courierCode ? `${j.courierName}:${j.courierCode}` : j.courierName)
+                              : '-'}
+                          </td>
+                          <td className={classes.c11}>{j.speedName ?? j.speed ?? '-'}</td>
+                        </tr>
+                      );
+                    })}
+                    {runJobsQuery.isLoading && (
+                      <tr><td colSpan={10} className={classes.c19}>Loading...</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </RvBox>
+          );
+        case RvBoxes.JobDetail:
+          return (
+            <RvJobDetail
+              bulkJobId={siblingOverride?.bulkJobId ?? selectedRowBulkJobId}
+              selectedCourier={selectedCourier}
+              initialJob={siblingOverride?.job ?? selectedRow}
+              onPickSibling={(sib) => {
+                // #1134: a tab only changes what this panel shows
+                // (legacy homeControl.js:368-385 selectRelatedJob).
+                // Render the sibling payload and leave the grid
+                // selection alone; the parent is never a run row, so
+                // looking it up in runJobs emptied the panel. The tab
+                // of the selected row goes back to that row.
+                if (pickSiblingAction(sib, selectedRow?.jobId ?? null) === 'row') {
+                  setSiblingOverride(null);
+                } else {
+                  setSiblingOverride(sib);
+                }
+              }}
+              onPrint={doPrintJobReport}
+              onSend={(j) => {
+                // POD email: proxies to legacy /Home/SendPOD via the
+                // same env-gated proxy the labels use. Prompt for the
+                // destination address; default to trackingEmail /
+                // deliverToPhone contact email if the job carries one.
+                const suggested = j.trackingEmail || j.proofOfDeliveryEmail || '';
+                const to = window.prompt('Send POD to email:', suggested);
+                if (!to) return;
+                routeViewerService.sendPodEmail(j.bulkJobId, to.trim())
+                  .then(() => toast.show(`POD emailed to ${to}.`))
+                  .catch((err) => toast.show(`SendPOD failed: ${err.message}`));
+              }}
+              onTransferRoute={(j) => {
+                // Legacy homeControl.js:246-262 openTransferRouteForCurrentJob:
+                // open the dialog for the job the panel shows (parent
+                // tab included); RVW_stpTransferRouteForFamilies moves
+                // a root's whole family, a leg on its own.
+                if (!(j.jobId > 0)) { toast.show('No job selected.'); return; }
+                setDetailTransferJob(j);
+              }}
+              onJumpToClientIntel={() => {
+                clientIntelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+              }}
+            />
+          );
+        case RvBoxes.PreAssigned:
+          return (
+            <RvRunListLite
+              variant="preAssigned"
+              runs={runsQuery.data ?? []}
+              selectedIds={selectedRunKeys}
+              onSelect={onSelectRunFromTable('preAssigned')}
+              onContextMenu={onContextMenu}
+              runColorMap={runColorMap}
+              onVisibleRunsChange={(ids) => { preAssignedVisibleRef.current = ids; }}
+            />
+          );
+        case RvBoxes.Returns:
+          return (
+            <RvRunListLite
+              variant="returns"
+              runs={runsQuery.data ?? []}
+              selectedIds={selectedRunKeys}
+              onSelect={onSelectRunFromTable('returns')}
+              onContextMenu={onContextMenu}
+              runColorMap={runColorMap}
+              onVisibleRunsChange={(ids) => { returnsVisibleRef.current = ids; }}
+            />
+          );
+        case RvBoxes.Exceptions:
+          return (
+            <RvRunListLite
+              variant="exceptions"
+              runs={runsQuery.data ?? []}
+              selectedIds={selectedRunKeys}
+              onSelect={onSelectRunFromTable('exceptions')}
+              onContextMenu={onContextMenu}
+              runColorMap={runColorMap}
+              onVisibleRunsChange={(ids) => { exceptionsVisibleRef.current = ids; }}
+            />
+          );
+        case RvBoxes.Map:
+          return (
+            <RvMapBox
+              runDate={filters.runDate}
+              runJobs={runJobs}
+              selectedJobId={selectedRowBulkJobId}
+              viewMode={viewMode}
+              runColorMap={runColorMap}
+              primaryRunKey={singleRunKey ?? undefined}
+              extraRunJobs={extraRunJobs}
+              originLat={singleRun?.originLatitude ?? null}
+              originLng={singleRun?.originLongitude ?? null}
+              runCourierId={singleRun?.courierId ?? null}
+            />
+          );
+        case RvBoxes.Couriers:
+          return (
+            <RvCouriersBox
+              runDate={filters.runDate}
+              availableOnly={filters.availableCouriersOnly}
+              onPick={(c) => {
+                // Two effects per legacy: narrow Run List by
+                // courierId AND swap the JobDetail pane for the
+                // Google Maps embed centred on this courier.
+                onFiltersChange({ ...filters, courierId: c.courierId });
+                setSelectedCourier({ code: c.code, name: c.name });
+              }}
+            />
+          );
+        case RvBoxes.ClientIntel:
+          return (
+            <Box ref={clientIntelRef} h="100%">
+              <RvClientIntelBox mobile={selectedJobDetail?.deliverToPhone ?? selectedJobDetail?.phone ?? null} />
+            </Box>
+          );
+        case RvBoxes.ScanDetail:
+          // #1134 R4: scans follow the job the Detail panel shows.
+          // Rows / tabs with no tblBulkJob row (every *LHP leg)
+          // are looked up by job number + run date, as legacy
+          // loadScanDetailForJob does (homeControl.js:293) and
+          // Linehaul.tsx does for its legs. A job that has a bulk
+          // row (parent, DEL) is looked up by bulkJobId, so NP /
+          // branch scope is checked on that bulk job and not on
+          // the family's base job number.
+          return (
+            <RvScanDetailBox
+              selectedJobId={siblingOverride
+                ? (siblingOverride.bulkJobId > 0 ? siblingOverride.bulkJobId : null)
+                : (selectedRowBulkJobId != null && selectedRowBulkJobId > 0 ? selectedRowBulkJobId : null)}
+              jobNumber={siblingOverride ? siblingOverride.jobNumber : selectedRow?.jobNumber ?? null}
+              runDate={filters.runDate}
+            />
+          );
+        default:
+          return null;
+      }
+    })();
+    return <RvBoxShellSlot.Provider value={{ headerSlot: headerSlot ?? null }}>{content}</RvBoxShellSlot.Provider>;
+  };
+
+  // The slim column is admin-only (Tier-3 item 16); a hidden box keeps its place in a saved layout.
+  const boxes = Object.fromEntries(
+    Object.entries(boxLayout.boxes).map(([k, box]) => [k, { ...box, visible: box.visible !== false && !(user.isNetworkPartner && SLIM_BOXES.includes(k)) }]),
+  );
+
+  const boxSubtitle = (boxName: string) =>
+    boxName === RvBoxes.RunJobs ? (singleRun ? String(singleRun.name ?? singleRun.id) : '(select a run)') : undefined;
+
   return (
     <Stack gap={0} h="100%" className={classes.c1}>
       <RvFilterBar
@@ -782,516 +1246,35 @@ export default function RunViewer() {
               }
               setTopUpOpen(true);
             }}
-            snapshotLayout={snapshotLayout}
-            onApplyLayout={applyLayout}
+            layoutSlot={(
+              <LayoutsMenu
+                boxLayout={boxLayout}
+                columnEditMode={columnEditMode}
+                onToggleColumnEditMode={() => setColumnEditMode((v) => !v)}
+              />
+            )}
           />
         }
       />
 
+      <RvSummaryStrip
+        runDate={filters.runDate}
+        runs={visibleRuns}
+        clientIds={filters.clientIds}
+        regionIds={filters.regionIds}
+        speedIds={filters.speedIds}
+      />
+
       <Box flex={1} mih={0} p={4}>
-        <PanelGroup direction="horizontal" ref={hRef}>
-          {/* Left column: Overview + RunList */}
-          <Panel defaultSize={DEFAULT_LAYOUT.rvHorizontal![0]} minSize={12}>
-            <PanelGroup direction="vertical" ref={leftVRef}>
-              <Panel defaultSize={DEFAULT_LAYOUT.rvLeftV![0]} minSize={15}>
-                <RvOverviewBox
-                  runDate={filters.runDate}
-                  onRegionPick={(regionId) => onFiltersChange({ ...filters, regionIds: [regionId] })}
-                  clientIds={filters.clientIds}
-                  regionIds={filters.regionIds}
-                  speedIds={filters.speedIds}
-                />
-              </Panel>
-              <RvResizeHandle direction="vertical" />
-              <Panel defaultSize={DEFAULT_LAYOUT.rvLeftV![1]} minSize={20}>
-                <RvBox title="Run List">
-                  <RvRunList
-                    runs={visibleRuns}
-                    selectedIds={selectedRunKeys}
-                    onSelect={onSelectRunFromTable('runList')}
-                    onContextMenu={onContextMenu}
-                    viewMode={viewMode}
-                    onViewModeChange={setViewMode}
-                    isLoading={runsQuery.isLoading}
-                    runColorMap={runColorMap}
-                    onVisibleRunsChange={(ids) => { runListVisibleRef.current = ids; }}
-                    onDropCourier={(run, courierCode) => {
-                      // #311/#326 + #816: `from` is the dropped-on ROW's
-                      // courier, so only that half of a split run moves.
-                      const from = run.courierCode ?? null;
-                      // Cheetah R2: runDate lets a route run (id < 0) resolve its jobs.
-                      routeViewerService.preAssignRun(run.id, courierCode, from, filters.runDate)
-                        .then((res) => {
-                          // F1: a route run reports moved / skipped / failed counts.
-                          toast.show(formatRunAssignToast(res, `Pre-assigned ${courierCode} to run ${run.name ?? run.id}.`));
-                          runsQuery.refetch();
-                        })
-                        .catch((err) => toast.show(`Assign failed: ${err.message}`));
-                    }}
-                    onDropRunJobs={(toRun, fromRunId, jobIds) => {
-                      const toRunId = toRun.id;
-                      // #1004: a synthetic route run's id is -RouteId, so
-                      // the route id is the negated run id. A real bulk run
-                      // is not a route and is refused (it used to send
-                      // tblBulkRun.ID as a RouteId). Same-run drop = no-op.
-                      const target = resolveRunDropRoute(toRunId, fromRunId, toRun.name);
-                      if (target.kind === 'same-run') return;
-                      if (target.kind === 'not-a-route') {
-                        toast.show(target.message, 'error');
-                        return;
-                      }
-                      routeViewerService.transferRoute({
-                        jobIds,
-                        toRouteId: target.routeId,
-                        transferBooking: false,
-                        transferZipcodes: false,
-                      })
-                        .then((res) => {
-                          toast.show(
-                            `Moved ${res.succeeded} job${res.succeeded === 1 ? '' : 's'} to run ${toRun.name ?? toRunId}.`,
-                          );
-                          runsQuery.refetch();
-                          if (singleRunId != null) {
-                            queryClient.invalidateQueries({ queryKey: ['rv-run-jobs', singleRunId] });
-                          }
-                        })
-                        .catch((err) => toast.show(`Move failed: ${err.message}`));
-                    }}
-                  />
-                </RvBox>
-              </Panel>
-            </PanelGroup>
-          </Panel>
-
-          <RvResizeHandle direction="horizontal" />
-
-          {/* Middle column: RunJobs + JobDetail */}
-          <Panel defaultSize={DEFAULT_LAYOUT.rvHorizontal![1]} minSize={15}>
-            <PanelGroup direction="vertical" ref={midVRef}>
-              <Panel defaultSize={DEFAULT_LAYOUT.rvMidV![0]} minSize={15}>
-                <RvBox
-                  title={singleRun ? `Run - ${singleRun.name ?? singleRun.id}` : 'Run - (select a run)'}
-                  actions={
-                    <>
-                      {/* Tier-2 item 14: cancelled + multibox toggles.
-                          Hidden by default (per master spec) so the
-                          grid isn't cluttered with V-status jobs or
-                          child boxes; operators opt in when needed. */}
-                      <Checkbox
-                        size="xs"
-                        label="Cancelled"
-                        title="Show cancelled (V) jobs"
-                        checked={rjShowCancelled}
-                        onChange={(e) => setRjShowCancelled(e.target.checked)}
-                      />
-                      <Checkbox
-                        size="xs"
-                        label="Multibox"
-                        title="Show multibox child rows"
-                        checked={rjShowMultibox}
-                        onChange={(e) => setRjShowMultibox(e.target.checked)}
-                      />
-                      {/* Both print controls are bulk-label flows, which the
-                          server refuses for a partner
-                          (EnsureBulkLabelFlowSupportedForNpAsync). Hiding them
-                          so a partner is not handed two buttons whose only
-                          outcome is a failure toast. Same reasoning as the
-                          Print menu in RvUtilityActions.
-                          See NP-PAY-PART4-TODO.md F7. */}
-                      {!user.isNetworkPartner && (
-                      <>
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        size="md"
-                        title="Print labels for run"
-                        onClick={() => {
-                          if (singleRunId == null) return;
-                          const payload = runLabelPayload(1);
-                          if (payload.jobIds == null && payload.bulkJobIds == null) { toast.show(NO_LABELS_MESSAGE); return; }
-                          openLabelPdf(payload).catch((e) => {
-                            const msg = labelFailureText('Print labels failed', (e as Error).message);
-                            toast.show(msg, msg.startsWith('No labels') ? undefined : 'error');
-                          });
-                        }}
-                      >
-                        {/* tag icon */}
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M20.59 13.41 13.41 20.59a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                          <line x1="7" y1="7" x2="7.01" y2="7" />
-                        </svg>
-                      </ActionIcon>
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        size="md"
-                        title="Print run (Sort Mode picker)"
-                        onClick={() => {
-                          if (singleRunId == null) { toast.show('Select a run first.'); return; }
-                          setPrintRunOpen(true);
-                        }}
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="6 9 6 2 18 2 18 9" />
-                          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                          <rect x="6" y="14" width="12" height="8" />
-                        </svg>
-                      </ActionIcon>
-                      </>
-                      )}
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        size="md"
-                        title="Refresh"
-                        onClick={() => runJobsQuery.refetch()}
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="23 4 23 10 17 10" />
-                          <polyline points="1 20 1 14 7 14" />
-                          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                        </svg>
-                      </ActionIcon>
-                    </>
-                  }
-                >
-                  {singleRun == null && (
-                    <Box p="sm" fz="xs" className={classes.c3}>Pick a run to see its jobs.</Box>
-                  )}
-                  {singleRun != null && (
-                    <table className={classes.c4}>
-                      <thead className={classes.c5}>
-                        <tr className={classes.c6}>
-                          <SortableTh label="Status" k="jobStatus" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="Client" k="clientCode" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="Job #" k="jobNumber" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="D Date" k="bookDate" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="R Time" k="bookTime" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="Address" k="toAddress" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="City" k="toCity" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="Agent/NP" k="agentName" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="Courier" k="courierName" cur={rjSort} onClick={toggleRjSort} />
-                          <SortableTh label="Speed" k="speedName" cur={rjSort} onClick={toggleRjSort} />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {runJobs.map((j) => {
-                          // Key selection styling on jobId (tucJob.ucjbID),
-                          // not bulkJobId - the latter is 0 for every row
-                          // on synthetic Route runs so bulkJobId keying
-                          // makes every row appear selected at once.
-                          const active = selectedJobId === j.jobId;
-                          const multiSel = selectedJobIds.includes(j.jobId);
-                          // Legacy tenantDate / tenantDateTime filter behaviour:
-                          //   NZ -> dd/MM/yyyy + HH:mm (24h)
-                          //   US -> MM/dd/yyyy + h:mm AM/PM (12h)
-                          // SP already emits dd/MM/yyyy + HH:mm:ss so the
-                          // helpers just re-shape the string per tenant.
-                          const dDate = tenantDateFromSpString(j.bookDate, user.isUsTenant) || '-';
-                          const rTime = tenantTimeFromSpString(j.bookTime, user.isUsTenant) || '-';
-                          // Per-row Address / City resolution, matching
-                          // legacy showsPickupSideForRow + runBuilder.tpl:
-                          //   Inbound   -> always pickup side.
-                          //   Outbound  -> always delivery side.
-                          //   Combined  -> per-row: LHP shows pickup,
-                          //                everything else shows delivery.
-                          // Rolls up to: "LHP row shows pickup" (works
-                          // uniformly because Inbound is already LHP-only
-                          // and Outbound already excludes LHP).
-                          const jnUpper = (j.jobNumber ?? '').trim().toUpperCase();
-                          const showPickupSide = jnUpper.endsWith('LHP');
-                          const rowAddress = showPickupSide ? (j.fromAddress ?? '-') : (j.toAddress ?? '-');
-                          const rowCity = showPickupSide
-                            ? (j.fromCity ?? j.fromSuburb ?? '-')
-                            : (j.toCity ?? j.toSuburb ?? '-');
-                          // Missing-GPS warning per legacy runBuilder.tpl:37,40:
-                          // legacy renders a `fa fa-exclamation` next to the
-                          // address string when the row's relevant lat is
-                          // null. LHP rows check pickup lat (fromLat), other
-                          // rows check delivery lat (toLat). Operators use
-                          // this to spot jobs that will fail routing before
-                          // drilling into the Detail panel. Without it the
-                          // grid hides a real dispatch signal.
-                          const rowLatMissing = showPickupSide
-                            ? (j.pickUpLatitude == null)
-                            : (j.toLat == null);
-                          return (
-                            <tr
-                              key={j.jobId}
-                              draggable={singleRun != null && j.jobId > 0}
-                              onDragStart={(e) => {
-                                // Audit item 20: batch payload = "drop
-                                // this whole selection", so include every
-                                // multi-selected id when the dragged row
-                                // is part of it; otherwise just this row.
-                                // #1004: the transfer-route proc anchors
-                                // on tucJob.ucjbID (RVW_stpTransferRouteForFamilies
-                                // @JobIDs), so the payload carries jobIds.
-                                // It used to carry bulkJobIds, which are 0
-                                // on every synthetic route row (Medical)
-                                // and a different id space elsewhere.
-                                const inSel = selectedJobIds.includes(j.jobId);
-                                const jobIds = inSel && selectedJobIds.length > 1
-                                  ? selectedJobIds.filter((id) => id > 0 && runJobs.some((row) => row.jobId === id))
-                                  : (j.jobId > 0 ? [j.jobId] : []);
-                                if (jobIds.length === 0) {
-                                  e.preventDefault();
-                                  return;
-                                }
-                                e.dataTransfer.setData(
-                                  'application/rv-run-jobs',
-                                  JSON.stringify({ fromRunId: singleRunId ?? 0, jobIds }),
-                                );
-                                e.dataTransfer.effectAllowed = 'move';
-                                // Legacy homeView.html #draggingItems
-                                // floating pill: build a small "N Jobs"
-                                // element off-screen and use it as the
-                                // drag image so the operator sees what
-                                // they're moving instead of a row ghost.
-                                try {
-                                  const pill = document.createElement('div');
-                                  pill.textContent = `${jobIds.length} Job${jobIds.length === 1 ? '' : 's'}`;
-                                  pill.style.position = 'absolute';
-                                  pill.style.top = '-1000px';
-                                  pill.style.left = '-1000px';
-                                  pill.style.padding = '4px 8px';
-                                  pill.style.background = 'var(--mantine-primary-color-filled)';
-                                  pill.style.color = 'var(--mantine-primary-color-contrast)';
-                                  pill.style.borderRadius = '4px';
-                                  pill.style.fontSize = '12px';
-                                  pill.style.fontWeight = '600';
-                                  document.body.appendChild(pill);
-                                  e.dataTransfer.setDragImage(pill, 0, 0);
-                                  // Clean the transient element after
-                                  // the browser has snapshotted it.
-                                  window.setTimeout(() => {
-                                    if (pill.parentNode) pill.parentNode.removeChild(pill);
-                                  }, 0);
-                                } catch { /* setDragImage unsupported - ignore */ }
-                              }}
-                              onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
-                              onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
-                              className={`${classes.c10} ${j.isRouteMaster ? classes.c7 : ''}${
-                                active
-                                  ? classes.c8
-                                  : multiSel
-                                    ? classes.c8
-                                    : classes.c9
-                              }`}
-                            >
-                              <td className={classes.c11}>
-                                <span className={`${classes.c12} ${jobStatusClass(j.jobStatus)}`}>
-                                  {j.jobStatus ?? '-'}
-                                </span>
-                              </td>
-                              <td className={classes.c11}>{j.clientCode ?? '-'}</td>
-                              <td className={classes.c13}>
-                                {j.jobNumber ?? '-'}
-                                {j.isRouteMaster && (
-                                  <Text
-                                    component="span" ml={4} display="inline-block" px={4} bdrs="sm" className={classes.c14}
-                                    title="Route pay job: not a delivery, never sent to the driver's phone"
-                                  >
-                                    Route pay
-                                  </Text>
-                                )}
-                              </td>
-                              <td className={classes.c11}>{dDate}</td>
-                              <td className={classes.c11}>{rTime}</td>
-                              <td className={classes.c15} title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>
-                                {rowAddress}
-                                {rowLatMissing && (
-                                  <Text
-                                    component="span" ml={4} display="inline-flex" w={16} h={16} fw={700} className={classes.c16}
-                                    title="GPS missing - job will fail routing"
-                                    aria-label="GPS missing"
-                                  >
-                                    !
-                                  </Text>
-                                )}
-                              </td>
-                              <td className={classes.c17}>{rowCity}</td>
-                              <td className={classes.c11}>
-                                {j.agentName || '-'}
-                                {j.isNpAgent && (
-                                  <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c18}>NP</Text>
-                                )}
-                              </td>
-                              <td className={classes.c11}>
-                                {j.courierName?.trim()
-                                  ? (j.courierCode ? `${j.courierName}:${j.courierCode}` : j.courierName)
-                                  : '-'}
-                              </td>
-                              <td className={classes.c11}>{j.speedName ?? j.speed ?? '-'}</td>
-                            </tr>
-                          );
-                        })}
-                        {runJobsQuery.isLoading && (
-                          <tr><td colSpan={10} className={classes.c19}>Loading...</td></tr>
-                        )}
-                      </tbody>
-                    </table>
-                  )}
-                </RvBox>
-              </Panel>
-              <RvResizeHandle direction="vertical" />
-              <Panel defaultSize={DEFAULT_LAYOUT.rvMidV![1]} minSize={15}>
-                <RvJobDetail
-                  bulkJobId={siblingOverride?.bulkJobId ?? selectedRowBulkJobId}
-                  selectedCourier={selectedCourier}
-                  initialJob={siblingOverride?.job ?? selectedRow}
-                  onPickSibling={(sib) => {
-                    // #1134: a tab only changes what this panel shows
-                    // (legacy homeControl.js:368-385 selectRelatedJob).
-                    // Render the sibling payload and leave the grid
-                    // selection alone; the parent is never a run row, so
-                    // looking it up in runJobs emptied the panel. The tab
-                    // of the selected row goes back to that row.
-                    if (pickSiblingAction(sib, selectedRow?.jobId ?? null) === 'row') {
-                      setSiblingOverride(null);
-                    } else {
-                      setSiblingOverride(sib);
-                    }
-                  }}
-                  onPrint={doPrintJobReport}
-                  onSend={(j) => {
-                    // POD email: proxies to legacy /Home/SendPOD via the
-                    // same env-gated proxy the labels use. Prompt for the
-                    // destination address; default to trackingEmail /
-                    // deliverToPhone contact email if the job carries one.
-                    const suggested = j.trackingEmail || j.proofOfDeliveryEmail || '';
-                    const to = window.prompt('Send POD to email:', suggested);
-                    if (!to) return;
-                    routeViewerService.sendPodEmail(j.bulkJobId, to.trim())
-                      .then(() => toast.show(`POD emailed to ${to}.`))
-                      .catch((err) => toast.show(`SendPOD failed: ${err.message}`));
-                  }}
-                  onTransferRoute={(j) => {
-                    // Legacy homeControl.js:246-262 openTransferRouteForCurrentJob:
-                    // open the dialog for the job the panel shows (parent
-                    // tab included); RVW_stpTransferRouteForFamilies moves
-                    // a root's whole family, a leg on its own.
-                    if (!(j.jobId > 0)) { toast.show('No job selected.'); return; }
-                    setDetailTransferJob(j);
-                  }}
-                  onJumpToClientIntel={() => {
-                    clientIntelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                  }}
-                />
-              </Panel>
-            </PanelGroup>
-          </Panel>
-
-          <RvResizeHandle direction="horizontal" />
-
-          {/* Slim column: Pre Assigned / Returns / Exceptions.
-              Tier-3 item 16: admin-only. NP operators only see their own
-              work in the main Run List; the operational slim column is
-              reserved for internal admin who dispatch across all runs. */}
-          {!user.isNetworkPartner && (
-            <>
-              <Panel defaultSize={DEFAULT_LAYOUT.rvHorizontal![2]} minSize={10}>
-                <PanelGroup direction="vertical" ref={slimVRef}>
-                  <Panel defaultSize={DEFAULT_LAYOUT.rvSlimV![0]} minSize={10}>
-                    <RvRunListLite
-                      variant="preAssigned"
-                      runs={runsQuery.data ?? []}
-                      selectedIds={selectedRunKeys}
-                      onSelect={onSelectRunFromTable('preAssigned')}
-                      onContextMenu={onContextMenu}
-                      runColorMap={runColorMap}
-                      onVisibleRunsChange={(ids) => { preAssignedVisibleRef.current = ids; }}
-                    />
-                  </Panel>
-                  <RvResizeHandle direction="vertical" />
-                  <Panel defaultSize={DEFAULT_LAYOUT.rvSlimV![1]} minSize={10}>
-                    <RvRunListLite
-                      variant="returns"
-                      runs={runsQuery.data ?? []}
-                      selectedIds={selectedRunKeys}
-                      onSelect={onSelectRunFromTable('returns')}
-                      onContextMenu={onContextMenu}
-                      runColorMap={runColorMap}
-                      onVisibleRunsChange={(ids) => { returnsVisibleRef.current = ids; }}
-                    />
-                  </Panel>
-                  <RvResizeHandle direction="vertical" />
-                  <Panel defaultSize={DEFAULT_LAYOUT.rvSlimV![2]} minSize={10}>
-                    <RvRunListLite
-                      variant="exceptions"
-                      runs={runsQuery.data ?? []}
-                      selectedIds={selectedRunKeys}
-                      onSelect={onSelectRunFromTable('exceptions')}
-                      onContextMenu={onContextMenu}
-                      runColorMap={runColorMap}
-                      onVisibleRunsChange={(ids) => { exceptionsVisibleRef.current = ids; }}
-                    />
-                  </Panel>
-                </PanelGroup>
-              </Panel>
-
-              <RvResizeHandle direction="horizontal" />
-            </>
-          )}
-
-          {/* Right column: Map + Scan Detail */}
-          <Panel defaultSize={DEFAULT_LAYOUT.rvHorizontal![3]} minSize={15}>
-            <PanelGroup direction="vertical" ref={rightVRef}>
-              <Panel defaultSize={DEFAULT_LAYOUT.rvRightV![0]} minSize={20}>
-                <RvMapBox
-                  runDate={filters.runDate}
-                  runJobs={runJobs}
-                  selectedJobId={selectedRowBulkJobId}
-                  viewMode={viewMode}
-                  runColorMap={runColorMap}
-                  primaryRunKey={singleRunKey ?? undefined}
-                  extraRunJobs={extraRunJobs}
-                  originLat={singleRun?.originLatitude ?? null}
-                  originLng={singleRun?.originLongitude ?? null}
-                  runCourierId={singleRun?.courierId ?? null}
-                />
-              </Panel>
-              <RvResizeHandle direction="vertical" />
-              <Panel defaultSize={12} minSize={8}>
-                <RvCouriersBox
-                  runDate={filters.runDate}
-                  availableOnly={filters.availableCouriersOnly}
-                  onPick={(c) => {
-                    // Two effects per legacy: narrow Run List by
-                    // courierId AND swap the JobDetail pane for the
-                    // Google Maps embed centred on this courier.
-                    onFiltersChange({ ...filters, courierId: c.courierId });
-                    setSelectedCourier({ code: c.code, name: c.name });
-                  }}
-                />
-              </Panel>
-              <RvResizeHandle direction="vertical" />
-              <Panel defaultSize={12} minSize={8}>
-                <Box ref={clientIntelRef} h="100%">
-                  <RvClientIntelBox mobile={selectedJobDetail?.deliverToPhone ?? selectedJobDetail?.phone ?? null} />
-                </Box>
-              </Panel>
-              <RvResizeHandle direction="vertical" />
-              <Panel defaultSize={DEFAULT_LAYOUT.rvRightV![1]} minSize={15}>
-                {/* #1134 R4: scans follow the job the Detail panel shows.
-                    Rows / tabs with no tblBulkJob row (every *LHP leg)
-                    are looked up by job number + run date, as legacy
-                    loadScanDetailForJob does (homeControl.js:293) and
-                    Linehaul.tsx does for its legs. A job that has a bulk
-                    row (parent, DEL) is looked up by bulkJobId, so NP /
-                    branch scope is checked on that bulk job and not on
-                    the family's base job number. */}
-                <RvScanDetailBox
-                  selectedJobId={siblingOverride
-                    ? (siblingOverride.bulkJobId > 0 ? siblingOverride.bulkJobId : null)
-                    : (selectedRowBulkJobId != null && selectedRowBulkJobId > 0 ? selectedRowBulkJobId : null)}
-                  jobNumber={siblingOverride ? siblingOverride.jobNumber : selectedRow?.jobNumber ?? null}
-                  runDate={filters.runDate}
-                />
-              </Panel>
-            </PanelGroup>
-          </Panel>
-        </PanelGroup>
+        <BoxShell
+          {...boxShellLayoutProps(boxLayout)}
+          boxes={boxes}
+          renderBoxContent={renderBoxContent}
+          boxSubtitle={boxSubtitle}
+          onRefreshBox={() => undefined}
+          columnEditMode={columnEditMode}
+          onExitColumnEditMode={() => setColumnEditMode(false)}
+        />
       </Box>
 
       {ctxMenu && (

@@ -52,19 +52,23 @@ public class RouteViewerProcRowShapeGuardTests
     // matching column makes the read throw, so these must change with the proc.
     public static TheoryData<string, string[]> PinnedShapes => new()
     {
-        { "RawLinehaulJobRow", new[] {
+        { "RawLinehaulJobRow", [
             "ClientID", "ClientCode", "ClientName", "JobNumber", "Barcode", "DeliveryDate", "ReadyTime", "CompanyName",
             "ToAddress", "ToSuburb", "Destination", "CourierID", "FromAddress", "FromSuburb", "ContactName", "Amount",
             "Speed", "Size", "Items", "ClientRefa", "ClientRefb", "OurRef", "Ok_To_Leave", "Location", "Notes", "Email",
             "Mobile", "fromLat", "fromLng", "toLat", "toLng", "JobStatus", "RunOrder", "JobID", "PODName", "PODTime",
             "CourierName", "CourierPhone", "CourierCode", "BulkJobID", "FromCity", "ToCity", "FromPostCode", "ToPostCode",
             "SpeedID", "Return", "ClientIntel", "TrackingLink", "TransitScanned", "AgentID", "AgentName", "IsNpAgent",
-            "OriginAddress", "ScanHistory" } },
-        { "RawPrintJobChildRow", new[] {
+            "OriginAddress", "ScanHistory"
+            ]
+        },
+        { "RawPrintJobChildRow", [
             "ClientID", "ClientCode", "JobNumber", "DeliveryDate", "ReadyTime", "CompanyName", "ContactName", "ToAddress",
             "ToSuburb", "JobID", "BulkJobID", "Items", "BookTime", "ClientRefa", "ClientRefb", "Multibox", "Email",
-            "Mobile", "Notes", "Speed", "SpeedID", "OurRef", "ItemID" } },
-        { "RawJobSearchRow", new[] { "JobNumber", "RunName", "RunID", "CourierID", "ToAddress" } },
+            "Mobile", "Notes", "Speed", "SpeedID", "OurRef", "ItemID"
+            ]
+        },
+        { "RawJobSearchRow", ["JobNumber", "RunName", "RunID", "CourierID", "ToAddress"] },
     };
 
     private static Type RowType(string name) =>
@@ -81,11 +85,11 @@ public class RouteViewerProcRowShapeGuardTests
     }
 
     private static readonly (string RowType, string Exec)[] LiveProcList =
-    {
+    [
         ("RawLinehaulJobRow", "EXEC dbo.RVW_stpLinehaulJobs 0, N'x', '20261201'"),
         ("RawPrintJobChildRow", "EXEC dbo.RVW_stpPrintJobChildren @BulkJobID = 0, @RunDate = '20261201'"),
-        ("RawJobSearchRow", "EXEC dbo.RVW_stpBulkJobSearchData @RunDate = '20261201'"),
-    };
+        ("RawJobSearchRow", "EXEC dbo.RVW_stpBulkJobSearchData @RunDate = '20261201'")
+    ];
 
     // Each proc against both local tenant DBs (NZ and US), as RouteViewerProcShapeSqlServerTests does.
     public static TheoryData<string, string, string> LiveProcs()

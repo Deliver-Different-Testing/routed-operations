@@ -197,7 +197,7 @@ export default function MessageCentre() {
     const job = all.find((j) => j.bulkJobId === (n.bulkJobId ?? 0) && j.jobId === (n.jobId ?? 0));
     setFocus(job ?? {
       jobId: n.jobId ?? 0, bulkJobId: n.bulkJobId ?? 0, jobNumber: n.jobNumber, clientId: null, clientCode: n.clientCode,
-      receiverName: n.receiverName, company: null, address: null, suburb: null, mobile: null, email: null,
+      receiverName: n.receiverName, company: null, address: null, suburb: null, mobile: null, landline: false, email: null,
       readyTime: null, deliveryDate: null, sms: null, emailState: null, call: null, outcome: n.outcome,
       replyCount: n.replyCount, pending: false,
     });

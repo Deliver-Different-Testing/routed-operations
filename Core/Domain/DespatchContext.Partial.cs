@@ -50,4 +50,8 @@ public partial class DespatchContext
     // to a receiver. Table + procs from dbmigrationsv2
     // 20261202140100_RoutedOpsMessageCentreTables.
     public virtual DbSet<RoMessageCentreNotification> RoMessageCentreNotifications { get; set; }
+
+    // Movable / resizable panel layouts saved per person (3 Dec 2026). Table from
+    // dbmigrationsv2 20261203110000_StaffDispatchLayoutContactOwner (shared with DespatchWeb).
+    public virtual DbSet<StaffDispatchLayout> StaffDispatchLayouts { get; set; }
 }
