@@ -19,7 +19,7 @@ public class BoxLayoutService(IDbContextFactory<DynamicDespatchDbContext> contex
 
     public async Task<List<BoxLayoutDto>> GetAsync(int contactId, string page)
     {
-        return await Context.RoBoxLayouts.AsNoTracking()
+        return await Context.StaffDispatchLayouts.AsNoTracking()
             .Where(l => l.ContactId == contactId && l.Page == page)
             .OrderBy(l => l.Name)
             .Select(l => new BoxLayoutDto(l.Name, l.LayoutJson, l.IsActive))
@@ -32,7 +32,7 @@ public class BoxLayoutService(IDbContextFactory<DynamicDespatchDbContext> contex
         var refusal = Validate(contactId, page, layouts);
         if (refusal != null) return refusal;
 
-        var existing = await Context.RoBoxLayouts
+        var existing = await Context.StaffDispatchLayouts
             .Where(l => l.ContactId == contactId && l.Page == page)
             .ToListAsync();
         var now = DateTime.UtcNow;
@@ -40,14 +40,14 @@ public class BoxLayoutService(IDbContextFactory<DynamicDespatchDbContext> contex
         var activeName = layouts.FirstOrDefault(l => l.IsActive)?.Name;
 
         foreach (var row in existing.Where(r => layouts.All(l => l.Name != r.Name)))
-            Context.RoBoxLayouts.Remove(row);
+            Context.StaffDispatchLayouts.Remove(row);
 
         foreach (var dto in layouts)
         {
             var row = existing.FirstOrDefault(r => r.Name == dto.Name);
             if (row == null)
             {
-                row = new RoBoxLayout
+                row = new StaffDispatchLayout
                 {
                     Id = Guid.NewGuid(),
                     ContactId = contactId,
@@ -55,7 +55,7 @@ public class BoxLayoutService(IDbContextFactory<DynamicDespatchDbContext> contex
                     Name = dto.Name,
                     CreatedUtc = now,
                 };
-                Context.RoBoxLayouts.Add(row);
+                Context.StaffDispatchLayouts.Add(row);
             }
             row.LayoutJson = dto.LayoutJson;
             row.IsActive = dto.Name == activeName;

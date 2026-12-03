@@ -52,6 +52,6 @@ public partial class DespatchContext
     public virtual DbSet<RoMessageCentreNotification> RoMessageCentreNotifications { get; set; }
 
     // Movable / resizable panel layouts saved per person (3 Dec 2026). Table from
-    // dbmigrationsv2 20261203100000_RoutedOpsBoxLayouts.
-    public virtual DbSet<RoBoxLayout> RoBoxLayouts { get; set; }
+    // dbmigrationsv2 20261203110000_StaffDispatchLayoutContactOwner (shared with DespatchWeb).
+    public virtual DbSet<StaffDispatchLayout> StaffDispatchLayouts { get; set; }
 }

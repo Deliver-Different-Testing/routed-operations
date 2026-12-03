@@ -13,8 +13,12 @@ const PUSH_DEBOUNCE_MS = 750;
 
 const pushTimers: Record<string, ReturnType<typeof setTimeout>> = {};
 
+/** Bump when the payload shape changes; rows from a newer version are left alone rather than misread. */
+export const LAYOUT_SCHEMA_VERSION = 1;
+
 /** Per-layout payload stored in each row's LayoutJson. */
 interface PerLayoutPayload {
+    schemaVersion?: number;
     layout: ILayout['layout'];
     boxVisibility: Record<string, BoxVisibilityRecord>;
 }
@@ -29,6 +33,7 @@ export function snapshotToRows(snapshot: LayoutSnapshot, defaultLayout: ILayout)
     return snapshot.layouts.filter(l => l.name !== defaultLayout.name).map(l => ({
         name: l.name,
         layoutJson: JSON.stringify({
+            schemaVersion: LAYOUT_SCHEMA_VERSION,
             layout: l.layout,
             boxVisibility: snapshot.boxVisibility[l.name] ?? {},
         } satisfies PerLayoutPayload),
@@ -55,6 +60,7 @@ export function rowsToSnapshot(rows: BoxLayoutDto[], defaultLayout: ILayout): La
             continue;
         }
         if (row.name === defaultLayout.name) continue;
+        if ((payload?.schemaVersion ?? 1) > LAYOUT_SCHEMA_VERSION) continue;
         if (!payload?.layout) {
             console.error(`Skipping layout "${row.name}" with no layout data`);
             continue;

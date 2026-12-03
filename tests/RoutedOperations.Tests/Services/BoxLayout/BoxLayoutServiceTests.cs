@@ -25,6 +25,28 @@ public class BoxLayoutServiceTests
     }
 
     [Fact]
+    public async Task Save_OwnsRowsByContactAndNeverTouchesStaffRows()
+    {
+        var opts = CockpitTestHarness.NewInMemoryOptions();
+        await using (var ctx = new RoutedOperations.Core.Domain.DynamicDespatchDbContext(opts))
+        {
+            // A DespatchWeb row: owned by a staff member, same page and name as the contact's layout.
+            ctx.StaffDispatchLayouts.Add(new() { Id = Guid.NewGuid(), StaffId = 7, Page = "Dashboard", Name = "A", LayoutJson = "{\"staff\":1}" });
+            await ctx.SaveChangesAsync();
+        }
+        var svc = new BoxLayoutService(CockpitTestHarness.Factory(opts));
+
+        Assert.Null(await svc.SaveAsync(7, "Dashboard", [new("A", "{}", true)]));
+        Assert.Null(await svc.SaveAsync(7, "Dashboard", []));
+
+        Assert.Empty(await svc.GetAsync(7, "Dashboard"));
+        await using var check = new RoutedOperations.Core.Domain.DynamicDespatchDbContext(opts);
+        var staffRow = Assert.Single(check.StaffDispatchLayouts);
+        Assert.Equal(7, staffRow.StaffId);
+        Assert.Null(staffRow.ContactId);
+    }
+
+    [Fact]
     public async Task Save_KeepsOnlyOneLayoutActive()
     {
         var svc = NewSvc();
