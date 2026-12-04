@@ -7,6 +7,8 @@ import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
 import { jobService } from '../../services/jobService';
 import classes from './JobDetail.module.css';
+import { NoData } from '../../components/common/no-data';
+import { MousePointerClick } from 'lucide-react';
 
 interface Props {
   job: BulkJob | null;
@@ -79,7 +81,7 @@ export function JobDetail(props: Props) {
         <Box c="white" px="sm" py={8} fz="sm" fw={500} className={classes.c1}>
           Detail for Job
         </Box>
-        <Box p="md" fz="sm" className={classes.c2}>Select a job to see its details.</Box>
+        <NoData compact icon={<Icon lucide={MousePointerClick} />} title="No job selected" message="Select a job to see its details." />
       </Stack>
     );
   }

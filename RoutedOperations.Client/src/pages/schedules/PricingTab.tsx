@@ -15,6 +15,9 @@ import { ClientPicker } from '../../components/common/ClientPicker';
 import { Checkbox, NativeSelect, TextInput, Box, Group, Text, Table } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import styles from './PricingTab.module.css';
+import { NoData } from '../../components/common/no-data';
+import { Icon } from '../../components/common/icon/Icon';
+import { MousePointerClick } from 'lucide-react';
 
 type SubView = 'rates' | 'dimensions' | 'surcharges' | 'speeds';
 const SUB_VIEWS: { key: SubView; label: string }[] = [
@@ -113,7 +116,7 @@ export function PricingTab() {
 
       {view === 'rates' && (
         groupId == null
-          ? <Text component="p" fz="xs" fs="italic" className={styles.s2}>Pick a zone group to see its rates.</Text>
+          ? <NoData compact icon={<Icon lucide={MousePointerClick} />} title="No zone group selected" message="Pick a zone group to see its rates." />
           : <ZoneRatesView groupId={groupId} clientId={clientId} groupHasDepot={group?.depotId != null} />
       )}
       {view === 'dimensions' && <DimensionsView clientId={clientId} />}

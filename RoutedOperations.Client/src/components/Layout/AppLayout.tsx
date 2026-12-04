@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { Box, Drawer } from '@mantine/core';
 import { useDisclosure, useMediaQuery } from '@mantine/hooks';
@@ -6,6 +7,9 @@ import { navItems } from './navItems';
 import { routeGates } from '../../lib/accessSwitches';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { SmallScreenNotice } from './SmallScreenNotice';
+import { ErrorBoundary } from '../common/ErrorBoundary';
+import { LoadingState } from '../common/LoadingState';
 import { NAV_WIDTH } from './sidebar/Sidebar';
 import { useSidebarCollapsed } from './sidebar/useSidebarCollapsed';
 
@@ -27,6 +31,7 @@ export function AppLayout() {
   return (
     <Box h="100vh" display="flex" bg="var(--mantine-color-body)" style={{ flexDirection: 'column', overflow: 'clip' }}>
       <Header sidebarOpen={sidebarOpen} onToggleSidebar={isMobile ? drawer.toggle : toggle} />
+      <SmallScreenNotice />
       <Box display="flex" flex={1} mih={0}>
         {isMobile ? (
           <Drawer
@@ -45,7 +50,11 @@ export function AppLayout() {
         )}
         <Box component="main" flex={1} miw={0} mih={0} style={{ overflow: 'hidden' }}>
           <FeatureRoute requiredKeys={requiredKeys}>
-            <Outlet />
+            <ErrorBoundary resetKey={location.pathname}>
+              <Suspense fallback={<LoadingState centered>Loading page...</LoadingState>}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </FeatureRoute>
         </Box>
       </Box>

@@ -1,5 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react';
-import { LoadingState } from '../components/common/LoadingState';
+import { LoadingState, TableSkeletonRows } from '../components/common/LoadingState';
+import { filterRoutes } from '../lib/routeSearch';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAuth } from '../context/AuthContext';
@@ -46,6 +47,7 @@ import { MarkerClusterer, SuperClusterAlgorithm, type Renderer } from '@googlema
 import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid, Table, Tooltip } from '@mantine/core';
 import classes from './ScheduledRoutes.module.css';
 import { NoData } from '../components/common/no-data';
+import { DropdownChevron } from '../components/common/DropdownChevron';
 
 /** Zoom threshold at which we render INDIVIDUAL zip pills. Below this the
  *  MarkerClusterer collapses them into count bubbles. Matches PolygonBuilder
@@ -112,9 +114,11 @@ export default function ScheduledRoutes() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routes]);
 
-  const visible = useMemo(
+  const [query, setQuery] = useState('');
+  const shown = useMemo(
     () => showInactive ? routes : routes.filter((r) => r.active),
     [routes, showInactive]);
+  const visible = useMemo(() => filterRoutes(shown, query), [shown, query]);
 
   const doDelete = async (r: RecurringRoute) => {
     if (!(await askConfirm({
@@ -198,9 +202,16 @@ export default function ScheduledRoutes() {
           page title + tab bar, so no separate app-header stripe here. */}
       <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
         <Text component="p" fz="xs" className={classes.text1}>
-          {visible.length} route{visible.length === 1 ? '' : 's'} configured
+          <span role="status" aria-live="polite">
+            {query.trim()
+              ? `Showing ${visible.length} of ${shown.length} route${shown.length === 1 ? '' : 's'}`
+              : `${visible.length} route${visible.length === 1 ? '' : 's'} configured`}
+          </span>
         </Text>
         <Group gap={8} wrap="nowrap">
+          <TextInput size="xs" type="search" value={query} aria-label="Search routes"
+            placeholder="Search routes" w={220}
+            onChange={(e) => setQuery(e.target.value)} />
           <label className={classes.label1}>
             <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
@@ -218,7 +229,6 @@ export default function ScheduledRoutes() {
             <Table.Thead className={classes.el2}>
               <Table.Tr className={classes.row1}>
                 <Table.Th className={classes.headCell1}>Name</Table.Th>
-                <Table.Th className={classes.headCell1}>Type</Table.Th>
                 <Table.Th className={classes.headCell1}>Area</Table.Th>
                 <Table.Th className={classes.headCell1}>Schedule</Table.Th>
                 <Table.Th className={classes.headCell1}>Default</Table.Th>
@@ -251,7 +261,12 @@ export default function ScheduledRoutes() {
                     className={classes.row2}
                   >
                     <Table.Td className={classes.cell1}>
-                      {r.name}
+                      {/* The name button is the keyboard and screen-reader way in;
+                          the row click is a mouse convenience on top of it. */}
+                      <UnstyledButton onClick={openEdit} fw={600} fz="inherit" className={classes.nameLink}
+                        aria-label={`Edit route ${r.name}`}>
+                        {r.name}
+                      </UnstyledButton>
                       {/* Final-mile route setup spec 3.2.6. The "Master: ..."
                           label used to sit on the Schedules NEW Recurring
                           Routes tab (e75ae7c), which df92581 removed, so it
@@ -263,11 +278,6 @@ export default function ScheduledRoutes() {
                           Master: {r.masterBookingLabel}
                         </Box>
                       )}
-                    </Table.Td>
-                    <Table.Td className={classes.headCell1}>
-                      <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.text2}>
-                        First/Final Mile
-                      </Text>
                     </Table.Td>
                     <Table.Td className={classes.cell2}>{r.area || '-'}</Table.Td>
                     <Table.Td className={classes.headCell1}>
@@ -357,11 +367,21 @@ export default function ScheduledRoutes() {
                 );
               })}
               {visible.length === 0 && (
-                <Table.Tr>
-                  <Table.Td colSpan={10} className={classes.cell3}>
-                    {loading ? 'Loading...' : 'No routes yet. Click "+ Add Route" to create one.'}
-                  </Table.Td>
-                </Table.Tr>
+                loading ? <TableSkeletonRows colSpan={9} rows={5} /> : (
+                  <Table.Tr>
+                    <Table.Td colSpan={9}>
+                      {query.trim() ? (
+                        <NoData compact title="No routes match"
+                          message={`Nothing matches "${query.trim()}".`}
+                          showAction actionText="Clear search" onAction={() => setQuery('')} />
+                      ) : (
+                        <NoData compact title="No routes yet"
+                          message="Add a route to start building rosters and mapped stops."
+                          showAction actionText="Add route" onAction={() => setEditing('new')} />
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                )
               )}
             </Table.Tbody>
           </Table>
@@ -2297,7 +2317,7 @@ function RouteBookingsSection({ routeId, count }: { routeId: number; count: numb
         <Text component="span" fz="xs" fw={500} className={classes.group1}>
           Bookings on this route <Text component="span" className={classes.text1}>({count})</Text>
         </Text>
-        <Text component="span" fz="xs" className={classes.text1}>{open ? '▲' : '▼'}</Text>
+        <Text component="span" display="inline-flex" className={classes.text1}><DropdownChevron open={open} size={14} /></Text>
       </UnstyledButton>
       {open && (
         <Box px="sm" pb="sm" className={classes.box15}>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { LoadingState } from '../../components/common/LoadingState';
+import { LoadingState, TableSkeletonRows } from '../../components/common/LoadingState';
+import { NoData } from '../../components/common/no-data';
 import { RouteTypeChip } from '@/components/tenant/RouteTypeChip';
 import { RowActionsMenu } from '@/components/tenant/RowActionsMenu';
 import { TargetTypeChip } from '@/components/tenant/TargetTypeChip';
@@ -45,9 +46,19 @@ export function LinehaulTab() {
   // Match Routes tab: hide `Inactive` runs (no active schedule binding) by
   // default; operator can flip on to see everything.
   const [showInactive, setShowInactive] = useState(false);
-  const visible = useMemo(
+  const [query, setQuery] = useState('');
+  const shown = useMemo(
     () => (showInactive ? runs : runs.filter((r) => r.active)),
     [runs, showInactive],
+  );
+  const visible = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return shown;
+    return shown.filter((r) => {
+      const text = [r.runName, r.fromDepotName, r.toDepotName, r.defaultTargetName].filter(Boolean).join(' ').toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+  }, [shown, query],
   );
 
   const refresh = useCallback(async () => {
@@ -105,10 +116,6 @@ export function LinehaulTab() {
     }
   };
 
-  if (loading) {
-    return <LoadingState>Loading...</LoadingState>;
-  }
-
   return (
     <div>
       {error && (
@@ -117,9 +124,16 @@ export function LinehaulTab() {
 
       <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
         <Text component="p" fz="xs" className={styles.s3}>
-          {visible.length} linehaul run{visible.length === 1 ? '' : 's'}
+          <span role="status" aria-live="polite">
+            {query.trim()
+              ? `Showing ${visible.length} of ${shown.length} linehaul run${shown.length === 1 ? '' : 's'}`
+              : `${visible.length} linehaul run${visible.length === 1 ? '' : 's'}`}
+          </span>
         </Text>
         <Group gap={8} wrap="nowrap">
+          <TextInput size="xs" type="search" value={query} aria-label="Search linehaul runs"
+            placeholder="Search linehaul runs" w={220}
+            onChange={(e) => setQuery(e.target.value)} />
           <label className={styles.s4}>
             <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
@@ -133,10 +147,17 @@ export function LinehaulTab() {
       </Group>
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s5}>
-        {visible.length === 0 ? (
-          <Box p={40} ta="center" fz="sm" className={styles.s3}>
-            No middle-mile runs yet - click <strong>+ Add Linehaul Run</strong> to create your first.
-          </Box>
+        {loading ? (
+          <Table><Table.Tbody><TableSkeletonRows colSpan={10} rows={5} /></Table.Tbody></Table>
+        ) : visible.length === 0 ? (
+          query.trim() ? (
+            <NoData compact title="No linehaul runs match" message={`Nothing matches "${query.trim()}".`}
+              showAction actionText="Clear search" onAction={() => setQuery('')} />
+          ) : (
+            <NoData compact title="No linehaul runs yet"
+              message="Add a run to move freight between depots."
+              showAction actionText="Add linehaul run" onAction={() => setEditing('new')} />
+          )
         ) : (
           <Table className={styles.s6}>
             <Table.Thead className={styles.s7}>

@@ -475,3 +475,12 @@
 }
 .statusOn { background-color: var(--mantine-color-green-light); color: var(--mantine-color-green-light-color); }
 .statusOff { background-color: var(--dd-surface); color: var(--mantine-color-dimmed); }
+
+.nameLink {
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.nameLink:hover {
+  text-decoration: underline;
+}

@@ -78,64 +78,64 @@ describe('App router wiring', () => {
     expect(await screen.findByText('PAGE:Dashboard')).toBeInTheDocument();
   });
 
-  it('resolves /routes to RoutesPage', () => {
+  it('resolves /routes to RoutesPage', async () => {
     renderAt('/routes');
-    expect(screen.getByText('PAGE:Routes')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:Routes')).toBeInTheDocument();
   });
 
-  it('resolves /bulk-import to BulkImport', () => {
+  it('resolves /bulk-import to BulkImport', async () => {
     renderAt('/bulk-import');
-    expect(screen.getByText('PAGE:BulkImport')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:BulkImport')).toBeInTheDocument();
   });
 
-  it('resolves /quoting to Quoting', () => {
+  it('resolves /quoting to Quoting', async () => {
     renderAt('/quoting');
-    expect(screen.getByText('PAGE:Quoting')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:Quoting')).toBeInTheDocument();
   });
 
-  it('resolves /recurring-routes to RecurringRoutes', () => {
+  it('resolves /recurring-routes to RecurringRoutes', async () => {
     renderAt('/recurring-routes');
-    expect(screen.getByText('PAGE:RecurringRoutes')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:RecurringRoutes')).toBeInTheDocument();
   });
 
-  it('resolves /polygon-builder to PolygonBuilder', () => {
+  it('resolves /polygon-builder to PolygonBuilder', async () => {
     renderAt('/polygon-builder');
-    expect(screen.getByText('PAGE:PolygonBuilder')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:PolygonBuilder')).toBeInTheDocument();
   });
 
-  it('resolves /auto-assign-log to AutoAssignLog', () => {
+  it('resolves /auto-assign-log to AutoAssignLog', async () => {
     renderAt('/auto-assign-log');
-    expect(screen.getByText('PAGE:AutoAssignLog')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:AutoAssignLog')).toBeInTheDocument();
   });
 
-  it('resolves /route-viewer to RunViewer', () => {
+  it('resolves /route-viewer to RunViewer', async () => {
     renderAt('/route-viewer');
-    expect(screen.getByText('PAGE:RunViewer')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:RunViewer')).toBeInTheDocument();
   });
 
-  it('resolves /route-viewer/scans to ScanManager', () => {
+  it('resolves /route-viewer/scans to ScanManager', async () => {
     renderAt('/route-viewer/scans');
-    expect(screen.getByText('PAGE:ScanManager')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:ScanManager')).toBeInTheDocument();
   });
 
-  it('resolves /route-viewer/print to PrintManager', () => {
+  it('resolves /route-viewer/print to PrintManager', async () => {
     renderAt('/route-viewer/print');
-    expect(screen.getByText('PAGE:PrintManager')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:PrintManager')).toBeInTheDocument();
   });
 
-  it('resolves /route-viewer/cs to CustomerServices', () => {
+  it('resolves /route-viewer/cs to CustomerServices', async () => {
     renderAt('/route-viewer/cs');
-    expect(screen.getByText('PAGE:CustomerServices')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:CustomerServices')).toBeInTheDocument();
   });
 
-  it('resolves /route-viewer/linehaul to Linehaul', () => {
+  it('resolves /route-viewer/linehaul to Linehaul', async () => {
     renderAt('/route-viewer/linehaul');
-    expect(screen.getByText('PAGE:Linehaul')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:Linehaul')).toBeInTheDocument();
   });
 
-  it('resolves /route-viewer/mobile to Mobile', () => {
+  it('resolves /route-viewer/mobile to Mobile', async () => {
     renderAt('/route-viewer/mobile');
-    expect(screen.getByText('PAGE:Mobile')).toBeInTheDocument();
+    expect(await screen.findByText('PAGE:Mobile')).toBeInTheDocument();
   });
 
   it('unknown routes fall through to the same first-allowed landing', async () => {
