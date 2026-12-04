@@ -12,6 +12,7 @@ import {
 } from '@/services/recurringRouteService';
 import { useSharedTargets } from './SharedTargetsContext';
 import { ROUTE_ROSTER_DOW_LABELS as DOW_LABELS } from '@/lib/routeRosterDow';
+import { localIsoDate, splitOverrides } from '@/lib/rosterOverrides';
 import { NativeSelect, TextInput, Box, Group, Text, SimpleGrid } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import styles from './RouteRosterTab.module.css';
@@ -186,9 +187,13 @@ function WeeklyDayRow({
             {typeName(entry.targetType) && <TargetTypeChip type={typeName(entry.targetType)!} />}
           </Text>
         ) : (
-          <Text component="span" fz="sm" className={styles.s6}>- Use default ({route.defaultTargetName || '-'}) -</Text>
+          <Group gap={6} wrap="nowrap">
+            <span className={`${styles.badge} ${styles.badgeDefault}`}>Default</span>
+            <Text component="span" fz="sm" className={styles.s6}>{route.defaultTargetName || 'No default target'}</Text>
+          </Group>
         )}
-        <Button type="submit" variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
+        <Button type="submit" variant="ghost" size="sm" aria-label={`Edit ${DOW_LABELS[dow]} assignment`}
+          onClick={() => setEditing(true)}>Edit</Button>
       </Group>
       {editing && (
         <RosterPickerModal
@@ -233,27 +238,42 @@ function DateOverrides({
     await recurringRouteService.removeRoster(route.routeId, id);
     onChanged();
   };
+  const { upcoming, past } = splitOverrides(overrides, localIsoDate());
+  const renderOverride = (o: RouteRosterEntry) => {
+    const d = o.rosterDate ? new Date(o.rosterDate) : null;
+    const when = d ? d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : '-';
+    return (
+      <Group key={o.routeRosterId} gap={0} justify="space-between" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} bdrs="sm" className={styles.s15}>
+        <Group gap={6} wrap="nowrap">
+          <Text component="span" fw={500} className={styles.s16}>{when}</Text>
+          <Text component="span" ml={8} className={styles.s16}>{'→'} {o.targetName || '-'}</Text>
+          {typeName(o.targetType) && <TargetTypeChip type={typeName(o.targetType)!} />}
+        </Group>
+        <Button type="submit" variant="ghost" size="sm"
+          aria-label={`Remove override for ${when}, ${o.targetName || 'no target'}`}
+          onClick={() => remove(o.routeRosterId)}>Remove</Button>
+      </Group>
+    );
+  };
 
   return (
     <Card title="Date Overrides" subtitle="Specific-date assignments. Wins over the weekly pattern when both exist for the same date.">
       <Box mb="md" className={styles.s13}>
         {overrides.length === 0
           ? <Box py={8} className={styles.s14}>No date overrides yet.</Box>
-          : overrides.map((o) => {
-              const d = o.rosterDate ? new Date(o.rosterDate) : null;
-              return (
-                <Group key={o.routeRosterId} gap={0} justify="space-between" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} bdrs="sm" className={styles.s15}>
-                  <Group gap={6} wrap="nowrap">
-                    <Text component="span" fw={500} className={styles.s16}>
-                      {d ? d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : '-'}
-                    </Text>
-                    <Text component="span" ml={8} className={styles.s16}>{'→'} {o.targetName || '-'}</Text>
-                    {typeName(o.targetType) && <TargetTypeChip type={typeName(o.targetType)!} />}
-                  </Group>
-                  <Button type="submit" variant="ghost" size="sm" onClick={() => remove(o.routeRosterId)}>Remove</Button>
-                </Group>
-              );
-            })}
+          : (
+            <>
+              {upcoming.length === 0
+                ? <Box py={8} className={styles.s14}>No upcoming overrides.</Box>
+                : upcoming.map(renderOverride)}
+              {past.length > 0 && (
+                <details>
+                  <summary>Past ({past.length})</summary>
+                  {past.map(renderOverride)}
+                </details>
+              )}
+            </>
+          )}
       </Box>
       <Box pt="sm" className={styles.s17}>
         <Group gap={8} align="stretch" wrap="nowrap">

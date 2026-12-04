@@ -85,7 +85,7 @@ describe('RouteRosterTab', () => {
     );
     renderTab();
     // Wait for the boot to complete + roster to load
-    await waitFor(() => expect(screen.getAllByText(/Use default/)).toHaveLength(7));
+    await waitFor(() => expect(screen.getAllByText('Default')).toHaveLength(7));
     ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((d) => {
       expect(screen.getByText(d)).toBeInTheDocument();
     });
@@ -117,8 +117,8 @@ describe('RouteRosterTab', () => {
       stubTargets(),
       stubRoutes([route()]),
       stubRoster(1, [
-        entry({ routeRosterId: 200, dayOfWeek: null, rosterDate: '2026-08-20', targetName: 'Late-Bob' }),
-        entry({ routeRosterId: 201, dayOfWeek: null, rosterDate: '2026-08-15', targetName: 'Early-Alice' }),
+        entry({ routeRosterId: 200, dayOfWeek: null, rosterDate: '2099-08-20', targetName: 'Late-Bob' }),
+        entry({ routeRosterId: 201, dayOfWeek: null, rosterDate: '2099-08-15', targetName: 'Early-Alice' }),
       ]),
     );
     renderTab();
@@ -250,10 +250,10 @@ describe('RouteRosterTab', () => {
   it('clicking Edit on a weekly row opens the picker modal', async () => {
     server.use(stubTargets(), stubRoutes([route()]), stubRoster(1, []));
     renderTab();
-    await screen.findAllByText(/Use default/);
+    await screen.findAllByText('Default');
     const user = userEvent.setup();
     // Grab any Edit button
-    const editButtons = screen.getAllByRole('button', { name: 'Edit' });
+    const editButtons = screen.getAllByRole('button', { name: /^Edit .* assignment$/ });
     await user.click(editButtons[0]);
     // The RosterPickerModal opens with a heading like "Mon assignment"
     expect(
