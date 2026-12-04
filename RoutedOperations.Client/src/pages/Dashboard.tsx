@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
-import { useCallback, useMemo, useState } from 'react';
-import { useMantineTheme, Text, Box } from '@mantine/core';
+import { useMantineTheme } from '@mantine/core';
 import { heroBackground } from '../styles/heroBackground';
 import { useAuth } from '../context/AuthContext';
 import { useVisibleFeatures } from '../hooks/queries/useVisibleFeatures';
@@ -11,13 +10,6 @@ import { isPartnerDeniedPath } from '../lib/partnerAccess';
 import { postcodePluralLabel } from '../lib/tenantLabels';
 import { tenantHour, tenantLongDate } from '../lib/tenantDate';
 import { RoIcon, type RoIconName } from '../components/common/RoIcon';
-import { BoxShell } from '../components/common/box-shell/BoxShell';
-import { boxShellLayoutProps, useBoxLayout } from '../components/common/box-shell/useBoxLayout';
-import { LayoutsMenu } from '../components/common/box-shell/LayoutsMenu';
-import {
-  DASHBOARD_PAGE, DashboardBoxes, createDashboardBoxes, createDefaultDashboardLayout, dashboardStorageKeys,
-} from './dashboardBoxes';
-import styles from './Dashboard.module.css';
 
 // The Routed Operations home page: one card per page, grouped by what the
 // person is there to do, each with an icon and one plain line saying what
@@ -42,8 +34,6 @@ interface HomeCard {
 }
 
 interface HomeGroup {
-  /** The movable panel this group's cards sit in. */
-  box: string;
   title: string;
   hint: string;
   cards: HomeCard[];
@@ -54,7 +44,6 @@ function buildGroups(isUs: boolean): HomeGroup[] {
   const codes = isUs ? postcodePluralLabel(true).replace('Zips', 'ZIPs') : postcodePluralLabel(false).toLowerCase();
   return [
     {
-      box: DashboardBoxes.Run,
       title: 'Run the day',
       hint: 'What is happening right now',
       cards: [
@@ -70,11 +59,9 @@ function buildGroups(isUs: boolean): HomeGroup[] {
         { to: '/route-viewer/scans', title: 'Scan Manager', blurb: 'See every scan, and what has not been scanned yet.', icon: 'scan', keys: ['ro-route-viewer', 'ro-scan-manager'] },
         { to: '/route-viewer/print', title: 'Print Manager', blurb: 'Print run sheets and labels for a run.', icon: 'print', keys: ['ro-route-viewer', 'ro-print-manager'] },
         { to: '/route-viewer/cs', title: 'Customer Services', blurb: 'Find a job fast when a customer calls.', icon: 'headset', keys: ['ro-route-viewer', 'ro-customer-services'] },
-        { to: '/route-viewer/messages', title: 'Message Centre', blurb: 'Text, email or ring receivers now or later, and see what they said.', icon: 'message', keys: ['ro-route-viewer', 'ro-message-centre'] },
       ],
     },
     {
-      box: DashboardBoxes.Plan,
       title: 'Plan',
       hint: 'Set up the work before it happens',
       cards: [
@@ -86,7 +73,6 @@ function buildGroups(isUs: boolean): HomeGroup[] {
       ],
     },
     {
-      box: DashboardBoxes.Tools,
       title: 'Tools',
       hint: 'Used now and then',
       cards: [
@@ -109,42 +95,48 @@ function partOfDay(hour: number): 'morning' | 'afternoon' | 'evening' {
 }
 
 function LeadCard({ card }: { card: HomeCard }) {
-  // The one hero-style tile in a group: the tenant's shell colour with the radial highlight.
+  // The one hero surface: the tenant's shell colour with the radial highlight (the brand's hero carve-out).
   const { shell, scrim } = useMantineTheme().other;
   return (
     <Link
       to={card.to}
       style={{ background: heroBackground(shell.appBar), color: scrim.text }}
-      className={styles.lead}
+      className="flex items-start gap-3.5 rounded-2xl p-[22px] transition hover:-translate-y-0.5 hover:shadow-md min-[860px]:col-span-2"
     >
-      <Box style={{ background: scrim.fillStrong }} className={styles.leadChip}>
+      <span style={{ background: scrim.fillStrong }} className="grid h-16 w-16 flex-none place-items-center rounded-[14px]">
         <RoIcon name={card.icon} />
-      </Box>
-      <Box>
-        <Text component="span" display="block" fz="lg" fw={700} lh={1.2} mb={4}>{card.title}</Text>
-        <Text style={{ color: scrim.bodyText }} component="span" display="block" fz="sm" fw={300}>{card.blurb}</Text>
-        <Text
+      </span>
+      <span className="block">
+        <span className="mb-[3px] mt-0.5 block text-xl font-semibold">{card.title}</span>
+        <span style={{ color: scrim.bodyText }} className="block text-[14.5px] font-light">{card.blurb}</span>
+        <span
           style={{ background: 'var(--mantine-primary-color-filled)', color: 'var(--mantine-primary-color-contrast)' }}
-          component="span" mt="sm" display="inline-block" bdrs="sm" px={14} py={8} fz="sm" fw={600}
+          className="mt-3 inline-block rounded-lg px-3.5 py-2 text-sm font-semibold"
         >
           {card.lead?.cta}
-        </Text>
-      </Box>
+        </span>
+      </span>
     </Link>
   );
 }
 
 function PageCard({ card }: { card: HomeCard }) {
   return (
-    <Link to={card.to} className={styles.page}>
-      <Box className={styles.pageChip}>
+    <Link
+      to={card.to}
+      style={{ background: 'var(--dd-surface-container)', color: 'var(--mantine-color-text)' }}
+      className="group relative flex items-start gap-3.5 rounded-2xl px-[18px] pb-4 pt-[18px] transition hover:-translate-y-0.5 hover:shadow-md"
+    >
+      <span style={{ background: 'var(--mantine-primary-color-light)', color: 'var(--mantine-primary-color-light-color)' }} className="grid h-14 w-14 flex-none place-items-center rounded-[14px]">
         <RoIcon name={card.icon} />
-      </Box>
-      <Box>
-        <Text component="span" display="block" fz="md" fw={600} lh={1.25} mb={2}>{card.title}</Text>
-        <Text component="span" display="block" fz="sm" fw={300} c="dimmed">{card.blurb}</Text>
-      </Box>
-      <RoIcon name="arrow" className={styles.pageArrow} />
+      </span>
+      <span className="block">
+        <span className="mb-[3px] mt-0.5 block text-base font-semibold">{card.title}</span>
+        <span className="block text-[13.5px] font-light">{card.blurb}</span>
+      </span>
+      <span style={{ color: 'var(--mantine-primary-color-light-color)' }} className="absolute right-3.5 top-3.5 opacity-0 transition-opacity group-hover:opacity-100">
+        <RoIcon name="arrow" className="h-5 w-5" />
+      </span>
     </Link>
   );
 }
@@ -152,12 +144,11 @@ function PageCard({ card }: { card: HomeCard }) {
 const ROUTE_VIEWER_KEYS: readonly RoFeatureKey[] = ['ro-route-viewer', 'ro-route-viewer-runs'];
 
 type Tone = 'plain' | 'good' | 'warn' | 'bad';
-/** Accent bar + icon colour of a stat card, and the colour of its number. */
-const TONE: Record<Tone, { accent: string; text: string }> = {
-  plain: { accent: 'var(--mantine-primary-color-filled)', text: 'var(--mantine-color-text)' },
-  good: { accent: 'var(--mantine-color-green-6)', text: 'var(--mantine-color-green-text)' },
-  warn: { accent: 'var(--mantine-color-orange-6)', text: 'var(--mantine-color-orange-text)' },
-  bad: { accent: 'var(--mantine-color-red-6)', text: 'var(--mantine-color-red-text)' },
+const TONE: Record<Tone, string> = {
+  plain: 'var(--mantine-color-text)',
+  good: 'var(--mantine-color-green-text)',
+  warn: 'var(--mantine-color-orange-text)',
+  bad: 'var(--mantine-color-red-text)',
 };
 
 interface Count {
@@ -176,42 +167,35 @@ const COUNTS: readonly Count[] = [
   { label: 'On the exceptions list', icon: 'alert', pick: (s) => s.exceptions, tone: 'bad' },
 ];
 
-/** One stat card per count, as on the IntegrationManager dashboard: a 3px
- *  accent bar, an uppercase label, a large number and an icon chip. Every
- *  card opens Route Viewer. A count that is still loading or could not be
- *  loaded shows a dash, never a zero. */
+/** One panel with keyline dividers. Every count opens Route Viewer. A count
+ *  that is still loading or could not be loaded shows a dash, never a zero. */
 function TodayStrip({ summary }: { summary: TodaySummary | null }) {
   return (
-    <Box component="section" aria-label="Today" className={styles.stats}>
+    <section aria-label="Today" style={{ background: 'var(--dd-surface-container)' }} className="mb-7 grid grid-cols-2 overflow-hidden rounded-2xl min-[860px]:grid-cols-5">
       {COUNTS.map((count) => {
         const value = summary ? count.pick(summary) : null;
-        const tone = TONE[value ? count.tone : 'plain'];
+        const tone = value ? TONE[count.tone] : TONE.plain;
         return (
-          <Link key={count.label} to="/route-viewer" className={styles.stat}>
-            <Box className={styles.statBar} style={{ background: tone.accent }} />
-            <Box className={styles.statBody}>
-              <Box className={styles.statText}>
-                <Text style={{ color: tone.text }} component="span" display="block" className={styles.statValue}>{value ?? '-'}</Text>
-                <Text component="span" display="block" className={styles.statLabel}>{count.label}</Text>
-              </Box>
-              <Box
-                className={styles.statChip}
-                style={{ color: tone.accent, background: `color-mix(in srgb, ${tone.accent} 10%, transparent)` }}
-              >
-                <RoIcon name={count.icon} />
-              </Box>
-            </Box>
+          <Link
+            key={count.label}
+            to="/route-viewer"
+            style={{ borderColor: 'var(--dd-outline-variant)' }} className="flex items-center gap-3.5 border-t px-5 py-[18px] transition hover:bg-[var(--dd-surface)] min-[860px]:border-l min-[860px]:border-t-0 min-[860px]:first:border-l-0"
+          >
+            <span style={{ color: 'var(--mantine-primary-color-light-color)' }} className="flex-none"><RoIcon name={count.icon} /></span>
+            <span className="block">
+              <span style={{ color: tone }} className="block text-[26px] font-bold leading-[1.1]">{value ?? '-'}</span>
+              <span className="block text-[13px] font-light">{count.label}</span>
+            </span>
           </Link>
         );
       })}
-    </Box>
+    </section>
   );
 }
 
 export default function Dashboard() {
   const user = useAuth();
   const { visibleFeatures, status } = useVisibleFeatures();
-  const { shell, scrim } = useMantineTheme().other;
 
   const allowed = user.bypassesFeatureSwitches ? () => true : makeFeatureAllowed(status, visibleFeatures);
   const canOpen = (card: HomeCard) =>
@@ -233,87 +217,37 @@ export default function Dashboard() {
   const firstName = (user.fullName ?? '').trim().split(/\s+/)[0];
   const greeting = `Good ${partOfDay(tenantHour(now, tenantClock))}${firstName ? `, ${firstName}` : ''}`;
 
-  const contactId = user.contactId ?? null;
-  const storageKeys = useMemo(() => dashboardStorageKeys(contactId), [contactId]);
-  const boxLayout = useBoxLayout({
-    storageKeys,
-    page: DASHBOARD_PAGE,
-    createBoxes: createDashboardBoxes,
-    createDefaultLayout: createDefaultDashboardLayout,
-  });
-  const [columnEditMode, setColumnEditMode] = useState(false);
-
-  // A panel nobody can use today (no counts, or no card in its group) is left out
-  // rather than shown empty. The saved layout keeps its place for when it returns.
-  const present = new Set<string>(groups.map((g) => g.box));
-  if (today.status !== 'off') present.add(DashboardBoxes.Today);
-  const boxes = Object.fromEntries(
-    Object.entries(boxLayout.boxes).map(([key, box]) => [key, { ...box, visible: box.visible !== false && present.has(key) }]),
-  );
-
-  const renderBoxContent = useCallback((boxName: string) => {
-    if (boxName === DashboardBoxes.Today) return <TodayStrip summary={today.summary} />;
-    const group = groups.find((g) => g.box === boxName);
-    if (!group) return null;
-    return (
-      <Box className={styles.boxBody}>
-        <Text component="p" fw={300} c="dimmed" m={0} mb="sm" fz="sm">{group.hint}</Text>
-        <Box className={styles.cards}>
-          {group.cards.map((card) =>
-            card.lead ? <LeadCard key={card.to} card={card} /> : <PageCard key={card.to} card={card} />,
-          )}
-        </Box>
-      </Box>
-    );
-    // groups and today are rebuilt each render; their content is what changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [today.summary, groups.map((g) => `${g.box}:${g.cards.length}`).join('|')]);
-
   return (
-    <Box style={{ background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }} h="100%" px={28} pb={28} pt={28} fz="sm" className={styles.scroll}>
-      <Box className={styles.boxPage}>
-        <Box component="header" style={{ background: heroBackground(shell.appBar), color: scrim.text }} className={styles.hero}>
-          <Box style={{ background: scrim.fill }} className={styles.heroChip}>
-            <RoIcon name="route" />
-          </Box>
-          <Box>
-            <Text component="span" display="block" style={{ color: scrim.mutedText }} className={styles.heroDate}>
-              {tenantLongDate(now, tenantClock)}
-            </Text>
-            <h1 className={styles.heroTitle}>{greeting}</h1>
-            <Text component="p" style={{ color: scrim.bodyText }} className={styles.heroLine}>
-              Here is where today stands.
-            </Text>
-          </Box>
-        </Box>
+    <div style={{ background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }} className="h-full overflow-auto px-7 pb-12 pt-7 text-sm">
+      <div className="max-w-[1240px]">
+        <h1 className="mb-1 text-[30px] font-bold leading-[1.15] tracking-[-0.01em]">{greeting}</h1>
+        <p className="mb-[22px] text-[15px] font-light">
+          <span>{tenantLongDate(now, tenantClock)}</span>. Here is where today stands.
+        </p>
 
-        {groups.length === 0 ? (
-          <Text style={{ background: 'var(--dd-surface-container)' }} component="p" bdrs="var(--mantine-radius-card)" p="lg" fz="sm">
+        {today.status !== 'off' && <TodayStrip summary={today.summary} />}
+
+        {groups.length === 0 && (
+          <p style={{ background: 'var(--dd-surface-container)' }} className="rounded-2xl p-5 text-sm">
             None of the Routed Operations pages are switched on for you yet.
             Ask your administrator to switch on the pages you need in Access Control.
-          </Text>
-        ) : (
-          <>
-            <Box className={styles.toolbar}>
-              <LayoutsMenu
-                boxLayout={boxLayout}
-                columnEditMode={columnEditMode}
-                onToggleColumnEditMode={() => setColumnEditMode((v) => !v)}
-              />
-            </Box>
-            <Box className={styles.shell}>
-              <BoxShell
-                {...boxShellLayoutProps(boxLayout)}
-                boxes={boxes}
-                renderBoxContent={renderBoxContent}
-                onRefreshBox={() => undefined}
-                columnEditMode={columnEditMode}
-                onExitColumnEditMode={() => setColumnEditMode(false)}
-              />
-            </Box>
-          </>
+          </p>
         )}
-      </Box>
-    </Box>
+
+        {groups.map((group) => (
+          <section key={group.title} className="mb-7">
+            <h2 className="mb-2.5 flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[0.08em]">
+              {group.title}
+              <span className="text-[13px] font-light normal-case tracking-normal">{group.hint}</span>
+            </h2>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
+              {group.cards.map((card) =>
+                card.lead ? <LeadCard key={card.to} card={card} /> : <PageCard key={card.to} card={card} />,
+              )}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
   );
 }
