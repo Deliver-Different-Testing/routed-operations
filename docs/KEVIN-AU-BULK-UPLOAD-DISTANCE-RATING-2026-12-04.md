@@ -1,6 +1,6 @@
 # Bulk upload for Australian tenants: price on distance, no NZ suburbs
 
-**For:** Kevin · **From:** Steve · **Date:** 4 Dec 2026 · **Repo:** routed-operations (GitLab), branch off `develop`
+**For:** Jacob (moved from Kevin, 4 Dec; pairs with Jacob's quoting real-rates spec) · **From:** Steve · **Date:** 4 Dec 2026 · **Repo:** routed-operations (GitLab), branch off `develop`
 **Why now:** Crisis (AU) needs to bulk upload a customer's 61 Sydney deliveries and price each one on flag fall plus a km rate. Today the uploader treats Crisis as a New Zealand tenant. It asks for NZ suburbs, looks addresses up in New Zealand, and prices through NZ suburb and zone pricing.
 
 ## The rule
@@ -18,7 +18,7 @@ Read on `gitlab/develop` 91aa140 (3 Dec), at time of writing. Every check splits
 
 ## Build
 
-Reuse what you built for the US on 30 Nov (9746269, "US routed rows rated like the booking page"). AU is the same flow with km in place of miles.
+Reuse Kevin's US build from 30 Nov (9746269, "US routed rows rated like the booking page"). AU is the same flow with km in place of miles.
 
 ### 1. One country helper
 
@@ -48,6 +48,10 @@ Add `IsAuTenant()` / `isAuTenant` next to `IsUsTenant()`, from the `CountryCode`
 
 Loading AU suburbs into `tucSuburb`. Deleting NZ suburbs. AU zone pricing. Any change for NZ or US tenants.
 
+## Shared with the quoting spec
+
+Jacob's `JACOB-QUOTING-REAL-RATES-2026-12-04.md` (same repo, branch `docs/jacob-quoting-real-rates-2026-12-04`) needs the same thing: price a job like the booking page from two geocoded points. Build one AU-aware geocode + booking-rate service and use it from both the bulk upload and the Quoting page. Ask Kevin about the US path (`PriceUsJobsAsync`, `UsBulkRating`) before changing it.
+
 ## Test
 
 - Unit: AU tenant -> country hint `AUS`; no `tucSuburb` read; AU rows go to the booking-page rating path; km not miles; NZ and US paths unchanged (existing tests still pass).
@@ -58,7 +62,7 @@ Loading AU suburbs into `tucSuburb`. Deleting NZ suburbs. AU zone pricing. Any c
 
 | # | Milestone | Done when |
 |---|---|---|
-| M0 | Plan agreed | Kevin replies in Slack confirming the distance unit and that `DD_stpGetExceleratorRates` returns flag fall + km for an AU customer, and lists any NOT NULL suburb columns |
+| M0 | Plan agreed | Jacob replies in Slack confirming the distance unit and that `DD_stpGetExceleratorRates` returns flag fall + km for an AU customer, and lists any NOT NULL suburb columns |
 | M1 | Geocode in Australia | AU addresses search HERE with `AUS` (server, Fix addresses, Fix GPS, Scheduled Routes); no NZ suburb aliases for AU |
 | M2 | No NZ suburbs for AU | Suburb and postcode are optional free text in the upload for AU; no `tucSuburb` match; postcodes kept as text |
 | M3 | Distance pricing | AU rows priced through the booking-page rating path with km; unpriced rows go back for review with the reason |
