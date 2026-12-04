@@ -37,6 +37,35 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
         ];
     }
 
+    /// <summary>
+    /// Returns a message for the first problem that would make the set unpriceable or fail the save
+    /// (too many jobs, a value longer than its column), or null when the upload is fine.
+    /// </summary>
+    public async Task<string?> ValidateUploadAsync(QuoteUploadRequest req)
+    {
+        if (req.Rows.Count == 0) return "The upload has no jobs. Check the file and try again.";
+        var existing = await Context.TblQuoteJobs.CountAsync(j => j.QuoteSetCode == req.QuoteSetCode);
+        if (existing + req.Rows.Count > QuotePricingService.MaxJobsPerSet)
+            return $"A set can hold up to {QuotePricingService.MaxJobsPerSet} jobs. \"{req.QuoteSetCode}\" has {existing} and you uploaded {req.Rows.Count}. Split the file or use a new set code.";
+        if (req.QuoteSetCode.Length > 100) return "Quote set code is too long. Use 100 characters or fewer.";
+
+        for (var i = 0; i < req.Rows.Count; i++)
+        {
+            var r = req.Rows[i];
+            var tooLong =
+                Over(r.Customer, 200, "Customer") ?? Over(r.FromAddress, 500, "From address") ?? Over(r.ToAddress, 500, "To address")
+                ?? Over(r.FromPostCode, 10, "From postcode") ?? Over(r.ToPostCode, 10, "To postcode")
+                ?? Over(r.FromSuburb, 100, "From suburb") ?? Over(r.ToSuburb, 100, "To suburb")
+                ?? Over(r.FromState, 50, "From state") ?? Over(r.ToState, 50, "To state")
+                ?? Over(r.ToCompany, 200, "To company") ?? Over(r.ToContact, 200, "To contact") ?? Over(r.Reference, 100, "Reference");
+            if (tooLong != null) return $"Row {i + 1}: {tooLong}";
+        }
+        return null;
+
+        static string? Over(string? value, int max, string label) =>
+            value is { } v && v.Length > max ? $"{label} is over {max} characters. Shorten it and upload again." : null;
+    }
+
     public async Task<QuoteUploadResult> UploadAsync(QuoteUploadRequest req)
     {
         var rows = req.Rows.Select(r => new TblQuoteJob
@@ -47,6 +76,14 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
             ToAddress = r.ToAddress,
             FromPostCode = r.FromPostCode,
             ToPostCode = r.ToPostCode,
+            FromSuburb = r.FromSuburb,
+            ToSuburb = r.ToSuburb,
+            FromState = r.FromState,
+            ToState = r.ToState,
+            ToCompany = r.ToCompany,
+            ToContact = r.ToContact,
+            Items = r.Items,
+            Reference = r.Reference,
             WeightKg = r.WeightKg,
             WindowStart = r.WindowStart,
             WindowEnd = r.WindowEnd,
@@ -75,10 +112,8 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
     }
 
     /// <summary>
-    /// First-pass simulation. Groups jobs by zip, estimates drivers needed
-    /// based on MaxStopsPerRun, applies a simple cost model. Real engine
-    /// will bind to HERE distance matrix + tenant rate cards; this shape
-    /// keeps the operator surface stable in the meantime.
+    /// Staffing estimate only: drivers needed from MaxStopsPerRun. Prices come
+    /// from the DFRNT API /rates (see QuotePricingService), not from here.
     /// </summary>
     public async Task<QuoteSimulateResult> SimulateAsync(QuoteSimulateRequest req)
     {
@@ -88,39 +123,7 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
         var maxStops = Math.Max(1, req.MaxStopsPerRun);
         var drivers = jobCount == 0 ? 0 : (int)Math.Ceiling(jobCount / (double)maxStops);
 
-        // Rate-card knob: crude tiered baseline until real cards land.
-        var (costPerJob, costPerKm, marginPct) = req.RateCard.ToLowerInvariant() switch
-        {
-            "premium"  => (18.50m, 1.60m, 28m),
-            "standard" => (12.50m, 1.20m, 22m),
-            "budget"   => (9.75m,  0.95m, 17m),
-            _ => (12.50m, 1.20m, 22m)
-        };
-        // Service-level multiplier stacked on top.
-        var serviceMul = req.ServiceLevel.ToLowerInvariant() switch
-        {
-            "same-day" => 1.25m,
-            "express"  => 1.15m,
-            _ => 1.0m
-        };
-
-        var avgShift = 8.5;
-        var estimatedKm = jobCount * 3.8m;
-        var totalCost = (jobCount * costPerJob + estimatedKm * costPerKm) * serviceMul;
-        var quote = totalCost * (1 + marginPct / 100m);
-
-        Log.Information("Simulated quote {Set}: {Jobs} jobs, {Drivers} drivers, {RateCard}/{Service} -> ${Quote:F2}",
-            req.QuoteSetCode, jobCount, drivers, req.RateCard, req.ServiceLevel, quote);
-
-        return new QuoteSimulateResult(
-            req.QuoteSetCode,
-            jobCount,
-            drivers,
-            avgShift,
-            costPerJob * serviceMul,
-            costPerKm,
-            Math.Round(totalCost, 2),
-            marginPct,
-            Math.Round(quote, 2));
+        Log.Information("Estimated staffing {Set}: {Jobs} jobs, {Drivers} drivers", req.QuoteSetCode, jobCount, drivers);
+        return new QuoteSimulateResult(req.QuoteSetCode, jobCount, drivers, 8.5);
     }
 }

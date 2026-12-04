@@ -418,6 +418,14 @@ builder.Services.AddSingleton<RoutedOperations.Core.Application.Services.Message
 builder.Services.AddHostedService<RoutedOperations.Infrastructure.MessageCentreRefreshWorker>();
 // Stage 2 - sibling modules.
 builder.Services.AddScoped<QuoteService>();
+builder.Services.AddScoped<QuotePricingService>();
+builder.Services.AddScoped<QuotePriceProcessor>();
+builder.Services.AddSingleton<QuotePriceQueue>();
+builder.Services.AddHostedService<QuotePriceWorker>();
+builder.Services.AddHttpClient<IQuoteRatesClient, QuoteRatesClient>(c => c.Timeout = TimeSpan.FromSeconds(45));
+// Same scoped factory as DbContext creation, exposed for background work (no HttpContext).
+builder.Services.AddScoped<RoutedOperations.Infrastructure.ITenantDbContextFactory>(sp =>
+    (RoutedOperations.Infrastructure.DynamicDespatchDbContextFactory)sp.GetRequiredService<IDbContextFactory<DespatchContext>>());
 builder.Services.AddScoped<RecurringRouteService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.RecurringLinehaul.RecurringLinehaulService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.RecurringLinehaul.RecurringLinehaulJobsService>();
