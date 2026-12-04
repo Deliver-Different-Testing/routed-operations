@@ -1,10 +1,10 @@
-import { ChevronDown } from 'lucide-react';
 import { IconCircle as TablerCircle, IconLasso as TablerLasso, IconPencil as TablerPencil, IconPolygon as TablerPolygon, IconRectangle as TablerRectangle, IconShape as TablerShape } from '@tabler/icons-react';
 import { Icon } from '../common/icon/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../common/Button';
 import { Box, Text } from '@mantine/core';
 import classes from './DrawingToolsMenu.module.css';
+import { DropdownChevron } from '../common/DropdownChevron';
 
 export interface DrawingToolsMenuProps {
   onStartLasso: () => void;
@@ -55,7 +55,7 @@ export function DrawingToolsMenu({ onStartLasso, onStartRect, onStartCircle, onS
         <Text component="span" display="inline-flex" className={classes.c1}>
           <IconNewDrawing />
           New Drawing
-          <Icon lucide={ChevronDown} size={10} aria-hidden />
+          <DropdownChevron open={open} size={14} />
         </Text>
       </Button>
       {open && (

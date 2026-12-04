@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Popover, Text, TextInput, UnstyledButton } from '@mantine/core';
 import dropdown from '../../styles/dropdownSurface.module.css';
 import { Button } from './Button';
+import { DropdownChevron } from './DropdownChevron';
 
 // Single-select dropdown that visually matches MultiSelect so the two
 // affordances read as a set. Used where downstream logic requires
@@ -62,13 +63,13 @@ export function SingleSelect({
       <Button
         variant="neutral"
         size="sm"
+        rightSection={<DropdownChevron open={open} />}
         active={selected != null}
         onClick={() => setOpen((v) => !v)}
         style={{ minWidth }}
         title={selectedOption ? selectedOption.label : clearText}
       >
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{triggerLabel}</span>
-        <Text component="span" fz="xs" c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
       </Button>
       </Popover.Target>
       <Popover.Dropdown p={0} className={dropdown.dropdown} fz="sm" miw="16rem" maw="24rem">
