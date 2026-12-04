@@ -32,6 +32,14 @@ describe('resultsToCsvRows', () => {
   });
 });
 
+describe('resultsToCsvRows', () => {
+  it('keeps uploaded text from running as a spreadsheet formula', () => {
+    const rows = resultsToCsvRows([job(1, { customer: '=HYPERLINK("http://x","y")', toAddress: '-1 Main St', toSuburb: '@x' })], 'Same day');
+    expect(rows[1].slice(0, 3)).toEqual(["'=HYPERLINK(\"http://x\",\"y\")", "'-1 Main St", "'@x"]);
+    expect(rows[1][3]).toBe('0800');
+  });
+});
+
 describe('progressText', () => {
   it('reports progress while pending and a result line when done', () => {
     const base = { total: 10, priced: 0, failed: 0, pending: 4, totalAmount: 0, averageAmount: 0, running: 4 };

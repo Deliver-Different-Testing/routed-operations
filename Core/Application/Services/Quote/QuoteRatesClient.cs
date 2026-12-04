@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Serilog;
 
 namespace RoutedOperations.Core.Application.Services.Quote;
 
@@ -41,7 +42,8 @@ public class QuoteRatesClient(HttpClient http) : IQuoteRatesClient
         }
         catch (HttpRequestException ex)
         {
-            return ([], $"Couldn't reach the rating service. Retry this job. ({ex.Message})");
+            Log.Warning(ex, "Quote rating call could not reach the rating service");
+            return ([], "Couldn't reach the rating service. Retry this job.");
         }
     }
 

@@ -11,6 +11,14 @@ export function sortFailuresFirst(jobs: QuoteJobResult[]): QuoteJobResult[] {
 
 const HEADER = ['Customer', 'To address', 'To suburb', 'To postcode', 'Service', 'Price', 'Status', 'Error'];
 
+/**
+ * Uploaded text comes back out in the export, so a cell like =HYPERLINK(...) would run as a
+ * formula when the file is opened in Excel. Prefix those cells with a quote so they stay text.
+ */
+export function safeCell(v: string | null): string | null {
+  return v != null && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+}
+
 /** Rows for downloadCsv: every row with an error column, or only the failures. */
 export function resultsToCsvRows(
   jobs: QuoteJobResult[],
@@ -21,11 +29,11 @@ export function resultsToCsvRows(
   const body = sortFailuresFirst(jobs)
     .filter((j) => !failuresOnly || j.error)
     .map((j) => [
-      j.customer, j.toAddress, j.toSuburb, j.toPostCode,
-      j.amount != null ? speedName : '',
+      safeCell(j.customer), safeCell(j.toAddress), safeCell(j.toSuburb), safeCell(j.toPostCode),
+      j.amount != null ? safeCell(speedName) : '',
       j.amount != null ? j.amount.toFixed(2) : '',
       status(j),
-      j.error,
+      safeCell(j.error),
     ]);
   return [HEADER, ...body];
 }
