@@ -3,6 +3,9 @@ import { Table } from '@mantine/core';
 import { routeViewerService } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
 import classes from './RvOverviewBox.module.css';
+import { NoData } from '../../components/common/no-data';
+import { Icon } from '../../components/common/icon/Icon';
+import { Inbox } from 'lucide-react';
 
 // Region roll-up box (master Section 7.14). One row per region with
 // REGION / TOTAL / SORT SCAN / RUN SCAN / PICKED UP / TODO columns. Row
@@ -105,7 +108,7 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
           {rows.length === 0 && !query.isLoading && (
             <Table.Tr>
               <Table.Td className={classes.c12} colSpan={6}>
-                No regions with jobs for this date.
+                <NoData compact icon={<Icon lucide={Inbox} />} title="No jobs for this date" message="No regions have jobs on this date. Try another date." />
               </Table.Td>
             </Table.Tr>
           )}

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Button, Group, Paper, Table, Text } from '@mantine/core';
+import { TableSkeletonRows } from './LoadingState';
 
 // Shared data table primitive. Every list surface in the Schedules
 // module (Schedules, Zones, Postcode Groups, US Zone Groups, US Zone
@@ -63,6 +64,8 @@ export interface DataTableProps<T> {
    * Useful when reload swaps the entire dataset. Default true.
    */
   resetStateOnRowsChange?: boolean;
+  /** Scroll the body inside this height (px or CSS length) with the header pinned. Omit to size to content. */
+  maxHeight?: number | string;
 }
 
 const ALIGN_CLASS: Record<DataTableAlign, 'left' | 'right' | 'center'> = {
@@ -82,6 +85,7 @@ export function DataTable<T>({
   minWidth,
   defaultSort,
   resetStateOnRowsChange = true,
+  maxHeight,
 }: DataTableProps<T>) {
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(defaultSort ?? null);
   const [page, setPage] = useState(0);
@@ -134,9 +138,9 @@ export function DataTable<T>({
 
   return (
     <div>
-      <Paper withBorder radius="card" style={{ overflowX: 'auto' }}>
+      <Paper withBorder radius="card" style={{ overflowX: 'auto', ...(maxHeight != null ? { maxHeight, overflowY: 'auto' } : null) }}>
         <Table className={minWidth} fz="xs" horizontalSpacing={8} verticalSpacing={6} highlightOnHover={!!onRowClick}>
-          <Table.Thead style={{ background: 'var(--dd-surface)', borderBottom: '1px solid var(--dd-outline-variant)' }}>
+          <Table.Thead style={{ background: 'var(--dd-surface)', borderBottom: '1px solid var(--dd-outline-variant)', ...(maxHeight != null ? { position: 'sticky', top: 0, zIndex: 1 } : null) }}>
             <Table.Tr>
               {columns.map((col) => {
                 const isActive = sort?.key === col.key;
@@ -153,6 +157,8 @@ export function DataTable<T>({
                     className={`${col.className ?? ''} ${col.headerClassName ?? ''}`}
                     style={isSortable ? { cursor: 'pointer', userSelect: 'none' } : undefined}
                     onClick={isSortable ? () => toggleSort(col) : undefined}
+                    tabIndex={isSortable ? 0 : undefined}
+                    onKeyDown={isSortable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort(col); } } : undefined}
                     aria-sort={isActive ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                   >
                     <Group component="span" gap={4} wrap="nowrap" display="inline-flex">
@@ -189,13 +195,7 @@ export function DataTable<T>({
                 </Table.Td>
               </Table.Tr>
             )}
-            {loading && paged.length === 0 && (
-              <Table.Tr>
-                <Table.Td colSpan={columns.length} p="lg" ta="center" fs="italic" c="dimmed">
-                  Loading...
-                </Table.Td>
-              </Table.Tr>
-            )}
+            {loading && paged.length === 0 && <TableSkeletonRows colSpan={columns.length} rows={5} />}
           </Table.Tbody>
         </Table>
       </Paper>

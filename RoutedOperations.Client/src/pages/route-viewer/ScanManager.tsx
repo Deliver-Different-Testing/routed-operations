@@ -17,6 +17,8 @@ import { RvOverviewBox } from '../../components/route-viewer/RvOverviewBox';
 import { RowContextMenu } from '../../components/cockpit/RowContextMenu';
 import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
 import classes from './ScanManager.module.css';
+import { NoData } from '../../components/common/no-data';
+import { Inbox, MousePointerClick } from 'lucide-react';
 
 // Route Viewer Scan Manager page (master Section 10). Two swappable
 // modes: Bulk (parent-child-item tree with tri-state Sort/Run icons
@@ -1075,7 +1077,7 @@ export default function ScanManager() {
                     );
                   })}
                   {sortedBulk.length === 0 && !bulkQ.isLoading && (
-                    <Table.Tr><Table.Td className={classes.c49} colSpan={12}>No scan rows for this date.</Table.Td></Table.Tr>
+                    <Table.Tr><Table.Td className={classes.c49} colSpan={12}><NoData compact icon={<Icon lucide={Inbox} />} title="No scans for this date" message="No scan rows on this date. Try another date." /></Table.Td></Table.Tr>
                   )}
                   {bulkQ.isLoading && (
                     <TableSkeletonRows colSpan={12} />
@@ -1120,7 +1122,7 @@ export default function ScanManager() {
                     );
                   })}
                   {sortedRouted.length === 0 && !routedQ.isLoading && (
-                    <Table.Tr><Table.Td className={classes.c49} colSpan={10}>No routed shipments for this date.</Table.Td></Table.Tr>
+                    <Table.Tr><Table.Td className={classes.c49} colSpan={10}><NoData compact icon={<Icon lucide={Inbox} />} title="No routed shipments" message="No shipments were routed on this date. Try another date." /></Table.Td></Table.Tr>
                   )}
                   {routedQ.isLoading && (
                     <TableSkeletonRows colSpan={10} />
@@ -1137,7 +1139,7 @@ export default function ScanManager() {
         <Box w={384} className={classes.c52}>
           <RvBox title="Scan Detail">
             {selectedRootJobId == null && (
-              <Box p="sm" fz="xs" className={classes.c20}>Pick a row to see its scan history.</Box>
+              <NoData compact icon={<Icon lucide={MousePointerClick} />} title="No row selected" message="Pick a row to see its scan history." />
             )}
             {selectedRootJobId != null && (
               <Table className={classes.c47}>
@@ -1164,7 +1166,7 @@ export default function ScanManager() {
                     </Table.Tr>
                   ))}
                   {detailRows.length === 0 && !detailQ.isLoading && (
-                    <Table.Tr><Table.Td className={classes.c56} colSpan={3}>No scans on file.</Table.Td></Table.Tr>
+                    <Table.Tr><Table.Td className={classes.c56} colSpan={3}><NoData compact icon={<Icon lucide={Inbox} />} title="No scans yet" message="This job has no scans on file." /></Table.Td></Table.Tr>
                   )}
                   {detailQ.isLoading && (
                     <TableSkeletonRows colSpan={3} />
