@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Checkbox, Popover, UnstyledButton, Text, Box } from '@mantine/core';
 import type { Lookup } from '../../services/routeViewerService';
 import classes from './MultiSelectPill.module.css';
+import { DropdownChevron } from '../common/DropdownChevron';
 
 // Minimal chip-style multi-select for the Route Viewer pickDate filter.
 // Legacy RunViewer used AngularJS md-select with checkbox rows; the React
@@ -58,7 +59,7 @@ export function MultiSelectPill({
           >
             <Text component="span" className={classes.c3}>{label}:</Text>
             <Text component="span" truncate>{summary}</Text>
-            <Text component="span" ml="auto" className={classes.c3}>{open ? '▲' : '▼'}</Text>
+            <Text component="span" ml="auto" display="inline-flex" className={classes.c3}><DropdownChevron open={open} size={14} /></Text>
           </UnstyledButton>
         </Popover.Target>
         <Popover.Dropdown p={0} className={classes.c4}>

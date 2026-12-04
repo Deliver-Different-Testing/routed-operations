@@ -120,19 +120,20 @@ export function LinehaulRosterTab() {
           <NoData title="No runs match" message="Change or clear the filters to see more runs." />
         ) : (
           <Table className={styles.s7}>
+            <Table.Caption className={styles.srOnly}>Who is rostered on each linehaul run, by day of the week</Table.Caption>
             <Table.Thead className={styles.s8}>
               <Table.Tr className={styles.s9}>
-                <Table.Th className={styles.s10}>Run</Table.Th>
-                {DAYS.map((d) => <Table.Th key={d.dow} className={styles.s11}>{d.label}</Table.Th>)}
+                <Table.Th scope="col" className={`${styles.s10} ${styles.stickyCol}`}>Run</Table.Th>
+                {DAYS.map((d) => <Table.Th key={d.dow} scope="col" className={styles.s11}>{d.label}</Table.Th>)}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {rows.map((row) => (
                 <Table.Tr key={row.runId} className={styles.s12}>
-                  <Table.Td className={styles.s13}>
+                  <Table.Th scope="row" fw="inherit" ta="left" className={`${styles.s13} ${styles.stickyCol}`}>
                     <Box fw={500} className={styles.s14}>{row.runName}</Box>
                     <Box className={styles.s15}>{row.fromDepotName || '-'} {'→'} {row.toDepotName || '-'}</Box>
-                  </Table.Td>
+                  </Table.Th>
                   {DAYS.map((d) => {
                     const cell = row.cells.find((c) => c.dayOfWeek === d.dow) ?? null;
                     return (

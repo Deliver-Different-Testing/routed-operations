@@ -15,6 +15,9 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  leftSection?: ReactNode;
+  /** e.g. <DropdownChevron open={open} /> on a button that opens a menu. */
+  rightSection?: ReactNode;
   active?: boolean; // for toggle-style buttons (e.g. Auto Zoom on/off, filter pills)
   children: ReactNode;
 }

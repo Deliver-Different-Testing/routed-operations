@@ -94,7 +94,7 @@ describe('MultiSelectPill', () => {
     expect(screen.queryByText('Clear')).toBeNull();
   });
 
-  it('toggles the arrow indicator when open', async () => {
+  it('reports expanded state on the trigger', async () => {
     render(
       <MultiSelectPill
         label="Depot"
@@ -104,9 +104,10 @@ describe('MultiSelectPill', () => {
       />,
     );
     const user = userEvent.setup();
-    expect(screen.getByText('▼')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Depot:/ }));
-    expect(screen.getByText('▲')).toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: /Depot:/ });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('toggle adds id to selection when not present', async () => {

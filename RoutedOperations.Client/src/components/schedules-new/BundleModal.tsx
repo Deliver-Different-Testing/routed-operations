@@ -11,6 +11,9 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { Popover, TextInput, UnstyledButton, Box, Text, Group, SimpleGrid, Table } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './BundleModal.module.css';
+import { NoData } from '../../components/common/no-data';
+import { Icon } from '../../components/common/icon/Icon';
+import { Inbox } from 'lucide-react';
 
 // Bundle modal - Steve 2026-10-16 (SCHEDULE-BUNDLES-UI-2026-10-16).
 //
@@ -318,7 +321,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                     </Table.Tr>
                   ))}
                   {members.length === 0 && (
-                    <Table.Tr><Table.Td colSpan={6} className={classes.cell3}>No schedules yet. Use + Schedule.</Table.Td></Table.Tr>
+                    <Table.Tr><Table.Td colSpan={6} className={classes.cell3}><NoData compact icon={<Icon lucide={Inbox} />} title="No schedules yet" message="Use + Schedule to add one." /></Table.Td></Table.Tr>
                   )}
                 </Table.Tbody>
               </Table>

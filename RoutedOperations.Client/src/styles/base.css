@@ -70,3 +70,15 @@
 :where([hidden]:not([hidden='until-found'])) {
   display: none;
 }
+
+/* Motion off for people who ask for it: transitions and animations collapse to instant. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -49,6 +49,8 @@ import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
 import { routeViewerService, type BulkJob, type BulkRun } from '../../services/routeViewerService';
 import { useToast } from '../../context/ToastContext';
 import classes from './RunViewer.module.css';
+import { NoData } from '../../components/common/no-data';
+import { MousePointerClick } from 'lucide-react';
 
 // Route Viewer Home / Run Viewer cockpit.
 //
@@ -834,7 +836,7 @@ export default function RunViewer() {
               }
             >
               {singleRun == null && (
-                <Box p="sm" fz="xs" className={classes.c3}>Pick a run to see its jobs.</Box>
+                <NoData compact icon={<Icon lucide={MousePointerClick} />} title="No run selected" message="Pick a run to see its jobs." />
               )}
               {singleRun != null && (
                 <Table className={classes.c4}>

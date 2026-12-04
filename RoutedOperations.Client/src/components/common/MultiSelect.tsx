@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Anchor, Checkbox, Group, Popover, Text, TextInput } from '@mantine/core';
 import dropdown from '../../styles/dropdownSurface.module.css';
 import { Button } from './Button';
+import { DropdownChevron } from './DropdownChevron';
 
 // Shared checkbox multi-select dropdown used by both the Route Builder
 // cockpit (FiltersBar) and the Route Viewer filter row so the two
@@ -53,6 +54,7 @@ export function MultiSelect({ label, options, selected, onChange, minWidth = '8r
       <Button
         variant="neutral"
         size="sm"
+        rightSection={<DropdownChevron open={open} />}
         active={selected.length > 0}
         onClick={() => setOpen((v) => !v)}
         style={{ minWidth }}
@@ -61,7 +63,6 @@ export function MultiSelect({ label, options, selected, onChange, minWidth = '8r
           : `All ${label.toLowerCase()}`}
       >
         <span>{triggerLabel}</span>
-        <Text component="span" fz="xs" c="dimmed" ml={8}>{open ? '▲' : '▼'}</Text>
       </Button>
       </Popover.Target>
       <Popover.Dropdown p={0} className={dropdown.dropdown} fz="sm" miw="16rem" maw="24rem">

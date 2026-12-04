@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { TextInput, Textarea, Group, SimpleGrid, Box } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { useAlert } from '../../context/ConfirmContext';
 import { request } from '../../services/api';
 import classes from './BookRedeliveryDialog.module.css';
 
@@ -50,7 +49,6 @@ interface BookingPayload {
 
 export function BookRedeliveryDialog({ sourceJobId, onClose, onBooked, mode = 'redelivery' }: Props) {
   const isRtb = mode === 'return-to-base';
-  const alert = useAlert();
   const [company, setCompany] = useState('');
   const [contact, setContact] = useState('');
   const [phone, setPhone] = useState('');
@@ -115,7 +113,6 @@ export function BookRedeliveryDialog({ sourceJobId, onClose, onBooked, mode = 'r
       // eat it. This is the biggest silent-fail-elimination win vs legacy.
       const msg = (e as Error).message;
       setError(msg);
-      await alert({ title: 'Booking failed', message: msg });
     } finally {
       setSubmitting(false);
     }

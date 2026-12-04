@@ -9,12 +9,13 @@ export function NoData({
   title = 'No data',
   message = 'Nothing here yet.',
   icon = <Icon lucide={Info} />,
+  compact = false,
   showAction = false,
   actionText = 'Refresh',
   onAction,
 }: NoDataProps) {
   return (
-    <Stack align="center" justify="center" gap={0} p="lg" ta="center" mih={200}>
+    <Stack align="center" justify="center" gap={0} p={compact ? 'sm' : 'lg'} ta="center" mih={compact ? undefined : 200}>
       <Text component="span" c="dimmed" opacity={0.7} mb="xs" className={classes.iconSlot} style={{ display: 'inline-flex' }}>
         {icon}
       </Text>

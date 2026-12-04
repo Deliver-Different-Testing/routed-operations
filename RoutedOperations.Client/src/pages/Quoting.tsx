@@ -12,6 +12,9 @@ import {
   type QuoteSimulateResult,
 } from '../services/quoteService';
 import styles from './Quoting.module.css';
+import { NoData } from '../components/common/no-data';
+import { Icon } from '../components/common/icon/Icon';
+import { Inbox } from 'lucide-react';
 
 const RATE_CARDS = [
   { key: 'standard', label: 'Standard' },
@@ -288,7 +291,7 @@ export default function Quoting() {
         <Panel title="Existing quote sets">
           <Box p="sm" fz="xs">
             {sets.length === 0 && (
-              <Box fs="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>No quote sets yet.</Box>
+              <NoData compact icon={<Icon lucide={Inbox} />} title="No quote sets yet" message="Quote sets you create will show up here." />
             )}
             <ul className={styles.s6}>
               {sets.map((s) => (

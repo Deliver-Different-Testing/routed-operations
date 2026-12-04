@@ -3,6 +3,7 @@ import { Button, Group, Menu, Modal, TextInput } from '@mantine/core';
 import { Check, Columns3, LayoutDashboard, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { Icon } from '../icon/Icon';
 import type { UseBoxLayoutResult } from './useBoxLayout';
+import { DropdownChevron } from '../DropdownChevron';
 
 interface LayoutsMenuProps {
   boxLayout: UseBoxLayoutResult;
@@ -37,7 +38,7 @@ export function LayoutsMenu({ boxLayout, columnEditMode, onToggleColumnEditMode 
     <>
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>
-          <Button variant="default" size="xs" leftSection={<Icon lucide={LayoutDashboard} size={14} />} aria-label="Layouts">
+          <Button variant="default" size="xs" leftSection={<Icon lucide={LayoutDashboard} size={14} />} rightSection={<DropdownChevron size={14} />} aria-label="Layouts">
             Layout: {currentLayoutName}
           </Button>
         </Menu.Target>
