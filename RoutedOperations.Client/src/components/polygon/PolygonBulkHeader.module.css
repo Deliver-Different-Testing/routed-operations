@@ -10,7 +10,7 @@
 }
 
 .c3 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c4 {
@@ -22,7 +22,7 @@
   border-color: var(--dd-outline-variant);
   background-color: color-mix(in srgb,var(--dd-surface-container) 95%,transparent);
   box-shadow: var(--mantine-shadow-xs);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-text);
   pointer-events: none;
 

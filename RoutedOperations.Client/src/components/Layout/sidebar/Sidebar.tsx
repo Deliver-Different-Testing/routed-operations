@@ -4,9 +4,9 @@ import {
 } from '@mantine/core';
 import { Link, useLocation } from 'react-router';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
+import { Icon } from '../../common/icon/Icon';
 import { activeLeafId, flattenItems, isGroup, locateLeaf, navTrail, type NavItem, type NavSection } from './navTree';
-import { onBrandScrim, type sideMenuColors } from '../../../styles/mantineTheme';
-import { ColorModeSwitcher } from './ColorModeSwitcher';
+import { type sideMenuColors } from '../../../styles/mantineTheme';
 import classes from './Sidebar.module.css';
 
 // The DFRNT side menu, as built in dfrntdrive_configurator: a solid shell panel
@@ -23,6 +23,9 @@ type ShellColors = typeof sideMenuColors;
 export interface SidebarUser {
   name: string;
   email?: string;
+  /** Extra line under the email, e.g. the tenant's timezone. `detailTitle` is its hover text. */
+  detail?: string;
+  detailTitle?: string;
   /** Defaults to the first letters of the first two words of `name`. */
   initials?: string;
   /** Avatar colour - a theme colour name. Defaults to the shell accent. */
@@ -155,7 +158,7 @@ export default function Sidebar({
 
   const chevron = (expanded: boolean, size: number) => (
     <Box component="span" display="inline-flex" style={{ transition: 'transform 200ms', transform: expanded ? 'rotate(180deg)' : undefined }}>
-      <ChevronDown size={size} strokeWidth={1.75} />
+      <Icon lucide={ChevronDown} size={size} />
     </Box>
   );
 
@@ -235,10 +238,10 @@ export default function Sidebar({
             c={shell.textSecondary}
             style={{ display: 'flex', alignItems: 'center', gap: 6 }}
           >
-            <ChevronLeft size={14} strokeWidth={1.75} />
+            <Icon lucide={ChevronLeft} size={14} />
             <Text component="span" fz="xs">All sections</Text>
           </UnstyledButton>
-          <Text m={0} pl={36} pr="md" pb={8} fz={11} lh={1.25} c={shell.textMuted} truncate>
+          <Text m={0} pl={36} pr="md" pb={8} fz="xs" lh={1.25} c={shell.textMuted} truncate>
             {crumbs.join(' › ')}
           </Text>
         </Box>
@@ -350,17 +353,10 @@ export default function Sidebar({
         </Box>
       )}
 
-      {/* Colour mode: hidden in the rail, as in DespatchWeb. */}
-      {!collapsed && (
-        <Group justify="center" px={12} py={8} style={{ flexShrink: 0, borderTop: `1px solid ${shell.border}` }}>
-          <ColorModeSwitcher scrim={onBrandScrim} />
-        </Group>
-      )}
-
       {/* Identity card: the avatar alone, with a tooltip, in the rail */}
       {user && collapsed && (
         <Group justify="center" p="md" style={{ flexShrink: 0, borderTop: `1px solid ${shell.border}` }}>
-          <Tooltip label={user.name} position="right" withArrow openDelay={200}>
+          <Tooltip label={user.detail ? `${user.name} - ${user.detail}` : user.name} position="right" withArrow openDelay={200}>
             <Avatar size={32} color={user.color ?? shell.activeAccent} variant="filled" autoContrast>
               {initials}
             </Avatar>
@@ -376,6 +372,7 @@ export default function Sidebar({
             <Box style={{ flex: 1, minWidth: 0 }}>
               <Text fz="sm" fw={500} c={shell.textPrimary} truncate>{user.name}</Text>
               {user.email && <Text fz="xs" c={shell.textSecondary} truncate>{user.email}</Text>}
+              {user.detail && <Text fz="xs" c={shell.textSecondary} truncate title={user.detailTitle}>{user.detail}</Text>}
             </Box>
           </Group>
         </Box>

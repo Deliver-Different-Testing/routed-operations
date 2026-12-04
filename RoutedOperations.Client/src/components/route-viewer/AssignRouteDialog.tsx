@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { Radio, TextInput, Group, Text, Box } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -243,7 +244,7 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
       />
 
       <Box mah={288} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c1}>
-        {loading && <Box p={8} fz="xs" className={classes.c2}>Searching...</Box>}
+        {loading && <LoadingState>Searching...</LoadingState>}
         {!loading && rows.length === 0 && (
           <Box p={8} fz="xs" className={classes.c2}>
             No matches - type to search.

@@ -708,7 +708,7 @@ export function requiredFieldLines(problems: RequiredFieldProblems): string[] {
       : `${b.label} is required: records ${recordList(b.records.map(String))} are blank`
   );
   if (problems.unmapped.length > 0) {
-    lines.unshift(`Please map required column(s): ${problems.unmapped.join(', ')}.`);
+    lines.unshift(`Map required column(s): ${problems.unmapped.join(', ')}.`);
   }
   return lines;
 }

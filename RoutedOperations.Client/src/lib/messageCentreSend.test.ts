@@ -45,7 +45,7 @@ describe('retryable skips', () => {
     expect(retryableJobNumbers([
       { jobNumber: 'E1', reason: 'The text could not be queued. Try again.' },
       { jobNumber: 'E2', reason: 'Already confirmed.' },
-      { jobNumber: null, reason: 'Could not be queued. Try again.' },
+      { jobNumber: null, reason: 'Couldn’t be queued. Try again.' },
     ])).toEqual(['E1']);
   });
 });

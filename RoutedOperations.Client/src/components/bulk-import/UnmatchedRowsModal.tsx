@@ -3,7 +3,7 @@ import { Button } from '../common/Button';
 import { downloadCsv } from '../../lib/csvExport';
 import type { DepotBucket, WizardState } from './wizardState';
 import { sourceRowsCsv } from './sourceRowExport';
-import { Group, Box } from '@mantine/core';
+import { Group, Box, Table } from '@mantine/core';
 
 import classes from './UnmatchedRowsModal.module.css';
 interface Props {
@@ -100,38 +100,38 @@ export function UnmatchedRowsModal({ open, state, isUs, bucket, onClose }: Props
           file layout so you can correct them and import the file again.
         </Box>
         <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box3}>
-          <table className={classes.table1}>
-            <thead className={classes.thead1}>
-              <tr>
-                <th className={classes.th1}>Row</th>
-                <th className={classes.th1}>Name / Company</th>
-                <th className={classes.th1}>Address</th>
-                <th className={classes.th1}>{isUs ? 'City' : 'Suburb'}</th>
-                <th className={classes.th1}>{codeLabel}</th>
-                <th className={classes.th1}>Reason</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={classes.table1}>
+            <Table.Thead className={classes.thead1}>
+              <Table.Tr>
+                <Table.Th className={classes.th1}>Row</Table.Th>
+                <Table.Th className={classes.th1}>Name / Company</Table.Th>
+                <Table.Th className={classes.th1}>Address</Table.Th>
+                <Table.Th className={classes.th1}>{isUs ? 'City' : 'Suburb'}</Table.Th>
+                <Table.Th className={classes.th1}>{codeLabel}</Table.Th>
+                <Table.Th className={classes.th1}>Reason</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {rowIndexes.map((i) => (
-                <tr key={i} className={classes.tr1}>
+                <Table.Tr key={i} className={classes.tr1}>
                   {/* +2: header row plus 1-based numbering, matching the spreadsheet. */}
-                  <td className={classes.td1}>{i + 2}</td>
-                  <td className={classes.td1}>{cell(i, 'toCompany') || cell(i, 'toContact') || '-'}</td>
-                  <td className={classes.td1}>{cell(i, 'toAddress') || '-'}</td>
-                  <td className={classes.td1}>{cell(i, isUs ? 'toCity' : 'toSuburb') || '-'}</td>
-                  <td className={classes.td2}>{cell(i, codeField) || '-'}</td>
-                  <td className={classes.td3}>{reason(i)}</td>
-                </tr>
+                  <Table.Td className={classes.td1}>{i + 2}</Table.Td>
+                  <Table.Td className={classes.td1}>{cell(i, 'toCompany') || cell(i, 'toContact') || '-'}</Table.Td>
+                  <Table.Td className={classes.td1}>{cell(i, 'toAddress') || '-'}</Table.Td>
+                  <Table.Td className={classes.td1}>{cell(i, isUs ? 'toCity' : 'toSuburb') || '-'}</Table.Td>
+                  <Table.Td className={classes.td2}>{cell(i, codeField) || '-'}</Table.Td>
+                  <Table.Td className={classes.td3}>{reason(i)}</Table.Td>
+                </Table.Tr>
               ))}
               {rowIndexes.length === 0 && (
-                <tr>
-                  <td colSpan={6} className={classes.td4}>
+                <Table.Tr>
+                  <Table.Td colSpan={6} className={classes.td4}>
                     No rows.
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               )}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
       </Box>
     </Modal>

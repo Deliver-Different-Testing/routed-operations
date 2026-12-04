@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { LoadingState } from '../../components/common/LoadingState';
 import { RosterPickerModal } from '@/components/tenant/RosterPickerModal';
 import { TargetTypeChip } from '@/components/tenant/TargetTypeChip';
 import { AssignTargetPicker, AssignTargetValue } from '@/components/common/AssignTargetPicker';
@@ -11,9 +13,11 @@ import {
 } from '@/services/recurringRouteService';
 import { useSharedTargets } from './SharedTargetsContext';
 import { ROUTE_ROSTER_DOW_LABELS as DOW_LABELS } from '@/lib/routeRosterDow';
+import { localIsoDate, splitOverrides } from '@/lib/rosterOverrides';
 import { NativeSelect, TextInput, Box, Group, Text, SimpleGrid } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import styles from './RouteRosterTab.module.css';
+import { NoData } from '../../components/common/no-data';
 
 // Route Roster tab (Recurring Routes spec 4). Per-route weekly DOW pattern +
 // date overrides + 14-day preview. Ported from Configurator's inline RosterTab.
@@ -52,9 +56,27 @@ export function RouteRosterTab() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // ?route=<id> preselects a route (shared links, "open roster" from elsewhere).
+  const [params, setParams] = useSearchParams();
+  const routeParam = Number(params.get('route'));
   useEffect(() => {
-    if (selectedRouteId == null && activeRoutes.length) setSelectedRouteId(activeRoutes[0].routeId);
-  }, [activeRoutes, selectedRouteId]);
+    if (routeParam && activeRoutes.some((r) => r.routeId === routeParam)) {
+      setSelectedRouteId(routeParam);
+    } else if (selectedRouteId == null && activeRoutes.length) {
+      setSelectedRouteId(activeRoutes[0].routeId);
+    }
+    // selectedRouteId is deliberately not a dependency: only the URL and the loaded routes drive this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRoutes, routeParam]);
+
+  const pickRoute = (id: number) => {
+    setSelectedRouteId(id);
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('route', String(id));
+      return next;
+    }, { replace: true });
+  };
 
   const refresh = useCallback(async () => {
     if (selectedRouteId == null) { setEntries([]); return; }
@@ -63,7 +85,7 @@ export function RouteRosterTab() {
       const res = await recurringRouteService.getRoster(selectedRouteId);
       setEntries(res.response ?? []);
     } catch (e: unknown) {
-      setErr((e as Error).message ?? 'Failed to load roster');
+      setErr((e as Error).message ?? 'Couldn’t load roster');
     } finally {
       setLoading(false);
     }
@@ -72,11 +94,11 @@ export function RouteRosterTab() {
   useEffect(() => { refresh(); }, [refresh]);
 
   if (bootLoading) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading routes...</Box>;
+    return <LoadingState>Loading routes...</LoadingState>;
   }
 
   if (activeRoutes.length === 0) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>No active routes. Activate one on the Routes tab first.</Box>;
+    return <NoData title="No active routes" message="Activate a route on the Routes tab first." />;
   }
 
   const route = activeRoutes.find((r) => r.routeId === selectedRouteId) ?? activeRoutes[0];
@@ -105,13 +127,13 @@ export function RouteRosterTab() {
     <Box className={styles.s2}>
       <Group gap={8} wrap="nowrap">
         <Text component="span" className={styles.s3}>Route:</Text>
-        <NativeSelect className={styles.s4} value={selectedRouteId ?? ''} onChange={(e) => setSelectedRouteId(parseInt(e.target.value, 10))}>
+        <NativeSelect className={styles.s4} value={selectedRouteId ?? ''} onChange={(e) => pickRoute(parseInt(e.target.value, 10))}>
           {activeRoutes.map((r) => <option key={r.routeId} value={r.routeId}>{r.name}</option>)}
         </NativeSelect>
       </Group>
 
       {err && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s5}>{err}</Box>}
-      {loading && <Box fz="sm" className={styles.s6}>Loading roster...</Box>}
+      {loading && <LoadingState>Loading roster...</LoadingState>}
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
         <Box className={styles.s2}>
@@ -184,9 +206,13 @@ function WeeklyDayRow({
             {typeName(entry.targetType) && <TargetTypeChip type={typeName(entry.targetType)!} />}
           </Text>
         ) : (
-          <Text component="span" fz="sm" className={styles.s6}>- Use default ({route.defaultTargetName || '-'}) -</Text>
+          <Group gap={6} wrap="nowrap">
+            <span className={`${styles.badge} ${styles.badgeDefault}`}>Default</span>
+            <Text component="span" fz="sm" className={styles.s6}>{route.defaultTargetName || 'No default target'}</Text>
+          </Group>
         )}
-        <Button type="submit" variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
+        <Button type="submit" variant="ghost" size="sm" aria-label={`Edit ${DOW_LABELS[dow]} assignment`}
+          onClick={() => setEditing(true)}>Edit</Button>
       </Group>
       {editing && (
         <RosterPickerModal
@@ -231,27 +257,42 @@ function DateOverrides({
     await recurringRouteService.removeRoster(route.routeId, id);
     onChanged();
   };
+  const { upcoming, past } = splitOverrides(overrides, localIsoDate());
+  const renderOverride = (o: RouteRosterEntry) => {
+    const d = o.rosterDate ? new Date(o.rosterDate) : null;
+    const when = d ? d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : '-';
+    return (
+      <Group key={o.routeRosterId} gap={0} justify="space-between" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} bdrs="sm" className={styles.s15}>
+        <Group gap={6} wrap="nowrap">
+          <Text component="span" fw={500} className={styles.s16}>{when}</Text>
+          <Text component="span" ml={8} className={styles.s16}>{'→'} {o.targetName || '-'}</Text>
+          {typeName(o.targetType) && <TargetTypeChip type={typeName(o.targetType)!} />}
+        </Group>
+        <Button type="submit" variant="ghost" size="sm"
+          aria-label={`Remove override for ${when}, ${o.targetName || 'no target'}`}
+          onClick={() => remove(o.routeRosterId)}>Remove</Button>
+      </Group>
+    );
+  };
 
   return (
     <Card title="Date Overrides" subtitle="Specific-date assignments. Wins over the weekly pattern when both exist for the same date.">
       <Box mb="md" className={styles.s13}>
         {overrides.length === 0
           ? <Box py={8} className={styles.s14}>No date overrides yet.</Box>
-          : overrides.map((o) => {
-              const d = o.rosterDate ? new Date(o.rosterDate) : null;
-              return (
-                <Group key={o.routeRosterId} gap={0} justify="space-between" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} bdrs="sm" className={styles.s15}>
-                  <Group gap={6} wrap="nowrap">
-                    <Text component="span" fw={500} className={styles.s16}>
-                      {d ? d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' }) : '-'}
-                    </Text>
-                    <Text component="span" ml={8} className={styles.s16}>{'→'} {o.targetName || '-'}</Text>
-                    {typeName(o.targetType) && <TargetTypeChip type={typeName(o.targetType)!} />}
-                  </Group>
-                  <Button type="submit" variant="ghost" size="sm" onClick={() => remove(o.routeRosterId)}>Remove</Button>
-                </Group>
-              );
-            })}
+          : (
+            <>
+              {upcoming.length === 0
+                ? <Box py={8} className={styles.s14}>No upcoming overrides.</Box>
+                : upcoming.map(renderOverride)}
+              {past.length > 0 && (
+                <details>
+                  <summary>Past ({past.length})</summary>
+                  {past.map(renderOverride)}
+                </details>
+              )}
+            </>
+          )}
       </Box>
       <Box pt="sm" className={styles.s17}>
         <Group gap={8} align="stretch" wrap="nowrap">

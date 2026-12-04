@@ -68,7 +68,7 @@
 }
 
 .c12 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 

@@ -29,7 +29,7 @@
   border-color: var(--dd-outline-variant);
   font-weight: 500;
   color: var(--mantine-color-text);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 

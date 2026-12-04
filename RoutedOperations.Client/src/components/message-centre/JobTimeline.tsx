@@ -2,8 +2,9 @@ import { StatusChip } from './StatusChip';
 import { Button } from '../common/Button';
 import type { NotificationDetail, Outcome } from '../../services/messageCentreService';
 import { callResultLabel, channelLabel, outcomeChip, statusChip } from '../../lib/messageCentre';
-import { Box, Group, Stack, Text } from '@mantine/core';
+import { Accordion, Box, Group, NativeSelect, Stack, Text } from '@mantine/core';
 import classes from './JobTimeline.module.css';
+import { NoData } from '../common/no-data';
 
 // Everything sent to one receiver, oldest first: each text / email / call,
 // the replies under the text they answered, and each call's result and
@@ -29,7 +30,7 @@ function Bubble({ who, children, at }: { who: 'us' | 'them'; children: React.Rea
     <Group justify={who === 'us' ? 'flex-start' : 'flex-end'}>
       <div className={who === 'us' ? classes.bubbleUs : classes.bubbleThem}>
         {children}
-        {at && <Text mt={2} c="dimmed" fz={10}>{at}</Text>}
+        {at && <Text mt={2} c="dimmed" fz="xs">{at}</Text>}
       </div>
     </Group>
   );
@@ -37,7 +38,7 @@ function Bubble({ who, children, at }: { who: 'us' | 'them'; children: React.Rea
 
 export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: Props) {
   if (items.length === 0) {
-    return <Text component="p" p="md" fz="sm" c="dimmed">Nothing has been sent to this receiver yet.</Text>;
+    return <NoData title="Nothing sent to this receiver yet" message="Messages and calls appear here once sent." />;
   }
   return (
     <ol className={classes.list}>
@@ -84,14 +85,18 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
                     </Box>
                   )}
                   {n.call && n.call.transcript.length > 0 && (
-                    <details open>
-                      <summary className={classes.transcriptSummary}>Transcript</summary>
-                      <Stack gap={6} mt={6}>
-                        {n.call.transcript.map((t, i) => (
-                          <Bubble key={i} who={t.speaker === 'Agent' ? 'us' : 'them'}>{t.text}</Bubble>
-                        ))}
-                      </Stack>
-                    </details>
+                    <Accordion defaultValue="transcript" variant="unstyled" chevronPosition="left">
+                      <Accordion.Item value="transcript">
+                        <Accordion.Control p={0}>Transcript</Accordion.Control>
+                        <Accordion.Panel>
+                          <Stack gap={6} mt={6}>
+                            {n.call.transcript.map((t, i) => (
+                              <Bubble key={i} who={t.speaker === 'Agent' ? 'us' : 'them'}>{t.text}</Bubble>
+                            ))}
+                          </Stack>
+                        </Accordion.Panel>
+                      </Accordion.Item>
+                    </Accordion>
                   )}
                   {n.status === 'Answered' && n.call && n.call.transcript.length === 0 && (
                     <Text component="p" fz="xs" c="dimmed">The transcript isn't available yet.</Text>
@@ -100,25 +105,21 @@ export function JobTimeline({ items, formatTime, busyId, onCancel, onOutcome }: 
               )}
 
               <Group gap={8} pt={4}>
-                <label className={classes.outcomeLabel}>
-                  Outcome
-                  <select
-                    aria-label={`Outcome for ${channelLabel(n.channel)} ${n.id}`}
-                    className={classes.outcomeSelect}
-                    value={n.outcome ?? ''}
-                    disabled={busyId === n.id}
-                    onChange={(e) => onOutcome(n.id, (e.target.value || null) as Outcome | null)}
-                  >
-                    <option value="">Not set</option>
-                    {OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                </label>
+                <NativeSelect
+                  size="xs"
+                  label="Outcome"
+                  aria-label={`Outcome for ${channelLabel(n.channel)} ${n.id}`}
+                  value={n.outcome ?? ''}
+                  disabled={busyId === n.id}
+                  onChange={(e) => onOutcome(n.id, (e.currentTarget.value || null) as Outcome | null)}
+                  data={[{ value: '', label: 'Not set' }, ...OUTCOMES.map((o) => ({ value: o.value, label: o.label }))]}
+                />
                 {canCancel && (
                   <Button size="sm" variant="danger" disabled={busyId === n.id} onClick={() => onCancel(n.id)}>
                     Cancel {n.status === 'Held' ? 'draft' : 'scheduled'} {channelLabel(n.channel).toLowerCase()}
                   </Button>
                 )}
-                <Text component="span" ml="auto" c="dimmed" fz={11}>by {n.createdBy ?? 'unknown'}</Text>
+                <Text component="span" ml="auto" c="dimmed" fz="xs">by {n.createdBy ?? 'unknown'}</Text>
               </Group>
             </Stack>
           </li>

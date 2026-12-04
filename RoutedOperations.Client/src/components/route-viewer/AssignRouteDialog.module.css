@@ -2,22 +2,18 @@
   overflow: auto;
   border-color: var(--mantine-color-default-border);
 }
-
 .c2 {
   color: var(--mantine-color-dimmed);
 }
-
 .c3 {
   background-color: var(--mantine-primary-color-light);
 }
-
 .c4 {
 
   &:hover {
     background-color: var(--dd-surface-container);
   }
 }
-
 .c5 {
   border-bottom-width: 1px;
   border-style: solid;
@@ -28,4 +24,3 @@
   font-size: 0.875rem; line-height: 1.25rem;
   border-color: color-mix(in srgb,var(--mantine-color-default-border) 50%,transparent);
 }
-

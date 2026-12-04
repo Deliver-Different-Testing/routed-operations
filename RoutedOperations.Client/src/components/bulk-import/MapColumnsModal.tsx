@@ -129,7 +129,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
         if (regionsRes) setRegions(regionsRes.response.regions ?? []);
         if (templatesRes) setTemplates(templatesRes.response.templates ?? []);
       } catch (e) {
-        if (!cancelled) toast.show(`Failed to load client settings: ${(e as Error).message}`, 'error');
+        if (!cancelled) toast.show(`Couldn’t load client settings: ${(e as Error).message}`, 'error');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -208,7 +208,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
       setReferenceErrors(errors);
       return errors.length === 0;
     } catch {
-      toast.show('Could not check client references. They will be checked again when the file imports.', 'warning');
+      toast.show('Couldn’t check client references. They will be checked again when the file imports.', 'warning');
       return true;
     } finally {
       setCheckingReferences(false);
@@ -288,7 +288,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                       </Group>
                       <Box mt={2} className={classes.text2}>
                         {!mapped ? (
-                          <Text component="span" className={classes.text3}>Please select a field</Text>
+                          <Text component="span" className={classes.text3}>Select a field</Text>
                         ) : hasValue ? (
                           <Text component="span" c="green">Data Seems OK</Text>
                         ) : f.required ? (
@@ -558,7 +558,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                       dispatch({ type: 'APPLY_TEMPLATE', templateId: null, mapping: state.mapping });
                       toast.show(`Deleted template "${name}".`, 'success');
                     } catch (e) {
-                      toast.show(`Failed to delete template: ${(e as Error).message}`, 'error');
+                      toast.show(`Couldn’t delete template: ${(e as Error).message}`, 'error');
                     }
                   }}
                 >

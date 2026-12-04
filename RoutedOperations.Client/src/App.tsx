@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { AppLayout } from './components/Layout/AppLayout';
 import { HomeRedirect } from './components/Layout/HomeRedirect';
@@ -5,42 +6,38 @@ import { useAuth } from './context/AuthContext';
 import { isPartnerDeniedPath } from './lib/partnerAccess';
 import Dashboard from './pages/Dashboard';
 import RoutesPage from './pages/RoutesPage';
-import Quoting from './pages/Quoting';
-import ScheduledRoutes from './pages/ScheduledRoutes';
-import RecurringRoutes from './pages/RecurringRoutes';
-import Schedules from './pages/Schedules';
+const Quoting = lazy(() => import('./pages/Quoting'));
+const ScheduledRoutes = lazy(() => import('./pages/ScheduledRoutes'));
+const RecurringRoutes = lazy(() => import('./pages/RecurringRoutes'));
+const Schedules = lazy(() => import('./pages/Schedules'));
 // Steve's 2026-09-08 brief: id-keyed multi-client Schedules view. Sits
 // alongside the legacy tuple-keyed Schedules page above until ops sign
 // off. Both routes read the same tblBulkRunSchedule day rows.
-import SchedulesNew from './pages/SchedulesNew';
+const SchedulesNew = lazy(() => import('./pages/SchedulesNew'));
 // Client-first override view (Steve F1 UI polish, 2026-09-24). Ops pick
 // a client and see every schedule they own a delta on. Same backend
 // endpoint the Schedules NEW detail modal uses for its Overrides tab.
-import ClientOverrides from './pages/ClientOverrides';
+const ClientOverrides = lazy(() => import('./pages/ClientOverrides'));
 // Driver Scheduling module (2026-09-07 port from CourierManager). Sits
 // adjacent to Schedules - different domain (courier availability rosters
 // vs booking templates), different DB neighbourhood, different sidebar
 // entry.
-import DriverScheduling from './pages/DriverScheduling';
-import PolygonBuilder from './pages/PolygonBuilder';
-import AutoAssignLog from './pages/AutoAssignLog';
-import BulkImport from './pages/BulkImport';
-import HistoricArchive from './pages/HistoricArchive';
-import RunViewer from './pages/route-viewer/RunViewer';
-import ScanManager from './pages/route-viewer/ScanManager';
-import PrintManager from './pages/route-viewer/PrintManager';
-import CustomerServices from './pages/route-viewer/CustomerServices';
-import MessageCentre from './pages/route-viewer/MessageCentre';
-import Linehaul from './pages/route-viewer/Linehaul';
-import Mobile from './pages/route-viewer/Mobile';
+const DriverScheduling = lazy(() => import('./pages/DriverScheduling'));
+const PolygonBuilder = lazy(() => import('./pages/PolygonBuilder'));
+const AutoAssignLog = lazy(() => import('./pages/AutoAssignLog'));
+const BulkImport = lazy(() => import('./pages/BulkImport'));
+const HistoricArchive = lazy(() => import('./pages/HistoricArchive'));
+const RunViewer = lazy(() => import('./pages/route-viewer/RunViewer'));
+const ScanManager = lazy(() => import('./pages/route-viewer/ScanManager'));
+const PrintManager = lazy(() => import('./pages/route-viewer/PrintManager'));
+const CustomerServices = lazy(() => import('./pages/route-viewer/CustomerServices'));
+const MessageCentre = lazy(() => import('./pages/route-viewer/MessageCentre'));
+const Linehaul = lazy(() => import('./pages/route-viewer/Linehaul'));
+const Mobile = lazy(() => import('./pages/route-viewer/Mobile'));
 
-// Phase 6 perf note: route-level code splitting via React.lazy() was
-// attempted but reverted - a Vite chunk-boundary interaction with
-// useReducer inside the lazy-loaded RoutesPage triggered a "Rendered more
-// hooks" error at first navigation despite resolve.dedupe being set.
-// Root cause needs a deeper Vite/React investigation before re-enabling.
-// The other Phase 6 wins (prod sourcemap off, modulepreload hint) are safe
-// and stay in place. Followup on a dedicated branch.
+// Route-level code splitting: every page except the cockpit (the landing page,
+// kept eager) loads on first visit. Chunks are wrapped in one Suspense + error
+// boundary inside AppLayout.
 
 /**
  * Redirects a network partner off the tenant-planning surfaces.

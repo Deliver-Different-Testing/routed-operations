@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '../context/ToastContext';
-import { Badge, Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text } from '@mantine/core';
+import { Badge, Checkbox, NativeSelect, TextInput, Stack, Group, Box, Text, Table } from '@mantine/core';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { PanelHeader } from '../components/common/PanelHeader';
@@ -221,33 +221,33 @@ function AutoAssignLogTab() {
         <Box flex={1} mih={0}>
         <Panel title="Entries">
           <Box p="sm" className={styles.s7}>
-            <table className={styles.s8}>
-              <thead className={styles.s9} style={{ background: 'var(--dd-surface)' }}>
-                <tr className={styles.s10} style={{ color: 'var(--mantine-color-dimmed)' }}>
-                  <th className={styles.s11}>Time (UTC)</th>
-                  <th className={styles.s12}>Side</th>
-                  <th className={styles.s13}>Zip</th>
-                  <th className={styles.s14}>Outcome</th>
-                  <th className={styles.s15}>Match strategy</th>
-                  <th className={styles.s16}>Resolved Route</th>
-                  <th className={styles.s16}>Resolved Target</th>
-                  <th className={styles.s13}>Job</th>
-                  <th className={styles.s17}>Trigger</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={styles.s8}>
+              <Table.Thead className={styles.s9} style={{ background: 'var(--dd-surface)' }}>
+                <Table.Tr className={styles.s10} style={{ color: 'var(--mantine-color-dimmed)' }}>
+                  <Table.Th className={styles.s11}>Time (UTC)</Table.Th>
+                  <Table.Th className={styles.s12}>Side</Table.Th>
+                  <Table.Th className={styles.s13}>Zip</Table.Th>
+                  <Table.Th className={styles.s14}>Outcome</Table.Th>
+                  <Table.Th className={styles.s15}>Match strategy</Table.Th>
+                  <Table.Th className={styles.s16}>Resolved Route</Table.Th>
+                  <Table.Th className={styles.s16}>Resolved Target</Table.Th>
+                  <Table.Th className={styles.s13}>Job</Table.Th>
+                  <Table.Th className={styles.s17}>Trigger</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {data?.entries.map((e) => (
                   <TableRow key={e.logId} entry={e}
                     expanded={expandedId === e.logId}
                     onToggle={() => setExpandedId((prev) => prev === e.logId ? null : e.logId)} />
                 ))}
                 {data && data.entries.length === 0 && (
-                  <tr><td colSpan={9} className={styles.s18} style={{ color: 'var(--mantine-color-dimmed)' }}>
+                  <Table.Tr><Table.Td colSpan={9} className={styles.s18} style={{ color: 'var(--mantine-color-dimmed)' }}>
                     {loading ? 'Loading…' : 'No entries match the filters.'}
-                  </td></tr>
+                  </Table.Td></Table.Tr>
                 )}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </Box>
           {data && data.total > pageSize && (
             <Group gap={8} wrap="nowrap" mt="sm" fz="xs" px="sm" pb="sm" style={{ color: 'var(--mantine-color-dimmed)' }}>
@@ -404,32 +404,32 @@ function UnresolvedRecurringBookingsTab() {
         <Box flex={1} mih={0}>
         <Panel title="Bookings">
           <Box p="sm" className={styles.s7}>
-            <table className={styles.s8}>
-              <thead className={styles.s9} style={{ background: 'var(--dd-surface)' }}>
-                <tr className={styles.s10} style={{ color: 'var(--mantine-color-dimmed)' }}>
-                  <th className={styles.s13}>Booking Id</th>
-                  <th className={styles.s15}>Job Number</th>
-                  <th className={styles.s16}>Client</th>
-                  <th className={styles.s16}>Speed</th>
-                  <th className={styles.s16}>Schedule</th>
-                  <th className={styles.s13}>Pickup Zip</th>
-                  <th className={styles.s13}>Delivery Zip</th>
-                  <th className={styles.s17}>Coords</th>
-                  <th className={styles.s17}>Next Due</th>
-                  <th className={styles.s17}>Created</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={styles.s8}>
+              <Table.Thead className={styles.s9} style={{ background: 'var(--dd-surface)' }}>
+                <Table.Tr className={styles.s10} style={{ color: 'var(--mantine-color-dimmed)' }}>
+                  <Table.Th className={styles.s13}>Booking Id</Table.Th>
+                  <Table.Th className={styles.s15}>Job Number</Table.Th>
+                  <Table.Th className={styles.s16}>Client</Table.Th>
+                  <Table.Th className={styles.s16}>Speed</Table.Th>
+                  <Table.Th className={styles.s16}>Schedule</Table.Th>
+                  <Table.Th className={styles.s13}>Pickup Zip</Table.Th>
+                  <Table.Th className={styles.s13}>Delivery Zip</Table.Th>
+                  <Table.Th className={styles.s17}>Coords</Table.Th>
+                  <Table.Th className={styles.s17}>Next Due</Table.Th>
+                  <Table.Th className={styles.s17}>Created</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {data?.entries.map((e) => (
                   <UnresolvedRow key={e.ucbkId} entry={e} />
                 ))}
                 {data && data.entries.length === 0 && (
-                  <tr><td colSpan={10} className={styles.s18} style={{ color: 'var(--mantine-color-dimmed)' }}>
+                  <Table.Tr><Table.Td colSpan={10} className={styles.s18} style={{ color: 'var(--mantine-color-dimmed)' }}>
                     {loading ? 'Loading…' : 'No unresolved recurring bookings match the filters.'}
-                  </td></tr>
+                  </Table.Td></Table.Tr>
                 )}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </Box>
           {data && data.total > pageSize && (
             <Group gap={8} wrap="nowrap" mt="sm" fz="xs" px="sm" pb="sm" style={{ color: 'var(--mantine-color-dimmed)' }}>
@@ -468,28 +468,28 @@ function UnresolvedRow({ entry: e }: { entry: UnresolvedBookingEntry }) {
     : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>ok</span>;
 
   return (
-    <tr className={styles.s21} style={{ borderColor: 'var(--dd-outline-variant)' }}>
-      <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkId}</td>
-      <td className={styles.s16}>{e.ucbkJobNumber ?? '-'}</td>
-      <td className={styles.s16}>
+    <Table.Tr className={styles.s21} style={{ borderColor: 'var(--dd-outline-variant)' }}>
+      <Table.Td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkId}</Table.Td>
+      <Table.Td className={styles.s16}>{e.ucbkJobNumber ?? '-'}</Table.Td>
+      <Table.Td className={styles.s16}>
         {e.clientName
           ? <><Text component="span" fw={500}>{e.clientName}</Text>
               {e.ucbkClientId != null && <Text component="span" ml={4} style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkClientId}</Text>}</>
           : e.ucbkClientId != null ? <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.ucbkClientId}</span>
           : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>-</span>}
-      </td>
-      <td className={styles.s16}>
+      </Table.Td>
+      <Table.Td className={styles.s16}>
         {e.speedName ?? (e.ucbkSpeed != null ? `#${e.ucbkSpeed}` : '-')}
-      </td>
-      <td className={styles.s22} title={e.scheduleName ?? ''}>
+      </Table.Td>
+      <Table.Td className={styles.s22} title={e.scheduleName ?? ''}>
         {e.scheduleName ?? (e.scheduleId != null ? `#${e.scheduleId}` : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>none</span>)}
-      </td>
-      <td className={styles.s16}>{e.pickupZip ?? '-'}</td>
-      <td className={styles.s16}>{e.deliveryZip ?? '-'}</td>
-      <td className={styles.s16}>{coordsBadge}</td>
-      <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>{formatDateShort(e.ucbkNextDue)}</td>
-      <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>{formatDateShort(e.createdTime)}</td>
-    </tr>
+      </Table.Td>
+      <Table.Td className={styles.s16}>{e.pickupZip ?? '-'}</Table.Td>
+      <Table.Td className={styles.s16}>{e.deliveryZip ?? '-'}</Table.Td>
+      <Table.Td className={styles.s16}>{coordsBadge}</Table.Td>
+      <Table.Td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>{formatDateShort(e.ucbkNextDue)}</Table.Td>
+      <Table.Td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>{formatDateShort(e.createdTime)}</Table.Td>
+    </Table.Tr>
   );
 }
 
@@ -535,45 +535,45 @@ function TableRow({ entry: e, expanded, onToggle }: {
   const outcomeColour = OUTCOME_COLOURS[e.outcome] ?? 'gray';
   return (
     <>
-      <tr className={styles.s23} style={{ borderColor: 'var(--dd-outline-variant)' }}
+      <Table.Tr className={styles.s23} style={{ borderColor: 'var(--dd-outline-variant)' }}
         onClick={onToggle}>
-        <td className={styles.s24} style={{ color: 'var(--mantine-color-dimmed)' }}>
+        <Table.Td className={styles.s24} style={{ color: 'var(--mantine-color-dimmed)' }}>
           {formatDate(e.createdAtUtc)}
-        </td>
-        <td className={styles.s16}>{e.side}</td>
-        <td className={styles.s16}>{e.pickupZip ?? '-'}</td>
-        <td className={styles.s16}>
+        </Table.Td>
+        <Table.Td className={styles.s16}>{e.side}</Table.Td>
+        <Table.Td className={styles.s16}>{e.pickupZip ?? '-'}</Table.Td>
+        <Table.Td className={styles.s16}>
           <Badge variant="light" size="xs" color={outcomeColour}>{e.outcome}</Badge>
-        </td>
-        <td className={styles.s24}>
+        </Table.Td>
+        <Table.Td className={styles.s24}>
           {e.matchStrategy
             ? <Badge variant="light" size="xs" color="gray">
                 {MATCH_STRATEGY_LABELS[e.matchStrategy] ?? e.matchStrategy}
               </Badge>
             : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>-</span>}
-        </td>
-        <td className={styles.s16}>
+        </Table.Td>
+        <Table.Td className={styles.s16}>
           {e.resolvedRouteId != null
             ? <><Text component="span" fw={500}>{e.resolvedRouteName ?? '(unnamed)'}</Text>
                 <Text component="span" ml={4} style={{ color: 'var(--mantine-color-dimmed)' }}>#{e.resolvedRouteId}</Text></>
             : <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>-</span>}
-        </td>
-        <td className={styles.s25}>{target}</td>
-        <td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>
+        </Table.Td>
+        <Table.Td className={styles.s25}>{target}</Table.Td>
+        <Table.Td className={styles.s16} style={{ color: 'var(--mantine-color-dimmed)' }}>
           {e.jobNumber ?? e.jobId ?? e.jobBookingId ?? '-'}
-        </td>
-        <td className={styles.s26} style={{ color: 'var(--mantine-color-dimmed)' }} title={e.triggerSource}>
+        </Table.Td>
+        <Table.Td className={styles.s26} style={{ color: 'var(--mantine-color-dimmed)' }} title={e.triggerSource}>
           {e.triggerSource}
-        </td>
-      </tr>
+        </Table.Td>
+      </Table.Tr>
       {expanded && (
-        <tr className={styles.s21} style={{ borderColor: 'var(--dd-outline-variant)', background: 'var(--dd-surface)' }}>
-          <td colSpan={9} className={styles.s27}>
+        <Table.Tr className={styles.s21} style={{ borderColor: 'var(--dd-outline-variant)', background: 'var(--dd-surface)' }}>
+          <Table.Td colSpan={9} className={styles.s27}>
             <pre className={styles.s28} style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
               {JSON.stringify(e, null, 2)}
             </pre>
-          </td>
-        </tr>
+          </Table.Td>
+        </Table.Tr>
       )}
     </>
   );

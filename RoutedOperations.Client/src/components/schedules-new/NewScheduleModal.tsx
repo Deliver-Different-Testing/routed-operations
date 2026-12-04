@@ -813,7 +813,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               )}
               {polygonsQuery.isError && !polygonsQuery.isLoading && (
                 <Box p="sm" fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box8}>
-                  Failed to load polygons: {(polygonsQuery.error as Error).message}
+                  Couldn’t load polygons: {(polygonsQuery.error as Error).message}
                 </Box>
               )}
               {!polygonsQuery.isLoading && !polygonsQuery.isError && (

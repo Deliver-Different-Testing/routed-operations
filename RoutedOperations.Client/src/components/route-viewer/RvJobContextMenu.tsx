@@ -174,7 +174,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
       toast.show(`Voided ${jobs.length} ${jobs.length === 1 ? 'job' : 'jobs'}`, 'success');
       onDone();
     } catch (e) {
-      await alert({ title: 'Void failed', message: (e as Error).message });
+      toast.show(`Couldn't void: ${(e as Error).message}`, 'error');
     }
   };
   const doSendSms = async () => {

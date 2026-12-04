@@ -1,4 +1,8 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+import { Copy, Search, Trash2, User as UserIcon, X } from 'lucide-react';
+import { LoadingState } from '../components/common/LoadingState';
+import { Pager } from '../components/common/Pager';
+import { Icon } from '../components/common/icon/Icon';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
 import {
@@ -39,7 +43,8 @@ import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { DepotsTab } from './schedules/DepotsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
-import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox } from '@mantine/core';
+import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch, Table } from '@mantine/core';
+import { EMPTY_FILTERS, hasActiveFilters, parseFilters, writeFilters, type ScheduleFilters } from './schedulesFilters';
 import { Button } from '../components/common/Button';
 import classes from './SchedulesNew.module.css';
 
@@ -120,7 +125,8 @@ export default function SchedulesNew() {
   const setTab = (next: Tab) => {
     setSearchParams(
       (prev) => {
-        const nextParams = new URLSearchParams(prev);
+        // Leaving Schedules drops its filters so a shared Pricing or Bundles link stays clean.
+        const nextParams = next === 'schedules' ? new URLSearchParams(prev) : writeFilters(prev, EMPTY_FILTERS);
         if (next === 'schedules') nextParams.delete('tab');
         else nextParams.set('tab', next);
         return nextParams;
@@ -219,39 +225,32 @@ export default function SchedulesNew() {
         {/* New Schedule belongs to the schedule tabs only. Under Zone groups
             the primary action is "+ Add group / postcode", which each
             sub-view renders itself. */}
-        {tab !== 'zonegroups' && tab !== 'linehaul' && tab !== 'pricing' && (
-          <Button variant="primary" size="md"
-            type="button"
-            onClick={() => setNewScheduleOpen(true)}
-          >
-            + New Schedule
-          </Button>
-        )}
+        <Box miw={140} ta="right">
+          {tab !== 'zonegroups' && tab !== 'linehaul' && tab !== 'pricing' && (
+            <Button variant="primary" size="md"
+              type="button"
+              onClick={() => setNewScheduleOpen(true)}
+            >
+              + New Schedule
+            </Button>
+          )}
+        </Box>
       </header>
 
       <Box className={classes.box3}>
-        <nav className={classes.el3} aria-label="Schedules sections">
-          <TabButton active={tab === 'schedules'} onClick={() => setTab('schedules')} count={schedulesCount}>
-            Schedules
-          </TabButton>
-          <TabButton active={tab === 'bundles'} onClick={() => setTab('bundles')} count={bundlesCount}>
-            Schedule Bundles
-          </TabButton>
-          {/* Territory maintenance (pricing spec 3.1). No count pill: the
-              sub-views own their own fetch rather than a React Query cache
-              this component can read, and prefetching the territory payload
-              on mount just to render a number is exactly the fan-out the
-              note at the top of this file warns about. */}
-          <TabButton active={tab === 'zonegroups'} onClick={() => setTab('zonegroups')}>
-            Zone groups
-          </TabButton>
-          <TabButton active={tab === 'pricing'} onClick={() => setTab('pricing')}>
-            Pricing
-          </TabButton>
-          <TabButton active={tab === 'linehaul'} onClick={() => setTab('linehaul')}>
-            Linehaul
-          </TabButton>
-        </nav>
+        <Tabs value={tab} onChange={(v) => v && setTab(v as Tab)}>
+          <Tabs.List aria-label="Schedules sections">
+            <Tabs.Tab value="schedules" rightSection={<CountBadge count={schedulesCount} />}>Schedules</Tabs.Tab>
+            <Tabs.Tab value="bundles" rightSection={<CountBadge count={bundlesCount} />}>Schedule Bundles</Tabs.Tab>
+            {/* Territory maintenance (pricing spec 3.1). No count: the
+                sub-views own their own fetch, and prefetching the territory
+                payload just to render a number is the fan-out the note at
+                the top of this file warns about. */}
+            <Tabs.Tab value="zonegroups">Zone groups</Tabs.Tab>
+            <Tabs.Tab value="pricing">Pricing</Tabs.Tab>
+            <Tabs.Tab value="linehaul">Linehaul</Tabs.Tab>
+          </Tabs.List>
+        </Tabs>
       </Box>
 
       {tab === 'schedules' && (
@@ -270,17 +269,17 @@ export default function SchedulesNew() {
           {/* Sub-view switcher. Deliberately a different control from the
               tab bar above (pills, not underlined tabs) so the nesting is
               visible: these three sit INSIDE Zone groups. */}
-          <Group gap={2} align="stretch" wrap="nowrap" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={2} w="fit-content" className={classes.group1}>
-            {ZONE_GROUP_VIEWS.map((v) => (
-              <Button variant="neutral" size="sm" active={zoneGroupsView === v}
-                key={v}
-                type="button"
-                onClick={() => selectZoneGroupsView(v)}
-              >
-                {zoneGroupsViewLabel(v, isUs)}
-              </Button>
-            ))}
-          </Group>
+          <Radio.Group
+            value={zoneGroupsView}
+            onChange={(v) => selectZoneGroupsView(v as ZoneGroupsView)}
+            aria-label="Zone groups view"
+          >
+            <Group gap="md" wrap="nowrap">
+              {ZONE_GROUP_VIEWS.map((v) => (
+                <Radio key={v} value={v} label={zoneGroupsViewLabel(v, isUs)} />
+              ))}
+            </Group>
+          </Radio.Group>
 
           {mountedViews.has('groups') && (
             <div className={viewHidden('groups')}><ZoneGroupsTab onOpenSchedule={openBase} /></div>
@@ -336,24 +335,43 @@ function SchedulesTab({
   // then filter the returned rows client-side to those with at least
   // one override row (same client-side-over-current-page pattern as
   // the depot filter below). Kevin 2026-09-25.
-  const [type, setType] = useState<SchedulesV2Type | 'overrides'>('all');
-  const [q, setQ] = useState('');
+  // Filters live in the URL (?type=&q=&depot=&clients=) so a view survives
+  // opening a modal, a refresh and sharing the link.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  const type = filters.type;
+  const depotFilter = filters.depots;
+  const viewAsClientIds = filters.clientIds;
+  const patchFilters = (patch: Partial<ScheduleFilters>) =>
+    setSearchParams((prev) => writeFilters(prev, { ...parseFilters(prev), ...patch }), { replace: true });
+  const setType = (t: ScheduleFilters['type']) => patchFilters({ type: t });
+  const setDepotFilter = (depots: string[]) => patchFilters({ depots });
+  const setViewAsClientIds = (clientIds: number[]) => patchFilters({ clientIds });
+  const [q, setQ] = useState(filters.q);
   // Debounced mirror of q, fed to the query key. Fires the backend
   // 250ms after the last keystroke instead of on every character.
   // Audit HIGH #13 (2026-09-17): the pickers already debounce, the
   // main list search did not.
-  const [debouncedQ, setDebouncedQ] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState(filters.q.trim());
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedQ(q.trim()), 250);
     return () => window.clearTimeout(t);
   }, [q]);
+  // Follow the URL when it changes from outside (a pasted link, back/forward).
+  useEffect(() => {
+    if (filters.q.trim() !== debouncedQ) { setQ(filters.q); setDebouncedQ(filters.q.trim()); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters.q]);
+  // Mirror the settled search text into the URL.
+  useEffect(() => {
+    if (debouncedQ !== parseFilters(searchParams).q.trim()) patchFilters({ q: debouncedQ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedQ]);
   // Multi-select depot filter. Empty array = "All depots" (no filter).
   // Was previously a single string 'all' | depot-name; changed to
   // string[] so operators can filter by multiple depots at once
   // (Kevin 2026-09-17).
-  const [depotFilter, setDepotFilter] = useState<string[]>([]);
   const [page, setPage] = useState(0);
-  const [viewAsClientIds, setViewAsClientIds] = useState<number[]>([]);
   // SP2 (Nisa 2.2): a client view hides the "All clients" schedules unless
   // the operator asks for them, so the client's own schedules stand out.
   const [showAllClientsSchedules, setShowAllClientsSchedules] = useState(false);
@@ -407,8 +425,8 @@ function SchedulesTab({
   // Optimistic - flip the cache immediately so the pill feels
   // instant, then invalidate on settle so the server value wins.
   const autoBookMut = useMutation({
-    mutationFn: (id: number) => scheduleService.toggleAutoBook(id),
-    onMutate: async (id) => {
+    mutationFn: ({ id }: { id: number; name: string | null }) => scheduleService.toggleAutoBook(id),
+    onMutate: async ({ id }) => {
       await qc.cancelQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
       const previous = qc.getQueriesData<{ rows: ScheduleGroupSummary[]; total: number }>(
         { queryKey: schedulesV2Keys.listAll(tenantId)},
@@ -424,22 +442,22 @@ function SchedulesTab({
       }
       return { previous };
     },
-    onError: (e: Error, _id, ctx) => {
+    onError: (e: Error, vars, ctx) => {
       // Roll back the optimistic flip if the server rejected.
       if (ctx?.previous) for (const [key, data] of ctx.previous) qc.setQueryData(key, data);
-      toast.show(`Toggle failed: ${e.message}`, 'error');
+      toast.show(`Couldn’t change AutoBook on "${vars.name ?? `#${vars.id}`}": ${e.message}`, 'error');
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
     },
   });
-  const handleToggleAutoBook = (row: ScheduleGroupSummary) => autoBookMut.mutate(row.scheduleId);
+  const handleToggleAutoBook = (row: ScheduleGroupSummary) => autoBookMut.mutate({ id: row.scheduleId, name: row.name });
 
   // F21 (Steve 2026-09-20): row-level Active toggle. Independent of the
   // AutoBook toggle above. Optimistic pattern mirrors AutoBook: flip
   // the cache immediately, roll back on failure, invalidate on settle.
   const isActiveMut = useMutation({
-    mutationFn: ({ id, isActive }: { id: number; isActive: boolean }) =>
+    mutationFn: ({ id, isActive }: { id: number; isActive: boolean; name: string | null }) =>
       schedulesV2Service.toggleIsActive(id, isActive),
     onMutate: async ({ id, isActive }) => {
       await qc.cancelQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
@@ -457,16 +475,27 @@ function SchedulesTab({
       }
       return { previous };
     },
-    onError: (e: Error, _vars, ctx) => {
+    onError: (e: Error, vars, ctx) => {
       if (ctx?.previous) for (const [key, data] of ctx.previous) qc.setQueryData(key, data);
-      toast.show(`Toggle failed: ${e.message}`, 'error');
+      toast.show(`Couldn’t change Active on "${vars.name ?? `#${vars.id}`}": ${e.message}`, 'error');
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
     },
   });
-  const handleToggleIsActive = (row: ScheduleGroupSummary) =>
-    isActiveMut.mutate({ id: row.scheduleId, isActive: !row.isActive });
+  const handleToggleIsActive = async (row: ScheduleGroupSummary) => {
+    if (row.isActive) {
+      const n = row.clientCount;
+      const ok = await confirm({
+        title: 'Turn off schedule?',
+        message: `Turn off "${row.name ?? `#${row.scheduleId}`}"? It stops being bookable${n > 0 ? ` for its ${n} client${n === 1 ? '' : 's'}` : ''} until you turn it back on.`,
+        confirmLabel: 'Turn off',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    isActiveMut.mutate({ id: row.scheduleId, isActive: !row.isActive, name: row.name });
+  };
 
   // Copy is triggered via CopyScheduleModal (rendered below). The row
   // action just puts the source row into state; the modal owns the
@@ -526,12 +555,19 @@ function SchedulesTab({
     let rows = serverRows;
     // Overrides-only chip: keep just base schedules that have at least
     // one nested override row. The base + its overrides stay together
-    // in the render because ScheduleRow emits its nested <tr>s inline.
+    // in the render because ScheduleRow emits its nested <Table.Tr>s inline.
     if (type === 'overrides') {
       rows = rows.filter((s) => (s.overrides?.length ?? 0) > 0);
     }
     return rows;
   }, [serverRows, type]);
+
+  const clearFilters = () => {
+    setQ('');
+    setDebouncedQ('');
+    patchFilters(EMPTY_FILTERS);
+    setPage(0);
+  };
 
   // Server pagination: total from server, page rows from current fetch.
   const pageCount = Math.max(1, Math.ceil(serverTotal / PAGE_SIZE));
@@ -542,10 +578,7 @@ function SchedulesTab({
     <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="md" className={classes.box5}>
       <Box pos="relative">
         <Text component="span" pos="absolute" left={10} className={classes.text2}>
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="11" cy="11" r="7" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          <Icon lucide={Search} size={14} />
         </Text>
         <TextInput w="100%"
           type="search"
@@ -557,13 +590,12 @@ function SchedulesTab({
 
       <Group gap="md">
         <Group gap={8} wrap="nowrap">
-          <Text component="span" fz="xs" tt="uppercase" className={classes.text3}>View as</Text>
+          <Text component="span" fz="xs" className={classes.text3}>View as</Text>
           <ClientMultiPicker
             selected={viewAsClientIds}
             onChange={(ids) => { setViewAsClientIds(ids); setPage(0); }}
             placeholder="All schedules"
             panelTitle="View as clients"
-            triggerWidth="w-44"
             compact
           />
           {viewAsClientIds.length > 0 && (
@@ -578,27 +610,32 @@ function SchedulesTab({
           )}
         </Group>
 
-        <Group gap={0} align="stretch" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={2} className={classes.group2}>
-          <SegmentPill active={type === 'all'} onClick={() => { setType('all'); setPage(0); }}>All</SegmentPill>
-          <SegmentPill active={type === 'default'} onClick={() => { setType('default'); setPage(0); }}>Defaults</SegmentPill>
-          <SegmentPill active={type === 'shared'} onClick={() => { setType('shared'); setPage(0); }}>Shared</SegmentPill>
-          <SegmentPill active={type === 'overrides'} onClick={() => { setType('overrides'); setPage(0); }}>Overrides</SegmentPill>
-        </Group>
+        <Radio.Group
+          value={type}
+          onChange={(v) => { setType(v as ScheduleFilters['type']); setPage(0); }}
+          aria-label="Schedule type"
+        >
+          <Group gap="md" wrap="nowrap">
+            <Radio value="all" label="All" />
+            <Radio value="default" label="Defaults" />
+            <Radio value="shared" label="Shared" />
+            <Radio value="overrides" label="Overrides" />
+          </Group>
+        </Radio.Group>
 
         <Group gap={8} wrap="nowrap">
-          <Text component="span" fz="xs" tt="uppercase" className={classes.text3}>Depot</Text>
+          <Text component="span" fz="xs" className={classes.text3}>Depot</Text>
           <DepotMultiPicker
             selected={depotFilter}
             options={depotOptions}
             onChange={(names) => { setDepotFilter(names); setPage(0); }}
             placeholder="All depots"
             panelTitle="Filter by depot"
-            triggerWidth="w-44"
             inactive={inactiveDepotNames}
           />
         </Group>
 
-        <Text component="span" ml="auto" fz="xs" className={classes.text1}>
+        <Text component="span" ml="auto" fz="xs" className={classes.text1} role="status" aria-live="polite">
           {query.data
             ? viewAsClientIds.length > 0
               ? `View as ${viewAsClientIds.length} client${viewAsClientIds.length === 1 ? '' : 's'} - ${serverTotal} bookable`
@@ -607,17 +644,41 @@ function SchedulesTab({
         </Text>
       </Group>
 
+      {hasActiveFilters({ type, q: debouncedQ, depots: depotFilter, clientIds: viewAsClientIds }) && (
+        <Group gap={8} wrap="wrap" aria-label="Applied filters" role="group">
+          {type !== 'all' && (
+            <FilterChip label={`Type: ${type === 'default' ? 'Defaults' : type === 'shared' ? 'Shared' : 'Overrides'}`} onRemove={() => { setType('all'); setPage(0); }} />
+          )}
+          {debouncedQ && (
+            <FilterChip label={`Search: "${debouncedQ}"`} onRemove={() => { setQ(''); setDebouncedQ(''); patchFilters({ q: '' }); setPage(0); }} />
+          )}
+          {viewAsClientIds.length > 0 && (
+            <FilterChip label={`View as ${viewAsClientIds.length} client${viewAsClientIds.length === 1 ? '' : 's'}`} onRemove={() => { setViewAsClientIds([]); setPage(0); }} />
+          )}
+          {depotFilter.map((d) => (
+            <FilterChip key={d} label={`Depot: ${d}`} onRemove={() => { setDepotFilter(depotFilter.filter((x) => x !== d)); setPage(0); }} />
+          ))}
+          <UnstyledButton type="button" fz="xs" c="var(--mantine-color-brand-text, inherit)" td="underline" onClick={clearFilters}>
+            Clear all
+          </UnstyledButton>
+        </Group>
+      )}
       {query.isLoading && (
-        <Box fz="sm" py="xl" ta="center" className={classes.text1}>Loading schedules...</Box>
+        <LoadingState>Loading schedules...</LoadingState>
       )}
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">
-          Failed to load schedules: {(query.error as Error).message}
+          Couldn’t load schedules: {(query.error as Error).message}
         </Box>
       )}
       {query.data && filtered.length === 0 && (
         <Box fz="sm" py="xl" ta="center" className={classes.text1}>
-          No schedules match this filter.
+          {hasActiveFilters({ type, q: debouncedQ, depots: depotFilter, clientIds: viewAsClientIds }) ? 'No schedules match these filters.' : 'No schedules yet.'}
+          {hasActiveFilters({ type, q: debouncedQ, depots: depotFilter, clientIds: viewAsClientIds }) && (
+            <Box mt={8}>
+              <Button variant="neutral" size="sm" type="button" onClick={clearFilters}>Clear filters</Button>
+            </Box>
+          )}
         </Box>
       )}
       {pageRows.length > 0 && (
@@ -634,15 +695,15 @@ function SchedulesTab({
             // Audit HIGH #4 (2026-09-17): rapid clicks on the toggle
             // fire concurrent mutations that race. Disable the toggle
             // for whichever id is currently in flight.
-            autoBookPendingId={autoBookMut.isPending ? autoBookMut.variables : null}
+            autoBookPendingId={autoBookMut.isPending ? autoBookMut.variables?.id ?? null : null}
             onToggleIsActive={handleToggleIsActive}
             isActivePendingId={isActiveMut.isPending ? isActiveMut.variables?.id ?? null : null}
           />
           <Pager
-            page={boundedPage}
+            page={boundedPage + 1}
             pageCount={pageCount}
-            total={serverTotal}
-            onPage={setPage}
+            summary={`${boundedPage * PAGE_SIZE + 1}-${Math.min((boundedPage + 1) * PAGE_SIZE, serverTotal)} of ${serverTotal}`}
+            onChange={(p) => setPage(p - 1)}
           />
         </>
       )}
@@ -655,57 +716,14 @@ function SchedulesTab({
   );
 }
 
-// ─── Pagination ─────────────────────────────────────────────────────
-
-function Pager({
-  page,
-  pageCount,
-  total,
-  onPage,
-}: {
-  page: number;
-  pageCount: number;
-  total: number;
-  onPage: (n: number) => void;
-}) {
-  if (pageCount <= 1) return null;
-  const start = page * PAGE_SIZE + 1;
-  const end = Math.min((page + 1) * PAGE_SIZE, total);
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <Group gap={0} justify="space-between" wrap="nowrap" fz="xs" pt={8} className={classes.group3}>
-      <span>
-        {start}-{end} of {total}
-      </span>
-      <Group gap={4} wrap="nowrap">
-        <PagerBtn disabled={page === 0} onClick={() => onPage(0)}>« First</PagerBtn>
-        <PagerBtn disabled={page === 0} onClick={() => onPage(page - 1)}>‹ Prev</PagerBtn>
-        <Text component="span" px="sm">
-          Page {page + 1} of {pageCount}
-        </Text>
-        <PagerBtn disabled={page >= pageCount - 1} onClick={() => onPage(page + 1)}>Next ›</PagerBtn>
-        <PagerBtn disabled={page >= pageCount - 1} onClick={() => onPage(pageCount - 1)}>Last »</PagerBtn>
-      </Group>
+    <Group gap={4} wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" pl={8} pr={2} py={1} fz="xs">
+      <span>{label}</span>
+      <UnstyledButton type="button" aria-label={`Remove filter: ${label}`} onClick={onRemove} display="inline-flex" p={4}>
+        <Icon lucide={X} size={12} />
+      </UnstyledButton>
     </Group>
-  );
-}
-
-function PagerBtn({
-  disabled,
-  onClick,
-  children,
-}: {
-  disabled: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Button variant="neutral" size="sm"
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
   );
 }
 
@@ -737,15 +755,16 @@ function SchedulesTable({
   isActivePendingId: number | null | undefined;
 }) {
   return (
-    // Scroll container gives the sticky <thead> something to stick
+    // Scroll container gives the sticky <Table.Thead> something to stick
     // within. Height caps at the viewport so a 50-row page scrolls
     // internally while the surrounding page stays put.
     <Box pos="relative" className={classes.box6}>
-      <table className={classes.el4}>
+      <Table className={classes.el4}>
         {/* Explicit column widths - without these, the table auto-layouts on
             intrinsic content and overflows the container (the reason we
             previously had a horizontal scrollbar). Percentages sum >100
             deliberately; table-fixed distributes the shortfall. */}
+        <VisuallyHidden component="caption">Schedules</VisuallyHidden>
         <colgroup>
           {/* Column widths sum to 100%. Active column (Steve F21) added
               alongside AutoBook: Active gates whether the schedule is
@@ -753,12 +772,11 @@ function SchedulesTable({
               trimmed from Name / Clients / Roster to make room. */}
           <col style={{ width: '22%' }} />
           <col style={{ width: '9%' }} />
+          <col style={{ width: '17%' }} />
           <col style={{ width: '8%' }} />
-          <col style={{ width: '8%' }} />
-          <col style={{ width: '8%' }} />
-          <col style={{ width: '6%' }} />
-          <col style={{ width: '11%' }} />
-          <col style={{ width: '8%' }} />
+          <col style={{ width: '7%' }} />
+          <col style={{ width: '10%' }} />
+          <col style={{ width: '7%' }} />
           <col style={{ width: '6%' }} />
           <col style={{ width: '7%' }} />
           <col style={{ width: '7%' }} />
@@ -766,22 +784,21 @@ function SchedulesTable({
         {/* Sticky header per audit HIGH #2 (2026-09-17). Was scrolling
             out of view once operators paged past ~15 rows. Wrapper div
             below gives it a scroll container to stick within. */}
-        <thead className={classes.el5}>
-          <tr>
-            <th className={classes.headCell1}>Name</th>
-            <th className={classes.headCell1}>Days</th>
-            <th className={classes.headCell1}>Origin</th>
-            <th className={classes.headCell1}>Dest</th>
-            <th className={classes.headCell1}>Window</th>
-            <th className={classes.headCell1}>Cut-off</th>
-            <th className={classes.headCell1}>Clients</th>
-            <th className={classes.headCell1}>Roster</th>
-            <th className={classes.headCell1}>Active</th>
-            <th className={classes.headCell1}>AutoBook</th>
-            <th className={classes.headCell1}>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
+        <Table.Thead className={classes.el5}>
+          <Table.Tr>
+            <Table.Th scope="col" className={classes.headCell1}>Name</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Days</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Route</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Window</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Cut-off</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Clients</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Roster</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Active</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>AutoBook</Table.Th>
+            <Table.Th scope="col" className={classes.headCell1}>Actions</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {rows.map((s) => (
             <ScheduleRow
               key={s.scheduleId}
@@ -798,8 +815,8 @@ function SchedulesTable({
               isActivePending={isActivePendingId === s.scheduleId}
             />
           ))}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
     </Box>
   );
 }
@@ -831,21 +848,31 @@ function ScheduleRow({
 }) {
   const window = s.windowStart && s.windowEnd ? `${s.windowStart}-${s.windowEnd}` : '-';
   const cutoff = formatCutoff(s.monCutoffHours, s.otherCutoffHours);
+  const originLabel = s.pickupDepotName ?? (s.originType === 'direct' ? 'Direct' : 'Client address');
   // Nested override rows (Steve nested-override brief 2026-09-24). One
-  // per client that owns a delta on this schedule; each nested <tr>
+  // per client that owns a delta on this schedule; each nested <Table.Tr>
   // routes the operator back to the same detail modal so the Client
   // Overrides tab is one click away. Falls through to [] on legacy
   // rows that pre-date the field.
   const overrides = s.overrides ?? [];
   return (
     <>
-    <tr
+    <Table.Tr
       onClick={() => onOpen(s.scheduleId)}
       className={classes.row1}
     >
-      <td className={classes.cell1}>
+      <Table.Td className={classes.cell1}>
         <Group gap={8} wrap="nowrap">
-          <Text component="span" fz="xs" fw={600} className={classes.text4}>{s.name ?? '(unnamed)'}</Text>
+          <UnstyledButton
+            type="button"
+            ta="left"
+            fz="xs"
+            fw={600}
+            className={classes.text4}
+            onClick={(e) => { e.stopPropagation(); onOpen(s.scheduleId); }}
+          >
+            {s.name ?? '(unnamed)'}
+          </UnstyledButton>
           {sourceTag && <SourceTag source={sourceTag} />}
         </Group>
         <Box mt={2} lh={1.25} className={classes.box7}>
@@ -869,43 +896,43 @@ function ScheduleRow({
           )}
           {`#${s.scheduleId}${s.description ? ` · ${s.description}` : ''}`}
         </Box>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <DayPills active={s.activeDays} />
-      </td>
-      <td className={classes.cell2}>
+      </Table.Td>
+      <Table.Td className={classes.cell2}>
         {/* pickupDepotName is null for client AND direct origin, so the
             stored originType decides which of the two labels to show
             (2026-10-08). A depot name still wins when there is one. */}
-        {s.pickupDepotName
-          ?? (s.originType === 'direct' ? 'Direct' : 'Client address')}
-      </td>
-      <td className={classes.cell2}>{s.regionName ?? <Text component="span" className={classes.text1}>-</Text>}</td>
-      <td className={classes.cell3}>{window}</td>
-      <td className={classes.cell3}>{cutoff}</td>
-      <td className={classes.cell1}><ClientChips row={s} /></td>
-      <td className={classes.cell1}>
+        {s.regionName ? `${originLabel} to ${s.regionName}` : originLabel}
+      </Table.Td>
+      <Table.Td className={classes.cell3}>{window}</Table.Td>
+      <Table.Td className={classes.cell3}>{cutoff}</Table.Td>
+      <Table.Td className={classes.cell1}><ClientChips row={s} /></Table.Td>
+      <Table.Td className={classes.cell1}>
         <RosterChips routeCount={s.routeCount} linehaulHint={s.linehaulHint} />
-      </td>
-      <td
+      </Table.Td>
+      <Table.Td
         className={classes.cell1}
         onClick={(e) => e.stopPropagation()}
         data-testid={`schedule-active-cell-${s.scheduleId}`}
       >
         <ToggleSwitch
+          label={`Active: ${s.name ?? `#${s.scheduleId}`}`}
           on={s.isActive === true}
           onClick={() => onToggleIsActive(s)}
           disabled={isActivePending}
         />
-      </td>
-      <td className={classes.cell1} onClick={(e) => e.stopPropagation()}>
+      </Table.Td>
+      <Table.Td className={classes.cell1} onClick={(e) => e.stopPropagation()}>
         <ToggleSwitch
+          label={`AutoBook: ${s.name ?? `#${s.scheduleId}`}`}
           on={s.autoBook === true}
           onClick={() => onToggleAutoBook(s)}
           disabled={autoBookPending}
         />
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Group gap={4} align="stretch" wrap="nowrap" onClick={(e) => e.stopPropagation()}>
           <ActionIcon
             label="Configure for client"
@@ -923,8 +950,8 @@ function ScheduleRow({
             onClick={() => onRetire(s)}
           />
         </Group>
-      </td>
-    </tr>
+      </Table.Td>
+    </Table.Tr>
     {overrides.map((o) => (
       <OverrideNestedRow
         key={`${s.scheduleId}-o-${o.clientId}`}
@@ -989,11 +1016,11 @@ function OverrideNestedRow({
       deltaLabels: o.deltaLabels,
     });
   return (
-    <tr
+    <Table.Tr
       onClick={openThisOverride}
       className={classes.row2}
     >
-      <td className={classes.cell4}>
+      <Table.Td className={classes.cell4}>
         <Group gap={8} wrap="nowrap">
           <Text
             component="span" display="inline-flex" w={16} h={16} bd="1px solid var(--dd-outline-variant)" fw={600} className={classes.text6}
@@ -1008,30 +1035,29 @@ function OverrideNestedRow({
         <Box mt={2} lh={1.25} className={classes.box7}>
           {subtitle}
         </Box>
-      </td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></Table.Td>
+      <Table.Td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></Table.Td>
+      <Table.Td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></Table.Td>
+      <Table.Td className={classes.cell1}><Text component="span" className={classes.text1}>-</Text></Table.Td>
+      <Table.Td className={classes.cell1}>
         <Text
           component="span" display="inline-block" fw={500} bd="1px solid var(--dd-outline-variant)" px={6} py={1} bdrs="sm" className={classes.text7}
           title={o.clientName ?? o.clientCode}
         >
           {o.clientCode ?? `#${o.clientId}`}
         </Text>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Text component="span" fs="italic" className={classes.box7}>as base</Text>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Text component="span" fs="italic" className={classes.box7}>as base</Text>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Text component="span" fs="italic" className={classes.box7}>as base</Text>
-      </td>
-      <td className={classes.cell1}>
+      </Table.Td>
+      <Table.Td className={classes.cell1}>
         <Group gap={4} align="stretch" wrap="nowrap" onClick={(e) => e.stopPropagation()}>
           <ActionIcon
             label="Configure base schedule for client"
@@ -1049,8 +1075,8 @@ function OverrideNestedRow({
             disabled
           />
         </Group>
-      </td>
-    </tr>
+      </Table.Td>
+    </Table.Tr>
   );
 }
 
@@ -1184,48 +1210,27 @@ function RosterChips({ routeCount, linehaulHint }: { routeCount: number; linehau
 }
 
 function ToggleSwitch({
+  label,
   on,
   onClick,
   disabled,
 }: {
+  /** What the switch controls and for which row, e.g. "Active: Weekday run". */
+  label: string;
   on: boolean;
-  /** When set, the toggle becomes an interactive button. Click calls
-   *  onClick with the target boolean (the value the toggle would flip
-   *  to). Callers own the row's stopPropagation so a click here does
-   *  not also trigger a row-level navigation. */
+  /** Called with the value the switch would flip to. */
   onClick?: (next: boolean) => void;
   disabled?: boolean;
 }) {
-  const clickable = !!onClick && !disabled;
-  const cls = `${classes.toggle} ${on ? classes.toggleOn : classes.toggleOff} ${clickable ? classes.toggleClickable : ''} ${disabled ? classes.toggleDisabled : ''}`;
-  const knob = (
-    <span
-      className={`${classes.text16} ${
-        on ? classes.knobOn : ''
-      }`}
-    />
-  );
-  if (!clickable) {
-    return (
-      <div className={cls} title={on ? 'Auto-book on' : 'Auto-book off'}>
-        {knob}
-      </div>
-    );
-  }
   return (
-    <UnstyledButton
-      type="button"
-      className={cls}
-      title={on ? 'Auto-book on - click to disable' : 'Auto-book off - click to enable'}
-      aria-pressed={on}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick!(!on);
-      }}
-      disabled={disabled}
-    >
-      {knob}
-    </UnstyledButton>
+    <Switch
+      size="sm"
+      checked={on}
+      aria-label={label}
+      disabled={disabled || !onClick}
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => onClick?.(e.currentTarget.checked)}
+    />
   );
 }
 
@@ -1243,11 +1248,7 @@ function ActionIcon({
    *  opacity-40 muted look and swallows clicks. */
   disabled?: boolean;
 }) {
-  const path = icon === 'user'
-    ? <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-7 8-7s8 3 8 7" /></>
-    : icon === 'copy'
-    ? <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></>
-    : <><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /><path d="M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" /></>;
+  const glyph = icon === 'user' ? UserIcon : icon === 'copy' ? Copy : Trash2;
   const clickable = !!onClick && !disabled;
   return (
     <UnstyledButton
@@ -1255,6 +1256,7 @@ function ActionIcon({
       onClick={clickable ? onClick : undefined}
       disabled={!clickable}
       title={label}
+      aria-label={label}
       className={`${classes.unstyledbutton1} ${
         disabled
           ? classes.unstyledbutton2
@@ -1263,72 +1265,17 @@ function ActionIcon({
             : classes.unstyledbutton4
       }`}
     >
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-        {path}
-      </svg>
+      <Icon lucide={glyph} size={14} />
     </UnstyledButton>
   );
 }
 
 // ─── Tab + pill bits ────────────────────────────────────────────────
 
-function TabButton({
-  active,
-  onClick,
-  children,
-  count,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  /** Row count pill rendered next to the label. Null hides the pill
-   *  entirely (e.g. while the count query is still loading). */
-  count?: number | null;
-}) {
-  return (
-    <UnstyledButton
-      type="button"
-      onClick={onClick}
-      className={`${classes.unstyledbutton5} ${
-        active
-          ? classes.unstyledbutton6
-          : classes.unstyledbutton7
-      }`}
-    >
-      <span>{children}</span>
-      {count != null && (
-        <span className={`${classes.text17} ${
-          active
-            ? classes.text18
-            : classes.text19
-        }`}>
-          {count.toLocaleString()}
-        </span>
-      )}
-    </UnstyledButton>
-  );
-}
-
-function SegmentPill({
-  active,
-  onClick,
-  children,
-  title,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-  title?: string;
-}) {
-  return (
-    <Button variant="neutral" size="sm" active={active}
-      type="button"
-      onClick={onClick}
-      title={title}
-    >
-      {children}
-    </Button>
-  );
+/** Row-count badge beside a tab label. Null hides it (count still loading). */
+function CountBadge({ count }: { count: number | null }) {
+  if (count == null) return null;
+  return <Badge size="sm" variant="light">{count.toLocaleString()}</Badge>;
 }
 
 // ─── Schedule Bundles tab ───────────────────────────────────────────
@@ -1360,11 +1307,11 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
       </Group>
 
       {query.isLoading && (
-        <Box fz="sm" py="xl" ta="center" className={classes.text1}>Loading bundles...</Box>
+        <LoadingState>Loading bundles...</LoadingState>
       )}
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">
-          Failed to load bundles: {(query.error as Error).message}
+          Couldn’t load bundles: {(query.error as Error).message}
         </Box>
       )}
       {query.data && query.data.length === 0 && (
@@ -1373,35 +1320,35 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
         </Box>
       )}
       {query.data && query.data.length > 0 && (
-        <table className={classes.el6}>
-          <thead className={classes.el7}>
-            <tr>
-              <th className={classes.headCell2}>Bundle</th>
-              <th className={classes.headCell2}>Schedules</th>
-              <th className={classes.headCell2}>Clients</th>
-              <th className={classes.headCell2}>Status</th>
-              <th className={classes.headCell3} />
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={classes.el6}>
+          <Table.Thead className={classes.el7}>
+            <Table.Tr>
+              <Table.Th className={classes.headCell2}>Bundle</Table.Th>
+              <Table.Th className={classes.headCell2}>Schedules</Table.Th>
+              <Table.Th className={classes.headCell2}>Clients</Table.Th>
+              <Table.Th className={classes.headCell2}>Status</Table.Th>
+              <Table.Th className={classes.headCell3} />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {query.data.map((b) => (
-              <tr
+              <Table.Tr
                 key={b.bundleId}
                 className={classes.row3}
                 onClick={() => setOpenBundleId(b.bundleId)}
               >
-                <td className={classes.headCell3}>
+                <Table.Td className={classes.headCell3}>
                   <Box fw={500} className={classes.text4}>{b.name}</Box>
                   {b.description && <Box className={classes.box7}>{b.description}</Box>}
-                </td>
-                <td className={classes.cell5}>
+                </Table.Td>
+                <Table.Td className={classes.cell5}>
                   <div>{b.scheduleCount}</div>
                   <Box maw="28rem" className={classes.box9} title={b.scheduleNames.join(', ')}>
                     {b.scheduleNames.join(' - ')}
                   </Box>
-                </td>
-                <td className={classes.cell5}>{b.clientCount}</td>
-                <td className={classes.headCell3}>
+                </Table.Td>
+                <Table.Td className={classes.cell5}>{b.clientCount}</Table.Td>
+                <Table.Td className={classes.headCell3}>
                   <span
                     className={`${classes.text20} ${
                       b.isActive
@@ -1411,19 +1358,19 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
                   >
                     {b.isActive ? 'Active' : 'Inactive'}
                   </span>
-                </td>
-                <td className={classes.cell6}>
+                </Table.Td>
+                <Table.Td className={classes.cell6}>
                   <Button variant="neutral" size="sm"
                     type="button"
                     onClick={(e) => { e.stopPropagation(); setOpenBundleId(b.bundleId); }}
                   >
                     Open
                   </Button>
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       )}
 
       <CreateBundleModal

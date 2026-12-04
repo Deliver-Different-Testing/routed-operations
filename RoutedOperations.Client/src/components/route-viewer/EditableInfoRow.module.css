@@ -1,5 +1,5 @@
 .c1 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }

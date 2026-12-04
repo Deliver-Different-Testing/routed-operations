@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Button, Text, Box } from '@mantine/core';
+import { ExternalLink, Info } from 'lucide-react';
+import { Icon } from '../components/common/icon/Icon';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { ActionIcon, Anchor, Group, Popover, Text, Box } from '@mantine/core';
 import { useAuth } from '@/context/AuthContext';
 import { TabStrip } from '@/components/common/TabStrip';
 import ScheduledRoutes from './ScheduledRoutes';
@@ -7,42 +10,41 @@ import { LinehaulTab } from './recurring-routes/LinehaulTab';
 import { RouteRosterTab } from './recurring-routes/RouteRosterTab';
 import { LinehaulRosterTab } from './recurring-routes/LinehaulRosterTab';
 import { SharedTargetsProvider } from './recurring-routes/SharedTargetsContext';
+import { RECURRING_ROUTES_TABS as TABS, parseRecurringRoutesTab, type RecurringRoutesTab as Tab } from '../lib/recurringRoutesTab';
 import styles from './RecurringRoutes.module.css';
 
 // Recurring Routes page. Merges the Configurator's four tabs (Routes,
 // Linehaul, Route Roster, Linehaul Roster) plus the Recurring Jobs external
 // link into RoutedOperations. Ported 2026-08-12 from
-// C:\Gitlab\Configurator_Root\Configurator\wwwroot\app\react\pages\tenant\RecurringRoutes.tsx.
+// the Configurator repo (wwwroot/app/react/pages/tenant/RecurringRoutes.tsx).
 //
 // The Routes tab body is delegated to the existing ScheduledRoutes.tsx page
 // (interactive map + coverage-polygon integration + unsaved-changes guard);
-// the other three tabs are freshly ported.
-
-type Tab = 'routes' | 'linehaul' | 'roster' | 'linehaul-roster';
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'routes', label: 'Routes' },
-  { key: 'linehaul', label: 'Linehaul' },
-  { key: 'roster', label: 'Route Roster' },
-  { key: 'linehaul-roster', label: 'Linehaul Roster' },
-];
+// the other three tabs are freshly ported. The active tab lives in ?tab= so
+// reload, back and shared links land on the same tab.
 
 export default function RecurringRoutes() {
   const user = useAuth();
   const recurringJobsUrl = user.despatchWebBaseUrl
     ? `${user.despatchWebBaseUrl}/#!/recurringJobs`
     : null;
-  const [activeTab, setActiveTab] = useState<Tab>('routes');
+  const [params, setParams] = useSearchParams();
+  const activeTab = parseRecurringRoutesTab(params.get('tab'));
   // Once a tab has been visited, keep it mounted (rendered but hidden)
   // so switching back is instant instead of re-fetching from scratch.
   // Initial page load only mounts the default tab (Routes).
-  const [mounted, setMounted] = useState<Set<Tab>>(() => new Set(['routes']));
+  const [mounted, setMounted] = useState<Set<Tab>>(() => new Set([activeTab]));
   const activate = (t: Tab) => {
-    setActiveTab(t);
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (t === 'routes') next.delete('tab'); else next.set('tab', t);
+      return next;
+    }, { replace: true });
     setMounted((prev) => (prev.has(t) ? prev : new Set(prev).add(t)));
   };
   const tabHidden = (t: Tab) => (activeTab === t ? '' : 'hidden');
-  const shouldRender = useMemo(() => mounted, [mounted]);
+  // A back/forward or pasted link can change the tab without going through activate().
+  const shouldRender = mounted.has(activeTab) ? mounted : new Set(mounted).add(activeTab);
 
   return (
     <SharedTargetsProvider>
@@ -50,34 +52,41 @@ export default function RecurringRoutes() {
       {/* Page title lives in the top-of-app Header (see components/Layout/
           Header.tsx PAGE_NAMES). Keep the tagline; drop the inline h1 so
           the title isn't duplicated. */}
-      <Text fz="xs" c="dimmed">
-        Named routes covering a cluster of zip codes, rostered to a courier, agent, or NP per day.
-        The roster feeds nightly prebook job creation and surfaces in RunViewer.
-      </Text>
-
-      <TabStrip tabs={TABS} active={activeTab} onChange={activate}>
+      <Group justify="space-between" align="center" wrap="nowrap" mb="xs">
+        <Group gap={4} wrap="nowrap">
+          <Text fz="xs" c="dimmed">
+            Named routes covering a cluster of zip codes, rostered to a courier, agent, or NP per day.
+          </Text>
+          <Popover width={280} position="bottom-start" withArrow shadow="md">
+            <Popover.Target>
+              <ActionIcon variant="subtle" color="gray" size="sm" aria-label="How rosters are used">
+                <Icon lucide={Info} size={14} aria-hidden />
+              </ActionIcon>
+            </Popover.Target>
+            <Popover.Dropdown>
+              <Text fz="xs">The roster feeds nightly prebook job creation and surfaces in RunViewer.</Text>
+            </Popover.Dropdown>
+          </Popover>
+        </Group>
         {recurringJobsUrl && (
-          <Button
-            type="button"
-            size="compact-sm"
+          <Anchor
+            href={recurringJobsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            fz="sm"
             fw={600}
-            variant="subtle"
-            color="gray"
-            onClick={() => window.open(recurringJobsUrl, '_blank', 'noopener,noreferrer')}
+            aria-label="Recurring Jobs (opens in a new tab)"
             title="Opens the Recurring Jobs view in DespatchWeb (new tab)"
-            rightSection={(
-              <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
-            )}
           >
-            Recurring Jobs
-          </Button>
+            <Group gap={4} wrap="nowrap">
+              Recurring Jobs
+              <Icon lucide={ExternalLink} size={14} aria-hidden />
+            </Group>
+          </Anchor>
         )}
-      </TabStrip>
+      </Group>
+
+      <TabStrip tabs={TABS} active={activeTab} onChange={activate} />
 
       {/* Every visited tab stays mounted (CSS hidden when inactive) so
           switching back doesn't re-fetch. Un-visited tabs stay un-mounted

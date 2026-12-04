@@ -523,7 +523,7 @@ export function SchedulePickerModal({
               role="alert"
               component="p" mt={8} fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} className={classes.text1}
             >
-              Could not check truck prices, so nothing was imported: {state.truckPreviewError}
+              Couldn’t check truck prices, so nothing was imported: {state.truckPreviewError}
             </Text>
           )}
           {/* Name the reason a service is missing. A silently shorter

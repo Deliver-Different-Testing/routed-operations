@@ -22,6 +22,7 @@
 // per-row errors + jobs as compact tables mirroring the history-view
 // table style so the UI is instantly familiar.
 
+import { LoadingState } from '../common/LoadingState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
@@ -33,8 +34,9 @@ import {
   type HistoricArchiveBatchDetail,
   type HistoricArchiveJob,
 } from '../../services/historicArchiveService';
-import { Box, Group, Text, SimpleGrid } from '@mantine/core';
+import { Box, Group, Text, SimpleGrid, Table } from '@mantine/core';
 import styles from './BatchDetailModal.module.css';
+import { NoData } from '../common/no-data';
 
 type Tab = 'jobs' | 'errors';
 
@@ -82,7 +84,7 @@ export function BatchDetailModal({ batch, open, onClose }: Props) {
     historicArchiveService
       .getBatch(batch.id)
       .then(setDetail)
-      .catch((e) => toast.show((e as Error).message ?? 'Failed to load batch detail.', 'error'))
+      .catch((e) => toast.show((e as Error).message ?? 'Couldn’t load batch detail.', 'error'))
       .finally(() => setDetailLoading(false));
   }, [open, batch, initialTab, toast]);
 
@@ -97,7 +99,7 @@ export function BatchDetailModal({ batch, open, onClose }: Props) {
         setJobsOffset(offset);
         setJobsFetched(true);
       } catch (e) {
-        toast.show((e as Error).message ?? 'Failed to load imported jobs.', 'error');
+        toast.show((e as Error).message ?? 'Couldn’t load imported jobs.', 'error');
       } finally {
         setJobsLoading(false);
       }
@@ -286,49 +288,49 @@ function JobsTab({
       </Group>
 
       {loading && jobs.length === 0 ? (
-        <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>Loading imported jobs...</Text>
+        <LoadingState>Loading imported jobs...</LoadingState>
       ) : jobs.length === 0 ? (
-        <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>No imported jobs to show.</Text>
+        <NoData title="No imported jobs" message="This batch has no jobs to show." />
       ) : (
         <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s8}>
-          <table className={styles.s9}>
-            <thead className={styles.s10}>
-              <tr>
-                <th className={styles.s11}>Archive id</th>
-                <th className={styles.s11}>Job number</th>
-                <th className={styles.s11}>Client</th>
-                <th className={styles.s11}>Date</th>
-                <th className={styles.s12}>Amount</th>
-                <th className={styles.s12}>Courier pay</th>
-                <th className={styles.s11}>POD name</th>
-                <th className={styles.s11}>Delivery</th>
-                <th className={styles.s11}>Suburb / city</th>
-                <th className={styles.s11}>Post code</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={styles.s9}>
+            <Table.Thead className={styles.s10}>
+              <Table.Tr>
+                <Table.Th className={styles.s11}>Archive id</Table.Th>
+                <Table.Th className={styles.s11}>Job number</Table.Th>
+                <Table.Th className={styles.s11}>Client</Table.Th>
+                <Table.Th className={styles.s11}>Date</Table.Th>
+                <Table.Th className={styles.s12}>Amount</Table.Th>
+                <Table.Th className={styles.s12}>Courier pay</Table.Th>
+                <Table.Th className={styles.s11}>POD name</Table.Th>
+                <Table.Th className={styles.s11}>Delivery</Table.Th>
+                <Table.Th className={styles.s11}>Suburb / city</Table.Th>
+                <Table.Th className={styles.s11}>Post code</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {jobs.map((j) => (
-                <tr key={j.ucjbId} className={styles.s13}>
-                  <td className={styles.s14}>{j.ucjbId}</td>
-                  <td className={styles.s14}>{j.jobNumber ?? ''}</td>
-                  <td className={styles.s14}>{j.clientCode ?? ''}</td>
-                  <td className={styles.s15}>{formatDate(j.jobDate)}</td>
-                  <td className={styles.s12}>{fmtMoney(j.amount)}</td>
-                  <td className={styles.s12}>{fmtMoney(j.courierPayment)}</td>
-                  <td className={styles.s16} title={j.podName ?? ''}>
+                <Table.Tr key={j.ucjbId} className={styles.s13}>
+                  <Table.Td className={styles.s14}>{j.ucjbId}</Table.Td>
+                  <Table.Td className={styles.s14}>{j.jobNumber ?? ''}</Table.Td>
+                  <Table.Td className={styles.s14}>{j.clientCode ?? ''}</Table.Td>
+                  <Table.Td className={styles.s15}>{formatDate(j.jobDate)}</Table.Td>
+                  <Table.Td className={styles.s12}>{fmtMoney(j.amount)}</Table.Td>
+                  <Table.Td className={styles.s12}>{fmtMoney(j.courierPayment)}</Table.Td>
+                  <Table.Td className={styles.s16} title={j.podName ?? ''}>
                     {j.podName ?? ''}
-                  </td>
-                  <td className={styles.s17} title={j.deliveryCompany ?? ''}>
+                  </Table.Td>
+                  <Table.Td className={styles.s17} title={j.deliveryCompany ?? ''}>
                     {j.deliveryCompany ?? ''}
-                  </td>
-                  <td className={styles.s16} title={j.deliveryCity ?? ''}>
+                  </Table.Td>
+                  <Table.Td className={styles.s16} title={j.deliveryCity ?? ''}>
                     {j.deliveryCity ?? ''}
-                  </td>
-                  <td className={styles.s18}>{j.deliveryPostCode ?? ''}</td>
-                </tr>
+                  </Table.Td>
+                  <Table.Td className={styles.s18}>{j.deliveryPostCode ?? ''}</Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
       )}
     </Box>
@@ -355,7 +357,7 @@ function ErrorsTab({
   }
 
   if (loading) {
-    return <Text component="p" py={24} ta="center" fz="sm" className={styles.s3}>Loading errors...</Text>;
+    return <LoadingState>Loading errors...</LoadingState>;
   }
 
   const errors = detail?.errors ?? [];
@@ -382,24 +384,24 @@ function ErrorsTab({
         </Button>
       </Group>
       <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s8}>
-        <table className={styles.s9}>
-          <thead className={styles.s10}>
-            <tr>
-              <th className={styles.s11}>Row</th>
-              <th className={styles.s11}>Job number</th>
-              <th className={styles.s11}>Reason</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={styles.s9}>
+          <Table.Thead className={styles.s10}>
+            <Table.Tr>
+              <Table.Th className={styles.s11}>Row</Table.Th>
+              <Table.Th className={styles.s11}>Job number</Table.Th>
+              <Table.Th className={styles.s11}>Reason</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {errors.map((e) => (
-              <tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className={styles.s19}>
-                <td className={styles.s18}>{e.rowIndex}</td>
-                <td className={styles.s14}>{e.jobNumber ?? ''}</td>
-                <td className={styles.s18}>{e.message}</td>
-              </tr>
+              <Table.Tr key={`${e.rowIndex}-${e.jobNumber ?? ''}`} className={styles.s19}>
+                <Table.Td className={styles.s18}>{e.rowIndex}</Table.Td>
+                <Table.Td className={styles.s14}>{e.jobNumber ?? ''}</Table.Td>
+                <Table.Td className={styles.s18}>{e.message}</Table.Td>
+              </Table.Tr>
             ))}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       </Box>
     </Box>
   );

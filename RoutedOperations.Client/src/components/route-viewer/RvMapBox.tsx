@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { Checkbox, Group, Box } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -553,7 +554,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
         </Box>
       )}
       {apiKey && !mapReady && (
-        <Box p="md" fz="xs" className={classes.c3}>Loading map SDK...</Box>
+        <LoadingState>Loading map SDK...</LoadingState>
       )}
       <Box ref={containerRef} data-testid="rv-map-container" w="100%" h="100%" className={classes.c4} />
     </RvBox>

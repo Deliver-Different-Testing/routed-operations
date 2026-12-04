@@ -2,29 +2,24 @@
   border-color: var(--mantine-color-default-border);
   background-color: var(--mantine-color-body);
 }
-
 .c2 {
   border-bottom-width: 1px;
   border-style: solid;
   border-color: var(--mantine-color-default-border);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
-
 .c3 {
   color: var(--mantine-color-text);
 }
-
 .c4 {
   color: var(--mantine-color-text);
   text-transform: none;
 }
-
 .c5 {
   background-color: color-mix(in srgb,var(--dd-surface-container) 40%,transparent);
 }
-
 .c6 {
   border-width: 1px;
   border-style: solid;
@@ -33,16 +28,13 @@
   border-color: var(--mantine-color-default-border);
   cursor: zoom-in;
 }
-
 .c7 {
   z-index: 50;
   background-color: color-mix(in srgb, var(--mantine-color-black) 80%, transparent);
   cursor: zoom-out;
 }
-
 .c8 {
   max-height: 100%;
   max-width: 100%;
   object-fit: contain;
 }
-

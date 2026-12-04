@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
 import { scheduleService } from '../../services/scheduleService';
@@ -168,11 +169,11 @@ export function AttachClientsModal({ scheduleId, onClose, includeInactive = fals
 
       <Box mah={384} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box1}>
         {clientsQuery.isLoading && (
-          <Box p="md" fz="xs" ta="center" className={classes.text1}>Loading clients...</Box>
+          <LoadingState>Loading clients...</LoadingState>
         )}
         {clientsQuery.isError && (
           <Box p="md" fz="xs" c="red" ta="center">
-            Failed to load clients: {(clientsQuery.error as Error).message}
+            Couldn’t load clients: {(clientsQuery.error as Error).message}
           </Box>
         )}
         {options.length === 0 && !clientsQuery.isLoading && (

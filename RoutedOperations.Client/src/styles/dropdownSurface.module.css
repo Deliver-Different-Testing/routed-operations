@@ -9,3 +9,44 @@
   border-radius: var(--mantine-radius-sm);
   box-shadow: var(--mantine-shadow-md);
 }
+
+/*
+ * Liquid Glass (Regular) for floating Menu / Popover panels only - controls that float over
+ * content. Select / Combobox lists, tooltips and toasts stay opaque (`.dropdown`). Hand-rolled
+ * CSS tier: @deliver-different/glass needs React 19 / Mantine 9 and this app is on 18 / 8.
+ * Tint reads --dd-surface-container-high; falls back to opaque when blur is unsupported or
+ * the user asks for less transparency / more contrast / forced colours.
+ */
+.glassPanel {
+  background-color: var(--dd-surface-container-high);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glassPanel {
+    background-color: color-mix(in srgb, var(--dd-surface-container-high) 70%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      0 8px 24px rgb(0 0 0 / 0.18),
+      0 1px 3px rgb(0 0 0 / 0.12);
+  }
+
+  :global([data-mantine-color-scheme='dark']) .glassPanel {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 8px 24px rgb(0 0 0 / 0.45),
+      0 1px 3px rgb(0 0 0 / 0.3);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .glassPanel {
+    background-color: var(--dd-surface-container-high);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

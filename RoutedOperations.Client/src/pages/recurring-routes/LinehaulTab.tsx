@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState, TableSkeletonRows } from '../../components/common/LoadingState';
+import { NoData } from '../../components/common/no-data';
 import { RouteTypeChip } from '@/components/tenant/RouteTypeChip';
 import { RowActionsMenu } from '@/components/tenant/RowActionsMenu';
 import { TargetTypeChip } from '@/components/tenant/TargetTypeChip';
@@ -22,7 +24,7 @@ import {
   LinehaulMode,
   LinehaulModeValue,
 } from '@/services/linehaulService';
-import { Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid } from '@mantine/core';
+import { Anchor, Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Group, Text, Stack, SimpleGrid, SegmentedControl, Table } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import styles from './LinehaulTab.module.css';
@@ -44,9 +46,19 @@ export function LinehaulTab() {
   // Match Routes tab: hide `Inactive` runs (no active schedule binding) by
   // default; operator can flip on to see everything.
   const [showInactive, setShowInactive] = useState(false);
-  const visible = useMemo(
+  const [query, setQuery] = useState('');
+  const shown = useMemo(
     () => (showInactive ? runs : runs.filter((r) => r.active)),
     [runs, showInactive],
+  );
+  const visible = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return shown;
+    return shown.filter((r) => {
+      const text = [r.runName, r.fromDepotName, r.toDepotName, r.defaultTargetName].filter(Boolean).join(' ').toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
+  }, [shown, query],
   );
 
   const refresh = useCallback(async () => {
@@ -60,7 +72,7 @@ export function LinehaulTab() {
       setRuns(r);
       setLookups(l);
     } catch (e: unknown) {
-      setError(extractLinehaulError(e, 'Failed to load linehaul runs'));
+      setError(extractLinehaulError(e, 'Couldn’t load linehaul runs'));
     } finally {
       setLoading(false);
     }
@@ -104,10 +116,6 @@ export function LinehaulTab() {
     }
   };
 
-  if (loading) {
-    return <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={40} ta="center" fz="sm" className={styles.s1}>Loading...</Box>;
-  }
-
   return (
     <div>
       {error && (
@@ -116,9 +124,16 @@ export function LinehaulTab() {
 
       <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
         <Text component="p" fz="xs" className={styles.s3}>
-          {visible.length} linehaul run{visible.length === 1 ? '' : 's'}
+          <span role="status" aria-live="polite">
+            {query.trim()
+              ? `Showing ${visible.length} of ${shown.length} linehaul run${shown.length === 1 ? '' : 's'}`
+              : `${visible.length} linehaul run${visible.length === 1 ? '' : 's'}`}
+          </span>
         </Text>
         <Group gap={8} wrap="nowrap">
+          <TextInput size="xs" type="search" value={query} aria-label="Search linehaul runs"
+            placeholder="Search linehaul runs" w={220}
+            onChange={(e) => setQuery(e.target.value)} />
           <label className={styles.s4}>
             <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
             Show inactive
@@ -132,29 +147,36 @@ export function LinehaulTab() {
       </Group>
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s5}>
-        {visible.length === 0 ? (
-          <Box p={40} ta="center" fz="sm" className={styles.s3}>
-            No middle-mile runs yet - click <strong>+ Add Linehaul Run</strong> to create your first.
-          </Box>
+        {loading ? (
+          <Table><Table.Tbody><TableSkeletonRows colSpan={10} rows={5} /></Table.Tbody></Table>
+        ) : visible.length === 0 ? (
+          query.trim() ? (
+            <NoData compact title="No linehaul runs match" message={`Nothing matches "${query.trim()}".`}
+              showAction actionText="Clear search" onAction={() => setQuery('')} />
+          ) : (
+            <NoData compact title="No linehaul runs yet"
+              message="Add a run to move freight between depots."
+              showAction actionText="Add linehaul run" onAction={() => setEditing('new')} />
+          )
         ) : (
-          <table className={styles.s6}>
-            <thead className={styles.s7}>
-              <tr className={styles.s8}>
-                <th className={styles.s9}>Name</th>
-                <th className={styles.s9}>Type</th>
-                <th className={styles.s9}>Origin {'→'} Destination</th>
-                <th className={styles.s9}>Start</th>
-                <th className={styles.s9}>Despatch</th>
-                <th className={styles.s9}>Default</th>
-                <th className={styles.s9}>Used by Schedules</th>
-                <th className={styles.s9}>Mapped Stops</th>
-                <th className={styles.s9}>Status</th>
-                <th className={styles.s10}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={styles.s6}>
+            <Table.Thead className={styles.s7}>
+              <Table.Tr className={styles.s8}>
+                <Table.Th className={styles.s9}>Name</Table.Th>
+                <Table.Th className={styles.s9}>Type</Table.Th>
+                <Table.Th className={styles.s9}>Origin {'→'} Destination</Table.Th>
+                <Table.Th className={styles.s9}>Start</Table.Th>
+                <Table.Th className={styles.s9}>Despatch</Table.Th>
+                <Table.Th className={styles.s9}>Default</Table.Th>
+                <Table.Th className={styles.s9}>Used by Schedules</Table.Th>
+                <Table.Th className={styles.s9}>Mapped Stops</Table.Th>
+                <Table.Th className={styles.s9}>Status</Table.Th>
+                <Table.Th className={styles.s10}>Actions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {visible.map((r) => (
-                <tr
+                <Table.Tr
                   key={r.id}
                   onClick={() => setEditing(r)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setEditing(r); } }}
@@ -162,8 +184,8 @@ export function LinehaulTab() {
                   tabIndex={0}
                   className={styles.s11}
                 >
-                  <td className={styles.s12}>{r.runName}</td>
-                  <td className={styles.s9}>
+                  <Table.Td className={styles.s12}>{r.runName}</Table.Td>
+                  <Table.Td className={styles.s9}>
                     <Group gap={4} wrap="nowrap">
                       <RouteTypeChip kind="middle" />
                       {r.mode === LinehaulMode.Flight && (
@@ -172,13 +194,13 @@ export function LinehaulTab() {
                         </Text>
                       )}
                     </Group>
-                  </td>
-                  <td className={styles.s14}>
+                  </Table.Td>
+                  <Table.Td className={styles.s14}>
                     {r.fromDepotName || '-'} <Text component="span" className={styles.s3}>{'→'}</Text> {r.toDepotName || '-'}
-                  </td>
-                  <td className={styles.s15}>{r.startTime || '-'}</td>
-                  <td className={styles.s15}>{r.despatchTime || '-'}</td>
-                  <td className={styles.s9}>
+                  </Table.Td>
+                  <Table.Td className={styles.s15}>{r.startTime || '-'}</Table.Td>
+                  <Table.Td className={styles.s15}>{r.despatchTime || '-'}</Table.Td>
+                  <Table.Td className={styles.s9}>
                     {r.defaultTargetName ? (
                       <div>
                         <Group gap={4} wrap="nowrap" className={styles.s16}>
@@ -188,8 +210,8 @@ export function LinehaulTab() {
                         {r.defaultTargetHint && <Box className={styles.s17}>{r.defaultTargetHint}</Box>}
                       </div>
                     ) : <Text component="span" className={styles.s3}>- Unbound -</Text>}
-                  </td>
-                  <td className={styles.s9}>
+                  </Table.Td>
+                  <Table.Td className={styles.s9}>
                     <Button type="submit" variant="ghost" size="sm"
                       onClick={(e) => { e.stopPropagation(); setSchedRun(r); }}
                       disabled={r.usedBySchedulesCount === 0}
@@ -198,19 +220,19 @@ export function LinehaulTab() {
                       <Text component="span" fw={600} className={styles.s16}>{r.usedBySchedulesCount}</Text>
                       <Text component="span" ml={4} className={styles.s18}>schedule{r.usedBySchedulesCount === 1 ? '' : 's'}</Text>
                     </Button>
-                  </td>
-                  <td className={styles.s9}>
+                  </Table.Td>
+                  <Table.Td className={styles.s9}>
                     <Button type="submit" variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); setDrillRun(r); }} title="View mapped stops">
                       <Text component="span" fw={600} className={styles.s16}>{r.mappedStopsCount}</Text>
                       <Text component="span" ml={4} className={styles.s18}>stop{r.mappedStopsCount === 1 ? '' : 's'}</Text>
                     </Button>
-                  </td>
-                  <td className={styles.s9}>
+                  </Table.Td>
+                  <Table.Td className={styles.s9}>
                     {r.active
                       ? <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s19}>Active</Text>
                       : <Text component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s20}>Inactive</Text>}
-                  </td>
-                  <td className={styles.s10}>
+                  </Table.Td>
+                  <Table.Td className={styles.s10}>
                     <RowActionsMenu
                       actions={[
                         { label: 'Edit', onClick: () => setEditing(r) },
@@ -218,11 +240,11 @@ export function LinehaulTab() {
                         { label: 'Delete', onClick: () => handleDelete(r), danger: true },
                       ]}
                     />
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         )}
       </Box>
 
@@ -269,12 +291,12 @@ function LinehaulSchedulesList({ runId }: { runId: number }) {
     let alive = true;
     linehaulService.schedulesForRun(runId)
       .then((r) => { if (alive) setRows(r); })
-      .catch((e: unknown) => { if (alive) setError(extractLinehaulError(e, 'Failed to load schedules')); });
+      .catch((e: unknown) => { if (alive) setError(extractLinehaulError(e, 'Couldn’t load schedules')); });
     return () => { alive = false; };
   }, [runId]);
 
   if (error) return <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} fz="sm" className={styles.s2}>{error}</Box>;
-  if (rows === null) return <Box py={24} ta="center" fz="sm" className={styles.s3}>Loading...</Box>;
+  if (rows === null) return <LoadingState>Loading...</LoadingState>;
   if (rows.length === 0) return <Box py={24} ta="center" fz="sm" className={styles.s3}>Not bound to any schedule.</Box>;
 
   return (
@@ -290,10 +312,10 @@ function LinehaulSchedulesList({ runId }: { runId: number }) {
               {s.active ? 'Active' : 'Inactive'}
             </span>
             {scheduleEditorUrl && (
-              <a href={scheduleEditorUrl} target="_blank" rel="noopener noreferrer"
+              <Anchor href={scheduleEditorUrl} target="_blank" rel="noopener noreferrer"
                 className={styles.s26} title="Open in DespatchWeb">
                 Open {'↗'}
-              </a>
+              </Anchor>
             )}
           </Group>
         </li>
@@ -537,18 +559,16 @@ function LinehaulEditModal({
 
           <div>
             <label className={styles.s37}>Mode</label>
-            <Box display="inline-flex" bdrs="sm" bd="1px solid var(--dd-outline-variant)" p={2} className={styles.s39} role="group" aria-label="Linehaul mode">
-              {([
-                { value: LinehaulMode.Road, label: 'Road', icon: '\u{1F69A}' },
-                { value: LinehaulMode.Flight, label: 'Flight', icon: '✈' },
-              ] as const).map((opt) => (
-                <UnstyledButton key={opt.value} type="button" onClick={() => setMode(opt.value)}
-                  aria-pressed={mode === opt.value}
-                  className={`${styles.modeBtn} ${mode === opt.value ? styles.modeBtnOn : styles.modeBtnOff}`}>
-                  <Text component="span" mr={4} aria-hidden>{opt.icon}</Text>{opt.label}
-                </UnstyledButton>
-              ))}
-            </Box>
+            <SegmentedControl
+              size="xs"
+              aria-label="Linehaul mode"
+              value={String(mode)}
+              onChange={(v) => setMode(Number(v) as typeof mode)}
+              data={[
+                { value: String(LinehaulMode.Road), label: '🚚 Road' },
+                { value: String(LinehaulMode.Flight), label: '✈ Flight' },
+              ]}
+            />
             <Text component="p" mt={4} className={styles.s24}>
               {isFlight
                 ? "Flight - this run's master linehaul job books through the existing domestic/nationwide flight flow. Choose a Flight service level below; no other flight details are entered here."
@@ -600,7 +620,7 @@ function LinehaulEditModal({
                   placeholder="Search by job number, name, client, or address..." />
                 {bookingQuery.trim().length >= 2 && (
                   <Box mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={192} className={styles.s42}>
-                    {searchingBookings && <Box px="sm" py={8} className={styles.s32}>Searching...</Box>}
+                    {searchingBookings && <LoadingState>Searching...</LoadingState>}
                     {!searchingBookings && bookingResults.length === 0 && <Box px="sm" py={8} className={styles.s32}>No matching bookings.</Box>}
                     {!searchingBookings && bookingResults.map((b) => {
                       const linkedElsewhere = b.linkedRunId != null && !b.linkedToThisRun;

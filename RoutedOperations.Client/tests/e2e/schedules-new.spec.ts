@@ -384,8 +384,8 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // Page header + 3 tabs. Tab buttons now carry a count pill so their
     // accessible name is like "Schedules 14" - use a startsWith regex.
     await expect(page.getByRole('heading', { name: 'Schedules', level: 1 })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Schedules\b/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Schedule Bundles\b/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Schedules\b/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /^Schedule Bundles\b/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Recurring Routes\b/ })).toBeVisible();
   });
 
@@ -411,10 +411,10 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
 
     // Modal header + 4 tabs.
     await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Clients', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Route', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Operating days', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Roster', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Clients', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Route', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Operating days', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Roster', exact: true })).toBeVisible();
 
     // Clients tab is default. The chip reads "configured", not "linked":
     // spec 6.1 rule 2 renamed it because a link row means the schedule is
@@ -436,12 +436,12 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // badge span so the editable ChainBuilder chooser at the bottom
     // (which also renders COLLECTION / DELIVERY add buttons) doesn't
     // trip strict-mode.
-    await page.getByRole('button', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route', exact: true }).click();
     await expect(page.locator('span').filter({ hasText: /^COLLECTION$/ }).first()).toBeVisible();
     await expect(page.locator('span').filter({ hasText: /^DELIVERY$/ }).first()).toBeVisible();
 
     // Operating days tab: editable time + cut-off inputs.
-    await page.getByRole('button', { name: 'Operating days', exact: true }).click();
+    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
     await expect(page.getByText('Mon').first()).toBeVisible();
     await expect(page.locator('input[type=time]').first()).toBeVisible();
 
@@ -476,7 +476,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await stubBundleDetail(page);
     await page.goto('/schedules-new');
 
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
 
     const row = page.getByRole('row').filter({ hasText: 'AKL medical overnight bundle' });
     await expect(row).toBeVisible();
@@ -505,28 +505,26 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await stubApis(page);
     await page.goto('/schedules-new');
 
-    // Trigger reads "All schedules" when nothing selected.
-    const trigger = page.getByRole('button', { name: 'All schedules' });
-    await expect(trigger).toBeVisible();
-    await trigger.click();
-
-    // Panel opens, autofocused search input.
-    const panel = page.getByTestId('client-multi-picker-panel');
-    await expect(panel).toBeVisible();
-    await expect(panel.getByPlaceholder('Search clients...')).toBeVisible();
+    // The picker shows its placeholder when nothing is selected.
+    const picker = page.getByTestId('client-multi-picker');
+    await expect(picker).toHaveAttribute('placeholder', 'All schedules');
+    await picker.click();
+    await expect(page.getByRole('listbox')).toBeVisible();
 
     // Live server-side search (server route stubbed above returns the
     // seeded clients when q is a substring match).
-    await panel.getByPlaceholder('Search clients...').fill('med');
-    await expect(panel.getByText('MedLab Central (MLC)')).toBeVisible();
+    await picker.fill('med');
+    const option = page.getByRole('option', { name: /MedLab Central (MLC)/ });
+    await expect(option).toBeVisible();
 
-    // Tick + verify the trigger label switches to a count.
-    await panel.getByText('MedLab Central (MLC)').click();
-    await expect(page.getByRole('button', { name: 'MedLab Central (MLC)' })).toBeVisible();
+    // Tick; the selection shows as a pill.
+    await option.click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('MedLab Central (MLC)').first()).toBeVisible();
 
-    // Deselect via Clear inside the panel.
-    await panel.getByRole('button', { name: 'Clear' }).click();
-    await expect(page.getByRole('button', { name: 'All schedules' })).toBeVisible();
+    // Deselect via the clear button.
+    await page.getByRole('button', { name: 'Clear selection' }).click();
+    await expect(picker).toHaveAttribute('placeholder', 'All schedules');
   });
 
   test('Attach clients action opens the modal with search + already-attached', async ({ page }) => {
@@ -659,11 +657,11 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // `depot-multi-picker-panel`) with one checkbox row per depot.
     // Assert the trigger exists, then open the panel and assert every
     // seeded depot renders as a row.
-    const trigger = page.getByRole('button', { name: 'All depots' });
+    const trigger = page.getByRole('textbox', { name: 'Filter by depot' });
     await expect(trigger).toBeVisible();
     await trigger.click();
 
-    const panel = page.getByTestId('depot-multi-picker-panel');
+    const panel = page.getByRole('listbox');
     await expect(panel).toBeVisible();
     await expect(panel.getByText('Auckland', { exact: true })).toBeVisible();
     await expect(panel.getByText('Christchurch', { exact: true })).toBeVisible();
@@ -690,7 +688,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
       });
     });
     await page.goto('/schedules-new');
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
 
     // + New bundle opens the modal + submits.
     await page.getByRole('button', { name: '+ New bundle' }).click();
@@ -723,7 +721,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
       return route.fallback();
     });
     await page.goto('/schedules-new');
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
 
     // Delete left the row when the tab became a table: it lives inside the
     // bundle itself now, as "Delete bundle".
@@ -894,7 +892,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
       return route.fallback();
     });
     await page.goto('/schedules-new');
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
 
     // Adding a client to a bundle moved inside the bundle, next to its member
     // list, rather than being a link on a card in the list.
@@ -905,10 +903,10 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     const dialog = page.getByRole('dialog');
     // ClientMultiPicker's placeholder is the TRIGGER BUTTON's label, not an
     // input placeholder, so getByPlaceholder never matches it.
-    await dialog.getByRole('button', { name: 'Add clients...' }).click();
-    const panel = page.getByTestId('client-multi-picker-panel');
-    await panel.getByPlaceholder('Search clients...').fill('med');
-    await panel.getByText('MedLab Central (MLC)').click();
+    await dialog.getByPlaceholder('Add clients...').click();
+    await dialog.getByTestId('client-multi-picker').fill('med');
+    await page.getByRole('option', { name: /MedLab Central/ }).click();
+    await page.keyboard.press('Escape');
 
     // The submit button carries the count of what is ticked.
     await dialog.getByRole('button', { name: /^Add 1$/ }).click();
@@ -954,7 +952,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     });
 
     await page.goto('/schedules-new');
-    await page.getByRole('button', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
     await page.getByRole('row').filter({ hasText: 'AKL medical overnight bundle' })
       .getByRole('button', { name: 'Open' }).click();
     const dialog = page.getByRole('dialog');
@@ -972,12 +970,12 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     expect(addPayload).toMatchObject({ scheduleIds: [7] });
 
     await expect(notice).toHaveCount(0);
-    const enabledPicker = dialog.getByRole('button', { name: 'Add clients...' });
+    const enabledPicker = dialog.getByPlaceholder('Add clients...');
     await expect(enabledPicker).toBeEnabled();
     await enabledPicker.click();
-    const panel = page.getByTestId('client-multi-picker-panel');
-    await panel.getByPlaceholder('Search clients...').fill('med');
-    await panel.getByText('MedLab Central (MLC)').click();
+    await enabledPicker.fill('med');
+    await page.getByRole('option', { name: /MedLab Central/ }).click();
+    await page.keyboard.press('Escape');
     await dialog.getByRole('button', { name: /^Add 1$/ }).click();
 
     await expect.poll(() => attachPayload).not.toBeNull();

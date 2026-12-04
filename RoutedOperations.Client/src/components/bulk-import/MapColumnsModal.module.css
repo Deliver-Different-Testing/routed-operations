@@ -34,7 +34,7 @@
 }
 
 .text2 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .text3 {
@@ -42,7 +42,7 @@
 }
 
 .box5 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -75,7 +75,7 @@
 }
 
 .text4 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 

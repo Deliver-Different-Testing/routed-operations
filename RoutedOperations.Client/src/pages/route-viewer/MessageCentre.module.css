@@ -1,33 +1,27 @@
 .page {
   overflow: hidden;
 }
-
 .toolbar {
   border-bottom: 1px solid var(--dd-outline-variant);
 }
-
 .filterBar {
   border-bottom: 1px solid var(--dd-outline-variant);
 }
-
 .footerBar {
   border-top: 1px solid var(--dd-outline-variant);
 }
-
 .title {
   margin-right: var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-md);
   font-weight: 600;
   color: var(--mantine-color-text);
 }
-
 .tab {
   padding: 4px var(--mantine-spacing-sm);
   font-size: var(--mantine-font-size-sm);
   color: var(--mantine-color-dimmed);
   border-radius: var(--mantine-radius-sm);
 }
-
 .tabActive {
   composes: tab;
   font-weight: 600;
@@ -35,7 +29,6 @@
   background: var(--dd-surface-container);
   box-shadow: var(--mantine-shadow-xs);
 }
-
 .dateLabel {
   display: flex;
   align-items: center;
@@ -44,7 +37,6 @@
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
-
 .field {
   padding: 4px var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-sm);
@@ -53,12 +45,10 @@
   border: 1px solid var(--dd-outline-variant);
   border-radius: var(--mantine-radius-sm);
 }
-
 .search {
   flex: 1;
   min-width: 16rem;
 }
-
 .srOnly {
   position: absolute;
   width: 1px;
@@ -70,17 +60,14 @@
   white-space: nowrap;
   border: 0;
 }
-
 .scrollArea {
   overflow: auto;
 }
-
 .table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--mantine-font-size-sm);
 }
-
 .tableHead {
   position: sticky;
   top: 0;
@@ -88,7 +75,6 @@
   background: var(--dd-surface-container);
   box-shadow: 0 1px 0 var(--dd-outline-variant);
 }
-
 .th {
   padding: 6px var(--mantine-spacing-xs);
   font-size: var(--mantine-font-size-xs);
@@ -97,34 +83,27 @@
   white-space: nowrap;
   color: var(--mantine-color-dimmed);
 }
-
 .td {
   padding: 6px var(--mantine-spacing-xs);
   vertical-align: top;
 }
-
 .mono {
   font-family: var(--mantine-font-family-monospace);
 }
-
 .jobNumber {
   composes: mono;
   color: var(--mantine-primary-color-filled);
 }
-
 .nowrap {
   white-space: nowrap;
 }
-
 .center {
   text-align: center;
 }
-
 .muted {
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
-
 .row {
   cursor: pointer;
   border-bottom: 1px solid var(--dd-outline-variant);
@@ -133,12 +112,10 @@
     background: var(--mantine-primary-color-light-hover);
   }
 }
-
 .rowFocus {
   composes: row;
   background: var(--mantine-primary-color-light);
 }
-
 .timelinePane {
   display: flex;
   flex: none;

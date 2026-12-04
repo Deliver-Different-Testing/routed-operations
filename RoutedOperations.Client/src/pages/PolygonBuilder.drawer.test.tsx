@@ -174,7 +174,7 @@ describe('PolygonBuilder - ZonesDrawer', () => {
     const zoneRow = await screen.findByTitle(/Focus the 1 postcode in this zone on the map/);
     fireEvent.click(zoneRow);
     await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Could not resolve/i),
+      expect(document.body.textContent).toMatch(/Couldn’t resolve/i),
     );
   });
 });

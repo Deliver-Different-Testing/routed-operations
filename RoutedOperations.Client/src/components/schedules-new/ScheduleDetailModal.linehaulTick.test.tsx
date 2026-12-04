@@ -97,7 +97,7 @@ async function openLeg() {
     <ScheduleDetailModal scheduleId={SCHEDULE_ID} onClose={() => {}}
       onAttachClients={() => {}} onOpenSchedule={() => {}} onOpenOverride={() => {}} />,
   );
-  await user.click(await screen.findByRole('button', { name: 'Route' }));
+  await user.click(await screen.findByRole('tab', { name: 'Route' }));
   await user.click(await screen.findByText('WLG to Mainfreight AKL'));
   return user;
 }
@@ -225,14 +225,14 @@ describe('Schedule detail modal: Linehaul tab check, client-only row (UC #1115 F
     headerOverrides = { isDefault: true, ...ZB_CLIENT };
     const user = await openLeg();
     await expectEditable();
-    await user.click(screen.getByRole('button', { name: 'Clients' }));
+    await user.click(screen.getByRole('tab', { name: 'Clients' }));
     await user.click(await screen.findByTestId('who-can-book-specific-clients'));
-    await user.click(screen.getByRole('button', { name: 'Route' }));
+    await user.click(screen.getByRole('tab', { name: 'Route' }));
     await user.click(await screen.findByText('WLG to Mainfreight AKL'));
     await expectLocked(LINEHAUL_LABELS.amountFromLinehaulTabNoFigure);
-    await user.click(screen.getByRole('button', { name: 'Clients' }));
+    await user.click(screen.getByRole('tab', { name: 'Clients' }));
     await user.click(await screen.findByTestId('who-can-book-all-clients'));
-    await user.click(screen.getByRole('button', { name: 'Route' }));
+    await user.click(screen.getByRole('tab', { name: 'Route' }));
     await user.click(await screen.findByText('WLG to Mainfreight AKL'));
     await expectEditable();
   });

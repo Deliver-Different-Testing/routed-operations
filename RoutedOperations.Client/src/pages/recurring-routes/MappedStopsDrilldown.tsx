@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { SpeedChip } from '@/components/tenant/SpeedChip';
 import { ModalCloseButton } from '@/components/common/ModalCloseButton';
 import { bulkJobService, BulkJobListItem, BulkJobDetail, JobSource } from '@/services/bulkJobService';
 import { extractLinehaulError } from '@/services/linehaulService';
 import { rateScheduleService, ReportingSpeed } from '@/services/rateScheduleService';
-import { NativeSelect, TextInput, Group, Box, Stack, Text, SimpleGrid } from '@mantine/core';
+import { NativeSelect, TextInput, Group, Box, Stack, Text, SimpleGrid, Table } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import styles from './MappedStopsDrilldown.module.css';
@@ -76,7 +77,7 @@ export function MappedStopsDrilldown({
         setTotal(result.total);
       }
     } catch (e: unknown) {
-      setError(extractLinehaulError(e, 'Failed to load jobs'));
+      setError(extractLinehaulError(e, 'Couldn’t load jobs'));
     } finally {
       setLoading(false);
     }
@@ -121,7 +122,7 @@ export function MappedStopsDrilldown({
         <Box flex={1} className={styles.s7}>
           {error && <Box m="md" bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="md" py="sm" fz="sm" className={styles.s8}>{error}</Box>}
           {loading ? (
-            <Box p={40} ta="center" fz="sm" className={styles.s9}>Loading jobs...</Box>
+            <LoadingState>Loading jobs...</LoadingState>
           ) : filtered.length === 0 ? (
             <Box p={40} ta="center" fz="sm" className={styles.s9}>
               {(tab === 'route' ? search.trim() : appliedSearch.trim())
@@ -129,30 +130,30 @@ export function MappedStopsDrilldown({
                 : 'No jobs mapped to this run yet.'}
             </Box>
           ) : (
-            <table className={styles.s10}>
-              <thead className={styles.s11}>
-                <tr className={styles.s12}>
-                  <th className={styles.s13}>Job #</th>
-                  <th className={styles.s13}>Pickup</th>
-                  <th className={styles.s13}>Drop</th>
-                  <th className={styles.s13}>Speed</th>
-                  <th className={styles.s13}>Despatch</th>
-                  <th className={styles.s13}>Status</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={styles.s10}>
+              <Table.Thead className={styles.s11}>
+                <Table.Tr className={styles.s12}>
+                  <Table.Th className={styles.s13}>Job #</Table.Th>
+                  <Table.Th className={styles.s13}>Pickup</Table.Th>
+                  <Table.Th className={styles.s13}>Drop</Table.Th>
+                  <Table.Th className={styles.s13}>Speed</Table.Th>
+                  <Table.Th className={styles.s13}>Despatch</Table.Th>
+                  <Table.Th className={styles.s13}>Status</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {filtered.map((j) => (
-                  <tr key={`${j.source}:${j.id}`} className={styles.s14} onClick={() => setSelectedJob({ id: j.id, source: j.source })}>
-                    <td className={styles.s15}>{j.jobNumber || '-'}</td>
-                    <td className={styles.s16}>{j.pickup || '-'}</td>
-                    <td className={styles.s16}>{j.drop || '-'}</td>
-                    <td className={styles.s13}><SpeedChip shortName={j.speedShortName} name={j.speedName} groupingName={j.speedGroupingName} /></td>
-                    <td className={styles.s17}>{[j.bookDate, j.bookTime].filter(Boolean).join(' ') || '-'}</td>
-                    <td className={styles.s17}>{j.statusName || '-'}</td>
-                  </tr>
+                  <Table.Tr key={`${j.source}:${j.id}`} className={styles.s14} onClick={() => setSelectedJob({ id: j.id, source: j.source })}>
+                    <Table.Td className={styles.s15}>{j.jobNumber || '-'}</Table.Td>
+                    <Table.Td className={styles.s16}>{j.pickup || '-'}</Table.Td>
+                    <Table.Td className={styles.s16}>{j.drop || '-'}</Table.Td>
+                    <Table.Td className={styles.s13}><SpeedChip shortName={j.speedShortName} name={j.speedName} groupingName={j.speedGroupingName} /></Table.Td>
+                    <Table.Td className={styles.s17}>{[j.bookDate, j.bookTime].filter(Boolean).join(' ') || '-'}</Table.Td>
+                    <Table.Td className={styles.s17}>{j.statusName || '-'}</Table.Td>
+                  </Table.Tr>
                 ))}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           )}
         </Box>
 
@@ -226,7 +227,7 @@ function JobDetailModal({
         setSpeedId(d.speedId);
         setSpeeds(s.data);
       } catch (e: unknown) {
-        if (alive) setErr(extractLinehaulError(e, 'Failed to load job'));
+        if (alive) setErr(extractLinehaulError(e, 'Couldn’t load job'));
       } finally {
         if (alive) setLoading(false);
       }
@@ -252,7 +253,7 @@ function JobDetailModal({
       setDetail(updated);
       onSaved(updated);
     } catch (e: unknown) {
-      setErr(extractLinehaulError(e, 'Failed to update speed'));
+      setErr(extractLinehaulError(e, 'Couldn’t update speed'));
     } finally {
       setSaving(false);
     }
@@ -278,7 +279,7 @@ function JobDetailModal({
         <Box className={styles.s19}>
           {err && <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} fz="sm" className={styles.s8}>{err}</Box>}
           {loading || !detail ? (
-            <Box py="xl" ta="center" fz="sm" className={styles.s9}>Loading...</Box>
+            <LoadingState>Loading...</LoadingState>
           ) : (
             <>
               <SimpleGrid cols={2} spacing={0} fz="sm" className={styles.s20}>

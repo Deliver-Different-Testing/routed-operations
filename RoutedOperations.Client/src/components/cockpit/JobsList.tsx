@@ -1,4 +1,4 @@
-import { Checkbox, TextInput, Group, Text } from '@mantine/core';
+import { Checkbox, TextInput, Group, Text, Table } from '@mantine/core';
 import { useMemo, useState } from 'react';
 import type { BulkJob } from '../../types';
 import { Panel } from '../common/Panel';
@@ -108,34 +108,34 @@ export function JobsList({
         </Group>
       }
     >
-      <table className={classes.c1}>
-        <thead className={classes.c2}>
-          <tr className={classes.c3}>
-            <th className={classes.c4}>
+      <Table className={classes.c1}>
+        <Table.Thead className={classes.c2}>
+          <Table.Tr className={classes.c3}>
+            <Table.Th className={classes.c4}>
               <Checkbox
                 size="xs"
                 aria-label="Select all"
                 checked={allSelected}
                 onChange={onToggleAllMultiselect}
               />
-            </th>
+            </Table.Th>
             {columns.map((c) => (
-              <th
+              <Table.Th
                 key={c.field}
                 onClick={() => onSetSort(nextSortDirection(sort, c.field))}
                 className={classes.c5}
                 title="Click to sort. Click again to reverse."
               >
                 {c.label}{sortIndicator(sort, c.field)}
-              </th>
+              </Table.Th>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {jobs.map((j) => {
             const missingGps = !j.deliveryLatitude;
             return (
-            <tr
+            <Table.Tr
               key={j.bulkJobId}
               draggable
               onDragStart={(e) => handleDragStart(e, j.bulkJobId)}
@@ -156,39 +156,39 @@ export function JobsList({
                 ? 'Job is missing GPS coordinates - right-click and Fix GPS'
                 : 'Drag onto a run - right-click for more'}
             >
-              <td className={classes.c9} onClick={(e) => e.stopPropagation()}>
+              <Table.Td className={classes.c9} onClick={(e) => e.stopPropagation()}>
                 <Checkbox
                   size="xs"
                   aria-label={`Select job ${j.jobNumber ?? j.bulkJobId}`}
                   checked={selectedSet.has(j.bulkJobId)}
                   onChange={() => onToggleMultiselect(j.bulkJobId)}
                 />
-              </td>
-              <td className={classes.c9}>{j.clientCode}</td>
-              <td className={classes.c10}>
+              </Table.Td>
+              <Table.Td className={classes.c9}>{j.clientCode}</Table.Td>
+              <Table.Td className={classes.c10}>
                 {j.jobNumber}
                 {missingGps && <Text title="Missing GPS coordinates" component="span" ml={4}>!</Text>}
-              </td>
-              <td className={classes.c9}>{j.bookDate ? formatDate(j.bookDate) : ''}</td>
-              <td className={classes.c9}>{j.bookTime ? formatTime(j.bookTime) : ''}</td>
-              <td className={classes.c11} title={j.toAddress ?? ''}>{j.toAddress ?? ''}</td>
-              <td className={classes.c9}>{j.toSuburb}</td>
-              <td className={classes.c9}>{j.toPostCode}</td>
-              <td className={classes.c12} title={j.courierName ?? ''}>{j.courierName ?? ''}</td>
-              <td className={classes.c9}>{j.speedName ?? j.speed}</td>
-              <td className={classes.c9}>{j.runName ?? ''}</td>
-            </tr>
+              </Table.Td>
+              <Table.Td className={classes.c9}>{j.bookDate ? formatDate(j.bookDate) : ''}</Table.Td>
+              <Table.Td className={classes.c9}>{j.bookTime ? formatTime(j.bookTime) : ''}</Table.Td>
+              <Table.Td className={classes.c11} title={j.toAddress ?? ''}>{j.toAddress ?? ''}</Table.Td>
+              <Table.Td className={classes.c9}>{j.toSuburb}</Table.Td>
+              <Table.Td className={classes.c9}>{j.toPostCode}</Table.Td>
+              <Table.Td className={classes.c12} title={j.courierName ?? ''}>{j.courierName ?? ''}</Table.Td>
+              <Table.Td className={classes.c9}>{j.speedName ?? j.speed}</Table.Td>
+              <Table.Td className={classes.c9}>{j.runName ?? ''}</Table.Td>
+            </Table.Tr>
           );
           })}
           {jobs.length === 0 && (
-            <tr>
-              <td colSpan={columns.length + 1} className={classes.c13}>
+            <Table.Tr>
+              <Table.Td colSpan={columns.length + 1} className={classes.c13}>
                 No jobs match the current filters.
-              </td>
-            </tr>
+              </Table.Td>
+            </Table.Tr>
           )}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
       <RowContextMenu
         clientX={ctx?.x ?? null}
         clientY={ctx?.y ?? null}

@@ -47,7 +47,7 @@ export function PanelHeader({ icon, title, count, badge, action, headingLevel }:
           </Text>
         )}
         {badge && (
-          <Badge variant="default" h={20} fw={700} style={{ fontSize: 10, letterSpacing: '0.6px', border: 'none' }}>
+          <Badge variant="default" h={20} fw={700} style={{ fontSize: 'var(--mantine-font-size-xs)', letterSpacing: '0.6px', border: 'none' }}>
             {badge}
           </Badge>
         )}

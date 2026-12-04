@@ -16,7 +16,11 @@ public class QuoteControllerTests
         var opts = ControllerTestHarness.NewOptions();
         var seed = ControllerTestHarness.Context(opts);
         var svc = new QuoteService(ControllerTestHarness.Factory(opts));
-        var controller = new QuoteController(svc);
+        var pricing = new QuotePricingService(
+            ControllerTestHarness.Factory(opts),
+            NSubstitute.Substitute.For<RoutedOperations.Core.Application.Services.BulkImport.IBulkClientScope>(),
+            new QuotePriceQueue());
+        var controller = new QuoteController(svc, pricing);
         ControllerTestHarness.AttachHttpContext(controller);
         return (controller, seed);
     }
@@ -85,7 +89,7 @@ public class QuoteControllerTests
         var (ctl, seed) = NewCtl();
 
         var result = await ctl.Upload(new QuoteUploadRequest("S1", [
-            new QuoteJobUploadRow(null, "A", "B", null, null, 1m, null, null, true)
+            new QuoteJobUploadRow(null, "A", "B", null, null, null, null, null, null, null, null, null, null, 1m, null, null, true)
         ]));
 
         var ok = Assert.IsType<OkObjectResult>(result);
@@ -103,7 +107,7 @@ public class QuoteControllerTests
     {
         var (ctl, _) = NewCtl();
 
-        var result = await ctl.Simulate(new QuoteSimulateRequest("empty", "standard", "same-day", 10, 80));
+        var result = await ctl.Simulate(new QuoteSimulateRequest("empty", 10, 80));
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var res = ok.Value!.GetType().GetProperty("response")!.GetValue(ok.Value)

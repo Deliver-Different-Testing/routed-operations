@@ -1,7 +1,7 @@
 .c1 {
   border-color: var(--dd-outline-variant);
   overflow: hidden;
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c2 {
@@ -53,7 +53,7 @@
 }
 
 .c10 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 

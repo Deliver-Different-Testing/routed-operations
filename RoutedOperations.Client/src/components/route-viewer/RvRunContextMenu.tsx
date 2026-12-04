@@ -174,7 +174,7 @@ export function RvRunContextMenu({
       }
       setAssignJobIds(ids);
     } catch (e) {
-      toast.show(`Failed to load run jobs: ${(e as Error).message}`, 'error');
+      toast.show(`Couldn’t load run jobs: ${(e as Error).message}`, 'error');
     } finally {
       setAssignLoading(false);
     }
@@ -193,7 +193,7 @@ export function RvRunContextMenu({
       }
       setTransferJobs(jobs);
     } catch (e) {
-      toast.show(`Failed to load run jobs: ${(e as Error).message}`, 'error');
+      toast.show(`Couldn’t load run jobs: ${(e as Error).message}`, 'error');
     } finally {
       setTransferLoading(false);
     }

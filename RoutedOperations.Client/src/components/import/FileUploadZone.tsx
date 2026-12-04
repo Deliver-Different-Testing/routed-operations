@@ -1,3 +1,5 @@
+import { FileCheck, Upload } from 'lucide-react';
+import { Icon } from '../common/icon/Icon';
 import { Loader, Stack, Text } from '@mantine/core';
 import { Dropzone } from '@mantine/dropzone';
 import { useToast } from '../../context/ToastContext';
@@ -77,7 +79,7 @@ export default function FileUploadZone({
             <Text fw={600} fz="sm">{fileName}</Text>
             {typeof fileSize === 'number' && <Text fz="xs" c="dimmed">{formatSize(fileSize)}</Text>}
           </div>
-          <Text fz={11} c="dimmed">Click or drop to replace</Text>
+          <Text fz="xs" c="dimmed">Click or drop to replace</Text>
         </Stack>
       ) : (
         <Stack align="center" gap={8}>
@@ -92,40 +94,12 @@ export default function FileUploadZone({
 
 function UploadIcon() {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      width={36} height={36} style={{ color: 'var(--mantine-primary-color-filled)' }}
-      aria-hidden="true"
-    >
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="17 8 12 3 7 8" />
-      <line x1="12" y1="3" x2="12" y2="15" />
-    </svg>
+    <Icon lucide={Upload} size={36} style={{ color: 'var(--mantine-primary-color-filled)' }} aria-hidden />
   );
 }
 
 function FileIcon() {
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      width={32} height={32} style={{ color: 'var(--mantine-color-green-filled)' }}
-      aria-hidden="true"
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <polyline points="14 2 14 8 20 8" />
-      <polyline points="9 15 11 17 15 13" />
-    </svg>
+    <Icon lucide={FileCheck} size={32} style={{ color: 'var(--mantine-color-green-filled)' }} aria-hidden />
   );
 }

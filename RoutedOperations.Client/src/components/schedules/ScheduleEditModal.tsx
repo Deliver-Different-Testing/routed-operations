@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useToast } from '../../context/ToastContext';
@@ -22,7 +23,7 @@ import { ScheduleCoverageMap } from './ScheduleCoverageMap';
 import { LinehaulRunModal } from './LinehaulRunModal';
 import { WithLinehaulTabPricing } from '../schedules-new/WithLinehaulTabPricing';
 import type { LinehaulRunLookup } from '../../services/scheduleService';
-import { ActionIcon, Checkbox, NativeSelect, TextInput, Textarea, Group, Box, SimpleGrid, Text, Stack } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, TextInput, Textarea, Group, Box, SimpleGrid, Text, Stack, Table } from '@mantine/core';
 import styles from './ScheduleEditModal.module.css';
 
 // ─── constants ─────────────────────────────────────────────────────────────
@@ -393,55 +394,55 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
             Untick a day to remove that window on save.
           </Box>
           <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={styles.s4}>
-            <table className={styles.s5}>
-              <thead className={styles.s6}>
-                <tr className={styles.s7}>
-                  <th className={styles.s8}>Active</th>
-                  <th className={styles.s9}>Day</th>
-                  <th className={styles.s10}>Start Time</th>
-                  <th className={styles.s10}>End Time</th>
-                  <th className={styles.s10}>Cutoff Hours</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={styles.s5}>
+              <Table.Thead className={styles.s6}>
+                <Table.Tr className={styles.s7}>
+                  <Table.Th className={styles.s8}>Active</Table.Th>
+                  <Table.Th className={styles.s9}>Day</Table.Th>
+                  <Table.Th className={styles.s10}>Start Time</Table.Th>
+                  <Table.Th className={styles.s10}>End Time</Table.Th>
+                  <Table.Th className={styles.s10}>Cutoff Hours</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {DAY_LABELS_LONG.map((label, i) => {
                   const dayOfWeek = i + 1; // 1=Mon..7=Sun
                   const window = dayWindowsByDay.get(dayOfWeek);
                   const active = !!window;
                   return (
-                    <tr key={dayOfWeek} className={`${styles.dayRow} ${active ? '' : styles.dayRowOff}`}>
-                      <td className={styles.s10}>
+                    <Table.Tr key={dayOfWeek} className={`${styles.dayRow} ${active ? '' : styles.dayRowOff}`}>
+                      <Table.Td className={styles.s10}>
                         <Checkbox size="xs" checked={active}
                           onChange={(e) => setDayActive(dayOfWeek, e.target.checked)} />
-                      </td>
-                      <td className={styles.s11}>{label}</td>
-                      <td className={styles.s10}>
+                      </Table.Td>
+                      <Table.Td className={styles.s11}>{label}</Table.Td>
+                      <Table.Td className={styles.s10}>
                         <TextInput type="time" value={window?.startTime ?? ''}
                           disabled={!active}
                           onChange={(e) => updateDayWindow(dayOfWeek, { startTime: e.target.value })} />
-                      </td>
-                      <td className={styles.s10}>
+                      </Table.Td>
+                      <Table.Td className={styles.s10}>
                         <TextInput type="time" value={window?.endTime ?? ''}
                           disabled={!active}
                           onChange={(e) => updateDayWindow(dayOfWeek, { endTime: e.target.value })} />
-                      </td>
+                      </Table.Td>
                       {/* F11 Phase C (2026-09-24): legacy modal renders a
                           read-only summary of the absolute cutoff pair.
                           Full pair editing lives on the Schedules NEW
                           modal. Legacy operators who need to change a
                           cutoff jump to schedules-new. */}
-                      <td className={styles.s12}>
+                      <Table.Td className={styles.s12}>
                         {active
                           ? (window?.cutoffDay != null || window?.cutoffTime != null)
                             ? `${window?.cutoffDay != null ? DAY_LABELS_LONG[(window.cutoffDay - 1 + 7) % 7] : '-'} ${window?.cutoffTime ?? ''}`
                             : '-'
                           : ''}
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   );
                 })}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </Box>
         </Section>
 
@@ -483,7 +484,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
             {form.postcodeIds.map((p) => (
               <Text key={p} component="span" display="inline-flex" px={6} py={2} fw={500} className={styles.s13}>
                 {String(p).padStart(4, '0')}
-                <ActionIcon variant="subtle" color="gray" size="xs" type="button" onClick={() => removePostcode(p)}>x</ActionIcon>
+                <ActionIcon variant="subtle" color="gray" size="xs" type="button" aria-label={`Remove ${p}`} onClick={() => removePostcode(p)}>x</ActionIcon>
               </Text>
             ))}
           </Group>
@@ -497,7 +498,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
           <SimpleGrid cols={1} spacing="sm" className={styles.s15}>
             <div>
               {polygons === null ? (
-                <Box p="sm" fs="italic" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={styles.s2}>Loading polygons...</Box>
+                <LoadingState>Loading polygons...</LoadingState>
               ) : (
                 <ScheduleCoverageMap
                   polygons={schedulePolygons ?? []}

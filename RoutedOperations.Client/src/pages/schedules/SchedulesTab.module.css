@@ -12,7 +12,7 @@
 .s3 {
   align-items:center;
   border-radius:var(--mantine-radius-sm);
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   background:var(--mantine-color-orange-light);
   color:var(--mantine-color-orange-text);
 }
@@ -20,7 +20,7 @@
 .s4 {
   align-items:center;
   border-radius:var(--mantine-radius-sm);
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   background:var(--dd-surface-container-high, var(--dd-surface-container));
   color:var(--mantine-color-text);
 }
@@ -33,7 +33,7 @@
   display:flex;
   align-items:center;
   gap:4px;
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
   cursor:pointer;
   user-select:none;
@@ -46,7 +46,7 @@
   width: 20px;
   height: 20px;
   border-radius: var(--mantine-radius-sm);
-  font-size: 10px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 600;
 }
 
@@ -55,7 +55,7 @@
   align-items: center;
   padding: 2px 6px;
   border-radius: var(--mantine-radius-sm);
-  font-size: 10px;
+  font-size: var(--mantine-font-size-xs);
   font-weight: 500;
 }
 

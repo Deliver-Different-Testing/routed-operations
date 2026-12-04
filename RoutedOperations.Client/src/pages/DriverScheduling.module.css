@@ -29,18 +29,18 @@
 }
 
 .s7 {
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
 }
 
 .s8 {
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   background:var(--dd-surface);
   color:var(--mantine-color-text);
 }
 
 .s9 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
 }
 
 .s10 {
@@ -84,7 +84,7 @@
 
 .s15 {
   color:var(--mantine-primary-color-light-color);
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   &:hover {
     opacity:0.8;
   }
@@ -92,7 +92,7 @@
 
 .s16 {
   color:var(--mantine-color-red-text);
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   &:hover {
     color:var(--mantine-color-red-text);
   }
@@ -152,7 +152,7 @@
 }
 
 .s25 {
-  font-size:11px;
+  font-size:var(--mantine-font-size-xs);
   color:var(--mantine-color-dimmed);
 }
 

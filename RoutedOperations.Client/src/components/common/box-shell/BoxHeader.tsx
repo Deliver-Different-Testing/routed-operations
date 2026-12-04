@@ -8,8 +8,9 @@
 import React, {useEffect, useRef} from 'react';
 import {ActionIcon, Box, Tooltip} from '@mantine/core';
 import {EyeOff, GripVertical, RefreshCw} from 'lucide-react';
+import { Icon } from '../icon/Icon';
 import {PanelHeader} from '../PanelHeader';
-import {RoIcon, type RoIconName} from '../RoIcon';
+import {PANEL_ICON_CLASS, RoIcon, type RoIconName} from '../RoIcon';
 
 const PANEL_CONTROL_GLYPH_SIZE = 16;
 const PANEL_CONTROL_HEIGHT = 28;
@@ -120,14 +121,14 @@ export const BoxHeader: React.FC<BoxHeaderProps> = ({
             {showRefresh && onRefresh ? (
                 <Tooltip label="Refresh">
                     <ActionIcon {...actionButtonProps} onClick={onRefresh} aria-label="Refresh">
-                        <RefreshCw size={PANEL_CONTROL_GLYPH_SIZE}/>
+                        <Icon lucide={RefreshCw} size={PANEL_CONTROL_GLYPH_SIZE} />
                     </ActionIcon>
                 </Tooltip>
             ) : null}
             {showHideButton && onHide ? (
                 <Tooltip label="Hide panel">
                     <ActionIcon {...actionButtonProps} onClick={onHide} aria-label={`Hide ${title}`}>
-                        <EyeOff size={PANEL_CONTROL_GLYPH_SIZE}/>
+                        <Icon lucide={EyeOff} size={PANEL_CONTROL_GLYPH_SIZE} />
                     </ActionIcon>
                 </Tooltip>
             ) : null}
@@ -143,7 +144,7 @@ export const BoxHeader: React.FC<BoxHeaderProps> = ({
                         opacity={0.85}
                         style={{cursor: 'grab', touchAction: 'none'}}
                     >
-                        <GripVertical size={PANEL_CONTROL_GLYPH_SIZE}/>
+                        <Icon lucide={GripVertical} size={PANEL_CONTROL_GLYPH_SIZE} />
                     </ActionIcon>
                 </Tooltip>
             ) : null}
@@ -153,7 +154,7 @@ export const BoxHeader: React.FC<BoxHeaderProps> = ({
     return (
         <Box>
             <PanelHeader
-                icon={<RoIcon name={icon} />}
+                icon={<RoIcon name={icon} className={PANEL_ICON_CLASS} />}
                 title={composedTitle}
                 badge={locked ? 'LOCKED' : undefined}
                 headingLevel={2}

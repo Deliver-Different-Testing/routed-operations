@@ -1,5 +1,8 @@
+import { ChevronLeft, Funnel } from 'lucide-react';
+import { LoadingState } from '../../components/common/LoadingState';
+import { Icon } from '../../components/common/icon/Icon';
 import { useMemo, useState } from 'react';
-import { Checkbox, TextInput, Stack, Group, Box, Text, SimpleGrid } from '@mantine/core';
+import { Checkbox, MultiSelect, TextInput, Stack, Group, Box, Text, SimpleGrid } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -14,6 +17,7 @@ import { Modal } from '../../components/common/Modal';
 import { RvGpsEditModal } from '../../components/route-viewer/RvGpsEditModal';
 import { EditableRow, InfoRow } from '../../components/route-viewer/EditableInfoRow';
 import classes from './Mobile.module.css';
+import { NoData } from '../../components/common/no-data';
 
 // Mobile RunViewer surface (master Section 13). Single-column layout
 // tuned for handheld / tablet operators. Nav flow:
@@ -157,9 +161,7 @@ export default function Mobile() {
             className={classes.c3}
             aria-label="Back"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
+            <Icon lucide={ChevronLeft} size={18} />
           </button>
         )}
         <TextInput
@@ -175,9 +177,7 @@ export default function Mobile() {
           title="Filters"
           aria-label="Filters"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
+          <Icon lucide={Funnel} size={16} />
         </button>
         <Checkbox
           size="xs"
@@ -310,7 +310,7 @@ export default function Mobile() {
               </div>
             )}
             {jobs.length === 0 && !runJobsQuery.isLoading && (
-              <Box px="sm" py={24} ta="center" fz="sm" className={classes.c4}>No jobs on this run.</Box>
+              <NoData title="No jobs on this run" message="Pick another run to see its jobs." />
             )}
           </RvBox>
         )}
@@ -551,7 +551,7 @@ export default function Mobile() {
           </RvBox>
         )}
         {tab === 'runs' && drill === 'detail' && !job && jobDetailQuery.isLoading && (
-          <Box p={24} ta="center" className={classes.c4}>Loading job...</Box>
+          <LoadingState>Loading job...</LoadingState>
         )}
       </Box>
 
@@ -609,37 +609,22 @@ export default function Mobile() {
           </Group>
         }
       >
-        <div>
-            <label className={classes.c25}>Regions</label>
-            <select
-              multiple
-              value={regionIds.map(String)}
-              onChange={(e) => setRegionIds(
-                Array.from(e.target.selectedOptions).map((o) => Number(o.value))
-              )}
-              className={classes.c26}
-              style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 'var(--mantine-radius-sm)', background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }}
-            >
-              {regions.map((r) => (
-                <option key={r.id} value={r.id}>{r.label}</option>
-              ))}
-            </select>
-
-            <label className={classes.c25}>Speeds</label>
-            <select
-              multiple
-              value={speedIds.map(String)}
-              onChange={(e) => setSpeedIds(
-                Array.from(e.target.selectedOptions).map((o) => Number(o.value))
-              )}
-              className={classes.c26}
-              style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 'var(--mantine-radius-sm)', background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }}
-            >
-              {speeds.map((s) => (
-                <option key={s.id} value={s.id}>{s.label}</option>
-              ))}
-            </select>
-        </div>
+        <Stack gap="sm">
+          <MultiSelect
+            label="Regions"
+            data={regions.map((r) => ({ value: String(r.id), label: r.label }))}
+            value={regionIds.map(String)}
+            onChange={(v) => setRegionIds(v.map(Number))}
+            comboboxProps={{ withinPortal: true }}
+          />
+          <MultiSelect
+            label="Speeds"
+            data={speeds.map((x) => ({ value: String(x.id), label: x.label }))}
+            value={speedIds.map(String)}
+            onChange={(v) => setSpeedIds(v.map(Number))}
+            comboboxProps={{ withinPortal: true }}
+          />
+        </Stack>
       </Modal>
     </Stack>
   );

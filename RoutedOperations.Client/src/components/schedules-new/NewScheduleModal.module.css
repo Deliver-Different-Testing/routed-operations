@@ -47,7 +47,7 @@
 }
 
 .text3 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -97,7 +97,7 @@
 }
 
 .text5 {
-  font-size: 0.625rem;
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }

@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import type { WizardState } from './wizardState';
 import { postcodeLabel, cityLabel } from '../../lib/tenantLabels';
 import { downloadCsv } from '../../lib/csvExport';
-import { Group, Box, SimpleGrid, Text } from '@mantine/core';
+import { Group, Box, SimpleGrid, Text, Table } from '@mantine/core';
 
 import classes from './ImportSummaryModal.module.css';
 interface Props {
@@ -109,31 +109,31 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
             <Box fz="xs" fw={500} px="sm" py={8} className={classes.box6}>
               Per-depot breakdown
             </Box>
-            <table className={classes.table1}>
-              <thead className={classes.thead1}>
-                <tr>
-                  <th className={classes.th1}>Depot</th>
-                  <th className={classes.th2}>Imported</th>
-                  <th className={classes.th2}>Failed</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table className={classes.table1}>
+              <Table.Thead className={classes.thead1}>
+                <Table.Tr>
+                  <Table.Th className={classes.th1}>Depot</Table.Th>
+                  <Table.Th className={classes.th2}>Imported</Table.Th>
+                  <Table.Th className={classes.th2}>Failed</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {perDepot.map((r, i) => {
                   const bucket = state.depots.find((d) => d.depotId === r.depotId);
                   return (
-                    <tr key={`${r.depotId}-${i}`} className={classes.tr1}>
-                      <td className={classes.td1}>
+                    <Table.Tr key={`${r.depotId}-${i}`} className={classes.tr1}>
+                      <Table.Td className={classes.td1}>
                         {bucket?.depotName ?? `Depot ${r.depotId}`}
-                      </td>
-                      <td className={classes.td2}>{r.imported}</td>
-                      <td className={classes.td3}>
+                      </Table.Td>
+                      <Table.Td className={classes.td2}>{r.imported}</Table.Td>
+                      <Table.Td className={classes.td3}>
                         {r.failed > 0 ? r.failed : ''}
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   );
                 })}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </Box>
         )}
 
@@ -143,32 +143,32 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
               Unimported jobs ({failedRows.length})
             </Box>
             <Box mah={256} className={classes.box9}>
-              <table className={classes.table1}>
-                <thead className={classes.thead2}>
-                  <tr>
-                    <th className={classes.th1}>Job Number</th>
-                    <th className={classes.th1}>To Address</th>
-                    <th className={classes.th1}>To Suburb</th>
-                    <th className={classes.th1}>{postcodeLabel(isUs)}</th>
-                    {showReason && <th className={classes.th1}>Reason</th>}
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className={classes.table1}>
+                <Table.Thead className={classes.thead2}>
+                  <Table.Tr>
+                    <Table.Th className={classes.th1}>Job Number</Table.Th>
+                    <Table.Th className={classes.th1}>To Address</Table.Th>
+                    <Table.Th className={classes.th1}>To Suburb</Table.Th>
+                    <Table.Th className={classes.th1}>{postcodeLabel(isUs)}</Table.Th>
+                    {showReason && <Table.Th className={classes.th1}>Reason</Table.Th>}
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {failedRows.map((j, i) => (
-                    <tr key={`${j.jobNumber ?? ''}-${i}`} className={classes.tr2}>
-                      <td className={classes.td1}>{j.jobNumber ?? ''}</td>
-                      <td className={classes.td1}>{j.toAddress ?? ''}</td>
-                      <td className={classes.td1}>{j.toSuburb ?? j.toCity ?? ''}</td>
-                      <td className={classes.td1}>{j.toPostCode ?? j.toZipCode ?? ''}</td>
+                    <Table.Tr key={`${j.jobNumber ?? ''}-${i}`} className={classes.tr2}>
+                      <Table.Td className={classes.td1}>{j.jobNumber ?? ''}</Table.Td>
+                      <Table.Td className={classes.td1}>{j.toAddress ?? ''}</Table.Td>
+                      <Table.Td className={classes.td1}>{j.toSuburb ?? j.toCity ?? ''}</Table.Td>
+                      <Table.Td className={classes.td1}>{j.toPostCode ?? j.toZipCode ?? ''}</Table.Td>
                       {showReason && (
-                        <td className={classes.td4} data-testid="summary-reason">
+                        <Table.Td className={classes.td4} data-testid="summary-reason">
                           {j.errorMessage ?? ''}
-                        </td>
+                        </Table.Td>
                       )}
-                    </tr>
+                    </Table.Tr>
                   ))}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
             </Box>
           </Box>
         )}

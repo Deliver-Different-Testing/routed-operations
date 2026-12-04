@@ -198,7 +198,7 @@ describe('NewImportModal', () => {
     await waitFor(() => expect(screen.getByText(/Upload failed/)).toBeInTheDocument());
   });
 
-  it('shows the "Failed to load clients" toast when /clients 500s', async () => {
+  it('shows the "Couldn’t load clients" toast when /clients 500s', async () => {
     server.use(
       http.get('/api/clients', () => HttpResponse.json({}, { status: 500 }))
     );
@@ -206,7 +206,7 @@ describe('NewImportModal', () => {
       <NewImportModal open state={seed()} dispatch={vi.fn()} onCancel={vi.fn()} />
     );
     await waitFor(() =>
-      expect(screen.getByText(/Failed to load clients/)).toBeInTheDocument()
+      expect(screen.getByText(/Couldn’t load clients/)).toBeInTheDocument()
     );
   });
 

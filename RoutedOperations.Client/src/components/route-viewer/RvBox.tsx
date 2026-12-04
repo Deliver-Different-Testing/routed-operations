@@ -1,6 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Group, Text, Box } from '@mantine/core';
+import { Box } from '@mantine/core';
+import { PanelHeader } from '../common/PanelHeader';
+import { PANEL_ICON_CLASS, RoIcon, type RoIconName } from '../common/RoIcon';
 import classes from './RvBox.module.css';
 
 // Standard chrome wrapper for a cockpit box, in despatchweb's dispatch-card
@@ -13,14 +15,25 @@ import classes from './RvBox.module.css';
  *  Outside one (Customer Services) RvBox draws its own header as before. */
 export const RvBoxShellSlot = createContext<{ headerSlot: HTMLElement | null } | null>(null);
 
+/** The glyph each box title carries in a BoxShell header (runViewerBoxes), so a box looks the same standalone. */
+const ICON_BY_TITLE: Record<string, RoIconName> = {
+  Overview: 'home', 'Linehaul Region Overview': 'home',
+  'Run List': 'route', 'Linehaul Runs': 'route', 'Print list': 'print',
+  'Client Intel': 'headset', Couriers: 'truck', Map: 'map',
+  'Scan Detail': 'scan', 'Bulk Scans': 'scan', 'Routed Scans': 'scan',
+  Events: 'message', Exceptions: 'alert', Returns: 'repeat', 'Pre Assigned': 'users',
+};
+
 interface Props {
   title: string;
+  /** Header glyph; defaults from the title. */
+  icon?: RoIconName;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
 }
 
-export function RvBox({ title, actions, children, className }: Props) {
+export function RvBox({ title, icon, actions, children, className }: Props) {
   const shell = useContext(RvBoxShellSlot);
   if (shell) {
     return (
@@ -35,22 +48,15 @@ export function RvBox({ title, actions, children, className }: Props) {
       style={{
         background: 'var(--dd-surface-container)',
         border: '1px solid var(--mantine-color-default-border)',
-        borderRadius: 'var(--mantine-radius-lg)',
+        borderRadius: 'var(--mantine-radius-card)',
       }}
       className={`${classes.c1} ${className ?? ''}`}
     >
-      <Group
-        style={{ height: 48, background: 'var(--dd-surface)', borderBottom: '1px solid var(--dd-outline-variant)' }}
-        gap={8} wrap="nowrap" flex="none" px="md"
-      >
-        <Text
-          style={{ fontSize: '1.125rem', letterSpacing: '-0.01em', lineHeight: 1.2, color: 'var(--mantine-color-text)' }}
-          component="span" miw={0} flex={1} truncate fw={700}
-        >
-          {title}
-        </Text>
-        {actions}
-      </Group>
+      <PanelHeader
+        icon={<RoIcon name={icon ?? ICON_BY_TITLE[title] ?? 'box'} className={PANEL_ICON_CLASS} />}
+        title={title}
+        action={actions}
+      />
       <Box flex={1} mih={0} className={classes.c2}>{children}</Box>
     </div>
   );

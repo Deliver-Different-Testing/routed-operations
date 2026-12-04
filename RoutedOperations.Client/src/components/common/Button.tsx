@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Button as MantineButton, type MantineColor } from '@mantine/core';
 import styles from './ActionButton.module.css';
 
@@ -15,6 +15,9 @@ export type ButtonSize = 'sm' | 'md' | 'lg';
 interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  leftSection?: ReactNode;
+  /** e.g. <DropdownChevron open={open} /> on a button that opens a menu. */
+  rightSection?: ReactNode;
   active?: boolean; // for toggle-style buttons (e.g. Auto Zoom on/off, filter pills)
   children: ReactNode;
 }
@@ -43,7 +46,10 @@ const VARIANT: Record<ButtonVariant, { normal: Look; active: Look }> = {
  *   <Button variant="warning" size="sm">Send to Live</Button>
  *   <Button variant="neutral" active={autoZoom}>Auto Zoom</Button>
  */
-export function Button({ variant = 'neutral', size = 'md', active = false, type, className, children, ...rest }: Props) {
+export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
+  { variant = 'neutral', size = 'md', active = false, type, className, children, ...rest },
+  ref,
+) {
   const look = active ? VARIANT[variant].active : VARIANT[variant].normal;
   // despatchweb look: neutral is a raised chip, filled variants share the chip's shadow, ghost stays flat.
   const tone = variant === 'neutral' ? styles.chip
@@ -51,6 +57,7 @@ export function Button({ variant = 'neutral', size = 'md', active = false, type,
     : styles.filled;
   return (
     <MantineButton
+      ref={ref}
       className={[styles.root, tone, className].filter(Boolean).join(' ')}
       data-selected={variant === 'neutral' && active ? '' : undefined}
       type={type ?? 'button'}
@@ -63,4 +70,4 @@ export function Button({ variant = 'neutral', size = 'md', active = false, type,
       {children}
     </MantineButton>
   );
-}
+});
