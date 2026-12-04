@@ -175,7 +175,7 @@
 }
 
 .s28 {
-  font-size:10px;
+  font-size:var(--mantine-font-size-xs);
   padding:8px;
   border-radius:var(--mantine-radius-sm);
   overflow-x:auto;

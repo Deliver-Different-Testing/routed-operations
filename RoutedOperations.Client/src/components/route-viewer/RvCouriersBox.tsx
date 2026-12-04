@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Table } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { routeViewerService } from '../../services/routeViewerService';
 import { Button } from '../common/Button';
@@ -101,54 +102,54 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
   return (
     <RvBox title={title} actions={backAction}>
       {!activeFleet && (
-        <table className={classes.c2}>
-          <thead className={classes.c3}>
-            <tr className={classes.c4}>
-              <th className={classes.c5}>Fleet Name</th>
-              <th className={classes.c6}>Couriers</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={classes.c2}>
+          <Table.Thead className={classes.c3}>
+            <Table.Tr className={classes.c4}>
+              <Table.Th className={classes.c5}>Fleet Name</Table.Th>
+              <Table.Th className={classes.c6}>Couriers</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {fleets.map((f) => (
-              <tr
+              <Table.Tr
                 key={f.name}
                 onClick={() => setSelectedFleet(f.name)}
                 className={classes.c7}
                 title="Click to view couriers in this fleet"
               >
-                <td className={classes.c8}>{f.name}</td>
-                <td className={classes.c6}>{f.couriers.length}</td>
-              </tr>
+                <Table.Td className={classes.c8}>{f.name}</Table.Td>
+                <Table.Td className={classes.c6}>{f.couriers.length}</Table.Td>
+              </Table.Tr>
             ))}
             {fleets.length === 0 && !q.isLoading && (
-              <tr>
-                <td className={classes.c9} colSpan={2}>
+              <Table.Tr>
+                <Table.Td className={classes.c9} colSpan={2}>
                   No active couriers for this date.
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       )}
 
       {activeFleet && (
-        <table className={classes.c2}>
-          <thead className={classes.c3}>
-            <tr className={classes.c4}>
-              <th className={classes.c10}></th>
-              <th className={classes.c5}>Code</th>
-              <th className={classes.c5}>Name</th>
-              <th className={classes.c5}>Vehicle</th>
-              <th className={classes.c5}>Jobs</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table className={classes.c2}>
+          <Table.Thead className={classes.c3}>
+            <Table.Tr className={classes.c4}>
+              <Table.Th className={classes.c10}></Table.Th>
+              <Table.Th className={classes.c5}>Code</Table.Th>
+              <Table.Th className={classes.c5}>Name</Table.Th>
+              <Table.Th className={classes.c5}>Vehicle</Table.Th>
+              <Table.Th className={classes.c5}>Jobs</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {fleetCouriers.map((c) => {
               // Highlight low-load couriers per legacy (<=3 active jobs)
               // so operators can pick a spare-capacity driver quickly.
               const lightLoad = (c.activeJobs ?? 0) <= 3;
               return (
-                <tr
+                <Table.Tr
                   key={c.courierId}
                   draggable
                   onDragStart={(e) => {
@@ -169,32 +170,32 @@ export function RvCouriersBox({ runDate, onPick, availableOnly }: Props) {
                   } ${lightLoad ? classes.c12 : ''}`}
                   title="Drag onto a run in the Run List to pre-assign"
                 >
-                  <td className={classes.c5}>
+                  <Table.Td className={classes.c5}>
                     <span
                       className={`${classes.c16} ${
                         c.isAvailable ? classes.c14 : classes.c15
                       }`}
                       title={c.isAvailable ? 'Available' : 'Offline'}
                     />
-                  </td>
-                  <td className={classes.c17}>{c.code}</td>
-                  <td className={classes.c18}>{c.name}</td>
-                  <td className={classes.c19}>
+                  </Table.Td>
+                  <Table.Td className={classes.c17}>{c.code}</Table.Td>
+                  <Table.Td className={classes.c18}>{c.name}</Table.Td>
+                  <Table.Td className={classes.c19}>
                     {c.vehicleType ?? '-'}
-                  </td>
-                  <td className={classes.c6}>{c.activeJobs ?? 0}</td>
-                </tr>
+                  </Table.Td>
+                  <Table.Td className={classes.c6}>{c.activeJobs ?? 0}</Table.Td>
+                </Table.Tr>
               );
             })}
             {fleetCouriers.length === 0 && !q.isLoading && (
-              <tr>
-                <td className={classes.c9} colSpan={5}>
+              <Table.Tr>
+                <Table.Td className={classes.c9} colSpan={5}>
                   No couriers in this fleet.
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       )}
     </RvBox>
   );

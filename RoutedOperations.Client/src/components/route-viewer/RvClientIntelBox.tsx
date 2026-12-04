@@ -1,3 +1,6 @@
+import { TriangleAlert } from 'lucide-react';
+import { LoadingState } from '../common/LoadingState';
+import { Icon } from '../common/icon/Icon';
 import { useQuery } from '@tanstack/react-query';
 import { routeViewerService } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
@@ -46,7 +49,7 @@ export function RvClientIntelBox({ mobile }: Props) {
         </Box>
       )}
       {enabled && intelQ.isLoading && (
-        <Box p="sm" fz="xs" className={classes.c1}>Loading intel...</Box>
+        <LoadingState>Loading intel...</LoadingState>
       )}
       {enabled && !intelQ.isLoading && !intel && (
         <Box p="sm" fz="xs" className={classes.c1}>
@@ -61,9 +64,7 @@ export function RvClientIntelBox({ mobile }: Props) {
           </Group>
           {intel.dog && (
             <Group gap={4} wrap="nowrap" px={8} py={4} bdrs="sm" fw={500} className={classes.c4}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M12 2 1 21h22L12 2zm0 6 6.6 11H5.4L12 8zm-1 3v4h2v-4h-2zm0 5v2h2v-2h-2z" />
-              </svg>
+              <Icon lucide={TriangleAlert} size={12} aria-hidden />
               Dangerous Dog
             </Group>
           )}

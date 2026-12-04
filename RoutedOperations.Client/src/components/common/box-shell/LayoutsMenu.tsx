@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Button, Group, Menu, Modal, TextInput } from '@mantine/core';
 import { Check, Columns3, LayoutDashboard, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Icon } from '../icon/Icon';
 import type { UseBoxLayoutResult } from './useBoxLayout';
+import { DropdownChevron } from '../DropdownChevron';
 
 interface LayoutsMenuProps {
   boxLayout: UseBoxLayoutResult;
@@ -36,7 +38,7 @@ export function LayoutsMenu({ boxLayout, columnEditMode, onToggleColumnEditMode 
     <>
       <Menu position="bottom-end" withinPortal>
         <Menu.Target>
-          <Button variant="default" size="xs" leftSection={<LayoutDashboard size={14} />} aria-label="Layouts">
+          <Button variant="default" size="xs" leftSection={<Icon lucide={LayoutDashboard} size={14} />} rightSection={<DropdownChevron size={14} />} aria-label="Layouts">
             Layout: {currentLayoutName}
           </Button>
         </Menu.Target>
@@ -45,7 +47,7 @@ export function LayoutsMenu({ boxLayout, columnEditMode, onToggleColumnEditMode 
           {layouts.map((layout, index) => (
             <Menu.Item
               key={layout.name}
-              leftSection={layout.name === currentLayoutName ? <Check size={14} /> : <span style={{ width: 14 }} />}
+              leftSection={layout.name === currentLayoutName ? <Icon lucide={Check} size={14} /> : <span style={{ width: 14 }} />}
               rightSection={
                 index > 0 ? (
                   <Trash2
@@ -64,17 +66,17 @@ export function LayoutsMenu({ boxLayout, columnEditMode, onToggleColumnEditMode 
             </Menu.Item>
           ))}
           <Menu.Divider />
-          <Menu.Item leftSection={<Plus size={14} />} onClick={() => setNaming(true)}>
+          <Menu.Item leftSection={<Icon lucide={Plus} size={14} />} onClick={() => setNaming(true)}>
             Save as new layout...
           </Menu.Item>
           <Menu.Item
-            leftSection={<Columns3 size={14} />}
+            leftSection={<Icon lucide={Columns3} size={14} />}
             disabled={isDefaultLayout}
             onClick={onToggleColumnEditMode}
           >
             {columnEditMode ? 'Done editing columns' : 'Edit columns'}
           </Menu.Item>
-          <Menu.Item leftSection={<RotateCcw size={14} />} disabled={isDefaultLayout} onClick={boxLayout.resetCurrentLayout}>
+          <Menu.Item leftSection={<Icon lucide={RotateCcw} size={14} />} disabled={isDefaultLayout} onClick={boxLayout.resetCurrentLayout}>
             Reset this layout
           </Menu.Item>
         </Menu.Dropdown>

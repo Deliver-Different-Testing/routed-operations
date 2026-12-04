@@ -123,8 +123,8 @@ test.describe('New Import: geocoder postcode is a suggestion (#332 NZ)', () => {
     const row4 = page.getByTestId('geocode-suggestion-pc-2');
     await expect(row3).toContainText('Row 3: postcode - sheet says 0614, map says 1062');
     await expect(row4).toContainText('Row 4: postcode - sheet says 9999, map says 1062');
-    await row3.getByRole('button', { name: 'Accept' }).click();
-    await row4.getByRole('button', { name: 'Keep sheet' }).click();
+    await row3.getByRole('radio', { name: 'Accept' }).click();
+    await row4.getByRole('radio', { name: 'Keep sheet' }).click();
 
     await next(page, 'Select Depots');
     await expect(page.getByText('Central ( 0 of 2 jobs imported )')).toBeVisible();
@@ -189,7 +189,7 @@ test.describe('New Import: geocoder postcode is a suggestion (#332 NZ)', () => {
     await toFixAddresses(page);
     const row3 = page.getByTestId('geocode-suggestion-pc-1');
     await expect(row3).toContainText('Row 3: postcode - sheet says 1062, map says 1010');
-    await row3.getByRole('button', { name: 'Accept' }).click();
+    await row3.getByRole('radio', { name: 'Accept' }).click();
 
     await next(page, 'Select Depots');
     await expect(page.getByText('Auckland CBD ( 0 of 1 jobs imported )')).toBeVisible();

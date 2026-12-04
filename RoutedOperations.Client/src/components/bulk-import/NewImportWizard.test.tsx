@@ -121,7 +121,7 @@ describe('NewImportWizard', () => {
     );
     renderWithProviders(<NewImportWizard open onClose={vi.fn()} onImported={vi.fn()} />);
     await waitFor(() =>
-      expect(screen.getByText(/Failed to load clients/)).toBeInTheDocument()
+      expect(screen.getByText(/Couldn’t load clients/)).toBeInTheDocument()
     );
   });
 

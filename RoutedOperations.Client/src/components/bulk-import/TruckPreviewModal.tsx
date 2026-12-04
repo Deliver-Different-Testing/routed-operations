@@ -1,7 +1,7 @@
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { truckPreviewTotals, type WizardState } from './wizardState';
-import { Group, Box, SimpleGrid, Text } from '@mantine/core';
+import { Group, Box, SimpleGrid, Text, Table } from '@mantine/core';
 
 import classes from './TruckPreviewModal.module.css';
 interface Props {
@@ -99,40 +99,40 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
         )}
 
         <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={384} className={classes.box6}>
-          <table className={classes.table1}>
-            <thead className={classes.thead1}>
-              <tr>
-                <th className={classes.th1}>Job Number</th>
-                <th className={classes.th1}>Speed</th>
-                <th className={classes.th1}>From</th>
-                <th className={classes.th1}>To</th>
-                <th className={classes.th2}>Pallets</th>
-                {!customer && <th className={classes.th2}>Rate</th>}
-                {!customer && <th className={classes.th2}>Fuel</th>}
-                <th className={classes.th2}>{customer ? 'Price (Excl GST)' : 'Price'}</th>
-                {customer && <th className={classes.th2}>Price (Incl GST)</th>}
-                <th className={classes.th1}>Reason</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table className={classes.table1}>
+            <Table.Thead className={classes.thead1}>
+              <Table.Tr>
+                <Table.Th className={classes.th1}>Job Number</Table.Th>
+                <Table.Th className={classes.th1}>Speed</Table.Th>
+                <Table.Th className={classes.th1}>From</Table.Th>
+                <Table.Th className={classes.th1}>To</Table.Th>
+                <Table.Th className={classes.th2}>Pallets</Table.Th>
+                {!customer && <Table.Th className={classes.th2}>Rate</Table.Th>}
+                {!customer && <Table.Th className={classes.th2}>Fuel</Table.Th>}
+                <Table.Th className={classes.th2}>{customer ? 'Price (Excl GST)' : 'Price'}</Table.Th>
+                {customer && <Table.Th className={classes.th2}>Price (Incl GST)</Table.Th>}
+                <Table.Th className={classes.th1}>Reason</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {rows.map((r) => {
                 const amber = r.wouldImport && r.warningLevel === 'amber';
                 return (
-                <tr
+                <Table.Tr
                   key={r.rowIndex}
                   data-testid="truck-preview-row"
                   data-rejected={r.wouldImport ? undefined : 'true'}
                   data-warning={amber ? 'amber' : undefined}
                   className={`${classes.tr1} ${!r.wouldImport || amber ? classes.tr2 : ''}`}
                 >
-                  <td className={classes.td1}>{r.jobNumber ?? 'Assigned at import'}</td>
-                  <td className={classes.td1}>{r.speedName ?? ''}</td>
-                  <td className={classes.td1}>{r.fromSuburb ?? ''}</td>
-                  <td className={classes.td1}>{r.toSuburb ?? ''}</td>
-                  <td className={classes.td2}>{r.quantity ?? ''}</td>
-                  {!customer && <td className={classes.td2}>{money(r.rate)}</td>}
-                  {!customer && <td className={classes.td2}>{money(r.fuel)}</td>}
-                  <td className={classes.td3} data-testid="truck-preview-price">
+                  <Table.Td className={classes.td1}>{r.jobNumber ?? 'Assigned at import'}</Table.Td>
+                  <Table.Td className={classes.td1}>{r.speedName ?? ''}</Table.Td>
+                  <Table.Td className={classes.td1}>{r.fromSuburb ?? ''}</Table.Td>
+                  <Table.Td className={classes.td1}>{r.toSuburb ?? ''}</Table.Td>
+                  <Table.Td className={classes.td2}>{r.quantity ?? ''}</Table.Td>
+                  {!customer && <Table.Td className={classes.td2}>{money(r.rate)}</Table.Td>}
+                  {!customer && <Table.Td className={classes.td2}>{money(r.fuel)}</Table.Td>}
+                  <Table.Td className={classes.td3} data-testid="truck-preview-price">
                     {money(r.amount)}
                     {r.ratedManually && (
                       <Box fw={400} className={classes.box3} data-testid="truck-preview-manual">
@@ -146,23 +146,23 @@ export function TruckPreviewModal({ open, state, onBack, onImport, onCancel, imp
                         ))}
                       </Box>
                     )}
-                  </td>
+                  </Table.Td>
                   {customer && (
-                    <td className={classes.td2} data-testid="truck-preview-price-incl">
+                    <Table.Td className={classes.td2} data-testid="truck-preview-price-incl">
                       {money(r.amountInclGst ?? null)}
-                    </td>
+                    </Table.Td>
                   )}
-                  <td
+                  <Table.Td
                     className={`${classes.td4} ${r.wouldImport && !amber ? classes.td5 : classes.td6}`}
                     data-testid="truck-preview-reason"
                   >
                     {r.reason ?? r.warning ?? ''}
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
                 );
               })}
-            </tbody>
-          </table>
+            </Table.Tbody>
+          </Table>
         </Box>
       </Box>
     </Modal>

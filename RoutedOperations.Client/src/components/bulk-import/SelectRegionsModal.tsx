@@ -157,7 +157,7 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
           setCoveredZipBases(new Set());
         }
       } catch (e) {
-        if (!cancelled) setError((e as Error).message || 'Failed to load depots.');
+        if (!cancelled) setError((e as Error).message || 'Couldn’t load depots.');
       } finally {
         if (!cancelled) setLoading(false);
       }

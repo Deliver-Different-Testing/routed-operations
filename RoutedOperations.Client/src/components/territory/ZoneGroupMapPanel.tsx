@@ -1,4 +1,5 @@
 /// <reference types="google.maps" />
+import { LoadingState } from '../common/LoadingState';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { APIProvider, Map as GoogleMap, useMap } from '@vis.gl/react-google-maps';
 import { useToast } from '../../context/ToastContext';
@@ -111,7 +112,7 @@ export function ZoneGroupMapPanel({
     [rings, zones]);
 
   if (loading) {
-    return <Text component="p" fz="xs" fs="italic" className={classes.c1}>Loading map...</Text>;
+    return <LoadingState>Loading map...</LoadingState>;
   }
   if (!data) return null;
 

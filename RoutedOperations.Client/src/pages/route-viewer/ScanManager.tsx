@@ -1,6 +1,10 @@
+import { ChevronRight } from 'lucide-react';
+import { LoadingState, TableSkeletonRows } from '../../components/common/LoadingState';
+import { Pager } from '../../components/common/Pager';
+import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { TextInput, Text, Group, Box, Stack } from '@mantine/core';
+import { TextInput, Text, Group, Box, Stack, Table } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
@@ -13,6 +17,8 @@ import { RvOverviewBox } from '../../components/route-viewer/RvOverviewBox';
 import { RowContextMenu } from '../../components/cockpit/RowContextMenu';
 import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
 import classes from './ScanManager.module.css';
+import { NoData } from '../../components/common/no-data';
+import { Inbox, MousePointerClick } from 'lucide-react';
 
 // Route Viewer Scan Manager page (master Section 10). Two swappable
 // modes: Bulk (parent-child-item tree with tri-state Sort/Run icons
@@ -211,14 +217,14 @@ function SortableTh({
 }) {
   const alignCls = align === 'center' ? classes.k5 : align === 'right' ? classes.k6 : classes.k7;
   return (
-    <th
+    <Table.Th
       className={`${classes.c7} ${alignCls}`}
       onClick={onClick}
       title={title}
     >
       {label}
       {active && <Text component="span" ml={2} className={classes.c8}>{dir === 'asc' ? '▲' : '▼'}</Text>}
-    </th>
+    </Table.Th>
   );
 }
 
@@ -256,33 +262,30 @@ export function FragmentRow({
 
   return (
     <>
-      <tr
+      <Table.Tr
         onClick={onSelect}
         onContextMenu={(e) => onContextMenu(e, row)}
         className={`${classes.c11} ${
           active ? classes.c9 : classes.c10
         }`}
       >
-        <td className={classes.c12}>
+        <Table.Td className={classes.c12}>
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onToggle(); }}
             className={classes.c13}
             aria-label={expanded ? 'Collapse' : 'Expand'}
           >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"
-                 className={`${classes.c15} ${expanded ? classes.c14 : ''}`}>
-              <polyline points="9 6 15 12 9 18" />
-            </svg>
+            <Icon lucide={ChevronRight} size={14} className={`${classes.c15} ${expanded ? classes.c14 : ''}`} />
           </button>
-        </td>
-        <td className={classes.c16}>{row.clientCode ?? '-'}</td>
-        <td className={classes.c17}>{row.jobNumber ?? '-'}</td>
-        <td className={classes.c18} title={row.toAddress ?? undefined}>{row.toAddress ?? '-'}</td>
-        <td className={classes.c16}>{row.suburb ?? '-'}</td>
+        </Table.Td>
+        <Table.Td className={classes.c16}>{row.clientCode ?? '-'}</Table.Td>
+        <Table.Td className={classes.c17}>{row.jobNumber ?? '-'}</Table.Td>
+        <Table.Td className={classes.c18} title={row.toAddress ?? undefined}>{row.toAddress ?? '-'}</Table.Td>
+        <Table.Td className={classes.c16}>{row.suburb ?? '-'}</Table.Td>
         {/* Stage swatch (task #47.1) - pill tinted by keyword parse of the
             server-side human-readable stage string. */}
-        <td className={classes.c16}>
+        <Table.Td className={classes.c16}>
           {row.stage
             ? (
               <span
@@ -294,15 +297,15 @@ export function FragmentRow({
               </span>
             )
             : <Text component="span" className={classes.c20}>-</Text>}
-        </td>
+        </Table.Td>
         {/* Tote column (task #47.2) - derived from loaded item-progress
             (RoutedScanJobDto does not expose totes; we fall back to the
             per-item tote column). Renders "-" until the row is expanded
             and the item-progress fetch has resolved. */}
-        <td className={classes.c21} data-testid="sm-tote-cell">
+        <Table.Td className={classes.c21} data-testid="sm-tote-cell">
           {toteLabel}
-        </td>
-        <td className={classes.c16}>
+        </Table.Td>
+        <Table.Td className={classes.c16}>
           <Group gap={2} align="stretch">
             {legs.map((l: any, i: number) => (
               <span
@@ -319,11 +322,11 @@ export function FragmentRow({
             ))}
             {legs.length === 0 && <Text component="span" className={classes.c20}>-</Text>}
           </Group>
-        </td>
+        </Table.Td>
         {/* Item badge (task #47.3) - count pill with a warning triangle
             appended when the shipment has any short items. Mirrors legacy
             sm-itembadge / sm-alert styling from jobList.tpl:238-244. */}
-        <td className={classes.c12}>
+        <Table.Td className={classes.c12}>
           <span
             data-testid="sm-item-badge"
             className={`${classes.c25} ${
@@ -338,32 +341,32 @@ export function FragmentRow({
               </span>
             )}
           </span>
-        </td>
-        <td className={classes.c12}>
+        </Table.Td>
+        <Table.Td className={classes.c12}>
           {row.hasShort && <Text component="span" display="inline-block" px={4} bdrs="sm" mr={4} className={classes.c23}>SHORT</Text>}
           {row.isDivergent && <Text component="span" display="inline-block" px={4} bdrs="sm" className={classes.c26}>DIV</Text>}
-        </td>
-      </tr>
+        </Table.Td>
+      </Table.Tr>
       {expanded && (
-        <tr>
-          <td colSpan={10} className={classes.c27}>
-            {itemsQ.isLoading && <Box className={classes.c28}>Loading item progress...</Box>}
+        <Table.Tr>
+          <Table.Td colSpan={10} className={classes.c27}>
+            {itemsQ.isLoading && <LoadingState>Loading item progress...</LoadingState>}
             {!itemsQ.isLoading && grouped.size === 0 && (
               <Box className={classes.c28}>No item-progress rows yet.</Box>
             )}
             {grouped.size > 0 && (
-              <table className={classes.c29}>
-                <thead>
-                  <tr className={classes.c30}>
-                    <th className={classes.c31}>Item</th>
-                    <th className={classes.c31}>Legs</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className={classes.c29}>
+                <Table.Thead>
+                  <Table.Tr className={classes.c30}>
+                    <Table.Th className={classes.c31}>Item</Table.Th>
+                    <Table.Th className={classes.c31}>Legs</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {Array.from(grouped.entries()).map(([barcode, its]) => (
-                    <tr key={barcode}>
-                      <td className={classes.c32}>{barcode}</td>
-                      <td className={classes.c31}>
+                    <Table.Tr key={barcode}>
+                      <Table.Td className={classes.c32}>{barcode}</Table.Td>
+                      <Table.Td className={classes.c31}>
                         <Group gap={2} align="stretch">
                           {its.map((it, i) => (
                             <span
@@ -379,14 +382,14 @@ export function FragmentRow({
                             </span>
                           ))}
                         </Group>
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   ))}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
             )}
-          </td>
-        </tr>
+          </Table.Td>
+        </Table.Tr>
       )}
     </>
   );
@@ -428,17 +431,7 @@ function ExpandChevron({ expanded, onClick, hidden = false }: {
       className={classes.c34}
       aria-label={expanded ? 'Collapse' : 'Expand'}
     >
-      <svg
-        width="9"
-        height="9"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        className={`${classes.c15} ${expanded ? classes.c14 : ''}`}
-      >
-        <polyline points="9 6 15 12 9 18" />
-      </svg>
+      <Icon lucide={ChevronRight} size={14} className={`${classes.c15} ${expanded ? classes.c14 : ''}`} />
     </button>
   );
 }
@@ -493,33 +486,33 @@ function BulkFragmentRow({
   return (
     <>
       {/* PARENT ROW */}
-      <tr
+      <Table.Tr
         onClick={() => onSelect(parent.bulkJobId)}
         onContextMenu={(e) => onContextMenu(e, parent)}
         className={`${classes.c11} ${
           active ? classes.c9 : classes.c10
         }`}
       >
-        <td className={classes.c16}>{parent.clientCode ?? '-'}</td>
-        <td className={classes.c17}>{parent.jobNumber ?? '-'}</td>
-        <td className={classes.c16}>{dateFormatter(parent.deliveryDate) || '-'}</td>
-        <td className={classes.c16}>{timeFormatter(parent.readyTime) || '-'}</td>
-        <td className={classes.c18} title={parent.toAddress ?? undefined}>
+        <Table.Td className={classes.c16}>{parent.clientCode ?? '-'}</Table.Td>
+        <Table.Td className={classes.c17}>{parent.jobNumber ?? '-'}</Table.Td>
+        <Table.Td className={classes.c16}>{dateFormatter(parent.deliveryDate) || '-'}</Table.Td>
+        <Table.Td className={classes.c16}>{timeFormatter(parent.readyTime) || '-'}</Table.Td>
+        <Table.Td className={classes.c18} title={parent.toAddress ?? undefined}>
           {parent.toAddress ?? '-'}
-        </td>
-        <td className={classes.c35}>
+        </Table.Td>
+        <Table.Td className={classes.c35}>
           {parent.items}
           {parentHasDrill && (
             <Text component="span" ml={4}><ExpandChevron expanded={expanded} onClick={onToggle} /></Text>
           )}
-        </td>
-        <td className={classes.c12}><TriStateCell v={parent.sortScanned} /></td>
-        <td className={classes.c12}><TriStateCell v={parent.runScanned} /></td>
-        <td className={classes.c12}><BinaryCell v={parent.pickScanned} /></td>
-        <td className={classes.c12}><BinaryCell v={parent.invalidPickScanned} tone="warn" /></td>
-        <td className={classes.c12}><BinaryCell v={parent.transferScanned} /></td>
-        <td className={classes.c12}><BinaryCell v={parent.transitScanned} /></td>
-      </tr>
+        </Table.Td>
+        <Table.Td className={classes.c12}><TriStateCell v={parent.sortScanned} /></Table.Td>
+        <Table.Td className={classes.c12}><TriStateCell v={parent.runScanned} /></Table.Td>
+        <Table.Td className={classes.c12}><BinaryCell v={parent.pickScanned} /></Table.Td>
+        <Table.Td className={classes.c12}><BinaryCell v={parent.invalidPickScanned} tone="warn" /></Table.Td>
+        <Table.Td className={classes.c12}><BinaryCell v={parent.transferScanned} /></Table.Td>
+        <Table.Td className={classes.c12}><BinaryCell v={parent.transitScanned} /></Table.Td>
+      </Table.Tr>
 
       {/* CHILD ROWS (Level 2) */}
       {expanded && childRows.map((child) => (
@@ -577,35 +570,35 @@ function BulkChildRow({
 
   return (
     <>
-      <tr
+      <Table.Tr
         onClick={onSelect}
         onContextMenu={(e) => onContextMenu(e, child)}
         className={`${classes.c11} ${
           active ? classes.c9 : classes.c36
         } ${classes.c37}`}
       >
-        <td className={classes.c16}></td>
-        <td className={classes.c17} style={{ paddingLeft: '20px' }}>
+        <Table.Td className={classes.c16}></Table.Td>
+        <Table.Td className={classes.c17} style={{ paddingLeft: '20px' }}>
           {child.jobNumber ?? '-'}
-        </td>
-        <td className={classes.c16}>{dateFormatter(child.deliveryDate) || '-'}</td>
-        <td className={classes.c16}>{timeFormatter(child.readyTime) || '-'}</td>
-        <td className={classes.c18} title={child.toAddress ?? undefined}>
+        </Table.Td>
+        <Table.Td className={classes.c16}>{dateFormatter(child.deliveryDate) || '-'}</Table.Td>
+        <Table.Td className={classes.c16}>{timeFormatter(child.readyTime) || '-'}</Table.Td>
+        <Table.Td className={classes.c18} title={child.toAddress ?? undefined}>
           {child.toAddress ?? '-'}
-        </td>
-        <td className={classes.c35}>
+        </Table.Td>
+        <Table.Td className={classes.c35}>
           {child.items}
           {childHasDrill && (
             <Text component="span" ml={4}><ExpandChevron expanded={itemsExpanded} onClick={onToggleItems} /></Text>
           )}
-        </td>
-        <td className={classes.c12}><TriStateCell v={child.sortScanned} /></td>
-        <td className={classes.c12}><TriStateCell v={child.runScanned} /></td>
-        <td className={classes.c12}><BinaryCell v={child.pickScanned} /></td>
-        <td className={classes.c12}><BinaryCell v={child.invalidPickScanned} tone="warn" /></td>
-        <td className={classes.c12}><BinaryCell v={child.transferScanned} /></td>
-        <td className={classes.c12}><BinaryCell v={child.transitScanned} /></td>
-      </tr>
+        </Table.Td>
+        <Table.Td className={classes.c12}><TriStateCell v={child.sortScanned} /></Table.Td>
+        <Table.Td className={classes.c12}><TriStateCell v={child.runScanned} /></Table.Td>
+        <Table.Td className={classes.c12}><BinaryCell v={child.pickScanned} /></Table.Td>
+        <Table.Td className={classes.c12}><BinaryCell v={child.invalidPickScanned} tone="warn" /></Table.Td>
+        <Table.Td className={classes.c12}><BinaryCell v={child.transferScanned} /></Table.Td>
+        <Table.Td className={classes.c12}><BinaryCell v={child.transitScanned} /></Table.Td>
+      </Table.Tr>
       {itemsExpanded && (
         <BulkItemRows
           isLoading={itemsQ.isLoading}
@@ -618,7 +611,7 @@ function BulkChildRow({
   );
 }
 
-// Level-3 per-item barcode rows. Rendered as one <tr> per item barcode
+// Level-3 per-item barcode rows. Rendered as one <Table.Tr> per item barcode
 // with binary tick/cross cells (per-item flags are bool on JobItemDto,
 // not tri-state - T.4 correction). Loading + empty states surface a
 // single spanned cell.
@@ -632,20 +625,20 @@ function BulkItemRows({
 }) {
   if (isLoading) {
     return (
-      <tr>
-        <td colSpan={12} className={classes.c38}>
+      <Table.Tr>
+        <Table.Td colSpan={12} className={classes.c38}>
           Loading items...
-        </td>
-      </tr>
+        </Table.Td>
+      </Table.Tr>
     );
   }
   if (items.length === 0) {
     return (
-      <tr>
-        <td colSpan={12} className={classes.c38}>
+      <Table.Tr>
+        <Table.Td colSpan={12} className={classes.c38}>
           No items on file.
-        </td>
-      </tr>
+        </Table.Td>
+      </Table.Tr>
     );
   }
   return (
@@ -657,22 +650,22 @@ function BulkItemRows({
           ? `${jobNumber}-${it.barcode.split('-').pop()}`
           : (it.barcode ?? '-');
         return (
-          <tr key={it.bulkJobItemId} className={classes.c39}>
-            <td className={classes.c16}></td>
-            <td className={classes.c40} style={{ paddingLeft: `${indentPx}px` }}>
+          <Table.Tr key={it.bulkJobItemId} className={classes.c39}>
+            <Table.Td className={classes.c16}></Table.Td>
+            <Table.Td className={classes.c40} style={{ paddingLeft: `${indentPx}px` }}>
               {displayLabel}
-            </td>
-            <td colSpan={3} className={classes.c41}>
+            </Table.Td>
+            <Table.Td colSpan={3} className={classes.c41}>
               W:{it.weight ?? '-'} L:{it.length ?? '-'} H:{it.height ?? '-'} D:{it.depth ?? '-'}
-            </td>
-            <td className={classes.c16}></td>
-            <td className={classes.c12}><BinaryCell v={it.sortScanned ? 1 : 0} /></td>
-            <td className={classes.c12}><BinaryCell v={it.runScanned ? 1 : 0} /></td>
-            <td className={classes.c12}><BinaryCell v={it.pickScanned ? 1 : 0} /></td>
-            <td className={classes.c12}><BinaryCell v={it.invalidPickScanned ? 1 : 0} tone="warn" /></td>
-            <td className={classes.c12}><BinaryCell v={it.transferScanned ? 1 : 0} /></td>
-            <td className={classes.c12}><BinaryCell v={it.transitScanned ? 1 : 0} /></td>
-          </tr>
+            </Table.Td>
+            <Table.Td className={classes.c16}></Table.Td>
+            <Table.Td className={classes.c12}><BinaryCell v={it.sortScanned ? 1 : 0} /></Table.Td>
+            <Table.Td className={classes.c12}><BinaryCell v={it.runScanned ? 1 : 0} /></Table.Td>
+            <Table.Td className={classes.c12}><BinaryCell v={it.pickScanned ? 1 : 0} /></Table.Td>
+            <Table.Td className={classes.c12}><BinaryCell v={it.invalidPickScanned ? 1 : 0} tone="warn" /></Table.Td>
+            <Table.Td className={classes.c12}><BinaryCell v={it.transferScanned ? 1 : 0} /></Table.Td>
+            <Table.Td className={classes.c12}><BinaryCell v={it.transitScanned ? 1 : 0} /></Table.Td>
+          </Table.Tr>
         );
       })}
     </>
@@ -702,42 +695,6 @@ function useDebounced<T>(value: T, delayMs: number): T {
   return debounced;
 }
 
-// Simple numbered pager. Kept local since neither Route Builder nor
-// Route Viewer have a shared paginator component (the only paged surface
-// is AutoAssignLog which paginates server-side via a different shape).
-function Pager({ page, pageCount, onChange }: { page: number; pageCount: number; onChange: (p: number) => void }) {
-  if (pageCount <= 1) return null;
-  // Elide long page runs into: 1 ... p-1 p p+1 ... last. Matches the
-  // legacy AngularJS $scope.pages window used by scans/tpls/jobList.tpl.
-  const pages: (number | 'gap')[] = [];
-  const push = (v: number | 'gap') => { pages.push(v); };
-  const win = 1;
-  push(1);
-  if (page - win > 2) push('gap');
-  for (let p = Math.max(2, page - win); p <= Math.min(pageCount - 1, page + win); p++) push(p);
-  if (page + win < pageCount - 1) push('gap');
-  if (pageCount > 1 && pages[pages.length - 1] !== pageCount) push(pageCount);
-  return (
-    <Group gap={4} justify="center" wrap="nowrap" px={8} py={6} fz="xs" className={classes.c42}>
-      <Button variant="neutral" size="sm" onClick={() => onChange(page - 1)} disabled={page <= 1}>Prev</Button>
-      {pages.map((p, i) => p === 'gap' ? (
-        <Text key={`gap-${i}`} component="span" px={4} className={classes.c20}>...</Text>
-      ) : (
-        <Button
-          key={p}
-          variant="neutral"
-          size="sm"
-          active={p === page}
-          onClick={() => onChange(p)}
-          aria-label={`Page ${p}`}
-        >
-          {p}
-        </Button>
-      ))}
-      <Button variant="neutral" size="sm" onClick={() => onChange(page + 1)} disabled={page >= pageCount}>Next</Button>
-    </Group>
-  );
-}
 
 const BULK_PAGE_SIZE = 100;
 
@@ -1074,13 +1031,13 @@ export default function ScanManager() {
         <RvOverviewBox runDate={runDate} />
       </Box>
 
-      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c43}>
+      <Group gap={6} p={6} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c43}>
         <Stack gap={0} flex={1} className={classes.c46}>
           <RvBox title={mode === 'Bulk' ? 'Bulk Scans' : 'Routed Scans'}>
             {mode === 'Bulk' && (
-              <table className={classes.c47}>
-                <thead className={classes.c48}>
-                  <tr className={classes.c30}>
+              <Table className={classes.c47}>
+                <Table.Thead className={classes.c48}>
+                  <Table.Tr className={classes.c30}>
                     <SortableTh label="Client" active={bulkSort.key === 'clientCode'} dir={bulkSort.dir} onClick={() => toggleBulkSort('clientCode')} />
                     <SortableTh label="Job #" active={bulkSort.key === 'jobNumber'} dir={bulkSort.dir} onClick={() => toggleBulkSort('jobNumber')} />
                     <SortableTh label="D Date" active={bulkSort.key === 'deliveryDate'} dir={bulkSort.dir} onClick={() => toggleBulkSort('deliveryDate')} />
@@ -1093,9 +1050,9 @@ export default function ScanManager() {
                     <SortableTh label="iP" align="center" title="Invalid Pickup" active={bulkSort.key === 'invalidPickScanned'} dir={bulkSort.dir} onClick={() => toggleBulkSort('invalidPickScanned')} />
                     <SortableTh label="T" align="center" title="Transfer" active={bulkSort.key === 'transferScanned'} dir={bulkSort.dir} onClick={() => toggleBulkSort('transferScanned')} />
                     <SortableTh label="iT" align="center" title="In Transit" active={bulkSort.key === 'transitScanned'} dir={bulkSort.dir} onClick={() => toggleBulkSort('transitScanned')} />
-                  </tr>
-                </thead>
-                <tbody>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {pagedBulk.map((r) => {
                     const active = selectedRootJobId === r.bulkJobId;
                     const children = bulkChildMap.get(r.bulkJobId) ?? [];
@@ -1120,19 +1077,19 @@ export default function ScanManager() {
                     );
                   })}
                   {sortedBulk.length === 0 && !bulkQ.isLoading && (
-                    <tr><td className={classes.c49} colSpan={12}>No scan rows for this date.</td></tr>
+                    <Table.Tr><Table.Td className={classes.c49} colSpan={12}><NoData compact icon={<Icon lucide={Inbox} />} title="No scans for this date" message="No scan rows on this date. Try another date." /></Table.Td></Table.Tr>
                   )}
                   {bulkQ.isLoading && (
-                    <tr><td className={classes.c49} colSpan={12}>Loading...</td></tr>
+                    <TableSkeletonRows colSpan={12} />
                   )}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
             )}
             {mode === 'Routed' && (
-              <table className={classes.c47}>
-                <thead className={classes.c48}>
-                  <tr className={classes.c30}>
-                    <th className={classes.c50}></th>
+              <Table className={classes.c47}>
+                <Table.Thead className={classes.c48}>
+                  <Table.Tr className={classes.c30}>
+                    <Table.Th className={classes.c50}></Table.Th>
                     <SortableTh label="Client" active={routedSort.key === 'clientCode'} dir={routedSort.dir} onClick={() => toggleRoutedSort('clientCode')} />
                     <SortableTh label="Job #" active={routedSort.key === 'jobNumber'} dir={routedSort.dir} onClick={() => toggleRoutedSort('jobNumber')} />
                     <SortableTh label="Address" active={routedSort.key === 'toAddress'} dir={routedSort.dir} onClick={() => toggleRoutedSort('toAddress')} />
@@ -1140,13 +1097,13 @@ export default function ScanManager() {
                     <SortableTh label="Stage" active={routedSort.key === 'stage'} dir={routedSort.dir} onClick={() => toggleRoutedSort('stage')} />
                     {/* Tote column header (task #47.2). Not sortable - value
                         is derived client-side from item-progress on expand. */}
-                    <th className={classes.c51} title="Current tote (derived from item progress)">Tote</th>
+                    <Table.Th className={classes.c51} title="Current tote (derived from item progress)">Tote</Table.Th>
                     <SortableTh label="Legs" align="center" active={routedSort.key === 'legs'} dir={routedSort.dir} onClick={() => toggleRoutedSort('legs')} />
                     <SortableTh label="Items" align="center" active={routedSort.key === 'items'} dir={routedSort.dir} onClick={() => toggleRoutedSort('items')} />
                     <SortableTh label="Flags" align="center" active={routedSort.key === 'flags'} dir={routedSort.dir} onClick={() => toggleRoutedSort('flags')} />
-                  </tr>
-                </thead>
-                <tbody>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {sortedRouted.map((r) => {
                     const active = selectedRootJobId === r.jobId;
                     const expanded = expandedIds.includes(r.jobId);
@@ -1165,13 +1122,13 @@ export default function ScanManager() {
                     );
                   })}
                   {sortedRouted.length === 0 && !routedQ.isLoading && (
-                    <tr><td className={classes.c49} colSpan={10}>No routed shipments for this date.</td></tr>
+                    <Table.Tr><Table.Td className={classes.c49} colSpan={10}><NoData compact icon={<Icon lucide={Inbox} />} title="No routed shipments" message="No shipments were routed on this date. Try another date." /></Table.Td></Table.Tr>
                   )}
                   {routedQ.isLoading && (
-                    <tr><td className={classes.c49} colSpan={10}>Loading...</td></tr>
+                    <TableSkeletonRows colSpan={10} />
                   )}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
             )}
           </RvBox>
           {mode === 'Bulk' && (
@@ -1182,40 +1139,40 @@ export default function ScanManager() {
         <Box w={384} className={classes.c52}>
           <RvBox title="Scan Detail">
             {selectedRootJobId == null && (
-              <Box p="sm" fz="xs" className={classes.c20}>Pick a row to see its scan history.</Box>
+              <NoData compact icon={<Icon lucide={MousePointerClick} />} title="No row selected" message="Pick a row to see its scan history." />
             )}
             {selectedRootJobId != null && (
-              <table className={classes.c47}>
-                <thead className={classes.c48}>
-                  <tr className={classes.c30}>
-                    <th className={classes.c16}>Time</th>
-                    <th className={classes.c16}>Scan</th>
-                    <th className={classes.c16}>By</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className={classes.c47}>
+                <Table.Thead className={classes.c48}>
+                  <Table.Tr className={classes.c30}>
+                    <Table.Th className={classes.c16}>Time</Table.Th>
+                    <Table.Th className={classes.c16}>Scan</Table.Th>
+                    <Table.Th className={classes.c16}>By</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
                   {detailRows.map((s) => (
-                    <tr key={s.scanId} className={classes.c53}>
-                      <td className={classes.c54}>
+                    <Table.Tr key={s.scanId} className={classes.c53}>
+                      <Table.Td className={classes.c54}>
                         {s.scanDateTime ? new Date(s.scanDateTime).toLocaleTimeString() : '-'}
-                      </td>
-                      <td className={classes.c16}>{s.scanDetail ?? '-'}</td>
-                      <td className={classes.c16}>
+                      </Table.Td>
+                      <Table.Td className={classes.c16}>{s.scanDetail ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c16}>
                         {s.courier ?? '-'}
                         {s.isNpAgent && (
                           <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c55}>NP</Text>
                         )}
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   ))}
                   {detailRows.length === 0 && !detailQ.isLoading && (
-                    <tr><td className={classes.c56} colSpan={3}>No scans on file.</td></tr>
+                    <Table.Tr><Table.Td className={classes.c56} colSpan={3}><NoData compact icon={<Icon lucide={Inbox} />} title="No scans yet" message="This job has no scans on file." /></Table.Td></Table.Tr>
                   )}
                   {detailQ.isLoading && (
-                    <tr><td className={classes.c56} colSpan={3}>Loading...</td></tr>
+                    <TableSkeletonRows colSpan={3} />
                   )}
-                </tbody>
-              </table>
+                </Table.Tbody>
+              </Table>
             )}
           </RvBox>
         </Box>

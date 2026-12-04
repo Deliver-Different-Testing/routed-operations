@@ -1,3 +1,7 @@
+import { ExternalLink, UserPlus } from 'lucide-react';
+import { LoadingState } from '../common/LoadingState';
+import { IconPlane } from '@tabler/icons-react';
+import { Icon } from '../common/icon/Icon';
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
@@ -43,7 +47,7 @@ import { useToast } from '../../context/ToastContext';
 import { messageWithRef } from '../../services/api';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
 import { clientsService, type ClientGeocodeResult } from '../../services/clientsService';
-import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack } from '@mantine/core';
+import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './ScheduleDetailModal.module.css';
 
@@ -1266,7 +1270,7 @@ export function ScheduleDetailModal({
     >
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">
-          Failed to load schedule: {(query.error as Error).message}
+          Couldn’t load schedule: {(query.error as Error).message}
         </Box>
       )}
 
@@ -1506,7 +1510,7 @@ export function ScheduleDetailModal({
                     <Text component="span" fz="xs" className={classes.text2}>Working out the dates...</Text>
                   ) : occurrencesQuery.isError ? (
                     <Text component="span" fz="xs" className={classes.text2}>
-                      Could not work out the dates just now.
+                      Couldn’t work out the dates just now.
                     </Text>
                   ) : (occurrencesQuery.data?.length ?? 0) === 0 ? (
                     <Text component="span" fz="xs" className={classes.text2}>
@@ -1581,26 +1585,15 @@ export function ScheduleDetailModal({
             )}
           </SimpleGrid>
 
-          <nav
-            className={classes.el1}
-            aria-label="Schedule detail tabs"
-          >
-            <TabButton active={tab === 'clients'} onClick={() => setTab('clients')}>
-              Clients
-            </TabButton>
-            <TabButton active={tab === 'route'} onClick={() => setTab('route')}>
-              Route
-            </TabButton>
-            <TabButton active={tab === 'days'} onClick={() => setTab('days')}>
-              Operating days
-            </TabButton>
-            <TabButton active={tab === 'coverage'} onClick={() => setTab('coverage')}>
-              Coverage
-            </TabButton>
-            <TabButton active={tab === 'roster'} onClick={() => setTab('roster')}>
-              Roster
-            </TabButton>
-          </nav>
+          <Tabs value={tab} onChange={(v) => v && setTab(v as ModalTab)}>
+            <Tabs.List aria-label="Schedule detail tabs">
+              <Tabs.Tab value="clients">Clients</Tabs.Tab>
+              <Tabs.Tab value="route">Route</Tabs.Tab>
+              <Tabs.Tab value="days">Operating days</Tabs.Tab>
+              <Tabs.Tab value="coverage">Coverage</Tabs.Tab>
+              <Tabs.Tab value="roster">Roster</Tabs.Tab>
+            </Tabs.List>
+          </Tabs>
 
           {tab === 'clients' && (
             <ClientsTab
@@ -1770,7 +1763,7 @@ function ClientsTab({
       toast.show('Override removed. This client now follows the schedule.', 'success');
     },
     onError: (e: Error) => {
-      toast.show(`Could not remove the override: ${e.message}`, 'error');
+      toast.show(`Couldn’t remove the override: ${e.message}`, 'error');
     },
   });
 
@@ -1912,7 +1905,7 @@ function ClientsTab({
             </Text>
           </h3>
           {overridesQuery.isLoading && (
-            <Text component="p" fz="xs" fs="italic" mt={8} className={classes.text2}>Loading overrides...</Text>
+            <LoadingState>Loading overrides...</LoadingState>
           )}
           {!overridesQuery.isLoading && overrides.length === 0 && (
             <Text component="p" fz="xs" fs="italic" mt={8} className={classes.text2}>
@@ -2107,11 +2100,7 @@ function ClientsTab({
           onClick={() => onAttachClients(data.scheduleId)}
           title="Configure this schedule for one or more clients"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21c0-4 4-7 8-7s8 3 8 7" />
-            <path d="M18 4v6M15 7h6" />
-          </svg>
+          <Icon lucide={UserPlus} size={14} />
           Configure for client
         </Button>
       </section>
@@ -2591,7 +2580,7 @@ function CoverageTab({
             )}
             {polygonsError && !polygonsLoading && (
               <Box p="sm" fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box12}>
-                Failed to load polygons: {polygonsError}
+                Couldn’t load polygons: {polygonsError}
               </Box>
             )}
             {!polygonsLoading && !polygonsError && (
@@ -3007,11 +2996,11 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
         </Group>
 
         {routesQuery.isLoading && (
-          <Box fz="xs" fs="italic" className={classes.text2}>Loading routes...</Box>
+          <LoadingState>Loading routes...</LoadingState>
         )}
         {routesQuery.isError && (
           <Box fz="xs" c="red" fs="italic">
-            Failed to load routes: {(routesQuery.error as Error).message}
+            Couldn’t load routes: {(routesQuery.error as Error).message}
           </Box>
         )}
         {!routesQuery.isLoading && boundRoutes.length === 0 && (
@@ -3061,11 +3050,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                     title="Open the Route Roster in a new tab"
                   >
                     Roster
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                      <polyline points="15 3 21 3 21 9" />
-                      <line x1="10" y1="14" x2="21" y2="3" />
-                    </svg>
+                    <Icon lucide={ExternalLink} size={14} />
                   </a>
                 </Group>
 
@@ -3142,9 +3127,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                       )}
                       {isFlight && (
                         <Text component="span" display="inline-flex" fw={500} px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text21}>
-                          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
-                          </svg>
+                          <Icon tabler={IconPlane} size={10} />
                           Flight
                         </Text>
                       )}
@@ -3166,11 +3149,7 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
                     title="Open the Linehaul Roster in a new tab"
                   >
                     Roster
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                      <polyline points="15 3 21 3 21 9" />
-                      <line x1="10" y1="14" x2="21" y2="3" />
-                    </svg>
+                    <Icon lucide={ExternalLink} size={14} />
                   </a>
                 </Group>
 
@@ -3279,30 +3258,6 @@ function TargetTypeChip({ type }: { type: number | string | null }) {
 }
 
 // ─── Bits ────────────────────────────────────────────────────────────
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <UnstyledButton
-      type="button"
-      onClick={onClick}
-      className={`${classes.unstyledbutton1} ${
-        active
-          ? classes.unstyledbutton2
-          : classes.unstyledbutton3
-      }`}
-    >
-      {children}
-    </UnstyledButton>
-  );
-}
 
 /** Spec 6.1 rule 5. `onSelect` omitted keeps the old read-only rendering,
  *  which override mode still wants: an override cannot change who can book

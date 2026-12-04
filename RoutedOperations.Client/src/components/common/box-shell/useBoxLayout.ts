@@ -129,7 +129,7 @@ export function useBoxLayout({
                 if (after !== before) reloadFromStorage();
             })
             .catch(error => {
-                if (!cancelled) console.error('Failed to load dispatch layouts from server:', error);
+                if (!cancelled) console.error('Couldn’t load dispatch layouts from server:', error);
             })
             .finally(() => {
                 if (cancelled) return;

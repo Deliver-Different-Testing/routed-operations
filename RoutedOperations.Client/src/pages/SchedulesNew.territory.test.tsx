@@ -100,19 +100,19 @@ describe('Schedules NEW - Zone groups tab', () => {
     renderWithProviders(<SchedulesNew />);
 
     // The schedule tabs are untouched - territory is added, not swapped in.
-    expect(await screen.findByRole('button', { name: /^Schedules/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Schedule Bundles/ })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /^Schedules/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Schedule Bundles/ })).toBeInTheDocument();
     // S6 (2026-11-10): the read-only Recurring Routes tab was removed. Routes
     // are managed in Scheduled Routes; the Roster tab shows them per schedule.
     expect(screen.queryByRole('button', { name: /Recurring Routes/ })).not.toBeInTheDocument();
 
-    expect(screen.getByRole('button', { name: /^Zone groups$/ })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^Zone groups$/ })).toBeInTheDocument();
 
     // Spec 3.2: these are sub-views INSIDE Zone groups. If they reappear as
     // top-level tabs the nesting the spec asked for has been lost.
-    expect(screen.queryByRole('button', { name: /^Zones$/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Postcode Groups$/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Depots$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^Zones$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^Postcode Groups$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^Depots$/ })).not.toBeInTheDocument();
   });
 
   it('shows the three sub-views once Zone groups is open, groups first', async () => {
@@ -120,13 +120,13 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
 
-    expect(await screen.findByRole('button', { name: /^Postcode Groups$/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Postcodes$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /^Postcode Groups$/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Postcodes$/ })).toBeInTheDocument();
     // ZG5 / D3 (Marcus 11 Nov): the NZ sub-view lists postcodes, so it says so.
-    expect(screen.queryByRole('button', { name: /^Zones$/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Depots$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^Zones$/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Depots$/ })).toBeInTheDocument();
   });
 
   it('lists rating zones with Bind Polygons for a non-US tenant that has zone names', async () => {
@@ -136,7 +136,7 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
 
     expect(await screen.findByText('Rating Zones')).toBeInTheDocument();
     expect(screen.getByText('MEL CBD')).toBeInTheDocument();
@@ -147,8 +147,8 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await screen.findByRole('button', { name: /^Postcode Groups$/ });
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
+    await screen.findByRole('radio', { name: /^Postcode Groups$/ });
 
     expect(screen.queryByText('Rating Zones')).not.toBeInTheDocument();
   });
@@ -158,8 +158,8 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await user.click(await screen.findByRole('button', { name: /^Postcodes$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Postcodes$/ }));
 
     // The grid's own add-row action proves we reached the maintenance
     // surface, not just a pill that renders a heading.
@@ -172,14 +172,14 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await user.click(await screen.findByRole('button', { name: /^Postcodes$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Postcodes$/ }));
     await screen.findByRole('button', { name: /^\+ Add Postcode$/ });
     // One for the groups sub-view (mounted on open), one for zones.
     await waitFor(() => expect(bootstrapCalls).toBe(2));
 
-    await user.click(screen.getByRole('button', { name: /^Depots$/ }));
-    await user.click(screen.getByRole('button', { name: /^Postcodes$/ }));
+    await user.click(screen.getByRole('radio', { name: /^Depots$/ }));
+    await user.click(screen.getByRole('radio', { name: /^Postcodes$/ }));
     await screen.findByRole('button', { name: /^\+ Add Postcode$/ });
 
     // Still two. The territory payload is the whole BulkZonePostcode table on
@@ -200,13 +200,13 @@ describe('Schedules NEW - Zone groups tab', () => {
       </>,
     );
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
     await waitFor(() =>
       expect(screen.getByTestId('search').textContent).toContain('tab=zonegroups'));
 
     // Back on Schedules the param is removed rather than left as
     // ?tab=schedules, so the default page keeps a clean URL.
-    await user.click(screen.getByRole('button', { name: /^Schedules/ }));
+    await user.click(screen.getByRole('tab', { name: /^Schedules/ }));
     await waitFor(() =>
       expect(screen.getByTestId('search').textContent).not.toContain('tab='));
   });
@@ -216,7 +216,7 @@ describe('Schedules NEW - Zone groups tab', () => {
     renderWithProviders(<SchedulesNew />, { initialRoute: '/schedules-new?tab=zonegroups' });
 
     // Acceptance item 6: a shared link lands on the tab, not on Schedules.
-    expect(await screen.findByRole('button', { name: /^Postcode Groups$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /^Postcode Groups$/ })).toBeInTheDocument();
   });
 
   it('falls back to Schedules when ?tab= is a value we do not know', async () => {
@@ -224,8 +224,8 @@ describe('Schedules NEW - Zone groups tab', () => {
     renderWithProviders(<SchedulesNew />, { initialRoute: '/schedules-new?tab=nonsense' });
 
     // Not a blank page: an unknown tab renders the default one.
-    expect(await screen.findByRole('button', { name: /^Schedules/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Postcode Groups$/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /^Schedules/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^Postcode Groups$/ })).not.toBeInTheDocument();
   });
 
   it('hides + New Schedule while Zone groups is open', async () => {
@@ -235,7 +235,7 @@ describe('Schedules NEW - Zone groups tab', () => {
 
     expect(await screen.findByRole('button', { name: /\+ New Schedule/ })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /^Zone groups$/ }));
+    await user.click(screen.getByRole('tab', { name: /^Zone groups$/ }));
 
     // The page-level primary action creates a SCHEDULE. Under Zone groups
     // that is the wrong verb for what is on screen.
@@ -248,19 +248,19 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
 
     // Same DB entities, different operator-facing words. A US operator who
     // sees "Postcode Groups" and "Depots" does not recognise their own data.
-    expect(screen.getByRole('button', { name: /^Locations$/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Postcode Groups$/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^Locations$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^Postcode Groups$/ })).not.toBeInTheDocument();
 
     // NOT "Zip Groups". The postcode-group section is hidden on US (see
     // the next test), so a pill named after it would point at the one
     // thing the view no longer shows. What is left there is the US
     // ZoneGroup and ZoneName grids.
-    expect(await screen.findByRole('button', { name: /^Zone Groups$/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Zip Groups$/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /^Zone Groups$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^Zip Groups$/ })).not.toBeInTheDocument();
   });
 
   it('hides the postcode-group section on US but keeps it on NZ', async () => {
@@ -272,8 +272,8 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await screen.findByRole('button', { name: /^Zone Groups$/ });
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
+    await screen.findByRole('radio', { name: /^Zone Groups$/ });
 
     expect(screen.queryByRole('button', { name: /Add Zip Group/i })).not.toBeInTheDocument();
     // The US-only grids it shares the view with are still there.
@@ -289,7 +289,7 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
 
     expect(await screen.findByRole('button', { name: /Add Postcode Group/i })).toBeInTheDocument();
   });
@@ -304,8 +304,8 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await user.click(await screen.findByRole('button', { name: /^Zones$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Zones$/ }));
 
     // Congestion is unique to the zips grid, so it proves that grid is the
     // one on screen. Zone Name and Zone Group headers appear on the Zone
@@ -320,8 +320,8 @@ describe('Schedules NEW - Zone groups tab', () => {
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
 
-    await user.click(await screen.findByRole('button', { name: /^Zone groups$/ }));
-    await user.click(await screen.findByRole('button', { name: /^Postcodes$/ }));
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Postcodes$/ }));
 
     expect(await screen.findByRole('columnheader', { name: /^Postcode Group/i })).toBeInTheDocument();
   });

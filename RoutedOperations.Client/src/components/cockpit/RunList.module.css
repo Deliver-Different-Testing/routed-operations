@@ -54,7 +54,7 @@
 .c10 {
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
@@ -68,7 +68,7 @@
 .c12 {
   padding-inline: 0.5rem;
   padding-block: 0.125rem;
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.025em;
   color: var(--mantine-color-green-text);
@@ -117,13 +117,13 @@
 }
 
 .c20 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
   background-color: var(--mantine-color-grape-light);
   color: var(--mantine-color-grape-text);
 }
 
 .c21 {
-  font-size: rem(9px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c22 {
@@ -165,12 +165,12 @@
 }
 
 .c29 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
 .c30 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }

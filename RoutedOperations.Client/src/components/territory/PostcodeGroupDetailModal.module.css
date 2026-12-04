@@ -18,7 +18,7 @@
 }
 
 .c5 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
 }
 
@@ -159,7 +159,7 @@
 }
 
 .c30 {
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .c31 {

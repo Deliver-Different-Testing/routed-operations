@@ -1,7 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { Table } from '@mantine/core';
 import { routeViewerService } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
 import classes from './RvOverviewBox.module.css';
+import { NoData } from '../../components/common/no-data';
+import { Icon } from '../../components/common/icon/Icon';
+import { Inbox } from 'lucide-react';
 
 // Region roll-up box (master Section 7.14). One row per region with
 // REGION / TOTAL / SORT SCAN / RUN SCAN / PICKED UP / TODO columns. Row
@@ -57,18 +61,18 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
 
   return (
     <RvBox title="Overview">
-      <table className={classes.c1}>
-        <thead className={classes.c2}>
-          <tr className={classes.c3}>
-            <th className={classes.c4}>Region</th>
-            <th className={classes.c4}>Total</th>
-            <th className={classes.c4}>Sort Scan</th>
-            <th className={classes.c4}>Run Scan</th>
-            <th className={classes.c4}>Picked Up</th>
-            <th className={classes.c5}>Todo</th>
-          </tr>
-        </thead>
-        <tbody>
+      <Table className={classes.c1}>
+        <Table.Thead className={classes.c2}>
+          <Table.Tr className={classes.c3}>
+            <Table.Th className={classes.c4}>Region</Table.Th>
+            <Table.Th className={classes.c4}>Total</Table.Th>
+            <Table.Th className={classes.c4}>Sort Scan</Table.Th>
+            <Table.Th className={classes.c4}>Run Scan</Table.Th>
+            <Table.Th className={classes.c4}>Picked Up</Table.Th>
+            <Table.Th className={classes.c5}>Todo</Table.Th>
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {rows.map((r) => {
             // Legacy tints the row background with the .class colour
             // (green / orange / red) at Percent% width, giving each
@@ -79,37 +83,37 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
               : r.class === 'red' ? classes.k3
               : classes.k4;
             return (
-              <tr
+              <Table.Tr
                 key={r.regionId}
                 className={`${classes.c7} ${
                   onRegionPick ? classes.c6 : ''
                 }`}
                 onClick={onRegionPick ? () => onRegionPick(r.regionId) : undefined}
               >
-                <td className={classes.c8}>
+                <Table.Td className={classes.c8}>
                   <div
                     className={`${classes.c9} ${barColour} ${classes.c10}`}
                     style={{ width: `${Math.max(0, Math.min(100, Number(r.percent) || 0))}%` }}
                   />
                   {r.region ?? '-'}
-                </td>
-                <td className={classes.c4}>{r.total}</td>
-                <td className={classes.c4}>{r.sortScan}</td>
-                <td className={classes.c4}>{r.runScan}</td>
-                <td className={classes.c4}>{r.pickedUp}</td>
-                <td className={classes.c11}>{r.toDo}</td>
-              </tr>
+                </Table.Td>
+                <Table.Td className={classes.c4}>{r.total}</Table.Td>
+                <Table.Td className={classes.c4}>{r.sortScan}</Table.Td>
+                <Table.Td className={classes.c4}>{r.runScan}</Table.Td>
+                <Table.Td className={classes.c4}>{r.pickedUp}</Table.Td>
+                <Table.Td className={classes.c11}>{r.toDo}</Table.Td>
+              </Table.Tr>
             );
           })}
           {rows.length === 0 && !query.isLoading && (
-            <tr>
-              <td className={classes.c12} colSpan={6}>
-                No regions with jobs for this date.
-              </td>
-            </tr>
+            <Table.Tr>
+              <Table.Td className={classes.c12} colSpan={6}>
+                <NoData compact icon={<Icon lucide={Inbox} />} title="No jobs for this date" message="No regions have jobs on this date. Try another date." />
+              </Table.Td>
+            </Table.Tr>
           )}
-        </tbody>
-      </table>
+        </Table.Tbody>
+      </Table>
     </RvBox>
   );
 }

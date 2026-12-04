@@ -237,7 +237,7 @@ test.describe('Truck rows in the bulk import wizard', () => {
   test('when every row is refused the operator still gets the summary, not a one-line failure', async ({ page }) => {
     await mockWizardApis(page, SPEEDS, {
       messageId: 'x', success: false,
-      messages: [{ message: 'Failed to create any of the 2 job(s). See per-job reasons below.' }],
+      messages: [{ message: 'Couldn’t create any of the 2 job(s). See per-job reasons below.' }],
       jobs: REJECTED,
     }, {
       importStatus: 400,

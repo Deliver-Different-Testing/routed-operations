@@ -7,7 +7,7 @@
 
 .sm {
   padding: 2px var(--mantine-spacing-xs);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
 }
 
 .md {

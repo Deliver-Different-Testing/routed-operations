@@ -1,7 +1,11 @@
+import { Copy, Globe } from 'lucide-react';
+import { LoadingState } from '../../components/common/LoadingState';
+import { Pager } from '../../components/common/Pager';
+import { Icon } from '../../components/common/icon/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router';
-import { Checkbox, Radio, TextInput, Group, Text, Stack, Box } from '@mantine/core';
+import { Checkbox, Radio, TextInput, Group, Text, Stack, Box, Table } from '@mantine/core';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
@@ -93,39 +97,6 @@ function sortEvents(rows: EventRow[], sort: ListSort | null): EventRow[] {
   });
 }
 
-// Numbered pager with prev/next. Same shape used by ScanManager's inline
-// Pager; kept local so CS does not couple to Scan Manager's file.
-function Pager({ page, pageCount, onChange }: { page: number; pageCount: number; onChange: (p: number) => void }) {
-  if (pageCount <= 1) return null;
-  const pages: (number | 'gap')[] = [];
-  const push = (v: number | 'gap') => { pages.push(v); };
-  const win = 1;
-  push(1);
-  if (page - win > 2) push('gap');
-  for (let p = Math.max(2, page - win); p <= Math.min(pageCount - 1, page + win); p++) push(p);
-  if (page + win < pageCount - 1) push('gap');
-  if (pageCount > 1 && pages[pages.length - 1] !== pageCount) push(pageCount);
-  return (
-    <Group gap={4} justify="center" wrap="nowrap" px={8} py={6} fz="xs" className={classes.c1}>
-      <Button variant="neutral" size="sm" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="Previous page">‹</Button>
-      {pages.map((p, i) => p === 'gap' ? (
-        <Text key={`gap-${i}`} component="span" px={4} className={classes.c2}>...</Text>
-      ) : (
-        <Button
-          key={p}
-          variant="neutral"
-          size="sm"
-          active={p === page}
-          onClick={() => onChange(p)}
-          aria-label={`Page ${p}`}
-        >
-          {p}
-        </Button>
-      ))}
-      <Button variant="neutral" size="sm" onClick={() => onChange(page + 1)} disabled={page >= pageCount} aria-label="Next page">›</Button>
-    </Group>
-  );
-}
 
 export default function CustomerServices() {
   const user = useAuth();
@@ -392,7 +363,7 @@ export default function CustomerServices() {
           {jobSearchFocused && jobQuery.trim() && (
             <Box pos="absolute" left={0} mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" w={320} mah={320} className={classes.c6}>
               {jobSearching && (
-                <Box px="sm" py={8} fz="xs" fs="italic" className={classes.c2}>Searching...</Box>
+                <LoadingState>Searching...</LoadingState>
               )}
               {!jobSearching && jobHits.length === 0 && (
                 <Box px="sm" py={8} fz="xs" fs="italic" className={classes.c2}>No results</Box>
@@ -446,14 +417,14 @@ export default function CustomerServices() {
         />
       )}
 
-      <Group gap={0} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c3}>
+      <Group gap={6} p={6} align="stretch" wrap="nowrap" flex={1} mih={0} className={classes.c3}>
         <Stack gap={0} w="50%" className={classes.c11}>
           <RvBox title="Events">
-            <table className={classes.c12}>
-              <thead className={classes.c13}>
-                <tr className={classes.c14}>
+            <Table className={classes.c12}>
+              <Table.Thead className={classes.c13}>
+                <Table.Tr className={classes.c14}>
                   {visibleColumns.map((c) => (
-                    <th
+                    <Table.Th
                       key={c.field}
                       className={classes.c15}
                       onClick={onHeaderClick(c.field)}
@@ -466,12 +437,12 @@ export default function CustomerServices() {
                       title="Click to sort. Click again to reverse."
                     >
                       {c.label}{sortIndicator(sort, c.field)}
-                    </th>
+                    </Table.Th>
                   ))}
-                  <th className={classes.c16} aria-label="Actions"></th>
-                </tr>
-              </thead>
-              <tbody>
+                  <Table.Th className={classes.c16} aria-label="Actions"></Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
                 {paged.map((r) => {
                   const active = selectedEventId === r.bulkEventId;
                   // Legacy csControl.generateDirectLink returns early
@@ -479,7 +450,7 @@ export default function CustomerServices() {
                   // to build the URL server-side.
                   const canCopyLink = !r.internal && r.clientId != null;
                   return (
-                    <tr
+                    <Table.Tr
                       key={r.bulkEventId}
                       onClick={() => {
                         setSelectedEventId(r.bulkEventId);
@@ -498,17 +469,17 @@ export default function CustomerServices() {
                         active ? classes.c17 : classes.c18
                       }`}
                     >
-                      <td className={classes.c20}>{tenantDateTime(r.created, tzOpts)}</td>
-                      <td className={classes.c20}>{r.bulkEventId}</td>
-                      <td className={classes.c20}>{r.jobNumber ?? '-'}</td>
-                      <td className={classes.c21}>{r.courierCode ?? '-'}</td>
-                      <td className={classes.c21}>{r.createdByName ?? '-'}</td>
-                      <td className={classes.c21}>
+                      <Table.Td className={classes.c20}>{tenantDateTime(r.created, tzOpts)}</Table.Td>
+                      <Table.Td className={classes.c20}>{r.bulkEventId}</Table.Td>
+                      <Table.Td className={classes.c20}>{r.jobNumber ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c21}>{r.courierCode ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c21}>{r.createdByName ?? '-'}</Table.Td>
+                      <Table.Td className={classes.c21}>
                         {r.internal && <Text component="span" display="inline-block" px={4} bdrs="sm" mr={2} className={classes.c22}>TEAM</Text>}
                         {r.clientFollowup && <Text component="span" display="inline-block" px={4} bdrs="sm" className={classes.c23}>CLIENT</Text>}
-                      </td>
+                      </Table.Td>
                       {showClientVisibleCol && (
-                        <td className={classes.c24}>
+                        <Table.Td className={classes.c24}>
                           {!r.internal && (
                             <Text
                               aria-label="Client visible"
@@ -518,15 +489,15 @@ export default function CustomerServices() {
                               ✓
                             </Text>
                           )}
-                        </td>
+                        </Table.Td>
                       )}
-                      <td className={classes.c26}>
+                      <Table.Td className={classes.c26}>
                         {r.closedDate ? `${tenantDateTime(r.closedDate, tzOpts)} (${r.closedByName ?? '?'})` : '-'}
-                      </td>
-                      <td className={classes.c27} title={r.notes ?? undefined}>
+                      </Table.Td>
+                      <Table.Td className={classes.c27} title={r.notes ?? undefined}>
                         {r.notes ?? '-'}
-                      </td>
-                      <td className={classes.c24}>
+                      </Table.Td>
+                      <Table.Td className={classes.c24}>
                         {canCopyLink && (
                           <button
                             type="button"
@@ -540,46 +511,32 @@ export default function CustomerServices() {
                           >
                             {/* clipboard-copy SVG (16x16) - inline to
                                 avoid an icon-pack dependency for one glyph. */}
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden="true"
-                            >
-                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                            </svg>
+                            <Icon lucide={Copy} size={14} aria-hidden />
                           </button>
                         )}
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   );
                 })}
                 {sorted.length === 0 && !q.isLoading && (
-                  <tr>
-                    <td className={classes.c29} colSpan={colCount + 1}>
+                  <Table.Tr>
+                    <Table.Td className={classes.c29} colSpan={colCount + 1}>
                       No events for this date / filter.
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                 )}
                 {q.isLoading && (
-                  <tr>
-                    <td className={classes.c29} colSpan={colCount + 1}>Loading...</td>
-                  </tr>
+                  <Table.Tr>
+                    <Table.Td className={classes.c29} colSpan={colCount + 1}>Loading...</Table.Td>
+                  </Table.Tr>
                 )}
-              </tbody>
-            </table>
+              </Table.Tbody>
+            </Table>
           </RvBox>
           <Pager page={currentPage} pageCount={pageCount} onChange={setPage} />
         </Stack>
 
-        <Stack gap={0} flex={1} className={classes.c3}>
+        <Stack gap={6} flex={1} className={classes.c3}>
           {selectedEventId != null && (
             <EventActions
               eventId={selectedEventId}
@@ -819,22 +776,7 @@ function EventActions({ eventId, isClosed, trackingLink, onDone }: {
         >
           {/* Globe icon (legacy fa-globe). Inline SVG so we don't pull
               in an icon-pack dependency for this one glyph. */}
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="2" y1="12" x2="22" y2="12"></line>
-            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-          </svg>
+          <Icon lucide={Globe} size={14} aria-hidden />
           Track it
         </button>
       )}

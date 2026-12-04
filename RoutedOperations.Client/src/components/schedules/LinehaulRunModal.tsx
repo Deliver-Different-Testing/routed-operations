@@ -101,7 +101,7 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
         masterBookingId: full.masterBookingId,
       });
     } catch (e) {
-      toast.show(extractLinehaulError(e, 'Failed to load linehaul run'), 'error');
+      toast.show(extractLinehaulError(e, 'Couldn’t load linehaul run'), 'error');
       setSelectedId(null);
     } finally {
       setBusy(false);
@@ -138,7 +138,7 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
         masterBookingId: saved.masterBookingId,
       });
     } catch (e) {
-      toast.show(extractLinehaulError(e, 'Failed to save linehaul run'), 'error');
+      toast.show(extractLinehaulError(e, 'Couldn’t save linehaul run'), 'error');
     } finally {
       setBusy(false);
     }
@@ -160,7 +160,7 @@ export function LinehaulRunModal({ open, onClose, runs, depots, couriers, onRuns
       toast.show('Linehaul run deleted', 'success');
       startNew();
     } catch (e) {
-      toast.show(extractLinehaulError(e, 'Failed to delete linehaul run'), 'error');
+      toast.show(extractLinehaulError(e, 'Couldn’t delete linehaul run'), 'error');
     } finally {
       setBusy(false);
     }

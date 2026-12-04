@@ -584,8 +584,8 @@ test.describe('SP2 - viewing as a client hides the All clients schedules', () =>
     // No client chosen: the toggle is not offered and nothing is hidden.
     await expect(page.getByLabel('Show All clients schedules')).toHaveCount(0);
 
-    await page.getByRole('button', { name: /All schedules/ }).click();
-    await page.getByTestId('client-multi-picker-panel').getByLabel('WOOP Woop Ltd').check();
+    await page.getByPlaceholder('All schedules').click();
+    await page.getByRole('option', { name: 'WOOP Woop Ltd' }).click();
     await page.keyboard.press('Escape');
 
     await expect(page.getByText('WOOP own run')).toBeVisible();

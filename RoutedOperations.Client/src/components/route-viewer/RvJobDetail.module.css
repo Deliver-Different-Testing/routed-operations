@@ -1,47 +1,38 @@
 .c1 {
   background-color: var(--mantine-color-body);
 }
-
 .c2 {
   color: var(--mantine-color-dimmed);
 }
-
 .c3 {
   background-color: var(--mantine-color-body);
   overflow: hidden;
 }
-
 .c4 {
   background-color: var(--mantine-color-gray-6);
   flex-shrink: 0;
 }
-
 .c5 {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
 .c6 {
   overflow: auto;
 }
-
 .c7 {
   border-bottom-width: 1px;
   border-style: solid;
   border-color: var(--mantine-color-default-border);
 }
-
 .c8 {
   background-color: var(--mantine-color-orange-filled);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
-
 .c9 {
   border-bottom-width: 1px;
   border-style: solid;
   border-color: var(--mantine-color-default-border);
   overflow-x: auto;
 }
-
 .c10 {
   border-bottom-width: 2px;
   border-style: solid;
@@ -51,7 +42,6 @@
   border-color: var(--mantine-primary-color-filled);
   cursor: default;
 }
-
 .c11 {
   color: var(--mantine-color-dimmed);
   cursor: pointer;
@@ -60,14 +50,12 @@
     color: var(--mantine-color-text);
   }
 }
-
 .c12 {
   padding-block: 0.5rem;
   font-size: 0.875rem; line-height: 1.25rem;
   white-space: nowrap;
   transition: color, background-color, border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-
 .c13 {
   border-right-width: 1px;
   border-style: solid;
@@ -77,24 +65,20 @@
     border-right-width: 0px;
   }
 }
-
 .c14 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
-
 .c15 {
   color: var(--mantine-color-text);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
 .c16 {
   border-radius: var(--mantine-radius-sm);
   overflow: hidden;
   background-color: var(--mantine-color-body);
 }
-
 .c17 {
   color: var(--mantine-primary-color-contrast);
   display: flex;
@@ -107,11 +91,9 @@
   letter-spacing: 0.025em;
   font-size: 0.75rem; line-height: 1rem;
 }
-
 .c18 {
   color: var(--mantine-color-text);
 }
-
 .c19 {
   border-bottom-width: 1px;
   border-style: solid;
@@ -121,74 +103,53 @@
     border-bottom-width: 0px;
   }
 }
-
 .c20 {
   border-color: var(--mantine-color-default-border);
   background-color: var(--mantine-color-body);
 }
-
 .c21 {
   border-bottom-width: 1px;
   border-style: solid;
   border-color: var(--mantine-color-default-border);
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
-
 .c22 {
   color: var(--mantine-color-text);
   white-space: pre-wrap;
 }
-
 .c23 {
   border-bottom-width: 1px;
   border-style: solid;
   border-color: var(--mantine-color-default-border);
-  font-size: rem(11px);
+  font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
   letter-spacing: 0.025em;
   background-color: color-mix(in srgb,var(--dd-surface-container) 60%,transparent);
 }
-
 .c24 {
 
   > * + * {
     border-top: 1px solid color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent);
   }
 }
-
-.c25 {
-  font-size: rem(10px);
-  color: var(--mantine-primary-color-light-color);
-
-  &:hover {
-    text-decoration: underline;
-  }
-  margin-left: auto;
-}
-
 .c26 {
   white-space: pre-wrap;
 }
-
 .k1 {
   background-color: var(--mantine-color-blue-5);
 }
-
 .k2 {
   background-color: var(--mantine-color-green-5);
 }
-
 .k3 {
   border-width: 2px;
   border-style: solid;
   border-color: var(--mantine-color-red-filled);
 }
-
 .k4 {
   border-width: 1px;
   border-style: solid;
   border-color: var(--mantine-color-default-border);
 }
-

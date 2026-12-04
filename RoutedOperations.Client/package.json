@@ -10,6 +10,7 @@
     "type-check": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "check:hex": "node scripts/check-no-hex.mjs",
+    "check:controls": "node scripts/check-raw-controls.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile=junit-frontend.xml",

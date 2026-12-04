@@ -1,3 +1,5 @@
+import { ChevronDown, GripVertical } from 'lucide-react';
+import { Icon } from '../common/icon/Icon';
 ﻿import { useState } from 'react';
 import type { DepotLookupItem, LookupItem } from '../../services/scheduleService';
 import { depotOptions } from '../../lib/depotOptions';
@@ -503,11 +505,7 @@ export function ChainBuilder({
                       title="Drag to change the travel order of this hop"
                       aria-hidden="true"
                     >
-                      <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor">
-                        <circle cx="2" cy="2" r="1.2" /><circle cx="8" cy="2" r="1.2" />
-                        <circle cx="2" cy="7" r="1.2" /><circle cx="8" cy="7" r="1.2" />
-                        <circle cx="2" cy="12" r="1.2" /><circle cx="8" cy="12" r="1.2" />
-                      </svg>
+                      <Icon lucide={GripVertical} size={10} />
                     </Text>
                   )}
                   <Text
@@ -595,9 +593,7 @@ export function ChainBuilder({
                 the last leg. */}
             {!isLast && (
               <div className={`${classes.box9} ${s.chevron}`} aria-hidden="true">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
+                <Icon lucide={ChevronDown} size={14} />
               </div>
             )}
           </div>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type FC } from 'react';
-import { ActionIcon, Alert, Badge, Group, Loader, Paper, Text, Tooltip, Transition } from '@mantine/core';
+import { ActionIcon, Alert, Anchor, Badge, Group, Loader, Paper, Text, Tooltip, Transition } from '@mantine/core';
 import { FileText, Send, X } from 'lucide-react';
+import { Icon } from './icon/Icon';
 import type { Options as ReactMarkdownOptions } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { getAssistantEnabled, streamChat, type KbSource } from '../../services/assistantService';
@@ -24,9 +25,9 @@ const trusted = (href?: string) => {
 const MARKDOWN_COMPONENTS: ReactMarkdownOptions['components'] = {
   a: ({ href, children }) =>
     trusted(href) ? (
-      <a href={href} target="_blank" rel="noopener noreferrer">
+      <Anchor href={href} target="_blank" rel="noopener noreferrer" inherit>
         {children}
-      </a>
+      </Anchor>
     ) : (
       <>{children}</>
     ),
@@ -117,11 +118,11 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
         else if (evt.type === 'status') setStatus(statusLabel(evt.text));
         else if (evt.type === 'tool_use') setStatus(statusLabel(evt.toolName));
         else if (evt.type === 'done' && evt.sources?.length) update((last) => ({ ...last, sources: evt.sources ?? undefined }));
-        else if (evt.type === 'error') setError(evt.error ?? 'Something went wrong. Please try again.');
+        else if (evt.type === 'error') setError(evt.error ?? 'Something went wrong. Try again.');
       }
     } catch {
       // A read failure mid-stream (network drop). Stay quiet if the user closed the widget or we unmounted.
-      if (!controller.signal.aborted && mounted.current) setError('The connection was lost. Please try again.');
+      if (!controller.signal.aborted && mounted.current) setError('Connection lost. Try again.');
     } finally {
       // Drop an empty assistant bubble left by an error, so the conversation sent next time stays valid.
       if (mounted.current) {
@@ -180,7 +181,7 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
                 Auto-mate assistant
               </Text>
               <ActionIcon variant="subtle" color="gray" onClick={close} aria-label="Close assistant">
-                <X size={18} />
+                <Icon lucide={X} size={18} />
               </ActionIcon>
             </Group>
 
@@ -259,7 +260,7 @@ export default function AssistantWidget({ pageContext }: { pageContext?: string 
                 }}
               />
               <button type="submit" className={classes.send} aria-label="Send" disabled={busy || !draft.trim()}>
-                <Send size={16} />
+                <Icon lucide={Send} size={16} />
               </button>
             </form>
             <Text size="xs" c="dimmed" px="md" pb="xs" mt={-6}>
@@ -285,7 +286,7 @@ function SourceBadges({ sources }: { sources?: KbSource[] }) {
           color="gray"
           size="sm"
           tt="none"
-          leftSection={<FileText size={12} />}
+          leftSection={<Icon lucide={FileText} size={12} />}
         >
           {source.title}
         </Badge>

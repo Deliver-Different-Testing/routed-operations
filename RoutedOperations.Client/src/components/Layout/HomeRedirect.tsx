@@ -1,4 +1,5 @@
 import { Navigate } from 'react-router';
+import { LoadingState } from '../common/LoadingState';
 import { useAuth } from '../../context/AuthContext';
 import { useVisibleFeatures } from '../../hooks/queries/useVisibleFeatures';
 import { firstAllowedPath, makeFeatureAllowed } from '../../lib/accessSwitches';
@@ -27,7 +28,7 @@ export function HomeRedirect() {
     return <Navigate to="/dashboard" replace />;
   }
   if (status === 'loading') {
-    return <Box role="status" aria-label="Loading" p={24} fz="sm" className={styles.s1}>Loading...</Box>;
+    return <LoadingState>Loading...</LoadingState>;
   }
 
   const allowed = auth.bypassesFeatureSwitches ? () => true : makeFeatureAllowed(status, visibleFeatures);

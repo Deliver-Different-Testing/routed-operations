@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../../components/common/LoadingState';
 import { useToast } from '../../context/ToastContext';
 import {
   linehaulRateService,
@@ -8,7 +9,7 @@ import {
   type LinehaulSpeedCell,
 } from '../../services/linehaulRateService';
 import { ClientPicker } from '../../components/common/ClientPicker';
-import { NativeSelect, TextInput, UnstyledButton, Group, Text, Box } from '@mantine/core';
+import { NativeSelect, TextInput, UnstyledButton, Group, Text, Box, Table } from '@mantine/core';
 import styles from './LinehaulTab.module.css';
 
 const money = (v: number | null | undefined) =>
@@ -204,33 +205,33 @@ export function LinehaulTab() {
       </Text>
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s3}>
-        <table className={styles.s4}>
-          <thead className={styles.s5}>
-            <tr className={styles.s6}>
-              <th className={styles.s7}>Run</th>
-              <th className={styles.s7}>From</th>
-              <th className={styles.s7}>To</th>
-              <th className={styles.s8}>Any speed</th>
+        <Table className={styles.s4}>
+          <Table.Thead className={styles.s5}>
+            <Table.Tr className={styles.s6}>
+              <Table.Th className={styles.s7}>Run</Table.Th>
+              <Table.Th className={styles.s7}>From</Table.Th>
+              <Table.Th className={styles.s7}>To</Table.Th>
+              <Table.Th className={styles.s8}>Any speed</Table.Th>
               {speedColumns.map((c) => (
-                <th key={c.speedId} className={styles.s8}>{c.name}</th>
+                <Table.Th key={c.speedId} className={styles.s8}>{c.name}</Table.Th>
               ))}
-              <th className={styles.s7}>Schedule prices</th>
-              <th className={styles.s7}>Used by</th>
-              <th className={styles.s9} />
-            </tr>
-          </thead>
-          <tbody>
+              <Table.Th className={styles.s7}>Schedule prices</Table.Th>
+              <Table.Th className={styles.s7}>Used by</Table.Th>
+              <Table.Th className={styles.s9} />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={8 + speedColumns.length} className={styles.s10}>
+              <Table.Tr><Table.Td colSpan={8 + speedColumns.length} className={styles.s10}>
                 No linehaul runs match these filters.
-              </td></tr>
+              </Table.Td></Table.Tr>
             )}
             {filtered.map((r) => {
               const open = expanded === r.runId;
               return (
                 <Fragment key={r.runId}>
-                  <tr className={styles.s11}>
-                    <td className={styles.s12}>
+                  <Table.Tr className={styles.s11}>
+                    <Table.Td className={styles.s12}>
                       <UnstyledButton
                         type="button"
                         data-testid={`lh-run-toggle-${r.runId}`}
@@ -245,24 +246,24 @@ export function LinehaulTab() {
                           {r.startTime ?? '--:--'} / {r.despatchTime ?? '--:--'}
                         </Text>
                       )}
-                    </td>
-                    <td className={styles.s15}>{r.fromDepotName}</td>
-                    <td className={styles.s15}>{r.toDepotName}</td>
-                    <td className={styles.s16}>
+                    </Table.Td>
+                    <Table.Td className={styles.s15}>{r.fromDepotName}</Table.Td>
+                    <Table.Td className={styles.s15}>{r.toDepotName}</Table.Td>
+                    <Table.Td className={styles.s16}>
                       <RunCell run={r} cell={r.anySpeed} clientId={clientId}
                         busyKey={busyKey} onCommit={commit} />
-                    </td>
+                    </Table.Td>
                     {speedColumns.map((c) => {
                       const cell = r.speedCells.find((x) => x.speedId === c.speedId)
                         ?? { speedId: c.speedId, speedName: c.name, rateId: null, amount: null, amountPercentage: null };
                       return (
-                        <td key={c.speedId} className={styles.s16}>
+                        <Table.Td key={c.speedId} className={styles.s16}>
                           <RunCell run={r} cell={cell} clientId={clientId}
                             busyKey={busyKey} onCommit={commit} />
-                        </td>
+                        </Table.Td>
                       );
                     })}
-                    <td className={styles.s17}>
+                    <Table.Td className={styles.s17}>
                       {r.scheduleRateCount === 0 ? (
                         <Text component="span" className={styles.s1}>none</Text>
                       ) : (
@@ -275,13 +276,13 @@ export function LinehaulTab() {
                           )}
                         </>
                       )}
-                    </td>
-                    <td className={styles.s18}
+                    </Table.Td>
+                    <Table.Td className={styles.s18}
                       title={r.usedBySchedules.join(', ')}>
                       {r.usedBySchedules.length === 0 ? 'none' : r.usedBySchedules.join(', ')}
                       {r.scheduleRateCount > r.usedBySchedules.length && ' ...'}
-                    </td>
-                    <td className={styles.s16}>
+                    </Table.Td>
+                    <Table.Td className={styles.s16}>
                       {addingSpeedFor === r.runId ? (
                         <NativeSelect
                           autoFocus
@@ -305,28 +306,28 @@ export function LinehaulTab() {
                           + Speed
                         </UnstyledButton>
                       )}
-                    </td>
-                  </tr>
+                    </Table.Td>
+                  </Table.Tr>
                   {open && (
-                    <tr className={styles.s20}>
-                      <td colSpan={8 + speedColumns.length} className={styles.s21}>
+                    <Table.Tr className={styles.s20}>
+                      <Table.Td colSpan={8 + speedColumns.length} className={styles.s21}>
                         {scheduleLoading ? (
-                          <Text component="p" fs="italic" className={styles.s2}>Loading schedule prices...</Text>
+                          <LoadingState>Loading schedule prices...</LoadingState>
                         ) : activeScheduleRates.length === 0 ? (
                           <Text component="p" fs="italic" className={styles.s2}>
                             {RUN_PRICE_SENTENCE[runPriceKind(r)]}
                           </Text>
                         ) : (
-                          <table className={styles.s22} data-testid={`lh-schedules-${r.runId}`}>
-                            <thead>
-                              <tr className={styles.s6}>
-                                <th className={styles.s23}>Schedule</th>
-                                <th className={styles.s23}>Speed</th>
-                                <th className={styles.s23}>Client</th>
-                                <th className={styles.s24}>Price</th>
-                              </tr>
-                            </thead>
-                            <tbody>
+                          <Table className={styles.s22} data-testid={`lh-schedules-${r.runId}`}>
+                            <Table.Thead>
+                              <Table.Tr className={styles.s6}>
+                                <Table.Th className={styles.s23}>Schedule</Table.Th>
+                                <Table.Th className={styles.s23}>Speed</Table.Th>
+                                <Table.Th className={styles.s23}>Client</Table.Th>
+                                <Table.Th className={styles.s24}>Price</Table.Th>
+                              </Table.Tr>
+                            </Table.Thead>
+                            <Table.Tbody>
                               {activeScheduleRates.map((s) => (
                                 <ScheduleRow
                                   key={s.rateId}
@@ -337,17 +338,17 @@ export function LinehaulTab() {
                                   onCommit={commit}
                                 />
                               ))}
-                            </tbody>
-                          </table>
+                            </Table.Tbody>
+                          </Table>
                         )}
-                      </td>
-                    </tr>
+                      </Table.Td>
+                    </Table.Tr>
                   )}
                 </Fragment>
               );
             })}
-          </tbody>
-        </table>
+          </Table.Tbody>
+        </Table>
       </Box>
 
       <Text component="p" mt={8} fs="italic" className={styles.s2}>
@@ -428,15 +429,15 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
   const [draft, setDraft] = useState(money(row.amount));
   useEffect(() => { setDraft(money(row.amount)); }, [row.amount]);
   return (
-    <tr className={styles.s25}>
-      <td className={styles.s26}>{row.scheduleName}</td>
-      <td className={styles.s27}>{row.speedName}</td>
-      <td className={styles.s27}>
+    <Table.Tr className={styles.s25}>
+      <Table.Td className={styles.s26}>{row.scheduleName}</Table.Td>
+      <Table.Td className={styles.s27}>{row.speedName}</Table.Td>
+      <Table.Td className={styles.s27}>
         {row.clientId == null
           ? <Text component="span" className={styles.s1}>Default</Text>
           : (row.clientCode ?? `#${row.clientId}`)}
-      </td>
-      <td className={styles.s28}>
+      </Table.Td>
+      <Table.Td className={styles.s28}>
         <TextInput w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums' } }}
           type="text"
           value={draft}
@@ -455,7 +456,7 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
           }}
           placeholder="-"
         />
-      </td>
-    </tr>
+      </Table.Td>
+    </Table.Tr>
   );
 }

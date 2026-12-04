@@ -1,3 +1,5 @@
+import { ArrowDown, ArrowUp, CornerUpRight, EllipsisVertical, MapPin, Phone, Printer, User } from 'lucide-react';
+import { Icon } from '../common/icon/Icon';
 import { useEffect, useState } from 'react';
 import { ActionIcon, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton, Stack, Box, Group, SimpleGrid, Text } from '@mantine/core';
 import type { BulkJob, Speed } from '../../types';
@@ -5,6 +7,8 @@ import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
 import { jobService } from '../../services/jobService';
 import classes from './JobDetail.module.css';
+import { NoData } from '../../components/common/no-data';
+import { MousePointerClick } from 'lucide-react';
 
 interface Props {
   job: BulkJob | null;
@@ -77,7 +81,7 @@ export function JobDetail(props: Props) {
         <Box c="white" px="sm" py={8} fz="sm" fw={500} className={classes.c1}>
           Detail for Job
         </Box>
-        <Box p="md" fz="sm" className={classes.c2}>Select a job to see its details.</Box>
+        <NoData compact icon={<Icon lucide={MousePointerClick} />} title="No job selected" message="Select a job to see its details." />
       </Stack>
     );
   }
@@ -279,62 +283,42 @@ function IconButton({ title, onClick, children }: { title: string; onClick?: () 
 }
 function MapPinIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-      <circle cx="12" cy="10" r="3" />
-    </svg>
+    <Icon lucide={MapPin} size={16} />
   );
 }
 function PrinterIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="6 9 6 2 18 2 18 9" />
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-      <rect x="6" y="14" width="12" height="8" />
-    </svg>
+    <Icon lucide={Printer} size={16} />
   );
 }
 function SendIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="15 17 20 12 15 7" />
-      <path d="M4 18v-2a4 4 0 0 1 4-4h12" />
-    </svg>
+    <Icon lucide={CornerUpRight} size={16} />
   );
 }
 function KebabIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-      <circle cx="12" cy="5" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="19" r="2" />
-    </svg>
+    <Icon lucide={EllipsisVertical} size={16} />
   );
 }
 function PersonIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-      <circle cx="12" cy="7" r="4" /><path d="M4 22c0-4.4 3.6-8 8-8s8 3.6 8 8" />
-    </svg>
+    <Icon lucide={User} size={12} />
   );
 }
 function PhoneIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.9.37 1.78.72 2.6a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.48-1.48a2 2 0 0 1 2.11-.45c.82.35 1.7.59 2.6.72A2 2 0 0 1 22 16.92z" />
-    </svg>
+    <Icon lucide={Phone} size={14} />
   );
 }
 function ArrowUpIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="19" x2="12" y2="5" /><polyline points="5 12 12 5 19 12" />
-    </svg>
+    <Icon lucide={ArrowUp} size={14} />
   );
 }
 function ArrowDownIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="5" x2="12" y2="19" /><polyline points="19 12 12 19 5 12" />
-    </svg>
+    <Icon lucide={ArrowDown} size={14} />
   );
 }
 

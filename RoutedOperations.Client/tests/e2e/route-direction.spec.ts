@@ -106,7 +106,7 @@ async function mockApi(page: import('@playwright/test').Page) {
 
 async function openRoutesTab(page: import('@playwright/test').Page) {
   await page.goto('/recurring-routes');
-  const routesTab = page.getByRole('button', { name: /^Routes$/ });
+  const routesTab = page.getByRole('tab', { name: /^Routes$/ });
   if (await routesTab.count()) await routesTab.first().click();
   await expect(page.getByText('Auckland CBD Collect')).toBeVisible({ timeout: 15_000 });
 }

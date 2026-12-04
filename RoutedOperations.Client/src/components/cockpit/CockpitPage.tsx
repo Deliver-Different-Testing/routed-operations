@@ -850,7 +850,7 @@ export function CockpitPage() {
       await alert({
         title: 'Unlocked runs',
         message: `You have ${unlocked.length} unlocked run(s) (${names}${tail}). ` +
-                 `Please lock all runs before dispatch, or continue to dispatch only the ${locked.length} locked run(s).`,
+                 `Lock all runs before dispatch, or continue to dispatch only the ${locked.length} locked run(s).`,
       });
       // Fall through to the normal confirm so the operator can still choose
       // to dispatch just the locked ones - matches legacy prompt-then-continue.
@@ -1904,7 +1904,7 @@ export function CockpitPage() {
         onClearSelection={() => dispatch({ type: 'CLEAR_MULTISELECT' })}
       />
 
-      <Box flex={1} mih={0} p={4}>
+      <Box flex={1} mih={0} p={6}>
         <BoxShell
           {...boxShellLayoutProps(boxLayout)}
           boxes={boxLayout.boxes}

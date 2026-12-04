@@ -16,7 +16,7 @@ public class DynamicDespatchDbContextFactory(
     IOptions<DbContextOptions<DespatchContext>> options,
     IConnectionStringManager connectionStringManager,
     IHttpContextAccessor contextAccessor)
-    : IDbContextFactory<DespatchContext>
+    : IDbContextFactory<DespatchContext>, ITenantDbContextFactory
 {
     private readonly DbContextOptions<DespatchContext> _options = options.Value;
 
@@ -57,6 +57,17 @@ public class DynamicDespatchDbContextFactory(
             }
         }
 
+        return BuildContext(tenantId, isAuthenticated);
+    }
+
+    /// <summary>
+    /// For background work, which has no HttpContext: builds a context for a
+    /// tenant id captured while the request was still alive.
+    /// </summary>
+    public DespatchContext CreateDbContextForTenant(string tenantId) => BuildContext(tenantId, true);
+
+    private DynamicDespatchDbContext BuildContext(string? tenantId, bool isAuthenticated)
+    {
         var cacheKey = TenantConnectionCache.Key(tenantId);
         var connectionString = connectionStringManager.GetConnectionStringAsync(cacheKey).GetAwaiter().GetResult();
 
@@ -85,6 +96,12 @@ public class DynamicDespatchDbContextFactory(
 
         return new DynamicDespatchDbContext(optionsBuilder.Options);
     }
+}
+
+/// <summary>Creates a tenant DbContext without an HttpContext (background workers).</summary>
+public interface ITenantDbContextFactory
+{
+    DespatchContext CreateDbContextForTenant(string tenantId);
 }
 
 /// <summary>

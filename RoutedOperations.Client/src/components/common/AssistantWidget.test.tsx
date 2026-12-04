@@ -199,7 +199,7 @@ describe('AssistantWidget', () => {
 
     await ask('Hello');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The connection was lost');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Connection lost');
     expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
   });
 

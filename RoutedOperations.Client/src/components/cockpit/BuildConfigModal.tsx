@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Checkbox, NativeSelect, TextInput, Group, Box, Text } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
-import { useAlert } from '../../context/ConfirmContext';
 import type { BuildConfig, BulkJob, RoutingMode, VehicleSize } from '../../types';
 import classes from './BuildConfigModal.module.css';
 
@@ -35,7 +34,6 @@ export function BuildConfigModal({
   onConfirm,
 }: Props) {
   const [draft, setDraft] = useState<BuildConfig>(config);
-  const alert = useAlert();
 
   // Reset draft whenever modal reopens.
   useEffect(() => { if (open) setDraft(config); }, [open, config]);
@@ -49,18 +47,15 @@ export function BuildConfigModal({
     });
   };
 
+  const minutesError = isNaN(draft.minutesPerStop) || draft.minutesPerStop < 0
+    ? 'Enter 0 or more minutes.'
+    : undefined;
+  const capacityError = draft.vehicleCapacityEnabled && (isNaN(Number(draft.vehicleCubicCap)) || Number(draft.vehicleCubicCap) <= 0)
+    ? 'Enter a capacity above 0.'
+    : undefined;
+
   const commit = () => {
-    if (isNaN(draft.minutesPerStop) || draft.minutesPerStop < 0) {
-      void alert({ title: 'Invalid value', message: 'Minutes per stop must be a non-negative number.' });
-      return;
-    }
-    if (draft.vehicleCapacityEnabled) {
-      const cap = Number(draft.vehicleCubicCap);
-      if (isNaN(cap) || cap <= 0) {
-        void alert({ title: 'Invalid value', message: 'Vehicle cubic capacity must be greater than 0.' });
-        return;
-      }
-    }
+    if (minutesError || capacityError) return;
     onSave(draft);
     onConfirm?.();
   };
@@ -76,7 +71,7 @@ export function BuildConfigModal({
           <Button
             variant="secondary"
             onClick={commit}
-            disabled={!!onConfirm && selectedJobCount === 0}
+            disabled={(!!onConfirm && selectedJobCount === 0) || !!minutesError || !!capacityError}
             title={onConfirm && selectedJobCount === 0 ? 'Select at least one job first' : 'OK'}
           >
             {onConfirm ? 'Build' : 'Save'}
@@ -106,6 +101,7 @@ export function BuildConfigModal({
             step={1}
             size="xs"
             value={draft.minutesPerStop}
+            error={minutesError}
             onChange={(e) => setDraft({ ...draft, minutesPerStop: Number(e.currentTarget.value) })}
             display="inline-block" w={96}
             styles={{ input: { textAlign: 'center' } }}
@@ -206,6 +202,7 @@ export function BuildConfigModal({
                     step={0.1}
                     size="xs"
                     value={draft.vehicleCubicCap}
+                    error={capacityError}
                     onChange={(e) => setDraft({ ...draft, vehicleCubicCap: Number(e.currentTarget.value) })}
                     w={96}
                     styles={{ input: { textAlign: 'center' } }}

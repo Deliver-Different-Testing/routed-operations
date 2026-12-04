@@ -1,25 +1,9 @@
 .c1 {
-  font-size: rem(10px);
+  font-size: var(--mantine-font-size-xs);
 }
-
-.c2 {
-  border-width: 1px;
-  border-style: solid;
-  padding-inline: 0.5rem;
-  padding-block: 0.125rem;
-  border-color: var(--mantine-color-default-border);
-  border-radius: var(--mantine-radius-sm);
-
-  &:hover {
-    background-color: var(--dd-surface-container);
-  }
-}
-
 .c3 {
   color: var(--mantine-color-dimmed);
 }
-
 .c4 {
   min-height: rem(240px);
 }
-

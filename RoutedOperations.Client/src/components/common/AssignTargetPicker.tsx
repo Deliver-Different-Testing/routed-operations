@@ -135,7 +135,7 @@ export function AssignTargetPicker({ targets, value, onChange }: Props) {
                 style={{ textAlign: 'left', display: 'flex', justifyContent: 'space-between', gap: 8, borderBottom: '1px solid var(--dd-outline-variant)' }}
               >
                 <span>{t.name}</span>
-                {t.hint && <Text component="span" fz={11} c="dimmed" style={{ alignSelf: 'center' }}>{t.hint}</Text>}
+                {t.hint && <Text component="span" fz="xs" c="dimmed" style={{ alignSelf: 'center' }}>{t.hint}</Text>}
               </UnstyledButton>
             ))}
           </Paper>

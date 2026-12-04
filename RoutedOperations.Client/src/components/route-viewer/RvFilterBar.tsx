@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { LoadingState } from '../common/LoadingState';
 import { useAuth } from '../../context/AuthContext';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
 import { routeViewerService } from '../../services/routeViewerService';
@@ -134,7 +135,7 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
       )}
 
       <Group gap={8} wrap="nowrap" ml="auto">
-        {isLoading && <Text component="span" fz="xs" className={classes.c2}>Loading lookups...</Text>}
+        {isLoading && <LoadingState>Loading lookups...</LoadingState>}
         <Button
           variant="primary"
           size="sm"

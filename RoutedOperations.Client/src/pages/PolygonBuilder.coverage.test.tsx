@@ -347,7 +347,7 @@ describe('PolygonBuilder - coverage polygons + viewport', () => {
     const showBtn = screen.getByRole('button', { name: /Show on map/ });
     fireEvent.click(showBtn);
     await waitFor(() =>
-      expect(document.body.textContent).toMatch(/Could not resolve/i),
+      expect(document.body.textContent).toMatch(/Couldn’t resolve/i),
     );
   });
 

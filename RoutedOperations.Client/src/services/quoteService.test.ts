@@ -31,14 +31,13 @@ describe('quoteService', () => {
       http.post('/api/quote/simulate', () =>
         HttpResponse.json({ response: {
           quoteSetCode: 'Q1', jobCount: 100, driversRequired: 5, avgShiftHours: 8,
-          costPerJob: 3, costPerKm: 1, totalCost: 300, marginPct: 20, recommendedQuote: 400,
         } })),
     );
     const r = await quoteService.simulate({
-      quoteSetCode: 'Q1', rateCard: 'std', serviceLevel: 'A',
+      quoteSetCode: 'Q1',
       maxStopsPerRun: 40, targetUtilisationPct: 80,
     });
-    expect(r.response.recommendedQuote).toBe(400);
+    expect(r.response.driversRequired).toBe(5);
   });
 
   it('deleteSet DELETEs /quote/sets/:code (URL-encoded)', async () => {

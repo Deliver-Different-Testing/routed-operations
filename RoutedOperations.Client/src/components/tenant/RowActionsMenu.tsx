@@ -1,3 +1,5 @@
+import { EllipsisVertical } from 'lucide-react';
+import { Icon } from '../common/icon/Icon';
 import { ActionIcon, Menu } from '@mantine/core';
 
 // Row-overflow (kebab) menu for table rows whose whole body is clickable
@@ -27,9 +29,7 @@ export function RowActionsMenu({ actions, label = 'Row actions' }: { actions: Ro
       <Menu position="bottom-end" width={160} withinPortal>
         <Menu.Target>
           <ActionIcon variant="subtle" color="gray" radius="xl" aria-label={label}>
-            <svg width={20} height={20} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" />
-            </svg>
+            <Icon lucide={EllipsisVertical} size={20} aria-hidden />
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>

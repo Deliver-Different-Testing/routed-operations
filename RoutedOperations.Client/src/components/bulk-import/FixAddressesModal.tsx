@@ -10,7 +10,7 @@ import {
   type GeocodeAddressDto,
 } from '../../services/addressService';
 import type { WizardAction, WizardState } from './wizardState';
-import { TextInput, UnstyledButton, Group, Box, Text, SimpleGrid } from '@mantine/core';
+import { TextInput, UnstyledButton, Group, Box, Text, SimpleGrid, SegmentedControl } from '@mantine/core';
 import classes from './FixAddressesModal.module.css';
 interface Props {
   open: boolean;
@@ -305,22 +305,16 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                   {sg.sheet || '(blank)'}, map says {sg.map}
                 </span>
                 <Text component="span" display="flex" className={classes.text2}>
-                  <Button
-                    size="sm"
-                    variant={sg.decision === 'accept' ? 'primary' : 'neutral'}
-                    aria-pressed={sg.decision === 'accept'}
-                    onClick={() => dispatch({ type: 'DECIDE_SUGGESTION', key, decision: 'accept' })}
-                  >
-                    Accept
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={sg.decision === 'keep' ? 'primary' : 'neutral'}
-                    aria-pressed={sg.decision === 'keep'}
-                    onClick={() => dispatch({ type: 'DECIDE_SUGGESTION', key, decision: 'keep' })}
-                  >
-                    Keep sheet
-                  </Button>
+                  <SegmentedControl
+                    size="xs"
+                    aria-label={`Row ${sg.rowIndex + 2} suggestion`}
+                    value={sg.decision === 'accept' || sg.decision === 'keep' ? sg.decision : null}
+                    onChange={(v) => dispatch({ type: 'DECIDE_SUGGESTION', key, decision: v as 'accept' | 'keep' })}
+                    data={[
+                      { value: 'accept', label: 'Accept' },
+                      { value: 'keep', label: 'Keep sheet' },
+                    ]}
+                  />
                 </Text>
               </Group>
             ))}

@@ -240,7 +240,7 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('button', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route', exact: true }).click();
 
     // Auckland depot (id=1) resolves on the DEPOT card as name, not #1.
     // Scope to the leg card badge span; the editable ChainBuilder
@@ -264,7 +264,7 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('button', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route', exact: true }).click();
 
     // DEPOT card summary uses the backend seed mapping for storage
     // state. Backend seed 1=Ambient; the earlier bug was that the
@@ -284,7 +284,7 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('button', { name: 'Roster', exact: true }).click();
+    await page.getByRole('tab', { name: 'Roster', exact: true }).click();
 
     // Bound route surfaces.
     await expect(page.getByText('AKL Medical AM - Christchurch')).toBeVisible();
@@ -302,7 +302,7 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('button', { name: 'Roster', exact: true }).click();
+    await page.getByRole('tab', { name: 'Roster', exact: true }).click();
 
     await expect(page.getByText('No recurring routes bound to this schedule.')).toBeVisible();
     await expect(page.getByText('0 routes')).toBeVisible();
@@ -428,7 +428,7 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
 
     // Detail modal header + tabs render.
     await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Route', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Route', exact: true })).toBeVisible();
 
     // Closing clears the query param so the URL isn't stuck on ?edit.
     //

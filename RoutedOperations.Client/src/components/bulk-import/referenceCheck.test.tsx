@@ -108,7 +108,7 @@ describe('requiredFieldLines', () => {
 
   it('still asks to map a column that is not mapped', () => {
     const lines = requiredFieldLines(requiredFieldProblems([refA], {}, [{ PO: '1' }]));
-    expect(lines).toEqual(['Please map required column(s): Ref A (cat).']);
+    expect(lines).toEqual(['Map required column(s): Ref A (cat).']);
   });
 
   it('gives each field its own first blank record', () => {

@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { DropdownPortal } from '../common/DropdownPortal';
 import { scheduleService } from '../../services/scheduleService';
-import { Checkbox, TextInput, UnstyledButton, Text, Box, Group } from '@mantine/core';
-import { Button } from '../common/Button';
-import classes from './ClientMultiPicker.module.css';
+import { Loader, MultiSelect } from '@mantine/core';
 
 // Async-loaded multi-select client picker for the Schedules NEW page.
 // Powers the "View as" filter (multi-client union) + the Attach
@@ -71,7 +68,7 @@ export function ClientMultiPicker({
   onChange,
   placeholder = 'All clients',
   hintsById,
-  triggerWidth = 'w-56',
+  triggerWidth,
   panelTitle,
   compact = false,
   includeInactive = false,
@@ -81,10 +78,9 @@ export function ClientMultiPicker({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
-  // Client details cached by id so the trigger label + hint list can
-  // resolve names even after the current search evicts a row.
+  // Client details cached by id so selected pills can resolve names even
+  // after the current search evicts a row.
   const [known, setKnown] = useState<Map<number, ClientOption>>(new Map());
-  const wrapperRef = useRef<HTMLDivElement>(null);
 
   // Debounce the search input so we don't fire a fetch per keystroke.
   useEffect(() => {
@@ -100,7 +96,6 @@ export function ClientMultiPicker({
     staleTime: 30_000,
   });
 
-  // Merge new results into the "known" cache so labels stay resolved.
   useEffect(() => {
     if (!q.data) return;
     setKnown((prev) => {
@@ -110,125 +105,70 @@ export function ClientMultiPicker({
     });
   }, [q.data]);
 
-  const selectedSet = useMemo(() => new Set(selected), [selected]);
-  const toggle = (id: number) => {
-    if (selectedSet.has(id)) onChange(selected.filter((v) => v !== id));
-    else onChange([...selected, id]);
-  };
-  const clearAll = () => onChange([]);
+  const preChecked = useMemo(
+    () => [...(hintsById?.entries() ?? [])].filter(([, h]) => h.preChecked).map(([id]) => id),
+    [hintsById],
+  );
+  const value = useMemo(
+    () => [...new Set([...selected, ...preChecked])].map(String),
+    [selected, preChecked],
+  );
 
-  // Trigger label: N selected, or the first name + overflow.
-  const triggerLabel = useMemo(() => {
-    if (selected.length === 0) return placeholder;
-    if (selected.length === 1) {
-      const first = known.get(selected[0]);
-      return first?.name ?? `#${selected[0]}`;
-    }
-    return `${selected.length} clients`;
-  }, [selected, known, placeholder]);
+  const data = useMemo(() => {
+    const byId = new Map<number, ClientOption>();
+    for (const o of q.data ?? []) byId.set(o.id, o);
+    for (const id of value.map(Number)) if (!byId.has(id)) byId.set(id, known.get(id) ?? { id, name: `#${id}` });
+    return [...byId.values()].map((c) => {
+      const hint = hintsById?.get(c.id);
+      return {
+        value: String(c.id),
+        label: hint?.hint ? `${c.name} - ${hint.hint}` : c.name,
+        disabled: hint?.disabled ?? false,
+      };
+    });
+  }, [q.data, value, known, hintsById]);
 
-  const options = q.data ?? [];
+  const width = triggerWidth ? undefined : 224;
+
+  // MultiSelect owns aria-describedby on its input, so a caller's description
+  // id (the empty-bundle notice) is applied to the input directly.
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    if (describedBy) el.setAttribute('aria-describedby', describedBy);
+    else el.removeAttribute('aria-describedby');
+  });
 
   return (
-    <div ref={wrapperRef} className={`${classes.box1} ${triggerWidth}`}>
-      <UnstyledButton
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        disabled={disabled}
-        aria-describedby={describedBy}
-        className={
-          (disabled ? classes.unstyledbutton1 + ' ' : '') + (compact
-            ? classes.unstyledbutton2
-            : classes.unstyledbutton3)
-        }
-      >
-        <span className={selected.length === 0 ? classes.text1 : classes.text2}>
-          {triggerLabel}
-        </span>
-        <Text component="span" fz="xs" className={classes.text1}>▼</Text>
-      </UnstyledButton>
-
-      <DropdownPortal
-        anchorRef={wrapperRef}
-        open={open && !disabled}
-        onDismiss={() => setOpen(false)}
-        width={320}
-        data-testid="client-multi-picker-panel"
-      >
-        <>
-          {panelTitle && (
-            <Box px="sm" pt="sm" pb={8} fz="xs" tt="uppercase" className={classes.box2}>
-              {panelTitle}
-            </Box>
-          )}
-          <Box p={8} className={classes.box3}>
-            <TextInput w="100%"
-              type="search"
-              autoFocus
-              placeholder="Search clients..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </Box>
-
-          {/* flex-1 min-h-0 rather than a fixed max-h: the portal caps
-              the panel to the space actually available. */}
-          <Box flex={1} mih={0} className={classes.box4}>
-            {q.isLoading && (
-              <Box p="sm" fz="xs" ta="center" className={classes.text1}>Loading...</Box>
-            )}
-            {!q.isLoading && options.length === 0 && (
-              <Box p="sm" fz="xs" ta="center" className={classes.text1}>No clients match.</Box>
-            )}
-            {options.map((c) => {
-              const hint = hintsById?.get(c.id);
-              const isDisabled = hint?.disabled ?? false;
-              const isChecked = selectedSet.has(c.id) || (hint?.preChecked ?? false);
-              return (
-                <label
-                  key={c.id}
-                  className={`${classes.label1} ${
-                    isDisabled ? classes.unstyledbutton1 : classes.label2
-                  }`}
-                >
-                  <Checkbox
-                    size="xs"
-                    checked={isChecked}
-                    disabled={isDisabled}
-                    onChange={() => !isDisabled && toggle(c.id)}
-                  />
-                  <Text component="span" flex={1} className={classes.text2}>{c.name}</Text>
-                  {hint?.hint && (
-                    <Text component="span" className={classes.text3}>{hint.hint}</Text>
-                  )}
-                </label>
-              );
-            })}
-          </Box>
-
-          <Group gap={0} justify="space-between" wrap="nowrap" px="sm" py={8} fz="xs" className={classes.group1}>
-            <Text component="span" className={classes.text1}>
-              {selected.length === 0 ? 'Nothing selected' : `${selected.length} selected`}
-            </Text>
-            <Group gap={8} align="stretch" wrap="nowrap">
-              {selected.length > 0 && (
-                <Button variant="ghost" size="sm"
-                  type="button"
-                  onClick={clearAll}
-                >
-                  Clear
-                </Button>
-              )}
-              <Button variant="ghost" size="sm"
-                type="button"
-                onClick={() => setOpen(false)}
-              >
-                Done
-              </Button>
-            </Group>
-          </Group>
-        </>
-      </DropdownPortal>
-    </div>
+    <MultiSelect
+      size={compact ? 'xs' : 'sm'}
+      w={width}
+      aria-label={panelTitle ?? 'Clients'}
+      ref={inputRef}
+      data={data}
+      value={value}
+      onChange={(vals) => {
+        // Rows that are disabled (already attached etc.) are shown ticked but
+        // are never part of the caller's selection.
+        const ids = vals.map(Number).filter((id) => !(hintsById?.get(id)?.disabled ?? false));
+        onChange(ids);
+      }}
+      placeholder={value.length === 0 ? placeholder : undefined}
+      disabled={disabled}
+      searchable
+      clearable
+      hidePickedOptions={false}
+      searchValue={search}
+      onSearchChange={setSearch}
+      filter={({ options }) => options}
+      onDropdownOpen={() => setOpen(true)}
+      onDropdownClose={() => { setOpen(false); setSearch(''); }}
+      rightSection={q.isFetching ? <Loader size={12} /> : undefined}
+      nothingFoundMessage={q.isLoading ? 'Loading...' : 'No clients match.'}
+      comboboxProps={{ withinPortal: true }}
+      clearButtonProps={{ 'aria-label': 'Clear selection' }}
+      data-testid="client-multi-picker"
+    />
   );
 }

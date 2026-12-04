@@ -74,7 +74,7 @@ async function mockApi(page: Page) {
 
 async function openRoutes(page: Page) {
   await page.goto('/recurring-routes');
-  const routesTab = page.getByRole('button', { name: /^Routes$/ });
+  const routesTab = page.getByRole('tab', { name: /^Routes$/ });
   if (await routesTab.count()) await routesTab.first().click();
   await expect(page.getByText('Auckland CBD Collect')).toBeVisible({ timeout: 15_000 });
 }
@@ -368,7 +368,7 @@ async function mockTiming(page: Page, delays: { withZips: number; polygonOnly: n
 
 async function openTimingRoute(page: Page) {
   await page.goto('/recurring-routes');
-  const routesTab = page.getByRole('button', { name: /^Routes$/ });
+  const routesTab = page.getByRole('tab', { name: /^Routes$/ });
   if (await routesTab.count()) await routesTab.first().click();
   await page.locator('tr', { hasText: 'Timing area' }).locator('td').first().click();
 }

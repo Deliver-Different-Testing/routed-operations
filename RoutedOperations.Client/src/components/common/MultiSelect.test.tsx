@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MultiSelect, type MultiSelectOption } from './MultiSelect';
 
@@ -105,15 +105,15 @@ describe('MultiSelect', () => {
     expect(screen.getByText('1 of 3 selected')).toBeInTheDocument();
   });
 
-  it('closes on Escape key', () => {
+  it('closes on Escape key', async () => {
     render(<MultiSelect label="Regions" options={OPTIONS} selected={[]} onChange={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: /Regions/ }));
     expect(screen.getByPlaceholderText('Search regions...')).toBeInTheDocument();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByPlaceholderText('Search regions...')).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByPlaceholderText('Search regions...'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByPlaceholderText('Search regions...')).not.toBeInTheDocument());
   });
 
-  it('closes when a mousedown fires outside the wrapper', () => {
+  it('closes when a mousedown fires outside the wrapper', async () => {
     render(
       <div>
         <MultiSelect label="Regions" options={OPTIONS} selected={[]} onChange={() => {}} />
@@ -122,8 +122,8 @@ describe('MultiSelect', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /Regions/ }));
     expect(screen.getByPlaceholderText('Search regions...')).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByTestId('outside'));
-    expect(screen.queryByPlaceholderText('Search regions...')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('outside'));
+    await waitFor(() => expect(screen.queryByPlaceholderText('Search regions...')).not.toBeInTheDocument());
   });
 
   it('applies the minWidth style to the trigger', () => {

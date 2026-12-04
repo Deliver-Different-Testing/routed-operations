@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { LoadingState } from '../common/LoadingState';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
@@ -319,7 +320,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
         ),
       ]);
     } catch {
-      setRememberError(`Could not remember the fix for ${bad.display}; it still applies to this import.`);
+      setRememberError(`Couldn’t remember the fix for ${bad.display}; it still applies to this import.`);
     }
   }
 
@@ -332,7 +333,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
       setRemembered((prev) => prev.filter((a) => a.id !== fix.id));
       dispatch({ type: 'SET_FIXED_ZIP', badZip: bad.storeKey, corrected: '' });
     } catch {
-      setRememberError(`Could not clear the remembered fix for ${bad.display}.`);
+      setRememberError(`Couldn’t clear the remembered fix for ${bad.display}.`);
     }
   }
 
@@ -410,7 +411,7 @@ export function FixZipCodesModal({ open, state, dispatch, onBack, onNext, onCanc
     >
       <Box className={classes.box1}>
         {loading && (
-          <Text component="p" fz="xs" ta="center" py="sm" className={classes.text1}>Loading reference list...</Text>
+          <LoadingState>Loading reference list...</LoadingState>
         )}
         {referenceListEmpty && (
           <Box fz="sm" c="orange" bg="var(--mantine-color-orange-light)" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} ta="center" className={classes.box2}>

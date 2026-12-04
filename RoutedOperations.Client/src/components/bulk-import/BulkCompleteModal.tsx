@@ -10,7 +10,7 @@ import {
 } from '../../services/bulkImportService';
 import { clientsService, type ClientDto } from '../../services/clientsService';
 import { ClientTypeahead } from './shared/ClientTypeahead';
-import { Anchor, Checkbox, NativeSelect, Radio, Textarea, Group, Box, SimpleGrid, Text } from '@mantine/core';
+import { Anchor, Checkbox, NativeSelect, Radio, Textarea, Group, Box, SimpleGrid, Text, Table } from '@mantine/core';
 import classes from './BulkCompleteModal.module.css';
 interface Props {
   open: boolean;
@@ -71,7 +71,7 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
           setClientList(list);
           if (list.length === 1 && !client) setClient(list[0]);
         } catch (e) {
-          if (!cancelled) toast.show(`Failed to load clients: ${(e as Error).message}`, 'error');
+          if (!cancelled) toast.show(`Couldn’t load clients: ${(e as Error).message}`, 'error');
         } finally {
           if (!cancelled) setClientsLoading(false);
         }
@@ -293,50 +293,50 @@ export function BulkCompleteModal({ open, onClose, onCompleted }: Props) {
                   </Anchor>
                 </Group>
                 <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.box3}>
-                  <table className={classes.table1}>
-                    <thead className={classes.thead1}>
-                      <tr>
-                        <th className={classes.th1}></th>
-                        <th className={classes.th2}>Job #</th>
-                        <th className={classes.th2}>Book Date</th>
-                        <th className={classes.th2}>From</th>
-                        <th className={classes.th2}>To</th>
-                        <th className={classes.th2}>Courier</th>
-                        <th className={classes.th2}>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                  <Table className={classes.table1}>
+                    <Table.Thead className={classes.thead1}>
+                      <Table.Tr>
+                        <Table.Th className={classes.th1}></Table.Th>
+                        <Table.Th className={classes.th2}>Job #</Table.Th>
+                        <Table.Th className={classes.th2}>Book Date</Table.Th>
+                        <Table.Th className={classes.th2}>From</Table.Th>
+                        <Table.Th className={classes.th2}>To</Table.Th>
+                        <Table.Th className={classes.th2}>Courier</Table.Th>
+                        <Table.Th className={classes.th2}>Status</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
                       {found.map((j) => {
                         const disabledRow = !j.canComplete;
                         return (
-                          <tr
+                          <Table.Tr
                             key={j.id}
                             className={`${classes.tr1} ${disabledRow ? classes.tr2 : ''}`}
                           >
-                            <td className={classes.td1}>
+                            <Table.Td className={classes.td1}>
                               <Checkbox checked={selected.has(j.id)} disabled={disabledRow} onChange={() => toggle(j.id)} size="xs" />
-                            </td>
-                            <td className={classes.td2}>{j.jobNumber ?? '-'}</td>
-                            <td className={classes.td1}>
+                            </Table.Td>
+                            <Table.Td className={classes.td2}>{j.jobNumber ?? '-'}</Table.Td>
+                            <Table.Td className={classes.td1}>
                               {j.bookDate ? new Date(j.bookDate).toLocaleDateString() : '-'}
-                            </td>
-                            <td className={classes.td1}>
+                            </Table.Td>
+                            <Table.Td className={classes.td1}>
                               {j.fromAddress ?? '-'}
                               {j.fromSuburb ? `, ${j.fromSuburb}` : ''}
-                            </td>
-                            <td className={classes.td1}>
+                            </Table.Td>
+                            <Table.Td className={classes.td1}>
                               {j.toAddress ?? '-'}
                               {j.toSuburb ? `, ${j.toSuburb}` : ''}
-                            </td>
-                            <td className={classes.td1}>{j.courierCode ?? '-'}</td>
-                            <td className={classes.td1}>
+                            </Table.Td>
+                            <Table.Td className={classes.td1}>{j.courierCode ?? '-'}</Table.Td>
+                            <Table.Td className={classes.td1}>
                               {j.void ? 'Void' : j.done ? 'Done' : j.status ?? '-'}
-                            </td>
-                          </tr>
+                            </Table.Td>
+                          </Table.Tr>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </Table.Tbody>
+                  </Table>
                 </Box>
               </div>
             )}

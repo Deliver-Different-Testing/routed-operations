@@ -1,79 +1,147 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
-import { FileInput, NativeSelect, Textarea, TextInput, UnstyledButton, Stack, Group, Box, SimpleGrid, Text } from '@mantine/core';
+import { useAuth } from '../context/AuthContext';
+import {
+  Box, FileInput, Group, NativeSelect, Progress, SimpleGrid, Stack, Table, Text, TextInput, Textarea,
+} from '@mantine/core';
+import { AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { Card } from '../components/common/Card';
+import { NoData } from '../components/common/no-data';
+import { Icon } from '../components/common/icon/Icon';
+import { Inbox } from 'lucide-react';
+import { ClientTypeahead } from '../components/bulk-import/shared/ClientTypeahead';
+import { clientsService, type ClientDto, type SpeedDto } from '../services/clientsService';
+import { vehicleSizeService } from '../services/vehicleSizeService';
 import {
   quoteService,
   type QuoteSetSummary,
-  type QuoteJobUploadRow,
+  type QuoteSetResults,
   type QuoteSimulateResult,
 } from '../services/quoteService';
-import styles from './Quoting.module.css';
+import type { VehicleSize } from '../types';
+import { parseQuoteCsv } from '../lib/quoteCsv';
+import { downloadCsv } from '../lib/csvExport';
+import { formatCurrency } from '../lib/formatters';
+import { defaultRateAt, progressText, resultsToCsvRows, sortFailuresFirst } from '../lib/quoteResults';
 
-const RATE_CARDS = [
-  { key: 'standard', label: 'Standard' },
-  { key: 'premium', label: 'Premium' },
-  { key: 'budget', label: 'Budget' },
-];
-
-const SERVICE_LEVELS = [
-  { key: 'standard', label: 'Standard' },
-  { key: 'express', label: 'Express (+15%)' },
-  { key: 'same-day', label: 'Same-day (+25%)' },
-];
+const POLL_MS = 2000;
 
 /**
- * Quoting page. Upload a CSV of shadow jobs, pick a rate card + service
- * level + max stops per run, run a simulation to get a recommended quote.
- * All state lives in shadow tables (tblQuoteJob / tblQuoteRun) - operational
- * dispatch is never touched.
- *
- * Stage 2 - C.3. Simulation is a first-pass estimator; real HERE distance
- * matrix + tenant rate cards come later.
+ * Quoting page. Upload a CSV of jobs, pick a customer, service, vehicle size
+ * and the time to rate at, and every job is priced through the same DFRNT API
+ * /rates call the booking page uses. Pricing runs on the server; this page
+ * polls for progress and shows the results with failures first.
+ * Jobs live in shadow tables (tblQuoteJob) and never reach dispatch.
  */
 export default function Quoting() {
   const toast = useToast();
   const confirm = useConfirm();
+  const user = useAuth();
+  const money = (n: number) => formatCurrency(n, user.isUsTenant);
   const [sets, setSets] = useState<QuoteSetSummary[]>([]);
   const [selectedSet, setSelectedSet] = useState<string | null>(null);
   const [csvText, setCsvText] = useState('');
   const [csvSetCode, setCsvSetCode] = useState('');
   const [uploading, setUploading] = useState(false);
-  const [rateCard, setRateCard] = useState('standard');
-  const [serviceLevel, setServiceLevel] = useState('standard');
-  const [maxStops, setMaxStops] = useState(25);
-  const [utilPct, setUtilPct] = useState(80);
-  const [simulating, setSimulating] = useState(false);
-  const [result, setResult] = useState<QuoteSimulateResult | null>(null);
 
-  const loadSets = async () => {
+  const [client, setClient] = useState<ClientDto | null>(null);
+  const [speeds, setSpeeds] = useState<SpeedDto[]>([]);
+  const [speedId, setSpeedId] = useState('');
+  const [vehicleSizes, setVehicleSizes] = useState<VehicleSize[]>([]);
+  const [vehicleSizeId, setVehicleSizeId] = useState('');
+  const [rateAt, setRateAt] = useState(() => defaultRateAt(new Date()));
+  const [starting, setStarting] = useState(false);
+
+  const [results, setResults] = useState<QuoteSetResults | null>(null);
+  const [polling, setPolling] = useState(false);
+  const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The set the page is showing now; a response for any other set is stale and dropped.
+  const activeSet = useRef<string | null>(null);
+
+  const [maxStops, setMaxStops] = useState(25);
+  const [estimate, setEstimate] = useState<QuoteSimulateResult | null>(null);
+
+  const loadSets = useCallback(async () => {
     try {
       const res = await quoteService.getSets();
       setSets(res.response ?? []);
-      if (selectedSet == null && res.response.length > 0) {
-        setSelectedSet(res.response[0].quoteSetCode);
-      }
+      setSelectedSet((cur) => cur ?? res.response?.[0]?.quoteSetCode ?? null);
     } catch (e) {
       toast.show((e as Error).message, 'error');
     }
-  };
-  useEffect(() => { void loadSets(); }, []);
+  }, [toast]);
+  useEffect(() => { void loadSets(); }, [loadSets]);
 
-  const parsedRows = useMemo(() => parseCsv(csvText), [csvText]);
+  useEffect(() => {
+    vehicleSizeService.getAll()
+      .then((r) => setVehicleSizes(r.response ?? []))
+      .catch(() => setVehicleSizes([]));
+  }, []);
+
+  // The services on offer depend on the customer.
+  useEffect(() => {
+    setSpeeds([]);
+    setSpeedId('');
+    if (!client) return;
+    let cancelled = false;
+    clientsService.getSettings(client.id)
+      .then((r) => { if (!cancelled) setSpeeds(r.response.settings.speeds ?? []); })
+      .catch((e) => toast.show((e as Error).message, 'error'));
+    return () => { cancelled = true; };
+  }, [client, toast]);
+
+  const stopPolling = useCallback(() => {
+    if (pollTimer.current) clearTimeout(pollTimer.current);
+    pollTimer.current = null;
+    setPolling(false);
+  }, []);
+
+  // Fetch results; keep polling while a run is in flight (also resumes after a reload).
+  // Rows that were never priced are not a run, so they never keep the poll going.
+  const refreshResults = useCallback(async (code: string) => {
+    if (pollTimer.current) clearTimeout(pollTimer.current);
+    pollTimer.current = null;
+    try {
+      const res = await quoteService.getJobs(code);
+      if (activeSet.current !== code) return;
+      setResults(res.response);
+      if (res.response.summary.running > 0) {
+        setPolling(true);
+        pollTimer.current = setTimeout(() => void refreshResults(code), POLL_MS);
+      } else {
+        stopPolling();
+      }
+    } catch (e) {
+      if (activeSet.current !== code) return;
+      stopPolling();
+      toast.show((e as Error).message, 'error');
+    }
+  }, [stopPolling, toast]);
+
+  useEffect(() => {
+    stopPolling();
+    activeSet.current = selectedSet;
+    setResults(null);
+    setEstimate(null);
+    if (selectedSet) void refreshResults(selectedSet);
+    return () => { activeSet.current = null; stopPolling(); };
+  }, [selectedSet, refreshResults, stopPolling]);
+
+  const parsedRows = useMemo(() => parseQuoteCsv(csvText), [csvText]);
+  const speedName = speeds.find((s) => String(s.id) === speedId)?.name ?? '';
+  const selectedCount = sets.find((s) => s.quoteSetCode === selectedSet)?.jobCount ?? 0;
+  const canPrice = !!selectedSet && !!client && !!speedId && !!rateAt && !starting && !polling;
 
   const doUpload = async () => {
-    if (!csvSetCode.trim()) { toast.show('Quote set code is required', 'error'); return; }
-    if (parsedRows.length === 0) { toast.show('CSV parsed 0 rows', 'error'); return; }
+    if (!csvSetCode.trim()) { toast.show('Enter a quote set code.', 'error'); return; }
+    if (parsedRows.length === 0) { toast.show('No jobs found. Check the file has a header row and at least one job.', 'error'); return; }
     setUploading(true);
     try {
-      const res = await quoteService.upload({
-        quoteSetCode: csvSetCode.trim(),
-        rows: parsedRows,
-      });
-      toast.show(`Uploaded ${res.response.rowsUploaded} rows into "${res.response.quoteSetCode}"`, 'success');
+      const res = await quoteService.upload({ quoteSetCode: csvSetCode.trim(), rows: parsedRows });
+      toast.show(`Uploaded ${res.response.rowsUploaded} job${res.response.rowsUploaded === 1 ? '' : 's'} to "${res.response.quoteSetCode}"`, 'success');
       setSelectedSet(res.response.quoteSetCode);
       setCsvText('');
       await loadSets();
@@ -84,31 +152,41 @@ export default function Quoting() {
     }
   };
 
-  const doSimulate = async () => {
-    if (!selectedSet) { toast.show('Pick a quote set first', 'error'); return; }
-    setSimulating(true);
-    setResult(null);
+  const doPrice = async (retryFailedOnly: boolean) => {
+    if (!selectedSet || !client || !speedId) return;
+    setStarting(true);
     try {
-      const res = await quoteService.simulate({
+      const res = await quoteService.price({
         quoteSetCode: selectedSet,
-        rateCard,
-        serviceLevel,
-        maxStopsPerRun: maxStops,
-        targetUtilisationPct: utilPct,
+        clientId: client.id,
+        speedId: Number(speedId),
+        vehicleSizeId: vehicleSizeId ? Number(vehicleSizeId) : null,
+        rateAt: `${rateAt}:00`,
+        retryFailedOnly,
       });
-      setResult(res.response);
-      toast.show(`Recommended quote: $${res.response.recommendedQuote.toFixed(2)}`, 'success');
+      if (res.response.total === 0) toast.show('No jobs need pricing.', 'info');
+      await refreshResults(selectedSet);
     } catch (e) {
       toast.show((e as Error).message, 'error');
     } finally {
-      setSimulating(false);
+      setStarting(false);
+    }
+  };
+
+  const doEstimate = async () => {
+    if (!selectedSet) return;
+    try {
+      const res = await quoteService.simulate({ quoteSetCode: selectedSet, maxStopsPerRun: maxStops, targetUtilisationPct: 80 });
+      setEstimate(res.response);
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
     }
   };
 
   const doDelete = async (code: string) => {
     const proceed = await confirm({
       title: 'Delete quote set',
-      message: `Delete quote set "${code}" and its ${sets.find((s) => s.quoteSetCode === code)?.jobCount ?? '?'} rows?`,
+      message: `Delete "${code}" and its ${sets.find((s) => s.quoteSetCode === code)?.jobCount ?? '?'} jobs? This can't be undone.`,
       confirmLabel: 'Delete',
       danger: true,
     });
@@ -116,7 +194,7 @@ export default function Quoting() {
     try {
       await quoteService.deleteSet(code);
       toast.show(`Quote set "${code}" deleted`, 'success');
-      if (selectedSet === code) { setSelectedSet(null); setResult(null); }
+      if (selectedSet === code) setSelectedSet(null);
       await loadSets();
     } catch (e) {
       toast.show((e as Error).message, 'error');
@@ -126,203 +204,213 @@ export default function Quoting() {
   const onFileChange = async (file: File | null) => {
     if (!file) return;
     try {
-      const text = await file.text();
-      setCsvText(text);
-      if (!csvSetCode.trim()) {
-        const nameNoExt = file.name.replace(/\.[^.]+$/, '');
-        setCsvSetCode(nameNoExt);
-      }
+      setCsvText(await file.text());
+      if (!csvSetCode.trim()) setCsvSetCode(file.name.replace(/\.[^.]+$/, ''));
     } catch (err) {
       toast.show((err as Error).message, 'error');
     }
   };
 
+  const summary = results?.summary;
+  const sortedJobs = useMemo(() => sortFailuresFirst(results?.jobs ?? []), [results]);
+
   return (
-    <Stack gap={0} h="100%" className={styles.s1}>
-      <Group gap={8} wrap="nowrap" px="sm" py={6} fz="xs" className={styles.s2} style={{ background: 'var(--dd-surface-container)', borderColor: 'var(--dd-outline-variant)' }}>
-        <span className="" style={{ color: 'var(--mantine-color-dimmed)' }}>{sets.length} set{sets.length === 1 ? '' : 's'}</span>
+    <Stack gap={0} h="100%">
+      <Group gap={8} wrap="nowrap" px="sm" py={6} fz="xs" style={{ background: 'var(--dd-surface-container)' }}>
+        <span style={{ color: 'var(--mantine-color-dimmed)' }}>{sets.length} set{sets.length === 1 ? '' : 's'}</span>
         <Box flex={1} />
         <Button variant="neutral" size="sm" onClick={loadSets}>Refresh</Button>
       </Group>
 
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" p="sm">
-        <Panel title="1. Upload shadow jobs">
-          <Box p="sm" fz="xs" className={styles.s3}>
-            <label className={styles.s4}>
-              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Quote set code</Text>
-              <TextInput
-                type="text"
-                value={csvSetCode}
-                onChange={(e) => setCsvSetCode(e.target.value)}
-                placeholder="e.g. Acme-Q4-2026"
-                size="xs"
-              />
-            </label>
-            <label className={styles.s4}>
-              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>CSV file</Text>
-              <FileInput
-                accept=".csv,text/csv"
-                value={null}
-                onChange={onFileChange}
-                size="xs"
-                placeholder="Choose CSV file"
-              />
-              <Box mt={4} className={styles.s5} style={{ color: 'var(--mantine-color-dimmed)' }}>
-                Expected columns (header row): Customer, FromAddress, ToAddress, FromPostCode, ToPostCode, WeightKg, WindowStart, WindowEnd, IsPickup
-              </Box>
-            </label>
-            {csvText && (
-              <label className={styles.s4}>
-                <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>
-                  CSV preview ({parsedRows.length} row{parsedRows.length === 1 ? '' : 's'} parsed)
-                </Text>
-                <Textarea
-                  value={csvText}
-                  onChange={(e) => setCsvText(e.target.value)}
-                  rows={6}
-                  styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)', fontSize: 10 } }}
-                />
-              </label>
-            )}
-            <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={doUpload}
-                disabled={uploading || !csvSetCode.trim() || parsedRows.length === 0}
-              >
-                {uploading ? 'Uploading...' : `Upload ${parsedRows.length} row(s)`}
+        <Panel title="1. Upload jobs">
+          <Stack gap="xs" p="sm">
+            <TextInput
+              label="Quote set code" size="xs" value={csvSetCode} placeholder="e.g. Crisis-Sydney-Dec"
+              onChange={(e) => setCsvSetCode(e.target.value)}
+            />
+            <FileInput
+              label="CSV file" size="xs" accept=".csv,text/csv" placeholder="Choose a CSV" clearable
+              onChange={(f) => void onFileChange(f)}
+            />
+            <Textarea
+              label="Or paste CSV" size="xs" minRows={4} autosize maxRows={8} value={csvText}
+              onChange={(e) => setCsvText(e.target.value)}
+              description="Columns: Customer, FromAddress, ToAddress, FromPostCode, ToPostCode, FromSuburb, ToSuburb, FromState, ToState, ToCompany, ToContact, Items, Reference, WeightKg"
+            />
+            <Group justify="space-between">
+              <Text size="xs" c="dimmed">{parsedRows.length} row{parsedRows.length === 1 ? '' : 's'} parsed</Text>
+              <Button size="sm" onClick={doUpload} disabled={uploading || parsedRows.length === 0}>
+                {uploading ? 'Uploading...' : 'Upload'}
               </Button>
             </Group>
-          </Box>
+          </Stack>
         </Panel>
 
-        <Panel title="2. Configure + simulate">
-          <Box p="sm" fz="xs" className={styles.s3}>
-            <label className={styles.s4}>
-              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Quote set</Text>
-              <NativeSelect
-                value={selectedSet ?? ''}
-                onChange={(e) => setSelectedSet(e.target.value || null)}
-                size="xs"
-              >
-                <option value="">- pick a set -</option>
-                {sets.map((s) => (
-                  <option key={s.quoteSetCode} value={s.quoteSetCode}>
-                    {s.quoteSetCode} ({s.jobCount} jobs)
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
-            <label className={styles.s4}>
-              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Rate card</Text>
-              <NativeSelect value={rateCard} onChange={(e) => setRateCard(e.target.value)} size="xs">
-                {RATE_CARDS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-              </NativeSelect>
-            </label>
-            <label className={styles.s4}>
-              <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Service level</Text>
-              <NativeSelect value={serviceLevel} onChange={(e) => setServiceLevel(e.target.value)} size="xs">
-                {SERVICE_LEVELS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-              </NativeSelect>
-            </label>
-            <SimpleGrid cols={2} spacing={8}>
-              <label className={styles.s4}>
-                <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Max stops / run</Text>
-                <TextInput
-                  type="number"
-                  min={1}
-                  max={200}
-                  value={maxStops}
-                  onChange={(e) => setMaxStops(Math.max(1, Number(e.target.value)))}
-                  size="xs"
-                />
-              </label>
-              <label className={styles.s4}>
-                <Text component="span" display="block" mb={4} style={{ color: 'var(--mantine-color-dimmed)' }}>Target utilisation %</Text>
-                <TextInput
-                  type="number"
-                  min={10}
-                  max={100}
-                  value={utilPct}
-                  onChange={(e) => setUtilPct(Math.max(10, Math.min(100, Number(e.target.value))))}
-                  size="xs"
-                />
-              </label>
-            </SimpleGrid>
-            <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={doSimulate}
-                disabled={simulating || !selectedSet}
-              >
-                {simulating ? 'Simulating...' : 'Simulate'}
+        <Panel title="2. Price with the customer's rates">
+          <Stack gap="xs" p="sm">
+            <Box>
+              <Text size="xs" mb={4}>Customer</Text>
+              <ClientTypeahead value={client} onChange={setClient} />
+            </Box>
+            <NativeSelect
+              label="Service" size="xs" value={speedId} disabled={!client}
+              onChange={(e) => setSpeedId(e.target.value)}
+              data={[{ value: '', label: client ? 'Choose a service' : 'Pick a customer first' },
+                ...speeds.map((s) => ({ value: String(s.id), label: s.name }))]}
+            />
+            <NativeSelect
+              label="Vehicle size" size="xs" value={vehicleSizeId}
+              onChange={(e) => setVehicleSizeId(e.target.value)}
+              data={[{ value: '', label: 'Any' },
+                ...vehicleSizes.map((v) => ({ value: String(v.vehicleSizeId), label: v.vehicleName }))]}
+            />
+            <TextInput
+              label="Date and time to rate at" size="xs" type="datetime-local" value={rateAt}
+              onChange={(e) => setRateAt(e.target.value)}
+              description="After-hours and holiday charges use this time."
+            />
+            <Group justify="flex-end">
+              <Button size="sm" onClick={() => void doPrice(false)} disabled={!canPrice}>
+                {starting ? 'Starting...' : `Price ${selectedCount || ''} job${selectedCount === 1 ? '' : 's'}`.replace('  ', ' ')}
               </Button>
             </Group>
-          </Box>
+          </Stack>
         </Panel>
+      </SimpleGrid>
 
-        <Panel title="3. Result" >
-          <Box p="sm" fz="xs">
-            {!result && (
-              <Box fs="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>
-                Upload a set and click Simulate to see cost + margin + recommended quote.
-              </Box>
+      <Box px="sm">
+        <Panel title={selectedSet ? `Results: ${selectedSet}` : 'Results'}>
+          <Stack gap="sm" p="sm">
+            {/* One polite status line; mounted always so screen readers announce updates. */}
+            <Text size="xs" role="status" aria-live="polite" c="dimmed" mih={18}>
+              {summary && summary.total > 0 && (summary.pending > 0 || summary.priced + summary.failed > 0)
+                ? progressText(summary) : ''}
+            </Text>
+            {summary && summary.pending > 0 && (
+              <Progress
+                value={((summary.total - summary.pending) / Math.max(1, summary.total)) * 100}
+                aria-label="Pricing progress" animated
+              />
             )}
-            {result && (
-              <SimpleGrid cols={2} spacing="sm">
-                <Stat label="Jobs in set" value={String(result.jobCount)} />
-                <Stat label="Drivers required" value={String(result.driversRequired)} />
-                <Stat label="Avg shift (h)" value={result.avgShiftHours.toFixed(1)} />
-                <Stat label="Cost / job" value={`$${result.costPerJob.toFixed(2)}`} />
-                <Stat label="Cost / km" value={`$${result.costPerKm.toFixed(2)}`} />
-                <Stat label="Margin %" value={`${result.marginPct.toFixed(0)}%`} />
-                <Stat label="Total cost" value={`$${result.totalCost.toFixed(2)}`} />
-                <Stat label="Recommended quote" value={`$${result.recommendedQuote.toFixed(2)}`} highlight />
+
+            {summary && summary.priced + summary.failed + summary.pending > 0 && (
+              <SimpleGrid cols={{ base: 2, sm: 5 }} spacing="xs">
+                <Stat label="Jobs priced" value={String(summary.priced)} />
+                <Stat label="Jobs with no price" value={String(summary.failed)} warn={summary.failed > 0} />
+                <Stat label="Pending" value={String(summary.pending)} />
+                <Stat label={user.isUsTenant ? 'Total before tax' : 'Total ex GST'} value={money(summary.totalAmount)} highlight />
+                <Stat label="Average per job" value={money(summary.averageAmount)} />
               </SimpleGrid>
             )}
-          </Box>
+
+            {summary && summary.priced + summary.failed > 0 && (
+              <Group gap="xs">
+                <Button
+                  variant="neutral" size="sm"
+                  onClick={() => downloadCsv(resultsToCsvRows(results!.jobs, speedName), `quote-${selectedSet}.csv`)}
+                >
+                  Export CSV
+                </Button>
+                {summary.failed > 0 && (
+                  <>
+                    <Button
+                      variant="neutral" size="sm"
+                      onClick={() => downloadCsv(resultsToCsvRows(results!.jobs, speedName, true), `quote-${selectedSet}-failures.csv`)}
+                    >
+                      Export failures only
+                    </Button>
+                    <Button size="sm" onClick={() => void doPrice(true)} disabled={!canPrice}>
+                      Retry {summary.failed} failed row{summary.failed === 1 ? '' : 's'}
+                    </Button>
+                  </>
+                )}
+              </Group>
+            )}
+
+            {!results || results.jobs.length === 0 ? (
+              <NoData icon={<Icon lucide={Inbox} />} title="No jobs yet" message="Upload a CSV, then price it." />
+            ) : (
+              <Box style={{ overflowX: 'auto' }}>
+                <Table striped withTableBorder fz="xs">
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Customer</Table.Th>
+                      <Table.Th>To</Table.Th>
+                      <Table.Th>Postcode</Table.Th>
+                      <Table.Th>Service</Table.Th>
+                      <Table.Th ta="right">Price</Table.Th>
+                      <Table.Th>Status</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {sortedJobs.map((j) => (
+                      <Table.Tr key={j.quoteJobId}>
+                        <Table.Td>{j.customer}</Table.Td>
+                        <Table.Td>{[j.toAddress, j.toSuburb].filter(Boolean).join(', ')}</Table.Td>
+                        <Table.Td>{j.toPostCode}</Table.Td>
+                        <Table.Td>{j.amount != null ? speedName : ''}</Table.Td>
+                        <Table.Td ta="right">{j.amount != null ? money(j.amount) : ''}</Table.Td>
+                        <Table.Td>
+                          {j.error ? (
+                            <Group gap={4} wrap="nowrap" c="red.8"><Icon lucide={AlertCircle} size={14} aria-hidden /><span>No price: {j.error}</span></Group>
+                          ) : j.pending ? (
+                            <Group gap={4} wrap="nowrap" c="dimmed"><Icon lucide={Clock} size={14} aria-hidden /><span>Pending</span></Group>
+                          ) : (
+                            <Group gap={4} wrap="nowrap"><Icon lucide={CheckCircle2} size={14} aria-hidden /><span>Priced</span></Group>
+                          )}
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Box>
+            )}
+          </Stack>
+        </Panel>
+      </Box>
+
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm" p="sm">
+        <Panel title="Quote sets">
+          {sets.length === 0 ? (
+            <NoData icon={<Icon lucide={Inbox} />} title="No quote sets" message="Upload a CSV to create one." />
+          ) : (
+            <Stack gap={4} p="sm">
+              {sets.map((s) => (
+                <Group key={s.quoteSetCode} justify="space-between" wrap="nowrap">
+                  <Button
+                    variant={s.quoteSetCode === selectedSet ? 'primary' : 'neutral'} size="sm"
+                    onClick={() => setSelectedSet(s.quoteSetCode)}
+                  >
+                    {s.quoteSetCode} ({s.jobCount})
+                  </Button>
+                  <Button variant="neutral" size="sm" aria-label={`Delete quote set ${s.quoteSetCode}`} onClick={() => void doDelete(s.quoteSetCode)}>Delete</Button>
+                </Group>
+              ))}
+            </Stack>
+          )}
         </Panel>
 
-        <Panel title="Existing quote sets">
-          <Box p="sm" fz="xs">
-            {sets.length === 0 && (
-              <Box fs="italic" style={{ color: 'var(--mantine-color-dimmed)' }}>No quote sets yet.</Box>
-            )}
-            <ul className={styles.s6}>
-              {sets.map((s) => (
-                <li key={s.quoteSetCode} className={styles.s7}>
-                  <UnstyledButton
-                    type="button"
-                    onClick={() => setSelectedSet(s.quoteSetCode)}
-                    className={`${styles.setBtn} ${selectedSet === s.quoteSetCode ? styles.setBtnOn : ''}`}
-                    style={selectedSet === s.quoteSetCode ? { background: 'var(--mantine-primary-color-light)' } : undefined}
-                  >
-                    <div>{s.quoteSetCode}</div>
-                    <Box className={styles.s5} style={{ color: 'var(--mantine-color-dimmed)' }}>
-                      {s.jobCount} job{s.jobCount === 1 ? '' : 's'}
-                      {s.lastUploadedUtc && ` - uploaded ${new Date(s.lastUploadedUtc).toLocaleString('en-GB', {
-                        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
-                      })}`}
-                    </Box>
-                  </UnstyledButton>
-                  <Button variant="danger" size="sm" onClick={() => doDelete(s.quoteSetCode)}>
-                    Delete
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </Box>
+        <Panel title="Staffing estimate">
+          <Stack gap="xs" p="sm">
+            <Text size="xs" c="dimmed">Estimate only. It doesn't change the prices.</Text>
+            <TextInput
+              label="Max stops per run" size="xs" type="number" min={1} value={maxStops}
+              onChange={(e) => setMaxStops(Math.max(1, Number(e.target.value) || 1))}
+            />
+            <Group justify="space-between">
+              <Text size="xs">{estimate ? `Drivers required (estimate): ${estimate.driversRequired}` : ''}</Text>
+              <Button variant="neutral" size="sm" onClick={doEstimate} disabled={!selectedSet}>Estimate drivers</Button>
+            </Group>
+          </Stack>
         </Panel>
       </SimpleGrid>
 
       <Box px="sm" py={8}>
         <Card>
-          <Box className={styles.s8} style={{ color: 'var(--mantine-color-dimmed)' }}>
-            Quote data is stored in shadow tables (<code>tblQuoteJob</code>, <code>tblQuoteRun</code>) and never
-            promotes to <code>tblBulkJob</code> or <code>tucJob</code>. Simulation is a first-pass estimator; real
-            HERE distance-matrix pricing arrives with the Dynamic mode planner.
+          <Box fz="xs" style={{ color: 'var(--mantine-color-dimmed)' }}>
+            Prices come from the DFRNT rating API, the same call the booking page makes, using the chosen
+            customer's rates, fuel and surcharges. Jobs are stored in a shadow table and never reach dispatch.
           </Box>
         </Card>
       </Box>
@@ -330,115 +418,16 @@ export default function Quoting() {
   );
 }
 
-
-function Stat({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+function Stat({ label, value, highlight, warn }: { label: string; value: string; highlight?: boolean; warn?: boolean }) {
   return (
-    <Box
-      p={8} bdrs="sm" bd="1px solid var(--dd-outline-variant)"
-      style={highlight
-        ? { borderColor: 'var(--mantine-primary-color-filled)', background: 'var(--mantine-primary-color-light)' }
-        : { borderColor: 'var(--dd-outline-variant)' }}
-    >
-      <Box tt="uppercase" className={styles.s9} style={{ color: 'var(--mantine-color-dimmed)' }}>{label}</Box>
+    <Box p="xs" style={{ border: '1px solid var(--dd-outline-variant)', borderRadius: 6 }}>
+      <Box tt="uppercase" fz={10} style={{ color: 'var(--mantine-color-dimmed)' }}>{label}</Box>
       <Box
         fz="sm" fw={600}
-        style={{ color: highlight ? 'var(--mantine-primary-color-light-color)' : 'var(--mantine-color-text)' }}
+        style={{ color: warn ? 'var(--mantine-color-red-8)' : highlight ? 'var(--mantine-primary-color-light-color)' : 'var(--mantine-color-text)' }}
       >
         {value}
       </Box>
     </Box>
   );
-}
-
-/**
- * Minimal CSV parser sufficient for the expected header shape. Handles
- * quoted fields (with embedded commas + escaped quotes) and skips blank
- * lines. Header row is used to map columns by name (case-insensitive) so
- * operators can rearrange the export.
- */
-function parseCsv(text: string): QuoteJobUploadRow[] {
-  if (!text.trim()) return [];
-  const lines = splitLines(text);
-  if (lines.length === 0) return [];
-  const header = parseLine(lines[0]).map((h) => h.trim().toLowerCase());
-  const idx = (name: string) => header.indexOf(name.toLowerCase());
-  const iCustomer = idx('customer');
-  const iFromAddress = idx('fromaddress');
-  const iToAddress = idx('toaddress');
-  const iFromPost = idx('frompostcode');
-  const iToPost = idx('topostcode');
-  const iWeight = idx('weightkg');
-  const iWinS = idx('windowstart');
-  const iWinE = idx('windowend');
-  const iPickup = idx('ispickup');
-
-  const rows: QuoteJobUploadRow[] = [];
-  for (let li = 1; li < lines.length; li++) {
-    const cells = parseLine(lines[li]);
-    if (cells.length === 0 || (cells.length === 1 && cells[0] === '')) continue;
-    const readNum = (i: number): number | null => {
-      if (i < 0) return null;
-      const v = cells[i]?.trim();
-      if (!v) return null;
-      const n = Number(v);
-      return Number.isFinite(n) ? n : null;
-    };
-    const readTime = (i: number): string | null => {
-      if (i < 0) return null;
-      const v = cells[i]?.trim();
-      if (!v) return null;
-      if (/^\d{2}:\d{2}$/.test(v)) return v + ':00';
-      if (/^\d{2}:\d{2}:\d{2}$/.test(v)) return v;
-      return null;
-    };
-    const readBool = (i: number): boolean => {
-      if (i < 0) return false;
-      const v = (cells[i] ?? '').trim().toLowerCase();
-      return v === 'true' || v === '1' || v === 'yes' || v === 'pickup';
-    };
-    const readStr = (i: number): string | null => {
-      if (i < 0) return null;
-      const v = cells[i]?.trim();
-      return v ? v : null;
-    };
-    rows.push({
-      customer: readStr(iCustomer),
-      fromAddress: readStr(iFromAddress),
-      toAddress: readStr(iToAddress),
-      fromPostCode: readNum(iFromPost),
-      toPostCode: readNum(iToPost),
-      weightKg: readNum(iWeight),
-      windowStart: readTime(iWinS),
-      windowEnd: readTime(iWinE),
-      isPickup: readBool(iPickup),
-    });
-  }
-  return rows;
-}
-
-function splitLines(text: string): string[] {
-  return text.replace(/\r\n/g, '\n').split('\n').filter((l) => l.trim().length > 0);
-}
-
-function parseLine(line: string): string[] {
-  const out: string[] = [];
-  let cur = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (line[i + 1] === '"') { cur += '"'; i++; }
-        else inQuotes = false;
-      } else {
-        cur += ch;
-      }
-    } else {
-      if (ch === ',') { out.push(cur); cur = ''; }
-      else if (ch === '"') inQuotes = true;
-      else cur += ch;
-    }
-  }
-  out.push(cur);
-  return out;
 }

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { territoryService } from '../../services/territoryService';
 import { postcodeLabel, postcodePluralLabel } from '../../lib/tenantLabels';
-import { ActionIcon, TextInput, Textarea, Group, Box, Text } from '@mantine/core';
+import { ActionIcon, TextInput, Textarea, Group, Box, Text, Tooltip } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './PostcodeLookupInput.module.css';
 
@@ -272,7 +272,7 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
       )}
       {lookupQuery.isError && (
         <Box c="orange" mb={8} className={classes.box3}>
-          Could not load {pluralLower} lookup ({(lookupQuery.error as Error).message}). Validation is off; entries are accepted as-is.
+          Couldn’t load {pluralLower} lookup ({(lookupQuery.error as Error).message}). Validation is off; entries are accepted as-is.
         </Box>
       )}
       {sorted.length === 0 && !error && (
@@ -287,13 +287,13 @@ export function PostcodeLookupInput({ selected, onChange, enabled }: Props) {
             component="span" display="inline-flex" px={6} py={2} fw={500} className={classes.text2}
           >
             {pad(p, isUs)}
-            <ActionIcon variant="subtle" color="gray" size="xs"
+            <Tooltip label="Remove"><ActionIcon variant="subtle" color="gray" size="xs"
               type="button"
               onClick={() => remove(p)}
-              title="Remove"
+              aria-label="Remove"
             >
               x
-            </ActionIcon>
+            </ActionIcon></Tooltip>
           </Text>
         ))}
       </Group>
@@ -321,7 +321,7 @@ export interface PasteClassification {
   /** Entries shorter than the tenant's code length, listed because the
    *  reading is a guess worth showing: "7030" means 07030, not 70300. */
   padded: number[];
-  /** Could not be read as a code at all, returned verbatim so the operator
+  /** Couldn’t be read as a code at all, returned verbatim so the operator
    *  can see what was in their paste. Dane's Cheetah file carries 116
    *  "DOS NOT ON FILE" rows. */
   ignored: string[];

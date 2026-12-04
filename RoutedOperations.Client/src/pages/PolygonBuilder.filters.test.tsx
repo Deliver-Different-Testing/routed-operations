@@ -108,7 +108,7 @@ describe('PolygonBuilder - filter bar (spec 4.4.1)', () => {
     expect(screen.queryByRole('button', { name: /^Hide layer/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Hide polygon/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /postcode boundaries/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /Postcode lines/ })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: /Postcode lines/ })).toBeInTheDocument();
     expect(screen.getByTestId('pb-map-legend').textContent).toContain('City boundary');
   });
 
@@ -182,7 +182,7 @@ describe('PolygonBuilder - filter bar (spec 4.4.1)', () => {
     });
     const live = coverage().filter((p) => p.opts.strokeColor !== '#9ca3af');
     expect(live.some((p) => p.opts.clickable === true)).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Hidden' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Hidden' }));
     await waitFor(() => {
       const faded = coverage().filter((p) => p.opts.strokeColor === '#9ca3af');
       expect(faded.every((p) => p.removed)).toBe(true);

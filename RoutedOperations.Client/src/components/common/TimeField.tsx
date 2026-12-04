@@ -51,7 +51,7 @@ export function TimeField({
         aria-label={ariaLabel ? `${ariaLabel} minute` : 'Minute'}
         data={[{ value: '', label: 'MM' }, ...minuteOptions(mm)]}
       />
-      <Text fz={11} c="dimmed">24h</Text>
+      <Text fz="xs" c="dimmed">24h</Text>
     </Group>
   );
 }

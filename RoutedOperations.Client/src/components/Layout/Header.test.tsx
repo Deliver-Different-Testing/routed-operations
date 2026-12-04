@@ -55,12 +55,10 @@ describe('Header', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the tenant chip and zone, leaving the person to the side menu', () => {
+  it('renders the tenant chip, leaving the person and zone to the side menu', () => {
     renderWithProviders(<Header />, { initialRoute: '/dashboard' });
     expect(screen.getByText(/Tenant 42/)).toBeInTheDocument();
-    // The zone in words, not the IANA id.
-    expect(screen.getByText('New Zealand time')).toBeInTheDocument();
-    expect(screen.queryByText('Pacific/Auckland')).not.toBeInTheDocument();
+    expect(screen.queryByText('New Zealand time')).not.toBeInTheDocument();
     expect(screen.queryByText('Kevin Tester')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Kevin Tester' })).not.toBeInTheDocument();
   });
