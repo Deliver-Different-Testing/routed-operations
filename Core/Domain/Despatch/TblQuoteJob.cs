@@ -33,12 +33,54 @@ public class TblQuoteJob
     [MaxLength(500)]
     public string? ToAddress { get; set; }
 
-    public int? FromPostCode { get; set; }
-    public int? ToPostCode { get; set; }
+    // Postcodes are text: AU 08xx (Darwin, NT) must keep its leading zero.
+    [MaxLength(10)]
+    public string? FromPostCode { get; set; }
+
+    [MaxLength(10)]
+    public string? ToPostCode { get; set; }
+
+    [MaxLength(100)]
+    public string? FromSuburb { get; set; }
+
+    [MaxLength(100)]
+    public string? ToSuburb { get; set; }
+
+    [MaxLength(50)]
+    public string? FromState { get; set; }
+
+    [MaxLength(50)]
+    public string? ToState { get; set; }
+
+    [MaxLength(200)]
+    public string? ToCompany { get; set; }
+
+    [MaxLength(200)]
+    public string? ToContact { get; set; }
+
+    public int? Items { get; set; }
+
+    [MaxLength(100)]
+    public string? Reference { get; set; }
     public decimal? WeightKg { get; set; }
     public TimeOnly? WindowStart { get; set; }
     public TimeOnly? WindowEnd { get; set; }
     public bool IsPickup { get; set; }
+
+    // Result of pricing through the DFRNT API /rates. QuotedUtc is set when the
+    // job has been processed, whether it priced or failed (null = still pending).
+    [Column(TypeName = "decimal(18,2)")]
+    public decimal? QuotedAmount { get; set; }
+
+    public int? QuotedSpeedId { get; set; }
+
+    [MaxLength(400)]
+    public string? QuoteError { get; set; }
+
+    public DateTime? QuotedUtc { get; set; }
+
+    /// <summary>When a pricing run queued this job (UTC). Queued and not yet quoted = running; a stale value means the run was interrupted.</summary>
+    public DateTime? QueuedUtc { get; set; }
 
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
 
