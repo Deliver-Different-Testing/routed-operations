@@ -61,3 +61,11 @@ test.describe('Recurring Routes page', () => {
     await expect(page.getByRole('searchbox', { name: 'Search routes' })).toBeVisible({ timeout: 15_000 });
   });
 });
+
+test('?tab=roster&route=<id> opens the roster with that route selected', async ({ page }) => {
+  await mockApi(page, ROUTES);
+  await page.goto('/recurring-routes?tab=roster&route=2');
+  await expect(page.getByRole('combobox').filter({ hasText: 'South Run' })).toHaveValue('2', { timeout: 15_000 });
+  await page.getByRole('combobox').filter({ hasText: 'South Run' }).selectOption('1');
+  await expect(page).toHaveURL(/route=1/);
+});

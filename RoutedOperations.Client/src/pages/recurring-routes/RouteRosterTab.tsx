@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { LoadingState } from '../../components/common/LoadingState';
 import { RosterPickerModal } from '@/components/tenant/RosterPickerModal';
 import { TargetTypeChip } from '@/components/tenant/TargetTypeChip';
@@ -55,9 +56,27 @@ export function RouteRosterTab() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // ?route=<id> preselects a route (shared links, "open roster" from elsewhere).
+  const [params, setParams] = useSearchParams();
+  const routeParam = Number(params.get('route'));
   useEffect(() => {
-    if (selectedRouteId == null && activeRoutes.length) setSelectedRouteId(activeRoutes[0].routeId);
-  }, [activeRoutes, selectedRouteId]);
+    if (routeParam && activeRoutes.some((r) => r.routeId === routeParam)) {
+      setSelectedRouteId(routeParam);
+    } else if (selectedRouteId == null && activeRoutes.length) {
+      setSelectedRouteId(activeRoutes[0].routeId);
+    }
+    // selectedRouteId is deliberately not a dependency: only the URL and the loaded routes drive this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRoutes, routeParam]);
+
+  const pickRoute = (id: number) => {
+    setSelectedRouteId(id);
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('route', String(id));
+      return next;
+    }, { replace: true });
+  };
 
   const refresh = useCallback(async () => {
     if (selectedRouteId == null) { setEntries([]); return; }
@@ -108,7 +127,7 @@ export function RouteRosterTab() {
     <Box className={styles.s2}>
       <Group gap={8} wrap="nowrap">
         <Text component="span" className={styles.s3}>Route:</Text>
-        <NativeSelect className={styles.s4} value={selectedRouteId ?? ''} onChange={(e) => setSelectedRouteId(parseInt(e.target.value, 10))}>
+        <NativeSelect className={styles.s4} value={selectedRouteId ?? ''} onChange={(e) => pickRoute(parseInt(e.target.value, 10))}>
           {activeRoutes.map((r) => <option key={r.routeId} value={r.routeId}>{r.name}</option>)}
         </NativeSelect>
       </Group>
