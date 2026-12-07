@@ -431,6 +431,54 @@ public class RecurringRouteServiceTests
         Assert.True(await svc.DeleteRosterAsync(1, 1));
     }
 
+    // Roster card: the roster row is saved before the apply runs. If the apply
+    // throws (here: no relational connection), it must return null, not throw,
+    // so the controller still answers 200 and the UI says the overnight run
+    // will put the driver on the jobs.
+    [Fact]
+    public async Task ApplyRosterToJobsAsync_ReturnsNullInsteadOfThrowingWhenTheDbCallFails()
+    {
+        var svc = NewSvc(out _);
+
+        Assert.Null(await svc.ApplyRosterToJobsAsync(1));
+    }
+
+    // Fix round 1 (review R3): the RO call has a time budget, so the proc can
+    // stop early and leave jobs for the nightly. The UI must be told how many,
+    // or it would claim "N jobs updated" when part of the route is still on the
+    // old driver. Nested legacy procs can emit their own result sets first, so
+    // the counts are taken from whichever set carries JobsUpdated.
+    [Fact]
+    public async Task ReadApplyResultAsync_TakesBothCountsFromTheSetThatCarriesThem()
+    {
+        var noise = new System.Data.DataTable();
+        noise.Columns.Add("Something", typeof(int));
+        noise.Rows.Add(7);
+        var counts = new System.Data.DataTable();
+        counts.Columns.Add("Filled", typeof(int));
+        counts.Columns.Add("JobsUpdated", typeof(int));
+        counts.Columns.Add("JobsPending", typeof(int));
+        counts.Rows.Add(4, 12, 30);
+        using var reader = new System.Data.DataTableReader([noise, counts]);
+
+        var result = await RecurringRouteService.ReadApplyResultAsync(reader);
+
+        Assert.Equal(new RosterApplyResult(12, 30), result);
+    }
+
+    // An older proc body without JobsPending (a tenant that has not taken the
+    // migration yet) must still report its updates, with nothing pending.
+    [Fact]
+    public async Task ReadApplyResultAsync_OlderProcWithoutJobsPendingMeansNothingPending()
+    {
+        var counts = new System.Data.DataTable();
+        counts.Columns.Add("JobsUpdated", typeof(int));
+        counts.Rows.Add(5);
+        using var reader = new System.Data.DataTableReader(counts);
+
+        Assert.Equal(new RosterApplyResult(5, 0), await RecurringRouteService.ReadApplyResultAsync(reader));
+    }
+
     [Fact]
     public async Task SearchZipcodesAsync_EmptyQueryReturnsEmpty()
     {

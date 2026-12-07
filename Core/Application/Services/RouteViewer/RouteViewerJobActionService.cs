@@ -153,12 +153,38 @@ public class RouteViewerJobActionService(
         await GuardByJobAsync(jobId);
         logger.LogInformation("RVW_stpTransferJob jobId={JobId} from={From} to={To}",
             jobId, fromCourierCode, toCourierCode);
-        await Context.Database.ExecuteSqlRawAsync(
+        await TransferJobProcAsync(jobId, fromCourierCode, toCourierCode);
+        try
+        {
+            await MarkHandAssignedToCurrentCourierAsync(jobId);
+        }
+        catch (Exception ex)
+        {
+            // The transfer already happened; failing the request would make the dispatcher retry it.
+            logger.LogWarning(ex, "Hand-assign marker not written for job {JobId} after RVW_stpTransferJob", jobId);
+        }
+    }
+
+    /// <summary>Legacy RVW_stpTransferJob (moves the job to the courier with
+    /// the given code and despatches it). Virtual so tests can stand in for
+    /// the proc, which InMemory cannot run.</summary>
+    protected virtual Task TransferJobProcAsync(int jobId, string fromCourierCode, string toCourierCode) =>
+        Context.Database.ExecuteSqlRawAsync(
             "EXEC dbo.RVW_stpTransferJob @JobID = @JobID, @FromCourierCode = @FromCourierCode, @ToCourierCode = @ToCourierCode",
             SpParam.Of("@JobID", jobId),
             SpParam.Of("@FromCourierCode", fromCourierCode ?? string.Empty),
             SpParam.Of("@ToCourierCode", toCourierCode ?? string.Empty));
-    }
+
+    /// <summary>Route roster reaches jobs (spec D1): records the transfer as a
+    /// hand assignment, so the roster apply never moves the job back. The
+    /// transfer takes courier codes, so the marker names the courier the job
+    /// is on now; the proc writes nothing for a job that is not on a route
+    /// or has no courier.</summary>
+    protected virtual Task MarkHandAssignedToCurrentCourierAsync(int jobId) =>
+        Context.Database.ExecuteSqlRawAsync(
+            "DECLARE @CourierID INT = (SELECT ucjbCourierID FROM dbo.tucJob WHERE ucjbID = @JobID); " +
+            "IF @CourierID IS NOT NULL EXEC dbo.UTL_stpRouteRoster_MarkHandAssigned @JobID, @CourierID;",
+            SpParam.Of("@JobID", jobId));
 
     public async Task SendSmsAsync(int jobId, string mobile, string message)
     {
