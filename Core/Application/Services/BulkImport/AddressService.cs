@@ -46,27 +46,20 @@ public class AddressService(
         return _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value?.ToUpper();
     }
 
-    private bool IsNzTenant()
-    {
-        var countryCode = GetCountryCode();
-        var nz = Country.Nz.GetDescription();
-        return countryCode?.Equals(nz) ?? false;
-    }
+    private bool IsNzTenant() => TenantCountry.IsNz(GetCountryCode());
 
-    private bool IsUsTenant()
-    {
-        var countryCode = GetCountryCode();
-        var usa = Country.Us.GetDescription();
-        return countryCode?.Equals(usa) ?? false;
-    }
+    private bool IsUsTenant() => TenantCountry.IsUs(GetCountryCode());
+
+    // US and AU rows are identified by City/State/Zip text; only NZ matches tucSuburb.
+    private bool UsesTextAddress() => TenantCountry.UsesTextAddress(TenantCountry.FromCode(GetCountryCode()));
 
     public Task<SuburbsResponse> GetSuburbs(Guid messageId) =>
         _cache.GetOrSetAsync("address:suburbs", RefDataTtl, () => LoadSuburbsAsync(messageId));
 
     private async Task<SuburbsResponse> LoadSuburbsAsync(Guid messageId)
     {
-        // For US tenants, return empty suburbs list
-        if (IsUsTenant())
+        // For US and AU tenants, return empty suburbs list (tucSuburb is the NZ list)
+        if (UsesTextAddress())
         {
             return new SuburbsResponse(messageId)
             {
@@ -185,7 +178,8 @@ public class AddressService(
 
         // US tenants identify rows by City/State/ZipCode (PickupAddressLine5/6/7,
         // DeliveryAddressLine5/6/7). NZ tenants identify rows by Suburb/PostCode.
-        var isUs = IsUsTenant();
+        // AU follows the same text path as US (suburb travels as City, postcode as ZipCode).
+        var isUs = UsesTextAddress();
 
         // IMPORTANT: the frontend (FixAddressesModal) indexes response.Addresses[i]
         // against request.Addresses[i] as the SAME parsed-file row. Every code
@@ -424,7 +418,12 @@ public class AddressService(
 
         Log.Information($"({messageId}) HERE geocoding {addresses.Count()} addresses.");
 
-        var countryHint = isUs ? "USA" : "NZL";
+        var countryHint = TenantCountry.FromCode(GetCountryCode()) switch
+        {
+            Country.Us => "USA",
+            Country.Au => "AUS",
+            _ => "NZL"
+        };
 
         // Suburb alias lookup for NZ - lets the caller-supplied suburb (which
         // may be a local variant) map to the canonical Google/HERE label

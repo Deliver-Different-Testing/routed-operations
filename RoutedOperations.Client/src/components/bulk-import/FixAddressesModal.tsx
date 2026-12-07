@@ -3,7 +3,8 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { tenantMapCentre } from '../../lib/mapDefaults';
+import { hereCountryHint, tenantMapCentre } from '../../lib/mapDefaults';
+import { isAuCountry } from '../../lib/tenantLabels';
 import {
   addressService,
   type AddressDto,
@@ -46,6 +47,7 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
   const auth = useAuth();
   const toast = useToast();
   const isUs = auth.isUsTenant || state.client?.isUsTenant || false;
+  const isAu = isAuCountry(auth.countryCode);
 
   const [geocodedTo, setGeocodedTo] = useState<GeocodeAddressDto[]>([]);
   const [geocodedFrom, setGeocodedFrom] = useState<GeocodeAddressDto[]>([]);
@@ -367,20 +369,33 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
                   <label className={classes.label1}>
                     Search Address
                   </label>
-                  <PlacesAutocompleteInput
-                    apiKey={googleMapsKey}
-                    value={searchAddress}
-                    onChange={setSearchAddress}
-                    isUsTenant={isUs}
-                    onPlaceSelected={(place) => {
-                      setSearchAddress(place.formatted);
-                      saveCoords(place.lat, place.lng);
-                    }}
-                    placeholder="Type a corrected address..."
-                  />
+                  {isAu ? (
+                    <HereAddressSearch
+                      value={searchAddress}
+                      onChange={setSearchAddress}
+                      onFound={(lat, lng, label) => {
+                        if (label) setSearchAddress(label);
+                        saveCoords(lat, lng);
+                      }}
+                    />
+                  ) : (
+                    <PlacesAutocompleteInput
+                      apiKey={googleMapsKey}
+                      value={searchAddress}
+                      onChange={setSearchAddress}
+                      isUsTenant={isUs}
+                      countryCode={auth.countryCode}
+                      onPlaceSelected={(place) => {
+                        setSearchAddress(place.formatted);
+                        saveCoords(place.lat, place.lng);
+                      }}
+                      placeholder="Type a corrected address..."
+                    />
+                  )}
                   <MapPane
                     apiKey={googleMapsKey}
                     isUsTenant={isUs}
+                    countryCode={auth.countryCode}
                     lat={active.latitude ? Number(active.latitude) : null}
                     lng={active.longitude ? Number(active.longitude) : null}
                     address={searchAddress}
@@ -404,9 +419,69 @@ export function FixAddressesModal({ open, state, dispatch, onBack, onNext, onCan
   );
 }
 
+interface HereAddressSearchProps {
+  value: string;
+  onChange: (v: string) => void;
+  onFound: (lat: number, lng: number, label: string | null) => void;
+}
+
+/**
+ * AU: one HERE lookup (Australia only) with the map pin as the manual
+ * fallback. No suburb list is offered; the matched suburb, state-side
+ * detail and postcode are shown back as read-only text.
+ */
+function HereAddressSearch({ value, onChange, onFound }: HereAddressSearchProps) {
+  const [busy, setBusy] = useState(false);
+  const [found, setFound] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function search() {
+    const q = value.trim();
+    if (!q) return;
+    setBusy(true);
+    setError(null);
+    setFound(null);
+    try {
+      const res = await addressService.forwardGeocode(q, hereCountryHint('AU'));
+      if (!res.found || res.lat == null || res.lng == null) {
+        setError('No match in Australia. Try a more specific address, or move the pin on the map.');
+        return;
+      }
+      const detail = [res.suburb, res.postCode].filter(Boolean).join(' ');
+      setFound(detail || res.formattedAddress || null);
+      onFound(res.lat, res.lng, res.formattedAddress ?? null);
+    } catch {
+      setError('The address search failed. Move the pin on the map instead.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Box>
+      <Group gap="xs" wrap="nowrap">
+        <TextInput
+          style={{ flex: 1 }}
+          value={value}
+          onChange={(e) => onChange(e.currentTarget.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void search(); } }}
+          placeholder="Type a corrected address..."
+          aria-label="Search address"
+        />
+        <Button onClick={() => void search()} disabled={busy || !value.trim()}>
+          {busy ? 'Searching...' : 'Search'}
+        </Button>
+      </Group>
+      {found && <Text size="sm" c="dimmed" mt={4}>Matched: {found}</Text>}
+      {error && <Text size="sm" c="red" mt={4} role="alert">{error}</Text>}
+    </Box>
+  );
+}
+
 interface MapPaneProps {
   apiKey: string | null;
   isUsTenant: boolean;
+  countryCode?: string | null;
   lat: number | null;
   lng: number | null;
   address: string;
@@ -423,7 +498,7 @@ function digitsOnly(v: string | null | undefined): string {
   return String(v ?? '').replace(/[^0-9]/g, '').replace(/^0+/, '');
 }
 
-function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps) {
+function MapPane({ apiKey, isUsTenant, countryCode, lat, lng, address, onMove }: MapPaneProps) {
   const [MapModule, setMapModule] = useState<any | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [manualLat, setManualLat] = useState(lat != null ? String(lat) : '');
@@ -488,7 +563,7 @@ function MapPane({ apiKey, isUsTenant, lat, lng, address, onMove }: MapPaneProps
   }
 
   const { APIProvider, Map, AdvancedMarker } = MapModule;
-  const fallback = tenantMapCentre(isUsTenant);
+  const fallback = tenantMapCentre(isUsTenant, countryCode);
   const centre = { lat: lat ?? fallback.lat, lng: lng ?? fallback.lng };
   return (
     <Box h={256} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.box7}>
@@ -537,6 +612,7 @@ interface PlacesAutocompleteInputProps {
   value: string;
   onChange: (v: string) => void;
   isUsTenant: boolean;
+  countryCode?: string | null;
   onPlaceSelected: (place: PlaceHit) => void;
   placeholder?: string;
 }
@@ -556,6 +632,7 @@ function PlacesAutocompleteInput({
   value,
   onChange,
   isUsTenant,
+  countryCode,
   onPlaceSelected,
   placeholder,
 }: PlacesAutocompleteInputProps) {
@@ -632,7 +709,7 @@ function PlacesAutocompleteInput({
       autoSvc.current.getPlacePredictions(
         {
           input: q,
-          componentRestrictions: { country: isUsTenant ? 'us' : 'nz' },
+          componentRestrictions: { country: isAuCountry(countryCode) ? 'au' : isUsTenant ? 'us' : 'nz' },
         },
         (results: any[] | null) => {
           setSuggestions(
@@ -645,7 +722,7 @@ function PlacesAutocompleteInput({
       );
     }, 300);
     return () => window.clearTimeout(handle);
-  }, [value, isUsTenant, placesReady]);
+  }, [value, isUsTenant, countryCode, placesReady]);
 
   // Close on outside click.
   useEffect(() => {

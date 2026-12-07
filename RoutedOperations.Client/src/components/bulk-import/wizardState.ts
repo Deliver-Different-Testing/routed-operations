@@ -641,7 +641,7 @@ export interface UrgentField {
   label: string;
   aliases?: string[];
   required?: boolean;
-  showFor: 'both' | 'us' | 'nz';
+  showFor: 'both' | 'us' | 'nz' | 'au';
   jobType?: ImportType | 'both';
   // Limits which headers the auto-match may claim. A template or a manual pick is not limited.
   acceptsHeader?: (header: string) => boolean;
@@ -791,7 +791,10 @@ export function urgentFieldsFor(
   routeFromClientSite: boolean = false,
   clientOverrides?: UrgentFieldsClientOverrides,
   stockSizeOverridden: boolean = false,
-  truckInPlay: boolean = false
+  truckInPlay: boolean = false,
+  // AU rows carry Suburb / State / Post Code as optional text (no NZ suburb list,
+  // not required: HERE geocodes the address). Everything else follows the NZ shape.
+  isAuTenant: boolean = false
 ): UrgentField[] {
   // Legacy visibility gates (homeControl.js:1141-1156):
   //   fromFieldsActiveAnyTenant = on-demand OR (US routed && routeFromClientSite)
@@ -803,7 +806,8 @@ export function urgentFieldsFor(
     || (jobType === 'routed' && routeFromClientSite && isUsTenant);
   const fromActiveUs = isUsTenant
     && (jobType === 'onDemand' || (jobType === 'routed' && routeFromClientSite));
-  const nzOnDemand = !isUsTenant && jobType === 'onDemand';
+  const fromActiveAu = isAuTenant && jobType === 'onDemand';
+  const nzOnDemand = !isUsTenant && !isAuTenant && jobType === 'onDemand';
 
   const base: UrgentField[] = [];
   if (!autogenerateJobNumber) {
@@ -821,7 +825,7 @@ export function urgentFieldsFor(
   }
   // #881: every NZ on-demand row can name its own Speed, P2P or truck. With a
   // truck speed in play it comes in with the truck fields below instead.
-  if (nzOnDemand && !truckInPlay) base.push(speedField());
+  if ((nzOnDemand || fromActiveAu) && !truckInPlay) base.push(speedField());
 
   // fromContact always shown (MapColumnsModal hides when Override From Contact set).
   //
@@ -877,6 +881,24 @@ export function urgentFieldsFor(
     });
   }
 
+  // AU on-demand: suburb, state and post code as optional text. No suburb list is
+  // offered and nothing is required; the geocode is the address check.
+  if (fromActiveAu) {
+    base.push({
+      key: 'fromCity',
+      label: 'From Suburb',
+      aliases: ['Pickup Suburb', 'Origin Suburb', 'From Suburb', 'Sender Suburb', 'Pickup City', 'Origin City', 'From City', 'Sender City'],
+      showFor: 'au',
+    });
+    base.push({ key: 'fromState', label: 'From State', showFor: 'au' });
+    base.push({
+      key: 'fromZipCode',
+      label: 'From Post Code',
+      aliases: ['Pickup Postcode', 'Origin Postcode', 'From Postcode', 'Sender Postcode', 'Pickup Post Code', 'Pickup Postal'],
+      showFor: 'au',
+    });
+  }
+
   // fromSuburb / fromPostCode - NZ on-demand only, legacy 1327-1358.
   // NZ routed does NOT expose these because the server backfills them from
   // the client's saved site details (UcclSuburb / UcclPostCode) at job
@@ -925,6 +947,10 @@ export function urgentFieldsFor(
     base.push({ key: 'toCity', label: 'City', aliases: ['Town', 'Locality', 'Delivery City', 'Destination City'], required: true, showFor: 'us' });
     base.push({ key: 'toState', label: 'State', aliases: ['Province', 'Region', 'Delivery State', 'Destination State', 'ST'], required: true, showFor: 'us' });
     base.push({ key: 'toZipCode', label: 'Zip Code', aliases: ['ZIP', 'Zip', 'ZipCode', 'Postal Code', 'PostalCode', 'Postcode', 'Postal', 'Delivery ZIP', 'Destination ZIP'], required: true, showFor: 'us' });
+  } else if (isAuTenant) {
+    base.push({ key: 'toCity', label: 'Suburb', aliases: ['To Suburb', 'Delivery Suburb', 'Destination Suburb', 'Town', 'Locality', 'City'], showFor: 'au' });
+    base.push({ key: 'toState', label: 'State', aliases: ['Province', 'Region', 'Delivery State', 'Destination State', 'ST'], showFor: 'au' });
+    base.push({ key: 'toZipCode', label: 'Post Code', aliases: ['Postcode', 'Post Code', 'To Post Code', 'To Postcode', 'Postal Code', 'Delivery Postcode', 'Destination Postcode'], showFor: 'au' });
   } else {
     base.push({ key: 'toSuburb', label: 'To Suburb', required: true, showFor: 'nz' });
     base.push({ key: 'toPostCode', label: 'To Post Code', showFor: 'nz' });

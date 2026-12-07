@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAuth } from '../context/AuthContext';
 import { postcodeLabel, postcodePluralLabel } from '../lib/tenantLabels';
-import { tenantMapCentre } from '../lib/mapDefaults';
+import { hereCountryHint, tenantMapCentre } from '../lib/mapDefaults';
 import { parseWktPolygon } from '../lib/wktPolygon';
 import { checkToteSave, initialToteScanning, toteSavePayload } from '../lib/finalMileTote';
 import { buildScheduleList, tickedHeaderIds } from '../lib/scheduleCoverageFilter';
@@ -837,7 +837,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
     if (!q) { toast.show('Enter an origin address first', 'error'); return; }
     setGeocoding(true);
     try {
-      const res = await addressService.forwardGeocode(q, user.isUsTenant ? 'USA' : 'NZL');
+      const res = await addressService.forwardGeocode(q, hereCountryHint(user.countryCode, user.isUsTenant));
       if (!res.found || res.lat == null || res.lng == null) {
         toast.show('No results found. Try a more specific address.', 'error');
         return;
