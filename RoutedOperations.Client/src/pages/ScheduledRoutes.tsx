@@ -10,6 +10,7 @@ import { parseWktPolygon } from '../lib/wktPolygon';
 import { checkToteSave, initialToteScanning, toteSavePayload } from '../lib/finalMileTote';
 import { buildScheduleList, tickedHeaderIds } from '../lib/scheduleCoverageFilter';
 import { ROUTE_ROSTER_DOW_LABELS, ROUTE_ROSTER_DOW_OPTIONS } from '../lib/routeRosterDow';
+import { rosterJobsToast, routeSaveToast } from '../lib/rosterJobsToast';
 import { Button } from '../components/common/Button';
 import { Panel } from '../components/common/Panel';
 import { Modal } from '../components/common/Modal';
@@ -181,7 +182,7 @@ export default function ScheduledRoutes() {
 
   const doToggleActive = async (r: RecurringRoute) => {
     try {
-      await recurringRouteService.update(r.routeId, {
+      const res = await recurringRouteService.update(r.routeId, {
         name: r.name,
         area: r.area,
         defaultTargetType: r.defaultTargetType,
@@ -190,7 +191,8 @@ export default function ScheduledRoutes() {
         active: !r.active,
         zipPolygonIds: r.zipcodes.map((z) => z.zipPolygonId),
       });
-      toast.show(r.active ? 'Route paused' : 'Route reactivated', 'success');
+      const t = routeSaveToast(r.active ? 'Route paused' : 'Route reactivated', res);
+      toast.show(t.message, t.kind);
       await load();
     } catch (e) { toast.show((e as Error).message, 'error'); }
   };
@@ -921,8 +923,10 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
         await recurringRouteService.create(body);
         toast.show(`Route "${name}" created`, 'success');
       } else {
-        await recurringRouteService.update(initial!.routeId, body);
-        toast.show('Route updated', 'success');
+        const res = await recurringRouteService.update(initial!.routeId, body);
+        // Review R6: a changed default driver moves jobs, so say how many.
+        const t = routeSaveToast('Route updated', res);
+        toast.show(t.message, t.kind);
       }
       await onSaved();
     } catch (e) { toast.show((e as Error).message, 'error'); }
@@ -2137,8 +2141,9 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
         dayOfWeek: addMode === 'dow' ? addDow : null,
         rosterDate: addMode === 'date' ? addDate : null,
       };
-      await recurringRouteService.addRoster(route.routeId, body);
-      toast.show('Roster entry added', 'success');
+      const res = await recurringRouteService.addRoster(route.routeId, body);
+      const t = rosterJobsToast('Roster entry added', res.jobsUpdated, res.jobsPending);
+      toast.show(t.message, t.kind);
       setAddTargetId(null);
       setAddDate('');
       await load();
@@ -2155,8 +2160,9 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
       danger: true,
     }))) return;
     try {
-      await recurringRouteService.removeRoster(route.routeId, r.routeRosterId);
-      toast.show('Roster entry deactivated', 'success');
+      const res = await recurringRouteService.removeRoster(route.routeId, r.routeRosterId);
+      const t = rosterJobsToast('Roster entry deactivated', res.jobsUpdated, res.jobsPending);
+      toast.show(t.message, t.kind);
       await load();
       await onChanged();
     } catch (e) { toast.show((e as Error).message, 'error'); }

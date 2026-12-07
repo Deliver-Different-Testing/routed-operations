@@ -289,6 +289,7 @@ public class RouteViewerAssignmentService(
                 }
 
                 await DespatchJobToCourierAsync(jobId, targetCourierId);
+                await TryMarkHandAssignedAsync(jobId, targetCourierId);
                 result.Succeeded++;
                 if (fromOther)
                 {
@@ -332,6 +333,34 @@ public class RouteViewerAssignmentService(
             "EXEC dbo.DES_stpJob_AutoDespatchChildJobs @JobID, @InternalStatus",
             SpParam.Of("@JobID", jobId),
             SpParam.Of("@InternalStatus", 3));
+    }
+
+    /// <summary>Route roster reaches jobs (spec D1, review N1): records the
+    /// move as a hand assignment (a 'Hand' RouteAutoAssignLog row) so the
+    /// roster apply (UTL_stpRouteRoster_ApplyToJobs) never moves the job back
+    /// to the roster driver. The proc only writes for route jobs on that
+    /// courier, so a non-route job is a no-op. Virtual so tests can record
+    /// the call order.</summary>
+    protected virtual Task MarkHandAssignedAsync(int jobId, int courierId) =>
+        Context.Database.ExecuteSqlRawAsync(
+            "EXEC dbo.UTL_stpRouteRoster_MarkHandAssigned @JobID, @CourierID",
+            SpParam.Of("@JobID", jobId),
+            SpParam.Of("@CourierID", courierId));
+
+    /// <summary>The job is already despatched when this runs, so a marker
+    /// failure is logged and the move still counts: the job is on the right
+    /// phone, and a despatched job is never re-pointed by the apply's
+    /// release-backlog rule (status 0 only).</summary>
+    private async Task TryMarkHandAssignedAsync(int jobId, int courierId)
+    {
+        try
+        {
+            await MarkHandAssignedAsync(jobId, courierId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Hand-assign marker not written for job {JobId} (courier {CourierId})", jobId, courierId);
+        }
     }
 
     /// <summary>POST /api/runviewer/jobs/unassign - per-target-type

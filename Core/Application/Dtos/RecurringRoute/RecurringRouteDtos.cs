@@ -353,3 +353,10 @@ public record RouteUsageDto(
         }
     }
 }
+
+/// <summary>
+/// Result of dbo.UTL_stpRouteRoster_ApplyToJobs for one route: jobs whose
+/// courier changed, and jobs the call did not reach within its time budget
+/// (the nightly run does those).
+/// </summary>
+public record RosterApplyResult(int JobsUpdated, int JobsPending);

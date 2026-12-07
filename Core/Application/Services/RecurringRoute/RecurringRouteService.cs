@@ -831,6 +831,76 @@ public class RecurringRouteService(
         return true;
     }
 
+    /// <summary>
+    /// Puts the route's roster driver on the route's open jobs from tenant
+    /// tomorrow to the booking horizon (dbo.UTL_stpRouteRoster_ApplyToJobs).
+    /// Today's jobs are left to the nightly run and the dispatcher, so a roster
+    /// edit never re-despatches a job a driver may already have on the phone.
+    /// Never throws: the roster write has already been saved, so a failure or
+    /// timeout returns null and the overnight run catches the jobs up. The proc
+    /// commits per job, so a timeout keeps the jobs it already did. Slow on
+    /// large routes because every courier change runs the legacy clear-list
+    /// trigger (about 0.2-0.6 s per job), so the proc is given a time budget
+    /// (ApplyRosterBudgetSeconds) and returns the jobs it did not reach as
+    /// JobsPending for the nightly run (fix round 1, review R3).
+    /// adoptOnly = true is the call made BEFORE a roster write: it only records
+    /// which jobs the old roster already owns and changes no job, so a roster
+    /// change costs one courier change per job, not two.
+    /// </summary>
+    public async Task<RosterApplyResult?> ApplyRosterToJobsAsync(int routeId, bool adoptOnly = false)
+    {
+        try
+        {
+            // Plain EXEC, not INSERT...EXEC: INSERT...EXEC would wrap the whole
+            // proc in one statement transaction and a timeout would undo every job.
+            RosterApplyResult result;
+            using (var reader = await Context.Database.GetDbConnection().ExecuteReaderAsync(
+                """
+                DECLARE @From date = DATEADD(day, 1, CONVERT(date, dbo.UTL_GetTenantLocalDateTime()));
+                EXEC dbo.UTL_stpRouteRoster_ApplyToJobs @RouteId = @RouteId, @FromDate = @From,
+                     @AdoptOnly = @AdoptOnly, @MaxSeconds = @MaxSeconds;
+                """,
+                new { RouteId = routeId, AdoptOnly = adoptOnly, MaxSeconds = ApplyRosterBudgetSeconds },
+                commandTimeout: ApplyRosterTimeoutSeconds))
+            {
+                result = await ReadApplyResultAsync(reader);
+            }
+            Log.Information("Roster applied to jobs for route {RouteId} (adoptOnly {AdoptOnly}): {JobsUpdated} job(s) updated, {JobsPending} left for the nightly",
+                routeId, adoptOnly, result.JobsUpdated, result.JobsPending);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Roster apply to jobs failed for route {RouteId}; the overnight run will catch up", routeId);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Nested legacy procs may emit their own result sets, so the counts come
+    /// from whichever set carries JobsUpdated. JobsPending is absent on a proc
+    /// body older than fix round 1; that means nothing was left.
+    /// </summary>
+    public static async Task<RosterApplyResult> ReadApplyResultAsync(System.Data.Common.DbDataReader reader)
+    {
+        var result = new RosterApplyResult(0, 0);
+        do
+        {
+            int Col(string name) => Enumerable.Range(0, reader.FieldCount).FirstOrDefault(i => reader.GetName(i) == name, -1);
+            var updated = Col("JobsUpdated");
+            if (updated < 0 || !await reader.ReadAsync()) continue;
+            var pending = Col("JobsPending");
+            result = new RosterApplyResult(reader.GetInt32(updated), pending >= 0 && !reader.IsDBNull(pending) ? reader.GetInt32(pending) : 0);
+        } while (await reader.NextResultAsync());
+        return result;
+    }
+
+    // The proc stops starting new jobs after this many seconds (one job takes
+    // well under a second), so the HTTP call stays bounded. The command timeout
+    // is only a backstop above it.
+    private const int ApplyRosterBudgetSeconds = 20;
+    private const int ApplyRosterTimeoutSeconds = 60;
+
     // ─── LOOKUPS ───────────────────────────────────────────────────────────
 
     /// <summary>
