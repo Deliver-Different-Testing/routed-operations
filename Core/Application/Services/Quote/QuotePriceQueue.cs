@@ -24,7 +24,7 @@ public class QuotePriceQueue
         Channel.CreateBounded<QuotePriceBatch>(new BoundedChannelOptions(50)
         {
             FullMode = BoundedChannelFullMode.Wait,
-            SingleReader = true,
+            SingleReader = true
         });
 
     /// <summary>False when the queue is full (the caller reports "busy").</summary>

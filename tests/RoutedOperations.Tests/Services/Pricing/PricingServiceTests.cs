@@ -89,7 +89,7 @@ public class PricingServiceTests
         {
             pre.BulkZonePostcodes.Add(new BulkZonePostcode
             { Id = 3, PostcodeGroupId = 62, Zone = 7, PostCode = 2576, Name = "Waiuku", DepotId = 8 });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var grid = await Svc(opts).GetZoneRatesAsync(62);
@@ -105,7 +105,7 @@ public class PricingServiceTests
         var opts = Seed();
         var grid = await Svc(opts).GetZoneRatesAsync(62, clientId: 9196);
 
-        var cell = grid.Cells.Single(c => c.Zone == 1 && c.SpeedId == 112);
+        var cell = grid.Cells.Single(c => c is { Zone: 1, SpeedId: 112 });
         Assert.Equal(12.50m, cell.Amount);
         Assert.True(cell.Inherited);
         Assert.Equal(0, grid.OverriddenCellCount);
@@ -119,11 +119,11 @@ public class PricingServiceTests
         {
             pre.BulkZoneRates.Add(new BulkZoneRate
             { Id = 9, DepotId = 8, Zone = 1, SpeedId = 112, ClientId = 9196, Amount = 9.95m, Active = true });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var grid = await Svc(opts).GetZoneRatesAsync(62, clientId: 9196);
-        var cell = grid.Cells.Single(c => c.Zone == 1 && c.SpeedId == 112);
+        var cell = grid.Cells.Single(c => c is { Zone: 1, SpeedId: 112 });
         Assert.Equal(9.95m, cell.Amount);
         Assert.False(cell.Inherited);
         Assert.Equal(12.50m, cell.DefaultAmount);
@@ -131,7 +131,7 @@ public class PricingServiceTests
 
         // The default sheet is untouched by the client's row.
         var asDefault = await Svc(opts).GetZoneRatesAsync(62);
-        Assert.Equal(12.50m, asDefault.Cells.Single(c => c.Zone == 1 && c.SpeedId == 112).Amount);
+        Assert.Equal(12.50m, asDefault.Cells.Single(c => c is { Zone: 1, SpeedId: 112 }).Amount);
     }
 
     [Fact]
@@ -143,28 +143,32 @@ public class PricingServiceTests
             pre.TucClients.Add(new TucClient { UcclId = 9673, UcclCode = "ASURE", UcclName = "Asure" });
             pre.BulkZoneRates.Add(new BulkZoneRate
             { Id = 9, DepotId = 8, Zone = 1, SpeedId = 112, ClientId = 9673, Amount = 99.00m, Active = true });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var grid = await Svc(opts).GetZoneRatesAsync(62, clientId: 9196);
-        var cell = grid.Cells.Single(c => c.Zone == 1 && c.SpeedId == 112);
+        var cell = grid.Cells.Single(c => c is { Zone: 1, SpeedId: 112 });
         Assert.Equal(12.50m, cell.Amount);
         Assert.True(cell.Inherited);
     }
 
     [Fact]
-    public async Task Writing_a_price_stamps_the_group_so_the_depot_fallback_stops_mattering()
+    public async Task Writing_a_price_adds_a_group_row_and_leaves_the_depot_wide_row_for_the_other_groups()
     {
-        // This is what fills PostcodeGroupId without a second backfill.
+        // UC #1152 reversed the old rule here. Re-stamping depot-wide row 1
+        // with group 62 took it away from every other group on depot 8 and
+        // repriced them. The group gets its own row; row 1 is untouched.
         var opts = Seed();
         await Svc(opts).UpsertZoneRateAsync(new ZoneRateUpsertRequest
         { PostcodeGroupId = 62, Zone = 1, SpeedId = 112, Amount = 13.00m });
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.BulkZoneRates.SingleAsync(r => r.Id == 1);
-        Assert.Equal(13.00m, row.Amount);
-        Assert.Equal(62, row.PostcodeGroupId);
-        Assert.Equal(8, row.DepotId);
+        var depotWide = await db.BulkZoneRates.SingleAsync(r => r.Id == 1, TestContext.Current.CancellationToken);
+        Assert.Equal(12.50m, depotWide.Amount);
+        Assert.Null(depotWide.PostcodeGroupId);
+        var own = await db.BulkZoneRates.SingleAsync(r => r.PostcodeGroupId == 62, TestContext.Current.CancellationToken);
+        Assert.Equal(13.00m, own.Amount);
+        Assert.Equal(8, own.DepotId);
     }
 
     [Fact]
@@ -198,7 +202,7 @@ public class PricingServiceTests
                 new BulkZoneRate { Id = 9, DepotId = 8, Zone = 1, SpeedId = 112, ClientId = 9196, Amount = 9.95m, Active = true },
                 new BulkZoneRate { Id = 10, DepotId = 8, Zone = 2, SpeedId = 112, ClientId = 9196, Amount = 11.00m, Active = true },
                 new BulkZoneRate { Id = 11, DepotId = 8, Zone = 1, SpeedId = 112, ClientId = 9673, Amount = 8.00m, Active = true });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var dropped = await Svc(opts).ResetClientOverridesAsync(62, 9196);
@@ -235,7 +239,7 @@ public class PricingServiceTests
         {
             pre.BulkZonePackageRates.Add(new BulkZonePackageRate
             { Id = 1, ClientId = null, Name = "Standard", FromWeight = 0, ToWeight = 25, CubicRate = 1.5m });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var data = await Svc(opts).GetPackageRatesAsync(9196);
@@ -255,7 +259,7 @@ public class PricingServiceTests
                 new BulkZonePackageRate { Id = 1, ClientId = null, Name = "Standard", FromWeight = 0, ToWeight = 25, CubicRate = 1.5m },
                 new BulkZonePackageRate { Id = 2, ClientId = null, Name = "Heavy", FromWeight = 25, ToWeight = 100, CubicRate = 2.5m },
                 new BulkZonePackageRate { Id = 3, ClientId = 9196, Name = "Theirs", FromWeight = 0, ToWeight = 10, CubicRate = 1.0m });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var data = await Svc(opts).GetPackageRatesAsync(9196);
@@ -348,7 +352,7 @@ public class PricingServiceTests
         await svc.SetSpeedOfferedAsync(112, offered: false, clientId: 9196);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(0, await db.BulkImportSpeeds.CountAsync());
+        Assert.Equal(0, await db.BulkImportSpeeds.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

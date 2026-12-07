@@ -198,7 +198,7 @@ public class ZoneGroupImportServiceTests
         await using (var db = CockpitTestHarness.Context(opts))
         {
             db.BulkZonePostcodes.Single(p => p.Id == 12).Zone = 4;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         // r3: the stale refusal is its own type so the controller can mark it.
@@ -319,7 +319,7 @@ public class ZoneGroupImportServiceTests
         await using (var db = CockpitTestHarness.Context(opts))
         {
             db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 8, Name = "Empty", DepotId = 29 });
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = Svc(opts, "US");
 
@@ -378,7 +378,7 @@ public class ZoneGroupImportServiceTests
         await using (var db = CockpitTestHarness.Context(opts))
         {
             db.ZoneZips.Add(new ZoneZip { ZoneZipId = 5, Zip = "7030", ZoneNumber = 3, ZoneNameId = 2, ApplyCongestion = false });
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = Svc(opts, "US");
         var before = Zips(opts);
@@ -406,7 +406,7 @@ public class ZoneGroupImportServiceTests
         {
             db.ZoneZips.Single(z => z.ZoneZipId == 1).ClientId = 10;
             db.ZoneZips.Single(z => z.ZoneZipId == 2).ClientId = 11;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = Svc(opts, "US");
         var before = Zips(opts);
@@ -432,7 +432,7 @@ public class ZoneGroupImportServiceTests
         {
             db.ZoneZips.Single(z => z.ZoneZipId == 1).ClientId = 10;
             db.ZoneZips.Single(z => z.ZoneZipId == 2).ClientId = 10;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = Svc(opts, "US");
         var csv = Csv("1,64030,", "1,64031,", "2,65201,", "1,64032,");
@@ -476,8 +476,11 @@ public class ZoneGroupImportServiceTests
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
             if (Armed)
+            {
                 throw new DbUpdateException("An error occurred while saving the entity changes.",
                     new Exception("The INSERT permission was denied on the object 'BulkZonePostcode'."));
+            }
+
             return ValueTask.FromResult(result);
         }
     }
@@ -531,7 +534,7 @@ public class ZoneGroupImportServiceTests
         await using (var db = CockpitTestHarness.Context(opts))
         {
             db.BulkZonePostcodes.Single(p => p.Id == 12).Zone = 4;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var stale = Assert.IsType<BadRequestObjectResult>(await ctl.ApplyZoneGroupImport(5, Req(csv, preview.Token))).Value!;
@@ -554,7 +557,10 @@ public class ZoneGroupImportServiceTests
             InterceptionResult<System.Data.Common.DbDataReader> result, CancellationToken cancellationToken = default)
         {
             if (Armed && command.CommandText.Contains("\"BulkZonePostcode\""))
+            {
                 throw new Microsoft.Data.Sqlite.SqliteException("The SELECT permission was denied on the object 'BulkZonePostcode'.", 229);
+            }
+
             return ValueTask.FromResult(result);
         }
     }
@@ -619,7 +625,7 @@ public class ZoneGroupImportServiceTests
         await using (var db = CockpitTestHarness.Context(opts))
         {
             db.ZoneZips.Add(new ZoneZip { ZoneZipId = 6, Zip = "64040", ZoneNumber = null, ZoneNameId = 1, ZoneZipGroupId = 7, ApplyCongestion = false });
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = Svc(opts, "US");
         var csv = Csv("1,64030,", "1,64031,", "2,65201,", ",64040,", "2,65202,");
@@ -644,7 +650,7 @@ public class ZoneGroupImportServiceTests
         await using (var db = CockpitTestHarness.Context(opts))
         {
             db.ZoneZips.Add(new ZoneZip { ZoneZipId = 6, Zip = "99895077", ZoneNumber = 1, ZoneNameId = 1, ZoneZipGroupId = 7, ApplyCongestion = false });
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = Svc(opts, "US");
 
@@ -673,7 +679,9 @@ public class ZoneGroupImportServiceTests
         private void Note(System.Data.Common.DbCommand c)
         {
             if (c.CommandText.Contains("\"BulkZonePostcode\"") || c.CommandText.Contains("\"ZoneZip\""))
+            {
                 Seen.Add((c.CommandText, c.Transaction != null));
+            }
         }
 
         public override ValueTask<InterceptionResult<System.Data.Common.DbDataReader>> ReaderExecutingAsync(

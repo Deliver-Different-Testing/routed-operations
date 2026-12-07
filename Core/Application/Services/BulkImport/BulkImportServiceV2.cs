@@ -38,21 +38,14 @@
 //     pickupReadyDateTime). The call sites here pass sensible defaults per
 //     the plan (forceTucJobPush = false, jobBookingID = 0, pickupReadyDateTime
 //     = @Time so the SP mirrors the ready-window off the pickup timestamp).
-using System.Collections.Immutable;
-using DeliverDifferent.AccessControl;
+
 using System.Data;
-using System.IO;
-using System.Net.Http;
-using System.Net.Http.Json;
 using System.Text;
 using ExcelDataReader;
 using GeoTimeZone;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
-using RoutedOperations.Core.Application.Dtos.BulkImport.Address;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Bulk;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
 using RoutedOperations.Core.Application.Services.Courier;
@@ -121,19 +114,13 @@ public partial class BulkImportServiceV2 : BaseService
 
     // ---- tenant helpers ---------------------------------------------------
 
-    private bool IsUsTenant()
-    {
-        var countryCode = _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
-        var usa = Country.Us.GetDescription();
-        return countryCode?.ToUpper().Equals(usa) ?? false;
-    }
+    private bool IsUsTenant() => TenantCountry.IsUs(GetCountryCode());
 
-    private bool IsNzTenant()
-    {
-        var countryCode = _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
-        var nz = Country.Nz.GetDescription();
-        return countryCode?.ToUpper().Equals(nz) ?? false;
-    }
+    private Country? TenantCountryOrNull() => TenantCountry.FromCode(GetCountryCode());
+
+    private bool IsAuTenant() => TenantCountryOrNull() == Country.Au;
+
+    private bool IsNzTenant() => TenantCountry.IsNz(GetCountryCode());
 
     private string GetCountryCode()
     {
@@ -292,7 +279,7 @@ public partial class BulkImportServiceV2 : BaseService
             jobsList.AddRange(bulkJobs);
             jobsList.AddRange(tucJobs);
             jobsList.AddRange(prebookJobs);
-            response.Jobs = jobsList.OrderByDescending(j => j.BookDate).ToList();
+            response.Jobs = [.. jobsList.OrderByDescending(j => j.BookDate)];
             response.Success = true;
         }
         catch (Exception ex)
@@ -307,10 +294,12 @@ public partial class BulkImportServiceV2 : BaseService
 
     // ---- upload + parse ---------------------------------------------------
 
-    public async Task<string> UploadFile(int contactId, IFormFile file)
+    public async Task<string> UploadFile(int contactId, IFormFile? file)
     {
         if (file == null || string.IsNullOrWhiteSpace(file.FileName))
+        {
             return string.Empty;
+        }
 
         // Filenames without a dot make Substring(LastIndexOf("."))
         // throw ArgumentOutOfRangeException. Bail cleanly instead so the
@@ -318,10 +307,16 @@ public partial class BulkImportServiceV2 : BaseService
         // a server 500.
         var trimmedName = file.FileName.Trim();
         var dotIdx = trimmedName.LastIndexOf('.');
-        if (dotIdx < 0) return string.Empty;
+        if (dotIdx < 0)
+        {
+            return string.Empty;
+        }
+
         var ext = trimmedName.Substring(dotIdx).Trim().ToLower();
         if (!new[] { ".xls", ".xlsx", ".csv" }.Contains(ext))
+        {
             return string.Empty;
+        }
 
         // NOTE: S3 upload was already commented-out in the BulkImportHyper source;
         // preserved here as-is so a later task can enable it without diffing.
@@ -366,12 +361,12 @@ public partial class BulkImportServiceV2 : BaseService
                 return string.Empty;
             }
 
-            dataList = new List<Dictionary<string, object>>();
+            dataList = [];
 
             foreach (DataRow row in table.Rows)
             {
                 var rowDict = new Dictionary<string, object>();
-                for (int i = 0; i < table.Columns.Count; i++)
+                for (var i = 0; i < table.Columns.Count; i++)
                 {
                     var columnName = table.Columns[i].ColumnName;
                     var value = row[i];
@@ -395,27 +390,37 @@ public partial class BulkImportServiceV2 : BaseService
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: false);
         var content = reader.ReadToEnd();
         if (string.IsNullOrWhiteSpace(content))
-            return new List<Dictionary<string, object>>();
+        {
+            return [];
+        }
 
-        char delimiter = DetectCsvDelimiter(content);
+        var delimiter = DetectCsvDelimiter(content);
         var rows = ParseCsvRows(content, delimiter);
         if (rows.Count == 0)
-            return new List<Dictionary<string, object>>();
+        {
+            return [];
+        }
 
         var headers = rows[0];
         var result = new List<Dictionary<string, object>>(rows.Count - 1);
-        for (int i = 1; i < rows.Count; i++)
+        for (var i = 1; i < rows.Count; i++)
         {
             var row = rows[i];
             if (row.Count == 1 && string.IsNullOrEmpty(row[0]))
+            {
                 continue;
+            }
 
             var dict = new Dictionary<string, object>(headers.Count);
-            for (int c = 0; c < headers.Count; c++)
+            for (var c = 0; c < headers.Count; c++)
             {
                 var key = string.IsNullOrWhiteSpace(headers[c]) ? $"Column{c + 1}" : headers[c].Trim();
                 object value = c < row.Count ? row[c] : null;
-                if (value is string s && s.Length == 0) value = null;
+                if (value is string { Length: 0 })
+                {
+                    value = null;
+                }
+
                 dict[key] = value;
             }
             result.Add(dict);
@@ -426,19 +431,44 @@ public partial class BulkImportServiceV2 : BaseService
     private static char DetectCsvDelimiter(string content)
     {
         int commas = 0, semicolons = 0, tabs = 0;
-        bool inQuotes = false;
-        for (int i = 0; i < content.Length; i++)
+        var inQuotes = false;
+        for (var i = 0; i < content.Length; i++)
         {
-            char ch = content[i];
+            var ch = content[i];
             if (ch == '"') { inQuotes = !inQuotes; continue; }
-            if (inQuotes) continue;
-            if (ch is '\n' or '\r') break;
-            if (ch == ',') commas++;
-            else if (ch == ';') semicolons++;
-            else if (ch == '\t') tabs++;
+            if (inQuotes)
+            {
+                continue;
+            }
+
+            if (ch is '\n' or '\r')
+            {
+                break;
+            }
+
+            if (ch == ',')
+            {
+                commas++;
+            }
+            else if (ch == ';')
+            {
+                semicolons++;
+            }
+            else if (ch == '\t')
+            {
+                tabs++;
+            }
         }
-        if (semicolons > commas && semicolons >= tabs) return ';';
-        if (tabs > commas && tabs > semicolons) return '\t';
+        if (semicolons > commas && semicolons >= tabs)
+        {
+            return ';';
+        }
+
+        if (tabs > commas && tabs > semicolons)
+        {
+            return '\t';
+        }
+
         return ',';
     }
 
@@ -447,11 +477,11 @@ public partial class BulkImportServiceV2 : BaseService
         var rows = new List<List<string>>();
         var currentRow = new List<string>();
         var sb = new StringBuilder();
-        bool inQuotes = false;
+        var inQuotes = false;
 
-        for (int i = 0; i < content.Length; i++)
+        for (var i = 0; i < content.Length; i++)
         {
-            char ch = content[i];
+            var ch = content[i];
             if (inQuotes)
             {
                 if (ch == '"')
@@ -487,15 +517,18 @@ public partial class BulkImportServiceV2 : BaseService
                     currentRow.Add(sb.ToString());
                     sb.Clear();
                     rows.Add(currentRow);
-                    currentRow = new List<string>();
-                    if (i + 1 < content.Length && content[i + 1] == '\n') i++;
+                    currentRow = [];
+                    if (i + 1 < content.Length && content[i + 1] == '\n')
+                    {
+                        i++;
+                    }
                 }
                 else if (ch == '\n')
                 {
                     currentRow.Add(sb.ToString());
                     sb.Clear();
                     rows.Add(currentRow);
-                    currentRow = new List<string>();
+                    currentRow = [];
                 }
                 else
                 {
@@ -506,7 +539,9 @@ public partial class BulkImportServiceV2 : BaseService
 
         currentRow.Add(sb.ToString());
         if (currentRow.Count > 1 || !string.IsNullOrEmpty(currentRow[0]))
+        {
             rows.Add(currentRow);
+        }
 
         return rows;
     }
@@ -613,9 +648,9 @@ public partial class BulkImportServiceV2 : BaseService
 
     // ---- delete (routed) --------------------------------------------------
 
-    public async Task<Dtos.BulkImport.Common.BaseResponse> DeleteBulkJob(int contactId, IdRequest request)
+    public async Task<BaseResponse> DeleteBulkJob(int contactId, IdRequest request)
     {
-        var response = new Dtos.BulkImport.Common.BaseResponse(request.MessageId);
+        var response = new BaseResponse(request.MessageId);
 
         var bulkJobsToDelete = await Context.TblBulkJobs
             .Where(j => (j.BulkJobId == request.Id || ((j.JobRelationshipTypeId == 19 || j.JobRelationshipTypeId == 20)) && j.ParentId == request.Id)
@@ -623,7 +658,7 @@ public partial class BulkImportServiceV2 : BaseService
                         && (!j.Done || !j.JobId.HasValue)
                         ).ToListAsync();
 
-        if (!bulkJobsToDelete.Any())
+        if (bulkJobsToDelete.Count == 0)
         {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Job not found or cannot be deleted.");
         }
@@ -680,7 +715,7 @@ public partial class BulkImportServiceV2 : BaseService
             BEGIN TRY DELETE FROM dbo.tblBulkJobRun WHERE BulkJobID IN ({idsParam}); END TRY BEGIN CATCH END CATCH;
         ";
         await Context.Database.ExecuteSqlRawAsync(cleanupSql);
-        Log.Information($"({request.MessageId})({contactId}) FK cleanup ran across 5 tables for {allBulkJobIds.Count} bulk job(s).");
+        Log.Information("({RequestMessageId})({ContactId}) FK cleanup ran across 5 tables for {Count} bulk job(s)", request.MessageId, contactId, allBulkJobIds.Count);
 
         // Detach any change-tracked child instances so the upcoming EF
         // DELETE below doesn't re-issue statements for rows we already
@@ -691,21 +726,21 @@ public partial class BulkImportServiceV2 : BaseService
             entry.State = EntityState.Detached;
         }
 
-        if (children.Any())
+        if (children.Count != 0)
         {
             Context.TblBulkJobs.RemoveRange(children);
-            Log.Information($"({request.MessageId})({contactId}) Deleted {children.Count} child bulk job(s).");
+            Log.Information("({RequestMessageId})({ContactId}) Deleted {ChildrenCount} child bulk job(s)", request.MessageId, contactId, children.Count);
         }
 
-        if (parents.Any())
+        if (parents.Count != 0)
         {
             Context.TblBulkJobs.RemoveRange(parents);
-            Log.Information($"({request.MessageId})({contactId}) Deleted {parents.Count} parent bulk job(s).");
+            Log.Information("({RequestMessageId})({ContactId}) Deleted {ParentsCount} parent bulk job(s)", request.MessageId, contactId, parents.Count);
         }
 
         await Context.SaveChangesAsync();
 
-        Log.Information($"({request.MessageId})({contactId}) Deleted {bulkJobsToDelete.Count} bulk jobs in total.");
+        Log.Information("({RequestMessageId})({ContactId}) Deleted {Count} bulk jobs in total", request.MessageId, contactId, bulkJobsToDelete.Count);
 
         response.Success = true;
 
@@ -714,9 +749,9 @@ public partial class BulkImportServiceV2 : BaseService
 
     // ---- delete (on-demand / prebook) -------------------------------------
 
-    public async Task<Dtos.BulkImport.Common.BaseResponse> DeleteTucJob(int contactId, IdRequest request)
+    public async Task<BaseResponse> DeleteTucJob(int contactId, IdRequest request)
     {
-        var response = new Dtos.BulkImport.Common.BaseResponse(request.MessageId);
+        var response = new BaseResponse(request.MessageId);
 
         var allowedStatuses = new int?[] { null, 0, 1, 1000 };
 
@@ -725,7 +760,7 @@ public partial class BulkImportServiceV2 : BaseService
                         && allowedStatuses.Contains(j.UcjbStatus))
             .ToListAsync();
 
-        if (!tucJobsToVoid.Any())
+        if (tucJobsToVoid.Count == 0)
         {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "On-demand job not found or cannot be deleted (invalid status).");
         }
@@ -738,9 +773,9 @@ public partial class BulkImportServiceV2 : BaseService
         // reply does not reveal that the job exists; nothing is written.
         var allowed = await _scope.ActForClientIdsAsync(Context, contactId);
         if (allowed != null && !tucJobsToVoid.All(j =>
-                j.SourceId == 3 && j.UcjbClientId.HasValue && allowed.Contains(j.UcjbClientId.Value)))
+                j is { SourceId: 3, UcjbClientId: not null } && allowed.Contains(j.UcjbClientId.Value)))
         {
-            Log.Warning($"({request.MessageId})({contactId}) Refused void of tucJob {request.Id}: out of scope.");
+            Log.Warning("({RequestMessageId})({ContactId}) Refused void of tucJob {RequestId}: out of scope", request.MessageId, contactId, request.Id);
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Job not found.");
         }
 
@@ -767,9 +802,9 @@ public partial class BulkImportServiceV2 : BaseService
                 : child.UcjbNotes + deletionNote;
         }
 
-        if (children.Any())
+        if (children.Count != 0)
         {
-            Log.Information($"({request.MessageId})({contactId}) Voided {children.Count} child on-demand job(s) by {userName}.");
+            Log.Information("({RequestMessageId})({ContactId}) Voided {ChildrenCount} child on-demand job(s) by {UserName}", request.MessageId, contactId, children.Count, userName);
         }
 
         foreach (var parent in parents)
@@ -782,14 +817,14 @@ public partial class BulkImportServiceV2 : BaseService
                 : parent.UcjbNotes + deletionNote;
         }
 
-        if (parents.Any())
+        if (parents.Count != 0)
         {
-            Log.Information($"({request.MessageId})({contactId}) Voided {parents.Count} parent on-demand job(s) by {userName}.");
+            Log.Information("({RequestMessageId})({ContactId}) Voided {ParentsCount} parent on-demand job(s) by {UserName}", request.MessageId, contactId, parents.Count, userName);
         }
 
         await Context.SaveChangesAsync();
 
-        Log.Information($"({request.MessageId})({contactId}) Voided {tucJobsToVoid.Count} on-demand job(s) in total by {userName}.");
+        Log.Information("({RequestMessageId})({ContactId}) Voided {Count} on-demand job(s) in total by {UserName}", request.MessageId, contactId, tucJobsToVoid.Count, userName);
 
         response.Success = true;
 
@@ -816,7 +851,9 @@ public partial class BulkImportServiceV2 : BaseService
                                 && j.ClientId == request.ClientId);
 
                 if (searchItem.DateTime.HasValue)
+                {
                     query = query.Where(j => j.BookDate.Date == searchItem.DateTime.Value.Date);
+                }
 
                 var job = await query
                     .Select(j => new BulkJobFoundDto
@@ -841,9 +878,13 @@ public partial class BulkImportServiceV2 : BaseService
                     .FirstOrDefaultAsync();
 
                 if (job != null)
+                {
                     foundJobs.Add(job);
+                }
                 else
+                {
                     notFoundJobNumbers.Add(searchItem.JobNumber);
+                }
             }
             else
             {
@@ -857,7 +898,9 @@ public partial class BulkImportServiceV2 : BaseService
                                 && j.UcjbClientId == request.ClientId);
 
                 if (searchItem.DateTime.HasValue)
+                {
                     query = query.Where(j => j.UcjbDate.Date == searchItem.DateTime.Value.Date);
+                }
 
                 var job = await query
                     .Select(j => new BulkJobFoundDto
@@ -882,9 +925,13 @@ public partial class BulkImportServiceV2 : BaseService
                     .FirstOrDefaultAsync();
 
                 if (job != null)
+                {
                     foundJobs.Add(job);
+                }
                 else
+                {
                     notFoundJobNumbers.Add(searchItem.JobNumber);
+                }
             }
         }
 
@@ -892,14 +939,14 @@ public partial class BulkImportServiceV2 : BaseService
         response.NotFoundJobNumbers = notFoundJobNumbers;
         response.Success = true;
 
-        Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Found {foundJobs.Count} jobs for bulk complete, {notFoundJobNumbers.Count} not found.");
+        Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Found {FoundJobsCount} jobs for bulk complete, {Count} not found", request.MessageId, request.ClientId, foundJobs.Count, notFoundJobNumbers.Count);
 
         return response;
     }
 
-    public async Task<Dtos.BulkImport.Common.BaseResponse> BulkCompleteJobs(int contactId, BulkJobCompleteRequest request)
+    public async Task<BaseResponse> BulkCompleteJobs(int contactId, BulkJobCompleteRequest request)
     {
-        var response = new Dtos.BulkImport.Common.BaseResponse(request.MessageId);
+        var response = new BaseResponse(request.MessageId);
         var successCount = 0;
         var failedJobs = new List<string>();
         const int CompleteJobStatusId = 6;
@@ -939,7 +986,7 @@ public partial class BulkImportServiceV2 : BaseService
             {
                 try
                 {
-                    if (!child.UcjbJobDone && !child.UcjbVoid)
+                    if (child is { UcjbJobDone: false, UcjbVoid: false })
                     {
                         var completionNote = $"\n[BulkImport] Job completed from client upload by {userName} on {BulkImportNoteTime.Format(tenantNow)}.";
 
@@ -951,13 +998,13 @@ public partial class BulkImportServiceV2 : BaseService
                             : child.UcjbNotes + completionNote;
                         child.UcjbJobDone = true;
                         successCount++;
-                        Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Completed child on-demand job {child.UcjbNumber} (ID: {child.UcjbId})");
+                        Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Completed child on-demand job {ChildUcjbNumber} (ID: {ChildUcjbId})", request.MessageId, request.ClientId, child.UcjbNumber, child.UcjbId);
                     }
                 }
                 catch (Exception ex)
                 {
                     failedJobs.Add($"{child.UcjbNumber} (Child): {ex.Message}");
-                    Log.Error($"({request.MessageId})(ClientId:{request.ClientId}) Error completing child job {child.UcjbId}: {ex}");
+                    Log.Error("({RequestMessageId})(ClientId:{RequestClientId}) Error completing child job {ChildUcjbId}: {Exception}", request.MessageId, request.ClientId, child.UcjbId, ex);
                 }
             }
 
@@ -969,7 +1016,7 @@ public partial class BulkImportServiceV2 : BaseService
 
                     if (tucJob != null)
                     {
-                        if (!tucJob.UcjbJobDone && !tucJob.UcjbVoid)
+                        if (tucJob is { UcjbJobDone: false, UcjbVoid: false })
                         {
                             // M4d: a Client Driver can't take tenant work. Refused before the job is completed.
                             if (cdRefusedCodes.Contains(jobItem.CourierCode?.Trim().ToUpperInvariant() ?? string.Empty))
@@ -998,16 +1045,16 @@ public partial class BulkImportServiceV2 : BaseService
                                 if (courier != null)
                                 {
                                     tucJob.UcjbCourierId = courier.UccrId;
-                                    Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Updated courier for job {tucJob.UcjbNumber} to {jobItem.CourierCode}");
+                                    Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Updated courier for job {TucJobUcjbNumber} to {JobItemCourierCode}", request.MessageId, request.ClientId, tucJob.UcjbNumber, jobItem.CourierCode);
                                 }
                                 else
                                 {
-                                    Log.Warning($"({request.MessageId})(ClientId:{request.ClientId}) Courier code {jobItem.CourierCode} not found for job {tucJob.UcjbNumber}");
+                                    Log.Warning("({RequestMessageId})(ClientId:{RequestClientId}) Courier code {JobItemCourierCode} not found for job {TucJobUcjbNumber}", request.MessageId, request.ClientId, jobItem.CourierCode, tucJob.UcjbNumber);
                                 }
                             }
 
                             successCount++;
-                            Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Completed on-demand job {tucJob.UcjbNumber} (ID: {jobItem.JobId})");
+                            Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Completed on-demand job {TucJobUcjbNumber} (ID: {JobItemJobId})", request.MessageId, request.ClientId, tucJob.UcjbNumber, jobItem.JobId);
                         }
                         else if (tucJob.UcjbVoid)
                         {
@@ -1028,7 +1075,7 @@ public partial class BulkImportServiceV2 : BaseService
                 {
                     var jobNumber = jobItem.JobNumber ?? await GetJobNumber(jobItem.JobId, request.JobType);
                     failedJobs.Add($"{jobNumber}: {ex.Message}");
-                    Log.Error($"({request.MessageId})(ClientId:{request.ClientId}) Error completing job {jobItem.JobId}: {ex}");
+                    Log.Error("({RequestMessageId})(ClientId:{RequestClientId}) Error completing job {JobItemJobId}: {Exception}", request.MessageId, request.ClientId, jobItem.JobId, ex);
                 }
             }
         }
@@ -1039,7 +1086,7 @@ public partial class BulkImportServiceV2 : BaseService
                 .Where(j => bulkJobIds.Contains(j.BulkJobId) && j.ClientId == request.ClientId)
                 .ToListAsync();
 
-            if (!bulkJobs.Any())
+            if (bulkJobs.Count == 0)
             {
                 response.Success = false;
                 response = BulkImportResponseUtility.AddMessageAndReturnResponse(response, "No jobs found to complete.");
@@ -1059,7 +1106,7 @@ public partial class BulkImportServiceV2 : BaseService
             await Context.SaveChangesAsync();
 
             var runId = newRun.Id;
-            Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Created bulk run '{runName}' with ID {runId}");
+            Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Created bulk run '{RunName}' with ID {RunId}", request.MessageId, request.ClientId, runName, runId);
 
             var existingJobRuns = await Context.TblBulkJobRuns
                 .Where(jr => bulkJobIds.Contains(jr.BulkJobId.Value))
@@ -1097,11 +1144,11 @@ public partial class BulkImportServiceV2 : BaseService
                                 {
                                     bulkJob.CourierId = courier.UccrId;
                                     courierId = courier.UccrId;
-                                    Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Updated courier for job {bulkJob.JobNumber} to {jobItem.CourierCode}");
+                                    Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Updated courier for job {BulkJobJobNumber} to {JobItemCourierCode}", request.MessageId, request.ClientId, bulkJob.JobNumber, jobItem.CourierCode);
                                 }
                                 else
                                 {
-                                    Log.Warning($"({request.MessageId})(ClientId:{request.ClientId}) Courier code {jobItem.CourierCode} not found for job {bulkJob.JobNumber}");
+                                    Log.Warning("({RequestMessageId})(ClientId:{RequestClientId}) Courier code {JobItemCourierCode} not found for job {BulkJobJobNumber}", request.MessageId, request.ClientId, jobItem.CourierCode, bulkJob.JobNumber);
                                 }
                             }
 
@@ -1112,7 +1159,7 @@ public partial class BulkImportServiceV2 : BaseService
                             {
                                 existingJobRun.RunId = runId;
                                 existingJobRun.PickRunOrder = runOrder;
-                                Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Updated existing TblBulkJobRun for job {bulkJob.JobNumber}");
+                                Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Updated existing TblBulkJobRun for job {BulkJobJobNumber}", request.MessageId, request.ClientId, bulkJob.JobNumber);
                             }
                             else
                             {
@@ -1123,7 +1170,7 @@ public partial class BulkImportServiceV2 : BaseService
                                     PickRunOrder = runOrder
                                 };
                                 Context.TblBulkJobRuns.Add(bulkJobRun);
-                                Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Created new TblBulkJobRun for job {bulkJob.JobNumber}");
+                                Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Created new TblBulkJobRun for job {BulkJobJobNumber}", request.MessageId, request.ClientId, bulkJob.JobNumber);
                             }
                             runOrder++;
                         }
@@ -1142,7 +1189,7 @@ public partial class BulkImportServiceV2 : BaseService
                 {
                     var jobNumber = jobItem.JobNumber ?? await GetJobNumber(jobItem.JobId, request.JobType);
                     failedJobs.Add($"{jobNumber}: {ex.Message}");
-                    Log.Error($"({request.MessageId})(ClientId:{request.ClientId}) Error preparing job {jobItem.JobId}: {ex}");
+                    Log.Error("({RequestMessageId})(ClientId:{RequestClientId}) Error preparing job {JobItemJobId}: {Exception}", request.MessageId, request.ClientId, jobItem.JobId, ex);
                 }
             }
 
@@ -1157,20 +1204,20 @@ public partial class BulkImportServiceV2 : BaseService
 
                     successCount++;
                     processOrder++;
-                    Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Completed routed job {bulkJob.JobNumber} (ID: {jobItem.JobId})");
+                    Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Completed routed job {BulkJobJobNumber} (ID: {JobItemJobId})", request.MessageId, request.ClientId, bulkJob.JobNumber, jobItem.JobId);
                 }
                 catch (Exception ex)
                 {
                     var jobNumber = jobItem.JobNumber ?? await GetJobNumber(jobItem.JobId, request.JobType);
                     failedJobs.Add($"{jobNumber}: {ex.Message}");
-                    Log.Error($"({request.MessageId})(ClientId:{request.ClientId}) Error processing job {jobItem.JobId} with stored procedure: {ex}");
+                    Log.Error("({RequestMessageId})(ClientId:{RequestClientId}) Error processing job {JobItemJobId} with stored procedure: {Exception}", request.MessageId, request.ClientId, jobItem.JobId, ex);
                 }
             }
         }
 
         await Context.SaveChangesAsync();
 
-        if (failedJobs.Any())
+        if (failedJobs.Count != 0)
         {
             response.Success = failedJobs.Count < request.Jobs.Count;
             response = BulkImportResponseUtility.AddMessageAndReturnResponse(response,
@@ -1183,7 +1230,7 @@ public partial class BulkImportServiceV2 : BaseService
                 $"Successfully completed {successCount} job(s).");
         }
 
-        Log.Information($"({request.MessageId})(ClientId:{request.ClientId}) Bulk complete finished: {successCount} successful, {failedJobs.Count} failed.");
+        Log.Information("({RequestMessageId})(ClientId:{RequestClientId}) Bulk complete finished: {SuccessCount} successful, {FailedJobsCount} failed", request.MessageId, request.ClientId, successCount, failedJobs.Count);
 
         return response;
     }
@@ -1236,14 +1283,16 @@ public partial class BulkImportServiceV2 : BaseService
     private async Task<int?> ResolveNoteStaffIdAsync(int contactId)
     {
         if (_noteStaffIdCache is { } cached && cached.ContactId == contactId)
+        {
             return cached.StaffId;
+        }
 
         var contactStaffId = await Context.TucClientContacts
             .Where(c => c.UcctId == contactId)
             .Select(c => c.StaffId)
             .FirstOrDefaultAsync();
 
-        int? bookingStpId = contactStaffId.HasValue ? null : await GetBookingStpStaffIdAsync();
+        var bookingStpId = contactStaffId.HasValue ? null : await GetBookingStpStaffIdAsync();
 
         var resolved = PickNoteStaffId(contactStaffId, bookingStpId);
         _noteStaffIdCache = (contactId, resolved);
@@ -1270,16 +1319,25 @@ public partial class BulkImportServiceV2 : BaseService
             .FirstOrDefaultAsync();
 
         if (noteTypeId == 0)
+        {
             throw new InvalidOperationException("NoteType 'Delivery Notes' not found in tucNoteType table.");
+        }
 
         return noteTypeId;
     }
 
-    private async Task InsertBulkJobDeliveryNotes(List<TblBulkJob> jobs, int contactId)
+    private async Task InsertBulkJobDeliveryNotes(List<TblBulkJob>? jobs, int contactId)
     {
-        if (jobs == null || !jobs.Any()) return;
+        if (jobs == null || jobs.Count == 0)
+        {
+            return;
+        }
+
         var jobsWithNotes = jobs.Where(j => !string.IsNullOrWhiteSpace(j.Notes)).ToList();
-        if (!jobsWithNotes.Any()) return;
+        if (jobsWithNotes.Count == 0)
+        {
+            return;
+        }
 
         var deliveryNoteTypeId = await GetDeliveryNoteTypeId();
         var bookingStaffId = await ResolveNoteStaffIdAsync(contactId);
@@ -1309,16 +1367,22 @@ public partial class BulkImportServiceV2 : BaseService
                 CreatedDate = currentTime
             }).ToList();
 
-        if (!notes.Any()) return;
+        if (notes.Count == 0)
+        {
+            return;
+        }
 
         await Context.TblBulkJobNotes.AddRangeAsync(notes);
         await Context.SaveChangesAsync();
         Log.Information("Inserted {Count} delivery notes into tblBulkJobNotes", notes.Count);
     }
 
-    private async Task InsertPendingJobItems(List<PendingBulkJobItem> pendingItems, int importId)
+    private async Task InsertPendingJobItems(List<PendingBulkJobItem>? pendingItems, int importId)
     {
-        if (pendingItems == null || !pendingItems.Any()) return;
+        if (pendingItems == null || pendingItems.Count == 0)
+        {
+            return;
+        }
 
         var parentJobNumbers = pendingItems.Select(p => p.ParentJobNumber).Distinct().ToList();
         var dbJobs = await Context.TblBulkJobs
@@ -1329,7 +1393,11 @@ public partial class BulkImportServiceV2 : BaseService
 
         foreach (var item in pendingItems)
         {
-            if (!jobMap.TryGetValue(item.ParentJobNumber, out int bulkJobId)) continue;
+            if (!jobMap.TryGetValue(item.ParentJobNumber, out var bulkJobId))
+            {
+                continue;
+            }
+
             await Context.Procedures.NET_stpBulkJobItems_InsertAsync(
                 bulkJobId, item.ItemId, item.Items, item.Weight, item.Length,
                 item.Height, item.Depth, item.Cubic, null, null, null, null,
@@ -1370,7 +1438,10 @@ public partial class BulkImportServiceV2 : BaseService
 
     private async Task InsertJobDeliveryNote(int jobId, string noteText, int contactId)
     {
-        if (string.IsNullOrWhiteSpace(noteText) || jobId <= 0) return;
+        if (string.IsNullOrWhiteSpace(noteText) || jobId <= 0)
+        {
+            return;
+        }
 
         var deliveryNoteTypeId = await GetDeliveryNoteTypeId();
         var bookingStaffId = await ResolveNoteStaffIdAsync(contactId);
@@ -1392,15 +1463,21 @@ public partial class BulkImportServiceV2 : BaseService
 
     private int EstimateVehicleSize(decimal length, decimal width, decimal height, decimal weight)
     {
-        decimal totalVolume = length * width * height;
+        var totalVolume = length * width * height;
         if (totalVolume <= (25.5m * 38.5m * 8m) && weight <= 5)
+        {
             return 1;
+        }
 
         if (totalVolume <= (90m * 73m * 150m) && weight <= 400)
+        {
             return 2;
+        }
 
         if (totalVolume <= (120m * 240m * 150m) && weight <= 1000)
+        {
             return 3;
+        }
 
         return 4;
     }
@@ -1410,10 +1487,14 @@ public partial class BulkImportServiceV2 : BaseService
         try
         {
             if (string.IsNullOrEmpty(latitude) || string.IsNullOrEmpty(longitude))
+            {
                 return string.Empty;
+            }
 
-            if (!double.TryParse(latitude, out double lat) || !double.TryParse(longitude, out double lng))
+            if (!double.TryParse(latitude, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var lat) || !double.TryParse(longitude, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var lng))
+            {
                 return string.Empty;
+            }
 
             var timeZone = TimeZoneLookup.GetTimeZone(lat, lng).Result;
             var timezoneInfo = TimeZoneInfo.FindSystemTimeZoneById(timeZone);
@@ -1451,15 +1532,15 @@ public partial class BulkImportServiceV2 : BaseService
         var toLatLng = "";
 
         if (!string.IsNullOrWhiteSpace(fromLatitude) && !string.IsNullOrWhiteSpace(fromLongitude) &&
-            double.TryParse(fromLatitude, out double fromLat) && fromLat != 0 &&
-            double.TryParse(fromLongitude, out double fromLng) && fromLng != 0)
+            double.TryParse(fromLatitude, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var fromLat) && fromLat != 0 &&
+            double.TryParse(fromLongitude, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var fromLng) && fromLng != 0)
         {
             fromLatLng = $"{fromLatitude},{fromLongitude}";
         }
 
         if (!string.IsNullOrWhiteSpace(toLatitude) && !string.IsNullOrWhiteSpace(toLongitude) &&
-            double.TryParse(toLatitude, out double toLat) && toLat != 0 &&
-            double.TryParse(toLongitude, out double toLng) && toLng != 0)
+            double.TryParse(toLatitude, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var toLat) && toLat != 0 &&
+            double.TryParse(toLongitude, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var toLng) && toLng != 0)
         {
             toLatLng = $"{toLatitude},{toLongitude}";
         }
@@ -1468,10 +1549,10 @@ public partial class BulkImportServiceV2 : BaseService
         {
             var kmsResponse = await GetHereMapKmsFromAddress(fromLatLng, toLatLng);
 
-            if (kmsResponse?.routes != null && kmsResponse.routes.Count > 0)
+            if (kmsResponse?.routes is { Count: > 0 })
             {
                 float totalMeters = 0;
-                for (int i = 0; i < kmsResponse.routes[0]?.sections.Count; i++)
+                for (var i = 0; i < kmsResponse.routes[0]?.sections.Count; i++)
                 {
                     if (kmsResponse.routes[0]?.sections[i].transport.mode == "car")
                     {
@@ -1489,10 +1570,10 @@ public partial class BulkImportServiceV2 : BaseService
     private async Task<double> GetKmsAsync(string fromLatLng, string toLatLng)
     {
         var kmsResponse = await GetHereMapKmsFromAddress(fromLatLng, toLatLng);
-        if (kmsResponse != null && kmsResponse.routes?.Count > 0)
+        if (kmsResponse is { routes.Count: > 0 })
         {
-            float? Kms = kmsResponse.routes[0]?.sections.Sum(km => km.summary.length);
-            return Kms.HasValue && Kms.Value > 0 ? Math.Round(Kms.Value / 1000, 2) : 0;
+            var Kms = kmsResponse.routes[0]?.sections.Sum(km => km.summary.length);
+            return Kms is > 0 ? Math.Round(Kms.Value / 1000, 2) : 0;
         }
 
         return 0;
@@ -1507,7 +1588,11 @@ public partial class BulkImportServiceV2 : BaseService
     // so the parse is deterministic regardless of the machine's locale.
     private static int? ParseNullableIntSafe(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
         return int.TryParse(value.Trim(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
             ? parsed
             : (int?)null;
@@ -1522,7 +1607,7 @@ public partial class BulkImportServiceV2 : BaseService
     // of generic "failed", and devs can jump straight to the cause.
     private static string BuildFriendlyJobError(Exception ex)
     {
-        Exception root = ex;
+        var root = ex;
         while (root.InnerException != null) root = root.InnerException;
 
         var rootMessage = root.Message ?? string.Empty;
@@ -1550,10 +1635,14 @@ public partial class BulkImportServiceV2 : BaseService
         }
 
         if (root is FormatException or OverflowException)
+        {
             return $"Data format problem (likely a numeric or date field): {rootMessage}";
+        }
 
         if (root is InvalidOperationException)
+        {
             return $"Operation invalid in current state: {rootMessage}";
+        }
 
         return $"{root.GetType().Name}: {rootMessage}";
     }
@@ -1581,17 +1670,33 @@ public partial class BulkImportServiceV2 : BaseService
     private int? GetIntValue(Dictionary<string, object> data, params string[] keys)
     {
         var strValue = GetStringValue(data, keys);
-        if (string.IsNullOrWhiteSpace(strValue)) return null;
+        if (string.IsNullOrWhiteSpace(strValue))
+        {
+            return null;
+        }
+
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        if (int.TryParse(strValue, System.Globalization.NumberStyles.Integer, inv, out var intValue)) return intValue;
-        if (double.TryParse(strValue, System.Globalization.NumberStyles.Any, inv, out var doubleValue)) return (int)doubleValue;
+        if (int.TryParse(strValue, System.Globalization.NumberStyles.Integer, inv, out var intValue))
+        {
+            return intValue;
+        }
+
+        if (double.TryParse(strValue, System.Globalization.NumberStyles.Any, inv, out var doubleValue))
+        {
+            return (int)doubleValue;
+        }
+
         return null;
     }
 
     private decimal? GetDecimalValue(Dictionary<string, object> data, params string[] keys)
     {
         var strValue = GetStringValue(data, keys);
-        if (string.IsNullOrWhiteSpace(strValue)) return null;
+        if (string.IsNullOrWhiteSpace(strValue))
+        {
+            return null;
+        }
+
         // InvariantCulture pin so a StaffImport row shipped from a machine writing
         // "5.5" always parses regardless of the server locale. Same reason the
         // OnDemand path pins InvariantCulture on the string-to-SP conversions.
@@ -1602,7 +1707,11 @@ public partial class BulkImportServiceV2 : BaseService
     private double? GetDoubleValue(Dictionary<string, object> data, params string[] keys)
     {
         var strValue = GetStringValue(data, keys);
-        if (string.IsNullOrWhiteSpace(strValue)) return null;
+        if (string.IsNullOrWhiteSpace(strValue))
+        {
+            return null;
+        }
+
         return double.TryParse(strValue, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var value)
             ? value : (double?)null;
     }
@@ -1610,10 +1719,26 @@ public partial class BulkImportServiceV2 : BaseService
     private bool? GetBoolValue(Dictionary<string, object> data, params string[] keys)
     {
         var strValue = GetStringValue(data, keys);
-        if (string.IsNullOrWhiteSpace(strValue)) return null;
-        if (bool.TryParse(strValue, out var value)) return value;
-        if (strValue == "1" || strValue == "-1" || strValue.Equals("yes", StringComparison.OrdinalIgnoreCase) || strValue.Equals("y", StringComparison.OrdinalIgnoreCase)) return true;
-        if (strValue == "0" || strValue.Equals("no", StringComparison.OrdinalIgnoreCase) || strValue.Equals("n", StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.IsNullOrWhiteSpace(strValue))
+        {
+            return null;
+        }
+
+        if (bool.TryParse(strValue, out var value))
+        {
+            return value;
+        }
+
+        if (strValue == "1" || strValue == "-1" || strValue.Equals("yes", StringComparison.OrdinalIgnoreCase) || strValue.Equals("y", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (strValue == "0" || strValue.Equals("no", StringComparison.OrdinalIgnoreCase) || strValue.Equals("n", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
         return null;
     }
 }

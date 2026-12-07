@@ -27,7 +27,9 @@ public class RouteViewerRouteTransferService(
     public async Task<RouteTransferContextResponse> GetTransferContextAsync(int? anchorJobId)
     {
         if (anchorJobId.HasValue)
+        {
             await scopeGuard.EnsureTucJobInScopeAsync(anchorJobId.Value);
+        }
 
         var routes = await Context.Routes
             .Where(r => r.Active)
@@ -107,7 +109,11 @@ public class RouteViewerRouteTransferService(
         var zips = new List<TransferZipRow>();
 
         var conn = Context.Database.GetDbConnection();
-        if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+        if (conn.State != System.Data.ConnectionState.Open)
+        {
+            await conn.OpenAsync();
+        }
+
         try
         {
             await using var cmd = conn.CreateCommand();

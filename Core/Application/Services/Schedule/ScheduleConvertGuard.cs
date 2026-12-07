@@ -47,11 +47,16 @@ public static class ScheduleConvertGuard
             .Select(d => (DaysBefore: unit == null ? null : DaysBefore(d, unit.Value), d.CutoffTime))
             .Distinct()
             .Count();
-        if (pairs > 1) return CutoffsDifferReason;
+        if (pairs > 1)
+        {
+            return CutoffsDifferReason;
+        }
 
         // Script: HoursOnly.
         if (days.Any(d => d.CutoffDay == null && (d.CutoffHours ?? 0) != 0))
+        {
             return HoursOnlyReason;
+        }
 
         return null;
     }
@@ -59,21 +64,38 @@ public static class ScheduleConvertGuard
     /// <summary>The smallest N that lands on the row's CutoffDay, or null.</summary>
     private static int? DaysBefore(Day d, char unit)
     {
-        if (d.CutoffDay == null) return null;
+        if (d.CutoffDay == null)
+        {
+            return null;
+        }
+
         var maxN = unit == 'W' ? 5 : 6;
         for (var n = 0; n <= maxN; n++)
-            if (CutoffDayFor(d.DayOfWeek, n, unit) == d.CutoffDay) return n;
+            if (CutoffDayFor(d.DayOfWeek, n, unit) == d.CutoffDay)
+            {
+                return n;
+            }
+
         return null;
     }
 
     /// <summary>dbo.fnCutoffDayFor.</summary>
     private static int? CutoffDayFor(int dayOfWeek, int daysBefore, char unit)
     {
-        if (dayOfWeek is < 1 or > 7) return null;
-        if (daysBefore == 0) return dayOfWeek;
+        if (dayOfWeek is < 1 or > 7)
+        {
+            return null;
+        }
+
+        if (daysBefore == 0)
+        {
+            return dayOfWeek;
+        }
 
         if (unit == 'C')
+        {
             return ((dayOfWeek - 1 - daysBefore) % 7 + 7) % 7 + 1;
+        }
 
         var position = dayOfWeek <= 5 ? dayOfWeek : 6;
         return ((position - daysBefore - 1) % 5 + 5) % 5 + 1;

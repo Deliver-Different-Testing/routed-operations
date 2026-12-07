@@ -23,11 +23,22 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     // is) or it is a fresh run with no jobs and no courier yet (so the user who creates a run can put the first job on it).
     private async Task<bool> CanActOnRunAsync(int runId)
     {
-        if (!branchGuard.IsRestricted) return true;
-        var run = await Context.TblBulkRuns.AsNoTracking().Where(r => r.Id == runId).Select(r => new { r.CourierId }).FirstOrDefaultAsync();
-        if (run is null) return true;   // a missing run is the caller's existing "not found" path
-        if (run.CourierId is null && !await Context.TblBulkJobRuns.AnyAsync(jr => jr.RunId == runId) && !await Context.TblBulkJobs.AnyAsync(j => j.BulkRunId == runId))
+        if (!branchGuard.IsRestricted)
+        {
             return true;
+        }
+
+        var run = await Context.TblBulkRuns.AsNoTracking().Where(r => r.Id == runId).Select(r => new { r.CourierId }).FirstOrDefaultAsync();
+        if (run is null)
+        {
+            return true;   // a missing run is the caller's existing "not found" path
+        }
+
+        if (run.CourierId is null && !await Context.TblBulkJobRuns.AnyAsync(jr => jr.RunId == runId) && !await Context.TblBulkJobs.AnyAsync(j => j.BulkRunId == runId))
+        {
+            return true;
+        }
+
         return await branchGuard.IsRunFullyVisibleAsync(runId);
     }
 
@@ -36,9 +47,17 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     // that is not fully theirs does not matter; whether the target run is theirs is a separate check (CanActOnRunAsync).
     private async Task<bool> CanMoveJobsAsync(IReadOnlyCollection<int> bulkJobIds)
     {
-        if (!branchGuard.IsRestricted) return true;
+        if (!branchGuard.IsRestricted)
+        {
+            return true;
+        }
+
         var ids = bulkJobIds.Distinct().ToList();
-        if (ids.Count == 0) return true;
+        if (ids.Count == 0)
+        {
+            return true;
+        }
+
         return (await branchGuard.ActionableBulkJobIdsAsync(ids)).Count == ids.Count;
     }
 
@@ -46,11 +65,18 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     // fine (renaming a run must not fail because an earlier editor chose a courier outside the caller's branches).
     private async Task<bool> CanUseCourierAsync(int? courierId, int? runId)
     {
-        if (!branchGuard.IsRestricted || courierId is null) return true;
+        if (!branchGuard.IsRestricted || courierId is null)
+        {
+            return true;
+        }
+
         if (runId is > 0)
         {
             var current = await Context.TblBulkRuns.AsNoTracking().Where(r => r.Id == runId).Select(r => r.CourierId).FirstOrDefaultAsync();
-            if (current == courierId) return true;
+            if (current == courierId)
+            {
+                return true;
+            }
         }
         return (await branchGuard.VisibleCourierIdsAsync([courierId.Value])).Contains(courierId.Value);
     }
@@ -106,7 +132,9 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
         var clientIdSet = ParseIntList(clientIds);
         if (clientIdSet.Count > 0)
+        {
             jobQuery = jobQuery.Where(j => clientIdSet.Contains(j.ClientId));
+        }
 
         var regionIdSet = ParseIntList(regionIds);
         if (regionIdSet.Count > 0)
@@ -209,11 +237,15 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
         var ourRefSet = ParseStringList(ourRefs);
         if (ourRefSet.Count > 0)
+        {
             jobQuery = jobQuery.Where(j => j.OurRef != null && ourRefSet.Contains(j.OurRef));
+        }
 
         var speedSet = ParseIntList(speeds);
         if (speedSet.Count > 0)
+        {
             jobQuery = jobQuery.Where(j => speedSet.Contains(j.Speed));
+        }
 
         var jobs = await jobQuery.ToListAsync();
 
@@ -309,7 +341,9 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 {
                     keptRuns.Add(r);
                     if (!courierIsTheirs)
+                    {
                         foreach (var j in runJobs.Where(j => !visibleJobIds.Contains(j.BulkJobId))) hiddenJobIds.Add(j.BulkJobId);
+                    }
                 }
                 else
                 {
@@ -448,10 +482,21 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     /// </summary>
     public async Task<(string Result, string Message)> InsertOrUpdateRunAsync(InsertOrUpdateRunRequest run)
     {
-        if (run.Id.HasValue && !await CanActOnRunAsync(run.Id.Value)) return ("Failed", "Run not found");   // Branches B2c
+        if (run.Id.HasValue && !await CanActOnRunAsync(run.Id.Value))
+        {
+            return ("Failed", "Run not found");   // Branches B2c
+        }
+
         // Branches B2c: the jobs this call pulls onto the run must be the caller's to move (a new run has no id, so check them here).
-        if (run.Jobs.Count > 0 && !await CanMoveJobsAsync([.. run.Jobs.Select(j => j.BulkJobId)])) return ("Failed", "Job not found");
-        if (!await CanUseCourierAsync(run.Courier?.CourierId, run.Id)) return ("Failed", "Courier not found");
+        if (run.Jobs.Count > 0 && !await CanMoveJobsAsync([.. run.Jobs.Select(j => j.BulkJobId)]))
+        {
+            return ("Failed", "Job not found");
+        }
+
+        if (!await CanUseCourierAsync(run.Courier?.CourierId, run.Id))
+        {
+            return ("Failed", "Courier not found");
+        }
 
         float courierPercentage = 0;
         if (!string.IsNullOrEmpty(run.CourierPercent) && run.CourierPercent != "NaN%")
@@ -498,7 +543,9 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         {
             entity = await Context.TblBulkRuns.FindAsync(run.Id.Value);
             if (entity == null)
+            {
                 return ("Failed", "Run not found");
+            }
 
             entity.Name = run.Name;
             entity.Mins = run.Mins;
@@ -509,10 +556,21 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
             entity.Payout = run.Payout;
             entity.CourierPercentage = courierPercentage;
             entity.GoogleRouteResponse = googleRouteJson;
-            if (run.NoReroute.HasValue) entity.NoReroute = run.NoReroute.Value;
-            if (run.RoutingMode.HasValue) entity.RoutingMode = run.RoutingMode.Value;
+            if (run.NoReroute.HasValue)
+            {
+                entity.NoReroute = run.NoReroute.Value;
+            }
+
+            if (run.RoutingMode.HasValue)
+            {
+                entity.RoutingMode = run.RoutingMode.Value;
+            }
+
             if (run.FinishAtBulkJobId.HasValue || run.RoutingMode == 2)
+            {
                 entity.FinishAtBulkJobId = run.FinishAtBulkJobId;
+            }
+
             entity.LastModified = DateTime.Now;
             await Context.SaveChangesAsync();
         }
@@ -544,12 +602,26 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     public async Task<(string Result, string Message)> UpdateRunAsync(InsertOrUpdateRunRequest run)
     {
-        if (!run.Id.HasValue) return ("Failed", "Missing run id");
-        if (!await CanActOnRunAsync(run.Id.Value)) return ("Failed", "Run not found");   // Branches B2c
-        if (!await CanUseCourierAsync(run.Courier?.CourierId, run.Id)) return ("Failed", "Courier not found");
+        if (!run.Id.HasValue)
+        {
+            return ("Failed", "Missing run id");
+        }
+
+        if (!await CanActOnRunAsync(run.Id.Value))
+        {
+            return ("Failed", "Run not found");   // Branches B2c
+        }
+
+        if (!await CanUseCourierAsync(run.Courier?.CourierId, run.Id))
+        {
+            return ("Failed", "Courier not found");
+        }
 
         var runToUpdate = await Context.TblBulkRuns.FindAsync(run.Id.Value);
-        if (runToUpdate == null) return ("Failed", "Run not found");
+        if (runToUpdate == null)
+        {
+            return ("Failed", "Run not found");
+        }
 
         float courierPercentage = 0;
         if (!string.IsNullOrEmpty(run.CourierPercent) && run.CourierPercent != "NaN%")
@@ -570,10 +642,21 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         runToUpdate.GoogleRouteResponse = run.GoogleRouteResponse is string s
             ? s
             : JsonConvert.SerializeObject(run.GoogleRouteResponse);
-        if (run.NoReroute.HasValue) runToUpdate.NoReroute = run.NoReroute.Value;
-        if (run.RoutingMode.HasValue) runToUpdate.RoutingMode = run.RoutingMode.Value;
+        if (run.NoReroute.HasValue)
+        {
+            runToUpdate.NoReroute = run.NoReroute.Value;
+        }
+
+        if (run.RoutingMode.HasValue)
+        {
+            runToUpdate.RoutingMode = run.RoutingMode.Value;
+        }
+
         if (run.FinishAtBulkJobId.HasValue || run.RoutingMode == 2)
+        {
             runToUpdate.FinishAtBulkJobId = run.FinishAtBulkJobId;
+        }
+
         runToUpdate.LastModified = DateTime.Now;
 
         await Context.SaveChangesAsync();
@@ -584,12 +667,19 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     public async Task<(string Result, string Message)> DeleteAsync(int id)
     {
-        if (!await CanActOnRunAsync(id)) return ("Failed", "Run not found");   // Branches B2c: outside the caller's branches
+        if (!await CanActOnRunAsync(id))
+        {
+            return ("Failed", "Run not found");   // Branches B2c: outside the caller's branches
+        }
+
         var run = await Context.TblBulkRuns.FindAsync(id);
         // Legacy SP silently no-ops for missing run ids (delete is idempotent).
         // Return Success so callers can retry / re-issue without seeing spurious
         // failures - matches UTL_stpJob_tblBulkRun_Delete contract.
-        if (run == null) return ("Success", "Run already deleted");
+        if (run == null)
+        {
+            return ("Success", "Run already deleted");
+        }
 
         var released = await RemoveRunTrackedAsync(run);
         await Context.SaveChangesAsync();
@@ -647,14 +737,24 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     /// </summary>
     public async Task<(string Result, string Message)> CreateRunWithJobsAsync(InsertOrUpdateRunRequest run)
     {
-        if (run.Id is > 0) return ("Failed", "Create-with-jobs only creates new runs");
+        if (run.Id is > 0)
+        {
+            return ("Failed", "Create-with-jobs only creates new runs");
+        }
 
         var items = run.Jobs
             .GroupBy(j => j.BulkJobId)
             .Select(g => new AssignJobItem { JobId = g.Key, PickRunOrder = g.First().BuilderIndex })
             .ToList();
-        if (items.Count == 0) return ("Failed", "No jobs to assign");
-        if (!await CanMoveJobsAsync([.. items.Select(i => i.JobId)])) return ("Failed", "Job not found");   // Branches B2c
+        if (items.Count == 0)
+        {
+            return ("Failed", "No jobs to assign");
+        }
+
+        if (!await CanMoveJobsAsync([.. items.Select(i => i.JobId)]))
+        {
+            return ("Failed", "Job not found");   // Branches B2c
+        }
 
         try
         {
@@ -664,11 +764,18 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 await using var tx = await Context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
                 run.Jobs = [];
                 var (result, message) = await InsertOrUpdateRunAsync(run);
-                if (result != "Success") return (result, message);
+                if (result != "Success")
+                {
+                    return (result, message);
+                }
+
                 var runId = int.Parse(message, CultureInfo.InvariantCulture);
 
                 var error = await StageJobAssignmentsAsync(runId, items);
-                if (error != null) return ("Failed", error); // dispose rolls back the run insert
+                if (error != null)
+                {
+                    return ("Failed", error); // dispose rolls back the run insert
+                }
 
                 await Context.SaveChangesAsync();
                 await tx.CommitAsync();
@@ -694,13 +801,22 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         int runId, IReadOnlyList<AssignJobItem> jobs, int? deleteRunId = null)
     {
         var items = jobs.GroupBy(j => j.JobId).Select(g => g.First()).ToList();
-        if (items.Count == 0) return ("Failed", "No jobs to assign");
-        if (deleteRunId == runId) return ("Failed", "Cannot merge a run into itself");
+        if (items.Count == 0)
+        {
+            return ("Failed", "No jobs to assign");
+        }
+
+        if (deleteRunId == runId)
+        {
+            return ("Failed", "Cannot merge a run into itself");
+        }
 
         // Branches B2c: the target run, the run being merged away, and every job must be the caller's.
         if (!await CanActOnRunAsync(runId) || (deleteRunId.HasValue && !await CanActOnRunAsync(deleteRunId.Value))
             || !await CanMoveJobsAsync([.. items.Select(i => i.JobId)]))
+        {
             return ("Failed", "Run or job not found");
+        }
 
         try
         {
@@ -710,7 +826,11 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 // #1018 C4: ReadCommitted plus row locks (RunAssignLocks), not Serializable.
                 await using var tx = await Context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
                 var error = await StageJobAssignmentsAsync(runId, items);
-                if (error != null) return ("Failed", error);
+                if (error != null)
+                {
+                    return ("Failed", error);
+                }
+
                 await Context.SaveChangesAsync();
 
                 if (deleteRunId.HasValue)
@@ -779,7 +899,11 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     private static bool IsDeadlockVictim(Exception ex)
     {
         for (var e = ex; e != null; e = e.InnerException)
-            if (e is SqlException { Number: 1205 }) return true;
+            if (e is SqlException { Number: 1205 })
+            {
+                return true;
+            }
+
         return false;
     }
 
@@ -793,7 +917,9 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     private async Task<string?> StageJobAssignmentsAsync(int runId, IReadOnlyList<AssignJobItem> items)
     {
         if (!await Context.TblBulkRuns.AnyAsync(r => r.Id == runId))
+        {
             return "Run not found. Please refresh.";
+        }
 
         var ids = items.Select(i => i.JobId).ToList();
         // #1018 C4: on SQL Server the link rows and then the job rows are
@@ -868,7 +994,10 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     /// </summary>
     public async Task<(string Result, string Message)> UpdateJobToRunAsync(int jobId, int? fromRunId, int runId, int? pickRunOrder = null)
     {
-        if (!await CanMoveJobsAsync([jobId]) || !await CanActOnRunAsync(runId)) return ("Failed", "Run or job not found");   // Branches B2c
+        if (!await CanMoveJobsAsync([jobId]) || !await CanActOnRunAsync(runId))
+        {
+            return ("Failed", "Run or job not found");   // Branches B2c
+        }
 
         // Optimistic-concurrency check on fromRunId. Legacy SP does not do
         // this but the check helps two-operator scenarios flag conflicts
@@ -918,13 +1047,19 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     /// </summary>
     public async Task<(string Result, string Message)> SetJobStartEndAsync(int runId, int jobId, bool? isStart, bool? isEnd)
     {
-        if (!await CanActOnRunAsync(runId)) return ("Failed", "Run not found");   // Branches B2c
+        if (!await CanActOnRunAsync(runId))
+        {
+            return ("Failed", "Run not found");   // Branches B2c
+        }
 
         var jobRuns = await Context.TblBulkJobRuns
             .Where(jr => jr.RunId == runId)
             .ToListAsync();
         var target = jobRuns.FirstOrDefault(x => x.BulkJobId == jobId);
-        if (target == null) return ("Failed", "Job is not on the run");
+        if (target == null)
+        {
+            return ("Failed", "Job is not on the run");
+        }
 
         if (isStart.HasValue)
         {
@@ -953,16 +1088,22 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     public async Task<(string Result, string Message)> RemoveJobFromRunAsync(int jobId)
     {
-        if (!await CanMoveJobsAsync([jobId])) return ("Failed", "Job not found");   // Branches B2c
+        if (!await CanMoveJobsAsync([jobId]))
+        {
+            return ("Failed", "Job not found");   // Branches B2c
+        }
 
         var existing = await Context.TblBulkJobRuns
             .FirstOrDefaultAsync(x => x.BulkJobId == jobId);
-        if (existing == null) return ("Failed", "Job is not on any run");
+        if (existing == null)
+        {
+            return ("Failed", "Job is not on any run");
+        }
 
         Context.TblBulkJobRuns.Remove(existing);
 
         var jobRow = await Context.TblBulkJobs.FindAsync(jobId);
-        if (jobRow != null) jobRow.BulkRunId = null;
+        jobRow?.BulkRunId = null;
 
         await Context.SaveChangesAsync();
         return ("Success", "Job removed from run");
@@ -973,7 +1114,11 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     private static List<int> ParseIntList(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return [];
+        if (string.IsNullOrWhiteSpace(csv))
+        {
+            return [];
+        }
+
         return
         [
             .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
@@ -985,7 +1130,11 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     private static List<string> ParseStringList(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return [];
+        if (string.IsNullOrWhiteSpace(csv))
+        {
+            return [];
+        }
+
         return
         [
             .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries)

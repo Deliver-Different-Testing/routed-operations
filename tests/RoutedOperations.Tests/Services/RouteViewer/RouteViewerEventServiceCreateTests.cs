@@ -109,7 +109,7 @@ public class RouteViewerEventServiceCreateTests
         var id = await svc.CreateEventAsync(new CreateEventRequest
         {
             BulkJobId = 6313, CourierId = 12, Notes = "left at depot", Name = "Sam",
-            Internal = true, ClientCreated = true, ClientFollowup = true, EventDate = EventTime,
+            Internal = true, ClientCreated = true, ClientFollowup = true, EventDate = EventTime
         });
 
         Assert.Equal(777, id);
@@ -166,7 +166,7 @@ public class RouteViewerEventServiceCreateTests
     {
         var (svc, conn, seed) = New(BranchTestDoubles());
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 6313, JobId = 20857 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.CreateEventAsync(new CreateEventRequest { BulkJobId = 0, JobId = 20857, EventDate = EventTime });
 
@@ -226,7 +226,7 @@ public class RouteViewerEventServiceCreateTests
 
         var id = await svc.CreateEventAsync(new CreateEventRequest
         {
-            BulkJobId = 2, CourierId = 10, ClientId = 30, EventDate = EventTime,
+            BulkJobId = 2, CourierId = 10, ClientId = 30, EventDate = EventTime
         });
 
         Assert.Equal(501, id);
@@ -248,7 +248,7 @@ public class RouteViewerEventServiceCreateTests
         var (svc, conn, seed) = New(Restricted(jobs: [6313]));
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 6313, JobId = 20857 });
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 7000, JobId = 20900 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(501, await svc.CreateEventAsync(new CreateEventRequest { JobId = 20857, EventDate = EventTime }));
         Assert.Equal(0, await svc.CreateEventAsync(new CreateEventRequest { JobId = 20900, EventDate = EventTime }));
@@ -256,5 +256,5 @@ public class RouteViewerEventServiceCreateTests
     }
 
     // Unrestricted guard double shared with the other RouteViewer tests.
-    private static IBranchScopeGuard BranchTestDoubles() => RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted();
+    private static IBranchScopeGuard BranchTestDoubles() => Branches.BranchTestDoubles.Unrestricted();
 }

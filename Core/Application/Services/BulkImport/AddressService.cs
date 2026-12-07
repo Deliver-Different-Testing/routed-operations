@@ -46,27 +46,20 @@ public class AddressService(
         return _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value?.ToUpper();
     }
 
-    private bool IsNzTenant()
-    {
-        var countryCode = GetCountryCode();
-        var nz = Country.Nz.GetDescription();
-        return countryCode?.Equals(nz) ?? false;
-    }
+    private bool IsNzTenant() => TenantCountry.IsNz(GetCountryCode());
 
-    private bool IsUsTenant()
-    {
-        var countryCode = GetCountryCode();
-        var usa = Country.Us.GetDescription();
-        return countryCode?.Equals(usa) ?? false;
-    }
+    private bool IsUsTenant() => TenantCountry.IsUs(GetCountryCode());
+
+    // US and AU rows are identified by City/State/Zip text; only NZ matches tucSuburb.
+    private bool UsesTextAddress() => TenantCountry.UsesTextAddress(TenantCountry.FromCode(GetCountryCode()));
 
     public Task<SuburbsResponse> GetSuburbs(Guid messageId) =>
         _cache.GetOrSetAsync("address:suburbs", RefDataTtl, () => LoadSuburbsAsync(messageId));
 
     private async Task<SuburbsResponse> LoadSuburbsAsync(Guid messageId)
     {
-        // For US tenants, return empty suburbs list
-        if (IsUsTenant())
+        // For US and AU tenants, return empty suburbs list (tucSuburb is the NZ list)
+        if (UsesTextAddress())
         {
             return new SuburbsResponse(messageId)
             {
@@ -185,7 +178,8 @@ public class AddressService(
 
         // US tenants identify rows by City/State/ZipCode (PickupAddressLine5/6/7,
         // DeliveryAddressLine5/6/7). NZ tenants identify rows by Suburb/PostCode.
-        var isUs = IsUsTenant();
+        // AU follows the same text path as US (suburb travels as City, postcode as ZipCode).
+        var isUs = UsesTextAddress();
 
         // IMPORTANT: the frontend (FixAddressesModal) indexes response.Addresses[i]
         // against request.Addresses[i] as the SAME parsed-file row. Every code
@@ -205,7 +199,7 @@ public class AddressService(
             .Distinct()
             .ToList();
 
-        Log.Information($"({request.MessageId}) Database geocoding {addressesToGeocode.Count()} addresses.");
+        Log.Information("({RequestMessageId}) Database geocoding {Count} addresses", request.MessageId, addressesToGeocode.Count());
 
         // Result-by-input-ref map. Populated by both the DB-cache pass and the
         // HERE fallback, then read once in the final index-preserving output
@@ -297,7 +291,9 @@ public class AddressService(
                     perInputRef[a] = dto;
                 }
                 else
+                {
                     missingAddresses.Add(a);
+                }
             }
         }
         else
@@ -362,11 +358,13 @@ public class AddressService(
                     perInputRef[a] = dto;
                 }
                 else
+                {
                     missingAddresses.Add(a);
+                }
             }
         }
 
-        Log.Information($"({request.MessageId}) Database has geocoded {geocodedAddresses.Count()} addresses.");
+        Log.Information("({RequestMessageId}) Database has geocoded {Count} addresses", request.MessageId, geocodedAddresses.Count());
 
         // Anything still missing goes through the shared HERE geocoder. The
         // helper populates perInputRef with the HERE results keyed by the
@@ -417,14 +415,21 @@ public class AddressService(
     // hit with lat/lng or a placeholder with null coords). Silent skips
     // (blank query, HERE exception, HERE no-match) all get a null-coord
     // placeholder so FixAddressesModal flags them for pin-correction.
-    private async Task GeocodeViaHereInto(Guid messageId, IEnumerable<AddressDto> addresses, bool isUs, Dictionary<AddressDto, GeocodeAddressDto> perInputRef)
+    private async Task GeocodeViaHereInto(Guid messageId, IEnumerable<AddressDto>? addresses, bool isUs, Dictionary<AddressDto, GeocodeAddressDto> perInputRef)
     {
         if (addresses == null || !addresses.Any())
+        {
             return;
+        }
 
-        Log.Information($"({messageId}) HERE geocoding {addresses.Count()} addresses.");
+        Log.Information("({MessageId}) HERE geocoding {Count} addresses", messageId, addresses.Count());
 
-        var countryHint = isUs ? "USA" : "NZL";
+        var countryHint = TenantCountry.FromCode(GetCountryCode()) switch
+        {
+            Country.Us => "USA",
+            Country.Au => "AUS",
+            _ => "NZL"
+        };
 
         // Suburb alias lookup for NZ - lets the caller-supplied suburb (which
         // may be a local variant) map to the canonical Google/HERE label
@@ -480,7 +485,7 @@ public class AddressService(
                 var result = await _hereGeocodeService.GeocodeAsync(query, countryHint);
                 if (result == null)
                 {
-                    Log.Warning($"({messageId}) HERE geocoder returned no match for '{query}'");
+                    Log.Warning("({MessageId}) HERE geocoder returned no match for '{Query}'", messageId, query);
                     perInputRef[address] = MakeUnresolvedDto(address);
                     continue;
                 }
@@ -518,7 +523,7 @@ public class AddressService(
             }
             catch (Exception ex)
             {
-                Log.Warning($"({messageId}) HERE geocode threw for {address.Address}, {address.Suburb ?? address.City}: {ex.Message}");
+                Log.Warning("({MessageId}) HERE geocode threw for {AddressAddress}, {AddressSuburb}: {ExMessage}", messageId, address.Address, address.Suburb ?? address.City, ex.Message);
                 perInputRef[address] = MakeUnresolvedDto(address);
                 continue;
             }
@@ -527,7 +532,7 @@ public class AddressService(
             hitCount++;
         }
 
-        Log.Information($"({messageId}) HERE has geocoded {hitCount} addresses.");
+        Log.Information("({MessageId}) HERE has geocoded {HitCount} addresses", messageId, hitCount);
     }
 
     // Null-coord placeholder used whenever a HERE geocode was attempted but
@@ -646,7 +651,7 @@ public class AddressService(
                 : win.Zone != next.Zone ? "zone" : "depot id";
             var line = $"{win.PostCode.ToString().PadLeft(4, '0')} -> depot {win.DepotId} {win.Name} by {rule} (over {string.Join(", ", r.Skip(1).Select(p => p.DepotId))})";
             response.Decisions.Add(line);
-            Log.Information($"({messageId}) GetPostcodesByDepot client {clientId?.ToString() ?? "none"}: {line}");
+            Log.Information("({MessageId}) GetPostcodesByDepot client {ToString}: {Line}", messageId, clientId?.ToString() ?? "none", line);
         }
 
         response.Depots =
@@ -673,9 +678,7 @@ public class AddressService(
 
         bool HasSchedules(int depotId) => depotScheduleRank == null || depotScheduleRank.ContainsKey(depotId);
 
-        int RankOf(int depotId) => depotScheduleRank == null
-            ? ScheduleRank.NoSchedule
-            : depotScheduleRank.GetValueOrDefault(depotId, ScheduleRank.NoSchedule);
+        int RankOf(int depotId) => depotScheduleRank?.GetValueOrDefault(depotId, ScheduleRank.NoSchedule) ?? ScheduleRank.NoSchedule;
     }
 
     public async Task<SortZipCodesByLocationResponse> GetZipCodesByLocationAsync(Guid messageId)
@@ -727,7 +730,9 @@ public class AddressService(
         }
 
         if (request.Postcodes.Any(p => string.IsNullOrWhiteSpace(p) || !int.TryParse(p.Trim(), out var result)))
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid postcode.");
+        }
 
         var postcodesFormatted = request.Postcodes
             .Select(p => int.Parse(p.Trim()))

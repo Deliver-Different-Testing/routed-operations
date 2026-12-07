@@ -67,7 +67,11 @@ public class JobsController(
     public async Task<IActionResult> GetDetail(int id)
     {
         var extras = await jobService.GetJobDetailExtrasAsync(id);
-        if (extras == null) return NotFound();
+        if (extras == null)
+        {
+            return NotFound();
+        }
+
         return Ok(extras);
     }
 
@@ -100,7 +104,11 @@ public class JobsController(
     [Authorize(Policy = "RouteBuilder.Build")]
     public async Task<IActionResult> BulkMove([FromBody] BulkUpdateRouteDateRequest body)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var result = await jobService.BulkUpdateRouteDateAsync(body);
         return Ok(new { response = result });
     }
@@ -110,7 +118,11 @@ public class JobsController(
     [Authorize(Policy = "RouteBuilder.Build")]
     public async Task<IActionResult> Void([FromBody] VoidJobsRequest body)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var result = await voidJobService.VoidAsync(body);
         return Ok(new { response = result });
     }

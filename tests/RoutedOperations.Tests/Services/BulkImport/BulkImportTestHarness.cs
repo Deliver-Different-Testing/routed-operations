@@ -52,18 +52,34 @@ internal static class BulkImportTestHarness
     // null / omitting a claim leaves it absent so the SUT sees its default
     // behaviour (e.g. no CountryCode => IsNzTenant / IsUsTenant both false).
     internal static IHttpContextAccessor Accessor(
-        string countryCode = null,
-        string clientTypeId = null,
-        string timeZone = null,
-        string tenantId = "1")
+        string? countryCode = null,
+        string? clientTypeId = null,
+        string? timeZone = null,
+        string? tenantId = "1")
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext();
         var claims = new List<Claim>();
-        if (countryCode != null) claims.Add(new Claim("CountryCode", countryCode));
-        if (clientTypeId != null) claims.Add(new Claim("ClientTypeId", clientTypeId));
-        if (timeZone != null) claims.Add(new Claim("TimeZone", timeZone));
-        if (tenantId != null) claims.Add(new Claim("CurrentTenantID", tenantId));
+        if (countryCode != null)
+        {
+            claims.Add(new Claim("CountryCode", countryCode));
+        }
+
+        if (clientTypeId != null)
+        {
+            claims.Add(new Claim("ClientTypeId", clientTypeId));
+        }
+
+        if (timeZone != null)
+        {
+            claims.Add(new Claim("TimeZone", timeZone));
+        }
+
+        if (tenantId != null)
+        {
+            claims.Add(new Claim("CurrentTenantID", tenantId));
+        }
+
         ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims));
         accessor.HttpContext.Returns(ctx);
         return accessor;

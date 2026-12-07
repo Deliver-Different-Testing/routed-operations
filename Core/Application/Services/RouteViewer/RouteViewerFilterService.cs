@@ -48,7 +48,9 @@ public class RouteViewerFilterService(
         // Fail closed: what the SP does with a NULL contact is its business
         // for staff, but a non-staff caller with no contact gets nothing.
         if (contactId is null && (user is null || !CallerLane.IsStaff(user)))
+        {
             return [];
+        }
 
         logger.LogInformation("GetClientListAsync date={Date} contact={Contact}", runDate, contactId);
 

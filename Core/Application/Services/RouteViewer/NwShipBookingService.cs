@@ -83,7 +83,10 @@ public class NwShipBookingService(
                 "Kevin: pull the token from Hub or provision one via GoSweetSpot admin.");
         }
 
-        if (overrideClientId.HasValue) request.ContactId = overrideClientId.Value;
+        if (overrideClientId.HasValue)
+        {
+            request.ContactId = overrideClientId.Value;
+        }
 
         try
         {

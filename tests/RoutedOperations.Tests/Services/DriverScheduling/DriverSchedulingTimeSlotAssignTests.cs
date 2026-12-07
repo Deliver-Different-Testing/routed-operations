@@ -23,7 +23,7 @@ public class DriverSchedulingTimeSlotAssignTests
                 new System.Security.Claims.Claim("CountryCode", "NZ"),
                 new System.Security.Claims.Claim("DriverHubUrl", hubUrl ?? string.Empty),
                 new System.Security.Claims.Claim("TimeZone", "Pacific/Auckland")
-            ], "test")),
+            ], "test"))
         };
         http.HttpContext.Returns(ctx);
         return new DriverSchedulingService(CockpitTestHarness.Factory(opts), http,
@@ -41,18 +41,21 @@ public class DriverSchedulingTimeSlotAssignTests
         c.CourierScheduleResponseStatuses.Add(new CourierScheduleResponseStatus { Id = 3, Name = "Unavailable" });
         c.CourierSchedules.Add(new CourierSchedule
         {
-            Id = 1, BookDate = Day, Name = " Morning ", StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(17, 0), Wanted = 5,
+            Id = 1, BookDate = Day, Name = " Morning ", StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(17, 0), Wanted = 5
         });
         c.TucCouriers.Add(new TucCourier
         {
             UccrId = 42, Code = "C42", UccrName = "T", UccrSurname = "C", Active = s.CourierActive, UccrInternal = false,
-            UccrVehicle = s.Vehicle, PersonalMobile = s.Personal, UccrMobile = s.Mobile,
+            UccrVehicle = s.Vehicle, PersonalMobile = s.Personal, UccrMobile = s.Mobile
         });
         if (s.CurrentSlot.HasValue)
+        {
             c.CourierScheduleTimeSlots.Add(new CourierScheduleTimeSlot { Id = s.CurrentSlot.Value, BookDateTime = Day.AddHours(9) });
+        }
+
         c.CourierScheduleResponses.Add(new CourierScheduleResponse
         {
-            Id = ResponseId, ScheduleId = 1, CourierId = 42, StatusId = s.StatusId, TimeSlotId = s.CurrentSlot,
+            Id = ResponseId, ScheduleId = 1, CourierId = 42, StatusId = s.StatusId, TimeSlotId = s.CurrentSlot
         });
         await c.SaveChangesAsync();
     }
@@ -67,7 +70,7 @@ public class DriverSchedulingTimeSlotAssignTests
             n++;
             c.CourierScheduleTimeSlotVehicleTypes.Add(new CourierScheduleTimeSlotVehicleType
             {
-                Id = n, TimeSlotId = id, VehicleType = new VehicleType { Id = (int)n, Name = v },
+                Id = n, TimeSlotId = id, VehicleType = new VehicleType { Id = (int)n, Name = v }
             });
         }
         await c.SaveChangesAsync();
@@ -250,10 +253,6 @@ public class DriverSchedulingTimeSlotAssignTests
     public async Task Overbooking_trigger_error_is_translated_to_a_clean_conflict()
     {
         var name = Guid.NewGuid().ToString();
-        DbContextOptions<DespatchContext> Build(params IInterceptor[] i) =>
-            new DbContextOptionsBuilder<DespatchContext>()
-                .UseInMemoryDatabase(name, b => b.EnableNullChecks(false))
-                .AddInterceptors(i).Options;
 
         var seedOpts = Build();
         await SeedAsync(seedOpts, new Seed());
@@ -263,6 +262,12 @@ public class DriverSchedulingTimeSlotAssignTests
         var ex = await Rejects(NewSvc(failing), 7);
 
         Assert.Equal("Time Slot has already been filled.", ex.Message);
+        return;
+
+        DbContextOptions<DespatchContext> Build(params IInterceptor[] i) =>
+            new DbContextOptionsBuilder<DespatchContext>()
+                .UseInMemoryDatabase(name, b => b.EnableNullChecks(false))
+                .AddInterceptors(i).Options;
     }
 
     private sealed class ThrowOnSave : SaveChangesInterceptor

@@ -86,7 +86,7 @@ builder.Host.UseSerilog();
 builder.Services.AddHealthChecks()
     .AddCheck<SqlServerHealthCheck>("despatch-db");
 
-builder.Services.AddControllersWithViews(mvc =>
+builder.Services.AddControllers(mvc =>
     {
         // Match legacy BulkImportHyper's model-binding behaviour: legacy runs on
         // a stack without Nullable Reference Types, so DTO strings without an
@@ -214,7 +214,7 @@ var appSettings = new AppSettings
     SslCertificate = builder.Configuration["SSL_CERTIFICATE"] ?? string.Empty,
     // Message Centre: receiver calls through DFRNT Voice's outbound API.
     DfrntVoiceBaseUrl = (builder.Configuration["DfrntVoiceBaseUrl"] ?? string.Empty).TrimEnd('/'),
-    DfrntVoiceOutboundKey = builder.Configuration["DfrntVoiceOutboundKey"] ?? string.Empty,
+    DfrntVoiceOutboundKey = builder.Configuration["DfrntVoiceOutboundKey"] ?? string.Empty
 };
 builder.Services.AddSingleton(appSettings);
 
@@ -415,7 +415,7 @@ builder.Services.AddHttpClient<RoutedOperations.Core.Application.Services.Messag
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreRefreshService>();
 builder.Services.AddSingleton<RoutedOperations.Core.Application.Services.MessageCentre.MessageCentreTenantRegistry>();
-builder.Services.AddHostedService<RoutedOperations.Infrastructure.MessageCentreRefreshWorker>();
+builder.Services.AddHostedService<MessageCentreRefreshWorker>();
 // Stage 2 - sibling modules.
 builder.Services.AddScoped<QuoteService>();
 builder.Services.AddScoped<QuotePricingService>();
@@ -424,8 +424,8 @@ builder.Services.AddSingleton<QuotePriceQueue>();
 builder.Services.AddHostedService<QuotePriceWorker>();
 builder.Services.AddHttpClient<IQuoteRatesClient, QuoteRatesClient>(c => c.Timeout = TimeSpan.FromSeconds(45));
 // Same scoped factory as DbContext creation, exposed for background work (no HttpContext).
-builder.Services.AddScoped<RoutedOperations.Infrastructure.ITenantDbContextFactory>(sp =>
-    (RoutedOperations.Infrastructure.DynamicDespatchDbContextFactory)sp.GetRequiredService<IDbContextFactory<DespatchContext>>());
+builder.Services.AddScoped<ITenantDbContextFactory>(sp =>
+    (DynamicDespatchDbContextFactory)sp.GetRequiredService<IDbContextFactory<DespatchContext>>());
 builder.Services.AddScoped<RecurringRouteService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.RecurringLinehaul.RecurringLinehaulService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.RecurringLinehaul.RecurringLinehaulJobsService>();
@@ -460,6 +460,7 @@ builder.Services.AddScoped<RoutedOperations.Core.Application.Services.DriverSche
                            RoutedOperations.Core.Application.Services.DriverScheduling.HubUrlProvider>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.DriverScheduling.DriverSchedulingService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Territory.TerritoryService>();
+builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Territory.ZoneGroupHealthService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Territory.PolygonBindingService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Linehaul.LinehaulRateService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Pricing.PricingService>();
@@ -601,14 +602,22 @@ builder.Services.AddHostedService<EfModelWarmupService>();
 // Cookie domain - shared with the rest of the DFRNT app suite.
 var domain = Environment.GetEnvironmentVariable("Domain") ?? string.Empty;
 if (string.IsNullOrEmpty(domain))
+{
     throw new InvalidOperationException("Env var 'Domain' is not set - shared cookie cannot be issued.");
+}
+
 if (!domain.StartsWith('.'))
+{
     domain = "." + domain;
+}
 
 // Redis distributed cache + session.
 var redisConfig = Environment.GetEnvironmentVariable("RedisConfig");
 if (string.IsNullOrEmpty(redisConfig))
+{
     throw new InvalidOperationException("Env var 'RedisConfig' is not set - Redis session store is required.");
+}
+
 var redisConfigurationOptions = ConfigurationOptions.Parse(redisConfig);
 builder.Services.AddStackExchangeRedisCache(redisCacheConfig =>
 {
@@ -631,6 +640,14 @@ builder.Services.AddAuthentication("Identity.Application")
         {
             OnRedirectToLogin = context =>
             {
+                var loginUrl = Environment.GetEnvironmentVariable("PublicPath") ?? "https://deliverdifferent.com/";
+                if (context.Request.Path.StartsWithSegments("/api"))
+                {
+                    // A fetch cannot follow a cross-origin login redirect; name the login page for the SPA instead.
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return context.Response.WriteAsJsonAsync(new { loginUrl });
+                }
+
                 context.HttpContext.Response.Redirect(
                     Environment.GetEnvironmentVariable("PublicPath") ?? string.Empty);
                 return Task.CompletedTask;
@@ -701,11 +718,9 @@ app.UseStaticFiles(new StaticFileOptions
         Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "dist")),
     RequestPath = "/dist",
     ContentTypeProvider = provider,
-    // Vite writes to fixed filenames (app.js / app.css) with no content hash,
-    // so browsers cache them aggressively and don't re-fetch after a rebuild.
-    // In dev, force no-cache so every request revalidates with an If-None-Match.
-    // Prod deploys should switch to hashed filenames or add a build-id query
-    // string on the <script src> in Views/Home/Index.cshtml.
+    // Vite names everything under assets/ by content hash, and Views/Home/Index.cshtml
+    // reads the hashed names from manifest.json on each page load. Hashed files never
+    // change, so they are immutable; the service worker files and manifest are not.
     OnPrepareResponse = ctx =>
     {
         // The service worker entry points must be re-fetched on every update check, or a
@@ -717,7 +732,15 @@ app.UseStaticFiles(new StaticFileOptions
             ctx.Context.Response.Headers.CacheControl = "no-cache, no-store, must-revalidate";
             ctx.Context.Response.Headers.Pragma = "no-cache";
             ctx.Context.Response.Headers.Expires = "0";
-            if (swName == "sw.js") ctx.Context.Response.Headers["Service-Worker-Allowed"] = "/";
+            if (swName == "sw.js")
+            {
+                ctx.Context.Response.Headers["Service-Worker-Allowed"] = "/";
+            }
+        }
+        else if (!app.Environment.IsDevelopment()
+                 && ctx.Context.Request.Path.StartsWithSegments("/dist/assets", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
         }
         if (app.Environment.IsDevelopment())
         {
@@ -756,7 +779,9 @@ app.Use(async (context, next) =>
     headers["Permissions-Policy"] = "geolocation=(), microphone=()";
 
     if (!app.Environment.IsDevelopment())
+    {
         headers.StrictTransportSecurity = "max-age=31536000; includeSubDomains";
+    }
 
     var csp =
         "default-src 'self'; " +
@@ -775,7 +800,9 @@ app.Use(async (context, next) =>
         "form-action 'self';";
 
     if (!app.Environment.IsDevelopment())
+    {
         csp += " upgrade-insecure-requests;";
+    }
 
     headers.ContentSecurityPolicy = csp;
     await next();
@@ -800,11 +827,13 @@ app.UseSession();
 // (CloudWatch and Datadog both handle Serilog's JSON format out of the box).
 app.UseSerilogRequestLogging();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapControllers();
 
-// SPA fallback - unmatched non-API paths render the React shell.
-app.MapFallbackToController("Index", "Home");
+// SPA fallback - unmatched non-API paths get the Vite-built index.html (no server-rendered view).
+// Signed-out visitors are challenged first, so they land on the hub login as before; the app then
+// loads the signed-in user from GET /api/session/bootstrap.
+var distPath = Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "dist");
+Directory.CreateDirectory(distPath); // a fresh clone has no build yet; the fallback then answers 404
+app.MapSpaFallback(distPath).RequireAuthorization();
 
 app.Run();

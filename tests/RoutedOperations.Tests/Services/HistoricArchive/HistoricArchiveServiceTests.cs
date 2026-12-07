@@ -91,13 +91,13 @@ public class HistoricArchiveServiceTests
             FileName = "x.csv",
             Mapping = new Dictionary<string, string>
             {
-                ["JobNumber"] = HistoricArchiveField.JobNumber,
+                ["JobNumber"] = HistoricArchiveField.JobNumber
                 // JobDate + ClientCode intentionally missing
             },
             Rows =
             [
                 new() { ["JobNumber"] = "JRK1000" }
-            ],
+            ]
         };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.CommitAsync(request, contactId: 1));
@@ -117,13 +117,13 @@ public class HistoricArchiveServiceTests
             {
                 ["JobNumber"]  = HistoricArchiveField.JobNumber,
                 ["JobDate"]    = HistoricArchiveField.JobDate,
-                ["ClientCode"] = HistoricArchiveField.ClientCode,
+                ["ClientCode"] = HistoricArchiveField.ClientCode
             },
             Rows =
             [
                 new() { ["JobNumber"] = "", ["JobDate"] = "2026-04-10", ["ClientCode"] = "JRWHC" },
                 new() { ["JobNumber"] = "JRK2", ["JobDate"] = "not-a-date", ["ClientCode"] = "JRWHC" }
-            ],
+            ]
         };
 
         var response = await svc.CommitAsync(request, contactId: 42);
@@ -135,7 +135,7 @@ public class HistoricArchiveServiceTests
         Assert.NotEqual(0, response.BatchId);
 
         await using var readCtx = new DynamicDespatchDbContext(options);
-        var batch = await readCtx.HistoricArchiveImportBatches.SingleAsync();
+        var batch = await readCtx.HistoricArchiveImportBatches.SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(42, batch.UploadedByContact);
         Assert.Equal("x.csv", batch.FileName);
         Assert.Equal(2, batch.RowCount);
@@ -148,7 +148,7 @@ public class HistoricArchiveServiceTests
         var deserialized = HistoricArchiveService.DeserializeErrors(batch.Errors);
         Assert.Equal(2, deserialized.Count);
         Assert.Contains(deserialized, e => e.RowIndex == 1);
-        Assert.Contains(deserialized, e => e.RowIndex == 2 && e.JobNumber == "JRK2");
+        Assert.Contains(deserialized, e => e is { RowIndex: 2, JobNumber: "JRK2" });
     }
 
     [Fact]
@@ -169,9 +169,9 @@ public class HistoricArchiveServiceTests
                 ImportedIdStart = 1_900_000_000,
                 ImportedIdEnd = 1_900_000_000,
                 Errors = "[{\"rowIndex\":2,\"jobNumber\":\"J2\",\"message\":\"missing date\"}," +
-                         " {\"rowIndex\":3,\"jobNumber\":null,\"message\":\"blank number\"}]",
+                         " {\"rowIndex\":3,\"jobNumber\":null,\"message\":\"blank number\"}]"
             });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var svc = new HistoricArchiveService(FactoryOn(options), NewAccessor());
@@ -212,9 +212,9 @@ public class HistoricArchiveServiceTests
                 InsertedCount = 0,
                 RejectedCount = 2,
                 ImportedIdStart = null,
-                ImportedIdEnd = null,
+                ImportedIdEnd = null
             });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var svc = new HistoricArchiveService(FactoryOn(options), NewAccessor());
@@ -244,7 +244,7 @@ public class HistoricArchiveServiceTests
                 InsertedCount = 3,
                 RejectedCount = 0,
                 ImportedIdStart = 1_900_000_100,
-                ImportedIdEnd = 1_900_000_103,
+                ImportedIdEnd = 1_900_000_103
             });
             for (var i = 0; i < 3; i++)
             {
@@ -258,7 +258,7 @@ public class HistoricArchiveServiceTests
                     SourceId = 900,
                     RatedManually = true,
                     UcjbJobDone = true,
-                    UcjbVoid = false,
+                    UcjbVoid = false
                 });
             }
             seed.TucJobArchives.Add(new()
@@ -270,7 +270,7 @@ public class HistoricArchiveServiceTests
                 SourceId = 42,
                 RatedManually = true,
                 UcjbJobDone = true,
-                UcjbVoid = false,
+                UcjbVoid = false
             });
             seed.TucJobArchives.Add(new()
             {
@@ -281,9 +281,9 @@ public class HistoricArchiveServiceTests
                 SourceId = 900,
                 RatedManually = true,
                 UcjbJobDone = true,
-                UcjbVoid = false,
+                UcjbVoid = false
             });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var svc = new HistoricArchiveService(FactoryOn(options), NewAccessor());
@@ -312,7 +312,7 @@ public class HistoricArchiveServiceTests
                 InsertedCount = 5,
                 RejectedCount = 0,
                 ImportedIdStart = 1_900_000_200,
-                ImportedIdEnd = 1_900_000_204,
+                ImportedIdEnd = 1_900_000_204
             });
             for (var i = 0; i < 5; i++)
             {
@@ -325,10 +325,10 @@ public class HistoricArchiveServiceTests
                     SourceId = 900,
                     RatedManually = true,
                     UcjbJobDone = true,
-                    UcjbVoid = false,
+                    UcjbVoid = false
                 });
             }
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var svc = new HistoricArchiveService(FactoryOn(options), NewAccessor());
@@ -431,7 +431,7 @@ public class HistoricArchiveServiceTests
             // POD Date/Time as the book date so the "required" check
             // passes; the row would still commit under the operator's
             // real mapping choice.
-            [HistoricArchiveField.JobDate]              = "POD Date/Time",
+            [HistoricArchiveField.JobDate]              = "POD Date/Time"
         };
 
         // Synthetic lookup dicts. In production CommitAsync hydrates
@@ -441,14 +441,14 @@ public class HistoricArchiveServiceTests
         var serviceLookup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             ["IMPERIAL"]    = 900_001,
-            ["VAN SERVICE"] = 394,   // real DFRNT ucjtID
+            ["VAN SERVICE"] = 394 // real DFRNT ucjtID
         };
         var vehicleLookup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
             ["Van"]      = 1,
             ["Truck"]    = 2,
             ["Sprinter"] = 28,
-            ["Car"]      = 29,
+            ["Car"]      = 29
         };
 
         // ---- Stage 3: BuildRow via reflection ----

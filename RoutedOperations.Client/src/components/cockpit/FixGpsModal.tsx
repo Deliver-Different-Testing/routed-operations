@@ -3,7 +3,7 @@ import type { BulkJob } from '../../types';
 import { TextInput, UnstyledButton, Group, Box } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { useAuth } from '../../context/AuthContext';
-import { tenantMapCentre } from '../../lib/mapDefaults';
+import { hereCountryHint, tenantMapCentre } from '../../lib/mapDefaults';
 import { Button } from '../common/Button';
 import { addressService } from '../../services/addressService';
 import classes from './FixGpsModal.module.css';
@@ -44,7 +44,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
   // Tenant-country hint sent to HERE forward + reverse geocode so a bare
   // street name resolves to the correct hemisphere. ISO 3166-1 alpha-3 per
   // HERE's `in=countryCode:` syntax.
-  const hereCountryCode = user.isUsTenant ? 'USA' : 'NZL';
+  const hereCountryCode = hereCountryHint(user.countryCode, user.isUsTenant);
 
   const [leg, setLeg] = useState<'ToAddress' | 'FromAddress'>(defaultLeg ?? 'ToAddress');
   const [query, setQuery] = useState('');
@@ -98,7 +98,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
     if (!g?.maps) return;
 
     const map = new g.maps.Map(mapContainerRef.current, {
-      center: tenantMapCentre(user.isUsTenant),
+      center: tenantMapCentre(user.isUsTenant, user.countryCode),
       zoom: 3,
       mapTypeId: g.maps.MapTypeId.ROADMAP,
       gestureHandling: 'greedy',

@@ -52,7 +52,7 @@ public class RecurringLinehaulServiceRosterTests
         seed.TblbulkLinehaulRuns.AddRange(
             new TblbulkLinehaulRun { Id = 1, RunName = "Zed", FromDepotId = 1, ToDepotId = 2, Mode = 1 },
             new TblbulkLinehaulRun { Id = 2, RunName = "Alpha", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var grid = await svc.GetRosterGridAsync();
 
@@ -71,7 +71,7 @@ public class RecurringLinehaulServiceRosterTests
             IsActive = false, TargetType = 1, CourierId = 5,
             CreatedAt = DateTime.UtcNow, CreatedBy = "test"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var grid = await svc.GetRosterGridAsync();
 
@@ -91,7 +91,7 @@ public class RecurringLinehaulServiceRosterTests
             RosterDate = new DateTime(2026, 8, 15),
             CreatedAt = DateTime.UtcNow, CreatedBy = "test"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var grid = await svc.GetRosterGridAsync();
 
@@ -111,7 +111,7 @@ public class RecurringLinehaulServiceRosterTests
             IsActive = true, TargetType = 1, CourierId = 5,
             CreatedAt = DateTime.UtcNow, CreatedBy = "test"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var cell = (await svc.GetRosterGridAsync()).Rows.Single().Cells.Single();
 
@@ -135,7 +135,7 @@ public class RecurringLinehaulServiceRosterTests
             IsActive = true, TargetType = 2, AgentId = 6,
             CreatedAt = DateTime.UtcNow, CreatedBy = "test"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var cell = (await svc.GetRosterGridAsync()).Rows.Single().Cells.Single();
 
@@ -151,7 +151,7 @@ public class RecurringLinehaulServiceRosterTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed);
         seed.TucCouriers.Add(new TucCourier { UccrId = 5, UccrName = "Ada", UccrSurname = "L", Code = "AL", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var grid = await svc.GetRosterGridAsync();
 
@@ -233,7 +233,7 @@ public class RecurringLinehaulServiceRosterTests
         SeedDepots(seed);
         seed.TucCouriers.Add(new TucCourier { UccrId = 5, UccrName = "Ada", UccrSurname = "L", Code = "AL", Active = true });
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.UpsertRosterCellAsync(new LinehaulRosterUpsertDto
         {
@@ -263,7 +263,7 @@ public class RecurringLinehaulServiceRosterTests
             IsActive = true, TargetType = 1, CourierId = 5,
             CreatedAt = DateTime.UtcNow, CreatedBy = "test"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.UpsertRosterCellAsync(new LinehaulRosterUpsertDto
         {
@@ -291,7 +291,7 @@ public class RecurringLinehaulServiceRosterTests
             IsActive = true, TargetType = 1, CourierId = 5,
             CreatedAt = DateTime.UtcNow, CreatedBy = "test"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.UpsertRosterCellAsync(new LinehaulRosterUpsertDto
         {
@@ -308,7 +308,7 @@ public class RecurringLinehaulServiceRosterTests
         SeedDepots(seed);
         seed.TucAgents.Add(new TucAgent { UcagId = 6, UcagName = "Ag6", Association = "NP" });
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.UpsertRosterCellAsync(new LinehaulRosterUpsertDto
         {
@@ -348,7 +348,7 @@ public class RecurringLinehaulServiceRosterTests
             IsActive = true, TargetType = 1, CourierId = 5,
             CreatedAt = DateTime.UtcNow, CreatedBy = "test"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = await svc.DeleteRosterCellAsync(1);
 

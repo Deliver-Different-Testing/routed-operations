@@ -57,7 +57,11 @@ public class BulkPolygonsController(BulkPolygonService svc) : BaseController
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> Create([FromBody] CreateBulkPolygonRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var created = await svc.CreateAsync(req);
@@ -73,7 +77,11 @@ public class BulkPolygonsController(BulkPolygonService svc) : BaseController
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> UpdateShape(int id, [FromBody] UpdateBulkPolygonShapeRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var updated = await svc.UpdateShapeAsync(id, req);
@@ -89,7 +97,11 @@ public class BulkPolygonsController(BulkPolygonService svc) : BaseController
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> UpdateMeta(int id, [FromBody] UpdateBulkPolygonMetaRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var updated = await svc.UpdateMetaAsync(id, req);
@@ -110,7 +122,11 @@ public class BulkPolygonsController(BulkPolygonService svc) : BaseController
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> SetAppsBulk([FromBody] BulkPolygonAppsBulkRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var result = await svc.SetAppsBulkAsync(req);

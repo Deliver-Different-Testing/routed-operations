@@ -28,7 +28,10 @@ public class QuotePriceProcessor(IQuoteRatesClient rates, ITenantDbContextFactor
                 .Select(j => j.QuoteJobId)
                 .ToListAsync(ct);
         }
-        if (ids.Count == 0) return;
+        if (ids.Count == 0)
+        {
+            return;
+        }
 
         string token;
         try
@@ -55,7 +58,10 @@ public class QuotePriceProcessor(IQuoteRatesClient rates, ITenantDbContextFactor
         {
             await using var ctx = contexts.CreateDbContextForTenant(batch.TenantId);
             var job = await ctx.TblQuoteJobs.FirstOrDefaultAsync(j => j.QuoteJobId == jobId, ct);
-            if (job == null) return;
+            if (job == null)
+            {
+                return;
+            }
 
             job.QuotedAmount = null;
             job.QuotedSpeedId = null;
@@ -113,7 +119,11 @@ public class QuotePriceProcessor(IQuoteRatesClient rates, ITenantDbContextFactor
         {
             await using var ctx = contexts.CreateDbContextForTenant(batch.TenantId);
             var job = await ctx.TblQuoteJobs.FirstOrDefaultAsync(j => j.QuoteJobId == jobId, ct);
-            if (job == null) return;
+            if (job == null)
+            {
+                return;
+            }
+
             job.QuotedAmount = null;
             job.QuotedSpeedId = null;
             job.QuoteError = message.Length <= 400 ? message : message[..400];

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
+import { isAuCountry } from '../../lib/tenantLabels';
 import { addressService } from '../../services/addressService';
 import {
   effectiveNzPostCode,
@@ -70,6 +71,7 @@ interface Props {
 export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCancel }: Props) {
   const auth = useAuth();
   const isUs = auth.isUsTenant || state.client?.isUsTenant || false;
+  const isAu = isAuCountry(auth.countryCode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Depot id of the Unmatched / no-service bucket being reviewed, or null.
@@ -169,10 +171,10 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
 
   // Bucket parsed rows into depots. Unmatched postcodes go into depotId=0
   // "Unmatched" bucket. Row lookup uses the mapped `toPostCode` (NZ) or
-  // `toZipCode` (US) column.
+  // `toZipCode` (US, and AU whose Post Code column maps to toZipCode) column.
   const buckets: DepotBucket[] = useMemo(() => {
     if (!state.parsed) return [];
-    const key = isUs ? state.mapping.toZipCode : state.mapping.toPostCode;
+    const key = isUs || isAu ? state.mapping.toZipCode : state.mapping.toPostCode;
     if (!key) return [];
     const byId = new Map<number, DepotBucket>();
     // Only routed imports book against schedules, so only routed imports
@@ -259,6 +261,7 @@ export function SelectRegionsModal({ open, state, dispatch, onBack, onNext, onCa
     state.fixedPostCodes,
     state.geocodeSuggestions,
     isUs,
+    isAu,
     depotLookup,
     coveredZipBases,
   ]);

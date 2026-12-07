@@ -23,7 +23,10 @@ public class ZoneGroupLocksSqlServerTests
     {
         var conn = Environment.GetEnvironmentVariable(name);
         if (string.IsNullOrWhiteSpace(conn))
+        {
             Assert.Skip($"{name} is not set; this test needs a local SQL Server.");
+        }
+
         return conn!;
     }
 
@@ -49,11 +52,15 @@ public class ZoneGroupLocksSqlServerTests
         await using var db = SqlServerContext(conn);
         var groups = await db.Database.SqlQueryRaw<int>(
             "SELECT TOP 1 PostcodeGroupId AS [Value] FROM dbo.BulkZonePostcode WHERE PostcodeGroupId IS NOT NULL "
-            + "GROUP BY PostcodeGroupId ORDER BY COUNT(*) DESC").ToListAsync();
-        if (groups.Count == 0) Assert.Skip("No NZ postcode group has members in this database.");
+            + "GROUP BY PostcodeGroupId ORDER BY COUNT(*) DESC").ToListAsync(TestContext.Current.CancellationToken);
+        if (groups.Count == 0)
+        {
+            Assert.Skip("No NZ postcode group has members in this database.");
+        }
+
         var groupId = groups[0];
 
-        await using var tx = await db.Database.BeginTransactionAsync();
+        await using var tx = await db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
         try
         {
             var ids = await ZoneGroupLocks.LockGroupForImportAsync(db.Database, groupId, us: false);
@@ -91,7 +98,7 @@ public class ZoneGroupLocksSqlServerTests
         // shape; FIX3-REPORT has the two-session proof for that.
         var conn = Conn("RO_SQLSERVER_TEST_CONN_US");
         await using var db = SqlServerContext(conn);
-        await using var tx = await db.Database.BeginTransactionAsync();
+        await using var tx = await db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
         try
         {
             var groupId = await ScalarAsync(db,
@@ -99,8 +106,11 @@ public class ZoneGroupLocksSqlServerTests
             await db.Database.ExecuteSqlRawAsync(
                 "UPDATE TOP (150) dbo.ZoneZip SET ZoneZipGroupId = {0} WHERE ZoneZipGroupId IS NULL", groupId);
             var expected = await db.Database.SqlQueryRaw<int>(
-                "SELECT ZoneZipId AS [Value] FROM dbo.ZoneZip WHERE ZoneZipGroupId = {0}", groupId).ToListAsync();
-            if (expected.Count == 0) Assert.Skip("No ZoneZip rows to group in this database.");
+                "SELECT ZoneZipId AS [Value] FROM dbo.ZoneZip WHERE ZoneZipGroupId = {0}", groupId).ToListAsync(TestContext.Current.CancellationToken);
+            if (expected.Count == 0)
+            {
+                Assert.Skip("No ZoneZip rows to group in this database.");
+            }
 
             var ids = await ZoneGroupLocks.LockGroupForImportAsync(db.Database, groupId, us: true);
 

@@ -4,7 +4,7 @@
 // This file holds the pure parts (inputs, distance rule, speed pick, error
 // text) and the per-batch loop. The DB and HERE calls are passed in, so the
 // loop is unit-tested without a database; BulkImportRatingService wires the
-// real calls in PriceUsJobsAsync.
+// real calls in PriceExceleratorJobsAsync (US in miles, AU in km).
 
 using System.Globalization;
 using RoutedOperations.Core.Domain.Despatch;
@@ -77,6 +77,14 @@ public static class UsBulkRating
         totalCarMeters < 1000 ? 1 : (int)Math.Round(totalCarMeters / 1609.344);
 
     /// <summary>
+    /// Mirrors WebAPI JobRepository.GetDistanceAsync(miles: false), used for
+    /// NZ and AU: car-section metres under 1000 count as 1 km, else
+    /// Math.Round(metres / 1000).
+    /// </summary>
+    public static int KmFromCarMeters(float totalCarMeters) =>
+        totalCarMeters < 1000 ? 1 : (int)Math.Round(totalCarMeters / 1000.0);
+
+    /// <summary>
     /// The rate for the row's own speed. Never FirstOrDefault over all speeds:
     /// another speed's price is not this row's price. A zero or missing Rate
     /// counts as no rate.
@@ -118,17 +126,27 @@ public static class UsBulkRating
     /// DateTime = the row's BookTime (schedule start on the book date),
     /// VehicleSizeID = the row's Size (EstimateVehicleSize). Per-unit cubic is
     /// <see cref="UnitCubic"/>. Returns null when a ZIP is missing (the proc's
-    /// ZIPs are int).
+    /// ZIPs are int), unless <paramref name="zipOptional"/> (AU): the postcode
+    /// only drives zone, congestion and polygon rates, so a row without one is
+    /// still rated on distance with ZIP 0. <paramref name="metric"/> (AU) reads
+    /// the dimensions as cm and sends cubic metres, see <see cref="UnitCubic"/>.
     /// </summary>
     public static ExceleratorRateRequest? BuildRequest(
-        TblBulkJob job, UsRateOrigin origin, string? fromState, string? toState, int miles)
+        TblBulkJob job, UsRateOrigin origin, string? fromState, string? toState, int miles, bool zipOptional = false, bool metric = false)
     {
         var toZip = ParseZip(job.DeliveryAddressLine7) ?? (job.ToPostCode is > 0 ? job.ToPostCode : null);
-        if (origin.ZipCode is not int fromZip || toZip is not int toZipValue)
+        if (zipOptional)
+        {
+            toZip ??= 0;
+            origin = origin with { ZipCode = origin.ZipCode ?? 0 };
+        }
+        if (origin.ZipCode is not { } fromZip || toZip is not { } toZipValue)
+        {
             return null;
+        }
 
         var qty = job.Qty is > 0 ? job.Qty.Value : 1;
-        var unitCubic = UnitCubic(job.Length, job.Width, job.Height);
+        var unitCubic = UnitCubic(job.Length, job.Width, job.Height, metric);
 
         return new ExceleratorRateRequest(
             job.ClientId,
@@ -146,7 +164,7 @@ public static class UsBulkRating
             unitCubic * qty,
             job.BookTime,
             job.Size ?? 0,
-            string.Join(",", Enumerable.Repeat(unitCubic.ToString("0.###", CultureInfo.InvariantCulture), qty)));
+            string.Join(",", Enumerable.Repeat(unitCubic.ToString(metric ? "0.####" : "0.###", CultureInfo.InvariantCulture), qty)));
     }
 
     /// <summary>
@@ -161,7 +179,9 @@ public static class UsBulkRating
         IReadOnlyDictionary<int, string> speedNames,
         Func<string?, string?> stateName,
         Func<string, string, Task<int?>> milesBetween,
-        Func<ExceleratorRateRequest, Task<IReadOnlyList<ExceleratorRateRow>>> callRates)
+        Func<ExceleratorRateRequest, Task<IReadOnlyList<ExceleratorRateRow>>> callRates,
+        bool zipOptional = false,
+        bool metric = false)
     {
         var outcomes = new Dictionary<TblBulkJob, UsRateOutcome>(ReferenceEqualityComparer.Instance);
         var milesCache = new Dictionary<(string, string), int?>();
@@ -186,13 +206,13 @@ public static class UsBulkRating
                 miles = await milesBetween(from, to);
                 milesCache[(from, to)] = miles;
             }
-            if (miles is not int m)
+            if (miles is not { } m)
             {
                 outcomes[job] = new UsRateOutcome(null, NoDistanceMessage(speedName, zip));
                 continue;
             }
 
-            var request = BuildRequest(job, origin, stateName(origin.State), stateName(job.DeliveryAddressLine6), m);
+            var request = BuildRequest(job, origin, stateName(origin.State), stateName(job.DeliveryAddressLine6), m, zipOptional, metric);
             if (request == null)
             {
                 outcomes[job] = new UsRateOutcome(null, $"{NoRateMessage(speedName, zip)}: the pickup or delivery ZIP is missing.");
@@ -225,10 +245,17 @@ public static class UsBulkRating
     /// </summary>
     public static string? StateName(string? stateOrCode)
     {
-        if (string.IsNullOrWhiteSpace(stateOrCode)) return null;
+        if (string.IsNullOrWhiteSpace(stateOrCode))
+        {
+            return null;
+        }
+
         var trimmed = stateOrCode.Trim();
         return StateNames.TryGetValue(trimmed, out var name) ? name : trimmed;
     }
+
+    /// <summary>AU: state codes ("WA", "NT") are not US ones, so they go to the proc as typed.</summary>
+    public static string? StatePassThrough(string? state) => string.IsNullOrWhiteSpace(state) ? null : state.Trim();
 
     private static readonly Dictionary<string, string> StateNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -253,11 +280,24 @@ public static class UsBulkRating
     /// that per-item figure through as Cubic (x units) and CubicList (once per
     /// unit). 0 when a dimension is missing or not positive (calcCubic null,
     /// lineCubic 0). Same factor as <see cref="P2PItemCalculator.UsCubicFactor"/>.
+    /// With <paramref name="metric"/> (AU) the dimensions are cm and the figure is
+    /// cubic metres, as WebAPI Package.ResolveCubicMetres: L x W x H / 1,000,000
+    /// to 4 decimals, never below 0.0001 for a package that has dimensions.
     /// </summary>
-    public static decimal UnitCubic(decimal? length, decimal? width, decimal? height) =>
-        length > 0 && width > 0 && height > 0
-            ? Math.Round(length.Value * width.Value * height.Value * P2PItemCalculator.UsCubicFactor, 3, MidpointRounding.AwayFromZero)
-            : 0m;
+    public static decimal UnitCubic(decimal? length, decimal? width, decimal? height, bool metric = false)
+    {
+        if (!(length > 0 && width > 0 && height > 0))
+        {
+            return 0m;
+        }
+
+        if (!metric)
+        {
+            return Math.Round(length.Value * width.Value * height.Value * P2PItemCalculator.UsCubicFactor, 3, MidpointRounding.AwayFromZero);
+        }
+
+        return Math.Max(0.0001m, Math.Round(length.Value * width.Value * height.Value * P2PItemCalculator.NzCubicFactor, 4, MidpointRounding.AwayFromZero));
+    }
 
     /// <summary>
     /// The 5-digit ZIP the proc takes as int. Trims, and for ZIP+4
@@ -268,7 +308,10 @@ public static class UsBulkRating
     {
         var trimmed = value?.Trim();
         if (trimmed is { Length: >= 5 } && trimmed.Take(5).All(char.IsAsciiDigit))
+        {
             return int.Parse(trimmed.AsSpan(0, 5), NumberStyles.None, CultureInfo.InvariantCulture);
+        }
+
         return ParseInt(trimmed);
     }
 

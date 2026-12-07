@@ -36,13 +36,35 @@ public class QuotePricingService(
 
     public async Task<QuotePriceOutcome> StartAsync(QuotePriceRequest req, QuotePriceCaller caller)
     {
-        if (string.IsNullOrWhiteSpace(req.QuoteSetCode)) return Fail("QuoteSetCode is required");
-        if (req.ClientId <= 0) return Fail("Pick a customer");
-        if (req.SpeedId <= 0) return Fail("Pick a service");
+        if (string.IsNullOrWhiteSpace(req.QuoteSetCode))
+        {
+            return Fail("QuoteSetCode is required");
+        }
+
+        if (req.ClientId <= 0)
+        {
+            return Fail("Pick a customer");
+        }
+
+        if (req.SpeedId <= 0)
+        {
+            return Fail("Pick a service");
+        }
+
         if (string.IsNullOrWhiteSpace(caller.Connection) || string.IsNullOrWhiteSpace(caller.TenantId))
+        {
             return Fail("Your session is missing tenant details. Sign in again.");
-        if (string.IsNullOrWhiteSpace(caller.CountryCode)) return Fail("Your session is missing a country code. Sign in again.");
-        if (!int.TryParse(caller.TenantId, out var tenantId)) return Fail("Your session has an invalid tenant. Sign in again.");
+        }
+
+        if (string.IsNullOrWhiteSpace(caller.CountryCode))
+        {
+            return Fail("Your session is missing a country code. Sign in again.");
+        }
+
+        if (!int.TryParse(caller.TenantId, out var tenantId))
+        {
+            return Fail("Your session has an invalid tenant. Sign in again.");
+        }
 
         // Same rule as the bulk importer: staff act for any active client, others for their own.
         var client = await Context.TucClients
@@ -51,23 +73,37 @@ public class QuotePricingService(
             .Where(clientScope.CanActFor(caller.ContactId))
             .Select(c => new { c.UcclId })
             .FirstOrDefaultAsync();
-        if (client == null) return Fail("You can't price for that customer. Pick another customer.");
+        if (client == null)
+        {
+            return Fail("You can't price for that customer. Pick another customer.");
+        }
 
         var jobs = await Context.TblQuoteJobs
             .Where(j => j.QuoteSetCode == req.QuoteSetCode)
             .ToListAsync();
-        if (jobs.Count == 0) return Fail("Quote set not found");
-        if (jobs.Count > MaxJobsPerSet) return Fail($"A set can hold up to {MaxJobsPerSet} jobs. Split it into smaller sets.");
+        if (jobs.Count == 0)
+        {
+            return Fail("Quote set not found");
+        }
+
+        if (jobs.Count > MaxJobsPerSet)
+        {
+            return Fail($"A set can hold up to {MaxJobsPerSet} jobs. Split it into smaller sets.");
+        }
 
         // One run per set at a time: a double click or a second tab must not double the /rates calls.
         var now = DateTime.UtcNow;
         if (jobs.Any(j => IsRunning(j, now)))
+        {
             return Fail("This set is already being priced. Wait for it to finish.");
+        }
 
         // RetryFailedOnly keeps the good prices but also picks up rows never priced (e.g. an interrupted run).
         var toPrice = req.RetryFailedOnly ? jobs.Where(j => j.QuoteError != null || j.QuotedUtc == null).ToList() : jobs;
         if (toPrice.Count == 0)
+        {
             return new QuotePriceOutcome(new QuotePriceStarted(req.QuoteSetCode, 0), null);
+        }
 
         var claims = new DfApiTokenClaims(
             caller.UserName, req.ClientId, caller.ContactId, tenantId,
@@ -130,8 +166,8 @@ public class QuotePricingService(
 
     public static QuoteResultsSummary Summarise(IReadOnlyCollection<QuoteJobResult> jobs, int running = 0)
     {
-        var priced = jobs.Where(j => !j.Pending && j.Error == null && j.Amount != null).ToList();
-        var failed = jobs.Count(j => !j.Pending && j.Error != null);
+        var priced = jobs.Where(j => j is { Pending: false, Error: null, Amount: not null }).ToList();
+        var failed = jobs.Count(j => j is { Pending: false, Error: not null });
         var pending = jobs.Count(j => j.Pending);
         var total = priced.Sum(j => j.Amount!.Value);
         var average = priced.Count == 0 ? 0m : Math.Round(total / priced.Count, 2);

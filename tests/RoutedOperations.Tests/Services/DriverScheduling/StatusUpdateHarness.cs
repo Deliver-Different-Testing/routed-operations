@@ -22,7 +22,7 @@ internal static class StatusUpdateHarness
                 new System.Security.Claims.Claim("CountryCode", "NZ"),
                 new System.Security.Claims.Claim("DriverHubUrl", hubUrl ?? string.Empty),
                 new System.Security.Claims.Claim("TimeZone", "Pacific/Auckland")
-            ], "test")),
+            ], "test"))
         };
         http.HttpContext.Returns(ctx);
         return new DriverSchedulingService(CockpitTestHarness.Factory(opts), http,
@@ -33,14 +33,14 @@ internal static class StatusUpdateHarness
         => new()
         {
             UccrId = id, Code = "C" + id, UccrName = "T", UccrSurname = "C", Active = active, UccrInternal = false,
-            UccrVehicle = "Van", PersonalMobile = personal, UccrMobile = mobile,
+            UccrVehicle = "Van", PersonalMobile = personal, UccrMobile = mobile
         };
 
     public static CourierSchedule Sched(int id, DateTime day, int startH, int endH, bool notified = true)
         => new()
         {
             Id = id, BookDate = day, Name = " Morning ", StartTime = new TimeOnly(startH, 0), EndTime = new TimeOnly(endH, 0),
-            Wanted = 5, NotificationSent = notified ? DateTime.UtcNow : null,
+            Wanted = 5, NotificationSent = notified ? DateTime.UtcNow : null
         };
 
     public static CourierScheduleResponse Resp(long id, int schedId, int courierId, int status, long? slot = null)
@@ -62,7 +62,7 @@ internal static class StatusUpdateHarness
     public static Task UpdateAsync(DriverSchedulingService svc, int status, params long[] ids)
         => svc.ScheduleResponseStatusUpdateAsync(new ScheduleResponseStatusUpdateRequest
         {
-            Ids = [.. ids], StatusId = status,
+            Ids = [.. ids], StatusId = status
         });
 
     public static async Task<(List<CourierScheduleResponse> Responses, List<TucManualMessage> Sms)> ReadAsync(

@@ -100,7 +100,7 @@ public class RouteViewerReportServiceDataTests
         {
             "missing-scan" => await svc.GetMissingScanCsvAsync(req),
             "missing-run-scan" => await svc.GetMissingRunScanCsvAsync(req),
-            _ => await svc.GetMissingTransitScanCsvAsync(req),
+            _ => await svc.GetMissingTransitScanCsvAsync(req)
         };
 
         var cmd = conn.Last!;
@@ -192,7 +192,7 @@ public class RouteViewerReportServiceDataTests
         {
             LinehaulSpeedIds = "1, 2;DROP,3",
             ExcludeClientName = "Acme",
-            ExcludeFromSuburb = "Penrose",
+            ExcludeFromSuburb = "Penrose"
         }));
 
         var cmd = conn.Last!;
@@ -251,7 +251,7 @@ public class RouteViewerReportServiceDataTests
         {
             typeof(string), typeof(string), typeof(int), typeof(string), typeof(string), typeof(decimal),
             typeof(string), typeof(string), typeof(string), typeof(string), typeof(string), typeof(string),
-            typeof(string), typeof(string), typeof(string), typeof(string), typeof(int), typeof(string), typeof(string),
+            typeof(string), typeof(string), typeof(string), typeof(string), typeof(int), typeof(string), typeof(string)
         };
         for (var i = 0; i < types.Length; i++) t.Columns.Add("c" + i, types[i]);
         return t;
@@ -275,7 +275,7 @@ public class RouteViewerReportServiceDataTests
         {
             FromDate = new DateTime(2026, 5, 1, 13, 30, 0),
             ToDate = new DateTime(2026, 5, 9, 8, 0, 0),
-            GroupId = 77,
+            GroupId = 77
         });
 
         var cmd = conn.Last!;

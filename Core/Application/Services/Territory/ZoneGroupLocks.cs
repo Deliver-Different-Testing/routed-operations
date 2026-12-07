@@ -103,7 +103,11 @@ public static class ZoneGroupLocks
         var before = await readGroup();
         await lockGroups([before, alsoLock]);
         var after = await readGroup();
-        if (after != before) await lockGroups([after]);
+        if (after != before)
+        {
+            await lockGroups([after]);
+        }
+
         return after;
     }
 }

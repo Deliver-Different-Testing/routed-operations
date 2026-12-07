@@ -36,7 +36,7 @@ public class QuoteServiceTests
             new TblQuoteJob { QuoteJobId = 1, QuoteSetCode = "A", CreatedUtc = earlier },
             new TblQuoteJob { QuoteJobId = 2, QuoteSetCode = "A", CreatedUtc = later },
             new TblQuoteJob { QuoteJobId = 3, QuoteSetCode = "B", CreatedUtc = earlier });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var sets = await svc.GetSetsAsync();
 
@@ -77,7 +77,7 @@ public class QuoteServiceTests
             new TblQuoteJob { QuoteJobId = 1, QuoteSetCode = "A" },
             new TblQuoteJob { QuoteJobId = 2, QuoteSetCode = "A" },
             new TblQuoteJob { QuoteJobId = 3, QuoteSetCode = "B" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var deleted = await svc.DeleteSetAsync("A");
 
@@ -114,7 +114,7 @@ public class QuoteServiceTests
         var svc = NewSvc(out var seed);
         for (var i = 1; i <= 25; i++)
             seed.TblQuoteJobs.Add(new TblQuoteJob { QuoteJobId = i, QuoteSetCode = "S" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var r = await svc.SimulateAsync(new QuoteSimulateRequest("S", 10, 80));
 
@@ -128,7 +128,7 @@ public class QuoteServiceTests
         var svc = NewSvc(out var seed);
         for (var i = 1; i <= 4; i++)
             seed.TblQuoteJobs.Add(new TblQuoteJob { QuoteJobId = i, QuoteSetCode = "S" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var r = await svc.SimulateAsync(new QuoteSimulateRequest("S", 0, 80));
 

@@ -23,7 +23,9 @@ public partial class BulkImportServiceV2
     {
         var response = new SuburbAliasesResponse(messageId);
         if (!await MayUseClientAliases(contactId, clientId))
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
+        }
 
         var rows = (await BulkSuburbAliases.LoadAsync(Context, [clientId]))
             .OrderBy(a => a.ClientId == null ? 1 : 0)
@@ -40,14 +42,26 @@ public partial class BulkImportServiceV2
         // Aliases are only read on NZ (the routed import and Staff Import
         // load them for NZ only), so a US row would never be used.
         if (!IsNzTenant())
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "This endpoint is only available for NZ tenants");
+        }
+
         if (!await MayUseClientAliases(contactId, request.ClientId))
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
+        }
+
         var rawSuburb = BulkSuburbAliases.Normalise(request.RawSuburb);
         if (rawSuburb.Length is 0 or > 100)
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid sheet suburb.");
+        }
+
         if (!await Context.TucSuburbs.AnyAsync(s => s.UcsuId == request.SuburbId))
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid suburb.");
+        }
+
         var rawPostCode = BulkSuburbAliases.NormalisePostCode(request.RawPostCode, isNz: true);
 
         // The grant is SELECT / INSERT / DELETE, so a changed pick replaces the row.
@@ -63,7 +77,7 @@ public partial class BulkImportServiceV2
             RawPostCode = rawPostCode,
             SuburbId = request.SuburbId,
             CreatedBy = Truncate(user?.FindFirstValue(ClaimTypes.Email) ?? user?.FindFirstValue(ClaimTypes.Name) ?? contactId.ToString(), 100),
-            Created = DateTime.UtcNow,
+            Created = DateTime.UtcNow
         };
         Context.TblBulkSuburbAliases.Add(row);
         try
@@ -80,11 +94,15 @@ public partial class BulkImportServiceV2
             Context.ChangeTracker.Clear();
             var winner = await Context.TblBulkSuburbAliases.AsNoTracking()
                 .FirstOrDefaultAsync(a => a.ClientId == request.ClientId && a.RawSuburb == rawSuburb && a.RawPostCode == rawPostCode);
-            if (winner == null) throw;
-            Log.Information($"({request.MessageId})({contactId}) Suburb fix for client {request.ClientId}: '{rawSuburb}' {rawPostCode ?? "-"} was saved concurrently as {winner.SuburbAliasId} -> suburb {winner.SuburbId} ({ex.GetBaseException().Message})");
+            if (winner == null)
+            {
+                throw;
+            }
+
+            Log.Information("({RequestMessageId})({ContactId}) Suburb fix for client {RequestClientId}: '{RawSuburb}' {RawPostCode} was saved concurrently as {WinnerSuburbAliasId} -> suburb {WinnerSuburbId} ({Message})", request.MessageId, contactId, request.ClientId, rawSuburb, rawPostCode ?? "-", winner.SuburbAliasId, winner.SuburbId, ex.GetBaseException().Message);
             row = winner;
         }
-        Log.Information($"({request.MessageId})({contactId}) Remembered suburb fix for client {request.ClientId}: '{rawSuburb}' {rawPostCode ?? "-"} -> suburb {row.SuburbId}");
+        Log.Information("({RequestMessageId})({ContactId}) Remembered suburb fix for client {RequestClientId}: '{RawSuburb}' {RawPostCode} -> suburb {RowSuburbId}", request.MessageId, contactId, request.ClientId, rawSuburb, rawPostCode ?? "-", row.SuburbId);
 
         response.Alias = (await ToDtos([row])).Single();
         response.Success = true;
@@ -99,11 +117,13 @@ public partial class BulkImportServiceV2
             ? await MayUseClientAliases(contactId, row.ClientId.Value)
             : _scope.IsStaff);
         if (!allowed)
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Suburb fix not found.");
+        }
 
         Context.TblBulkSuburbAliases.Remove(row);
         await Context.SaveChangesAsync();
-        Log.Information($"({request.MessageId})({contactId}) Forgot suburb fix {row.SuburbAliasId} for client {row.ClientId?.ToString() ?? "tenant"}");
+        Log.Information("({RequestMessageId})({ContactId}) Forgot suburb fix {RowSuburbAliasId} for client {ToString}", request.MessageId, contactId, row.SuburbAliasId, row.ClientId?.ToString() ?? "tenant");
         response.Success = true;
         return response;
     }
@@ -125,12 +145,12 @@ public partial class BulkImportServiceV2
                 RawPostCode = r.RawPostCode,
                 SuburbId = r.SuburbId,
                 SuburbName = suburbs.GetValueOrDefault(r.SuburbId)?.UcsuName?.Trim(),
-                PostCode = suburbs.GetValueOrDefault(r.SuburbId)?.PostCode?.Trim(),
+                PostCode = suburbs.GetValueOrDefault(r.SuburbId)?.PostCode?.Trim()
             })
         ];
     }
 
-    private static string Truncate(string value, int max) =>
+    private static string Truncate(string? value, int max) =>
         value == null || value.Length <= max ? value : value.Substring(0, max);
 
     // The suburb a remembered fix points at, or null. Shared by the routed
@@ -147,7 +167,11 @@ public partial class BulkImportServiceV2
     private async Task<List<TblBulkSuburbAlias>> StaffClientAliasesAsync(int clientId,
         Dictionary<int, List<TblBulkSuburbAlias>> cache, Dictionary<int, string> names)
     {
-        if (cache.TryGetValue(clientId, out var rows)) return rows;
+        if (cache.TryGetValue(clientId, out var rows))
+        {
+            return rows;
+        }
+
         rows = await BulkSuburbAliases.LoadAsync(Context, [clientId]);
         cache[clientId] = rows;
         var missing = rows.Select(a => a.SuburbId).Where(id => !names.ContainsKey(id)).Distinct().ToList();

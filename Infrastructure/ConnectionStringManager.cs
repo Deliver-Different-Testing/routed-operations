@@ -22,7 +22,9 @@ public class ConnectionStringManager(
     public async Task SetConnectionStringAsync(string tenantAppCacheKey, string connectionString)
     {
         if (string.IsNullOrEmpty(connectionString))
+        {
             throw new ArgumentNullException(nameof(connectionString));
+        }
 
         SetMemoryCache(tenantAppCacheKey, connectionString);
 
@@ -85,7 +87,10 @@ public class ConnectionStringManager(
                 }
 
                 if (attempt == 1)
+                {
                     Log.Debug("Connection string not found in distributed cache for {CacheKey}", tenantAppCacheKey);
+                }
+
                 return null;
             }
             catch (Exception ex) when (attempt < MaxRetryAttempts)

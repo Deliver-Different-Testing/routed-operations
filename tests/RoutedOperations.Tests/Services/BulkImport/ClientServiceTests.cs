@@ -32,7 +32,7 @@ public class ClientServiceTests
     {
         var svc = NewSvc(out var seed, countryCode: "US", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 1, UcclCode = "A", UcclName = "Aa", UcclActive = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Get(Guid.NewGuid(), contactId: 1);
 
@@ -67,7 +67,7 @@ public class ClientServiceTests
                 UcclName = "Unlinked",
                 UcclActive = true
             });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Get(Guid.NewGuid(), contactId: 10);
 
@@ -105,7 +105,7 @@ public class ClientServiceTests
         seed.TucClients.AddRange(
             new TucClient { UcclId = 1, UcclCode = "AB", UcclName = "Alphabet", UcclActive = true },
             new TucClient { UcclId = 2, UcclCode = "ZZ", UcclName = "Zenith", UcclActive = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Search(Guid.NewGuid(), contactId: 1, search: "ALPHA");
 
@@ -117,7 +117,7 @@ public class ClientServiceTests
     {
         var svc = NewSvc(out var seed, countryCode: "US", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 1, UcclCode = "acme", UcclName = "Any", UcclActive = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Search(Guid.NewGuid(), contactId: 1, search: "ACME");
 
@@ -144,7 +144,7 @@ public class ClientServiceTests
                 UcclName = "AlphaUnlinked",
                 UcclActive = true
             });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Search(Guid.NewGuid(), contactId: 10, search: "Alpha");
 
@@ -157,7 +157,7 @@ public class ClientServiceTests
         var svc = NewSvc(out var seed, countryCode: "US", clientTypeId: "4");
         for (var i = 0; i < 25; i++)
             seed.TucClients.Add(new TucClient { UcclId = i + 1, UcclCode = $"C{i:D2}", UcclName = $"Match{i:D2}", UcclActive = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Search(Guid.NewGuid(), contactId: 1, search: "match");
 
@@ -189,7 +189,7 @@ public class ClientServiceTests
             UcclActive = true,
             JobPrefix = " abc "
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetSettings(Guid.NewGuid(), contactId: 1, clientId: 5);
 
@@ -211,7 +211,7 @@ public class ClientServiceTests
             Active = true,
             SpeedId = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetSettings(Guid.NewGuid(), contactId: 1, clientId: 5);
 
@@ -242,7 +242,7 @@ public class ClientServiceTests
             Active = true,
             SpeedId = 2
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetSettings(Guid.NewGuid(), contactId: 1, clientId: 5);
 
@@ -267,7 +267,7 @@ public class ClientServiceTests
             StartTime = TimeSpan.FromHours(8),
             CutoffHours = 2
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetSettings(Guid.NewGuid(), contactId: 1, clientId: 5);
 
@@ -313,7 +313,7 @@ public class ClientServiceTests
             new TblBulkRunSchedule { BulkRunScheduleId = 7, ScheduleId = 105, Name = "WeekdaysOnly Sat", ClientId = 5, DayOfWeek = 6 },
             // Pre-header legacy row (no header) stays bookable.
             new TblBulkRunSchedule { BulkRunScheduleId = 8, ScheduleId = 999, Name = "Legacy", ClientId = 5, DayOfWeek = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetSettings(Guid.NewGuid(), contactId: 1, clientId: 5);
 
@@ -328,7 +328,7 @@ public class ClientServiceTests
     {
         var svc = NewSvc(out var seed, countryCode: "NZ", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 5, UcclCode = "AB", UcclName = "X", UcclActive = true, JobPrefix = "P" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Caller passes isUsTenant=true; claim (NZ) must win.
         var resp = await svc.GetSettings(Guid.NewGuid(), contactId: 1, clientId: 5, isUsTenant: true);
@@ -356,7 +356,7 @@ public class ClientServiceTests
             StartTime = TimeSpan.FromHours(9),
             CutoffHours = 2
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new SchedulesByBookDateRequest
         {
@@ -388,7 +388,7 @@ public class ClientServiceTests
             StartTime = TimeSpan.FromHours(9),
             CutoffHours = 2
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new SchedulesByBookDateRequest
         {
@@ -421,7 +421,7 @@ public class ClientServiceTests
             StartTime = TimeSpan.FromHours(20),
             CutoffHours = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new SchedulesByBookDateRequest
         {
@@ -444,7 +444,7 @@ public class ClientServiceTests
         seed.TblBulkRunSchedules.AddRange(
             new TblBulkRunSchedule { BulkRunScheduleId = 1, Name = "A", ClientId = 5, SpeedId = 1, Region = 3, DayOfWeek = dow, StartTime = TimeSpan.FromHours(22), CutoffHours = 1 },
             new TblBulkRunSchedule { BulkRunScheduleId = 2, Name = "B", ClientId = 5, SpeedId = 1, Region = 4, DayOfWeek = dow, StartTime = TimeSpan.FromHours(22), CutoffHours = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new SchedulesByBookDateRequest { ClientId = 5, SpeedId = 1, DepotId = 3, BookDate = future };
         var resp = await svc.GetSchedulesByBookDate(contactId: 1, req);

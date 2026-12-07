@@ -44,7 +44,11 @@ public class RouteViewerAssignmentRestoreFirstTests
 
         protected override Task DespatchJobToCourierAsync(int jobId, int courierId)
         {
-            if (DespatchThrowsFor.Contains(jobId)) throw new InvalidOperationException("despatch blew up");
+            if (DespatchThrowsFor.Contains(jobId))
+            {
+                throw new InvalidOperationException("despatch blew up");
+            }
+
             Calls.Add($"despatch:{jobId}->{courierId}");
             return Task.CompletedTask;
         }
@@ -76,7 +80,7 @@ public class RouteViewerAssignmentRestoreFirstTests
     {
         var (svc, seed) = NewSvc();
         Job(seed, 1, FromCourier);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.AssignAsync(ToTarget(1));
 
@@ -93,7 +97,7 @@ public class RouteViewerAssignmentRestoreFirstTests
     {
         var (svc, seed) = NewSvc();
         Job(seed, 1, Target);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.AssignAsync(ToTarget(1));
 
@@ -111,7 +115,7 @@ public class RouteViewerAssignmentRestoreFirstTests
     {
         var (svc, seed) = NewSvc();
         Job(seed, 1, null);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.AssignAsync(ToTarget(1));
 
@@ -124,7 +128,7 @@ public class RouteViewerAssignmentRestoreFirstTests
     {
         var (svc, seed) = NewSvc();
         Job(seed, 1, FromCourier, done: true);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.AssignAsync(ToTarget(1));
 
@@ -142,7 +146,7 @@ public class RouteViewerAssignmentRestoreFirstTests
     {
         var (svc, seed) = NewSvc();
         Job(seed, 1, FromCourier, done: true, isVoid: true);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.AssignAsync(ToTarget(1));
 
@@ -158,7 +162,7 @@ public class RouteViewerAssignmentRestoreFirstTests
         Job(seed, 2, FromCourier);
         Job(seed, 3, Other);
         Job(seed, 4, null, done: true);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         svc.DespatchThrowsFor.Add(2);
 
         var result = await svc.AssignAsync(ToTarget(1, 2, 3, 4, 404));
@@ -186,7 +190,7 @@ public class RouteViewerAssignmentRestoreFirstTests
         Job(seed, 1, FromCourier);
         Job(seed, 2, FromCourier);
         Job(seed, 3, FromCourier);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.AssignAsync(ToTarget(1, 2, 3));
 

@@ -243,7 +243,11 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
 
     public async Task<IReadOnlyDictionary<int, ReferenceListResult>> ReferenceListsAsync(IReadOnlyList<ReferenceCheckRow> rows)
     {
-        if (rows.Count == 0) return new Dictionary<int, ReferenceListResult>();
+        if (rows.Count == 0)
+        {
+            return new Dictionary<int, ReferenceListResult>();
+        }
+
         var found = await Context.Database.GetDbConnection().QueryAsync<ReferenceListRow>(
             ReferenceListsSql, new { rows = JsonSerializer.Serialize(rows, TruckJson.Options) }, commandTimeout: CommandTimeoutSeconds);
         return found.ToDictionary(r => r.RowNo, r => new ReferenceListResult(r.ReferenceAInList, r.ReferenceBInList));
@@ -261,7 +265,11 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
 
     public async Task<IReadOnlyList<TruckPreflightRow>> RunAsync(IReadOnlyList<TruckRowPlan> plans)
     {
-        if (plans.Count == 0) return Array.Empty<TruckPreflightRow>();
+        if (plans.Count == 0)
+        {
+            return Array.Empty<TruckPreflightRow>();
+        }
+
         var rows = await Context.Database.GetDbConnection().QueryAsync<TruckPreflightRow>(
             RowsSql, new { rows = BuildRowsJson(plans) }, commandTimeout: CommandTimeoutSeconds);
         return rows.ToList();
@@ -269,7 +277,11 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
 
     public async Task<IReadOnlyDictionary<int, string?>> PublicDescriptionsAsync(IReadOnlyList<TruckPublicRateRow> rows)
     {
-        if (rows.Count == 0) return new Dictionary<int, string?>();
+        if (rows.Count == 0)
+        {
+            return new Dictionary<int, string?>();
+        }
+
         var found = await Context.Database.GetDbConnection().QueryAsync<TruckPublicDescriptionRow>(
             PublicDescriptionsSql, new { rows = JsonSerializer.Serialize(rows, TruckJson.Options) }, commandTimeout: CommandTimeoutSeconds);
         return found.ToDictionary(r => r.RowNo, r => r.PublicDescription);
@@ -281,13 +293,13 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
             var j = p.Input.Job;
             return new
             {
-                RowNo = p.Input.RowNo,
-                ClientId = p.Input.ClientId,
-                SpeedId = p.Input.SpeedId,
+                p.Input.RowNo,
+                p.Input.ClientId,
+                p.Input.SpeedId,
                 JobNumber = j.JobNumber?.Trim(),
                 FromContact = j.FromContact?.Trim(),
-                ClientRefA = j.ClientRefA,
-                ClientRefB = j.ClientRefB,
+                j.ClientRefA,
+                j.ClientRefB,
                 FromSuburb = j.FromSuburb?.Trim(),
                 FromPostCode = ToInt(j.FromPostCode),
                 FromLat = j.FromLatitude,
@@ -300,17 +312,17 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
                 Qty = (int)p.Quantity,
                 // @AverageWeight on the rate function takes the TOTAL weight, as
                 // WS_stpJob_Insert passes it.
-                TotalWeight = p.TotalWeight,
+                p.TotalWeight,
                 Pickup = p.TailLiftPickupCount,
                 Dropoff = p.TailLiftDropoffCount,
                 OverSize = p.OverSizeItems,
                 OverWeight = p.OverWeightItems,
                 PrivateRes = p.Residential,
                 DG = p.DangerousGoods,
-                TruckStart = p.TruckStart,
-                TruckHours = p.TruckHours,
-                PickupTimeZone = p.Input.PickupTimeZone,
-                DeliverByTimeZone = p.Input.DeliverByTimeZone
+                p.TruckStart,
+                p.TruckHours,
+                p.Input.PickupTimeZone,
+                p.Input.DeliverByTimeZone
             };
         }), TruckJson.Options);
 

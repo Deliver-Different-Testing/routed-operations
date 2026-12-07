@@ -46,11 +46,17 @@ public class ScheduleReferenceCheckRefusalTests : IDisposable
 
         private void ThrowIfReferenceRead(DbCommand command)
         {
-            if (!Armed) return;
+            if (!Armed)
+            {
+                return;
+            }
+
             var sql = command.CommandText;
             if (sql.Contains("\"tblBulkJob\"", StringComparison.OrdinalIgnoreCase)
                 && sql.Contains("ScheduleID", StringComparison.OrdinalIgnoreCase))
+            {
                 throw Make();
+            }
         }
 
         public override InterceptionResult<DbDataReader> ReaderExecuting(
@@ -226,7 +232,7 @@ public class ScheduleReferenceCheckRefusalTests : IDisposable
                 FromAddress = "F", ToAddress = "T", RunOrder = 1,
                 ScheduleId = tuesdayId
             });
-            await plant.SaveChangesAsync();
+            await plant.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await svc.UpsertAsync(MondayOnly(created.ScheduleId));

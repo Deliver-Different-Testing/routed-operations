@@ -42,11 +42,19 @@ public class AutoAssignLogService(IDbContextFactory<DynamicDespatchDbContext> co
             .Where(r => r.CreatedAtUtc >= fromUtc && r.CreatedAtUtc <= toUtc);
 
         if (!string.IsNullOrWhiteSpace(query.Outcome))
+        {
             q = q.Where(r => r.Outcome == query.Outcome);
+        }
+
         if (!string.IsNullOrWhiteSpace(query.Side))
+        {
             q = q.Where(r => r.Side == query.Side);
+        }
+
         if (query.RouteId.HasValue)
+        {
             q = q.Where(r => r.ResolvedRouteId == query.RouteId.Value);
+        }
 
         var total = await q.CountAsync();
         var rows = await q
@@ -87,7 +95,7 @@ public class AutoAssignLogService(IDbContextFactory<DynamicDespatchDbContext> co
                 .ToDictionaryAsync(a => a.UcagId, a => a.UcagName ?? string.Empty);
 
         // BookingKind 5 rows carry the tblBulkJob id in JobId (the leg rows write one per leg).
-        var bulkIds = rows.Where(r => r.BookingKind == 5 && r.JobId.HasValue)
+        var bulkIds = rows.Where(r => r is { BookingKind: 5, JobId: not null })
             .Select(r => r.JobId!.Value).Distinct().ToList();
         var jobNumbers = bulkIds.Count == 0
             ? new Dictionary<int, string?>()
@@ -112,7 +120,7 @@ public class AutoAssignLogService(IDbContextFactory<DynamicDespatchDbContext> co
             r.ResolvedNpAgentId.HasValue ? agentNames.GetValueOrDefault(r.ResolvedNpAgentId.Value) : null,
             r.Outcome, r.TriggerSource,
             r.PriorRouteId, r.Side, r.MatchStrategy,
-            r.BookingKind == 5 && r.JobId.HasValue ? jobNumbers.GetValueOrDefault(r.JobId.Value) : null)).ToList();
+            r is { BookingKind: 5, JobId: not null } ? jobNumbers.GetValueOrDefault(r.JobId.Value) : null)).ToList();
 
         return new RouteAutoAssignLogPageDto(total, page, pageSize, entries);
     }
@@ -174,7 +182,9 @@ AND ISNULL(s.Routed, 0) = 1");
             parameters.Add(new SqlParameter("@speedId", query.SpeedId.Value));
         }
         if (query.MissingPickupCoords == true)
+        {
             where.Append(" AND (jb.PickUpLatitude IS NULL OR jb.PickUpLongitude IS NULL)");
+        }
 
         var countSql = $@"
 SELECT COUNT_BIG(*) AS Value

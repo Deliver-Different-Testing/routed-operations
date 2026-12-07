@@ -1,5 +1,3 @@
-using System;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace RoutedOperations.Core.Application.Services.AiAssistant;

@@ -188,7 +188,8 @@ public class RequireFeatureGovernanceTests
         (typeof(TerritoryController), "", ["ro-schedules"]),
         (typeof(TerritoryController), nameof(TerritoryController.GetPostcodesForSchedule), ["ro-schedules", "ro-schedules-new", "ro-client-overrides"]),
         (typeof(TerritoryController), nameof(TerritoryController.GetNzPostcodes), ["ro-schedules-new", "ro-client-overrides"]),
-        (typeof(TerritoryController), nameof(TerritoryController.GetUsZipZones), ["ro-schedules-new", "ro-client-overrides"])
+        (typeof(TerritoryController), nameof(TerritoryController.GetUsZipZones), ["ro-schedules-new", "ro-client-overrides"]),
+        (typeof(TerritoryController), nameof(TerritoryController.GetLegCheck), ["ro-schedules", "ro-schedules-new", "ro-client-overrides"])   // delivery-leg depot warning, UC #1152/#1153
     ];
 
     public static TheoryData<Type, string, string[]> SchedulesClusterMap
@@ -228,6 +229,7 @@ public class RequireFeatureGovernanceTests
     [InlineData(nameof(TerritoryController.GetPostcodesForSchedule))]
     [InlineData(nameof(TerritoryController.GetNzPostcodes))]
     [InlineData(nameof(TerritoryController.GetUsZipZones))]
+    [InlineData(nameof(TerritoryController.GetLegCheck))]
     public void Schedule_create_path_territory_reads_stay_open_to_schedules_new(string action)
     {
         // Load-bearing: Schedules (NEW) create/edit calls these. Narrowing one

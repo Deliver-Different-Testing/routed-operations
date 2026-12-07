@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 namespace RoutedOperations.Core.Application.Services.AiAssistant;
 
 internal static class KbText

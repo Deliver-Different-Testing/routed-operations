@@ -48,10 +48,26 @@ internal static class ControllerTestHarness
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext();
         var claims = new List<Claim>();
-        if (countryCode != null) claims.Add(new Claim("CountryCode", countryCode));
-        if (clientTypeId != null) claims.Add(new Claim("ClientTypeId", clientTypeId));
-        if (tenantId != null) claims.Add(new Claim("CurrentTenantID", tenantId));
-        if (contactId != null) claims.Add(new Claim("ContactID", contactId));
+        if (countryCode != null)
+        {
+            claims.Add(new Claim("CountryCode", countryCode));
+        }
+
+        if (clientTypeId != null)
+        {
+            claims.Add(new Claim("ClientTypeId", clientTypeId));
+        }
+
+        if (tenantId != null)
+        {
+            claims.Add(new Claim("CurrentTenantID", tenantId));
+        }
+
+        if (contactId != null)
+        {
+            claims.Add(new Claim("ContactID", contactId));
+        }
+
         ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims));
         accessor.HttpContext.Returns(ctx);
         return accessor;
@@ -76,10 +92,26 @@ internal static class ControllerTestHarness
     {
         var ctx = new DefaultHttpContext();
         var claims = new List<Claim>();
-        if (countryCode != null) claims.Add(new Claim("CountryCode", countryCode));
-        if (clientTypeId != null) claims.Add(new Claim("ClientTypeId", clientTypeId));
-        if (tenantId != null) claims.Add(new Claim("CurrentTenantID", tenantId));
-        if (contactId != null) claims.Add(new Claim("ContactID", contactId));
+        if (countryCode != null)
+        {
+            claims.Add(new Claim("CountryCode", countryCode));
+        }
+
+        if (clientTypeId != null)
+        {
+            claims.Add(new Claim("ClientTypeId", clientTypeId));
+        }
+
+        if (tenantId != null)
+        {
+            claims.Add(new Claim("CurrentTenantID", tenantId));
+        }
+
+        if (contactId != null)
+        {
+            claims.Add(new Claim("ContactID", contactId));
+        }
+
         ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims));
         ctx.Request.Method = method;
         ctx.Request.Path = path;

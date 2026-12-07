@@ -88,7 +88,11 @@ public class PricingController(PricingService svc) : BaseController
 
     private async Task<IActionResult> Wrap<T>(Func<Task<T>> op)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var result = await op();

@@ -28,7 +28,10 @@ public class RouteViewerScanService(
     public async Task<List<BulkScanJobDto>> GetBulkScanJobsAsync(BulkRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return [];
+        if (!scope.IsAdmin)
+        {
+            return [];
+        }
 
         // SP signature (verified 2026-08-11): 4 params.
         // SP output (verified via sp_describe_first_result_set):
@@ -110,7 +113,10 @@ public class RouteViewerScanService(
     public async Task<List<RoutedScanJobDto>> GetRoutedScanJobsAsync(BulkRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
@@ -204,7 +210,10 @@ public class RouteViewerScanService(
     public async Task<RoutedShipmentDetailDto?> GetRoutedShipmentDetailAsync(int rootJobId, DateTime? runDate)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return null;
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return null;
+        }
 
         // Branches B2: a shipment outside the caller's branches reads as not found.
         try { await branchGuard.EnsureTucJobInScopeAsync(rootJobId); }
@@ -222,7 +231,11 @@ public class RouteViewerScanService(
             SpParam.Of("@RunDate", runDate))
             .ToListAsync();
         var r = rows.FirstOrDefault();
-        if (r == null) return null;
+        if (r == null)
+        {
+            return null;
+        }
+
         return new RoutedShipmentDetailDto
         {
             RootJobId = r.RootJobID,
@@ -244,9 +257,17 @@ public class RouteViewerScanService(
     public static string BaseJobNumber(string scan)
     {
         var lh = scan.IndexOf("LH", StringComparison.OrdinalIgnoreCase);
-        if (lh >= 0) return scan[..lh];
+        if (lh >= 0)
+        {
+            return scan[..lh];
+        }
+
         var del = scan.IndexOf("DEL", StringComparison.OrdinalIgnoreCase);
-        if (del >= 0) return scan[..del];
+        if (del >= 0)
+        {
+            return scan[..del];
+        }
+
         return scan;
     }
 
@@ -273,14 +294,22 @@ public class RouteViewerScanService(
     public async Task<List<BulkScanDetailDto>> GetScanDetailAsync(DateTime? runDate, string? scan, int? rootJobId, int? bulkJobId = null)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         // Branches B2: routed-mode detail follows its root job; a bulk-job detail follows that bulk job.
         if (rootJobId is { } root && branchGuard.IsRestricted && !(await branchGuard.VisibleJobIdsAsync([root])).Contains(root))
+        {
             return [];
+        }
+
         if (bulkJobId is > 0 && branchGuard.IsRestricted
-            && !(await branchGuard.VisibleBulkJobIdsAsync([bulkJobId.Value])).Contains(bulkJobId.Value))
+                             && !(await branchGuard.VisibleBulkJobIdsAsync([bulkJobId.Value])).Contains(bulkJobId.Value))
+        {
             return [];
+        }
 
         var scanFromBulkJob = false;
         if (bulkJobId is > 0)
@@ -291,7 +320,11 @@ public class RouteViewerScanService(
                 .Where(b => b.BulkJobId == bulkJobId.Value)
                 .Select(b => new { b.JobNumber, b.BookDate })
                 .FirstOrDefaultAsync();
-            if (bulk == null) return [];
+            if (bulk == null)
+            {
+                return [];
+            }
+
             scan = bulk.JobNumber;
             runDate ??= bulk.BookDate.Date;
             scanFromBulkJob = true;
@@ -311,17 +344,31 @@ public class RouteViewerScanService(
             //    scan (Scan Manager sends rootJobId, the detail box sends
             //    bulkJobId), so this only closes the direct-API path.
             //    A scan derived from bulkJobId above is already guarded.
-            if (string.IsNullOrWhiteSpace(scan)) scan = null;
-            if (rootJobId == null && scan == null) return [];
+            if (string.IsNullOrWhiteSpace(scan))
+            {
+                scan = null;
+            }
+
+            if (rootJobId == null && scan == null)
+            {
+                return [];
+            }
+
             if (rootJobId != null)
+            {
                 await scopeGuard.EnsureTucJobInScopeAsync(rootJobId.Value);
+            }
+
             if (scan != null && !scanFromBulkJob)
             {
                 var baseNumber = BaseJobNumber(scan);
                 var exists = baseNumber.Length > 0
                     && await Context.TucJobs.AnyAsync(j => j.UcjbNumber == baseNumber);
                 if (!exists)
+                {
                     throw new NpLabelScopeException("Scan is outside your NP scope.");
+                }
+
                 await scopeGuard.EnsureTucJobByNumberInScopeAsync(baseNumber);
             }
         }
@@ -381,11 +428,16 @@ public class RouteViewerScanService(
     public async Task<List<RoutedItemProgressDto>> GetItemProgressAsync(int rootJobId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         // Branches B2: a shipment outside the caller's branches has no progress to show.
         if (branchGuard.IsRestricted && !(await branchGuard.VisibleJobIdsAsync([rootJobId])).Contains(rootJobId))
+        {
             return [];
+        }
 
         // NP leak K5 (2026-11-13): root job must be in scope. No-op for admin.
         await scopeGuard.EnsureTucJobInScopeAsync(rootJobId);

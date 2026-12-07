@@ -57,7 +57,11 @@ public class NwShipBookingServiceTests : IDisposable
             {
                 LastBody = await request.Content.ReadAsStringAsync(cancellationToken);
             }
-            if (Throw != null) throw Throw;
+            if (Throw != null)
+            {
+                throw Throw;
+            }
+
             return Response;
         }
     }

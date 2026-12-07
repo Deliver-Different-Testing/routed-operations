@@ -165,7 +165,7 @@ public class BulkImportLinehaulPickupExpansionTests
         Invoke(svc, "InsertLinehaulJobsAndApplyAmount", jobs, job, Rates(), split, Schedule(), items);
 
         Assert.Equal(new[] { "J100", "J100DEL", "J100LH1" }, jobs.Select(j => j.JobNumber).OrderBy(n => n.Length).ThenBy(n => n).ToArray().Length == 3
-            ? jobs.Select(j => j.JobNumber).ToArray().OrderBy(n => n.Length).ThenBy(n => n).ToArray()
+            ? [.. jobs.Select(j => j.JobNumber).ToArray().OrderBy(n => n.Length).ThenBy(n => n)]
             : null);
         Assert.Equal(3, jobs.Count);
         Assert.Same(job, jobs[0]);

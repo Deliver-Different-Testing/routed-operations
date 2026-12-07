@@ -1,10 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
 using RoutedOperations.Core.Application.Services.AiAssistant;
 using System.Net;
 using System.Text;
@@ -446,19 +439,19 @@ public class AiAssistantServiceTests
             }
         });
         await pipe.Writer.WriteAsync(Encoding.UTF8.GetBytes(
-            MessageStartEvent() + ContentBlockStartText() + TextDeltaEvent("Hello")));
+            MessageStartEvent() + ContentBlockStartText() + TextDeltaEvent("Hello")), TestContext.Current.CancellationToken);
 
         await using var events = CreateSut().ChatStreamAsync(CreateRequest(), CancellationToken.None)
-            .GetAsyncEnumerator();
+            .GetAsyncEnumerator(TestContext.Current.CancellationToken);
 
         var moved = events.MoveNextAsync().AsTask();
-        Assert.Same(moved, await Task.WhenAny(moved, Task.Delay(TimeSpan.FromSeconds(5))));
+        Assert.Same(moved, await Task.WhenAny(moved, Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)));
         Assert.True(await moved);
         Assert.Equal("text_delta", events.Current.Type);
         Assert.Equal("Hello", events.Current.Text);
 
         await pipe.Writer.WriteAsync(Encoding.UTF8.GetBytes(
-            ContentBlockStop() + MessageDeltaEvent("end_turn") + MessageStopEvent()));
+            ContentBlockStop() + MessageDeltaEvent("end_turn") + MessageStopEvent()), TestContext.Current.CancellationToken);
         await pipe.Writer.CompleteAsync();
         AiAssistantStreamEvent? last = null;
         while (await events.MoveNextAsync())
@@ -907,17 +900,18 @@ public class AiAssistantServiceTests
         await CollectEvents(CreateSut().ChatStreamAsync(CreateRequest("three"), CancellationToken.None));
         await CollectEvents(CreateSut().ChatStreamAsync(CreateRequest("four"), CancellationToken.None));
 
-        string System(string body)
-        {
-            using var doc = JsonDocument.Parse(body);
-            return doc.RootElement.GetProperty("system").GetRawText();
-        }
-
         Assert.Equal(System(bodies[0]), System(bodies[1]));
         Assert.Equal(System(bodies[2]), System(bodies[3]));
         Assert.DoesNotContain("knowledge-base-use", System(bodies[0]));
         Assert.Contains("knowledge-base-use", System(bodies[2]));
         Assert.Contains("unavailable", System(bodies[2]));
+        return;
+
+        string System(string body)
+        {
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.GetProperty("system").GetRawText();
+        }
     }
 
     [Fact]

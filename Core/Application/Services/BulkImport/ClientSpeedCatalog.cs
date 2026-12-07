@@ -23,7 +23,10 @@ public static class ClientSpeedCatalog
             .Select(s => new ClientSpeed(
                 s.Speed.UcjtId, s.Speed.UcjtName, s.Speed.ShortName, s.Speed.SystemName, s.Speed.TruckJobEntry == true))
             .ToListAsync();
-        if (own.Count > 0) return own;
+        if (own.Count > 0)
+        {
+            return own;
+        }
 
         return await context.TblClientDefaultAvailableSpeeds
             .Where(s => s.Name == "API - Web Integration" && s.Active)
@@ -40,8 +43,16 @@ public static class ClientSpeedCatalog
     public static ClientSpeed? Match(IReadOnlyList<ClientSpeed> speeds, string? value)
     {
         var v = value?.Trim();
-        if (string.IsNullOrEmpty(v)) return null;
-        if (int.TryParse(v, out var id)) return speeds.FirstOrDefault(s => s.Id == id);
+        if (string.IsNullOrEmpty(v))
+        {
+            return null;
+        }
+
+        if (int.TryParse(v, out var id))
+        {
+            return speeds.FirstOrDefault(s => s.Id == id);
+        }
+
         return speeds.FirstOrDefault(s =>
             string.Equals(s.ShortName?.Trim(), v, StringComparison.OrdinalIgnoreCase)
             || string.Equals(s.SystemName?.Trim(), v, StringComparison.OrdinalIgnoreCase)

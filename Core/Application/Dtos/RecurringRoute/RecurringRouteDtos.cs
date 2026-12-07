@@ -333,7 +333,11 @@ public record RouteUsageDto(
     /// </summary>
     public string BlockReason()
     {
-        if (IsUnused) return null;
+        if (IsUnused)
+        {
+            return null;
+        }
+
         var parts = new List<string>();
         Add(Jobs, "job", "jobs");
         Add(Bookings, "recurring booking", "recurring bookings");
@@ -349,7 +353,17 @@ public record RouteUsageDto(
 
         void Add(int n, string one, string many)
         {
-            if (n > 0) parts.Add($"{n} {(n == 1 ? one : many)}");
+            if (n > 0)
+            {
+                parts.Add($"{n} {(n == 1 ? one : many)}");
+            }
         }
     }
 }
+
+/// <summary>
+/// Result of dbo.UTL_stpRouteRoster_ApplyToJobs for one route: jobs whose
+/// courier changed, and jobs the call did not reach within its time budget
+/// (the nightly run does those).
+/// </summary>
+public record RosterApplyResult(int JobsUpdated, int JobsPending);

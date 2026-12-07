@@ -26,7 +26,7 @@ public class VehicleSizeServiceTests
             new Core.Domain.Despatch.VehicleSize { VehicleSizeId = 1, VehicleName = "Van A", CubicCapacity = 5.0m },
             new Core.Domain.Despatch.VehicleSize { VehicleSizeId = 2, VehicleName = "Truck", CubicCapacity = 25.0m },
             new Core.Domain.Despatch.VehicleSize { VehicleSizeId = 3, VehicleName = "Bike", CubicCapacity = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 
@@ -43,7 +43,7 @@ public class VehicleSizeServiceTests
         seed.VehicleSizes.AddRange(
             new Core.Domain.Despatch.VehicleSize { VehicleSizeId = 1, VehicleName = "Zeta", CubicCapacity = 10 },
             new Core.Domain.Despatch.VehicleSize { VehicleSizeId = 2, VehicleName = "Alpha", CubicCapacity = 10 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 
@@ -59,7 +59,7 @@ public class VehicleSizeServiceTests
         {
             VehicleSizeId = 1, VehicleName = null, CubicCapacity = 10
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 

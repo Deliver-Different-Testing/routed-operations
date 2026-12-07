@@ -15,12 +15,16 @@ public class TenantService(IWebHostEnvironment hostingEnvironment) : ITenantServ
     {
         var defaultLogo = "~/images/deliverDifferentLogo.png";
         if (string.IsNullOrEmpty(tenantCode))
+        {
             return defaultLogo;
+        }
 
         var tenantLogoPath = $"~/images/{tenantCode}Logo.png";
 
         if (LogoFileExists(tenantLogoPath))
+        {
             return tenantLogoPath;
+        }
 
         return defaultLogo;
     }

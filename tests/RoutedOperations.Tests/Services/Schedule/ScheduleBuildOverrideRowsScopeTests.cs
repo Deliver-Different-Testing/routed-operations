@@ -1,4 +1,3 @@
-using RoutedOperations.Core.Domain.Despatch;
 using static RoutedOperations.Tests.Services.Schedule.OverrideRowsHarness;
 
 namespace RoutedOperations.Tests.Services.Schedule;
@@ -85,11 +84,11 @@ public class ScheduleBuildOverrideRowsScopeTests
                 "Days 1111111 (base 1111100)",
                 "Display name Fast (base Raw)",
                 "Display description overridden",
-                "Active false (base true)",
+                "Active false (base true)"
             },
             Labels(new()
             {
                 ClientId = 1, Scope = "schedule", CutoffDay = 1, CutoffTime = T("09:00"), WeekDays = "1111111",
-                DisplayName = "Fast", DisplayDescription = "x", IsActive = false,
+                DisplayName = "Fast", DisplayDescription = "x", IsActive = false
             }, Hdr("Raw")));
 }

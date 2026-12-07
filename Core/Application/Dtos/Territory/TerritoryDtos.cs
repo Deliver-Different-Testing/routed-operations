@@ -259,3 +259,33 @@ public record TerritoryBootstrapDto(
 /// <summary>What a zone group re-upload wrote. KeptNotInFile counts rows the
 /// file left out that stayed because "also remove" was not ticked.</summary>
 public record ZoneGroupImportResultDto(int Added, int Moved, int Removed, int KeptNotInFile);
+
+/// <summary>What changing a postcode group's depot would do (UC #1152):
+/// postcode and rate rows that move with the group, and the delivery
+/// schedules whose Region is not the new depot.</summary>
+public record DepotChangePreviewDto(
+    int PostcodeRows,
+    int RateRows,
+    List<DepotChangeScheduleDto> Schedules);
+
+public record DepotChangeScheduleDto(int ScheduleId, string Name, int? RegionId, string RegionName);
+
+/// <summary>K4: can a delivery leg book its zone group. PostcodeBookable
+/// counts the distinct codes with a row on the leg's region, the same test
+/// the availability function applies.</summary>
+public record LegCheckDto(
+    bool Applicable,
+    int PostcodeTotal,
+    int PostcodeBookable,
+    List<int> ZonesWithoutRate);
+
+/// <summary>K5: one zone group with rows on a depot other than its own.</summary>
+public record ZoneGroupHealthDto(
+    int PostcodeGroupId,
+    string Name,
+    int? DepotId,
+    string DepotName,
+    int PostcodeRowsOffDepot,
+    int RateRowsOffDepot,
+    int SchedulesOnOtherRegion,
+    int DuplicatePostcodes);

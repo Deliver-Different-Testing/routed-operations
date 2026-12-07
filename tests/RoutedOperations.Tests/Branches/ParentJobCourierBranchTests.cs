@@ -31,7 +31,11 @@ public class ParentJobCourierBranchTests
             new TucCourier { UccrId = ParentsCourier, UccrName = "Parent", UccrSurname = "Jobs", Code = "PJ", Active = true, BranchId = null },
             new TucSuburb { UcsuId = 900, SiteId = 43 },
             new TucSuburb { UcsuId = 910, SiteId = 44 });
-        if (configured) context.Add(new TblSetting { SettingId = 1, ParentJobCourierId = ParentsCourier });
+        if (configured)
+        {
+            context.Add(new TblSetting { SettingId = 1, ParentJobCourierId = ParentsCourier });
+        }
+
         context.AddRange(rows);
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }

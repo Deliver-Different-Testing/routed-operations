@@ -28,7 +28,7 @@ public class AuthCookieTests(AuthCookieTests.SharedFactory factory) : IClassFixt
             AllowAutoRedirect = false
         });
 
-        var res = await client.GetAsync("/");
+        var res = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
         // OnRedirectToLogin issues a 302 to PublicPath. The exact status
         // depends on the cookie handler's default (302 in older versions,
@@ -51,7 +51,7 @@ public class AuthCookieTests(AuthCookieTests.SharedFactory factory) : IClassFixt
         // /cockpit is not a mapped route; SPA fallback routes it to
         // HomeController.Index, which is [Authorize], so cookie handler
         // catches it.
-        var res = await client.GetAsync("/cockpit");
+        var res = await client.GetAsync("/cockpit", TestContext.Current.CancellationToken);
 
         Assert.True((int)res.StatusCode is >= 300 and < 400);
     }
@@ -64,7 +64,7 @@ public class AuthCookieTests(AuthCookieTests.SharedFactory factory) : IClassFixt
             AllowAutoRedirect = false
         });
 
-        var res = await client.GetAsync("/api/foo");
+        var res = await client.GetAsync("/api/foo", TestContext.Current.CancellationToken);
 
         // Two acceptable behaviours depending on whether the /api path
         // matches any controller: if unmatched, SPA fallback -> [Authorize]
@@ -79,12 +79,12 @@ public class AuthCookieTests(AuthCookieTests.SharedFactory factory) : IClassFixt
     {
         using var client = factory.CreateClient();
 
-        var res = await client.GetAsync("/Forbidden");
+        var res = await client.GetAsync("/Forbidden", TestContext.Current.CancellationToken);
 
         // Forbidden action carries [AllowAnonymous] and returns the
-        // Forbidden.cshtml view.
+        // plain HTML page.
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        var body = await res.Content.ReadAsStringAsync();
+        var body = await res.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("Access denied", body);
     }
 
@@ -96,7 +96,7 @@ public class AuthCookieTests(AuthCookieTests.SharedFactory factory) : IClassFixt
             AllowAutoRedirect = false
         });
 
-        var res = await client.GetAsync("/");
+        var res = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
         Assert.True((int)res.StatusCode is >= 300 and < 400);
         var location = res.Headers.Location?.ToString() ?? string.Empty;

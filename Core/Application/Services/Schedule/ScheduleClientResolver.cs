@@ -70,11 +70,11 @@ public static class ScheduleClientResolver
         BulkRunScheduleHeader header, int? region, int? pickupDepotId, int? speedId)
     {
         var originType = header.OriginType ?? "depot";
-        int? origin = originType switch
+        var origin = originType switch
         {
             "client" => header.OriginRegionId,
             "direct" => region,
-            _ => pickupDepotId is null or 0 ? region : pickupDepotId,
+            _ => pickupDepotId is null or 0 ? region : pickupDepotId
         };
         return (region, origin, speedId ?? -1);
     }

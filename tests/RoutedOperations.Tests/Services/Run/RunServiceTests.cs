@@ -54,7 +54,7 @@ public class RunServiceTests
         var date = new DateTime(2026, 8, 13);
         seed.TblBulkRuns.Add(new TblBulkRun { Id = 5, Name = "R5", Status = 1, DespatchDateTime = date });
         seed.TblBulkJobs.Add(NewJob(1, date, bulkRunId: 5, runOrder: 3));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var runs = await svc.GetBulkRunsAsync(date, null, null, null, null);
 
@@ -72,7 +72,7 @@ public class RunServiceTests
         {
             Id = 10, Name = "Empty", Status = 0, DespatchDateTime = date
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var runs = await svc.GetBulkRunsAsync(date, null, null, null, null);
 
@@ -94,7 +94,7 @@ public class RunServiceTests
         seed.TblBulkJobs.AddRange(
             NewJob(1, date, clientId: 7, bulkRunId: 11),
             NewJob(2, date, clientId: 8, bulkRunId: 10));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var runs = await svc.GetBulkRunsAsync(date, "7", null, null, null);
 
@@ -111,7 +111,7 @@ public class RunServiceTests
         {
             Id = 10, Name = "Dispatched", Status = 1, DespatchDateTime = date
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var runs = await svc.GetBulkRunsAsync(date, null, null, null, null);
 
@@ -131,7 +131,7 @@ public class RunServiceTests
         var child = NewJob(3, date, bulkRunId: 5);
         child.ParentId = 2;
         seed.TblBulkJobs.Add(child);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var runs = await svc.GetBulkRunsAsync(date, null, null, null, null);
 
@@ -147,7 +147,7 @@ public class RunServiceTests
         seed.TblBulkRuns.Add(new TblBulkRun { Id = 5, Name = "R", Status = 1, DespatchDateTime = date });
         var j = NewJob(1, date, bulkRunId: 5); j.ScheduleId = 7;
         seed.TblBulkJobs.Add(j);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var runs = await svc.GetBulkRunsAsync(date, null, null, null, null);
 
@@ -172,7 +172,7 @@ public class RunServiceTests
         var j = NewJob(1, date, bulkRunId: 5, speed: 3);
         j.CourierId = 10;
         seed.TblBulkJobs.Add(j);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var runs = await svc.GetBulkRunsAsync(date, null, null, null, null);
         var run = Assert.Single(runs);
@@ -193,7 +193,7 @@ public class RunServiceTests
         {
             Id = 1, BulkJobId = 1, RunId = 5, IsStart = true, IsEnd = false
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var runs = await svc.GetBulkRunsAsync(date, null, null, null, null);
 
@@ -210,7 +210,7 @@ public class RunServiceTests
         var a = NewJob(1, date, bulkRunId: 5, clientId: 1, speed: 1); a.OurRef = "A";
         var b = NewJob(2, date, bulkRunId: 5, clientId: 2, speed: 2); b.OurRef = "B";
         seed.TblBulkJobs.AddRange(a, b);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var justA = await svc.GetBulkRunsAsync(date, "1", null, "A", "1");
         Assert.Single(justA);
@@ -241,7 +241,7 @@ public class RunServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkRuns.Add(new TblBulkRun { Id = 42, Name = "Old", Status = 0 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (res, msg) = await svc.InsertOrUpdateRunAsync(new InsertOrUpdateRunRequest
         {
@@ -329,7 +329,7 @@ public class RunServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkRuns.Add(new TblBulkRun { Id = 1, Name = "Old", CourierPercentage = 0.5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (res, _) = await svc.UpdateRunAsync(new InsertOrUpdateRunRequest
         {
@@ -358,7 +358,7 @@ public class RunServiceTests
         seed.TblBulkRuns.Add(new TblBulkRun { Id = 1, Name = "R" });
         seed.TblBulkJobs.Add(NewJob(1, DateTime.Today, bulkRunId: 1, runOrder: 3));
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, BulkJobId = 1, RunId = 1, PickRunOrder = 3 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (res, _) = await svc.DeleteAsync(1);
 
@@ -370,7 +370,7 @@ public class RunServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, BulkJobId = 100, RunId = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // fromRunId 3 provided but actual is 5 -> conflict, returns before MERGE.
         var (res, msg) = await svc.UpdateJobToRunAsync(100, fromRunId: 3, runId: 7);
@@ -397,7 +397,7 @@ public class RunServiceTests
         seed.TblBulkJobRuns.AddRange(
             new TblBulkJobRun { Id = 1, BulkJobId = 1, RunId = 5, IsStart = true },
             new TblBulkJobRun { Id = 2, BulkJobId = 2, RunId = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (res, _) = await svc.SetJobStartEndAsync(5, 2, isStart: true, isEnd: null);
 
@@ -411,7 +411,7 @@ public class RunServiceTests
         seed.TblBulkJobRuns.AddRange(
             new TblBulkJobRun { Id = 1, BulkJobId = 1, RunId = 5, IsEnd = true },
             new TblBulkJobRun { Id = 2, BulkJobId = 2, RunId = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (res, _) = await svc.SetJobStartEndAsync(5, 2, isStart: null, isEnd: true);
 
@@ -423,7 +423,7 @@ public class RunServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, BulkJobId = 1, RunId = 5, IsStart = true, IsEnd = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (res, _) = await svc.SetJobStartEndAsync(5, 1, isStart: false, isEnd: false);
 
@@ -447,7 +447,7 @@ public class RunServiceTests
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(NewJob(1, DateTime.Today, bulkRunId: 5));
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, BulkJobId = 1, RunId = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (res, _) = await svc.RemoveJobFromRunAsync(1);
 

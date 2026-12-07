@@ -110,9 +110,16 @@ public class RouteViewerJobActionService(
                 var col = -1;
                 for (var i = 0; i < reader.FieldCount; i++)
                     if (string.Equals(reader.GetName(i), "Updated", StringComparison.OrdinalIgnoreCase)) { col = i; break; }
-                if (col < 0) continue;
+                if (col < 0)
+                {
+                    continue;
+                }
+
                 last = null;
-                if (await reader.ReadAsync() && !reader.IsDBNull(col)) last = Convert.ToInt32(reader.GetValue(col));
+                if (await reader.ReadAsync() && !reader.IsDBNull(col))
+                {
+                    last = Convert.ToInt32(reader.GetValue(col));
+                }
             } while (await reader.NextResultAsync());
             updated = last == 1;
         }
@@ -124,7 +131,7 @@ public class RouteViewerJobActionService(
         return updated;
     }
 
-    public async Task LmcAsync(int jobId, int bulkJobId, string fromCourierCode)
+    public async Task LmcAsync(int jobId, int bulkJobId, string? fromCourierCode)
     {
         await GuardByJobAsync(jobId);
         logger.LogInformation("RVW_stpLMCJob jobId={JobId} bulkJobId={BulkJobId}", jobId, bulkJobId);
@@ -153,14 +160,40 @@ public class RouteViewerJobActionService(
         await GuardByJobAsync(jobId);
         logger.LogInformation("RVW_stpTransferJob jobId={JobId} from={From} to={To}",
             jobId, fromCourierCode, toCourierCode);
-        await Context.Database.ExecuteSqlRawAsync(
+        await TransferJobProcAsync(jobId, fromCourierCode, toCourierCode);
+        try
+        {
+            await MarkHandAssignedToCurrentCourierAsync(jobId);
+        }
+        catch (Exception ex)
+        {
+            // The transfer already happened; failing the request would make the dispatcher retry it.
+            logger.LogWarning(ex, "Hand-assign marker not written for job {JobId} after RVW_stpTransferJob", jobId);
+        }
+    }
+
+    /// <summary>Legacy RVW_stpTransferJob (moves the job to the courier with
+    /// the given code and despatches it). Virtual so tests can stand in for
+    /// the proc, which InMemory cannot run.</summary>
+    protected virtual Task TransferJobProcAsync(int jobId, string? fromCourierCode, string? toCourierCode) =>
+        Context.Database.ExecuteSqlRawAsync(
             "EXEC dbo.RVW_stpTransferJob @JobID = @JobID, @FromCourierCode = @FromCourierCode, @ToCourierCode = @ToCourierCode",
             SpParam.Of("@JobID", jobId),
             SpParam.Of("@FromCourierCode", fromCourierCode ?? string.Empty),
             SpParam.Of("@ToCourierCode", toCourierCode ?? string.Empty));
-    }
 
-    public async Task SendSmsAsync(int jobId, string mobile, string message)
+    /// <summary>Route roster reaches jobs (spec D1): records the transfer as a
+    /// hand assignment, so the roster apply never moves the job back. The
+    /// transfer takes courier codes, so the marker names the courier the job
+    /// is on now; the proc writes nothing for a job that is not on a route
+    /// or has no courier.</summary>
+    protected virtual Task MarkHandAssignedToCurrentCourierAsync(int jobId) =>
+        Context.Database.ExecuteSqlRawAsync(
+            "DECLARE @CourierID INT = (SELECT ucjbCourierID FROM dbo.tucJob WHERE ucjbID = @JobID); " +
+            "IF @CourierID IS NOT NULL EXEC dbo.UTL_stpRouteRoster_MarkHandAssigned @JobID, @CourierID;",
+            SpParam.Of("@JobID", jobId));
+
+    public async Task SendSmsAsync(int jobId, string? mobile, string? message)
     {
         await GuardByJobAsync(jobId);
         logger.LogInformation("RVW_stpMessageJob jobId={JobId} mobileLen={MobileLen} msgLen={MsgLen}",
@@ -175,7 +208,7 @@ public class RouteViewerJobActionService(
     /// <summary>POST /api/runviewer/jobs/send-sms-run - send an SMS to
     /// every driver on the run. Wraps legacy RVW_stpMessageRun. Admin
     /// only; the SP takes the operator's UserName for audit.</summary>
-    public async Task SendSmsToRunAsync(int runId, string message)
+    public async Task SendSmsToRunAsync(int runId, string? message)
     {
         await scopeGuard.EnsureRunInScopeAsync(runId);
         var userName = ResolveUserName();
@@ -192,9 +225,13 @@ public class RouteViewerJobActionService(
     // Bulk mutations (BulkJobID list)
     // -----------------------------------------------------------------
 
-    public async Task CancelJobsAsync(int[] bulkJobIds)
+    public async Task CancelJobsAsync(int[]? bulkJobIds)
     {
-        if (bulkJobIds == null || bulkJobIds.Length == 0) return;
+        if (bulkJobIds == null || bulkJobIds.Length == 0)
+        {
+            return;
+        }
+
         foreach (var id in bulkJobIds) await GuardByBulkJobAsync(id);
         var csv = string.Join(',', bulkJobIds);
         var userName = ResolveUserName();
@@ -205,9 +242,13 @@ public class RouteViewerJobActionService(
             SpParam.Of("@UserName", userName));
     }
 
-    public async Task MoveJobsBackToRunBuilderAsync(int[] bulkJobIds, DateTime newDateTime, int newSpeed, bool voidOriginal)
+    public async Task MoveJobsBackToRunBuilderAsync(int[]? bulkJobIds, DateTime newDateTime, int newSpeed, bool voidOriginal)
     {
-        if (bulkJobIds == null || bulkJobIds.Length == 0) return;
+        if (bulkJobIds == null || bulkJobIds.Length == 0)
+        {
+            return;
+        }
+
         foreach (var id in bulkJobIds) await GuardByBulkJobAsync(id);
         var csv = string.Join(',', bulkJobIds);
         logger.LogInformation(
@@ -229,7 +270,7 @@ public class RouteViewerJobActionService(
     // Notes
     // -----------------------------------------------------------------
 
-    public async Task AddJobNoteAsync(int jobId, string notes)
+    public async Task AddJobNoteAsync(int jobId, string? notes)
     {
         await GuardByJobAsync(jobId);
         var userName = ResolveUserName();
@@ -390,7 +431,10 @@ public class RouteViewerJobActionService(
             .Where(b => b.BulkJobId == bulkJobId)
             .Select(b => new { b.ClientId, b.JobNumber })
             .FirstOrDefaultAsync();
-        if (current == null) throw new ArgumentException($"BulkJob {bulkJobId} not found");
+        if (current == null)
+        {
+            throw new ArgumentException($"BulkJob {bulkJobId} not found");
+        }
 
         var userName = ResolveUserName();
         logger.LogInformation(
@@ -459,7 +503,7 @@ public class RouteViewerJobActionService(
             SpParam.Of("@BulkJobID", bulkJobId)
         ]);
 
-    public async Task AddBulkJobNoteAsync(int bulkJobId, string notes)
+    public async Task AddBulkJobNoteAsync(int bulkJobId, string? notes)
     {
         await GuardByBulkJobAsync(bulkJobId);
         var userName = ResolveUserName();
@@ -489,11 +533,19 @@ public class RouteViewerJobActionService(
     private string ResolveUserName()
     {
         var user = httpContextAccessor.HttpContext?.User;
-        if (user == null) return "unknown";
+        if (user == null)
+        {
+            return "unknown";
+        }
+
         var first = user.Claims.FirstOrDefault(c => c.Type == "FirstName")?.Value;
         var surname = user.Claims.FirstOrDefault(c => c.Type == "Surname")?.Value;
         var composed = string.Join(" ", new[] { first, surname }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        if (!string.IsNullOrWhiteSpace(composed)) return composed;
+        if (!string.IsNullOrWhiteSpace(composed))
+        {
+            return composed;
+        }
+
         return user.Identity?.Name ?? "unknown";
     }
 
@@ -507,7 +559,11 @@ public class RouteViewerJobActionService(
         // out of scope the guard throws. Job actions on synthetic
         // negative ids (Route Runs) never reach here because the SPs
         // reject them.
-        if (jobId <= 0) return;
+        if (jobId <= 0)
+        {
+            return;
+        }
+
         // The guard's TucJob check verifies NpAgentId. Existing
         // implementation is in NpScopeGuard.
         await scopeGuard.EnsureTucJobInScopeAsync(jobId);
@@ -515,7 +571,11 @@ public class RouteViewerJobActionService(
 
     private async Task GuardByBulkJobAsync(int bulkJobId)
     {
-        if (bulkJobId <= 0) return;
+        if (bulkJobId <= 0)
+        {
+            return;
+        }
+
         await scopeGuard.EnsureBulkJobInScopeAsync(bulkJobId);
     }
 }

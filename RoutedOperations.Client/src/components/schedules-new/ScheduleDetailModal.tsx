@@ -5,7 +5,7 @@ import { Icon } from '../common/icon/Icon';
 ﻿import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
-import { schedulesV2Keys, useScheduleOccurrences, useSchedulesV2Detail } from '../../hooks/queries/useSchedulesV2';
+import { legBooksNothing, schedulesV2Keys, useLegCheck, useScheduleOccurrences, useSchedulesV2Detail } from '../../hooks/queries/useSchedulesV2';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
 import { scheduleService, type ScheduleGroup, type ScheduleGroupUpsertBody, type ScheduleLinehaul } from '../../services/scheduleService';
 import {
@@ -879,6 +879,11 @@ export function ScheduleDetailModal({
   // derivation on the seeded legs and cache the initial output for
   // F7 dirty-detection.
   const derived = useMemo(() => deriveFromLegs(formLegs, formDays), [formLegs, formDays]);
+  // UC #1152/#1153: the availability function offers a postcode only from a
+  // row whose depot is the schedule's Region. When none of the group's rows
+  // are, the dates below would never be offered, so the preview says so.
+  // Same query key as the warning on the delivery leg, so one fetch serves both.
+  const legCheckQuery = useLegCheck(derived.postcodeGroupId, derived.regionId || null, derived.speedId);
 
   // F7 (Steve 2026-09-20): compare current derived output against the
   // seeded canonical strings so we can send `null` on unchanged
@@ -1511,6 +1516,10 @@ export function ScheduleDetailModal({
                   ) : occurrencesQuery.isError ? (
                     <Text component="span" fz="xs" className={classes.text2}>
                       Couldn’t work out the dates just now.
+                    </Text>
+                  ) : legBooksNothing(legCheckQuery.data) ? (
+                    <Text component="span" fz="xs" c="red.8">
+                      No runs will be offered: none of this zone group&apos;s postcodes are on the delivery leg&apos;s region. See the Route tab.
                     </Text>
                   ) : (occurrencesQuery.data?.length ?? 0) === 0 ? (
                     <Text component="span" fz="xs" className={classes.text2}>

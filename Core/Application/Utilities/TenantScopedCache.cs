@@ -47,9 +47,15 @@ public class TenantScopedCache(
         // run the factory - safer than sharing a single "anon" slot
         // across every tenant. Audit CRITICAL #1 (2026-09-17).
         var key = TryBuildKey(keyBase);
-        if (key == null) return await factory().ConfigureAwait(false);
+        if (key == null)
+        {
+            return await factory().ConfigureAwait(false);
+        }
 
-        if (cache.TryGetValue<T>(key, out var cached) && cached is not null) return cached;
+        if (cache.TryGetValue<T>(key, out var cached) && cached is not null)
+        {
+            return cached;
+        }
 
         // Cold cache. Serialise the fill so N concurrent misses share
         // a single factory run instead of thundering the DB.
@@ -59,11 +65,22 @@ public class TenantScopedCache(
         {
             // Re-check inside the lock in case a peer filled it while
             // we were waiting.
-            if (cache.TryGetValue<T>(key, out var refetched) && refetched is not null) return refetched;
+            if (cache.TryGetValue<T>(key, out var refetched) && refetched is not null)
+            {
+                return refetched;
+            }
 
             var value = await factory().ConfigureAwait(false);
             var opts = new MemoryCacheEntryOptions();
-            if (sliding) opts.SlidingExpiration = ttl; else opts.AbsoluteExpirationRelativeToNow = ttl;
+            if (sliding)
+            {
+                opts.SlidingExpiration = ttl;
+            }
+            else
+            {
+                opts.AbsoluteExpirationRelativeToNow = ttl;
+            }
+
             cache.Set(key, value, opts);
             return value;
         }
@@ -77,7 +94,10 @@ public class TenantScopedCache(
     public void Invalidate(string keyBase)
     {
         var key = TryBuildKey(keyBase);
-        if (key != null) cache.Remove(key);
+        if (key != null)
+        {
+            cache.Remove(key);
+        }
     }
 
     /// <summary>
@@ -105,8 +125,15 @@ public class TenantScopedCache(
         bool sliding = true)
     {
         var key = TryBuildKey(keyBase);
-        if (key == null) return false;
-        if (!cache.TryGetValue<T>(key, out var current) || current is null) return false;
+        if (key == null)
+        {
+            return false;
+        }
+
+        if (!cache.TryGetValue<T>(key, out var current) || current is null)
+        {
+            return false;
+        }
 
         var gate = KeyLocks.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync().ConfigureAwait(false);
@@ -114,13 +141,27 @@ public class TenantScopedCache(
         {
             // Re-read inside the lock: a peer may have filled or dropped it
             // while we waited, and patching a stale snapshot would undo them.
-            if (!cache.TryGetValue<T>(key, out var latest) || latest is null) return false;
+            if (!cache.TryGetValue<T>(key, out var latest) || latest is null)
+            {
+                return false;
+            }
 
             var updated = await patch(latest).ConfigureAwait(false);
-            if (updated is null) return false;
+            if (updated is null)
+            {
+                return false;
+            }
 
             var opts = new MemoryCacheEntryOptions();
-            if (sliding) opts.SlidingExpiration = ttl; else opts.AbsoluteExpirationRelativeToNow = ttl;
+            if (sliding)
+            {
+                opts.SlidingExpiration = ttl;
+            }
+            else
+            {
+                opts.AbsoluteExpirationRelativeToNow = ttl;
+            }
+
             cache.Set(key, updated, opts);
             return true;
         }
@@ -140,7 +181,11 @@ public class TenantScopedCache(
     {
         var tenantId = httpContextAccessor.HttpContext?.User
             .FindFirstValue("CurrentTenantID");
-        if (string.IsNullOrEmpty(tenantId)) return null;
+        if (string.IsNullOrEmpty(tenantId))
+        {
+            return null;
+        }
+
         return $"t{tenantId}:{keyBase}";
     }
 }

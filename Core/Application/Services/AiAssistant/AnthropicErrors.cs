@@ -1,5 +1,3 @@
-using System;
-using System.IO;
 using Anthropic.Credentials;
 using Anthropic.Exceptions;
 

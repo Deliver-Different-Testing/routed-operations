@@ -30,7 +30,11 @@ public class HereGeocodeService(HttpClient httpClient, AppSettings appSettings)
 
     public async Task<HereGeocodeResult?> GeocodeAsync(string address, string? countryCode = null)
     {
-        if (string.IsNullOrWhiteSpace(address)) return null;
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return null;
+        }
+
         if (string.IsNullOrEmpty(appSettings.HereMapsApiKey))
         {
             Log.Warning("HereMapsApiKey not configured - geocode disabled");
@@ -114,7 +118,10 @@ public class HereGeocodeService(HttpClient httpClient, AppSettings appSettings)
     private static string BuildCountryFilter(string? countryCode)
     {
         var code = countryCode?.Trim().ToUpperInvariant();
-        if (string.IsNullOrEmpty(code)) return "";
+        if (string.IsNullOrEmpty(code))
+        {
+            return "";
+        }
 
         var alpha3 = code switch
         {
@@ -224,7 +231,11 @@ public sealed class HereGeocodeResult
     {
         get
         {
-            if (string.IsNullOrWhiteSpace(PostCode)) return null;
+            if (string.IsNullOrWhiteSpace(PostCode))
+            {
+                return null;
+            }
+
             var head = PostCode.Split('-', 2)[0];
             var digits = new string(head.Where(char.IsDigit).ToArray());
             return int.TryParse(digits, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)

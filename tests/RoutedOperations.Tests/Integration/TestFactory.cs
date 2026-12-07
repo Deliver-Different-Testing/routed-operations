@@ -84,7 +84,7 @@ public class TestFactory : WebApplicationFactory<HomeController>
 
 // Factory variant that force-authenticates every request as a test user.
 // Used by tests that need to hit [Authorize] endpoints (e.g. rendering
-// Views/Home/Index.cshtml end-to-end). Replaces the cookie handler on the
+// the SPA bootstrap endpoint end-to-end). Replaces the cookie handler on the
 // "Identity.Application" scheme with a stub that always succeeds.
 public class AuthenticatedTestFactory : TestFactory
 {
@@ -132,7 +132,7 @@ public class AuthenticatedTestFactory : TestFactory
 // Minimal always-succeeds auth handler. Stamps DefaultClaims onto every
 // request so [Authorize] passes and HomeController.Index sees a valid
 // tenant + connection claim, letting it advance to the View(bootstrap)
-// call and render Index.cshtml end-to-end.
+// call and serve the bootstrap end-to-end.
 public sealed class StubAuthHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
@@ -159,7 +159,9 @@ public static class ServiceCollectionRemoveExtensions
         for (var i = services.Count - 1; i >= 0; i--)
         {
             if (services[i].ServiceType == typeof(TService))
+            {
                 services.RemoveAt(i);
+            }
         }
     }
 }

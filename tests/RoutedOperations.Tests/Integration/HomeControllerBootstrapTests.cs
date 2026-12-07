@@ -83,24 +83,7 @@ public class HomeControllerBootstrapTests
     }
 
     // ─────────────────────────────────────────────────────────────────────
-    // /api short-circuit: HomeController.Index returns NotFound before
-    // reading any claim when the path starts with /api.
-    // ─────────────────────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task Index_ApiPath_Returns404_WithoutTouchingClaims()
-    {
-        var (ctl, fake, _) = NewCtl();
-        ctl.HttpContext.Request.Path = "/api/anything";
-
-        var result = await ctl.Index();
-
-        Assert.IsType<NotFoundResult>(result);
-        Assert.Empty(fake.Cache); // no connection string was cached
-    }
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Missing connection / tenant claim => redirect to PublicPath.
+    // Missing connection / tenant claim => 401 naming PublicPath as the login URL.
     // ─────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -112,8 +95,8 @@ public class HomeControllerBootstrapTests
 
         var result = await ctl.Index();
 
-        var redirect = Assert.IsType<RedirectResult>(result);
-        Assert.Contains("public.test", redirect.Url);
+        var redirect = Assert.IsType<UnauthorizedObjectResult>(result);
+        Assert.Contains("public.test", LoginUrl(redirect));
     }
 
     [Fact]
@@ -125,8 +108,8 @@ public class HomeControllerBootstrapTests
 
         var result = await ctl.Index();
 
-        var redirect = Assert.IsType<RedirectResult>(result);
-        Assert.Contains("public.test", redirect.Url);
+        var redirect = Assert.IsType<UnauthorizedObjectResult>(result);
+        Assert.Contains("public.test", LoginUrl(redirect));
     }
 
     [Fact]
@@ -136,8 +119,8 @@ public class HomeControllerBootstrapTests
 
         var result = await ctl.Index();
 
-        var redirect = Assert.IsType<RedirectResult>(result);
-        Assert.False(string.IsNullOrEmpty(redirect.Url));
+        var redirect = Assert.IsType<UnauthorizedObjectResult>(result);
+        Assert.False(string.IsNullOrEmpty(LoginUrl(redirect)));
     }
 
     [Fact]
@@ -153,8 +136,8 @@ public class HomeControllerBootstrapTests
         {
             var result = await ctl.Index();
 
-            var redirect = Assert.IsType<RedirectResult>(result);
-            Assert.Equal("https://deliverdifferent.com/", redirect.Url);
+            var redirect = Assert.IsType<UnauthorizedObjectResult>(result);
+            Assert.Equal("https://deliverdifferent.com/", LoginUrl(redirect));
         }
         finally
         {
@@ -213,8 +196,8 @@ public class HomeControllerBootstrapTests
 
         var result = await ctl.Index();
 
-        var view = Assert.IsType<ViewResult>(result);
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(result);
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal(42, boot.CurrentTenantId);
         Assert.Equal("Kevin Chen", boot.FullName);
         Assert.Equal("user@nz.test", boot.Email);
@@ -257,8 +240,8 @@ public class HomeControllerBootstrapTests
             new Claim("CountryCode", country)
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal(expected, boot.IsUsTenant);
     }
 
@@ -270,8 +253,8 @@ public class HomeControllerBootstrapTests
             new Claim("CurrentTenantID", "1")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.False(boot.IsUsTenant);
     }
 
@@ -293,8 +276,8 @@ public class HomeControllerBootstrapTests
             ],
             identityName: "alice@test.com");
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal("Alice Smith", boot.FullName);
     }
 
@@ -307,8 +290,8 @@ public class HomeControllerBootstrapTests
             new Claim("FirstName", "Alice")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal("Alice", boot.FullName);
     }
 
@@ -321,8 +304,8 @@ public class HomeControllerBootstrapTests
             new Claim("Surname", "Smith")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal("Smith", boot.FullName);
     }
 
@@ -337,8 +320,8 @@ public class HomeControllerBootstrapTests
             ],
             identityName: "bob@test.com");
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal("bob@test.com", boot.FullName);
     }
 
@@ -355,8 +338,8 @@ public class HomeControllerBootstrapTests
             ],
             identityName: "bob@test.com");
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal("bob@test.com", boot.FullName);
     }
 
@@ -377,8 +360,8 @@ public class HomeControllerBootstrapTests
             ],
             identityName: "wrong@test.com");
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal("explicit@test.com", boot.Email);
     }
 
@@ -393,8 +376,8 @@ public class HomeControllerBootstrapTests
             ],
             identityName: "fallback@test.com");
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal("fallback@test.com", boot.Email);
     }
 
@@ -409,8 +392,8 @@ public class HomeControllerBootstrapTests
             ],
             identityName: "bob-no-at-sign");
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Null(boot.Email);
     }
 
@@ -422,8 +405,8 @@ public class HomeControllerBootstrapTests
             new Claim("CurrentTenantID", "1")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Null(boot.Email);
     }
 
@@ -447,12 +430,15 @@ public class HomeControllerBootstrapTests
             new("CurrentTenantID", "1"),
             new("ClientTypeId", clientTypeId)
         };
-        if (internalClaim != null) claims.Add(new Claim("Internal", internalClaim));
+        if (internalClaim != null)
+        {
+            claims.Add(new Claim("Internal", internalClaim));
+        }
 
         var (ctl, _, _) = NewCtl(claims);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal(expected, boot.IsInternal);
     }
 
@@ -464,8 +450,8 @@ public class HomeControllerBootstrapTests
             new Claim("CurrentTenantID", "1")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.False(boot.IsInternal);
     }
 
@@ -485,8 +471,8 @@ public class HomeControllerBootstrapTests
             new Claim("UserGroupID", "1")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal(expected, boot.BypassesFeatureSwitches);
     }
 
@@ -506,8 +492,8 @@ public class HomeControllerBootstrapTests
             new Claim("IsNetworkPartner", raw)
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal(expected, boot.IsNetworkPartner);
     }
 
@@ -519,8 +505,8 @@ public class HomeControllerBootstrapTests
             new Claim("CurrentTenantID", "1")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.False(boot.IsNetworkPartner);
     }
 
@@ -541,8 +527,8 @@ public class HomeControllerBootstrapTests
             new Claim("ClientCount", "4")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal(99, boot.CurrentTenantId);
         Assert.Equal(1, boot.NpAgentId);
         Assert.Equal(2, boot.ContactId);
@@ -562,8 +548,8 @@ public class HomeControllerBootstrapTests
             new Claim("ClientCount", "999999999999999999") // overflows int
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Null(boot.CurrentTenantId);
         Assert.Null(boot.NpAgentId);
         Assert.Null(boot.ContactId);
@@ -579,8 +565,8 @@ public class HomeControllerBootstrapTests
             new Claim("CurrentTenantID", "1")
         ]);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal(1, boot.CurrentTenantId);
         Assert.Null(boot.NpAgentId);
         Assert.Null(boot.ContactId);
@@ -610,8 +596,8 @@ public class HomeControllerBootstrapTests
             ],
             settings: settings);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Null(boot.DespatchWebBaseUrl);
     }
 
@@ -626,8 +612,8 @@ public class HomeControllerBootstrapTests
             ],
             settings: settings);
 
-        var view = Assert.IsType<ViewResult>(await ctl.Index());
-        var boot = Assert.IsType<AppUserBootstrap>(view.Model);
+        var view = Assert.IsType<OkObjectResult>(await ctl.Index());
+        var boot = Assert.IsType<AppUserBootstrap>(view.Value);
         Assert.Equal("https://d.test", boot.DespatchWebBaseUrl);
     }
 
@@ -636,12 +622,18 @@ public class HomeControllerBootstrapTests
     // ─────────────────────────────────────────────────────────────────────
 
     [Fact]
-    public void Forbidden_ReturnsViewResult()
+    public void Forbidden_ReturnsHtmlContent()
     {
         var (ctl, _, _) = NewCtl();
 
         var result = ctl.Forbidden();
 
-        Assert.IsType<ViewResult>(result);
+        var content = Assert.IsType<ContentResult>(result);
+        Assert.Equal("text/html", content.ContentType);
+        Assert.Contains("Access denied", content.Content);
     }
+
+    // The 401 body is { loginUrl }; the SPA navigates there because a fetch cannot follow the hub redirect.
+    private static string LoginUrl(UnauthorizedObjectResult result) =>
+        (string)result.Value!.GetType().GetProperty("loginUrl")!.GetValue(result.Value)!;
 }

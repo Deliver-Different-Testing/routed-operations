@@ -217,9 +217,9 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         SeedConverted(20, "1000000", delivery: GroupA, pickup: null, 1);
         await using (var db = new DynamicDespatchDbContext(_options))
         {
-            var row = await db.TblBulkRunScheduleDays.SingleAsync(d => d.ScheduleId == 20);
+            var row = await db.TblBulkRunScheduleDays.SingleAsync(d => d.ScheduleId == 20, TestContext.Current.CancellationToken);
             row.PostcodeGroupId = GroupB;
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         Assert.Equal((1, 0), await CountsFor(GroupA));
@@ -237,7 +237,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         {
             await db.BulkRunScheduleHeaders
                 .Where(h => h.ScheduleId == 30 || h.ScheduleId == 31)
-                .ExecuteUpdateAsync(u => u.SetProperty(h => h.RetiredUtc, DateTime.UtcNow));
+                .ExecuteUpdateAsync(u => u.SetProperty(h => h.RetiredUtc, DateTime.UtcNow), TestContext.Current.CancellationToken);
         }
 
         Assert.Equal((2, 0), await CountsFor(GroupA));
@@ -278,7 +278,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         await using (var db = new DynamicDespatchDbContext(_options))
             Assert.True(await db.TblBulkRunScheduleDays
                 .Where(d => d.ScheduleId == 41)
-                .AllAsync(d => d.PostcodeGroupId == null && d.PickupPostcodeGroupId == null));
+                .AllAsync(d => d.PostcodeGroupId == null && d.PickupPostcodeGroupId == null, TestContext.Current.CancellationToken));
 
         await AssertDeleteRefused(GroupA,
             "This postcode group is used by 1 schedule (Schedule 41). Remove it from those schedules first.");
@@ -318,7 +318,7 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
         {
             await db.BulkRunScheduleHeaders
                 .Where(h => h.ScheduleId == 44)
-                .ExecuteUpdateAsync(u => u.SetProperty(h => h.RetiredUtc, DateTime.UtcNow));
+                .ExecuteUpdateAsync(u => u.SetProperty(h => h.RetiredUtc, DateTime.UtcNow), TestContext.Current.CancellationToken);
         }
 
         await AssertDeleteRefused(GroupA,

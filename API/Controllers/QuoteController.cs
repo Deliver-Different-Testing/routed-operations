@@ -29,11 +29,22 @@ public class QuoteController(QuoteService quote, QuotePricingService pricing) : 
     [HttpPost("upload")]
     public async Task<IActionResult> Upload([FromBody] QuoteUploadRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         if (string.IsNullOrWhiteSpace(req.QuoteSetCode))
+        {
             return BadRequest(new { message = "QuoteSetCode is required" });
+        }
+
         var problem = await quote.ValidateUploadAsync(req);
-        if (problem != null) return BadRequest(new { message = problem });
+        if (problem != null)
+        {
+            return BadRequest(new { message = problem });
+        }
+
         var result = await quote.UploadAsync(req);
         return Ok(new { response = result });
     }
@@ -41,7 +52,11 @@ public class QuoteController(QuoteService quote, QuotePricingService pricing) : 
     [HttpPost("simulate")]
     public async Task<IActionResult> Simulate([FromBody] QuoteSimulateRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var result = await quote.SimulateAsync(req);
         return Ok(new { response = result });
     }
@@ -54,7 +69,11 @@ public class QuoteController(QuoteService quote, QuotePricingService pricing) : 
     [HttpPost("price")]
     public async Task<IActionResult> Price([FromBody] QuotePriceRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var caller = new QuotePriceCaller(
             int.TryParse(User.FindFirstValue("ContactID"), out var contactId) ? contactId : 0,
             User.FindFirstValue(ClaimTypes.Name) ?? "",
@@ -65,7 +84,11 @@ public class QuoteController(QuoteService quote, QuotePricingService pricing) : 
             (User.FindFirstValue("CountryCode") ?? "").ToUpperInvariant());
 
         var outcome = await pricing.StartAsync(req, caller);
-        if (outcome.Started == null) return BadRequest(new { message = outcome.Error });
+        if (outcome.Started == null)
+        {
+            return BadRequest(new { message = outcome.Error });
+        }
+
         return Accepted(new { response = outcome.Started });
     }
 

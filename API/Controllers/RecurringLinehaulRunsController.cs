@@ -99,7 +99,11 @@ public class RecurringLinehaulRunsController(RecurringLinehaulService service) :
 
     private IActionResult Map(RecurringLinehaulMutationResult result)
     {
-        if (result.NotFound) return NotFound();
+        if (result.NotFound)
+        {
+            return NotFound();
+        }
+
         if (result.BlockedBySchedules)
         {
             return Conflict(new { message = "Remove this run from its active schedule(s) before deleting." });

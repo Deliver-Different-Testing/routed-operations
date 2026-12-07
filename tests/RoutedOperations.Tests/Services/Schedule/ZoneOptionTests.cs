@@ -209,7 +209,7 @@ public class ZoneOptionTests
                 new TblBulkRegion { BulkRegionId = 8, Name = "Auckland", Active = true },
                 new TblBulkRegion { BulkRegionId = 3, Name = "Tauranga", Active = false },
                 new TblBulkRegion { BulkRegionId = 4, Name = "Hamilton", Active = null });
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var depots = (await Svc(opts, isUs: false).GetLookupsAsync()).Depots;

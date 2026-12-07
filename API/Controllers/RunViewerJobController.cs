@@ -35,7 +35,11 @@ public class RunViewerJobController(
         try
         {
             var job = await jobService.GetBulkJobAsync(bulkJobId);
-            if (job == null) return NotFound();
+            if (job == null)
+            {
+                return NotFound();
+            }
+
             return Ok(new { response = job });
         }
         catch (NpLabelScopeException ex)
@@ -52,12 +56,18 @@ public class RunViewerJobController(
     public async Task<IActionResult> SearchByJobNumber([FromQuery] string jobNumber)
     {
         if (string.IsNullOrWhiteSpace(jobNumber))
+        {
             return BadRequest(new { message = "jobNumber is required." });
+        }
 
         try
         {
             var job = await jobService.SearchByJobNumberAsync(jobNumber);
-            if (job == null) return NotFound();
+            if (job == null)
+            {
+                return NotFound();
+            }
+
             return Ok(new { response = job });
         }
         catch (NpLabelScopeException ex)
@@ -129,7 +139,10 @@ public class RunViewerJobController(
     public async Task<IActionResult> GetClientIntel([FromQuery] string mobile)
     {
         if (string.IsNullOrWhiteSpace(mobile))
+        {
             return BadRequest(new { message = "mobile is required." });
+        }
+
         try
         {
             var intel = await jobService.GetClientIntelAsync(mobile);
@@ -147,7 +160,10 @@ public class RunViewerJobController(
     public async Task<IActionResult> GetClientIntelImages([FromQuery] string mobile)
     {
         if (string.IsNullOrWhiteSpace(mobile))
+        {
             return BadRequest(new { message = "mobile is required." });
+        }
+
         try
         {
             var images = await jobService.GetClientIntelImagesAsync(mobile);
@@ -200,13 +216,16 @@ public class RunViewerJobController(
     [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<IActionResult> UploadPodPhoto(
         int jobId,
-        [FromForm] IFormFile file,
+        [FromForm] IFormFile? file,
         [FromQuery] bool isSignature = false,
         [FromForm] string? description = null,
         [FromServices] S3PhotoReader s3 = null!)
     {
         if (file == null || file.Length == 0)
+        {
             return BadRequest(new { message = "file is required." });
+        }
+
         try
         {
             await using var stream = file.OpenReadStream();
@@ -227,7 +246,10 @@ public class RunViewerJobController(
         [FromServices] S3PhotoReader s3)
     {
         if (string.IsNullOrWhiteSpace(key))
+        {
             return BadRequest(new { message = "key is required." });
+        }
+
         try
         {
             await s3.DeleteObjectAsync(key);
@@ -249,11 +271,18 @@ public class RunViewerJobController(
         [FromServices] RouteViewerLabelService labels)
     {
         if (string.IsNullOrWhiteSpace(toEmail))
+        {
             return BadRequest(new { message = "toEmail is required." });
+        }
+
         try
         {
             var ok = await labels.SendPodEmailAsync(bulkJobId, toEmail);
-            if (!ok) return StatusCode(502, new { message = "SendPOD proxy returned non-200; check server logs." });
+            if (!ok)
+            {
+                return StatusCode(502, new { message = "SendPOD proxy returned non-200; check server logs." });
+            }
+
             return Ok(new { response = "ok" });
         }
         catch (InvalidOperationException ex)

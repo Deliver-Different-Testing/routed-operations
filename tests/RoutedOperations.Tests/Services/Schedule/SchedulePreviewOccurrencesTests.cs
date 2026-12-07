@@ -32,7 +32,7 @@ public class SchedulePreviewOccurrencesTests
         s.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader
         {
             ScheduleId = id, Name = "S" + id, IsActive = true, CreatedUtc = DateTime.UtcNow,
-            CreatedBy = "seed", RetiredUtc = retired ? DateTime.UtcNow : null,
+            CreatedBy = "seed", RetiredUtc = retired ? DateTime.UtcNow : null
         });
 
     private static void Day(DynamicDespatchDbContext s, int id, int dow, string? start = "10:00",
@@ -41,7 +41,7 @@ public class SchedulePreviewOccurrencesTests
         {
             Name = "S" + id, ScheduleId = id, DayOfWeek = (short)dow,
             StartTime = start == null ? null : TimeSpan.Parse(start),
-            CutoffHours = cutoffHours, CutoffDay = cutoffDay, CutoffTime = cutoffTime,
+            CutoffHours = cutoffHours, CutoffDay = cutoffDay, CutoffTime = cutoffTime
         });
 
     private static int Iso(string date)
@@ -62,7 +62,7 @@ public class SchedulePreviewOccurrencesTests
     {
         var svc = NewSvc(out var s);
         Header(s, 1, retired: true); Day(s, 1, 1);
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<InvalidOperationException>(() => svc.PreviewOccurrencesAsync(1, null));
     }
 
@@ -71,7 +71,7 @@ public class SchedulePreviewOccurrencesTests
     {
         var svc = NewSvc(out var s);
         Header(s, 1);
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         Assert.Empty(await svc.PreviewOccurrencesAsync(1, 5));
     }
 
@@ -82,7 +82,7 @@ public class SchedulePreviewOccurrencesTests
     {
         var svc = NewSvc(out var s);
         Header(s, 1); Day(s, 1, 1);
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         Assert.Empty(await svc.PreviewOccurrencesAsync(1, count));
     }
 
@@ -92,7 +92,7 @@ public class SchedulePreviewOccurrencesTests
         var svc = NewSvc(out var s);
         Header(s, 1);
         Day(s, 1, 2); Day(s, 1, 2, "09:00"); Day(s, 1, 4); // two weekdays, three rows
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         var r = await svc.PreviewOccurrencesAsync(1, null);
         Assert.Equal(2, r.Count);
     }
@@ -106,9 +106,9 @@ public class SchedulePreviewOccurrencesTests
         s.BulkRunScheduleDetails.Add(new BulkRunScheduleDetail
         {
             ScheduleId = 1, WeekDays = "1111111", OccurrencesAhead = 4,
-            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
         });
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         Assert.Equal(4, (await svc.PreviewOccurrencesAsync(1, null)).Count);
     }
 
@@ -121,9 +121,9 @@ public class SchedulePreviewOccurrencesTests
         s.BulkRunScheduleDetails.Add(new BulkRunScheduleDetail
         {
             ScheduleId = 1, WeekDays = "1111111", OccurrencesAhead = 4,
-            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+            CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
         });
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, (await svc.PreviewOccurrencesAsync(1, 2)).Count);
     }
 
@@ -133,7 +133,7 @@ public class SchedulePreviewOccurrencesTests
         var svc = NewSvc(out var s);
         Header(s, 1);
         for (var d = 1; d <= 7; d++) Day(s, 1, d);
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         var r = await svc.PreviewOccurrencesAsync(1, 500);
         Assert.Equal(60, r.Count); // MaxOccurrencesAhead, daily schedule
         Assert.Equal(r.Select(o => o.Date).Distinct().Count(), r.Count);
@@ -145,7 +145,7 @@ public class SchedulePreviewOccurrencesTests
         var svc = NewSvc(out var s);
         Header(s, 1);
         Day(s, 1, 1, "08:30"); Day(s, 1, 5, "14:00");
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         var r = await svc.PreviewOccurrencesAsync(1, 6);
         Assert.Equal(6, r.Count);
         Assert.All(r, o => Assert.True(o.DayOfWeek is 1 or 5));
@@ -160,7 +160,7 @@ public class SchedulePreviewOccurrencesTests
         var svc = NewSvc(out var s);
         Header(s, 1);
         Day(s, 1, 3, start: null); Day(s, 1, 9); Day(s, 1, 0);
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         Assert.Empty(await svc.PreviewOccurrencesAsync(1, 5));
     }
 
@@ -170,7 +170,7 @@ public class SchedulePreviewOccurrencesTests
         var svc = NewSvc(out var s);
         Header(s, 1);
         Day(s, 1, 2, "11:00"); Day(s, 1, 2, "07:15");
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         var r = await svc.PreviewOccurrencesAsync(1, 3);
         Assert.Equal(3, r.Count);
         Assert.All(r, o => Assert.Equal("07:15", o.StartTime));
@@ -186,7 +186,7 @@ public class SchedulePreviewOccurrencesTests
         var today = DateTime.UtcNow.Date;
         s.TblHolidays.Add(new TblHoliday { Date = today.AddDays(1), CanBook = false });
         s.TblHolidays.Add(new TblHoliday { Date = today.AddDays(2), CanBook = true });
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dates = (await svc.PreviewOccurrencesAsync(1, 4)).Select(o => o.Date).ToList();
         Assert.DoesNotContain(today.AddDays(1).ToString("yyyy-MM-dd"), dates);
         Assert.Contains(today.AddDays(2).ToString("yyyy-MM-dd"), dates);
@@ -199,7 +199,7 @@ public class SchedulePreviewOccurrencesTests
         Header(s, 1);
         // Cutoff is start minus 1 million hours: always closed.
         for (var d = 1; d <= 7; d++) Day(s, 1, d, cutoffHours: 1_000_000);
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         // 1_000_000h before start is ~114 years ago, so cutoff < now: skipped everywhere.
         Assert.Empty(await svc.PreviewOccurrencesAsync(1, 5));
     }
@@ -210,7 +210,7 @@ public class SchedulePreviewOccurrencesTests
         var svc = NewSvc(out var s);
         Header(s, 1);
         for (var d = 1; d <= 7; d++) Day(s, 1, d, "10:00", cutoffHours: 48);
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         var r = await svc.PreviewOccurrencesAsync(1, 3);
         Assert.NotEmpty(r);
         foreach (var o in r)
@@ -228,7 +228,7 @@ public class SchedulePreviewOccurrencesTests
         // Cutoff the same ISO day at 03:00 for every weekday row.
         for (var d = 1; d <= 7; d++)
             Day(s, 1, d, "10:00", cutoffHours: 1_000_000, cutoffDay: (byte)d, cutoffTime: TimeSpan.Parse("03:00"));
-        await s.SaveChangesAsync();
+        await s.SaveChangesAsync(TestContext.Current.CancellationToken);
         var r = await svc.PreviewOccurrencesAsync(1, 3);
         Assert.NotEmpty(r);
         Assert.All(r, o => Assert.EndsWith(" 03:00", o.CutoffAt));

@@ -146,7 +146,7 @@ public class DespatchContextTests
                 Volume = 6000, Weight = 1.5, Created = DateTime.UtcNow,
                 CreatedBy = "kev", LastModified = DateTime.UtcNow, LastModifiedBy = "kev"
             });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         // Fresh context reads back through the same InMemory store.
         await using (var ctx = new DynamicDespatchDbContext(opts))

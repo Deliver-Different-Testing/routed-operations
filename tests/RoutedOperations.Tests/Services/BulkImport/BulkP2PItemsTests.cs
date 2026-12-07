@@ -1,6 +1,7 @@
 // M5a item lines. The expected rows come from real booking-page jobs on the local
 // databases: NZ job 11126 (Banana Box) and US job 40050 (A4 SATCHEL). If a value
 // here changes, a bulk job no longer matches a job booked on the page.
+
 using System.Text.Json;
 using RoutedOperations.Core.Application.Services.BulkImport;
 
@@ -8,7 +9,8 @@ namespace RoutedOperations.Tests.Services.BulkImport;
 
 public class BulkP2PItemsTests
 {
-    private static P2PItemJob Job(int id = 1, short qty = 1, string number = "J1", decimal l = 53, decimal w = 39, decimal h = 24, decimal kg = 8, string? name = null) =>
+    private static P2PItemJob Job(int id = 1, short qty = 1, string number = "J1", decimal l = 53, decimal w = 39,
+        decimal h = 24, decimal kg = 8, string? name = null) =>
         new(id, number, qty, l, w, h, kg, name);
 
     // ---- what a row's weight and cubic come to ----------------------------------
@@ -25,10 +27,11 @@ public class BulkP2PItemsTests
     [InlineData("0", null, (short)3, "0", "0")]
     public void Row_weight(string weight, string? total, short? qty, string perItem, string rated)
     {
-        var result = P2PItemCalculator.RowWeight(decimal.Parse(weight), total == null ? null : decimal.Parse(total), qty);
+        var result =
+            P2PItemCalculator.RowWeight(decimal.Parse(weight, System.Globalization.CultureInfo.InvariantCulture), total == null ? null : decimal.Parse(total, System.Globalization.CultureInfo.InvariantCulture), qty);
 
-        Assert.Equal(decimal.Parse(perItem), result.PerPallet);
-        Assert.Equal(decimal.Parse(rated), result.Total);
+        Assert.Equal(decimal.Parse(perItem, System.Globalization.CultureInfo.InvariantCulture), result.PerPallet);
+        Assert.Equal(decimal.Parse(rated, System.Globalization.CultureInfo.InvariantCulture), result.Total);
     }
 
     [Theory]
@@ -37,7 +40,7 @@ public class BulkP2PItemsTests
     [InlineData(true, null, "0.18")]
     public void Job_cubic(bool isNz, string? package, string expected)
     {
-        Assert.Equal(decimal.Parse(expected), P2PItemCalculator.JobCubic(50, 40, 30, 3, package, isNz));
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), P2PItemCalculator.JobCubic(50, 40, 30, 3, package, isNz));
     }
 
     [Fact]
@@ -68,7 +71,9 @@ public class BulkP2PItemsTests
     [Fact]
     public void Us_stock_size_row_matches_booking_page_job_40050()
     {
-        var item = Assert.Single(P2PItemCalculator.BuildItems(Job(number: "P2094", l: 11, w: 16, h: 1, kg: 4, name: "A4 SATCHEL"), isNz: false));
+        var item = Assert.Single(
+            P2PItemCalculator.BuildItems(Job(number: "P2094", l: 11, w: 16, h: 1, kg: 4, name: "A4 SATCHEL"),
+                isNz: false));
 
         Assert.Equal(new P2PItemRow(1, 0, 1, 4d, 11d, 1d, 16d, 0.1019m, "A4 SATCHEL", "P2094-1"), item);
     }
@@ -116,9 +121,11 @@ public class BulkP2PItemsTests
     [InlineData(11, 16, 1, false, null, "0.102")]
     [InlineData(11, 16, 1, false, "A4 SATCHEL", "0.1019")]
     [InlineData(0, 0, 0, true, null, "0")]
-    public void Cubic_uses_the_tenant_factor_and_the_page_rounding(int l, int w, int h, bool isNz, string? name, string expected)
+    public void Cubic_uses_the_tenant_factor_and_the_page_rounding(int l, int w, int h, bool isNz, string? name,
+        string expected)
     {
-        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), P2PItemCalculator.Cubic(Job(l: l, w: w, h: h, name: name), isNz));
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture),
+            P2PItemCalculator.Cubic(Job(l: l, w: w, h: h, name: name), isNz));
     }
 
     [Theory]
@@ -143,7 +150,7 @@ public class BulkP2PItemsTests
         using var doc = JsonDocument.Parse(json);
 
         var props = doc.RootElement[0].EnumerateObject().Select(p => p.Name).ToList();
-        Assert.Equal(new[] { "JobId", "ItemId", "Items", "Weight", "Length", "Height", "Depth", "Cubic", "Notes", "Barcode" }, props);
+        Assert.Equal(Expected, props);
         foreach (var prop in props)
             Assert.Contains(prop, BulkP2PItemBatchSql.InsertSql);
     }
@@ -166,7 +173,9 @@ public class BulkP2PItemsTests
         public Func<IReadOnlyList<P2PItemJob>, Exception?> Fail { get; init; } = _ => null;
 
         public Task<IReadOnlySet<int>> JobsWithCourierAsync(IReadOnlyList<int> jobIds) =>
-            CourierLookupFails ? throw new InvalidOperationException("no") : Task.FromResult<IReadOnlySet<int>>(Couriers);
+            CourierLookupFails
+                ? throw new InvalidOperationException("no")
+                : Task.FromResult<IReadOnlySet<int>>(Couriers);
 
         public Task InsertBatchAsync(IReadOnlyList<P2PItemJob> jobs, bool isNz)
         {
@@ -179,6 +188,11 @@ public class BulkP2PItemsTests
     private static BulkP2PItemInserter Inserter(FakeSql sql) => new(sql, _ => Task.CompletedTask);
 
     private static readonly IReadOnlySet<int> NoCouriers = new HashSet<int>();
+
+    private static readonly string[] Expected =
+    [
+        "JobId", "ItemId", "Items", "Weight", "Length", "Height", "Depth", "Cubic", "Notes", "Barcode"
+    ];
 
     [Fact]
     public void Jobs_share_a_statement_up_to_the_item_limit_and_a_job_is_never_split()
@@ -197,7 +211,7 @@ public class BulkP2PItemsTests
         // statement a driver might never hear about their job changing.
         var batches = BulkP2PItemInserter.PlanBatches([Job(1), Job(2), Job(3)], new HashSet<int> { 2 });
 
-        Assert.Contains(batches, b => b.Count == 1 && b[0].JobId == 2);
+        Assert.Contains(batches, b => b is [{ JobId: 2 }]);
         Assert.Contains(batches, b => b.Select(j => j.JobId).SequenceEqual([1, 3]));
     }
 
@@ -232,7 +246,7 @@ public class BulkP2PItemsTests
     [Fact]
     public async Task A_deadlock_retries_the_same_batch()
     {
-        int calls = 0;
+        var calls = 0;
         var sql = new FakeSql { Fail = _ => ++calls == 1 ? new P2PItemDeadlockException(new Exception("1205")) : null };
 
         var failures = await Inserter(sql).InsertAsync([Job(1), Job(2)], isNz: true);
@@ -245,13 +259,14 @@ public class BulkP2PItemsTests
     [Fact]
     public async Task One_bad_job_fails_alone_and_the_others_still_get_their_items()
     {
-        var sql = new FakeSql { Fail = jobs => jobs.Any(j => j.JobId == 2) ? new InvalidOperationException("bad") : null };
+        var sql = new FakeSql
+            { Fail = jobs => jobs.Any(j => j.JobId == 2) ? new InvalidOperationException("bad") : null };
 
         var failures = await Inserter(sql).InsertAsync([Job(1), Job(2, number: "J2"), Job(3)], isNz: true);
 
         Assert.Equal(new P2PItemFailure("J2", "bad"), Assert.Single(failures));
-        Assert.Contains(sql.Statements, b => b.Count == 1 && b[0].JobId == 1);
-        Assert.Contains(sql.Statements, b => b.Count == 1 && b[0].JobId == 3);
+        Assert.Contains(sql.Statements, b => b is [{ JobId: 1 }]);
+        Assert.Contains(sql.Statements, b => b is [{ JobId: 3 }]);
     }
 
     [Fact]

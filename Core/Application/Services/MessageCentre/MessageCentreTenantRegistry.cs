@@ -12,7 +12,10 @@ public class MessageCentreTenantRegistry
 
     public void Touch(string? tenantId)
     {
-        if (!string.IsNullOrEmpty(tenantId)) _seen[tenantId] = DateTime.UtcNow;
+        if (!string.IsNullOrEmpty(tenantId))
+        {
+            _seen[tenantId] = DateTime.UtcNow;
+        }
     }
 
     /// <summary>Tenants seen within the window; older ones are dropped.</summary>

@@ -171,7 +171,11 @@ public class RouteViewerLabelService(
     /// when nothing usable is left.</summary>
     public static string? NormalizeIdCsv(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return null;
+        if (string.IsNullOrWhiteSpace(csv))
+        {
+            return null;
+        }
+
         var ids = csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(t => int.TryParse(t, out var n) ? n : 0)
             .Where(n => n > 0)
@@ -324,7 +328,10 @@ public class RouteViewerLabelService(
             .Where(j => !j.UcjbVoid && j.UcjbId == jobId)
             .Select(j => new { j.UcjbClientId })
             .FirstOrDefaultAsync();
-        if (job?.UcjbClientId is null) return null;
+        if (job?.UcjbClientId is null)
+        {
+            return null;
+        }
 
         var choice = await labelTemplateResolver.ResolveAsync(job.UcjbClientId, null, isBulk: true);
         return choice?.ClientTemplateId;
@@ -347,7 +354,10 @@ public class RouteViewerLabelService(
         if (jobFound)
         {
             var choice = await labelTemplateResolver.ResolveAsync(clientId, speedId, isBulk);
-            if (choice?.TemplateId is not null) return choice.TemplateId.Value;
+            if (choice?.TemplateId is not null)
+            {
+                return choice.TemplateId.Value;
+            }
         }
 
         return await GetDefaultTemplateIdAsync(isBulk);
@@ -367,10 +377,16 @@ public class RouteViewerLabelService(
         var sameDefault  = isBulk ? settings?.DefaultBulkLabelId : settings?.DefaultJobLabelId;
         var otherDefault = isBulk ? settings?.DefaultJobLabelId  : settings?.DefaultBulkLabelId;
 
-        if (sameDefault is not null) return sameDefault.Value;
+        if (sameDefault is not null)
+        {
+            return sameDefault.Value;
+        }
 
         var labelId = await FirstTemplateIdAsync(TemplateTypeLabel);
-        if (labelId is not null) return labelId.Value;
+        if (labelId is not null)
+        {
+            return labelId.Value;
+        }
 
         var crossId = otherDefault ?? await FirstTemplateIdAsync(null);
         if (crossId is not null)
@@ -403,7 +419,10 @@ public class RouteViewerLabelService(
     private async Task EnsureBulkLabelFlowSupportedForNpAsync()
     {
         var scope = await npScopeResolver.ResolveAsync();
-        if (scope.IsAdmin) return;
+        if (scope.IsAdmin)
+        {
+            return;
+        }
 
         throw new NpLabelScopeException(
             "Bulk label print is not yet available for NP users. " +
@@ -419,11 +438,31 @@ public class RouteViewerLabelService(
     private static string BuildManifestQuery(LabelRequest r)
     {
         var qs = new List<string>();
-        if (r.BookDate.HasValue) qs.Add($"runDate={Uri.EscapeDataString(r.BookDate.Value.ToString("O"))}");
-        if (!string.IsNullOrEmpty(r.RunName)) qs.Add($"runName={Uri.EscapeDataString(r.RunName)}");
-        if (r.DepotId.HasValue) qs.Add($"depotId={r.DepotId}");
-        if (!string.IsNullOrEmpty(r.ClientIds)) qs.Add($"clientIds={Uri.EscapeDataString(r.ClientIds)}");
-        if (!string.IsNullOrEmpty(r.SpeedIds)) qs.Add($"speedIds={Uri.EscapeDataString(r.SpeedIds)}");
+        if (r.BookDate.HasValue)
+        {
+            qs.Add($"runDate={Uri.EscapeDataString(r.BookDate.Value.ToString("O"))}");
+        }
+
+        if (!string.IsNullOrEmpty(r.RunName))
+        {
+            qs.Add($"runName={Uri.EscapeDataString(r.RunName)}");
+        }
+
+        if (r.DepotId.HasValue)
+        {
+            qs.Add($"depotId={r.DepotId}");
+        }
+
+        if (!string.IsNullOrEmpty(r.ClientIds))
+        {
+            qs.Add($"clientIds={Uri.EscapeDataString(r.ClientIds)}");
+        }
+
+        if (!string.IsNullOrEmpty(r.SpeedIds))
+        {
+            qs.Add($"speedIds={Uri.EscapeDataString(r.SpeedIds)}");
+        }
+
         return "/Home/Labels/LineHaulManifest?" + string.Join('&', qs);
     }
 

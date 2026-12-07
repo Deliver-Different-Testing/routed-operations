@@ -65,7 +65,10 @@ public static class LinehaulLegPricing
     public static LegFigures ResolveFigures(decimal? legAmount, decimal? legPercentage, BulkLinehaulRate? runRate)
     {
         if (RunRateWinsOverLeg && runRate != null)
+        {
             return new LegFigures(runRate.Amount ?? 0M, runRate.AmountPercentage ?? 0M, true);
+        }
+
         return new LegFigures(legAmount, legPercentage, false);
     }
 
@@ -84,11 +87,23 @@ public static class LinehaulLegPricing
         var pct = figures.AmountPercentage ?? 0M;
         if (amountOnlyWhenBothSet)
         {
-            if (amount > 0) return Round2(amount);
-            if (pct > 0) return zoneBase.HasValue ? Round2(zoneBase.Value * pct) : null;
+            if (amount > 0)
+            {
+                return Round2(amount);
+            }
+
+            if (pct > 0)
+            {
+                return zoneBase.HasValue ? Round2(zoneBase.Value * pct) : null;
+            }
+
             return 0M;
         }
-        if (pct > 0 && !zoneBase.HasValue) return null;
+        if (pct > 0 && !zoneBase.HasValue)
+        {
+            return null;
+        }
+
         return Round2(amount + (pct > 0 ? zoneBase!.Value * pct : 0M));
     }
 
@@ -121,7 +136,11 @@ public static class LinehaulLegPricing
     /// </summary>
     public static decimal LegTotal(decimal singleItemPrice, int quantity, decimal additionalItemFactor)
     {
-        if (quantity <= 1) return Round2(singleItemPrice);
+        if (quantity <= 1)
+        {
+            return Round2(singleItemPrice);
+        }
+
         var addOn = Math.Round(singleItemPrice * additionalItemFactor, 4, MidpointRounding.AwayFromZero);
         return Round2(singleItemPrice + addOn * (quantity - 1));
     }
@@ -133,7 +152,11 @@ public static class LinehaulLegPricing
     /// </summary>
     public static BulkLinehaulRate? FindRunRate(DynamicDespatchDbContext context, int? linehaulRunId, int? scheduleId, int? clientId, int? speedId)
     {
-        if (linehaulRunId == null) return null;
+        if (linehaulRunId == null)
+        {
+            return null;
+        }
+
         return context.BulkLinehaulRates.AsNoTracking()
             .Where(r => r.LinehaulRunId == linehaulRunId && r.Active
                         && (r.ScheduleId == scheduleId || r.ScheduleId == null)
@@ -172,16 +195,25 @@ public static class LinehaulLegPricing
         var clientAvailableSpeed = context.TblClientAvailableSpeeds
             .FirstOrDefault(s => s.ClientId == clientId && s.SpeedId == speedId && s.Active == true && s.UseSchedules == true && s.AddonPercentage > 0);
         if (clientAvailableSpeed != null)
+        {
             return clientAvailableSpeed.AddonPercentage!.Value;
+        }
 
         var clientAddon = context.TucClients
             .Where(c => c.UcclId == clientId)
             .Select(c => c.AddonPercentage)
             .FirstOrDefault();
-        if (clientAddon.HasValue && clientAddon.Value != 0M) return clientAddon.Value;
+        if (clientAddon.HasValue && clientAddon.Value != 0M)
+        {
+            return clientAddon.Value;
+        }
 
         var speed = speedId.HasValue ? context.TucJobTypes.FirstOrDefault(s => s.UcjtId == speedId) : null;
-        if (speed == null) return 0M;
+        if (speed == null)
+        {
+            return 0M;
+        }
+
         return speed.AddonPercentage > 0 ? speed.AddonPercentage.Value : DefaultAddOnPercentage();
     }
 

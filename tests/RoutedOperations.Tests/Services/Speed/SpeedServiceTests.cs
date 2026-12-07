@@ -31,7 +31,7 @@ public class SpeedServiceTests
                 BookTime = new DateTime(2026, 8, 13, 10, 0, 0), ClientId = 1, Speed = 1 },
             new TblBulkJob { BulkJobId = 2, JobNumber = "J2", BookDate = new DateTime(2026, 8, 14),
                 BookTime = new DateTime(2026, 8, 14, 10, 0, 0), ClientId = 1, Speed = 2 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetForRunDateAsync(new DateTime(2026, 8, 13));
 
@@ -52,7 +52,7 @@ public class SpeedServiceTests
                 BookTime = new DateTime(2026, 8, 13, 10, 0, 0), ClientId = 1, Speed = 1 },
             new TblBulkJob { BulkJobId = 2, JobNumber = "J2", BookDate = new DateTime(2026, 8, 13),
                 BookTime = new DateTime(2026, 8, 13, 10, 0, 0), ClientId = 1, Speed = 2 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetForRunDateAsync(new DateTime(2026, 8, 13));
 
@@ -76,7 +76,7 @@ public class SpeedServiceTests
         seed.TucJobTypes.AddRange(
             new TucJobType { UcjtId = 1, UcjtName = "Zulu" },
             new TucJobType { UcjtId = 2, UcjtName = "Alpha" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 
@@ -90,7 +90,7 @@ public class SpeedServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 1, UcjtName = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 

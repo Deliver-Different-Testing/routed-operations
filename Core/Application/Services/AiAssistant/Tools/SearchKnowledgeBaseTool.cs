@@ -1,13 +1,7 @@
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Text;
 using System.Text.Json;
 using Anthropic.Models.Beta.Messages;
 using Microsoft.Extensions.Options;
-
-using RoutedOperations.Core.Application.Services.AiAssistant;
 
 namespace RoutedOperations.Core.Application.Services.AiAssistant.Tools;
 
