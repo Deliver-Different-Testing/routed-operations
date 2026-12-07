@@ -639,6 +639,14 @@ builder.Services.AddAuthentication("Identity.Application")
         {
             OnRedirectToLogin = context =>
             {
+                var loginUrl = Environment.GetEnvironmentVariable("PublicPath") ?? "https://deliverdifferent.com/";
+                if (context.Request.Path.StartsWithSegments("/api"))
+                {
+                    // A fetch cannot follow a cross-origin login redirect; name the login page for the SPA instead.
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return context.Response.WriteAsJsonAsync(new { loginUrl });
+                }
+
                 context.HttpContext.Response.Redirect(
                     Environment.GetEnvironmentVariable("PublicPath") ?? string.Empty);
                 return Task.CompletedTask;
