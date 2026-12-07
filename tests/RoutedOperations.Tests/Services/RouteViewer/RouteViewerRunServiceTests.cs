@@ -29,7 +29,7 @@ public class RouteViewerRunServiceTests
         var accessorX = accessor ?? Substitute.For<IHttpContextAccessor>();
         accessorX.HttpContext.Returns(new DefaultHttpContext());
         var sut = new RouteViewerRunService(factory, resolver,
-            guard ?? Substitute.For<INpScopeGuard>(), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), tz, accessorX,
+            guard ?? Substitute.For<INpScopeGuard>(), Branches.BranchTestDoubles.Unrestricted(), tz, accessorX,
             NullLogger<RouteViewerRunService>.Instance);
         return (sut, resolver);
     }
@@ -196,7 +196,7 @@ public class RouteViewerRunServiceTests
             ID = "-3",
             Name = "Route 3",
             OriginLatitude = 39.529600000m,
-            OriginLongitude = -119.813800000m,
+            OriginLongitude = -119.813800000m
         }, isMissing: false);
 
         Assert.Equal(-3, dto.Id);
@@ -211,7 +211,7 @@ public class RouteViewerRunServiceTests
         {
             ID = "1234",
             OriginLatitude = null,
-            OriginLongitude = null,
+            OriginLongitude = null
         }, isMissing: false);
 
         Assert.Equal(1234, dto.Id);
@@ -233,7 +233,7 @@ public class RouteViewerRunServiceTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext());
         var sut = new RouteViewerRunService(factory, resolver, Substitute.For<INpScopeGuard>(),
-            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+            Branches.BranchTestDoubles.Unrestricted(),
             new SqlTimeZoneNormalizer(factory), accessor, NullLogger<RouteViewerRunService>.Instance);
         return (sut, RouteViewerTestHarness.Context(opts));
     }
@@ -381,7 +381,7 @@ public class RouteViewerRunServiceTests
     public async Task GetLinehaulEndpoints_Unrestricted_NoBranchLookup()
     {
         var day = new DateTime(2026, 11, 30);
-        var guard = RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted();
+        var guard = Branches.BranchTestDoubles.Unrestricted();
         var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), guard, Plain);
         SeedLinehaulDay(seed, day);
 
@@ -416,14 +416,14 @@ public class RouteViewerRunServiceTests
 
     private static RouteViewerRunService.ArchivedLinehaulMasterRow ArchivedMaster() => new()
     {
-        JobId = 7001, JobNumber = "P7001CRT", ClientId = 55, ClientCode = "CRT", CourierId = 12, Qty = 4,
+        JobId = 7001, JobNumber = "P7001CRT", ClientId = 55, ClientCode = "CRT", CourierId = 12, Qty = 4
     };
 
     [Fact]
     public async Task GetLinehaulMasterJobsAsync_ArchivedMaster_ListsFromArchive()
     {
         var day = new DateTime(2026, 11, 20);
-        var (sut, seed) = NewLinehaulSvc(new NpScope(false, 3), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), MakeArchive);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(false, 3), Branches.BranchTestDoubles.Unrestricted(), MakeArchive);
         SeedLinehaulDay(seed, new DateTime(2026, 11, 30)); // live jobs are on another day
         sut.Rows.Add(ArchivedMaster());
 
@@ -443,7 +443,7 @@ public class RouteViewerRunServiceTests
     public async Task GetLinehaulAssignableJobIdsAsync_ArchivedMaster_NotAssignable()
     {
         var day = new DateTime(2026, 11, 20);
-        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), MakeArchive);
+        var (sut, seed) = NewLinehaulSvc(new NpScope(true, null), Branches.BranchTestDoubles.Unrestricted(), MakeArchive);
         SeedLinehaulDay(seed, new DateTime(2026, 11, 30));
         sut.Rows.Add(ArchivedMaster());
 

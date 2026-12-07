@@ -139,7 +139,7 @@ public partial class BulkTruckRoutingTests
         var rig = NewRig(clientTypeId: "2");
         ReferenceClient(rig);
         rig.Seed.TucClients.Add(new TucClient { UcclId = 6, UcclCode = "OTHER", UcclName = "Other", UcclActive = true });
-        await rig.Seed.SaveChangesAsync();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await rig.Svc.CheckReferences(ContactId, Check(
             new BulkReferenceCheckRow { RowNumber = 1, ClientId = ClientId },

@@ -122,7 +122,7 @@ public class TenantScopedCacheTests
             () => Task.FromResult("v"), sliding: false);
 
         // Wait past expiry.
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         var calls = 0;
         var v = await sut.GetOrSetAsync<string>("abs", TimeSpan.FromMinutes(5),
             () =>

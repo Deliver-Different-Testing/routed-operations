@@ -23,7 +23,10 @@ public class PolygonAppAutoTagSqlServerTests
     {
         var conn = Environment.GetEnvironmentVariable("RO_SQLSERVER_TEST_CONN");
         if (string.IsNullOrWhiteSpace(conn))
+        {
             Assert.Skip("RO_SQLSERVER_TEST_CONN is not set; this test needs a local SQL Server.");
+        }
+
         return conn!;
     }
 
@@ -41,16 +44,24 @@ public class PolygonAppAutoTagSqlServerTests
             "SELECT TOP 1 p.PolygonId AS [Value] FROM dbo.tblBulkRunPolygon p WHERE p.Active = 1 "
             + "AND NOT EXISTS (SELECT 1 FROM dbo.tblBulkRunPolygonApp a WHERE a.PolygonId = p.PolygonId AND a.AppCode = 'SCHEDULES') "
             + "ORDER BY p.PolygonId");
-        if (polygons.Count == 0) Assert.Skip("Every active polygon already has SCHEDULES in this database.");
+        if (polygons.Count == 0)
+        {
+            Assert.Skip("Every active polygon already has SCHEDULES in this database.");
+        }
+
         // A group with no shapes at all, so the overlap rule cannot refuse.
         var groups = await IntsAsync(db,
             "SELECT TOP 1 g.Id AS [Value] FROM dbo.BulkZonePostcodeGroup g "
             + "WHERE NOT EXISTS (SELECT 1 FROM dbo.BulkZonePolygon z WHERE z.PostcodeGroupId = g.Id) ORDER BY g.Id");
-        if (groups.Count == 0) Assert.Skip("No zone group without shapes in this database.");
+        if (groups.Count == 0)
+        {
+            Assert.Skip("No zone group without shapes in this database.");
+        }
+
         var (polygonId, groupId) = (polygons[0], groups[0]);
 
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
-        (await factory.CreateDbContextAsync()).Returns(db);
+        (await factory.CreateDbContextAsync(TestContext.Current.CancellationToken)).Returns(db);
         var svc = new BulkPolygonService(factory, Substitute.For<IHttpContextAccessor>());
 
         await using var tx = await db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);

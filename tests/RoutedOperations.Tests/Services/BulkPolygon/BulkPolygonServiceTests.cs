@@ -28,8 +28,16 @@ public class BulkPolygonServiceTests
         seed = CockpitTestHarness.Context(opts);
         var accessor = Substitute.For<IHttpContextAccessor>();
         var claims = new List<Claim>();
-        if (email is not null) claims.Add(new Claim(ClaimTypes.Email, email));
-        if (name is not null) claims.Add(new Claim(ClaimTypes.Name, name));
+        if (email is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.Email, email));
+        }
+
+        if (name is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.Name, name));
+        }
+
         var ctx = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(claims))
@@ -55,7 +63,7 @@ public class BulkPolygonServiceTests
         seed.BulkRunPolygons.AddRange(
             new BulkRunPolygon { PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "sys" },
             new BulkRunPolygon { PolygonId = 2, Name = "B", Active = false, CreatedUtc = DateTime.UtcNow, CreatedBy = "sys" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 
@@ -70,7 +78,7 @@ public class BulkPolygonServiceTests
         seed.BulkRunPolygons.AddRange(
             new BulkRunPolygon { PolygonId = 1, Name = "Zulu", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s" },
             new BulkRunPolygon { PolygonId = 2, Name = "Alpha", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 
@@ -90,7 +98,7 @@ public class BulkPolygonServiceTests
             new BulkRunPolygonPoint { PolygonId = 1, RingIndex = 0, OrderIndex = 0, Lat = 1, Lng = 1 },
             new BulkRunPolygonPoint { PolygonId = 1, RingIndex = 0, OrderIndex = 1, Lat = 2, Lng = 2 },
             new BulkRunPolygonPoint { PolygonId = 1, RingIndex = 0, OrderIndex = 2, Lat = 3, Lng = 3 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = await svc.GetByIdAsync(1);
 
@@ -130,7 +138,7 @@ public class BulkPolygonServiceTests
     {
         var svc = NewSvc(out var seed);
         SeedCorridor(seed);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 
@@ -151,7 +159,7 @@ public class BulkPolygonServiceTests
         var svc = NewSvc(out var seed);
         SeedCorridor(seed);
         seed.BulkRunPolygons.Add(new BulkRunPolygon { PolygonId = 32, Name = "Fresh", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var corridor = await svc.GetByIdAsync(30);
         var fresh = await svc.GetByIdAsync(32);
@@ -170,7 +178,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "Old", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var updated = await svc.UpdateMetaAsync(1, new UpdateBulkPolygonMetaRequest("Renamed"));
 
@@ -186,7 +194,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "AD Deep East", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var withLayer = await svc.UpdateMetaAsync(1, new UpdateBulkPolygonMetaRequest("AD Deep East", "  AD  "));
         Assert.Equal("AD", withLayer!.Layer);
@@ -206,7 +214,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var layer = new string('x', 201);
         Assert.Throws<InvalidOperationException>(() =>
@@ -240,7 +248,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "Old", Active = false, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var updated = await svc.UpdateMetaAsync(1, new UpdateBulkPolygonMetaRequest("New"));
 
@@ -265,7 +273,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = await svc.SoftDeleteAsync(1);
 
@@ -280,7 +288,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "A", Active = false, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = await svc.SoftDeleteAsync(1);
 
@@ -369,7 +377,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var updated = await svc.UpdateMetaAsync(1, new UpdateBulkPolygonMetaRequest("New"));
 
@@ -385,7 +393,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var updated = await svc.UpdateMetaAsync(1, new UpdateBulkPolygonMetaRequest("New"));
 
@@ -400,7 +408,7 @@ public class BulkPolygonServiceTests
         {
             PolygonId = 1, Name = "A", Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "s"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var updated = await svc.UpdateMetaAsync(1, new UpdateBulkPolygonMetaRequest("New"));
 

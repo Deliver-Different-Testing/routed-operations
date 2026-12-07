@@ -29,7 +29,11 @@ public class ScheduleCoverageMatchTests
         var opts = CockpitTestHarness.NewInMemoryOptions();
         seed = CockpitTestHarness.Context(opts);
         var claims = new List<Claim>();
-        if (country is not null) claims.Add(new Claim("CountryCode", country));
+        if (country is not null)
+        {
+            claims.Add(new Claim("CountryCode", country));
+        }
+
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext
         {
@@ -142,7 +146,7 @@ public class ScheduleCoverageMatchTests
             new BulkRunPolygonZip { PolygonId = 10, Zip = "602", OverlapPct = 4m },   // sliver still counts, dedupes with 0602
             new BulkRunPolygonZip { PolygonId = 10, Zip = "3701", OverlapPct = 100m, IsFull = true },
             new BulkRunPolygonZip { PolygonId = 11, Zip = "9999", OverlapPct = 100m }); // inactive polygon covers nothing
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.MatchScheduleCoverageAsync(
             new CoverageMatchRequest(RouteDirections.FirstMile, [1, 2], [10, 11]));
@@ -158,7 +162,7 @@ public class ScheduleCoverageMatchTests
         seed.BulkRunPolygons.Add(
             new BulkRunPolygon { PolygonId = 11, Name = "Retired", ColorHex = "#000", TagLocation = "", Active = false });
         seed.BulkRunPolygonZips.Add(new BulkRunPolygonZip { PolygonId = 11, Zip = "9999", OverlapPct = 100m });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.MatchScheduleCoverageAsync(
             new CoverageMatchRequest(RouteDirections.FinalMile, [], [11]));

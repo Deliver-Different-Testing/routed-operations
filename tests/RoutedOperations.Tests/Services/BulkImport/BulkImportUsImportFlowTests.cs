@@ -112,7 +112,11 @@ public class BulkImportUsImportFlowTests
                 .ReturnsForAnyArgs(async ci =>
                 {
                     itemCalls.Add(ci.ArgAt<int?>(0));
-                    if (!fail) return 0;
+                    if (!fail)
+                    {
+                        return 0;
+                    }
+
                     TblBulkJobItems.Add(new TblBulkJobItems { JobId = ci.ArgAt<int?>(0), Items = 1 });
                     await SaveChangesAsync();
                     throw new InvalidOperationException("NET_stpBulkJobItems_Insert failed");

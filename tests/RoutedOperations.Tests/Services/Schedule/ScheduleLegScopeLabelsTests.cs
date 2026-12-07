@@ -107,7 +107,7 @@ public class ScheduleLegScopeLabelsTests
         var l = Run(new BulkRunScheduleOverride
         {
             SpeedId = 2, ZoneGroupId = 20, PickupTimeMode = "exact",
-            PickupWindowStart = T("09:00"), PickupWindowEnd = T("10:00"),
+            PickupWindowStart = T("09:00"), PickupWindowEnd = T("10:00")
         }, baseSpeed: 1, baseGroup: 10, baseStart: T("08:00"), baseEnd: T("09:00"), leg: "Depot");
         Assert.Equal(4, l.Count);
         Assert.StartsWith("Depot speed", l[0]);

@@ -1,4 +1,3 @@
-using NSubstitute;
 using RoutedOperations.Core.Application.Dtos.Quote;
 using RoutedOperations.Core.Application.Services.BulkImport;
 using RoutedOperations.Core.Application.Services.Quote;
@@ -24,7 +23,7 @@ public class QuotePricingTests
         ToPostCode = toPostCode,
         Items = 2,
         WeightKg = 3.5m,
-        Reference = "PO-1",
+        Reference = "PO-1"
     };
 
     // ── Request builder ──────────────────────────────────────────────────
@@ -54,7 +53,7 @@ public class QuotePricingTests
         var job = new TblQuoteJob
         {
             FromAddress = "1 A St", FromPostCode = "10011", FromState = "NY", FromSuburb = "New York",
-            ToAddress = "2 B St", ToPostCode = "11222", ToState = "NY", ToSuburb = "Brooklyn",
+            ToAddress = "2 B St", ToPostCode = "11222", ToState = "NY", ToSuburb = "Brooklyn"
         };
 
         var p = QuoteRatesRequestBuilder.Build(job, "US", null, RateAt, out var error);
@@ -164,7 +163,7 @@ public class QuotePricingTests
         await using (var seed = CockpitTestHarness.Context(opts))
         {
             seed.TblQuoteJobs.AddRange(AuJob(1), AuJob(2, toPostCode: "0801"), AuJob(3, toPostCode: "0802"));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var rates = Substitute.For<IQuoteRatesClient>();
         rates.GetRatesAsync(Arg.Any<string>(), Arg.Any<QuoteRatesPayload>(), Arg.Any<CancellationToken>())
@@ -199,7 +198,7 @@ public class QuotePricingTests
         await using (var seed = CockpitTestHarness.Context(opts))
         {
             seed.TblQuoteJobs.Add(AuJob(1));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var rates = Substitute.For<IQuoteRatesClient>();
         rates.GetRatesAsync(Arg.Any<string>(), Arg.Any<QuoteRatesPayload>(), Arg.Any<CancellationToken>())
@@ -224,13 +223,13 @@ public class QuotePricingTests
             var job = AuJob(1);
             job.ToSuburb = null;
             seed.TblQuoteJobs.Add(job);
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var rates = Substitute.For<IQuoteRatesClient>();
 
         await new QuotePriceProcessor(rates, new FakeTenantFactory(opts)).ProcessAsync(Batch(), CancellationToken.None);
 
-        await rates.DidNotReceiveWithAnyArgs().GetRatesAsync(default!, default!, default);
+        await rates.DidNotReceiveWithAnyArgs().GetRatesAsync(default!, default!, Arg.Any<CancellationToken>());
         await using var verify = CockpitTestHarness.Context(opts);
         Assert.Equal("To suburb is missing", verify.TblQuoteJobs.Single().QuoteError);
     }
@@ -246,7 +245,7 @@ public class QuotePricingTests
             done.QuotedAmount = 8m;
             done.QuotedUtc = DateTime.UtcNow;
             seed.TblQuoteJobs.AddRange(done, AuJob(2));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var rates = Substitute.For<IQuoteRatesClient>();
         rates.GetRatesAsync(Arg.Any<string>(), Arg.Any<QuoteRatesPayload>(), Arg.Any<CancellationToken>())
@@ -374,7 +373,8 @@ public class QuotePricingTests
     public async Task Start_OverTheCap_IsRefused()
     {
         var opts = CockpitTestHarness.NewInMemoryOptions();
-        await SeedClientAndJobs(opts, Enumerable.Range(1, QuotePricingService.MaxJobsPerSet + 1).Select(i => AuJob(i)).ToArray());
+        await SeedClientAndJobs(opts,
+            [.. Enumerable.Range(1, QuotePricingService.MaxJobsPerSet + 1).Select(i => AuJob(i))]);
 
         var r = await NewService(opts, mayAct: true).StartAsync(new QuotePriceRequest("S", 5, 3, null, RateAt), Caller());
 
@@ -499,7 +499,7 @@ public class QuotePricingTests
         await using (var seed = CockpitTestHarness.Context(opts))
         {
             seed.TblQuoteJobs.Add(AuJob());
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var rates = Substitute.For<IQuoteRatesClient>();
         rates.GetRatesAsync(Arg.Any<string>(), Arg.Any<QuoteRatesPayload>(), Arg.Any<CancellationToken>())
@@ -551,7 +551,7 @@ public class QuotePricingTests
             new(1, null, null, null, null, 10m, 3, null, false),
             new(2, null, null, null, null, 15m, 3, null, false),
             new(3, null, null, null, null, null, null, "No Rates Found!", false),
-            new(4, null, null, null, null, null, null, null, true),
+            new(4, null, null, null, null, null, null, null, true)
         };
 
         var s = QuotePricingService.Summarise(jobs);

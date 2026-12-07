@@ -40,7 +40,10 @@ internal sealed class TestHttpMessageHandler : HttpMessageHandler
         Requests.Add(request);
         foreach (var (predicate, factory) in _rules)
         {
-            if (predicate(request)) return Task.FromResult(factory(request));
+            if (predicate(request))
+            {
+                return Task.FromResult(factory(request));
+            }
         }
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound)
         {

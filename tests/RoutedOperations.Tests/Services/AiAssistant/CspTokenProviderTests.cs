@@ -1,10 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
 using RoutedOperations.Core.Application.Services.AiAssistant;
 using System.Net;
 using System.Text;
@@ -76,7 +69,7 @@ public sealed class CspTokenProviderTests : IDisposable
         var sut = CreateSut();
 
         await sut.GetTokenAsync(CancellationToken.None);
-        await File.WriteAllTextAsync(_assertionPath, "assertion-2");
+        await File.WriteAllTextAsync(_assertionPath, "assertion-2", TestContext.Current.CancellationToken);
         _time.Advance(TimeSpan.FromSeconds(3600));
         await sut.GetTokenAsync(CancellationToken.None);
 
@@ -208,7 +201,7 @@ public sealed class CspTokenProviderTests : IDisposable
         var sut = CreateSut();
 
         var calls = Enumerable.Range(0, 10).Select(_ => sut.GetTokenAsync(CancellationToken.None)).ToArray();
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
         release.SetResult();
         var results = await Task.WhenAll(calls);
 
@@ -228,7 +221,7 @@ public sealed class CspTokenProviderTests : IDisposable
     [Fact]
     public async Task EmptyAssertionFile_ReturnsNull_WithoutCallingCsp()
     {
-        await File.WriteAllTextAsync(_assertionPath, " \n");
+        await File.WriteAllTextAsync(_assertionPath, " \n", TestContext.Current.CancellationToken);
 
         Assert.Null(await CreateSut().GetTokenAsync(CancellationToken.None));
         Assert.Empty(_handler.Requests);

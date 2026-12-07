@@ -16,7 +16,11 @@ public class BulkTruckInserterTests
         {
             Calls.Add(rows);
             var ex = fail(rows, Calls.Count);
-            if (ex != null) throw ex;
+            if (ex != null)
+            {
+                throw ex;
+            }
+
             IReadOnlyDictionary<string, int> ids = rows.ToDictionary(r => r.ucjbNumber, r => 1000 + r.RowNo);
             return Task.FromResult(ids);
         }
@@ -27,7 +31,7 @@ public class BulkTruckInserterTests
         RowNo = rowNo,
         ucjbNumber = $"T{rowNo}",
         ucjbClientID = client,
-        MustInsertAlone = alone,
+        MustInsertAlone = alone
     };
 
     private static BulkTruckInserter Inserter(ITruckBatchSql sql) => new(sql, _ => Task.CompletedTask);
@@ -46,7 +50,7 @@ public class BulkTruckInserterTests
         var batches = BulkTruckInserter.PlanBatches([Row(0), Row(1, alone: true), Row(2), Row(3, alone: true)]);
         Assert.Equal(3, batches.Count);
         Assert.Single(batches, b => b.Count == 2);
-        Assert.Equal(2, batches.Count(b => b.Count == 1 && b[0].MustInsertAlone));
+        Assert.Equal(2, batches.Count(b => b is [{ MustInsertAlone: true }]));
     }
 
     [Fact]

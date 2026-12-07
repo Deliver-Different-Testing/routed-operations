@@ -103,7 +103,7 @@ public class RecurringLinehaulRunsControllerTests
         {
             Id = 10, RunName = "AK->WN", FromDepotId = 1, ToDepotId = 2, Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<OkObjectResult>(await ctl.GetAll());
         var list = Assert.IsAssignableFrom<IEnumerable<RecurringLinehaulRunDto>>(
@@ -139,7 +139,7 @@ public class RecurringLinehaulRunsControllerTests
         {
             Id = 5, RunName = "T", FromDepotId = 1, ToDepotId = 2, Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<OkObjectResult>(await ctl.Get(5));
         var dto = Assert.IsType<RecurringLinehaulRunDto>(ControllerTestHarness.ExtractResponse(ok)!);

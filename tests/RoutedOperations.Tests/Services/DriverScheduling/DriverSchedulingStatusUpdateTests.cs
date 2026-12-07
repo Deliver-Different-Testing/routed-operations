@@ -1,4 +1,3 @@
-using RoutedOperations.Tests.Services.DriverScheduling;
 using static RoutedOperations.Tests.Services.DriverScheduling.StatusUpdateHarness;
 
 namespace RoutedOperations.Tests.Services.DriverScheduling;

@@ -26,7 +26,7 @@ public class CourierServiceTests
         seed.TucCouriers.AddRange(
             new TucCourier { UccrId = 1, Code = "1", UccrName = "Active", Active = true },
             new TucCourier { UccrId = 2, Code = "2", UccrName = "Inactive", Active = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetActiveAsync();
 
@@ -42,7 +42,7 @@ public class CourierServiceTests
             new TucCourier { UccrId = 1, Code = "10", UccrName = "Ten", Active = true },
             new TucCourier { UccrId = 2, Code = "2", UccrName = "Two", Active = true },
             new TucCourier { UccrId = 3, Code = "A1", UccrName = "Alpha", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetActiveAsync();
 
@@ -54,7 +54,7 @@ public class CourierServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TucCouriers.Add(new TucCourier { UccrId = 5, Code = "50", UccrName = "Fred", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetActiveAsync();
 
@@ -73,7 +73,7 @@ public class CourierServiceTests
         {
             UccrId = 5, Code = "5", UccrName = "X", CourierFleetId = 7, Active = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetActiveAsync();
 
@@ -85,7 +85,7 @@ public class CourierServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, Code = null, UccrName = null, Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetActiveAsync();
 
@@ -103,7 +103,7 @@ public class CourierServiceTests
             new TucCourier { UccrId = 1, Code = "1", UccrName = "A", CourierFleetId = 1, Active = true },
             new TucCourier { UccrId = 2, Code = "2", UccrName = "B", CourierFleetId = 1, Active = true },
             new TucCourier { UccrId = 3, Code = "3", UccrName = "C", CourierFleetId = null, Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var groups = await svc.GetActiveByFleetAsync();
 
@@ -124,7 +124,7 @@ public class CourierServiceTests
         seed.TucCouriers.AddRange(
             new TucCourier { UccrId = 1, Code = "1", UccrName = "X", CourierFleetId = 1, Active = true },
             new TucCourier { UccrId = 2, Code = "2", UccrName = "Y", CourierFleetId = 2, Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var groups = await svc.GetActiveByFleetAsync();
 

@@ -172,7 +172,11 @@ public class ConnectionStringManagerTests
             => Store[key] = System.Text.Encoding.UTF8.GetString(value);
         public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default)
         {
-            if (ThrowOnWrite) throw new InvalidOperationException("write failed");
+            if (ThrowOnWrite)
+            {
+                throw new InvalidOperationException("write failed");
+            }
+
             Store[key] = System.Text.Encoding.UTF8.GetString(value);
             return Task.CompletedTask;
         }

@@ -53,14 +53,22 @@ public class BulkPolygonServiceCreateTests : IDisposable
             SeenLayer = layer;
             SeenWkt = wkt;
             SeenCreatedBy = createdBy;
-            if (InsertThrows is not null) throw InsertThrows;
-            if (ForcedId is int forced) return forced;
+            if (InsertThrows is not null)
+            {
+                throw InsertThrows;
+            }
+
+            if (ForcedId is { } forced)
+            {
+                return forced;
+            }
+
             var row = new BulkRunPolygon
             {
                 Name = req.Name.Trim(), SourceType = req.SourceType, SourceCode = req.SourceCode?.Trim(),
                 TagLocation = layer, CentroidLatitude = req.CentroidLatitude,
                 CentroidLongitude = req.CentroidLongitude, Active = true,
-                CreatedUtc = DateTime.UtcNow, CreatedBy = createdBy,
+                CreatedUtc = DateTime.UtcNow, CreatedBy = createdBy
             };
             Context.BulkRunPolygons.Add(row);
             await Context.SaveChangesAsync();
@@ -70,11 +78,15 @@ public class BulkPolygonServiceCreateTests : IDisposable
         protected override async Task InsertPointsAsync(int polygonId, List<PolygonPointDto> points)
         {
             Calls.Add("points");
-            if (PointsThrow is not null) throw PointsThrow;
+            if (PointsThrow is not null)
+            {
+                throw PointsThrow;
+            }
+
             foreach (var p in points)
                 Context.BulkRunPolygonPoints.Add(new BulkRunPolygonPoint
                 {
-                    PolygonId = polygonId, RingIndex = p.RingIndex, OrderIndex = p.OrderIndex, Lat = p.Lat, Lng = p.Lng,
+                    PolygonId = polygonId, RingIndex = p.RingIndex, OrderIndex = p.OrderIndex, Lat = p.Lat, Lng = p.Lng
                 });
             await Context.SaveChangesAsync();
         }
@@ -82,7 +94,11 @@ public class BulkPolygonServiceCreateTests : IDisposable
         protected override Task RefreshPartiallyIncludedZipsAsync(int polygonId)
         {
             Calls.Add($"refresh:{polygonId}");
-            if (RefreshThrows is not null) throw RefreshThrows;
+            if (RefreshThrows is not null)
+            {
+                throw RefreshThrows;
+            }
+
             return Task.CompletedTask;
         }
 
@@ -94,7 +110,7 @@ public class BulkPolygonServiceCreateTests : IDisposable
             await using var tx = await Context.Database.BeginTransactionAsync();
             Context.BulkRunPolygons.Add(new BulkRunPolygon
             {
-                Name = outerMarkerName, Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "outer",
+                Name = outerMarkerName, Active = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "outer"
             });
             await Context.SaveChangesAsync();
             BulkPolygonDto? dto = null;
@@ -103,7 +119,15 @@ public class BulkPolygonServiceCreateTests : IDisposable
             catch (Exception ex) { error = ex; }
             // The outer transaction must still be usable after the savepoint rollback.
             Assert.NotNull(Context.Database.CurrentTransaction);
-            if (commitOuter) await tx.CommitAsync(); else await tx.RollbackAsync();
+            if (commitOuter)
+            {
+                await tx.CommitAsync();
+            }
+            else
+            {
+                await tx.RollbackAsync();
+            }
+
             return (dto, error);
         }
     }
@@ -111,11 +135,15 @@ public class BulkPolygonServiceCreateTests : IDisposable
     private TestableService NewSvc(string? email = null)
     {
         var claims = new List<Claim>();
-        if (email is not null) claims.Add(new Claim(ClaimTypes.Email, email));
+        if (email is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.Email, email));
+        }
+
         var accessor = Substitute.For<IHttpContextAccessor>();
         accessor.HttpContext.Returns(new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims)),
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims))
         });
         return new TestableService(CockpitTestHarness.Factory(_opts), accessor);
     }

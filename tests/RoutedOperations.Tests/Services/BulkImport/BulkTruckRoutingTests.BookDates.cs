@@ -12,7 +12,11 @@ public partial class BulkTruckRoutingTests
     {
         var row = StaffRow(number, P2PSpeed);
         row["BookDate"] = bookDate;
-        if (bookTime != null) row["BookTime"] = bookTime;
+        if (bookTime != null)
+        {
+            row["BookTime"] = bookTime;
+        }
+
         return row;
     }
 

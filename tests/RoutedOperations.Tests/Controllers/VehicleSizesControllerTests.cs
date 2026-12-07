@@ -41,7 +41,7 @@ public class VehicleSizesControllerTests
         seed.VehicleSizes.AddRange(
             new VehicleSize { VehicleSizeId = 1, VehicleName = "Van", CubicCapacity = 5 },
             new VehicleSize { VehicleSizeId = 2, VehicleName = "Skip", CubicCapacity = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.Get();
 

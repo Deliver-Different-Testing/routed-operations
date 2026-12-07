@@ -38,7 +38,7 @@ public class BulkImportServiceV2RatingTests
                 ClientId = null
             });
         });
-        var id = svc.GetStockSizeID(length: 30m, width: 20m, height: 10m, weight: 5m);
+        var id = svc.GetStockSizeId(length: 30m, width: 20m, height: 10m, weight: 5m);
         Assert.Equal(42, id);
     }
 
@@ -46,7 +46,7 @@ public class BulkImportServiceV2RatingTests
     public void GetStockSizeID_NoMatch_ReturnsNull()
     {
         var svc = MakeSvcWithSeed(_ => { });
-        var id = svc.GetStockSizeID(length: 30m, width: 20m, height: 10m, weight: 5m);
+        var id = svc.GetStockSizeId(length: 30m, width: 20m, height: 10m, weight: 5m);
         Assert.Null(id);
     }
 
@@ -69,7 +69,7 @@ public class BulkImportServiceV2RatingTests
                 ClientId = 999
             });
         });
-        Assert.Null(svc.GetStockSizeID(30m, 20m, 10m, 5m));
+        Assert.Null(svc.GetStockSizeId(30m, 20m, 10m, 5m));
     }
 
     // ---------------- CalculateLinehaulBookingDateTime -----------------

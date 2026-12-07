@@ -82,7 +82,7 @@ public class ScheduleAvailabilityServiceTests
         var result = await svc.GetNextAvailableCollectionAsync(
             ScheduleId, ClientId,
             bookingRequestedAt: Wed.AddHours(12), // Wed 12:00
-            skipHolidays: false);
+            skipHolidays: false, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(Wed.AddHours(8), result!.NextCollectionAt);
@@ -98,7 +98,7 @@ public class ScheduleAvailabilityServiceTests
         var result = await svc.GetNextAvailableCollectionAsync(
             ScheduleId, ClientId,
             bookingRequestedAt: Wed.AddHours(15), // Wed 15:00 > Wed 14:00 cutoff
-            skipHolidays: false);
+            skipHolidays: false, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(Thu.AddHours(8), result!.NextCollectionAt);
@@ -114,7 +114,7 @@ public class ScheduleAvailabilityServiceTests
         var result = await svc.GetNextAvailableCollectionAsync(
             ScheduleId, ClientId,
             bookingRequestedAt: Sat.AddHours(9), // Sat 09:00, Sat + Sun off
-            skipHolidays: false);
+            skipHolidays: false, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(NextMon.AddHours(8), result!.NextCollectionAt);
@@ -136,12 +136,12 @@ public class ScheduleAvailabilityServiceTests
             Date = Mon,
             CanBook = false
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.GetNextAvailableCollectionAsync(
             ScheduleId, ClientId,
             bookingRequestedAt: Mon.AddHours(5), // Mon 05:00, before cutoff
-            skipHolidays: true);
+            skipHolidays: true, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(Tue.AddHours(8), result!.NextCollectionAt);
@@ -161,7 +161,7 @@ public class ScheduleAvailabilityServiceTests
             Date = Mon,
             CanBook = false
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // skipHolidays = false honours the client's HolidayDeliveryOption
         // (Steve 2026-09-24: F19b defers to the caller, does not override
@@ -170,7 +170,7 @@ public class ScheduleAvailabilityServiceTests
         var result = await svc.GetNextAvailableCollectionAsync(
             ScheduleId, ClientId,
             bookingRequestedAt: Mon.AddHours(5),
-            skipHolidays: false);
+            skipHolidays: false, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(Mon.AddHours(8), result!.NextCollectionAt);

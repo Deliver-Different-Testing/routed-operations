@@ -31,14 +31,22 @@ public class RouteViewerTransferJobHandMarkerTests
 
         protected override Task TransferJobProcAsync(int jobId, string fromCourierCode, string toCourierCode)
         {
-            if (TransferThrows) throw new InvalidOperationException("transfer blew up");
+            if (TransferThrows)
+            {
+                throw new InvalidOperationException("transfer blew up");
+            }
+
             Calls.Add($"transfer:{jobId}:{fromCourierCode}->{toCourierCode}");
             return Task.CompletedTask;
         }
 
         protected override Task MarkHandAssignedToCurrentCourierAsync(int jobId)
         {
-            if (MarkerThrows) throw new InvalidOperationException("marker blew up");
+            if (MarkerThrows)
+            {
+                throw new InvalidOperationException("marker blew up");
+            }
+
             Calls.Add($"mark:{jobId}");
             return Task.CompletedTask;
         }

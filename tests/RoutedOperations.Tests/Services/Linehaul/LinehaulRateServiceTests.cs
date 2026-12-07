@@ -97,7 +97,7 @@ public class LinehaulRateServiceTests
             pre.BulkLinehaulRates.AddRange(
                 new BulkLinehaulRate { Id = 1, LinehaulRunId = 1, Amount = 18.00m, Active = true },
                 new BulkLinehaulRate { Id = 2, LinehaulRunId = 1, ClientId = 9196, Amount = 14.50m, Active = true });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var asDefault = (await Svc(opts).GetRunsAsync()).Single(r => r.RunId == 1);
@@ -116,7 +116,7 @@ public class LinehaulRateServiceTests
             pre.TucClients.Add(new TucClient { UcclId = 9673, UcclCode = "ASURE", UcclName = "Asure" });
             pre.BulkLinehaulRates.Add(
                 new BulkLinehaulRate { Id = 1, LinehaulRunId = 1, ClientId = 9673, Amount = 99.00m, Active = true });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var run = (await Svc(opts).GetRunsAsync(clientId: 9196)).Single(r => r.RunId == 1);
@@ -138,7 +138,7 @@ public class LinehaulRateServiceTests
                 new BulkLinehaulRate { Id = 1, LinehaulRunId = 1, Amount = 18.00m, Active = true },
                 new BulkLinehaulRate { Id = 2, LinehaulRunId = 1, ScheduleId = 694, Amount = 37.7044m, Active = true },
                 new BulkLinehaulRate { Id = 3, LinehaulRunId = 1, ScheduleId = 697, Amount = 17.0201m, Active = true });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var run = (await Svc(opts).GetRunsAsync()).Single(r => r.RunId == 1);
@@ -165,7 +165,7 @@ public class LinehaulRateServiceTests
         Assert.Equal(21.50m, cell.Amount);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.BulkLinehaulRates.SingleAsync();
+        var row = await db.BulkLinehaulRates.SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(1, row.LinehaulRunId);
         Assert.Equal(112, row.SpeedId);
         Assert.Null(row.ScheduleId);
@@ -188,7 +188,7 @@ public class LinehaulRateServiceTests
         Assert.Null(cleared.Amount);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.BulkLinehaulRates.SingleAsync();
+        var row = await db.BulkLinehaulRates.SingleAsync(TestContext.Current.CancellationToken);
         Assert.False(row.Active);
         var run = (await Svc(opts).GetRunsAsync()).Single(r => r.RunId == 1);
         Assert.Null(run.AnySpeed.Amount);
@@ -292,7 +292,7 @@ public class LinehaulRateServiceTests
         Assert.Contains("not both", ex.Message);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(0, await db.BulkLinehaulRates.CountAsync());
+        Assert.Equal(0, await db.BulkLinehaulRates.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -356,7 +356,7 @@ public class LinehaulRateServiceTests
         await using var db = new DynamicDespatchDbContext(opts);
         // Nothing to seed from means nothing is written, rather than a row
         // claiming the run is free on that speed.
-        Assert.Equal(0, await db.BulkLinehaulRates.CountAsync());
+        Assert.Equal(0, await db.BulkLinehaulRates.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -371,14 +371,14 @@ public class LinehaulRateServiceTests
             pre.BulkLinehaulRates.AddRange(
                 new BulkLinehaulRate { Id = 1, LinehaulRunId = 1, Amount = 18.00m, Active = true },
                 new BulkLinehaulRate { Id = 2, LinehaulRunId = 1, Amount = 25.00m, Active = true });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await Svc(opts).UpsertAsync(new LinehaulRateUpsertRequest
         { LinehaulRunId = 1, Amount = 20.00m });
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var active = await db.BulkLinehaulRates.Where(x => x.Active).ToListAsync();
+        var active = await db.BulkLinehaulRates.Where(x => x.Active).ToListAsync(TestContext.Current.CancellationToken);
         var row = Assert.Single(active);
         Assert.Equal(20.00m, row.Amount);
     }

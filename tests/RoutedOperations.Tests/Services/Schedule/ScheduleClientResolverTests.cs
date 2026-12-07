@@ -22,7 +22,7 @@ public class ScheduleClientResolverTests
             new BulkRunScheduleHeader { ScheduleId = 1, Name = "Default", IsDefault = true },
             new BulkRunScheduleHeader { ScheduleId = 2, Name = "Clone", BaseScheduleId = 1 },
             new BulkRunScheduleHeader { ScheduleId = 3, Name = "Retired linked", RetiredUtc = DateTime.UtcNow },
-            new BulkRunScheduleHeader { ScheduleId = 4, Name = "Unlinked non-default" },
+            new BulkRunScheduleHeader { ScheduleId = 4, Name = "Unlinked non-default" }
         };
 
         var ids = ScheduleClientResolver.BookableHeaderIds(headers, new HashSet<int> { 2, 3 }, hideClonedDefaults: true);
@@ -46,9 +46,9 @@ public class ScheduleClientResolverTests
         seed.TblBulkRunSchedules.AddRange(
             new TblBulkRunSchedule { Name = "Default", ScheduleId = 1, DayOfWeek = 1, StartTime = TimeSpan.FromHours(8), EndTime = TimeSpan.FromHours(17), Region = 1, MaxJobs = 1 },
             new TblBulkRunSchedule { Name = "Clone", ScheduleId = 2, DayOfWeek = 1, StartTime = TimeSpan.FromHours(8), EndTime = TimeSpan.FromHours(17), Region = 1, MaxJobs = 1 });
-        seed.TucClients.Add(new Core.Domain.Despatch.TucClient { UcclId = 5, UcclCode = "AAA", UcclName = "A" });
+        seed.TucClients.Add(new TucClient { UcclId = 5, UcclCode = "AAA", UcclName = "A" });
         seed.ScheduleClients.Add(new ScheduleClient { ScheduleId = 2, ClientId = 5, CreatedUtc = DateTime.UtcNow, CreatedBy = "review" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var accessor = new HttpContextAccessor();
         var svc = new ScheduleService(

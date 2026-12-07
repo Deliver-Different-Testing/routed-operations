@@ -34,7 +34,11 @@ public class RunServiceAssignDeadlockRetryTests
 
         private void Maybe(DbCommand command)
         {
-            if (Thrown >= times || !where(command.CommandText.TrimStart())) return;
+            if (Thrown >= times || !where(command.CommandText.TrimStart()))
+            {
+                return;
+            }
+
             Thrown++;
             throw RouteViewerRunCourierRejectTests.MakeSqlException(number,
                 number == 1205
@@ -148,7 +152,7 @@ public class RunServiceAssignDeadlockRetryTests
     {
         var (svc, faults, seed, conn, opts) = NewSvc(OnSave, times: 1);
         seed.TblBulkJobs.AddRange(NewJob(10), NewJob(11));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (result, message) = await svc.CreateRunWithJobsAsync(new InsertOrUpdateRunRequest
         {

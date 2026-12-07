@@ -39,7 +39,11 @@ public class LinehaulLegPricingTests
     {
         var ctx = Seed(s =>
         {
-            if (clientSpeedRow) ClientSpeed(s, 0.5M);
+            if (clientSpeedRow)
+            {
+                ClientSpeed(s, 0.5M);
+            }
+
             s.TucClients.Local.Single(c => c.UcclId == ClientA).AddonPercentage = (decimal?)clientPct;
             s.TucJobTypes.Local.Single(t => t.UcjtId == SpeedId).AddonPercentage = (decimal?)speedPct;
         });
@@ -63,7 +67,11 @@ public class LinehaulLegPricingTests
     {
         var ctx = Seed(s =>
         {
-            if (casPct.HasValue) ClientSpeed(s, (decimal)casPct.Value);
+            if (casPct.HasValue)
+            {
+                ClientSpeed(s, (decimal)casPct.Value);
+            }
+
             s.TucClients.Local.Single(c => c.UcclId == ClientA).AddonPercentage = (decimal?)clientPct;
             s.TucJobTypes.Local.Single(t => t.UcjtId == SpeedId).AddonPercentage = (decimal?)speedPct;
         });

@@ -27,7 +27,7 @@ public class BulkRegionServiceTests
             new TblBulkRegion { BulkRegionId = 1, Name = "Zulu", Active = true },
             new TblBulkRegion { BulkRegionId = 2, Name = "Alpha", Active = true },
             new TblBulkRegion { BulkRegionId = 3, Name = "Inactive", Active = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetForRunDateAsync(new DateTime(2026, 8, 13));
 
@@ -52,7 +52,7 @@ public class BulkRegionServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 1, Name = "Auckland", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var a = await svc.GetForRunDateAsync(new DateTime(2020, 1, 1));
         var b = await svc.GetForRunDateAsync(new DateTime(2030, 12, 31));

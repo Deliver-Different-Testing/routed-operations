@@ -28,7 +28,10 @@ public class RunAssignConcurrencySqlServerTests
     {
         var conn = Environment.GetEnvironmentVariable("RO_SQLSERVER_TEST_CONN");
         if (string.IsNullOrWhiteSpace(conn))
+        {
             Assert.Skip("RO_SQLSERVER_TEST_CONN is not set; this test needs a local SQL Server.");
+        }
+
         return conn!;
     }
 
@@ -82,7 +85,11 @@ public class RunAssignConcurrencySqlServerTests
             ORDER BY a.BulkJobID DESC").ToListAsync();
         var runs = await db.Database.SqlQueryRaw<int>(
             "SELECT TOP 2 ID AS [Value] FROM dbo.tblBulkRun ORDER BY ID DESC").ToListAsync();
-        if (jobs.Count == 0 || runs.Count < 2) Assert.Skip("No two adjacent unassigned jobs and two runs in this database.");
+        if (jobs.Count == 0 || runs.Count < 2)
+        {
+            Assert.Skip("No two adjacent unassigned jobs and two runs in this database.");
+        }
+
         return (jobs[0], jobs[0] + 1, runs[0], runs[1]);
     }
 
@@ -186,7 +193,10 @@ public class RunAssignConcurrencySqlServerTests
         await x.OpenAsync(ct);
         var server = (string)(await Cmd(x, null, "SELECT @@SERVERNAME").ExecuteScalarAsync(ct))!;
         if (!server.EndsWith(@"\MSSQL", StringComparison.OrdinalIgnoreCase))
+        {
             Assert.Fail($"Refusing to run against {server}: local \\MSSQL only.");
+        }
+
         var (job, fromRun, toRun) = await PickLinkedAsync(x, ct);
 
         var probe = new DeadlockProbe();
@@ -236,13 +246,21 @@ public class RunAssignConcurrencySqlServerTests
         public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command,
             CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
-            if (command.CommandText.Contains("dbo.tblBulkJob AS t", StringComparison.Ordinal)) JobLockRequested.TrySetResult();
+            if (command.CommandText.Contains("dbo.tblBulkJob AS t", StringComparison.Ordinal))
+            {
+                JobLockRequested.TrySetResult();
+            }
+
             return ValueTask.FromResult(result);
         }
 
         public override Task CommandFailedAsync(DbCommand command, CommandErrorEventData eventData, CancellationToken cancellationToken = default)
         {
-            if (eventData.Exception is SqlException sql) FailedWith.Add(sql.Number);
+            if (eventData.Exception is SqlException sql)
+            {
+                FailedWith.Add(sql.Number);
+            }
+
             return Task.CompletedTask;
         }
 
@@ -257,7 +275,11 @@ public class RunAssignConcurrencySqlServerTests
     private static SqlCommand Cmd(SqlConnection c, SqlTransaction? tx, string sql, int? id = null)
     {
         var cmd = new SqlCommand(sql, c, tx) { CommandTimeout = 60 };
-        if (id.HasValue) cmd.Parameters.Add("@id", SqlDbType.Int).Value = id.Value;
+        if (id.HasValue)
+        {
+            cmd.Parameters.Add("@id", SqlDbType.Int).Value = id.Value;
+        }
+
         return cmd;
     }
 
@@ -272,7 +294,11 @@ public class RunAssignConcurrencySqlServerTests
             JOIN dbo.tblBulkRun r ON r.ID = l.RunID
             WHERE (SELECT COUNT(*) FROM dbo.tblBulkJobRun l2 WHERE l2.BulkJobID = l.BulkJobID) = 1
             ORDER BY l.BulkJobID DESC").ExecuteReaderAsync(ct);
-        if (!await r.ReadAsync(ct) || await r.IsDBNullAsync(2, ct)) Assert.Skip("No linked job and second run in this database.");
+        if (!await r.ReadAsync(ct) || await r.IsDBNullAsync(2, ct))
+        {
+            Assert.Skip("No linked job and second run in this database.");
+        }
+
         return (r.GetInt32(0), r.GetInt32(1), r.GetInt32(2));
     }
 }

@@ -64,7 +64,7 @@ public class BulkImportServiceV2StaffImportTests
         {
             Jobs = new List<Dictionary<string, object>>
             {
-                new() { }
+                new()
             }
         };
 
@@ -91,7 +91,7 @@ public class BulkImportServiceV2StaffImportTests
 
         Assert.Equal(2, resp.FailedCount);
         Assert.Equal(0, resp.SuccessCount);
-        Assert.Contains(resp.Messages, m => m.Message?.Contains("Import completed with") == true);
+        Assert.Contains(resp.Messages, m => m.Message.Contains("Import completed with"));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class BulkImportServiceV2StaffImportTests
 
         Assert.False(resp.Success);
         Assert.Empty(resp.FailedJobs);
-        Assert.Contains(resp.Messages, m => m.Message?.Contains("Successfully imported 0") == true);
+        Assert.Contains(resp.Messages, m => m.Message.Contains("Successfully imported 0"));
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public class BulkImportServiceV2StaffImportTests
         var resp = await svc.StaffImport(1, new StaffImportRequest { Jobs = null });
 
         Assert.False(resp.Success);
-        Assert.Contains(resp.Messages, m => m.Message?.StartsWith("Import failed:") == true);
+        Assert.Contains(resp.Messages, m => m.Message.StartsWith("Import failed:"));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class BulkImportServiceV2StaffImportTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 5, UcclCode = "X", UcclName = "N", UcclActive = true, JobPrefix = "P" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new StaffImportRequest
         {
@@ -148,7 +148,7 @@ public class BulkImportServiceV2StaffImportTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 5, UcclCode = "X", UcclName = "N", UcclActive = true, JobPrefix = "P" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new StaffImportRequest
         {
@@ -168,7 +168,7 @@ public class BulkImportServiceV2StaffImportTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 5, UcclCode = "abc", UcclName = "N", UcclActive = true, JobPrefix = "P" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new StaffImportRequest
         {
@@ -195,7 +195,7 @@ public class BulkImportServiceV2StaffImportTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "NZ", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 5, UcclCode = "X", UcclName = "N", UcclActive = true, JobPrefix = "P" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new StaffImportRequest
         {
@@ -219,7 +219,7 @@ public class BulkImportServiceV2StaffImportTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "NZ", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 5, UcclCode = "X", UcclName = "N", UcclActive = true, JobPrefix = "P" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new StaffImportRequest
         {
@@ -238,11 +238,11 @@ public class BulkImportServiceV2StaffImportTests
     [Fact]
     public async Task StaffImport_NzTenant_UsesNzBranch()
     {
-        // NZ tenant - failure happens further down but we exercise the NZ
+        // NZ tenant - failure happens further down, but we exercise the NZ
         // codepath (INT_stpJob_BulkInsertAsync) at least until the SP call.
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "NZ", clientTypeId: "4");
         seed.TucClients.Add(new TucClient { UcclId = 5, UcclCode = "X", UcclName = "N", UcclActive = true, JobPrefix = "P" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new StaffImportRequest
         {

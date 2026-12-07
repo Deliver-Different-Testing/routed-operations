@@ -81,7 +81,7 @@ public class DepotClientLimitTests
         Assert.True(result.OffForClient);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.TblBulkRegionClientLimits.SingleAsync();
+        var row = await db.TblBulkRegionClientLimits.SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(4, row.BulkRegionId);
         Assert.Equal(9196, row.ClientId);
         Assert.True(row.Deactivated);
@@ -100,7 +100,7 @@ public class DepotClientLimitTests
         Assert.False(result.OffForClient);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(0, await db.TblBulkRegionClientLimits.CountAsync());
+        Assert.Equal(0, await db.TblBulkRegionClientLimits.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class DepotClientLimitTests
         await svc.SetDepotClientLimitAsync(4, 9196, off: true);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(1, await db.TblBulkRegionClientLimits.CountAsync());
+        Assert.Equal(1, await db.TblBulkRegionClientLimits.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -129,13 +129,13 @@ public class DepotClientLimitTests
             pre.TblBulkRegionClientLimits.AddRange(
                 new TblBulkRegionClientLimit { Id = 1, BulkRegionId = 4, ClientId = 9196, Deactivated = true },
                 new TblBulkRegionClientLimit { Id = 2, BulkRegionId = 4, ClientId = 9196, Deactivated = true });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await Svc(opts).SetDepotClientLimitAsync(4, 9196, off: false);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(0, await db.TblBulkRegionClientLimits.CountAsync());
+        Assert.Equal(0, await db.TblBulkRegionClientLimits.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class DepotClientLimitTests
         await using (var pre = new DynamicDespatchDbContext(opts))
         {
             pre.TucClients.Add(new TucClient { UcclId = 9673, UcclCode = "ASURE", UcclName = "Asure Quality" });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = Svc(opts);
         await svc.SetDepotClientLimitAsync(4, 9196, off: true);
@@ -168,7 +168,7 @@ public class DepotClientLimitTests
         Assert.Contains("999999", ex.Message);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(0, await db.TblBulkRegionClientLimits.CountAsync());
+        Assert.Equal(0, await db.TblBulkRegionClientLimits.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

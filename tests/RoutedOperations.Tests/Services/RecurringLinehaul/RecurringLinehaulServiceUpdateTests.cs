@@ -134,14 +134,14 @@ public class RecurringLinehaulServiceUpdateTests
         var svc = NewSvc(out var seed, out var opts);
         SeedDepots(seed);
         seed.TucAgents.Add(new TucAgent { UcagId = 6, UcagName = "Ag6" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         // Seed with courier default target already stamped.
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun
         {
             Id = 1, RunName = "R", FromDepotId = 1, ToDepotId = 2, Mode = 1,
             DefaultTargetType = 1, CourierId = 99
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.DefaultTargetType = "Agent"; dto.DefaultTargetId = 6;
 
         await svc.UpdateAsync(1, dto);
@@ -182,7 +182,7 @@ public class RecurringLinehaulServiceUpdateTests
             {
                 UcbkId = 200, UcbkJobNumber = "B2", UcbkActive = true
             });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.MasterBookingId = 200;
 
         await svc.UpdateAsync(1, dto);
@@ -208,7 +208,7 @@ public class RecurringLinehaulServiceUpdateTests
             UcbkId = 100, UcbkJobNumber = "B1", UcbkActive = true,
             LinehaulRunId = 1, IsLinehaulMaster = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.MasterBookingId = null;
 
         await svc.UpdateAsync(1, dto);
@@ -247,7 +247,7 @@ public class RecurringLinehaulServiceUpdateTests
             UcbkId = 100, UcbkJobNumber = "B1", UcbkActive = true,
             LinehaulRunId = 1, IsLinehaulMaster = true, CourierId = 10
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid();
         dto.DefaultTargetType = "Courier"; dto.DefaultTargetId = 20;
         dto.MasterBookingId = 100;

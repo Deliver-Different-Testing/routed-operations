@@ -57,7 +57,11 @@ public class RunCommitServiceDispatchTests
         {
             conn.Calls.Add(this);
             var failure = conn.OnExecute(this);
-            if (failure is not null) throw failure;
+            if (failure is not null)
+            {
+                throw failure;
+            }
+
             return 1;
         }
 
@@ -107,7 +111,7 @@ public class RunCommitServiceDispatchTests
         Courier = courierId.HasValue ? new CourierRefDto { CourierId = courierId } : null,
         CourierPercent = percent,
         Status = status,
-        Jobs = [.. jobIds.Select(id => new RunJobDto { BulkJobId = id })],
+        Jobs = [.. jobIds.Select(id => new RunJobDto { BulkJobId = id })]
     };
 
     // ---- DispatchAsync ----
@@ -119,7 +123,7 @@ public class RunCommitServiceDispatchTests
 
         var results = await svc.DispatchAsync([
             Run("Run A", 10, "12.5%", 1, 101, 102),
-            Run("Run B", null, null, 0, 201),
+            Run("Run B", null, null, 0, 201)
         ]);
 
         Assert.All(results, r => Assert.Equal("Success", r.Result));
@@ -300,7 +304,7 @@ public class RunCommitServiceDispatchTests
             JobIds = [7, 8, 9],
             CourierId = 3,
             Status = 1,
-            CourierPercent = "25%",
+            CourierPercent = "25%"
         });
 
         Assert.All(results, r => Assert.Equal("Success", r.Result));

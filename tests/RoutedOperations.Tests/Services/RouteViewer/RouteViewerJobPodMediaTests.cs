@@ -26,7 +26,11 @@ public class RouteViewerJobPodMediaTests
 
         public override Task<List<PodMediaObject>> GetLegPodMediaAsync(int jobId, DateTime deliveryReference, DateTime pickupReference)
         {
-            if (NoBucket) throw new InvalidOperationException("Env var 'S3Bucket' is not set.");
+            if (NoBucket)
+            {
+                throw new InvalidOperationException("Env var 'S3Bucket' is not set.");
+            }
+
             Calls.Add((jobId, deliveryReference, pickupReference));
             return Task.FromResult(ByJob.TryGetValue(jobId, out var list) ? list : []);
         }

@@ -42,9 +42,14 @@ public class BulkImportUsRatingSqlServerTests
     {
         var conn = Environment.GetEnvironmentVariable("RO_SQLSERVER_TEST_CONN_US");
         if (string.IsNullOrWhiteSpace(conn))
+        {
             Assert.Skip("RO_SQLSERVER_TEST_CONN_US is not set; this test needs a local SQL Server.");
+        }
+
         if (!conn!.Contains("localhost", StringComparison.OrdinalIgnoreCase))
+        {
             Assert.Skip("Local databases only.");
+        }
 
         var opts = new DbContextOptionsBuilder<DespatchContext>().UseSqlServer(conn).Options;
         var svc = new Svc(opts, BulkImportTestHarness.Accessor("US"));

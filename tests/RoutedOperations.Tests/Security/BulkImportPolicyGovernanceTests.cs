@@ -41,8 +41,16 @@ public class BulkImportPolicyGovernanceTests
     private static string[] DecidingFeatureKeys(Type controller, MethodInfo action)
     {
         var onAction = action.GetCustomAttributes<RequireFeatureAttribute>(inherit: true).FirstOrDefault();
-        if (onAction != null) return [.. onAction.FeatureKeys];
-        if (action.GetCustomAttributes<NoFeatureCheckAttribute>(inherit: true).Any()) return [];
+        if (onAction != null)
+        {
+            return [.. onAction.FeatureKeys];
+        }
+
+        if (action.GetCustomAttributes<NoFeatureCheckAttribute>(inherit: true).Any())
+        {
+            return [];
+        }
+
         return
         [
             .. controller.GetCustomAttributes<RequireFeatureAttribute>(inherit: true)
