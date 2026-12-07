@@ -101,7 +101,11 @@ public class ScheduleAvailabilityService(IDbContextFactory<DynamicDespatchDbCont
         foreach (var r in rows)
         {
             var dow = (int)r.DayOfWeek;
-            if (dow is < 1 or > 7) continue;
+            if (dow is < 1 or > 7)
+            {
+                continue;
+            }
+
             operatingDays.Add(dow);
             dayLookup.TryAdd(dow, r);
         }

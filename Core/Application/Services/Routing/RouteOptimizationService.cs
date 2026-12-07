@@ -34,7 +34,11 @@ public class RouteOptimizationService(HttpClient httpClient, AppSettings appSett
     public async Task<List<LatLngDto>> OptimizeAsync(List<SavvyLocationDto> waypoints)
     {
         var response = await FetchAsync(waypoints);
-        if (response?.Message != "Success") return [];
+        if (response?.Message != "Success")
+        {
+            return [];
+        }
+
         return
         [
             .. response.OptimizedStops
@@ -45,7 +49,11 @@ public class RouteOptimizationService(HttpClient httpClient, AppSettings appSett
     public async Task<List<LatLngDto>> OptimizeWithNamesAsync(List<SavvyLocationDto> waypoints)
     {
         var response = await FetchAsync(waypoints);
-        if (response?.Message != "Success") return [];
+        if (response?.Message != "Success")
+        {
+            return [];
+        }
+
         return
         [
             .. response.OptimizedStops

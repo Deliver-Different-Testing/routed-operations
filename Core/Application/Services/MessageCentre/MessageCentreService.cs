@@ -14,10 +14,8 @@
 // partner and branch scope are the ones Print Manager already applies, and
 // receiver numbers are always read server side, never taken from the browser.
 using System.Data;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.MessageCentre;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Branches;
@@ -67,38 +65,46 @@ public class MessageCentreService(
     /// <summary>The day's jobs with each channel's latest state.</summary>
     public async Task<List<MessageCentreJobDto>> GetJobsAsync(MessageCentreJobsQuery query)
     {
-        if (query.Date == null) throw new ArgumentException("Pick a date.");
+        if (query.Date == null)
+        {
+            throw new ArgumentException("Pick a date.");
+        }
+
         var jobs = await LoadJobsAsync(query);
         var rows = await ListAsync(query.Date.Value.Date, null);
         var byJob = rows.ToLookup(r => Key(r.BulkJobId ?? 0, r.JobId ?? 0));
 
-        return jobs.Select(j =>
-        {
-            var mine = byJob[Key(j.BulkJobId, j.JobId)].ToList();
-            return new MessageCentreJobDto
+        return
+        [
+            .. jobs.Select(j =>
             {
-                JobId = j.JobId,
-                BulkJobId = j.BulkJobId,
-                JobNumber = j.JobNumber,
-                ClientId = j.ClientId,
-                ClientCode = j.ClientCode,
-                ReceiverName = j.DeliverToContact,
-                Company = j.ToCompany,
-                Address = j.ToAddress,
-                Suburb = j.ToSuburb,
-                Mobile = j.DeliverToPhone ?? j.ProofOfDeliveryMobile,
-                Landline = MessageCentreRules.IsLandline(j.DeliverToPhone ?? j.ProofOfDeliveryMobile, Claim("CountryCode")),
-                Email = j.TrackingEmail ?? j.ProofOfDeliveryEmail,
-                ReadyTime = j.ReadyTime,
-                DeliveryDate = j.BookDate,
-                Sms = Latest(mine, MessageCentreRules.Sms),
-                EmailState = Latest(mine, MessageCentreRules.Email),
-                Call = Latest(mine, MessageCentreRules.Call),
-                Outcome = MessageCentreRules.JobOutcome(mine.Select(m => (m.Outcome, m.CreatedUtc))),
-                ReplyCount = mine.Sum(m => m.ReplyCount),
-                Pending = mine.Any(m => MessageCentreRules.IsPending(m.Status)),
-            };
-        }).ToList();
+                var mine = byJob[Key(j.BulkJobId, j.JobId)].ToList();
+                return new MessageCentreJobDto
+                {
+                    JobId = j.JobId,
+                    BulkJobId = j.BulkJobId,
+                    JobNumber = j.JobNumber,
+                    ClientId = j.ClientId,
+                    ClientCode = j.ClientCode,
+                    ReceiverName = j.DeliverToContact,
+                    Company = j.ToCompany,
+                    Address = j.ToAddress,
+                    Suburb = j.ToSuburb,
+                    Mobile = j.DeliverToPhone ?? j.ProofOfDeliveryMobile,
+                    Landline = MessageCentreRules.IsLandline(j.DeliverToPhone ?? j.ProofOfDeliveryMobile,
+                        Claim("CountryCode")),
+                    Email = j.TrackingEmail ?? j.ProofOfDeliveryEmail,
+                    ReadyTime = j.ReadyTime,
+                    DeliveryDate = j.BookDate,
+                    Sms = Latest(mine, MessageCentreRules.Sms),
+                    EmailState = Latest(mine, MessageCentreRules.Email),
+                    Call = Latest(mine, MessageCentreRules.Call),
+                    Outcome = MessageCentreRules.JobOutcome(mine.Select(m => (m.Outcome, m.CreatedUtc))),
+                    ReplyCount = mine.Sum(m => m.ReplyCount),
+                    Pending = mine.Any(m => MessageCentreRules.IsPending(m.Status))
+                };
+            })
+        ];
     }
 
     private static ChannelStateDto? Latest(List<NotificationRowDto> rows, string channel)
@@ -114,7 +120,11 @@ public class MessageCentreService(
     public async Task<NotificationDetailDto?> GetNotificationAsync(long id)
     {
         var raw = (await QueryListAsync(null, id)).FirstOrDefault();
-        if (raw == null) return null;
+        if (raw == null)
+        {
+            return null;
+        }
+
         return await DetailAsync(raw);
     }
 
@@ -138,7 +148,7 @@ public class MessageCentreService(
         detail.Subject = raw.Subject;
         detail.Body = raw.Body;
 
-        if (raw.Channel == RoMessageCentreNotification.ChannelSms && raw.ReplyCount > 0)
+        if (raw is { Channel: RoMessageCentreNotification.ChannelSms, ReplyCount: > 0 })
         {
             detail.Replies = await RepliesAsync(raw.Id);
             if (raw.OutcomeUtc == null && string.IsNullOrEmpty(raw.Outcome) && detail.Replies.Count > 0)
@@ -159,18 +169,23 @@ public class MessageCentreService(
                 Result = call?.Result ?? raw.CallResult,
                 Reason = call?.Reason ?? raw.CallReason,
                 Instructions = call?.Instructions ?? raw.CallInstructions,
-                Transcript = (call?.Call?.Transcript ?? new())
+                Transcript =
+                [
+                    .. (call?.Call?.Transcript ?? [])
                     .Where(t => !string.IsNullOrWhiteSpace(t.Text))
                     .Select(t => new TranscriptTurnDto
                     {
                         Speaker = t.Who == "receiver" ? "Receiver" : "Agent",
-                        Text = t.Text!,
-                    }).ToList(),
+                        Text = t.Text!
+                    })
+                ]
             };
             detail.HasTranscript = detail.Call.Transcript.Count > 0;
             // Live state for this view only (read, not stored): the background refresh stores it.
             if (call != null && raw.CancelledUtc == null)
+            {
                 detail.Status = MessageCentreRules.Status(raw.Channel, null, call.Status, call.Result, null, raw.FailureReason);
+            }
         }
         return detail;
     }
@@ -178,12 +193,15 @@ public class MessageCentreService(
     private async Task<List<NotificationRowDto>> ListAsync(DateTime? date, long? id)
     {
         var raws = await QueryListAsync(date, id);
-        return raws.Select(r =>
-        {
-            var dto = Fill(new NotificationRowDto(), r);
-            dto.LastReplyAtUtc = LocalToUtc(r.LastReplyLocal);
-            return dto;
-        }).ToList();
+        return
+        [
+            .. raws.Select(r =>
+            {
+                var dto = Fill(new NotificationRowDto(), r);
+                dto.LastReplyAtUtc = LocalToUtc(r.LastReplyLocal);
+                return dto;
+            })
+        ];
     }
 
     private static T Fill<T>(T dto, RawNotification r) where T : NotificationRowDto
@@ -206,8 +224,7 @@ public class MessageCentreService(
             ?? (r.CallStatus == "failed" ? r.CallReason : null);
         dto.ReplyCount = r.ReplyCount;
         dto.LastReplyAtUtc = r.LastReplyLocal;   // converted to UTC in ListAsync / DetailAsync
-        dto.HasTranscript = r.Channel == RoMessageCentreNotification.ChannelCall
-            && r.CallStatus == "completed" && r.CallResult is not ("no_answer" or "busy" or "failed");
+        dto.HasTranscript = r is { Channel: RoMessageCentreNotification.ChannelCall, CallStatus: "completed", CallResult: not ("no_answer" or "busy" or "failed") };
         dto.CreatedBy = r.CreatedBy;
         dto.CreatedUtc = AsUtc(r.CreatedUtc) ?? r.CreatedUtc;
         dto.CallResult = r.CallResult;
@@ -223,13 +240,16 @@ public class MessageCentreService(
             .SqlQueryRaw<RawReply>("EXEC dbo.RoMessageCentre_Replies @NotificationId = @NotificationId",
                 SpParam.Of("@NotificationId", id))
             .ToListAsync();
-        return rows.Select(r => new NotificationReplyDto
-        {
-            Id = r.MessageId ?? 0,
-            ReceivedUtc = LocalToUtc(r.ReceivedLocal) ?? DateTime.MinValue,
-            From = r.Source,
-            Body = r.Body ?? "",
-        }).ToList();
+        return
+        [
+            .. rows.Select(r => new NotificationReplyDto
+            {
+                Id = r.MessageId ?? 0,
+                ReceivedUtc = LocalToUtc(r.ReceivedLocal) ?? DateTime.MinValue,
+                From = r.Source,
+                Body = r.Body ?? ""
+            })
+        ];
     }
 
     /// <summary>Every read goes through here, so a branch-limited admin only ever gets the
@@ -256,43 +276,78 @@ public class MessageCentreService(
 
     public async Task<SendNotificationsResult> SendAsync(SendNotificationsRequest req)
     {
-        if (req.Date == null) throw new ArgumentException("Pick a date.");
-        var picks = req.Jobs ?? new List<SendJobRef>();
-        var channels = (req.Channels ?? new List<string>()).Select(MessageCentreRules.ChannelCode).Where(c => c != null)
+        if (req.Date == null)
+        {
+            throw new ArgumentException("Pick a date.");
+        }
+
+        var picks = req.Jobs ?? [];
+        var channels = (req.Channels ?? []).Select(MessageCentreRules.ChannelCode).Where(c => c != null)
             .Select(c => c!.Value).Distinct().ToList();
-        if (channels.Count == 0) throw new ArgumentException("Pick at least one channel.");
-        if (picks.Count == 0) throw new ArgumentException("Pick at least one job.");
-        if (picks.Count > MaxJobsPerSend) throw new ArgumentException($"Send to at most {MaxJobsPerSend} jobs at a time.");
+        if (channels.Count == 0)
+        {
+            throw new ArgumentException("Pick at least one channel.");
+        }
+
+        if (picks.Count == 0)
+        {
+            throw new ArgumentException("Pick at least one job.");
+        }
+
+        if (picks.Count > MaxJobsPerSend)
+        {
+            throw new ArgumentException($"Send to at most {MaxJobsPerSend} jobs at a time.");
+        }
+
         if (channels.Contains(RoMessageCentreNotification.ChannelSms) && string.IsNullOrWhiteSpace(req.SmsBody))
+        {
             throw new ArgumentException("Write the text message.");
+        }
+
         if (channels.Contains(RoMessageCentreNotification.ChannelEmail)
             && (string.IsNullOrWhiteSpace(req.EmailBody) || string.IsNullOrWhiteSpace(req.Subject)))
+        {
             throw new ArgumentException("Write the email subject and message.");
+        }
+
         MessageCentreRules.CheckLengths(req.SmsBody, req.EmailBody, req.Subject, req.CallScript, req.Window);
 
         var now = DateTime.UtcNow;
-        DateTime when = now;
+        var when = now;
         if (!string.IsNullOrWhiteSpace(req.ScheduledForLocal))
         {
             // Throws (rather than guessing) when the session has no usable time zone.
             when = MessageCentreRules.LocalToUtc(req.ScheduledForLocal, Claim("TimeZone"))
                    ?? throw new ArgumentException("That send time isn't a date and time.");
-            if (when < now.AddMinutes(-5)) throw new ArgumentException("That send time has already passed.");
-            if (when > now.AddDays(14)) throw new ArgumentException("Messages can be scheduled up to 14 days ahead.");
-            if (when < now) when = now;
+            if (when < now.AddMinutes(-5))
+            {
+                throw new ArgumentException("That send time has already passed.");
+            }
+
+            if (when > now.AddDays(14))
+            {
+                throw new ArgumentException("Messages can be scheduled up to 14 days ahead.");
+            }
+
+            if (when < now)
+            {
+                when = now;
+            }
         }
 
         var callsEnabled = channels.Contains(RoMessageCentreNotification.ChannelCall)
                            && await voice.IsEnabledAsync(TenantId);
         if (channels.Contains(RoMessageCentreNotification.ChannelCall) && !callsEnabled)
+        {
             throw new ArgumentException("DFRNT Voice calls aren't available for this tenant right now (not set up, or DFRNT Voice can't be reached). Try again in a moment.");
+        }
 
         // Re-read the day's jobs server side: scope and receiver details come from here, not the browser.
         var runDate = req.Date.Value.Date;
         var jobs = (await LoadJobsAsync(req)).ToDictionary(j => Key(j.BulkJobId, j.JobId));
         // Always read what is already queued: a channel that is still waiting to go is never queued twice.
         var existing = await ListAsync(runDate, null);
-        var senders = await ClientNamesAsync(jobs.Values.Select(j => j.ClientId).OfType<int>().Distinct().ToList());
+        var senders = await ClientNamesAsync([.. jobs.Values.Select(j => j.ClientId).OfType<int>().Distinct()]);
         var country = Claim("CountryCode");
         var spokenDate = MessageCentreRules.SpokenDate(runDate, country);
         // The browser's request id makes a retried request the same batch, so the unique index and the
@@ -358,9 +413,9 @@ public class MessageCentreService(
                     {
                         RoMessageCentreNotification.ChannelSms => MessageCentreRules.Render(req.SmsBody, fields),
                         RoMessageCentreNotification.ChannelEmail => MessageCentreRules.Render(req.EmailBody, fields),
-                        _ => Trim(req.CallScript, 500),
+                        _ => Trim(req.CallScript, 500)
                     },
-                    ScheduledForUtc = when,
+                    ScheduledForUtc = when
                 };
                 Context.RoMessageCentreNotifications.Add(row);
                 try
@@ -408,7 +463,7 @@ public class MessageCentreService(
                             JobNumber = job.JobNumber,
                             Reason = row.FailureReason == MessageCentreRules.AmbiguousCallReason
                                 ? "The call may or may not have been booked. Check before retrying."
-                                : $"The call could not be booked: {row.FailureReason}",
+                                : $"The call could not be booked: {row.FailureReason}"
                         });
                         continue;
                     }
@@ -449,7 +504,10 @@ public class MessageCentreService(
                         result.Skipped.Add(new SkippedJobDto { JobNumber = job.JobNumber, Reason = reason });
                         continue;
                     }
-                    if (queueOutcome == 2) result.Held++;
+                    if (queueOutcome == 2)
+                    {
+                        result.Held++;
+                    }
                 }
                 made++;
             }
@@ -467,15 +525,26 @@ public class MessageCentreService(
         await RequireVisibleAsync(id);
         var row = await Context.RoMessageCentreNotifications.FirstOrDefaultAsync(n => n.Id == id)
                   ?? throw new ArgumentException("No such message.");
-        if (row.CancelledUtc != null) return true;
+        if (row.CancelledUtc != null)
+        {
+            return true;
+        }
+
         if (row.Channel == RoMessageCentreNotification.ChannelCall)
         {
             // An unconfirmed booking (timeout, 5xx) may exist at Voice with no id stored here, so it cannot be
             // cancelled from this side: say no rather than show Cancelled while Voice may still ring the customer.
             if (string.IsNullOrEmpty(row.VoiceCallId) && row.FailureReason == MessageCentreRules.AmbiguousCallReason)
+            {
                 return false;
+            }
+
             var done = string.IsNullOrEmpty(row.VoiceCallId) || await voice.CancelAsync(TenantId, row.VoiceCallId, UserName);
-            if (!done) return false;
+            if (!done)
+            {
+                return false;
+            }
+
             row.CancelledUtc = DateTime.UtcNow;
             row.CancelledBy = UserName;
             row.CallStatus = "cancelled";
@@ -494,10 +563,17 @@ public class MessageCentreService(
     public async Task SetOutcomeAsync(long id, string? outcome)
     {
         if (outcome != null && !MessageCentreRules.Outcomes.Contains(outcome))
+        {
             throw new ArgumentException("Unknown outcome.");
+        }
+
         await RequireVisibleAsync(id);
         var e = await Context.RoMessageCentreNotifications.FirstOrDefaultAsync(n => n.Id == id);
-        if (e == null) return;
+        if (e == null)
+        {
+            return;
+        }
+
         e.Outcome = outcome;
         e.OutcomeBy = UserName;
         e.OutcomeUtc = DateTime.UtcNow;
@@ -514,12 +590,16 @@ public class MessageCentreService(
             RunDate = q.Date,
             ClientIds = q.ClientIds,
             RegionIds = q.RegionIds,
-            IncludeOnDemand = q.IncludeOnDemand,
+            IncludeOnDemand = q.IncludeOnDemand
         });
 
     private async Task<Dictionary<int, string>> ClientNamesAsync(List<int> ids)
     {
-        if (ids.Count == 0) return new();
+        if (ids.Count == 0)
+        {
+            return new();
+        }
+
         // Ids are ints from our own job rows, so the IN list is safe to inline.
         var rows = await Context.Database
             .SqlQueryRaw<ClientName>($"SELECT ucclID AS Id, ucclName AS Name FROM dbo.tucClient WHERE ucclID IN ({string.Join(",", ids)})")
@@ -531,7 +611,11 @@ public class MessageCentreService(
     /// A session with no usable zone is refused rather than shown hours out.</summary>
     private DateTime? LocalToUtc(DateTime? local)
     {
-        if (local == null) return null;
+        if (local == null)
+        {
+            return null;
+        }
+
         return MessageCentreRules.WallToUtc(local.Value, Claim("TimeZone"))
                ?? throw new ArgumentException("Your session has no usable time zone. Sign in again.");
     }

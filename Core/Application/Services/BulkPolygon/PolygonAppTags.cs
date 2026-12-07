@@ -27,9 +27,15 @@ public static class PolygonAppTags
         DespatchContext context, IEnumerable<int> polygonIds, string app)
     {
         if (!PolygonApps.All.Contains(app))
+        {
             throw new ArgumentException($"Unknown polygon app \"{app}\".", nameof(app));
+        }
+
         var ids = polygonIds.Distinct().ToList();
-        if (ids.Count == 0) return [];
+        if (ids.Count == 0)
+        {
+            return [];
+        }
 
         var tagged = (await context.BulkRunPolygonApps.AsNoTracking()
                 .Where(a => a.AppCode == app && ids.Contains(a.PolygonId))

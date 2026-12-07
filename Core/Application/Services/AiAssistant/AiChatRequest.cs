@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 namespace RoutedOperations.Core.Application.Services.AiAssistant;
 
 public sealed class AiChatRequest

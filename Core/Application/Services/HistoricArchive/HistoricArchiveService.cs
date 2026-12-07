@@ -81,17 +81,23 @@ public class HistoricArchiveService(
         };
 
         if (file == null || file.Length == 0 || string.IsNullOrWhiteSpace(file.FileName))
+        {
             return response;
+        }
 
         response.FileName = file.FileName.Trim();
 
         var dotIdx = response.FileName.LastIndexOf('.');
         if (dotIdx < 0)
+        {
             throw new InvalidOperationException("Uploaded file has no extension. Expected .csv, .xls, or .xlsx.");
+        }
 
         var ext = response.FileName.Substring(dotIdx).Trim().ToLowerInvariant();
         if (ext != ".csv" && ext != ".xls" && ext != ".xlsx")
+        {
             throw new InvalidOperationException($"Unsupported file type '{ext}'. Expected .csv, .xls, or .xlsx.");
+        }
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -120,9 +126,16 @@ public class HistoricArchiveService(
             ConfigureDataTable = _ => new ExcelDataTableConfiguration { UseHeaderRow = true }
         });
 
-        if (ds?.Tables == null || ds.Tables.Count == 0) return;
+        if (ds?.Tables == null || ds.Tables.Count == 0)
+        {
+            return;
+        }
+
         var table = ds.Tables[0];
-        if (table?.Rows == null) return;
+        if (table?.Rows == null)
+        {
+            return;
+        }
 
         foreach (DataColumn col in table.Columns)
             response.Headers.Add(col.ColumnName?.Trim() ?? string.Empty);
@@ -144,10 +157,16 @@ public class HistoricArchiveService(
     {
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: false);
         var content = reader.ReadToEnd();
-        if (string.IsNullOrWhiteSpace(content)) return;
+        if (string.IsNullOrWhiteSpace(content))
+        {
+            return;
+        }
 
         var lines = content.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-        if (lines.Length == 0) return;
+        if (lines.Length == 0)
+        {
+            return;
+        }
 
         // Minimal CSV split - matches Quoting.tsx's approach, sufficient for
         // historic-import files. If ops hit a genuinely gnarly file we can
@@ -157,7 +176,11 @@ public class HistoricArchiveService(
         for (var r = 1; r < lines.Length; r++)
         {
             var line = lines[r];
-            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+
             var cells = SplitCsvLine(line);
             var dict = new Dictionary<string, string?>(response.Headers.Count);
             for (var c = 0; c < response.Headers.Count; c++)
@@ -179,15 +202,27 @@ public class HistoricArchiveService(
                 if (ch == '"')
                 {
                     if (i + 1 < line.Length && line[i + 1] == '"') { sb.Append('"'); i++; }
-                    else inQuote = false;
+                    else
+                    {
+                        inQuote = false;
+                    }
                 }
-                else sb.Append(ch);
+                else
+                {
+                    sb.Append(ch);
+                }
             }
             else
             {
                 if (ch == ',') { cells.Add(sb.ToString()); sb.Clear(); }
-                else if (ch == '"') inQuote = true;
-                else sb.Append(ch);
+                else if (ch == '"')
+                {
+                    inQuote = true;
+                }
+                else
+                {
+                    sb.Append(ch);
+                }
             }
         }
         cells.Add(sb.ToString());
@@ -196,12 +231,14 @@ public class HistoricArchiveService(
 
     // ---- commit ----
 
-    public async Task<HistoricArchiveCommitResponse> CommitAsync(HistoricArchiveCommitRequest request, int contactId)
+    public async Task<HistoricArchiveCommitResponse> CommitAsync(HistoricArchiveCommitRequest? request, int contactId)
     {
         var response = new HistoricArchiveCommitResponse();
 
         if (request == null || request.Rows == null || request.Rows.Count == 0)
+        {
             return response;
+        }
 
         // ---- validate the mapping covers required fields ----
         var canonicalMapped = request.Mapping
@@ -213,8 +250,10 @@ public class HistoricArchiveService(
             .Where(r => !canonicalMapped.Contains(r))
             .ToList();
         if (missingRequired.Count > 0)
+        {
             throw new InvalidOperationException(
                 $"Mapping is missing required fields: {string.Join(", ", missingRequired)}");
+        }
 
         // Reverse the mapping so we can go canonical -> header. Multiple
         // headers mapping to one canonical field is not allowed at this
@@ -222,9 +261,15 @@ public class HistoricArchiveService(
         var canonicalToHeader = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var kv in request.Mapping)
         {
-            if (string.IsNullOrWhiteSpace(kv.Value)) continue;
+            if (string.IsNullOrWhiteSpace(kv.Value))
+            {
+                continue;
+            }
+
             if (!canonicalToHeader.ContainsKey(kv.Value))
+            {
                 canonicalToHeader[kv.Value] = kv.Key;
+            }
         }
 
         // ---- preload name -> ID lookups for text-resolvable FKs ----
@@ -552,9 +597,13 @@ public class HistoricArchiveService(
     /// <summary>Serialise the per-row error list to the JSON shape stored
     /// on HistoricArchiveImportBatch.Errors. Returns null when the list is
     /// empty so the audit column stays NULL for clean batches.</summary>
-    private static string? SerializeErrors(List<HistoricArchiveRowError> errors)
+    private static string? SerializeErrors(List<HistoricArchiveRowError>? errors)
     {
-        if (errors == null || errors.Count == 0) return null;
+        if (errors == null || errors.Count == 0)
+        {
+            return null;
+        }
+
         return JsonSerializer.Serialize(errors, new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
@@ -567,7 +616,11 @@ public class HistoricArchiveService(
     /// any future consumer that reads the raw column directly.</summary>
     public static List<HistoricArchiveRowError> DeserializeErrors(string? errorsJson)
     {
-        if (string.IsNullOrWhiteSpace(errorsJson)) return [];
+        if (string.IsNullOrWhiteSpace(errorsJson))
+        {
+            return [];
+        }
+
         try
         {
             return JsonSerializer.Deserialize<List<HistoricArchiveRowError>>(
@@ -585,8 +638,15 @@ public class HistoricArchiveService(
 
     public async Task<List<HistoricArchiveBatchDto>> GetBatchesAsync(int limit, int offset)
     {
-        if (limit is <= 0 or > 200) limit = 50;
-        if (offset < 0) offset = 0;
+        if (limit is <= 0 or > 200)
+        {
+            limit = 50;
+        }
+
+        if (offset < 0)
+        {
+            offset = 0;
+        }
 
         // Project the contact name via TucClientContacts and the distinct
         // client codes via a subquery over tucJobArchive filtered by the
@@ -674,7 +734,11 @@ public class HistoricArchiveService(
             })
             .SingleOrDefaultAsync();
 
-        if (row == null) return null;
+        if (row == null)
+        {
+            return null;
+        }
+
         return new HistoricArchiveBatchDetailDto
         {
             Id = row.Id,
@@ -704,15 +768,22 @@ public class HistoricArchiveService(
     /// translate to 404.</summary>
     public async Task<HistoricArchiveJobsPage> GetBatchJobsAsync(int batchId, int limit, int offset)
     {
-        if (limit is <= 0 or > 500) limit = 50;
-        if (offset < 0) offset = 0;
+        if (limit is <= 0 or > 500)
+        {
+            limit = 50;
+        }
+
+        if (offset < 0)
+        {
+            offset = 0;
+        }
 
         var range = await Context.HistoricArchiveImportBatches
-            .AsNoTracking()
-            .Where(b => b.Id == batchId)
-            .Select(b => new { b.ImportedIdStart, b.ImportedIdEnd })
-            .SingleOrDefaultAsync()
-            ?? throw new InvalidOperationException($"Batch {batchId} not found.");
+                        .AsNoTracking()
+                        .Where(b => b.Id == batchId)
+                        .Select(b => new { b.ImportedIdStart, b.ImportedIdEnd })
+                        .SingleOrDefaultAsync()
+                    ?? throw new InvalidOperationException($"Batch {batchId} not found.");
 
         if (range.ImportedIdStart == null || range.ImportedIdEnd == null)
         {
@@ -769,7 +840,11 @@ public class HistoricArchiveService(
 
     private static string? Get(Dictionary<string, string?> raw, Dictionary<string, string> map, string field)
     {
-        if (!map.TryGetValue(field, out var header)) return null;
+        if (!map.TryGetValue(field, out var header))
+        {
+            return null;
+        }
+
         return raw.TryGetValue(header, out var v) ? v : null;
     }
 
@@ -777,7 +852,10 @@ public class HistoricArchiveService(
     {
         var v = Get(raw, map, field);
         if (string.IsNullOrWhiteSpace(v))
+        {
             throw new InvalidOperationException($"Required field '{field}' is missing or blank.");
+        }
+
         return v.Trim();
     }
 
@@ -790,48 +868,98 @@ public class HistoricArchiveService(
     private static int? OptInt(Dictionary<string, string?> raw, Dictionary<string, string> map, string field)
     {
         var v = Get(raw, map, field);
-        if (string.IsNullOrWhiteSpace(v)) return null;
-        if (int.TryParse(v.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var i)) return i;
+        if (string.IsNullOrWhiteSpace(v))
+        {
+            return null;
+        }
+
+        if (int.TryParse(v.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var i))
+        {
+            return i;
+        }
+
         // some sources render integers as "5.0"
-        if (double.TryParse(v.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var d)) return (int)d;
+        if (double.TryParse(v.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
+        {
+            return (int)d;
+        }
+
         throw new InvalidOperationException($"Field '{field}' value '{v}' is not an integer.");
     }
 
     private static short? OptShort(Dictionary<string, string?> raw, Dictionary<string, string> map, string field)
     {
         var i = OptInt(raw, map, field);
-        if (i == null) return null;
+        if (i == null)
+        {
+            return null;
+        }
+
         if (i.Value is < short.MinValue or > short.MaxValue)
+        {
             throw new InvalidOperationException($"Field '{field}' value '{i}' overflows short.");
+        }
+
         return (short)i.Value;
     }
 
     private static double? OptDouble(Dictionary<string, string?> raw, Dictionary<string, string> map, string field)
     {
         var v = Get(raw, map, field);
-        if (string.IsNullOrWhiteSpace(v)) return null;
-        if (double.TryParse(v.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var d)) return d;
+        if (string.IsNullOrWhiteSpace(v))
+        {
+            return null;
+        }
+
+        if (double.TryParse(v.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
+        {
+            return d;
+        }
+
         throw new InvalidOperationException($"Field '{field}' value '{v}' is not a number.");
     }
 
     private static decimal? OptDecimal(Dictionary<string, string?> raw, Dictionary<string, string> map, string field)
     {
         var v = Get(raw, map, field);
-        if (string.IsNullOrWhiteSpace(v)) return null;
+        if (string.IsNullOrWhiteSpace(v))
+        {
+            return null;
+        }
+
         var trimmed = v.Trim().TrimStart('$').Replace(",", string.Empty, StringComparison.Ordinal);
-        if (decimal.TryParse(trimmed, NumberStyles.Any, CultureInfo.InvariantCulture, out var m)) return m;
+        if (decimal.TryParse(trimmed, NumberStyles.Any, CultureInfo.InvariantCulture, out var m))
+        {
+            return m;
+        }
+
         throw new InvalidOperationException($"Field '{field}' value '{v}' is not a number.");
     }
 
     private static DateTime? OptDate(Dictionary<string, string?> raw, Dictionary<string, string> map, string field)
     {
         var v = Get(raw, map, field);
-        if (string.IsNullOrWhiteSpace(v)) return null;
-        if (DateTime.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt)) return dt;
-        if (DateTime.TryParse(v, CultureInfo.CurrentCulture, DateTimeStyles.None, out dt)) return dt;
+        if (string.IsNullOrWhiteSpace(v))
+        {
+            return null;
+        }
+
+        if (DateTime.TryParse(v, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dt))
+        {
+            return dt;
+        }
+
+        if (DateTime.TryParse(v, CultureInfo.CurrentCulture, DateTimeStyles.None, out dt))
+        {
+            return dt;
+        }
+
         // Excel serial dates (days since 1899-12-30) surface as double text
         if (double.TryParse(v, NumberStyles.Any, CultureInfo.InvariantCulture, out var serial))
+        {
             return DateTime.FromOADate(serial);
+        }
+
         throw new InvalidOperationException($"Field '{field}' value '{v}' is not a date.");
     }
 
@@ -856,7 +984,11 @@ public class HistoricArchiveService(
         Dictionary<string, int> lookup)
     {
         var v = Get(raw, map, field);
-        if (string.IsNullOrWhiteSpace(v)) return null;
+        if (string.IsNullOrWhiteSpace(v))
+        {
+            return null;
+        }
+
         return lookup.TryGetValue(v.Trim(), out var id) ? id : null;
     }
 

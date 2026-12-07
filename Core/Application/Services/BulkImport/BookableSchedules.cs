@@ -88,11 +88,14 @@ public static class BookableSchedules
                 s.StartTime,
                 s.CutoffHours,
                 s.ClientId,
-                s.PickupDepotId,
+                s.PickupDepotId
             })
             .ToListAsync(ct);
 
-        if (dayRows.Count == 0) return new List<BookableScheduleRow>();
+        if (dayRows.Count == 0)
+        {
+            return [];
+        }
 
         var headerIds = dayRows.Select(r => r.ScheduleId).Distinct().ToList();
 
@@ -114,62 +117,65 @@ public static class BookableSchedules
         // this client.
         var blockedLanes = dayRows
             .Where(r => headersById.TryGetValue(r.ScheduleId, out var h)
-                && linkedIds.Contains(r.ScheduleId)
-                && !h.IsDefault
-                && h.IsActive
-                && h.BlockDefaults
-                && !(overrides.TryGetValue(r.ScheduleId, out var o) && o.IsActive == false))
+                        && linkedIds.Contains(r.ScheduleId)
+                        && h is { IsDefault: false, IsActive: true, BlockDefaults: true }
+                        && !(overrides.TryGetValue(r.ScheduleId, out var o) && o.IsActive == false))
             .Select(r => ScheduleClientResolver.BlockedLaneKey(
                 headersById[r.ScheduleId], r.Region, r.PickupDepotId, r.SpeedId))
             .Where(k => k.OriginDepotId.HasValue)
             .ToHashSet();
 
-        return dayRows
-            .Where(r =>
-            {
-                headersById.TryGetValue(r.ScheduleId, out var header);
-                overrides.TryGetValue(r.ScheduleId, out var ov);
-
-                // Retired header: out, even when the row names this client.
-                // Header-less row: only for the client it names.
-                if (header == null
-                    && (retiredIds.Contains(r.ScheduleId) || r.ClientId != clientId))
+        return
+        [
+            .. dayRows
+                .Where(r =>
                 {
-                    return false;
-                }
+                    headersById.TryGetValue(r.ScheduleId, out var header);
+                    overrides.TryGetValue(r.ScheduleId, out var ov);
 
-                var isActive = ov?.IsActive ?? header?.IsActive ?? true;
-                if (!isActive) return false;
+                    // Retired header: out, even when the row names this client.
+                    // Header-less row: only for the client it names.
+                    if (header == null
+                        && (retiredIds.Contains(r.ScheduleId) || r.ClientId != clientId))
+                    {
+                        return false;
+                    }
 
-                var mask = ov?.WeekDays;
-                if (!string.IsNullOrEmpty(mask) && mask.Length == 7
-                    && r.DayOfWeek is >= 1 and <= 7
-                    && mask[r.DayOfWeek.Value - 1] == '0')
-                {
-                    return false;
-                }
+                    var isActive = ov?.IsActive ?? header?.IsActive ?? true;
+                    if (!isActive)
+                    {
+                        return false;
+                    }
 
-                if (header != null && blockedLanes.Count > 0
-                    && header.IsDefault && !linkedIds.Contains(r.ScheduleId)
-                    && blockedLanes.Contains(ScheduleClientResolver.BlockedLaneKey(
-                        header, r.Region, r.PickupDepotId, r.SpeedId)))
-                {
-                    return false;
-                }
+                    var mask = ov?.WeekDays;
+                    if (!string.IsNullOrEmpty(mask) && mask.Length == 7
+                                                    && r.DayOfWeek is >= 1 and <= 7
+                                                    && mask[r.DayOfWeek.Value - 1] == '0')
+                    {
+                        return false;
+                    }
 
-                return true;
-            })
-            .Select(r => new BookableScheduleRow(
-                r.BulkRunScheduleId,
-                r.ScheduleId,
-                r.Name,
-                r.Region,
-                r.SpeedId,
-                r.DayOfWeek,
-                r.StartTime,
-                r.CutoffHours,
-                r.ClientId,
-                IsClientOwn: linkedIds.Contains(r.ScheduleId) || r.ClientId == clientId))
-            .ToList();
+                    if (header != null && blockedLanes.Count > 0
+                                       && header.IsDefault && !linkedIds.Contains(r.ScheduleId)
+                                       && blockedLanes.Contains(ScheduleClientResolver.BlockedLaneKey(
+                                           header, r.Region, r.PickupDepotId, r.SpeedId)))
+                    {
+                        return false;
+                    }
+
+                    return true;
+                })
+                .Select(r => new BookableScheduleRow(
+                    r.BulkRunScheduleId,
+                    r.ScheduleId,
+                    r.Name,
+                    r.Region,
+                    r.SpeedId,
+                    r.DayOfWeek,
+                    r.StartTime,
+                    r.CutoffHours,
+                    r.ClientId,
+                    IsClientOwn: linkedIds.Contains(r.ScheduleId) || r.ClientId == clientId))
+        ];
     }
 }

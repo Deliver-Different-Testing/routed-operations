@@ -51,10 +51,17 @@ public static class PolygonApps
         foreach (var raw in codes ?? [])
         {
             var code = raw?.Trim().ToUpperInvariant();
-            if (string.IsNullOrEmpty(code)) continue;
+            if (string.IsNullOrEmpty(code))
+            {
+                continue;
+            }
+
             if (!All.Contains(code))
+            {
                 throw new InvalidOperationException(
                     $"Unknown polygon app \"{raw}\". Allowed: {string.Join(", ", All)}.");
+            }
+
             set.Add(code);
         }
         return [.. All.Where(set.Contains)];

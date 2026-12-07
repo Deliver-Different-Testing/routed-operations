@@ -21,10 +21,26 @@ public static class ClientReferenceRule
     public static string? Refusal(TruckClientFacts client, string? referenceA, string? referenceB, bool aInList, bool bInList)
     {
         var errors = new List<string>();
-        if (client.ReferenceAMandatory && IsBlank(referenceA)) errors.Add(Required("A", client.ReferenceAMessage));
-        if (!aInList) errors.Add(NotInList("A", referenceA));
-        if (client.ReferenceBMandatory && IsBlank(referenceB)) errors.Add(Required("B", client.ReferenceBMessage));
-        if (!bInList) errors.Add(NotInList("B", referenceB));
+        if (client.ReferenceAMandatory && IsBlank(referenceA))
+        {
+            errors.Add(Required("A", client.ReferenceAMessage));
+        }
+
+        if (!aInList)
+        {
+            errors.Add(NotInList("A", referenceA));
+        }
+
+        if (client.ReferenceBMandatory && IsBlank(referenceB))
+        {
+            errors.Add(Required("B", client.ReferenceBMessage));
+        }
+
+        if (!bInList)
+        {
+            errors.Add(NotInList("B", referenceB));
+        }
+
         return errors.Count == 0 ? null : string.Join(Separator, errors);
     }
 
@@ -34,8 +50,16 @@ public static class ClientReferenceRule
     public static string? ListRefusal(string? referenceA, string? referenceB, bool aInList, bool bInList)
     {
         var errors = new List<string>();
-        if (!aInList) errors.Add(NotInList("A", referenceA));
-        if (!bInList) errors.Add(NotInList("B", referenceB));
+        if (!aInList)
+        {
+            errors.Add(NotInList("A", referenceA));
+        }
+
+        if (!bInList)
+        {
+            errors.Add(NotInList("B", referenceB));
+        }
+
         return errors.Count == 0 ? null : string.Join(Separator, errors);
     }
 

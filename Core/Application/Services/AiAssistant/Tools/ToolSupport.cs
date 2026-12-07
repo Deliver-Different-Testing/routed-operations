@@ -1,4 +1,3 @@
-using System;
 using System.Text.Json;
 
 namespace RoutedOperations.Core.Application.Services.AiAssistant.Tools;

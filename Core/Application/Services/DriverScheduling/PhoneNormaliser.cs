@@ -25,7 +25,10 @@ public class PhoneNormaliser(IHttpContextAccessor httpContextAccessor) : IPhoneN
 {
     public string NormaliseForSms(string rawMobile)
     {
-        if (string.IsNullOrWhiteSpace(rawMobile)) return string.Empty;
+        if (string.IsNullOrWhiteSpace(rawMobile))
+        {
+            return string.Empty;
+        }
 
         var country = httpContextAccessor.HttpContext?.User
             .FindFirstValue("CountryCode");

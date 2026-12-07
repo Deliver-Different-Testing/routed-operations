@@ -14,7 +14,6 @@ using System.Globalization;
 using System.Text;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Domain;
@@ -47,7 +46,10 @@ public class RouteViewerReportService(
     public async Task<byte[]> GetWoopRunNumberXlsxAsync(ReportRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return [];
+        if (!scope.IsAdmin)
+        {
+            return [];
+        }
 
         var from = (request.FromDate ?? DateTime.Today).Date;
         var to = (request.ToDate ?? from).Date;
@@ -77,7 +79,11 @@ public class RouteViewerReportService(
             ORDER BY r.Name, b.JobNumber";
 
         var conn = Context.Database.GetDbConnection();
-        if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+        if (conn.State != System.Data.ConnectionState.Open)
+        {
+            await conn.OpenAsync();
+        }
+
         using var cmd = conn.CreateCommand();
         cmd.CommandText = sql;
         cmd.CommandType = System.Data.CommandType.Text;
@@ -96,21 +102,25 @@ public class RouteViewerReportService(
             "BookDate", "Service", "City", "To Company", "shipping_street",
             "shipping_City", "shipping_postcode", "shipping_telephone",
             "shipping_region", "delivery_instruction", "ClientID",
-            "Shipping_Name", "OurRef",
+            "Shipping_Name", "OurRef"
         };
-        for (int i = 0; i < headers.Length; i++) ws.Cell(1, i + 1).Value = headers[i];
+        for (var i = 0; i < headers.Length; i++) ws.Cell(1, i + 1).Value = headers[i];
         var headerRange = ws.Range(1, 1, 1, headers.Length);
         headerRange.Style.Font.Bold = true;
         headerRange.Style.Fill.BackgroundColor = XLColor.Yellow;
         headerRange.Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
 
-        int row = 2;
+        var row = 2;
         using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            for (int i = 0; i < reader.FieldCount; i++)
+            for (var i = 0; i < reader.FieldCount; i++)
             {
-                if (reader.IsDBNull(i)) continue;
+                if (reader.IsDBNull(i))
+                {
+                    continue;
+                }
+
                 var v = reader.GetValue(i);
                 ws.Cell(row, i + 1).Value = v switch
                 {
@@ -121,7 +131,7 @@ public class RouteViewerReportService(
                     int n => n,
                     long l => l,
                     short s => s,
-                    _ => v.ToString() ?? string.Empty,
+                    _ => v.ToString() ?? string.Empty
                 };
             }
             row++;
@@ -141,7 +151,10 @@ public class RouteViewerReportService(
     public async Task<byte[]> GetLinehaulCsvAsync(ReportRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return [];
+        if (!scope.IsAdmin)
+        {
+            return [];
+        }
 
         // Legacy 18-id default (NZ linehaul speeds). Kept here so existing
         // NZ callers behave unchanged when the caller omits the param.
@@ -153,7 +166,10 @@ public class RouteViewerReportService(
         // into the SQL doesn't leak an injection path. Any bad char
         // silently drops that entry rather than throwing.
         var cleanSpeeds = new string(speeds.Where(c => char.IsDigit(c) || c == ',').ToArray());
-        if (string.IsNullOrWhiteSpace(cleanSpeeds)) cleanSpeeds = legacyNzSpeeds;
+        if (string.IsNullOrWhiteSpace(cleanSpeeds))
+        {
+            cleanSpeeds = legacyNzSpeeds;
+        }
 
         var excludeClient = request.ExcludeClientName ?? "HelloFresh";
         var excludeSuburb = request.ExcludeFromSuburb ?? "Otahuhu";
@@ -193,7 +209,11 @@ WHERE j.ucjbDate BETWEEN CAST(GETDATE() AS DATE)
 ORDER BY BookDate, ServiceType";
 
         var conn = Context.Database.GetDbConnection();
-        if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+        if (conn.State != System.Data.ConnectionState.Open)
+        {
+            await conn.OpenAsync();
+        }
+
         using var cmd = conn.CreateCommand();
         cmd.CommandText = sql;
         cmd.CommandType = System.Data.CommandType.Text;
@@ -214,17 +234,25 @@ ORDER BY BookDate, ServiceType";
         var sb = new StringBuilder();
         using var reader = await cmd.ExecuteReaderAsync();
         var colCount = reader.FieldCount;
-        for (int i = 0; i < colCount; i++)
+        for (var i = 0; i < colCount; i++)
         {
-            if (i > 0) sb.Append(',');
+            if (i > 0)
+            {
+                sb.Append(',');
+            }
+
             sb.Append(EscapeCsv(reader.GetName(i)));
         }
         sb.Append('\n');
         while (await reader.ReadAsync())
         {
-            for (int i = 0; i < colCount; i++)
+            for (var i = 0; i < colCount; i++)
             {
-                if (i > 0) sb.Append(',');
+                if (i > 0)
+                {
+                    sb.Append(',');
+                }
+
                 if (!reader.IsDBNull(i))
                 {
                     var v = reader.GetValue(i);
@@ -234,7 +262,7 @@ ORDER BY BookDate, ServiceType";
                         decimal d => d.ToString(CultureInfo.InvariantCulture),
                         double dd => dd.ToString(CultureInfo.InvariantCulture),
                         float f => f.ToString(CultureInfo.InvariantCulture),
-                        _ => v.ToString() ?? string.Empty,
+                        _ => v.ToString() ?? string.Empty
                     };
                     sb.Append(EscapeCsv(s));
                 }
@@ -267,7 +295,10 @@ ORDER BY BookDate, ServiceType";
         // Woop (line 50) and Linehaul (line 144) keep the stricter
         // `!scope.IsAdmin` because their queries are raw SQL in this file
         // with no NP predicate at all.
-        if (!scope.IsAdmin && scope.NpAgentId == null) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         var runDate = request.RunDate ?? DateTime.Today;
         logger.LogInformation(
@@ -275,13 +306,20 @@ ORDER BY BookDate, ServiceType";
             spName, runDate, request.ClientIds, request.Regions, request.Speeds);
 
         var conn = Context.Database.GetDbConnection();
-        if (conn.State != System.Data.ConnectionState.Open) await conn.OpenAsync();
+        if (conn.State != System.Data.ConnectionState.Open)
+        {
+            await conn.OpenAsync();
+        }
 
         using var cmd = conn.CreateCommand();
         cmd.CommandType = System.Data.CommandType.StoredProcedure;
         cmd.CommandText = "dbo." + spName;
         AddParam(cmd, "@RunDate", runDate);
-        if (includeClientIds) AddParam(cmd, "@ClientIDs", (object?)request.ClientIds ?? DBNull.Value);
+        if (includeClientIds)
+        {
+            AddParam(cmd, "@ClientIDs", (object?)request.ClientIds ?? DBNull.Value);
+        }
+
         AddParam(cmd, "@Regions", (object?)request.Regions ?? DBNull.Value);
         AddParam(cmd, "@Speeds", (object?)request.Speeds ?? DBNull.Value);
         // Null for admin (every row), the agent id for a partner (their
@@ -292,17 +330,25 @@ ORDER BY BookDate, ServiceType";
         var sb = new StringBuilder();
         using var reader = await cmd.ExecuteReaderAsync();
         var colCount = reader.FieldCount;
-        for (int i = 0; i < colCount; i++)
+        for (var i = 0; i < colCount; i++)
         {
-            if (i > 0) sb.Append(',');
+            if (i > 0)
+            {
+                sb.Append(',');
+            }
+
             sb.Append(EscapeCsv(reader.GetName(i)));
         }
         sb.Append('\n');
         while (await reader.ReadAsync())
         {
-            for (int i = 0; i < colCount; i++)
+            for (var i = 0; i < colCount; i++)
             {
-                if (i > 0) sb.Append(',');
+                if (i > 0)
+                {
+                    sb.Append(',');
+                }
+
                 if (!reader.IsDBNull(i))
                 {
                     var v = reader.GetValue(i);
@@ -312,7 +358,7 @@ ORDER BY BookDate, ServiceType";
                         decimal d => d.ToString(CultureInfo.InvariantCulture),
                         double dd => dd.ToString(CultureInfo.InvariantCulture),
                         float f => f.ToString(CultureInfo.InvariantCulture),
-                        _ => v.ToString() ?? string.Empty,
+                        _ => v.ToString() ?? string.Empty
                     };
                     sb.Append(EscapeCsv(s));
                 }
@@ -334,9 +380,17 @@ ORDER BY BookDate, ServiceType";
     /// commas / quotes / newlines; double any embedded quotes.</summary>
     private static string EscapeCsv(string s)
     {
-        if (string.IsNullOrEmpty(s)) return string.Empty;
+        if (string.IsNullOrEmpty(s))
+        {
+            return string.Empty;
+        }
+
         var needsQuote = s.IndexOfAny([',', '"', '\r', '\n']) >= 0;
-        if (!needsQuote) return s;
+        if (!needsQuote)
+        {
+            return s;
+        }
+
         return "\"" + s.Replace("\"", "\"\"") + "\"";
     }
 }

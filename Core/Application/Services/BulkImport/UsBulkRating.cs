@@ -140,8 +140,10 @@ public static class UsBulkRating
             toZip ??= 0;
             origin = origin with { ZipCode = origin.ZipCode ?? 0 };
         }
-        if (origin.ZipCode is not int fromZip || toZip is not int toZipValue)
+        if (origin.ZipCode is not { } fromZip || toZip is not { } toZipValue)
+        {
             return null;
+        }
 
         var qty = job.Qty is > 0 ? job.Qty.Value : 1;
         var unitCubic = UnitCubic(job.Length, job.Width, job.Height, metric);
@@ -204,7 +206,7 @@ public static class UsBulkRating
                 miles = await milesBetween(from, to);
                 milesCache[(from, to)] = miles;
             }
-            if (miles is not int m)
+            if (miles is not { } m)
             {
                 outcomes[job] = new UsRateOutcome(null, NoDistanceMessage(speedName, zip));
                 continue;
@@ -243,7 +245,11 @@ public static class UsBulkRating
     /// </summary>
     public static string? StateName(string? stateOrCode)
     {
-        if (string.IsNullOrWhiteSpace(stateOrCode)) return null;
+        if (string.IsNullOrWhiteSpace(stateOrCode))
+        {
+            return null;
+        }
+
         var trimmed = stateOrCode.Trim();
         return StateNames.TryGetValue(trimmed, out var name) ? name : trimmed;
     }
@@ -280,9 +286,15 @@ public static class UsBulkRating
     /// </summary>
     public static decimal UnitCubic(decimal? length, decimal? width, decimal? height, bool metric = false)
     {
-        if (!(length > 0 && width > 0 && height > 0)) return 0m;
+        if (!(length > 0 && width > 0 && height > 0))
+        {
+            return 0m;
+        }
+
         if (!metric)
+        {
             return Math.Round(length.Value * width.Value * height.Value * P2PItemCalculator.UsCubicFactor, 3, MidpointRounding.AwayFromZero);
+        }
 
         return Math.Max(0.0001m, Math.Round(length.Value * width.Value * height.Value * P2PItemCalculator.NzCubicFactor, 4, MidpointRounding.AwayFromZero));
     }
@@ -296,7 +308,10 @@ public static class UsBulkRating
     {
         var trimmed = value?.Trim();
         if (trimmed is { Length: >= 5 } && trimmed.Take(5).All(char.IsAsciiDigit))
+        {
             return int.Parse(trimmed.AsSpan(0, 5), NumberStyles.None, CultureInfo.InvariantCulture);
+        }
+
         return ParseInt(trimmed);
     }
 

@@ -202,9 +202,11 @@ public class TerritoryService(
             .ToDictionary(g => g.Key, g => g.First().Zone);
         var codes = zoneByCode.Keys.ToList();
         if (codes.Count == 0)
+        {
             return new ZoneMapDto(
                 postcodeGroupId, group.Name, group.DepotId, depot?.Name,
                 depot?.PickupLatitude, depot?.PickupLongitude, [], []);
+        }
 
         var found = await Context.ZipPolygons.AsNoTracking()
             .Where(z => z.Zip != null && codes.Contains(z.Zip))
@@ -231,7 +233,9 @@ public class TerritoryService(
     private async Task RequireClientAsync(int clientId)
     {
         if (!await Context.TucClients.AsNoTracking().AnyAsync(c => c.UcclId == clientId))
+        {
             throw new InvalidOperationException($"Client {clientId} not found.");
+        }
     }
 
     /// <summary>
@@ -252,7 +256,10 @@ public class TerritoryService(
             .Include(g => g.Depot)
             .AsQueryable();
         if (clientId.HasValue)
+        {
             query = query.Where(g => g.ClientId == clientId.Value || g.ClientId == null);
+        }
+
         var rows = await query.OrderBy(g => g.Name).ToListAsync();
 
         var counts = await LoadGroupCountsAsync([.. rows.Select(g => g.Id)]);
@@ -279,7 +286,10 @@ public class TerritoryService(
         var width = isUs ? 5 : 4;
         var digits = text.Count(char.IsAsciiDigit);
         if (digits == 0 || digits > width || !text.All(c => char.IsAsciiDigit(c) || c is '*' or '%'))
+        {
             return null;
+        }
+
         var pattern = text.Replace('*', '%');
         return pattern.Contains('%') ? pattern : pattern.PadLeft(width, '0');
     }
@@ -292,7 +302,11 @@ public class TerritoryService(
     {
         var isUs = IsUsTenant();
         var pattern = MemberCodePattern(code, isUs);
-        if (pattern == null) return [];
+        if (pattern == null)
+        {
+            return [];
+        }
+
         return isUs
             ? await Context.Database.SqlQuery<int>($"""
                 SELECT DISTINCT z.ZoneZipGroupID AS Value
@@ -320,10 +334,12 @@ public class TerritoryService(
 
         string clientCode = null;
         if (g.ClientId.HasValue)
+        {
             clientCode = await Context.TucClients.AsNoTracking()
                 .Where(c => c.UcclId == g.ClientId.Value)
                 .Select(c => c.UcclCode)
                 .FirstOrDefaultAsync();
+        }
 
         var ids = new List<int> { id };
         var counts = await LoadGroupCountsAsync(ids);
@@ -461,7 +477,10 @@ public class TerritoryService(
     /// </summary>
     private async Task<Dictionary<int, GroupCounts>> LoadGroupCountsAsync(List<int> ids)
     {
-        if (ids.Count == 0) return new Dictionary<int, GroupCounts>();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<int, GroupCounts>();
+        }
 
         var members = IsUsTenant()
             ? await Context.ZoneZips.AsNoTracking()
@@ -470,7 +489,7 @@ public class TerritoryService(
                 .ToListAsync()
             : await Context.BulkZonePostcodes.AsNoTracking()
                 .Where(p => p.PostcodeGroupId != null && ids.Contains(p.PostcodeGroupId.Value))
-                .Select(p => new { GroupId = p.PostcodeGroupId.Value, Zone = p.Zone })
+                .Select(p => new { GroupId = p.PostcodeGroupId.Value, p.Zone })
                 .ToListAsync();
 
         var polygons = await (
@@ -521,14 +540,21 @@ public class TerritoryService(
     /// callers pass code because ids are meaningless in the UI).</summary>
     public async Task<int?> ResolveClientCodeAsync(string clientCode)
     {
-        if (string.IsNullOrWhiteSpace(clientCode)) return null;
+        if (string.IsNullOrWhiteSpace(clientCode))
+        {
+            return null;
+        }
+
         var trimmed = clientCode.Trim();
         var id = await Context.TucClients.AsNoTracking()
             .Where(c => c.UcclCode == trimmed)
             .Select(c => (int?)c.UcclId)
             .FirstOrDefaultAsync();
         if (id == null)
+        {
             throw new InvalidOperationException($"Client code '{trimmed}' not found.");
+        }
+
         return id;
     }
 
@@ -691,7 +717,9 @@ public class TerritoryService(
         // "make this one client-agnostic", which is different from omitting it.
         var clientId = source.ClientId;
         if (req.ClientCode != null || req.ClientId.HasValue)
+        {
             clientId = req.ClientCode is { Length: 0 } ? null : await ResolveClientAsync(req.ClientCode, req.ClientId);
+        }
 
         var depotId = req.DepotId ?? source.DepotId;
 
@@ -703,9 +731,11 @@ public class TerritoryService(
         // is the one case no screen could tell the two rows apart.
         if (await Context.BulkZonePostcodeGroups.AsNoTracking()
                 .AnyAsync(g => g.Name == name && g.DepotId == depotId && g.ClientId == clientId))
+        {
             throw new InvalidOperationException(
                 $"A postcode group called \"{name}\" already sits on this depot for the same client, "
                 + "and nothing on screen would tell the two apart. Change the name, the depot or the client.");
+        }
 
         var copy = new BulkZonePostcodeGroup
         {
@@ -762,7 +792,10 @@ public class TerritoryService(
             zonesCopied = rows.Select(p => p.Zone).Distinct().Count();
         }
 
-        if (membersCopied > 0) await Context.SaveChangesAsync();
+        if (membersCopied > 0)
+        {
+            await Context.SaveChangesAsync();
+        }
 
         // Polygons copy the same way postcodes do: a new membership row per
         // shape, same PolygonId, same zone. The shape itself is not cloned and
@@ -810,7 +843,10 @@ public class TerritoryService(
     private async Task<int?> ResolveClientAsync(string clientCode, int? clientId)
     {
         if (!string.IsNullOrWhiteSpace(clientCode))
+        {
             return await ResolveClientCodeAsync(clientCode);
+        }
+
         return clientId;
     }
 
@@ -983,8 +1019,10 @@ public class TerritoryService(
             ?? throw new InvalidOperationException("Postcode group not found.");
 
         if (zone <= 0)
+        {
             throw new InvalidOperationException(
                 "A zone number is required. A row with no zone cannot be reached by a schedule tick.");
+        }
 
         // Same separators as the US paste and the postcode pickers, so the two
         // behave identically to whoever is pasting.
@@ -1001,7 +1039,10 @@ public class TerritoryService(
             // postcode and anything non-numeric never was.
             if (text.Length is > 0 and <= 4 && text.All(char.IsDigit) && int.TryParse(text, out var code) && code > 0)
             {
-                if (!wanted.Contains(code)) wanted.Add(code);
+                if (!wanted.Contains(code))
+                {
+                    wanted.Add(code);
+                }
             }
             else if (!ignored.Contains(text))
             {
@@ -1105,12 +1146,16 @@ public class TerritoryService(
 
         var state = await LoadImportStateAsync(groupId);
         if (string.IsNullOrEmpty(req.Token) || req.Token != ImportToken(state.Current))
+        {
             throw new ZoneGroupImportStaleException();
+        }
 
         var preview = await BuildImportPreviewAsync(state, req);
         if (preview.Errors.Count > 0)
+        {
             throw new InvalidOperationException(
                 "Nothing was saved. Fix the file and upload it again. " + string.Join(" ", preview.Errors));
+        }
 
         var now = DateTime.UtcNow;
         var removeIds = req.RemoveMissing ? preview.Removed.Select(r => r.Id).ToList() : new List<int>();
@@ -1219,7 +1264,11 @@ public class TerritoryService(
     /// </summary>
     private async Task LockGroupForImportAsync(int groupId)
     {
-        if (!IsSqlServer()) return;
+        if (!IsSqlServer())
+        {
+            return;
+        }
+
         await ZoneGroupLocks.LockGroupForImportAsync(Context.Database, groupId, IsUsTenant());
     }
 
@@ -1232,7 +1281,7 @@ public class TerritoryService(
             ? await Context.Database.BeginTransactionAsync()
             : null;
 
-    private static Task CommitGroupWriteAsync(IDbContextTransaction tx) =>
+    private static Task CommitGroupWriteAsync(IDbContextTransaction? tx) =>
         tx == null ? Task.CompletedTask : tx.CommitAsync();
 
     private bool IsSqlServer() =>
@@ -1276,7 +1325,7 @@ public class TerritoryService(
     }
 
     // Matches the parse: a short all-digit ZIP is compared with its zero back.
-    private static string UsZip(string zip)
+    private static string UsZip(string? zip)
     {
         var z = (zip ?? "").Trim();
         return z.Length is > 0 and < 5 && z.All(char.IsAsciiDigit) ? z.PadLeft(5, '0') : z;
@@ -1289,6 +1338,7 @@ public class TerritoryService(
         // every ZIP to 5, so on a tenant that stores any ZIP unpadded it
         // would put one ZIP in two zones depending on its spelling.
         if (state.IsUs && await FirstUnpaddedZipAsync() is { } stripped)
+        {
             return new ZoneGroupCsvImport.ZoneGroupImportPreview([], [], [], [], 0,
                 [
 
@@ -1297,6 +1347,7 @@ public class TerritoryService(
                     + "can be applied. Settle the tenant's spelling first."
                 ],
                 ImportToken(state.Current));
+        }
 
         var parsed = ZoneGroupCsvImport.Parse(req.Csv, state.IsUs);
 
@@ -1305,13 +1356,18 @@ public class TerritoryService(
         var inGroup = state.Current.Select(c => c.Code).ToHashSet();
         var candidates = parsed.Rows.Select(r => r.Code).Where(c => !inGroup.Contains(c)).Distinct().ToList();
         HashSet<string> known;
-        if (candidates.Count == 0) known = [];
+        if (candidates.Count == 0)
+        {
+            known = [];
+        }
         else if (state.IsUs)
+        {
             known =
             [
                 .. await Context.ZoneZips.AsNoTracking()
                     .Where(z => candidates.Contains(z.Zip)).Select(z => z.Zip).Distinct().ToListAsync()
             ];
+        }
         else
         {
             var ints = candidates.Where(c => c.Length == 4).Select(int.Parse).ToList();
@@ -1357,14 +1413,19 @@ public class TerritoryService(
             // gets one message. The file cannot start a zone, because a new
             // ZIP needs a zone name and only the group's own ZIPs give one.
             if (problems.Count > 0 && state.UsZoneRows.Count == 0)
+            {
                 problems =
                 [
 
                     "This group has no ZIPs yet. A ZIP takes its zone name from the group's own ZIPs in that "
                     + "zone, so add each zone's first ZIP in the group (Zones tab), then upload the file again."
                 ];
+            }
+
             if (problems.Count > 0)
+            {
                 preview = new ZoneGroupCsvImport.ZoneGroupImportPreview([], [], [], [], 0, problems, null);
+            }
         }
 
         return preview with { Token = ImportToken(state.Current) };
@@ -1422,7 +1483,9 @@ public class TerritoryService(
             ?? throw new InvalidOperationException("Zone name not found.");
 
         if (req.ZoneNumber <= 0)
+        {
             throw new InvalidOperationException("A zone number is required.");
+        }
 
         // Spelling. Every US tenant measured on 27 Oct stores a 5-character
         // ZIP with the leading zero kept: OTG 1,269 of 1,269, Cheetah 1,281 of
@@ -1433,10 +1496,12 @@ public class TerritoryService(
         // was typed, so that case refuses rather than guessing.
         var stripped = await FirstUnpaddedZipAsync();
         if (stripped != null)
+        {
             throw new InvalidOperationException(
                 $"This tenant stores at least one ZIP unpadded (\"{stripped}\"). Adding padded rows "
                 + "would leave the same ZIP in different zones depending on its spelling, so the "
                 + "paste has stopped. Settle the tenant's spelling first.");
+        }
 
         // The shared-number guard. Legitimate, but it widens what a tick
         // covers, so it is opt-in rather than silent. A zone with no depot has
@@ -1454,11 +1519,13 @@ public class TerritoryService(
                 .ToListAsync();
 
             if (clash.Count > 0)
+            {
                 throw new InvalidOperationException(
                     $"Zone number {req.ZoneNumber} is already used at this depot by "
                     + $"{string.Join(", ", clash)}. A schedule ticking {req.ZoneNumber} would then "
                     + "serve both zones. Pick an unused number, or resend with allowSharedNumber to "
                     + "mean both.");
+            }
         }
 
         // Normalise once, server-side, so the stored spelling does not depend
@@ -1471,10 +1538,17 @@ public class TerritoryService(
                          StringSplitOptions.RemoveEmptyEntries)))
         {
             var zip = raw.Trim();
-            if (zip.Length is > 0 and < 5 && zip.All(char.IsDigit)) zip = zip.PadLeft(5, '0');
+            if (zip.Length is > 0 and < 5 && zip.All(char.IsDigit))
+            {
+                zip = zip.PadLeft(5, '0');
+            }
+
             if (zip.Length == 5 && zip.All(char.IsDigit))
             {
-                if (!wanted.Contains(zip)) wanted.Add(zip);
+                if (!wanted.Contains(zip))
+                {
+                    wanted.Add(zip);
+                }
             }
             else if (!ignored.Contains(raw.Trim()))
             {
@@ -1716,7 +1790,9 @@ public class TerritoryService(
     private static void RequireName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
+        {
             throw new InvalidOperationException("Name is required.");
+        }
     }
 
     /// <summary>

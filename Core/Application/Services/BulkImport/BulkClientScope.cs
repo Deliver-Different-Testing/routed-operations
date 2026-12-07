@@ -79,7 +79,11 @@ public sealed class BulkClientScope(IHttpContextAccessor httpContextAccessor, IB
     // default branch). Null when the caller is not branch limited, so existing behaviour is untouched.
     private Expression<Func<TucClient, bool>>? BranchLimit()
     {
-        if (branchGuard is null || !branchGuard.IsRestricted) return null;
+        if (branchGuard is null || !branchGuard.IsRestricted)
+        {
+            return null;
+        }
+
         var ids = branchGuard.BranchIds;
         var defaultInScope = branchGuard.DefaultBranchInScope;
         return c => (c.BranchId != null && ids.Contains(c.BranchId.Value))
@@ -89,7 +93,11 @@ public sealed class BulkClientScope(IHttpContextAccessor httpContextAccessor, IB
 
     private static Expression<Func<TucClient, bool>> And(Expression<Func<TucClient, bool>> a, Expression<Func<TucClient, bool>>? b)
     {
-        if (b is null) return a;
+        if (b is null)
+        {
+            return a;
+        }
+
         var body = Expression.AndAlso(a.Body, new ReplaceParameter(b.Parameters[0], a.Parameters[0]).Visit(b.Body));
         return Expression.Lambda<Func<TucClient, bool>>(body, a.Parameters);
     }
@@ -111,10 +119,14 @@ public sealed class BulkClientScope(IHttpContextAccessor httpContextAccessor, IB
 
     public Expression<Func<TucClient, bool>> CanActFor(int contactId)
     {
-        if (IsStaff) return And(c => c.UcclActive, BranchLimit());
+        if (IsStaff)
+        {
+            return And(c => c.UcclActive, BranchLimit());
+        }
+
         return c => c.UcclActive
-            && (c.TucClientContacts.Any(x => x.UcctId == contactId && x.Active)
-                || c.TblClientContacts.Any(x => x.ContactId == contactId && x.Contact.Active));
+                    && (c.TucClientContacts.Any(x => x.UcctId == contactId && x.Active)
+                        || c.TblClientContacts.Any(x => x.ContactId == contactId && x.Contact.Active));
     }
 
     public Task<bool> CanActForClientAsync(DespatchContext context, int contactId, int clientId) =>
@@ -125,7 +137,11 @@ public sealed class BulkClientScope(IHttpContextAccessor httpContextAccessor, IB
 
     public async Task<IReadOnlySet<int>?> ActForClientIdsAsync(DespatchContext context, int contactId)
     {
-        if (IsStaff && BranchLimit() is null) return null;   // staff with no branches: unrestricted, as before
+        if (IsStaff && BranchLimit() is null)
+        {
+            return null;   // staff with no branches: unrestricted, as before
+        }
+
         var ids = await context.TucClients.AsNoTracking()
             .Where(CanActFor(contactId))
             .Select(c => c.UcclId)

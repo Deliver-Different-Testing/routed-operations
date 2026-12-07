@@ -20,7 +20,10 @@ public class HubUrlProvider(IHttpContextAccessor httpContextAccessor) : IHubUrlP
     {
         var claimUrl = httpContextAccessor.HttpContext?.User
             .FindFirstValue("DriverHubUrl");
-        if (!string.IsNullOrWhiteSpace(claimUrl)) return claimUrl;
+        if (!string.IsNullOrWhiteSpace(claimUrl))
+        {
+            return claimUrl;
+        }
 
         // Env fallback for dev + ops override. Empty env var falls
         // through to null so the SMS body knows to omit the link.

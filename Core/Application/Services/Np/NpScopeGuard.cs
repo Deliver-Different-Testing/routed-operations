@@ -33,7 +33,10 @@ public class NpScopeGuard(
     public async Task EnsureTucJobInScopeAsync(int jobId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope.IsAdmin) return;
+        if (scope.IsAdmin)
+        {
+            return;
+        }
 
         await using var context = await contextFactory.CreateDbContextAsync();
         var rowNpAgentId = await context.TucJobs
@@ -42,13 +45,18 @@ public class NpScopeGuard(
             .FirstOrDefaultAsync();
 
         if (rowNpAgentId != scope.NpAgentId)
+        {
             throw new NpLabelScopeException($"tucJob {jobId} is outside your NP scope.");
+        }
     }
 
     public async Task EnsureBulkJobInScopeAsync(int bulkJobId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope.IsAdmin) return;
+        if (scope.IsAdmin)
+        {
+            return;
+        }
 
         await using var context = await contextFactory.CreateDbContextAsync();
         // Reach through TblBulkJob.JobId to tucJob.ucjbID for NpAgentId.
@@ -62,13 +70,18 @@ public class NpScopeGuard(
             .FirstOrDefaultAsync();
 
         if (rowNpAgentId != scope.NpAgentId)
+        {
             throw new NpLabelScopeException($"tblBulkJob {bulkJobId} is outside your NP scope.");
+        }
     }
 
     public async Task EnsureTucJobByNumberInScopeAsync(string jobNumber)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope.IsAdmin) return;
+        if (scope.IsAdmin)
+        {
+            return;
+        }
 
         await using var context = await contextFactory.CreateDbContextAsync();
         // Any tucJob row with the number must match the scope. If any
@@ -78,13 +91,18 @@ public class NpScopeGuard(
             .AnyAsync(j => j.NpAgentId != scope.NpAgentId);
 
         if (mismatched)
+        {
             throw new NpLabelScopeException($"Job number '{jobNumber}' is outside your NP scope.");
+        }
     }
 
     public async Task EnsureRouteInScopeAsync(int routeId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope.IsAdmin) return;
+        if (scope.IsAdmin)
+        {
+            return;
+        }
 
         await using var context = await contextFactory.CreateDbContextAsync();
         // Route is in scope only if EVERY non-void tucJob on the route
@@ -95,13 +113,18 @@ public class NpScopeGuard(
             .AnyAsync(j => j.NpAgentId != scope.NpAgentId);
 
         if (mixed)
+        {
             throw new NpLabelScopeException($"Route {routeId} has jobs outside your NP scope.");
+        }
     }
 
     public async Task EnsureRunInScopeAsync(int runId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope.IsAdmin) return;
+        if (scope.IsAdmin)
+        {
+            return;
+        }
 
         // Synthetic Route Run ids come through negative; delegate to
         // EnsureRouteInScopeAsync(-runId) per master Section 1.
@@ -123,17 +146,24 @@ public class NpScopeGuard(
         ).AnyAsync(np => np != scope.NpAgentId);
 
         if (mixed)
+        {
             throw new NpLabelScopeException($"Run {runId} has jobs outside your NP scope.");
+        }
     }
 
-    public async Task EnsureMobileInScopeAsync(string mobile)
+    public async Task EnsureMobileInScopeAsync(string? mobile)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope.IsAdmin) return;
+        if (scope.IsAdmin)
+        {
+            return;
+        }
 
         var trimmed = mobile?.Trim();
         if (string.IsNullOrEmpty(trimmed) || scope.NpAgentId == null)
+        {
             throw new NpLabelScopeException("Mobile is outside your NP scope.");
+        }
 
         // The mobile is in scope when ANY non-void bulk job carrying it
         // belongs to the NP, judged on tucJob.NpAgentId via TblBulkJob.JobId
@@ -148,6 +178,8 @@ public class NpScopeGuard(
         ).AnyAsync(np => np == scope.NpAgentId);
 
         if (!inScope)
+        {
             throw new NpLabelScopeException("Mobile is outside your NP scope.");
+        }
     }
 }

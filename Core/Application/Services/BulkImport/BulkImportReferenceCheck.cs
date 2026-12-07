@@ -19,8 +19,6 @@ public partial class BulkImportServiceV2
         var response = new BulkReferenceCheckResponse(request.MessageId);
         var rows = request.Rows ?? new List<BulkReferenceCheckRow>();
 
-        static string CodeKey(string? code) => code?.Trim().ToUpperInvariant() ?? "";
-        bool HasId(BulkReferenceCheckRow r) => r.ClientId is > 0;
         var ids = rows.Where(HasId).Select(r => r.ClientId!.Value).Distinct().ToList();
         var codes = rows.Where(r => !HasId(r)).Select(r => CodeKey(r.ClientCode)).Where(c => c.Length > 0).Distinct().ToList();
 
@@ -35,28 +33,38 @@ public partial class BulkImportServiceV2
         // Indexed by position, so a repeated RowNumber cannot collide.
         var known = new List<ReferenceCheckRow>();
         var notFound = new Dictionary<int, string>();
-        for (int i = 0; i < rows.Count; i++)
+        for (var i = 0; i < rows.Count; i++)
         {
             var row = rows[i];
-            int? clientId = HasId(row)
+            var clientId = HasId(row)
                 ? (byId.Contains(row.ClientId!.Value) ? row.ClientId : null)
                 : byCode.TryGetValue(CodeKey(row.ClientCode), out var found) ? found : null;
             if (clientId == null)
+            {
                 notFound[i] = $"Client not found. ClientID: {row.ClientId}, ClientCode: {row.ClientCode}";
+            }
             else
+            {
                 known.Add(new ReferenceCheckRow(i, clientId.Value, row.ReferenceA ?? "", row.ReferenceB ?? ""));
+            }
         }
 
         var refusals = await ReferenceRefusals(known);
-        for (int i = 0; i < rows.Count; i++)
+        for (var i = 0; i < rows.Count; i++)
         {
             if (notFound.TryGetValue(i, out var error) || refusals.TryGetValue(i, out error))
+            {
                 response.Errors.Add(new BulkReferenceCheckError { RowNumber = rows[i].RowNumber, Error = error });
+            }
         }
 
         response.Success = true;
         Log.Information("({MessageId}) [ReferenceCheck] {Rows} rows, {Refused} refused", request.MessageId, rows.Count, response.Errors.Count);
         return response;
+
+        static string CodeKey(string? code) => code?.Trim().ToUpperInvariant() ?? "";
+
+        bool HasId(BulkReferenceCheckRow r) => r.ClientId is > 0;
     }
 
     // Refusal text by RowNo. The list query runs only for rows whose client has a
@@ -65,7 +73,10 @@ public partial class BulkImportServiceV2
         IReadOnlyList<ReferenceCheckRow> rows, Dictionary<int, TruckClientFacts>? knownClients = null)
     {
         var refusals = new Dictionary<int, string>();
-        if (rows.Count == 0) return refusals;
+        if (rows.Count == 0)
+        {
+            return refusals;
+        }
 
         var facts = knownClients ?? new Dictionary<int, TruckClientFacts>();
         var toLoad = rows.Select(r => r.ClientId).Distinct().Where(id => !facts.ContainsKey(id)).ToList();
@@ -73,7 +84,10 @@ public partial class BulkImportServiceV2
         {
             var loaded = await _truckPreflight.LoadClientsAsync(toLoad);
             foreach (var id in toLoad)
-                if (loaded.TryGetValue(id, out var client)) facts[id] = client;
+                if (loaded.TryGetValue(id, out var client))
+                {
+                    facts[id] = client;
+                }
         }
 
         var listRows = rows
@@ -83,11 +97,18 @@ public partial class BulkImportServiceV2
 
         foreach (var row in rows)
         {
-            if (!facts.TryGetValue(row.ClientId, out var client)) continue;
+            if (!facts.TryGetValue(row.ClientId, out var client))
+            {
+                continue;
+            }
+
             ReferenceListResult? list = null;
             lists?.TryGetValue(row.RowNo, out list);
             var refusal = ClientReferenceRule.Refusal(client, row.ReferenceA, row.ReferenceB, list?.ReferenceAInList ?? true, list?.ReferenceBInList ?? true);
-            if (refusal != null) refusals[row.RowNo] = refusal;
+            if (refusal != null)
+            {
+                refusals[row.RowNo] = refusal;
+            }
         }
         return refusals;
     }
@@ -106,7 +127,7 @@ public partial class BulkImportServiceV2
 
         var refused = new List<BulkImportJobCreateDto>();
         var kept = new List<BulkImportJobCreateDto>();
-        for (int i = 0; i < jobs.Count; i++)
+        for (var i = 0; i < jobs.Count; i++)
         {
             if (refusals.TryGetValue(i, out var error))
             {

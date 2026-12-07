@@ -10,9 +10,15 @@ public class BranchScopeResolver(IHttpContextAccessor httpContextAccessor) : IBr
     public BranchScope Resolve()
     {
         var http = httpContextAccessor.HttpContext;
-        if (http is null) return BranchScope.Unrestricted;   // background work: no request, no scope
+        if (http is null)
+        {
+            return BranchScope.Unrestricted;   // background work: no request, no scope
+        }
 
-        if (http.Items.TryGetValue(CacheKey, out var cached) && cached is BranchScope prior) return prior;
+        if (http.Items.TryGetValue(CacheKey, out var cached) && cached is BranchScope prior)
+        {
+            return prior;
+        }
 
         var scope = ResolveFromClaims(http);
         http.Items[CacheKey] = scope;
@@ -26,7 +32,9 @@ public class BranchScopeResolver(IHttpContextAccessor httpContextAccessor) : IBr
         // Only tenant staff are branch limited. Network partners (NP rules), DF Admin, customers and couriers never are.
         var clientTypeId = user.Claims.FirstOrDefault(c => c.Type == "ClientTypeId")?.Value;
         if (!CallerLane.IsStaff(user) || CallerLane.IsNetworkPartner(user) || clientTypeId == "5")
+        {
             return BranchScope.Unrestricted;
+        }
 
         return Parse(user.Claims.FirstOrDefault(c => c.Type == ClaimType)?.Value);
     }
@@ -37,12 +45,19 @@ public class BranchScopeResolver(IHttpContextAccessor httpContextAccessor) : IBr
     /// </summary>
     public static BranchScope Parse(string? raw)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return BranchScope.Unrestricted;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return BranchScope.Unrestricted;
+        }
 
         var ids = new List<int>();
         foreach (var token in raw.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {
-            if (!int.TryParse(token, out var id) || id <= 0) return BranchScope.Restricted([]);
+            if (!int.TryParse(token, out var id) || id <= 0)
+            {
+                return BranchScope.Restricted([]);
+            }
+
             ids.Add(id);
         }
 

@@ -1,4 +1,3 @@
-using DeliverDifferent.AccessControl;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Clients;
 using RoutedOperations.Core.Application.Dtos.BulkImport.Common;
@@ -42,7 +41,7 @@ public class ClientService(
     /// with who did it.
     /// </summary>
     public async Task<ClientGeocodeResponse> GeocodeSiteAsync(
-        int clientId, ClientGeocodeRequest request, HereGeocodeService geocoder, string actor)
+        int clientId, ClientGeocodeRequest? request, HereGeocodeService geocoder, string actor)
     {
         var client = await Context.TucClients.FirstOrDefaultAsync(c => c.UcclId == clientId)
             ?? throw new InvalidOperationException($"Client {clientId} not found.");
@@ -223,7 +222,9 @@ public class ClientService(
                 .FirstOrDefaultAsync();
 
         if (clientSettings == null)
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client or contact.");
+        }
 
         clientSettings.Schedules = (await BookableSchedules.LoadAsync(Context, clientId))
             .Select(s => new ScheduleDto()
@@ -262,7 +263,9 @@ public class ClientService(
             foreach (var sc in clientSettings.Schedules)
             {
                 if (sc.Speed != null && speedNames.TryGetValue(sc.Speed.Id, out var name))
+                {
                     sc.Speed.Name = name;
+                }
             }
         }
 
@@ -279,7 +282,7 @@ public class ClientService(
         if (request.BookDate.Kind == DateTimeKind.Utc)
         {
             request.BookDate = TimeZoneUtility.ConvertToTenantTime(request.BookDate, httpContextAccessor);
-            Log.Information($"({request.MessageId})({contactId}) [GetSchedulesByBookDate] Converted BookDate from UTC to tenant timezone: {request.BookDate:yyyy-MM-dd HH:mm:ss}");
+            Log.Information("({RequestMessageId})({ContactId}) [GetSchedulesByBookDate] Converted BookDate from UTC to tenant timezone: {RequestBookDate:yyyy-MM-dd HH:mm:ss}", request.MessageId, contactId, request.BookDate);
         }
 
         // Ported from legacy with the result of the check thrown away (no
@@ -287,7 +290,9 @@ public class ClientService(
         // at tblClientContact. Now it stops, using the shared scope rule.
         // Staff stay unchecked, as before.
         if (!scope.IsStaff && !await scope.CanActForClientAsync(Context, contactId, request.ClientId))
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
+        }
 
         var dayOfWeekShort = request.BookDate.DayOfWeek == DayOfWeek.Sunday
             ? (short)7

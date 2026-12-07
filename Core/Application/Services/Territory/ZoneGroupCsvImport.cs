@@ -45,7 +45,7 @@ public static class ZoneGroupCsvImport
 
     private static readonly string[] ExpectedHeader = ["Zone", "Postcode", "Suburb"];
 
-    public static ParseResult Parse(string csv, bool isUs)
+    public static ParseResult Parse(string? csv, bool isUs)
     {
         var rows = new List<ParsedRow>();
         var errors = new List<string>();
@@ -73,7 +73,10 @@ public static class ZoneGroupCsvImport
         {
             var line = i + 1;
             var cells = records[i];
-            if (cells.All(string.IsNullOrWhiteSpace)) continue;
+            if (cells.All(string.IsNullOrWhiteSpace))
+            {
+                continue;
+            }
 
             var zoneText = Cell(cells, 0);
             var codeText = Cell(cells, 1);
@@ -122,29 +125,46 @@ public static class ZoneGroupCsvImport
                     : number.ToString("D4");
             }
 
-            if (!ok) continue;
+            if (!ok)
+            {
+                continue;
+            }
+
             if (noZone && pendingError == null)
+            {
                 pendingError = $"Row {line}: ZIP {code} has no zone number.";
+            }
 
             if (firstSeen.TryGetValue(code, out var earlier))
             {
                 // The same row twice is a harmless repeat. Two zones is a
                 // question only the operator can answer.
                 if (earlier.Zone != zone)
+                {
                     errors.Add($"{(isUs ? "ZIP" : "Postcode")} {code} is on rows {earlier.Line} and {line} "
-                        + $"with different zones ({earlier.Zone} and {zone}). Keep one of them.");
+                               + $"with different zones ({earlier.Zone} and {zone}). Keep one of them.");
+                }
+
                 continue;
             }
 
             var row = new ParsedRow(line, zone, code, suburb);
             firstSeen[code] = row;
-            if (pendingError != null) pending.Add(new PendingRow(line, zone, code, pendingError, junk));
-            else rows.Add(row);
+            if (pendingError != null)
+            {
+                pending.Add(new PendingRow(line, zone, code, pendingError, junk));
+            }
+            else
+            {
+                rows.Add(row);
+            }
         }
 
         if (rows.Count == 0 && pending.Count == 0 && errors.Count == 0)
+        {
             errors.Add($"The file has no {noun}s in it. Uploading it would empty the group, "
-                + $"so to empty a group remove its {noun}s in the group itself.");
+                       + $"so to empty a group remove its {noun}s in the group itself.");
+        }
 
         return new ParseResult(rows, errors, pending);
     }
@@ -158,7 +178,10 @@ public static class ZoneGroupCsvImport
     private static string Canonical(string codeText, bool isUs)
     {
         if (isUs || !codeText.All(char.IsAsciiDigit) || !long.TryParse(codeText, out var n) || n <= 9999)
+        {
             return codeText;
+        }
+
         return n.ToString();
     }
 
@@ -194,12 +217,19 @@ public static class ZoneGroupCsvImport
             // Nit 7: junk the group already stores cannot be put right from
             // the file (only re-stated as it is), so say where to fix it.
             else if (p.Junk && held != null)
+            {
                 errors.Add(p.Error + " Fix or remove it in the group first.");
-            else errors.Add(p.Error);
+            }
+            else
+            {
+                errors.Add(p.Error);
+            }
         }
 
         if (errors.Count > 0)
+        {
             return new ZoneGroupImportPreview([], [], [], [], 0, errors, null);
+        }
 
         var added = new List<AddedRow>();
         var moved = new List<MovedRow>();
@@ -216,7 +246,11 @@ public static class ZoneGroupCsvImport
             }
 
             var moves = existing.Where(c => c.Zone != row.Zone).ToList();
-            if (moves.Count == 0) unchanged++;
+            if (moves.Count == 0)
+            {
+                unchanged++;
+            }
+
             moved.AddRange(moves.Select(c => new MovedRow(c.Id, c.Code, c.Zone, row.Zone, row.Line, !groupZones.Contains(row.Zone))));
         }
 
@@ -262,9 +296,16 @@ public static class ZoneGroupCsvImport
                 if (c == '"')
                 {
                     if (i + 1 < text.Length && text[i + 1] == '"') { field.Append('"'); i++; }
-                    else quoted = false;
+                    else
+                    {
+                        quoted = false;
+                    }
                 }
-                else field.Append(c);
+                else
+                {
+                    field.Append(c);
+                }
+
                 continue;
             }
 
@@ -283,7 +324,11 @@ public static class ZoneGroupCsvImport
                     break;
                 case '\r':
                 case '\n':
-                    if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+                    if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
+                    {
+                        i++;
+                    }
+
                     record.Add(field.ToString());
                     records.Add(record);
                     record = [];

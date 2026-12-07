@@ -86,7 +86,10 @@ public static class P2PItemCalculator
     {
         var cubic = length * width * height * (isNz ? NzCubicFactor : UsCubicFactor);
         if (string.IsNullOrWhiteSpace(packageName))
+        {
             cubic = Math.Round(cubic, 3, MidpointRounding.AwayFromZero);
+        }
+
         return Math.Round(cubic, 4, MidpointRounding.AwayFromZero);
     }
 
@@ -167,14 +170,21 @@ public sealed class BulkP2PItemInserter(IP2PItemBatchSql sql, Func<TimeSpan, Tas
             current.Add(job);
             currentItems += job.Quantity;
         }
-        if (current.Count > 0) batches.Add(current);
+        if (current.Count > 0)
+        {
+            batches.Add(current);
+        }
+
         return batches;
     }
 
     public async Task<IReadOnlyList<P2PItemFailure>> InsertAsync(IReadOnlyList<P2PItemJob> jobs, bool isNz)
     {
         var failures = new List<P2PItemFailure>();
-        if (jobs.Count == 0) return failures;
+        if (jobs.Count == 0)
+        {
+            return failures;
+        }
 
         IReadOnlySet<int> withCourier;
         try

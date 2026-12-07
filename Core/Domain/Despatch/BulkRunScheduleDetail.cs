@@ -133,7 +133,11 @@ public class BulkRunScheduleDetail
     /// </summary>
     public bool RunsOn(int dayOfWeek)
     {
-        if (string.IsNullOrEmpty(WeekDays) || dayOfWeek < 1 || dayOfWeek > 7) return false;
+        if (string.IsNullOrEmpty(WeekDays) || dayOfWeek < 1 || dayOfWeek > 7)
+        {
+            return false;
+        }
+
         return WeekDays.Length >= dayOfWeek && WeekDays[dayOfWeek - 1] == '1';
     }
 }

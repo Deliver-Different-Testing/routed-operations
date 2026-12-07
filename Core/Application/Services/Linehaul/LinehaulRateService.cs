@@ -68,8 +68,15 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
         int? fromDepotId = null, int? toDepotId = null, int? clientId = null)
     {
         var runQuery = Context.TblbulkLinehaulRuns.AsNoTracking().AsQueryable();
-        if (fromDepotId.HasValue) runQuery = runQuery.Where(r => r.FromDepotId == fromDepotId.Value);
-        if (toDepotId.HasValue) runQuery = runQuery.Where(r => r.ToDepotId == toDepotId.Value);
+        if (fromDepotId.HasValue)
+        {
+            runQuery = runQuery.Where(r => r.FromDepotId == fromDepotId.Value);
+        }
+
+        if (toDepotId.HasValue)
+        {
+            runQuery = runQuery.Where(r => r.ToDepotId == toDepotId.Value);
+        }
 
         var runs = await runQuery
             .Select(r => new
@@ -77,7 +84,10 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 r.Id, r.RunName, r.FromDepotId, r.ToDepotId, r.StartTime, r.DespatchTime
             })
             .ToListAsync();
-        if (runs.Count == 0) return [];
+        if (runs.Count == 0)
+        {
+            return [];
+        }
 
         var runIds = runs.Select(r => r.Id).ToList();
 
@@ -195,7 +205,10 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 x.AmountPercentage, x.Active
             })
             .ToListAsync();
-        if (rows.Count == 0) return [];
+        if (rows.Count == 0)
+        {
+            return [];
+        }
 
         var ids = rows.Select(x => x.ScheduleId!.Value).Distinct().ToList();
         var names = await Context.BulkRunScheduleHeaders.AsNoTracking()
@@ -244,23 +257,34 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
     public async Task<LinehaulSpeedCellDto> UpsertAsync(LinehaulRateUpsertRequest req)
     {
         if (req is { Amount: not null, AmountPercentage: not null })
+        {
             throw new InvalidOperationException(
                 "A linehaul price is either a dollar amount or a percentage, not both. "
                 + "Clear one of them.");
+        }
+
         if (req.Amount is < 0 || req.AmountPercentage is < 0)
+        {
             throw new InvalidOperationException("A linehaul price cannot be negative.");
+        }
 
         if (!await Context.TblbulkLinehaulRuns.AsNoTracking()
                 .AnyAsync(r => r.Id == req.LinehaulRunId))
+        {
             throw new InvalidOperationException($"Linehaul run {req.LinehaulRunId} not found.");
+        }
 
         if (req.ClientId.HasValue
             && !await Context.TucClients.AsNoTracking().AnyAsync(c => c.UcclId == req.ClientId.Value))
+        {
             throw new InvalidOperationException($"Client {req.ClientId} not found.");
+        }
 
         if (req.SpeedId.HasValue
             && !await Context.TucJobTypes.AsNoTracking().AnyAsync(t => t.UcjtId == req.SpeedId.Value))
+        {
             throw new InvalidOperationException($"Speed {req.SpeedId} not found.");
+        }
 
         var existing = await Context.BulkLinehaulRates
             .Where(x => x.LinehaulRunId == req.LinehaulRunId
@@ -278,7 +302,9 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
         if (existing.Count == 0)
         {
             if (clearing)
+            {
                 return new LinehaulSpeedCellDto(req.SpeedId, SpeedLabel(req.SpeedId), null, null, null);
+            }
 
             var row = new Domain.Despatch.BulkLinehaulRate
             {

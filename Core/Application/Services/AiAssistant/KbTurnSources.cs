@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 namespace RoutedOperations.Core.Application.Services.AiAssistant;
 
 public sealed record KbSource(Guid ArticleId, string Title, bool IsFaq);

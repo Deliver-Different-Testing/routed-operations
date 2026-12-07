@@ -31,7 +31,11 @@ public class RunCommitService(
     // Branches B2c: a branch-limited caller may only send their own jobs live (see IBranchScopeGuard.ActionableBulkJobIdsAsync).
     private async Task<IReadOnlySet<int>?> ActionableAsync(IEnumerable<int> bulkJobIds)
     {
-        if (branchGuard is not { IsRestricted: true }) return null;
+        if (branchGuard is not { IsRestricted: true })
+        {
+            return null;
+        }
+
         return await branchGuard.ActionableBulkJobIdsAsync([.. bulkJobIds.Distinct()]);
     }
 
@@ -42,7 +46,11 @@ public class RunCommitService(
     // Branches B2c: the courier a restricted caller dispatches with must be one of their own. Null when unrestricted (nothing to check).
     private async Task<IReadOnlySet<int>?> UsableCouriersAsync(IEnumerable<int?> courierIds)
     {
-        if (branchGuard is not { IsRestricted: true }) return null;
+        if (branchGuard is not { IsRestricted: true })
+        {
+            return null;
+        }
+
         return await branchGuard.VisibleCourierIdsAsync([.. courierIds.Where(c => c.HasValue).Select(c => c!.Value).Distinct()]);
     }
 
@@ -137,10 +145,16 @@ public class RunCommitService(
         var results = new List<DispatchResult>();
         var allowed = await ActionableAsync(request.JobIds);
         if (allowed is not null && !request.JobIds.Any(allowed.Contains))
+        {
             return [.. request.JobIds.Select(_ => NotFound())];   // nothing of theirs: no need to reach the tenant database
+        }
+
         var usableCouriers = await UsableCouriersAsync([request.CourierId]);
         if (!CourierUsable(usableCouriers, request.CourierId))
+        {
             return [.. request.JobIds.Select(_ => CourierNotFound())];
+        }
+
         var connectionString = await ResolveTenantConnectionAsync();
 
         var runName = request.RunName ?? "Selected Jobs";
@@ -206,18 +220,26 @@ public class RunCommitService(
         var tenantId = httpContextAccessor.HttpContext?.User.Claims
             .FirstOrDefault(x => x.Type == "CurrentTenantID")?.Value;
         if (string.IsNullOrEmpty(tenantId))
+        {
             throw new InvalidOperationException(
                 "RunCommitService called without CurrentTenantID - request is not authenticated to a tenant.");
+        }
 
         var cacheKey = TenantConnectionCache.Key(tenantId);
         var connectionString = await connectionStringManager.GetConnectionStringAsync(cacheKey);
         if (string.IsNullOrEmpty(connectionString))
             // Transitional: sessions seeded under the old shared key.
+        {
             connectionString = await connectionStringManager
                 .GetConnectionStringAsync(TenantConnectionCache.LegacyKey(tenantId));
+        }
+
         if (string.IsNullOrEmpty(connectionString))
+        {
             throw new InvalidOperationException(
                 $"RunCommitService could not resolve connection string for tenant {tenantId}.");
+        }
+
         return TenantConnectionCache.ApplyOwnCredentials(connectionString);
     }
 }

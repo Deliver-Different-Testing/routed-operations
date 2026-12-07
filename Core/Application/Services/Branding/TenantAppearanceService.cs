@@ -30,20 +30,37 @@ public class TenantAppearanceService(IDbContextFactory<DynamicDespatchDbContext>
 
     public static Dictionary<string, string>? Parse(string? json)
     {
-        if (string.IsNullOrWhiteSpace(json)) return null;
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
         try
         {
             using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
             var result = new Dictionary<string, string>();
             foreach (var prop in doc.RootElement.EnumerateObject())
             {
-                if (prop.Value.ValueKind != JsonValueKind.String) continue;
+                if (prop.Value.ValueKind != JsonValueKind.String)
+                {
+                    continue;
+                }
+
                 var value = prop.Value.GetString() ?? "";
                 var name = ColourFields.FirstOrDefault(f => string.Equals(f, prop.Name, StringComparison.OrdinalIgnoreCase));
-                if (name != null && Hex.IsMatch(value)) result[name] = value;
+                if (name != null && Hex.IsMatch(value))
+                {
+                    result[name] = value;
+                }
                 else if (string.Equals(prop.Name, "contrast", StringComparison.OrdinalIgnoreCase) && Contrasts.Contains(value))
+                {
                     result["contrast"] = value;
+                }
             }
             return result.Count == 0 ? null : result;
         }

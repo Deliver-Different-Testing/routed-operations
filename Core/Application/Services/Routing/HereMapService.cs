@@ -117,9 +117,13 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
         for (var i = 0; i < middleDestinations.Count; i++)
             idToName[$"destination{i}"] = middleDestinations[i].Name;
         if (fixedEnd != null)
+        {
             idToName["end"] = fixedEnd.Name;
+        }
         else if (request.ReturnToStart)
+        {
             idToName["end"] = request.Start.Name;
+        }
 
         // Order the waypoints by sequence (start has sequence 0).
         var ordered = waypoints.OrderBy(w => w.sequence).ToList();
@@ -158,7 +162,7 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
     /// leave headroom and stitch results end-to-end - each chunk overlaps the
     /// previous chunk's terminal stop so the polyline stays contiguous.
     /// </summary>
-    public async Task<List<LatLngDto>?> RoutePolylineAsync(List<HereSequenceStop> stops)
+    public async Task<List<LatLngDto>?> RoutePolylineAsync(List<HereSequenceStop>? stops)
     {
         EnsureConfigured();
         if (stops == null || stops.Count < 2)
@@ -208,16 +212,31 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
 
             foreach (var section in sections)
             {
-                if (string.IsNullOrEmpty(section.polyline)) continue;
+                if (string.IsNullOrEmpty(section.polyline))
+                {
+                    continue;
+                }
+
                 var decoded = FlexiblePolyline.Decode(section.polyline);
-                if (decoded.Count == 0) continue;
+                if (decoded.Count == 0)
+                {
+                    continue;
+                }
+
                 if (points.Count > 0 && SamePoint(points[^1], decoded[0]))
+                {
                     points.AddRange(decoded.Skip(1));
+                }
                 else
+                {
                     points.AddRange(decoded);
+                }
             }
 
-            if (chunkEnd == stops.Count - 1) break;
+            if (chunkEnd == stops.Count - 1)
+            {
+                break;
+            }
         }
 
         return points.Count == 0 ? null : points;
@@ -304,13 +323,20 @@ internal static class FlexiblePolyline
     public static List<LatLngDto> Decode(string encoded)
     {
         var result = new List<LatLngDto>();
-        if (string.IsNullOrEmpty(encoded)) return result;
+        if (string.IsNullOrEmpty(encoded))
+        {
+            return result;
+        }
 
         var idx = 0;
         // Header: version (1), then a bit-packed value containing precision (3 bits),
         // 3rd-dim type (3 bits), 3rd-dim precision (4 bits).
         var version = DecodeUnsignedVarint(encoded, ref idx);
-        if (version != 1) return result;
+        if (version != 1)
+        {
+            return result;
+        }
+
         var header = DecodeUnsignedVarint(encoded, ref idx);
         var precision = (int)(header & 15);
         var thirdDimType = (int)((header >> 4) & 7);
@@ -322,11 +348,19 @@ internal static class FlexiblePolyline
         while (idx < encoded.Length)
         {
             lat += DecodeSignedVarint(encoded, ref idx);
-            if (idx >= encoded.Length) break;
+            if (idx >= encoded.Length)
+            {
+                break;
+            }
+
             lng += DecodeSignedVarint(encoded, ref idx);
             if (thirdDimType != 0)
             {
-                if (idx >= encoded.Length) break;
+                if (idx >= encoded.Length)
+                {
+                    break;
+                }
+
                 // 3rd dimension present; consume + discard.
                 DecodeSignedVarint(encoded, ref idx);
             }
@@ -342,11 +376,23 @@ internal static class FlexiblePolyline
         while (idx < s.Length)
         {
             var ch = s[idx++];
-            if (ch >= Decoding.Length) return 0;
+            if (ch >= Decoding.Length)
+            {
+                return 0;
+            }
+
             var v = Decoding[ch];
-            if (v < 0) return 0;
+            if (v < 0)
+            {
+                return 0;
+            }
+
             value |= (long)(v & 0x1F) << shift;
-            if ((v & 0x20) == 0) return value;
+            if ((v & 0x20) == 0)
+            {
+                return value;
+            }
+
             shift += 5;
         }
         return value;

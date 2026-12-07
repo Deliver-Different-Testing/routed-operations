@@ -36,7 +36,11 @@ public class RecurringLinehaulService(
     public async Task<RecurringLinehaulRunDto?> GetAsync(int id)
     {
         var run = await Context.TblbulkLinehaulRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
-        if (run is null) return null;
+        if (run is null)
+        {
+            return null;
+        }
+
         return (await EnrichAsync([run])).Single();
     }
 
@@ -59,7 +63,11 @@ public class RecurringLinehaulService(
 
         // Branches B2c: branch-limited staff pick only couriers in their branches.
         var courierQuery = Context.TucCouriers.AsNoTracking().Where(c => c.Active).ExcludeClientDrivers(Context);   // M4d
-        if (branchGuard is not null) courierQuery = await branchGuard.WhereCourierVisibleAsync(courierQuery);
+        if (branchGuard is not null)
+        {
+            courierQuery = await branchGuard.WhereCourierVisibleAsync(courierQuery);
+        }
+
         var couriers = await courierQuery
             .OrderBy(c => c.UccrName).ThenBy(c => c.UccrSurname)
             .Select(c => new RecurringLinehaulCourierLookupDto
@@ -78,7 +86,10 @@ public class RecurringLinehaulService(
     public async Task<List<RecurringLinehaulBookingLookupDto>> SearchLinkableBookingsAsync(int runId, string? q)
     {
         var term = (q ?? string.Empty).Trim();
-        if (term.Length < 2) return [];
+        if (term.Length < 2)
+        {
+            return [];
+        }
 
         return await Context.TucJobBookings.AsNoTracking()
             .Where(b => b.UcbkActive == true && b.ParentId == null)
@@ -141,7 +152,10 @@ public class RecurringLinehaulService(
     public async Task<RecurringLinehaulMutationResult> CreateAsync(RecurringLinehaulRunUpsertDto dto)
     {
         var error = await ValidateAsync(dto, null);
-        if (error is not null) return RecurringLinehaulMutationResult.Invalid(error);
+        if (error is not null)
+        {
+            return RecurringLinehaulMutationResult.Invalid(error);
+        }
 
         var (targetType, courierId, agentId) = MapTarget(dto.DefaultTargetType, dto.DefaultTargetId);
         var run = new TblbulkLinehaulRun
@@ -172,10 +186,16 @@ public class RecurringLinehaulService(
     public async Task<RecurringLinehaulMutationResult> UpdateAsync(int id, RecurringLinehaulRunUpsertDto dto)
     {
         var run = await Context.TblbulkLinehaulRuns.FirstOrDefaultAsync(r => r.Id == id);
-        if (run is null) return RecurringLinehaulMutationResult.NotFoundResult();
+        if (run is null)
+        {
+            return RecurringLinehaulMutationResult.NotFoundResult();
+        }
 
         var error = await ValidateAsync(dto, id);
-        if (error is not null) return RecurringLinehaulMutationResult.Invalid(error);
+        if (error is not null)
+        {
+            return RecurringLinehaulMutationResult.Invalid(error);
+        }
 
         var (targetType, courierId, agentId) = MapTarget(dto.DefaultTargetType, dto.DefaultTargetId);
         run.RunName = dto.RunName!.Trim();
@@ -197,11 +217,17 @@ public class RecurringLinehaulService(
     public async Task<RecurringLinehaulMutationResult> DeleteAsync(int id)
     {
         var run = await Context.TblbulkLinehaulRuns.FirstOrDefaultAsync(r => r.Id == id);
-        if (run is null) return RecurringLinehaulMutationResult.NotFoundResult();
+        if (run is null)
+        {
+            return RecurringLinehaulMutationResult.NotFoundResult();
+        }
 
         var activeBindings = await Context.TblBulkScheduleLinehauls.AsNoTracking()
             .CountAsync(s => s.LinehaulRunId == id && s.Active == true);
-        if (activeBindings > 0) return RecurringLinehaulMutationResult.Blocked();
+        if (activeBindings > 0)
+        {
+            return RecurringLinehaulMutationResult.Blocked();
+        }
 
         Context.TblbulkLinehaulRuns.Remove(run);
         await Context.SaveChangesAsync();
@@ -211,9 +237,15 @@ public class RecurringLinehaulService(
     public async Task<RecurringLinehaulMutationResult> CopyAsync(int id)
     {
         var src = await Context.TblbulkLinehaulRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
-        if (src is null) return RecurringLinehaulMutationResult.NotFoundResult();
-        if (src.CourierId is int srcCourier && await Context.IsClientDriverCourierAsync(srcCourier))
+        if (src is null)
+        {
+            return RecurringLinehaulMutationResult.NotFoundResult();
+        }
+
+        if (src.CourierId is { } srcCourier && await Context.IsClientDriverCourierAsync(srcCourier))
+        {
             return RecurringLinehaulMutationResult.Invalid(CourierCandidateFilter.RefusalMessage + ".");
+        }
 
         var baseName = $"{src.RunName} (copy)";
         var name = baseName;
@@ -355,14 +387,27 @@ public class RecurringLinehaulService(
 
     public async Task<LinehaulRosterCellDto?> UpsertRosterCellAsync(LinehaulRosterUpsertDto dto)
     {
-        if (dto.DayOfWeek is < 1 or > 7) return null;
+        if (dto.DayOfWeek is < 1 or > 7)
+        {
+            return null;
+        }
 
         var (targetType, courierId, agentId) = MapTarget(dto.TargetType, dto.TargetId);
-        if (targetType is null || dto.TargetId <= 0) return null;
-        // M4d: a Client Driver courier never takes tenant work.
-        if (courierId is int cid && await Context.IsClientDriverCourierAsync(cid)) return null;
+        if (targetType is null || dto.TargetId <= 0)
+        {
+            return null;
+        }
 
-        if (!await Context.TblbulkLinehaulRuns.AnyAsync(r => r.Id == dto.LinehaulRunId)) return null;
+        // M4d: a Client Driver courier never takes tenant work.
+        if (courierId is { } cid && await Context.IsClientDriverCourierAsync(cid))
+        {
+            return null;
+        }
+
+        if (!await Context.TblbulkLinehaulRuns.AnyAsync(r => r.Id == dto.LinehaulRunId))
+        {
+            return null;
+        }
 
         var existing = await Context.DispatchLinehaulRunRosters
             .Where(x => x.IsActive && x.RosterDate == null
@@ -405,7 +450,10 @@ public class RecurringLinehaulService(
     public async Task<bool> DeleteRosterCellAsync(int rosterId)
     {
         var row = await Context.DispatchLinehaulRunRosters.FirstOrDefaultAsync(x => x.LinehaulRunRosterId == rosterId);
-        if (row is null) return false;
+        if (row is null)
+        {
+            return false;
+        }
 
         row.IsActive = false;
         await Context.SaveChangesAsync();
@@ -417,10 +465,25 @@ public class RecurringLinehaulService(
     private async Task<string?> ValidateAsync(RecurringLinehaulRunUpsertDto dto, int? id)
     {
         var name = dto.RunName?.Trim();
-        if (string.IsNullOrWhiteSpace(name)) return "Run name is required.";
-        if (name.Length > 50) return "Run name must be 50 characters or fewer.";
-        if (dto.FromDepotId <= 0 || dto.ToDepotId <= 0) return "From and To depots are required.";
-        if (dto.FromDepotId == dto.ToDepotId) return "From and To depots must be different.";
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "Run name is required.";
+        }
+
+        if (name.Length > 50)
+        {
+            return "Run name must be 50 characters or fewer.";
+        }
+
+        if (dto.FromDepotId <= 0 || dto.ToDepotId <= 0)
+        {
+            return "From and To depots are required.";
+        }
+
+        if (dto.FromDepotId == dto.ToDepotId)
+        {
+            return "From and To depots must be different.";
+        }
 
         var start = ParseTime(dto.StartTime);
         var despatch = ParseTime(dto.DespatchTime);
@@ -431,11 +494,16 @@ public class RecurringLinehaulService(
 
         var dupe = await Context.TblbulkLinehaulRuns.AsNoTracking()
             .AnyAsync(r => r.RunName == name && (id == null || r.Id != id));
-        if (dupe) return $"A linehaul run named \"{name}\" already exists.";
+        if (dupe)
+        {
+            return $"A linehaul run named \"{name}\" already exists.";
+        }
 
         var (_, courierId, _) = MapTarget(dto.DefaultTargetType, dto.DefaultTargetId);
-        if (courierId is int cid && await Context.IsClientDriverCourierAsync(cid))
+        if (courierId is { } cid && await Context.IsClientDriverCourierAsync(cid))
+        {
             return CourierCandidateFilter.RefusalMessage + ".";
+        }
 
         if (NormalizeMode(dto.Mode) == ModeFlight)
         {
@@ -464,7 +532,10 @@ public class RecurringLinehaulService(
 
     private async Task<List<RecurringLinehaulRunDto>> EnrichAsync(List<TblbulkLinehaulRun> runs)
     {
-        if (runs.Count == 0) return [];
+        if (runs.Count == 0)
+        {
+            return [];
+        }
 
         var runIds = runs.Select(r => r.Id).ToList();
         var depotIds = runs.SelectMany(r => new[] { r.FromDepotId, r.ToDepotId }).Distinct().ToList();
@@ -484,7 +555,11 @@ public class RecurringLinehaulService(
         });
         var courierTask = Task.Run<Dictionary<int, (string Name, string Code)>>(async () =>
         {
-            if (courierIds.Count == 0) return new Dictionary<int, (string Name, string Code)>();
+            if (courierIds.Count == 0)
+            {
+                return new Dictionary<int, (string Name, string Code)>();
+            }
+
             await using var ctx = await contextFactory.CreateDbContextAsync();
             return (await ctx.TucCouriers.AsNoTracking()
                     .Where(c => courierIds.Contains(c.UccrId))
@@ -495,7 +570,11 @@ public class RecurringLinehaulService(
         });
         var agentTask = Task.Run<Dictionary<int, (string Name, string Hint)>>(async () =>
         {
-            if (agentIds.Count == 0) return new Dictionary<int, (string Name, string Hint)>();
+            if (agentIds.Count == 0)
+            {
+                return new Dictionary<int, (string Name, string Hint)>();
+            }
+
             await using var ctx = await contextFactory.CreateDbContextAsync();
             return (await ctx.TucAgents.AsNoTracking()
                     .Where(a => agentIds.Contains(a.UcagId))
@@ -666,7 +745,10 @@ public class RecurringLinehaulService(
     private async Task<Dictionary<int, (string Name, string Code)>> ResolveCourierNamesAsync(IEnumerable<int> ids)
     {
         var idList = ids.Distinct().ToList();
-        if (idList.Count == 0) return [];
+        if (idList.Count == 0)
+        {
+            return [];
+        }
 
         return (await Context.TucCouriers.AsNoTracking()
                 .Where(c => idList.Contains(c.UccrId))
@@ -678,7 +760,10 @@ public class RecurringLinehaulService(
     private async Task<Dictionary<int, (string Name, string Hint)>> ResolveAgentsAsync(IEnumerable<int> ids)
     {
         var idList = ids.Distinct().ToList();
-        if (idList.Count == 0) return [];
+        if (idList.Count == 0)
+        {
+            return [];
+        }
 
         return (await Context.TucAgents.AsNoTracking()
                 .Where(a => idList.Contains(a.UcagId))
@@ -701,7 +786,11 @@ public class RecurringLinehaulService(
 
     private static TimeOnly? ParseTime(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
         return TimeOnly.TryParse(value, CultureInfo.InvariantCulture, out var t) ? t : null;
     }
 
