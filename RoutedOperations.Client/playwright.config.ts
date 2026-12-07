@@ -24,7 +24,7 @@ export default defineConfig({
     // hosting model - override to '/' for E2E so react-router paths
     // like /route-viewer resolve without a /dist prefix that the
     // in-app router does not know about.
-    command: 'npx vite --base=/ --port=5173',
+    command: 'npx vite --mode e2e --port=5173',
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

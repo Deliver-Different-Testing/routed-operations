@@ -23,7 +23,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
     {
         using var client = factory.CreateClient();
 
-        var res = await client.GetAsync("/health/live");
+        var res = await client.GetAsync("/health/live", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
     }
@@ -39,7 +39,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
     {
         using var client = factory.CreateClient();
 
-        var res = await client.GetAsync("/healthz");
+        var res = await client.GetAsync("/healthz", TestContext.Current.CancellationToken);
 
         // 503 Service Unavailable is the mapped-status for HealthStatus.Unhealthy.
         // We accept either 200 or 503 to keep the test resilient across CI hosts
@@ -47,7 +47,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
         Assert.True(res.StatusCode is HttpStatusCode.OK or HttpStatusCode.ServiceUnavailable,
             $"Expected 200 or 503, got {(int)res.StatusCode}");
         Assert.Equal("application/json", res.Content.Headers.ContentType?.MediaType);
-        var body = await res.Content.ReadAsStringAsync();
+        var body = await res.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("despatch-db", body);
         // WriteAsJsonAsync uses System.Text.Json defaults (camelCase).
         Assert.Contains("status", body, StringComparison.OrdinalIgnoreCase);
@@ -69,10 +69,10 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
         using var client = factory.CreateClient();
 
         using var req = new HttpRequestMessage(new HttpMethod(method), "/api/anything");
-        using var res = await client.SendAsync(req);
+        using var res = await client.SendAsync(req, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
-        var body = await res.Content.ReadAsStringAsync();
+        var body = await res.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("Invalid request", body);
     }
 
@@ -83,7 +83,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "/api/does-not-exist");
         req.Headers.Add("X-Requested-With", "XMLHttpRequest");
-        using var res = await client.SendAsync(req);
+        using var res = await client.SendAsync(req, TestContext.Current.CancellationToken);
 
         // The CSRF middleware lets the request through; downstream will 404
         // (no route) or 401 (auth). Anything other than 400 proves the CSRF
@@ -99,7 +99,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
         using var client = factory.CreateClient();
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "/healthz");
-        using var res = await client.SendAsync(req);
+        using var res = await client.SendAsync(req, TestContext.Current.CancellationToken);
 
         Assert.NotEqual(HttpStatusCode.BadRequest, res.StatusCode);
     }
@@ -109,7 +109,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
     {
         using var client = factory.CreateClient();
 
-        var res = await client.GetAsync("/health/live");
+        var res = await client.GetAsync("/health/live", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
     }
@@ -125,7 +125,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
     {
         using var client = factory.CreateClient();
 
-        var res = await client.GetAsync("/health/live");
+        var res = await client.GetAsync("/health/live", TestContext.Current.CancellationToken);
 
         Assert.Equal("nosniff", res.Headers.GetValues("X-Content-Type-Options").Single());
         Assert.Equal("DENY", res.Headers.GetValues("X-Frame-Options").Single());
@@ -144,7 +144,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
     {
         using var client = factory.CreateClient();
 
-        var res = await client.GetAsync("/health/live");
+        var res = await client.GetAsync("/health/live", TestContext.Current.CancellationToken);
 
         Assert.False(res.Headers.Contains("Strict-Transport-Security"));
     }
@@ -165,7 +165,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
         req.Headers.Add("X-Forwarded-For", "203.0.113.5");
         req.Headers.Add("X-Forwarded-Proto", "https");
 
-        var res = await client.SendAsync(req);
+        var res = await client.SendAsync(req, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
     }
@@ -185,7 +185,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
 
         using var req = new HttpRequestMessage(HttpMethod.Get, "/healthz");
         req.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("gzip"));
-        using var res = await client.SendAsync(req);
+        using var res = await client.SendAsync(req, TestContext.Current.CancellationToken);
 
         // At minimum a valid response must have come back; if compression
         // fired the encoding header will contain gzip or br.
@@ -204,7 +204,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
 
         using var req = new HttpRequestMessage(HttpMethod.Get, "/healthz");
         req.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("br"));
-        using var res = await client.SendAsync(req);
+        using var res = await client.SendAsync(req, TestContext.Current.CancellationToken);
 
         var encodings = res.Content.Headers.ContentEncoding;
         if (encodings.Count > 0)
@@ -225,7 +225,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
     {
         using var client = factory.CreateClient();
 
-        var res = await client.GetAsync("/dist/app.js");
+        var res = await client.GetAsync("/dist/app.js", TestContext.Current.CancellationToken);
 
         Assert.True(res.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound,
             $"Expected 200 or 404, got {(int)res.StatusCode}");
@@ -236,7 +236,7 @@ public class BootstrapTests(BootstrapTests.SharedFactory factory) : IClassFixtur
     {
         using var client = factory.CreateClient();
 
-        var res = await client.GetAsync("/dist/app.js");
+        var res = await client.GetAsync("/dist/app.js", TestContext.Current.CancellationToken);
 
         if (res.StatusCode == HttpStatusCode.OK)
         {
