@@ -22,7 +22,11 @@ public class RouteViewerJobActionServiceTests
         resolver.ResolveAsync().Returns(scope);
         var guard = Substitute.For<INpScopeGuard>();
         var accessorX = accessor ?? Substitute.For<IHttpContextAccessor>();
-        if (accessor == null) accessorX.HttpContext.Returns(new DefaultHttpContext());
+        if (accessor == null)
+        {
+            accessorX.HttpContext.Returns(new DefaultHttpContext());
+        }
+
         var sut = new RouteViewerJobActionService(factory, resolver, guard, accessorX,
             NullLogger<RouteViewerJobActionService>.Instance);
         return (sut, guard, resolver);

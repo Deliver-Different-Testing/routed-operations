@@ -266,6 +266,64 @@ test.describe('Pricing tab', () => {
     expect(body).toMatchObject({ postcodeGroupId: 62, zone: 1, speedId: 112, amount: 13 });
   });
 
+  test('clearing a depot-wide client price shows the refusal and puts the price back', async ({ page }) => {
+    // UC #1152 review N1: the client's price here is the depot-wide one every
+    // group on the depot uses, so the server refuses the clear with a 400.
+    // The operator must see why, and the box must not stay empty, or the
+    // grid reads as if the price were gone while it is still charged.
+    const refusal =
+      "This is WOOP Woop Ltd's depot-wide price, used by every zone group on the Auckland depot, "
+      + 'so it cannot be cleared from one group. To change it for this group only, type the price this group should charge.';
+    await stubPricing(page);
+    let body: Record<string, unknown> | null = null;
+    await page.route('**/api/pricing/zone-rates', (route: Route) => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      body = route.request().postDataJSON();
+      // PricingController.Wrap: InvalidOperationException -> 400 { message }.
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: refusal }) });
+    });
+
+    await page.goto('/schedules-new?tab=pricing');
+    await pickClient(page, 'pricing-client', 'WOOP', 'WOOP Woop Ltd');
+    const own = page.getByTestId('rate-1-112');
+    await expect(own).toHaveValue('9.95');
+    await own.fill('');
+    await own.blur();
+
+    await expect.poll(() => body).not.toBeNull();
+    expect(body).toMatchObject({ postcodeGroupId: 62, zone: 1, speedId: 112, clientId: 16867, amount: null });
+    await expect(page.getByText(refusal)).toBeVisible();
+    await expect(own).toHaveValue('9.95');
+    await expect(page.locator('span[title="This client\'s own price"]')).toHaveCount(1);
+  });
+
+  test('clearing a depot-wide default price shows the refusal and puts the price back', async ({ page }) => {
+    // UC #1152 review round 3 P1: the default view had the same silent no-op
+    // as N1. A depot-wide default here is read by every group on the depot,
+    // so the server refuses the clear and the box keeps the price.
+    const refusal =
+      'This is the depot-wide default price, used by every zone group on the Auckland depot, '
+      + 'so it cannot be cleared from one group. To change it for this group only, type the price this group should charge.';
+    await stubPricing(page);
+    let body: Record<string, unknown> | null = null;
+    await page.route('**/api/pricing/zone-rates', (route: Route) => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      body = route.request().postDataJSON();
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: refusal }) });
+    });
+
+    await page.goto('/schedules-new?tab=pricing');
+    const cell = page.getByTestId('rate-1-112');
+    await expect(cell).toHaveValue('12.50');
+    await cell.fill('');
+    await cell.blur();
+
+    await expect.poll(() => body).not.toBeNull();
+    expect(body).toMatchObject({ postcodeGroupId: 62, zone: 1, speedId: 112, amount: null });
+    await expect(page.getByText(refusal)).toBeVisible();
+    await expect(cell).toHaveValue('12.50');
+  });
+
   test('a price that is not a number is refused before anything is sent', async ({ page }) => {
     await stubPricing(page);
     let sent = false;

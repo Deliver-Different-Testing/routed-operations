@@ -60,13 +60,15 @@ public class TemplateService(
             Created = DateTime.Now,
             ContactId = contactId,
             Name = request.Template.Name.Trim(),
-            BulkImportTemplateMappings = request.Template.Mappings.Select(m => new BulkImportTemplateMapping()
+            BulkImportTemplateMappings =
+            [
+                .. request.Template.Mappings.Select(m => new BulkImportTemplateMapping()
                 {
                     Created = DateTime.Now,
                     UrgentField = m.UrgentField,
                     ImportField = m.ImportField
                 })
-                .ToList()
+            ]
         };
 
         Context.Add(template);
@@ -97,7 +99,9 @@ public class TemplateService(
         var response = new BaseResponse(request.MessageId);
 
         if (template == null)
+        {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Template not found.");
+        }
 
         Context.BulkImportTemplateMappings.RemoveRange(template.BulkImportTemplateMappings);
         Context.BulkImportTemplates.Remove(template);

@@ -47,7 +47,7 @@ public class RouteViewerFilterServiceTests
         var (sut, seed) = NewSvc();
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Auckland", GoogleSuburbAlias = "Auckland CBD" });
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 2, UcsuName = "Wellington", GoogleSuburbAlias = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await sut.GetSuburbListAsync();
 

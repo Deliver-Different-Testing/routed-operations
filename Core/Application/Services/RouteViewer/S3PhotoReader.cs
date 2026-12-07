@@ -102,7 +102,10 @@ public class S3PhotoReader(
                     Prefix = $"{folder}/{m.Year:0000}/{m.Month:00}/{jobId}-"
                 });
                 var objects = listResp?.S3Objects ?? [];
-                if (objects.Count == 0) continue;
+                if (objects.Count == 0)
+                {
+                    continue;
+                }
 
                 foreach (var obj in objects)
                 {
@@ -150,7 +153,11 @@ public class S3PhotoReader(
             ContentType = contentType,
             InputStream = content
         };
-        if (!string.IsNullOrEmpty(description)) put.Metadata.Add("Description", description);
+        if (!string.IsNullOrEmpty(description))
+        {
+            put.Metadata.Add("Description", description);
+        }
+
         try
         {
             await s3Client.PutObjectAsync(put);
@@ -184,7 +191,11 @@ public class S3PhotoReader(
             ContentType = contentType,
             InputStream = content
         };
-        if (!string.IsNullOrEmpty(description)) put.Metadata.Add("Description", description);
+        if (!string.IsNullOrEmpty(description))
+        {
+            put.Metadata.Add("Description", description);
+        }
+
         try
         {
             await s3Client.PutObjectAsync(put);

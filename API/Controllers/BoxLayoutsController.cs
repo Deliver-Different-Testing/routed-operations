@@ -31,7 +31,10 @@ public class BoxLayoutsController(BoxLayoutService svc) : BaseController
         var messageId = Guid.NewGuid();
         var contactId = GetCurrentContactId();
         Log.Information("({Method} {Path})({ContactId})({MessageId}) page={Page}", Request.Method, Request.Path, contactId, messageId, page);
-        if (contactId <= 0 || string.IsNullOrWhiteSpace(page)) return BadRequest(new { messageId, error = "Page is required." });
+        if (contactId <= 0 || string.IsNullOrWhiteSpace(page))
+        {
+            return BadRequest(new { messageId, error = "Page is required." });
+        }
 
         var layouts = await svc.GetAsync(contactId, page);
         Log.Information("Response ({MessageId})({ContactId}): {Count} layouts", messageId, contactId, layouts.Count);
@@ -48,7 +51,11 @@ public class BoxLayoutsController(BoxLayoutService svc) : BaseController
 
         var refusal = await svc.SaveAsync(contactId, request.Page, request.Layouts ?? []);
         var response = new BaseResponse(messageId) { Success = refusal == null };
-        if (refusal != null) response.Messages.Add(new MessageDto { Message = refusal });
+        if (refusal != null)
+        {
+            response.Messages.Add(new MessageDto { Message = refusal });
+        }
+
         return HandleResponse(response);
     }
 }

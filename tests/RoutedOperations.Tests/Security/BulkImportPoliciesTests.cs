@@ -71,7 +71,11 @@ public class BulkImportPoliciesTests
     public void Missing_or_other_client_type_fails_closed(string? clientTypeId)
     {
         var claims = new List<(string, string)> { ("CurrentTenantID", "42"), ("Internal", "True"), ("UserGroupID", "1") };
-        if (clientTypeId != null) claims.Add(("ClientTypeId", clientTypeId));
+        if (clientTypeId != null)
+        {
+            claims.Add(("ClientTypeId", clientTypeId));
+        }
+
         Assert.False(BulkImportPolicies.CanUse(User([.. claims])));
     }
 }

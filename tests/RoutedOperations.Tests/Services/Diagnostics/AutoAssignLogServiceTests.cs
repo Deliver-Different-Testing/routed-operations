@@ -41,7 +41,7 @@ public class AutoAssignLogServiceTests
         var row = Row(1, created);
         row.PickupAtUtc = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
         seed.RouteAutoAssignLogs.Add(row);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -61,7 +61,7 @@ public class AutoAssignLogServiceTests
         var kind5 = Row(1, now.AddMinutes(-5)); kind5.JobId = 4692; kind5.BookingKind = 5;
         var kind6 = Row(2, now.AddMinutes(-6)); kind6.JobId = 4692; kind6.BookingKind = 6;
         seed.RouteAutoAssignLogs.AddRange(kind5, kind6);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -76,7 +76,7 @@ public class AutoAssignLogServiceTests
         var svc = NewSvc(out var seed);
         var t = DateTime.UtcNow.AddMinutes(-5);
         seed.RouteAutoAssignLogs.AddRange(Row(1, t), Row(3, t), Row(2, t));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -104,7 +104,7 @@ public class AutoAssignLogServiceTests
         seed.RouteAutoAssignLogs.AddRange(
             Row(1, now.AddHours(-1)),
             Row(2, now.AddHours(-48)));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -121,7 +121,7 @@ public class AutoAssignLogServiceTests
             Row(1, now.AddMinutes(-30)),
             Row(2, now.AddMinutes(-10)),
             Row(3, now.AddMinutes(-20)));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -136,7 +136,7 @@ public class AutoAssignLogServiceTests
         seed.RouteAutoAssignLogs.AddRange(
             Row(1, now.AddMinutes(-5), outcome: "AssignedToRoute"),
             Row(2, now.AddMinutes(-5), outcome: "NoMatch"));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery { Outcome = "NoMatch" });
 
@@ -152,7 +152,7 @@ public class AutoAssignLogServiceTests
         seed.RouteAutoAssignLogs.AddRange(
             Row(1, now.AddMinutes(-5), side: "Pickup"),
             Row(2, now.AddMinutes(-5), side: "Delivery"));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery { Side = "Delivery" });
 
@@ -168,7 +168,7 @@ public class AutoAssignLogServiceTests
         seed.RouteAutoAssignLogs.AddRange(
             Row(1, now.AddMinutes(-5), routeId: 100),
             Row(2, now.AddMinutes(-5), routeId: 200));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery { RouteId = 200 });
 
@@ -183,7 +183,7 @@ public class AutoAssignLogServiceTests
         var now = DateTime.UtcNow;
         for (long i = 1; i <= 5; i++)
             seed.RouteAutoAssignLogs.Add(Row(i, now.AddSeconds(-i)));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery { Page = 2, PageSize = 2 });
 
@@ -245,7 +245,7 @@ public class AutoAssignLogServiceTests
             Outcome = "AssignedToRoute", Side = "Pickup", TriggerSource = "src",
             BookingKind = 4
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -268,7 +268,7 @@ public class AutoAssignLogServiceTests
             BookingKind = 99,
             Outcome = "X", Side = "Pickup", TriggerSource = "src"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -289,7 +289,7 @@ public class AutoAssignLogServiceTests
             BookingKind = 6,
             Outcome = "X", Side = "Pickup", TriggerSource = "src"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -307,7 +307,7 @@ public class AutoAssignLogServiceTests
             BookingKind = null,
             Outcome = "X", Side = "Pickup", TriggerSource = "src"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery());
 
@@ -323,7 +323,7 @@ public class AutoAssignLogServiceTests
             Row(1, anchor),
             Row(2, anchor.AddHours(10)),
             Row(3, anchor.AddHours(20)));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var page = await svc.GetLogAsync(new RouteAutoAssignLogQuery
         {

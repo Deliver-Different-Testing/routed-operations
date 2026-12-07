@@ -22,13 +22,20 @@ public static class RowBookDate
     {
         var hasDate = !string.IsNullOrWhiteSpace(rowDate);
         var hasTime = !string.IsNullOrWhiteSpace(rowTime);
-        if (!hasDate && !hasTime) return new Result(null, null);
+        if (!hasDate && !hasTime)
+        {
+            return new Result(null, null);
+        }
 
         var date = batchDefault.Date;
         if (hasDate)
         {
             var parsed = BulkImportDateParser.ParseDate(rowDate, isUsTenant);
-            if (parsed == null) return new Result(null, DateNotRecognised);
+            if (parsed == null)
+            {
+                return new Result(null, DateNotRecognised);
+            }
+
             date = parsed.Value;
         }
 
@@ -36,13 +43,25 @@ public static class RowBookDate
         if (hasTime)
         {
             var parsed = BulkImportDateParser.ParseTime(rowTime);
-            if (parsed == null) return new Result(null, TimeNotRecognised);
+            if (parsed == null)
+            {
+                return new Result(null, TimeNotRecognised);
+            }
+
             time = parsed.Value;
         }
 
         var at = date.Add(time);
-        if (at < tenantNow) return new Result(null, InThePast);
-        if (at >= tenantNow.Date.AddDays(30)) return new Result(null, TooFarAhead);
+        if (at < tenantNow)
+        {
+            return new Result(null, InThePast);
+        }
+
+        if (at >= tenantNow.Date.AddDays(30))
+        {
+            return new Result(null, TooFarAhead);
+        }
+
         return new Result(at, null);
     }
 }

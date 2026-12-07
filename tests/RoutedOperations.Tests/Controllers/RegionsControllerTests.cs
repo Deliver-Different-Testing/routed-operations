@@ -39,7 +39,7 @@ public class RegionsControllerTests
         seed.TblBulkRegions.AddRange(
             new TblBulkRegion { BulkRegionId = 1, Name = "Active", Active = true },
             new TblBulkRegion { BulkRegionId = 2, Name = "Inactive", Active = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.Get(new DateTime(2026, 8, 13));
 

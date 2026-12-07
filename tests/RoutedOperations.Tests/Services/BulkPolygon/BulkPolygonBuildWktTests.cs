@@ -23,7 +23,11 @@ public class BulkPolygonBuildWktTests
     {
         var pts = new[] { (ox, oy), (ox + size, oy), (ox + size, oy + size), (ox, oy + size) };
         var list = pts.Select((p, i) => new PolygonPointDto(ring, i, p.Item2, p.Item1)).ToList();
-        if (closed) list.Add(new PolygonPointDto(ring, 4, oy, ox));
+        if (closed)
+        {
+            list.Add(new PolygonPointDto(ring, 4, oy, ox));
+        }
+
         return list;
     }
 

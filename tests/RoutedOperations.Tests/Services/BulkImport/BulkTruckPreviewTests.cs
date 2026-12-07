@@ -227,7 +227,7 @@ public partial class BulkTruckPreviewTests
             ToAddress = "9 Other Road", ToSuburb = "Onehunga", ToPostCode = 1061, ToCompany = "To Co",
             PickUpLatitude = "-36.91", PickUpLongitude = "174.81"
         });
-        await rig.Seed.SaveChangesAsync();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var first = Row("T1");
         var second = Row("T2");
         foreach (var row in new[] { first, second })
@@ -511,7 +511,7 @@ public partial class BulkTruckPreviewTests
     {
         var rig = NewRig();
         rig.Seed.TblGssstockSizes.Add(new TblGssstockSize { Id = 1, Name = "Half Pallet", Length = 120, Width = 100, Height = 90, Weight = 250 });
-        await rig.Seed.SaveChangesAsync();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var input = Row("T1");
         input.Length = input.Width = input.Height = input.Weight = 0;
         input.PalletType = "Half Pallet";

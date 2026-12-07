@@ -51,7 +51,11 @@ public class RunViewerScanController(
         try
         {
             var detail = await scanService.GetRoutedShipmentDetailAsync(rootJobId, runDate);
-            if (detail == null) return NotFound();
+            if (detail == null)
+            {
+                return NotFound();
+            }
+
             return Ok(new { response = detail });
         }
         catch (NpLabelScopeException ex)
@@ -105,7 +109,11 @@ public class RunViewerScanController(
     public async Task<IActionResult> RemoveMissing([FromBody] RemoveMissingScanRequest request)
     {
         var ok = await scanService.RemoveMissingScanJobsAsync(request);
-        if (!ok) return Forbid();
+        if (!ok)
+        {
+            return Forbid();
+        }
+
         return Ok(new { response = "ok" });
     }
 }

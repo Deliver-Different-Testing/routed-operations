@@ -40,7 +40,7 @@ public class NpScopeGuardTests
 
         await sut.EnsureTucJobInScopeAsync(999);
 
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public class NpScopeGuardTests
     {
         await using var ctx = NewContext();
         ctx.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "J-1", NpAgentId = 42, UcjbVoid = false });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -61,7 +61,7 @@ public class NpScopeGuardTests
     {
         await using var ctx = NewContext();
         ctx.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "J-1", NpAgentId = 99, UcjbVoid = false });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -93,7 +93,7 @@ public class NpScopeGuardTests
 
         await sut.EnsureBulkJobInScopeAsync(999);
 
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobId = 10 });
         ctx.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "J-10", NpAgentId = 42 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -117,7 +117,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobId = 10 });
         ctx.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "J-10", NpAgentId = 99 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -136,7 +136,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobId = 10, NpAgentId = null });
         ctx.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "J-10", NpAgentId = 42 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -155,7 +155,7 @@ public class NpScopeGuardTests
 
         await sut.EnsureTucJobByNumberInScopeAsync("does-not-matter");
 
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "J-1", NpAgentId = 42 });
         ctx.TucJobs.Add(new TucJob { UcjbId = 2, UcjbNumber = "J-1", NpAgentId = 42 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -178,7 +178,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "J-1", NpAgentId = 42 });
         ctx.TucJobs.Add(new TucJob { UcjbId = 2, UcjbNumber = "J-1", NpAgentId = 99 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -209,7 +209,7 @@ public class NpScopeGuardTests
 
         await sut.EnsureRouteInScopeAsync(3);
 
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "J-1", NpAgentId = 42, UcjbVoid = false, RouteId = 3 });
         ctx.TucJobs.Add(new TucJob { UcjbId = 2, UcjbNumber = "J-2", NpAgentId = 42, UcjbVoid = false, RouteId = 3 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -232,7 +232,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "J-1", NpAgentId = 42, UcjbVoid = false, RouteId = 3 });
         ctx.TucJobs.Add(new TucJob { UcjbId = 2, UcjbNumber = "J-2", NpAgentId = 99, UcjbVoid = false, RouteId = 3 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -249,7 +249,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "J-1", NpAgentId = 42, UcjbVoid = false, RouteId = 3 });
         ctx.TucJobs.Add(new TucJob { UcjbId = 2, UcjbNumber = "J-2", NpAgentId = 99, UcjbVoid = true, RouteId = 3 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -269,7 +269,7 @@ public class NpScopeGuardTests
         await sut.EnsureRunInScopeAsync(-3);
         await sut.EnsureRunInScopeAsync(5);
 
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -281,7 +281,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "J-1", NpAgentId = 42, UcjbVoid = false, RouteId = 3 });
         ctx.TucJobs.Add(new TucJob { UcjbId = 2, UcjbNumber = "J-2", NpAgentId = 99, UcjbVoid = false, RouteId = 3 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -301,7 +301,7 @@ public class NpScopeGuardTests
         ctx.TucJobs.Add(new TucJob { UcjbId = 201, UcjbNumber = "J-201", NpAgentId = 42 });
         ctx.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, RunId = 7, BulkJobId = 100 });
         ctx.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 2, RunId = 7, BulkJobId = 101 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -319,7 +319,7 @@ public class NpScopeGuardTests
         ctx.TucJobs.Add(new TucJob { UcjbId = 201, UcjbNumber = "J-201", NpAgentId = 99 });
         ctx.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, RunId = 7, BulkJobId = 100 });
         ctx.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 2, RunId = 7, BulkJobId = 101 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -349,7 +349,7 @@ public class NpScopeGuardTests
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 100, JobId = 200, NpAgentId = null });
         ctx.TucJobs.Add(new TucJob { UcjbId = 200, UcjbNumber = "J-200", NpAgentId = 42 });
         ctx.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, RunId = 7, BulkJobId = 100 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resolver = ResolverReturning(new NpScope(IsAdmin: false, NpAgentId: 42));
         var sut = new NpScopeGuard(resolver, FactoryFor(ctx));
@@ -368,7 +368,7 @@ public class NpScopeGuardTests
 
         await sut.EnsureMobileInScopeAsync("0210000000");
 
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -377,7 +377,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobId = 10, ProofOfDeliveryMobile = "0210000000" });
         ctx.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "J-10", NpAgentId = 42 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var sut = new NpScopeGuard(ResolverReturning(new NpScope(false, 42)), FactoryFor(ctx));
 
         await sut.EnsureMobileInScopeAsync(" 0210000000 ");
@@ -389,7 +389,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobId = 10, DeliverToPhone = "0210000000" });
         ctx.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "J-10", NpAgentId = 42 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var sut = new NpScopeGuard(ResolverReturning(new NpScope(false, 42)), FactoryFor(ctx));
 
         await sut.EnsureMobileInScopeAsync("0210000000");
@@ -402,7 +402,7 @@ public class NpScopeGuardTests
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobId = 10, ProofOfDeliveryMobile = "0210000000", NpAgentId = 42 });
         // tucJob wins over the bulk stamp.
         ctx.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "J-10", NpAgentId = 99 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var sut = new NpScopeGuard(ResolverReturning(new NpScope(false, 42)), FactoryFor(ctx));
 
         await Assert.ThrowsAsync<NpLabelScopeException>(() => sut.EnsureMobileInScopeAsync("0210000000"));
@@ -414,7 +414,7 @@ public class NpScopeGuardTests
         // tblBulkJob.NpAgentId is not authoritative (see guard header).
         await using var ctx = NewContext();
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobId = null, ProofOfDeliveryMobile = "0210000000", NpAgentId = 42 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var sut = new NpScopeGuard(ResolverReturning(new NpScope(false, 42)), FactoryFor(ctx));
 
         await Assert.ThrowsAsync<NpLabelScopeException>(() => sut.EnsureMobileInScopeAsync("0210000000"));
@@ -426,7 +426,7 @@ public class NpScopeGuardTests
         await using var ctx = NewContext();
         ctx.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobId = 10, ProofOfDeliveryMobile = "0210000000", Void = true });
         ctx.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "J-10", NpAgentId = 42 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var sut = new NpScopeGuard(ResolverReturning(new NpScope(false, 42)), FactoryFor(ctx));
 
         await Assert.ThrowsAsync<NpLabelScopeException>(() => sut.EnsureMobileInScopeAsync("0210000000"));

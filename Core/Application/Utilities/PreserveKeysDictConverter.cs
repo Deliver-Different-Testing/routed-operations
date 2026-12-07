@@ -28,8 +28,14 @@ public class PreserveKeysDictConverter : JsonConverter<Dictionary<string, string
             foreach (var kv in value)
             {
                 writer.WritePropertyName(kv.Key);
-                if (kv.Value == null) writer.WriteNull();
-                else writer.WriteValue(kv.Value);
+                if (kv.Value == null)
+                {
+                    writer.WriteNull();
+                }
+                else
+                {
+                    writer.WriteValue(kv.Value);
+                }
             }
         }
         writer.WriteEndObject();
@@ -42,19 +48,35 @@ public class PreserveKeysDictConverter : JsonConverter<Dictionary<string, string
         bool hasExistingValue,
         JsonSerializer serializer)
     {
-        if (reader.TokenType == JsonToken.Null) return null;
+        if (reader.TokenType == JsonToken.Null)
+        {
+            return null;
+        }
+
         if (reader.TokenType != JsonToken.StartObject)
+        {
             throw new JsonSerializationException($"Expected StartObject, got {reader.TokenType}.");
+        }
 
         var dict = new Dictionary<string, string?>(StringComparer.Ordinal);
         while (reader.Read())
         {
-            if (reader.TokenType == JsonToken.EndObject) return dict;
+            if (reader.TokenType == JsonToken.EndObject)
+            {
+                return dict;
+            }
+
             if (reader.TokenType != JsonToken.PropertyName)
+            {
                 throw new JsonSerializationException($"Expected PropertyName, got {reader.TokenType}.");
+            }
+
             var key = (string)reader.Value!;
             if (!reader.Read())
+            {
                 throw new JsonSerializationException("Unexpected end of stream reading dictionary value.");
+            }
+
             dict[key] = reader.TokenType == JsonToken.Null ? null : Convert.ToString(reader.Value);
         }
         throw new JsonSerializationException("Unexpected end of stream reading dictionary.");

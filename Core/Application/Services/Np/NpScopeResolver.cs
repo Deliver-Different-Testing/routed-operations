@@ -24,7 +24,9 @@ public class NpScopeResolver(
         // Per-request cache. HttpContext.Items goes away at end of request
         // so multi-request lifetime is safe.
         if (http.Items.TryGetValue(CacheKey, out var cached) && cached is NpScope prior)
+        {
             return prior;
+        }
 
         // Rule 1: DF admin trumps everything.
         var clientTypeId = http.User.Claims.FirstOrDefault(x => x.Type == "ClientTypeId")?.Value;

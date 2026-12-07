@@ -65,7 +65,7 @@ public class PolygonAppAutoTagTests
         {
             seed.BulkRunPolygons.AddRange(Poly(1, "A"), Poly(2, "B"), Poly(3, "C"));
             seed.BulkRunPolygonApps.AddRange(App(1, PolygonApps.Routes), App(2, PolygonApps.Schedules));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await using (var db = CockpitTestHarness.Context(opts))
@@ -75,12 +75,12 @@ public class PolygonAppAutoTagTests
             Assert.Equal(new[] { 2, 3 }, added);
             // A second call before the save sees the staged rows and adds nothing.
             Assert.Empty(await PolygonAppTags.EnsureAsync(db, [2, 3], PolygonApps.Routes));
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         await using (var db = CockpitTestHarness.Context(opts))
         {
             Assert.Empty(await PolygonAppTags.EnsureAsync(db, [1, 2, 3], PolygonApps.Routes));
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(
@@ -105,7 +105,7 @@ public class PolygonAppAutoTagTests
         {
             seed.BulkRunPolygons.AddRange(Poly(1, "Bound"), Poly(2, "Cleared"));
             seed.BulkRunPolygonApps.Add(App(1, PolygonApps.Schedules));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         await new PolygonBindingService(CockpitTestHarness.Factory(opts)).BindZoneNameAsync(1, 7);
@@ -114,7 +114,7 @@ public class PolygonAppAutoTagTests
 
         Assert.Equal(new[] { (1, "SCHEDULES"), (1, "ZONE_RATING") }, await TagsAsync(opts));
         await using var db = CockpitTestHarness.Context(opts);
-        Assert.Equal(8, (await db.BulkRunPolygons.SingleAsync(p => p.PolygonId == 1)).ZoneNameId);
+        Assert.Equal(8, (await db.BulkRunPolygons.SingleAsync(p => p.PolygonId == 1, TestContext.Current.CancellationToken)).ZoneNameId);
     }
 
     // ─── Zone group duplicate -> SCHEDULES ────────────────────────────────
@@ -132,7 +132,7 @@ public class PolygonAppAutoTagTests
                 new BulkZonePolygon { Id = 2, PostcodeGroupId = 1, PolygonId = 42, Zone = 2, Active = true, CreatedBy = "s" });
             // 41 is already tagged (the backfill); 42 is an untagged legacy member.
             seed.BulkRunPolygonApps.Add(App(41, PolygonApps.Schedules));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var result = await new TerritoryService(CockpitTestHarness.Factory(opts), Accessor())
@@ -157,7 +157,7 @@ public class PolygonAppAutoTagTests
         {
             seed.BulkRunPolygons.AddRange(Poly(1, "Sched only"), Poly(2, "Already routes"), Poly(3, "Retired", active: false));
             seed.BulkRunPolygonApps.AddRange(App(1, PolygonApps.Schedules), App(2, PolygonApps.Routes));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = new RecurringRouteService(CockpitTestHarness.Factory(opts), Accessor());
 
@@ -174,7 +174,7 @@ public class PolygonAppAutoTagTests
         await using (var seed = CockpitTestHarness.Context(opts))
         {
             seed.BulkRunPolygons.AddRange(Poly(1, "First"), Poly(2, "Second"));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = new RecurringRouteService(CockpitTestHarness.Factory(opts), Accessor());
         var created = await svc.CreateAsync(Route([1]));
@@ -201,7 +201,7 @@ public class PolygonAppAutoTagTests
             seed.BulkRunPolygonApps.AddRange(
                 App(1, PolygonApps.Routes), App(2, PolygonApps.AutoDispatch),
                 App(4, PolygonApps.Schedules), App(4, PolygonApps.Routes));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = new RecurringRouteService(CockpitTestHarness.Factory(opts), Accessor());
 

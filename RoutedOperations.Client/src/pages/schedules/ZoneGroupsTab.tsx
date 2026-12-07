@@ -18,6 +18,7 @@ import {
   type ZoneNameUpsertBody,
   type ZoneGroupUpsertBody,
   type ZoneZipPasteResult,
+  type ZoneGroupHealth,
 } from '../../services/territoryService';
 import { RowActionsMenu } from '../../components/tenant/RowActionsMenu';
 import { Modal } from '../../components/common/Modal';
@@ -271,6 +272,8 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
           minWidth="min-w-[1000px]"
           defaultSort={{ key: 'name', dir: 'asc' }}
         />
+        {/* UC #1152/#1153: read only. US groups hold zips, not BulkZonePostcode rows. */}
+        {!tenantIsUs && <ZoneGroupHealthList refreshKey={bootstrap} />}
       </section>
       )}
 
@@ -594,6 +597,48 @@ function PostcodeGroupDuplicateModal({
   );
 }
 
+function plural(n: number, word: string) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+/** Groups whose postcode, rate or schedule rows sit on another depot (UC #1152, #1153). */
+function ZoneGroupHealthList({ refreshKey }: { refreshKey: unknown }) {
+  const [items, setItems] = useState<ZoneGroupHealth[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    territoryService.zoneGroupHealth()
+      .then((r) => { if (live) setItems(r.response); })
+      .catch(() => { if (live) setItems(null); });
+    return () => { live = false; };
+  }, [refreshKey]);
+  if (items == null) return null;
+  return (
+    <Box data-testid="zone-group-health" mt={16}>
+      <Text component="p" fz="xs" fw={600} className={styles.s3}>Zone group health</Text>
+      {items.length === 0 ? (
+        <Text component="p" fz="xs" mt={4} className={styles.s2}>
+          Every zone group is on one depot: its postcodes, rates and delivery schedules all match.
+        </Text>
+      ) : (
+        <ul style={{ margin: '4px 0 0 18px', fontSize: 'var(--mantine-font-size-xs)' }}>
+          {items.map((h) => (
+            <li key={h.postcodeGroupId}>
+              <Text component="span" fw={500}>{h.name}</Text>
+              {' '}({h.depotName ?? 'no depot'}):{' '}
+              {[
+                h.postcodeRowsOffDepot > 0 && `${plural(h.postcodeRowsOffDepot, 'postcode row')} on another depot`,
+                h.rateRowsOffDepot > 0 && `${plural(h.rateRowsOffDepot, 'rate row')} on another depot`,
+                h.schedulesOnOtherRegion > 0 && `${plural(h.schedulesOnOtherRegion, 'schedule')} deliver${h.schedulesOnOtherRegion === 1 ? 's' : ''} from another depot`,
+                h.duplicatePostcodes > 0 && `${plural(h.duplicatePostcodes, 'postcode')} listed twice`,
+              ].filter(Boolean).join(', ')}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Box>
+  );
+}
+
 function PostcodeGroupEditModal({
   row, bootstrap, onClose, onSaved,
 }: { row: PostcodeGroup | null; bootstrap: TerritoryBootstrap | null; onClose: () => void; onSaved: () => void; }) {
@@ -610,10 +655,42 @@ function PostcodeGroupEditModal({
     clientCode: row?.clientCode ?? null,
     clientId: null,
   }));
+  const askConfirm = useConfirm();
+  const confirmDepotChange = async (groupId: number, depotId: number) => {
+    const { response: p } = await territoryService.depotChangePreview(groupId, depotId);
+    const depotName = bootstrap?.depots.find((d) => d.id === depotId)?.name ?? `#${depotId}`;
+    return askConfirm({
+      title: `Move to ${depotName}?`,
+      confirmLabel: `Move to ${depotName}`,
+      message: (
+        <div data-testid="depot-change-confirm">
+          <Text fz="sm">
+            {plural(p.postcodeRows, 'postcode row')} and {plural(p.rateRows, 'rate row')} move to {depotName} with the group.
+          </Text>
+          {p.schedules.length > 0 && (
+            <>
+              <Text fz="sm" mt={8}>
+                These schedules deliver from another {depotSingular.toLowerCase()} and will offer none of this group&apos;s postcodes until their region is {depotName}:
+              </Text>
+              <ul style={{ margin: '4px 0 0 18px' }}>
+                {p.schedules.map((s) => (
+                  <li key={s.scheduleId}>{s.name} ({s.regionName ?? 'no region'})</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      ),
+    });
+  };
   const save = async () => {
     if (hasInactiveDepot(bootstrap?.depots ?? [], [form.depotId])) { toast.show(INACTIVE_DEPOT_MESSAGE, 'error'); return; }
     setSaving(true);
     try {
+      // UC #1152/#1153: a depot change moves the group's postcode and rate
+      // rows with it, so say what moves and which schedules stay behind first.
+      if (row && form.depotId != null && form.depotId !== row.depotId
+          && !(await confirmDepotChange(row.id, form.depotId))) return;
       if (row) await territoryService.updatePostcodeGroup(row.id, form);
       else await territoryService.createPostcodeGroup(form);
       toast.show(row ? 'Group updated' : 'Group created', 'success');

@@ -58,9 +58,9 @@ public class BulkImportServiceV2CoreTests
         out DynamicDespatchDbContext seed,
         out IHttpContextAccessor accessor,
         string countryCode = "US",
-        string clientTypeId = null,
-        string timeZone = null,
-        HttpMessageHandler httpHandler = null)
+        string? clientTypeId = null,
+        string? timeZone = null,
+        HttpMessageHandler? httpHandler = null)
     {
         var opts = BulkImportTestHarness.NewOptions();
         seed = BulkImportTestHarness.Context(opts);
@@ -73,7 +73,7 @@ public class BulkImportServiceV2CoreTests
 
     // ---------------- UploadFile -----------------
 
-    private static IFormFile MakeFormFile(string filename, string body)
+    private static FormFile MakeFormFile(string filename, string body)
     {
         var bytes = Encoding.UTF8.GetBytes(body);
         var stream = new MemoryStream(bytes);
@@ -274,7 +274,7 @@ public class BulkImportServiceV2CoreTests
             ImportId = 1,
             Import = batch
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.DeleteBulkJob(1, new IdRequest { Id = 10 });
         Assert.False(resp.Success);
@@ -299,7 +299,7 @@ public class BulkImportServiceV2CoreTests
         var svc = NewSvc(out var seed, out _, clientTypeId: "4");
         seed.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "N1", UcjbStatus = 0 });
         seed.TucClientContacts.Add(new TucClientContact { UcctId = 1, Active = true, UcctFirstname = "A", UcctSurname = "B", UcctEmail = "x@y" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.DeleteTucJob(contactId: 1, new IdRequest { Id = 10 });
 
@@ -308,8 +308,8 @@ public class BulkImportServiceV2CoreTests
         // The change happens on the SUT's context; re-read via a new one that
         // shares the same InMemory store isn't possible here without lifting
         // options into scope. Reload from the same seed context instead.
-        await seed.Entry((await seed.TucJobs.FindAsync(10))!).ReloadAsync();
-        var job = (await seed.TucJobs.FindAsync(10))!;
+        await seed.Entry((await seed.TucJobs.FindAsync([10], TestContext.Current.CancellationToken))!).ReloadAsync(TestContext.Current.CancellationToken);
+        var job = (await seed.TucJobs.FindAsync([10], TestContext.Current.CancellationToken))!;
         Assert.True(job.UcjbVoid);
         Assert.Equal(1000, job.UcjbStatus);
         Assert.Contains("[DELETED]", job.UcjbNotes ?? string.Empty);
@@ -321,7 +321,7 @@ public class BulkImportServiceV2CoreTests
         var svc = NewSvc(out var seed, out _);
         // Status 5 is NOT in the allowed list (null, 0, 1, 1000).
         seed.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "N1", UcjbStatus = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.DeleteTucJob(contactId: 1, new IdRequest { Id = 10 });
         Assert.False(resp.Success);
@@ -358,7 +358,7 @@ public class BulkImportServiceV2CoreTests
             ToAddress = "T",
             ToSuburb = "TS"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkJobSearchRequest
         {
@@ -396,7 +396,7 @@ public class BulkImportServiceV2CoreTests
     {
         var svc = NewSvc(out var seed, out _);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "R1", ClientId = 999, BookDate = DateTime.Today, FromAddress = "", ToAddress = "" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkJobSearchRequest { ClientId = 5, JobType = "routed", Jobs = [new BulkJobSearchItem { JobNumber = "R1" }] };
         var resp = await svc.SearchJobsForBulkComplete(contactId: 1, req);
@@ -426,7 +426,7 @@ public class BulkImportServiceV2CoreTests
     {
         var svc = NewSvc(out var seed, out _);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "R1", ClientId = 5, BookDate = DateTime.Today, FromAddress = "", ToAddress = "" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkJobSearchRequest
         {
@@ -473,7 +473,7 @@ public class BulkImportServiceV2CoreTests
             UcjbJobDone = true,
             UcjbVoid = false
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkJobCompleteRequest
         {
@@ -508,7 +508,7 @@ public class BulkImportServiceV2CoreTests
     {
         var svc = NewSvc(out var seed, out _);
         seed.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "N1", UcjbClientId = 5, UcjbVoid = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkJobCompleteRequest
         {
@@ -528,7 +528,7 @@ public class BulkImportServiceV2CoreTests
         var svc = NewSvc(out var seed, out _);
         seed.TucClientContacts.Add(new TucClientContact { UcctId = 1, Active = true, UcctFirstname = "F", UcctSurname = "S", UcctEmail = "a@b" });
         seed.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "N1", UcjbClientId = 5, UcjbJobDone = false, UcjbVoid = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkJobCompleteRequest
         {
@@ -539,8 +539,8 @@ public class BulkImportServiceV2CoreTests
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
 
         Assert.True(resp.Success);
-        await seed.Entry((await seed.TucJobs.FindAsync(10))!).ReloadAsync();
-        var job = (await seed.TucJobs.FindAsync(10))!;
+        await seed.Entry((await seed.TucJobs.FindAsync([10], TestContext.Current.CancellationToken))!).ReloadAsync(TestContext.Current.CancellationToken);
+        var job = (await seed.TucJobs.FindAsync([10], TestContext.Current.CancellationToken))!;
         Assert.True(job.UcjbJobDone);
         Assert.Equal(6, job.UcjbStatus);
         Assert.NotNull(job.UcjbNotes);
@@ -551,7 +551,7 @@ public class BulkImportServiceV2CoreTests
     {
         var svc = NewSvc(out var seed, out _);
         seed.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "N1", UcjbClientId = 5, UcjbJobDone = false, UcjbVoid = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkJobCompleteRequest
         {
@@ -572,7 +572,7 @@ public class BulkImportServiceV2CoreTests
         seed.TucJobs.AddRange(
             new TucJob { UcjbId = 10, UcjbNumber = "N1", UcjbClientId = 5 },
             new TucJob { UcjbId = 11, UcjbNumber = "N1c", UcjbClientId = 5, ParentId = 10 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkJobCompleteRequest
         {
@@ -583,8 +583,8 @@ public class BulkImportServiceV2CoreTests
         var resp = await svc.BulkCompleteJobs(contactId: 1, req);
 
         Assert.True(resp.Success);
-        await seed.Entry((await seed.TucJobs.FindAsync(11))!).ReloadAsync();
-        Assert.True((await seed.TucJobs.FindAsync(11))!.UcjbJobDone);
+        await seed.Entry((await seed.TucJobs.FindAsync([11], TestContext.Current.CancellationToken))!).ReloadAsync(TestContext.Current.CancellationToken);
+        Assert.True((await seed.TucJobs.FindAsync([11], TestContext.Current.CancellationToken))!.UcjbJobDone);
     }
 
     // ---------------- GetBulkJobs -----------------

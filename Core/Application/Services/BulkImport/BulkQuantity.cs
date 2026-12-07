@@ -23,9 +23,21 @@ public static class BulkQuantity
     public static bool TryParseCell(string? cell, out short? quantity)
     {
         quantity = null;
-        if (string.IsNullOrWhiteSpace(cell)) return true;
-        if (!int.TryParse(cell.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return false;
-        if (n is < Min or > Max) return false;
+        if (string.IsNullOrWhiteSpace(cell))
+        {
+            return true;
+        }
+
+        if (!int.TryParse(cell.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n))
+        {
+            return false;
+        }
+
+        if (n is < Min or > Max)
+        {
+            return false;
+        }
+
         quantity = (short)n;
         return true;
     }

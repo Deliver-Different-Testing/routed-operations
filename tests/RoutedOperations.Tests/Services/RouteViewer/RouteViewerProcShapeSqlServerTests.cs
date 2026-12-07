@@ -31,7 +31,10 @@ public class RouteViewerProcShapeSqlServerTests
     {
         var conn = Environment.GetEnvironmentVariable(envVar);
         if (string.IsNullOrWhiteSpace(conn))
+        {
             Assert.Skip($"{envVar} is not set; this test needs a local SQL Server.");
+        }
+
         var c = new SqlConnection(conn);
         await c.OpenAsync(TestContext.Current.CancellationToken);
         await using (var cmd = new SqlCommand("SELECT @@SERVERNAME", c))
@@ -57,7 +60,7 @@ public class RouteViewerProcShapeSqlServerTests
         resolver.ResolveAsync().Returns(new NpScope(true, null));
         var reader = new S3PhotoReader(Substitute.For<Amazon.S3.IAmazonS3>(), NullLogger<S3PhotoReader>.Instance);
         return new RouteViewerJobService(factory, resolver, Substitute.For<INpScopeGuard>(),
-            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), reader,
+            Branches.BranchTestDoubles.Unrestricted(), reader,
             NullLogger<RouteViewerJobService>.Instance);
     }
 
@@ -74,7 +77,7 @@ public class RouteViewerProcShapeSqlServerTests
                     new BulkRunListRequest { RunDate = DateTime.Today });
                 Assert.NotNull(rows);
             }
-            finally { await tx.RollbackAsync(); }
+            finally { await tx.RollbackAsync(TestContext.Current.CancellationToken); }
         }
     }
 
@@ -94,7 +97,11 @@ public class RouteViewerProcShapeSqlServerTests
             {
                 var rows = await Service(c, tx).GetLinehaulJobsAsync(depotId, name,
                     new BulkRunListRequest { RunDate = DateTime.Parse(day) });
-                if (rows.Count == 0) Assert.Skip($"No linehaul rows for {name} on {day} in this local DB.");
+                if (rows.Count == 0)
+                {
+                    Assert.Skip($"No linehaul rows for {name} on {day} in this local DB.");
+                }
+
                 Assert.All(rows, r =>
                 {
                     Assert.True(r.JobId > 0);
@@ -104,7 +111,7 @@ public class RouteViewerProcShapeSqlServerTests
                 // Items reaches the DTO as Qty, which is what the Linehaul grid reads.
                 Assert.Contains(rows, r => r.Qty != null);
             }
-            finally { await tx.RollbackAsync(); }
+            finally { await tx.RollbackAsync(TestContext.Current.CancellationToken); }
         }
     }
 
@@ -120,7 +127,7 @@ public class RouteViewerProcShapeSqlServerTests
                 var rows = await Service(c, tx).GetPrintJobChildrenAsync(DateTime.Today, 0);
                 Assert.NotNull(rows);
             }
-            finally { await tx.RollbackAsync(); }
+            finally { await tx.RollbackAsync(TestContext.Current.CancellationToken); }
         }
     }
 
@@ -137,7 +144,7 @@ public class RouteViewerProcShapeSqlServerTests
                     new BulkRunListRequest { RunDate = DateTime.Today });
                 Assert.NotNull(rows);
             }
-            finally { await tx.RollbackAsync(); }
+            finally { await tx.RollbackAsync(TestContext.Current.CancellationToken); }
         }
     }
 }

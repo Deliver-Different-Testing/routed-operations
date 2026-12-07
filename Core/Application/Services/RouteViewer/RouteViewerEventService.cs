@@ -113,7 +113,10 @@ public class RouteViewerEventService(
     public async Task<List<EventJobDto>> GetEventJobsAsync(int? clientId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return [];
+        if (!scope.IsAdmin)
+        {
+            return [];
+        }
 
         // Tenant SP (1 param, verified): @ClientID only.
         var rows = await Context.Database.SqlQueryRaw<EventJobDto>(
@@ -122,7 +125,11 @@ public class RouteViewerEventService(
             .ToListAsync();
 
         // Branches B2: the procedure row has no tucJob id or client, so they are read from tblBulkJob.
-        if (!branchGuard.IsRestricted || rows.Count == 0) return rows;
+        if (!branchGuard.IsRestricted || rows.Count == 0)
+        {
+            return rows;
+        }
+
         var bulkIds = rows.Select(r => r.BulkJobId).Distinct().ToList();
         var bulk = await Context.TblBulkJobs
             .Where(b => bulkIds.Contains(b.BulkJobId))
@@ -137,9 +144,17 @@ public class RouteViewerEventService(
     // tblBulkJob id -> live tucJob id, for the family rule. Empty (and no database access) for an unrestricted caller.
     private async Task<Dictionary<int, int?>> LiveJobIdsByBulkJobAsync(IEnumerable<int> bulkJobIds)
     {
-        if (!branchGuard.IsRestricted) return new Dictionary<int, int?>();
+        if (!branchGuard.IsRestricted)
+        {
+            return new Dictionary<int, int?>();
+        }
+
         var ids = bulkJobIds.Where(i => i > 0).Distinct().ToList();
-        if (ids.Count == 0) return new Dictionary<int, int?>();
+        if (ids.Count == 0)
+        {
+            return new Dictionary<int, int?>();
+        }
+
         return await Context.TblBulkJobs
             .Where(b => ids.Contains(b.BulkJobId))
             .Select(b => new { b.BulkJobId, b.JobId })
@@ -150,13 +165,25 @@ public class RouteViewerEventService(
     // that job (its family) or courier is. An event with neither cannot be attributed, so a branch-limited caller never touches it.
     private async Task<bool> EventVisibleAsync(int eventId)
     {
-        if (!branchGuard.IsRestricted) return true;
+        if (!branchGuard.IsRestricted)
+        {
+            return true;
+        }
+
         var row = await Context.TblBulkEvents.AsNoTracking()
             .Where(e => e.BulkEventId == eventId)
             .Select(e => new { e.BulkJobId, e.CourierId })
             .FirstOrDefaultAsync();
-        if (row is null) return false;
-        if (row.BulkJobId is { } jobId && (await branchGuard.VisibleBulkJobIdsAsync([jobId])).Contains(jobId)) return true;
+        if (row is null)
+        {
+            return false;
+        }
+
+        if (row.BulkJobId is { } jobId && (await branchGuard.VisibleBulkJobIdsAsync([jobId])).Contains(jobId))
+        {
+            return true;
+        }
+
         return row.CourierId is { } courierId && (await branchGuard.VisibleJobCourierIdsAsync([courierId])).Contains(courierId);
     }
 
@@ -167,7 +194,9 @@ public class RouteViewerEventService(
     {
         // Branches B2: no link for a client outside the caller's branches.
         if (branchGuard.IsRestricted && !(await branchGuard.VisibleClientIdsAsync([clientId])).Contains(clientId))
+        {
             return new DirectLinkResponse { Url = "Link Declined" };
+        }
 
         // Branches B2: and the event must be one of theirs AND belong to that client (a caller's own client id with another branch's
         // event id must not yield that event's link).
@@ -177,7 +206,9 @@ public class RouteViewerEventService(
                                      join b in Context.TblBulkJobs on e.BulkJobId equals b.BulkJobId
                                      select (int?)b.ClientId).FirstOrDefaultAsync();
             if (eventClient != clientId || !await EventVisibleAsync(eventId))
+            {
                 return new DirectLinkResponse { Url = "Link Declined" };
+            }
         }
 
         // Legacy reads RVW_stpClientEventNotification for the email +
@@ -189,10 +220,12 @@ public class RouteViewerEventService(
             .FirstOrDefaultAsync();
 
         if (notification == null || notification.Internal)
+        {
             return new DirectLinkResponse { Url = "Link Declined" };
+        }
 
         var baseUrl = Environment.GetEnvironmentVariable("RunViewerUrl")
-            ?? "https://runviewer.deliverdifferent.com";
+                      ?? "https://runviewer.deliverdifferent.com";
         return new DirectLinkResponse { Url = $"{baseUrl}#/CS?eid={eventId}" };
     }
 
@@ -210,7 +243,10 @@ public class RouteViewerEventService(
     public async Task<int> CreateEventAsync(CreateEventRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return 0;
+        if (!scope.IsAdmin)
+        {
+            return 0;
+        }
 
         // #1003 / D2: resolve the bulk row from the tucJob id when the
         // caller has no bulk id (every synthetic route row on Medical).
@@ -225,7 +261,9 @@ public class RouteViewerEventService(
                 || (bulkJobId is { } j && !(await branchGuard.VisibleBulkJobIdsAsync([j])).Contains(j))
                 || (request.CourierId is { } c && !(await branchGuard.VisibleCourierIdsAsync([c])).Contains(c))
                 || (request.ClientId is { } k && !(await branchGuard.VisibleClientIdsAsync([k])).Contains(k)))
+            {
                 return 0;
+            }
         }
 
         // Uses SqlQuery with OUTPUT parameter binding via SqlParameter -
@@ -272,7 +310,10 @@ public class RouteViewerEventService(
     ///   - neither supplied (null): null, as before.</summary>
     public async Task<int?> ResolveBulkJobIdAsync(CreateEventRequest request)
     {
-        if (request.BulkJobId is > 0) return request.BulkJobId;
+        if (request.BulkJobId is > 0)
+        {
+            return request.BulkJobId;
+        }
 
         if (request.JobId is > 0)
         {
@@ -283,13 +324,18 @@ public class RouteViewerEventService(
                 .Select(b => (int?)b.BulkJobId)
                 .FirstOrDefaultAsync();
             if (bulkId is null)
+            {
                 throw new EventTargetNotFoundException(
                     $"Job {jobId} has no bulk job record, so an event cannot be attached to it.");
+            }
+
             return bulkId;
         }
 
         if (request.BulkJobId == 0)
+        {
             throw new EventTargetNotFoundException("No job was supplied for the event.");
+        }
 
         return null;
     }
@@ -304,8 +350,16 @@ public class RouteViewerEventService(
         // Admin only until T.1 SECURITY option (a) is signed off. NP
         // sessions can't see events (short-circuit above) so they
         // can't close them either.
-        if (!scope.IsAdmin) return false;
-        if (!await EventVisibleAsync(eventId)) return false;   // Branches B2
+        if (!scope.IsAdmin)
+        {
+            return false;
+        }
+
+        if (!await EventVisibleAsync(eventId))
+        {
+            return false;   // Branches B2
+        }
+
         var updated = await Context.TblBulkEvents
             .Where(e => e.BulkEventId == eventId)
             .ExecuteUpdateAsync(setters => setters
@@ -323,13 +377,25 @@ public class RouteViewerEventService(
     {
         var scope = await scopeResolver.ResolveAsync();
         // Admin only until T.1 SECURITY option (a) is signed off.
-        if (!scope.IsAdmin) return false;
-        if (!await EventVisibleAsync(eventId)) return false;   // Branches B2
+        if (!scope.IsAdmin)
+        {
+            return false;
+        }
+
+        if (!await EventVisibleAsync(eventId))
+        {
+            return false;   // Branches B2
+        }
+
         var current = await Context.TblBulkEvents
             .Where(e => e.BulkEventId == eventId)
             .Select(e => e.Notes)
             .FirstOrDefaultAsync();
-        if (current == null) return false;
+        if (current == null)
+        {
+            return false;
+        }
+
         var stamped = $"{note} - {DateTime.Now:dd/MM/yy HH:mm} via RunViewer user {userName}\n";
         var next = stamped + current;
         var updated = await Context.TblBulkEvents
@@ -345,7 +411,10 @@ public class RouteViewerEventService(
     public async Task CreateClientIntelAsync(ClientIntelRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return;
+        if (!scope.IsAdmin)
+        {
+            return;
+        }
 
         // Two SP variants (create vs update); pick one to keep the SQL
         // string literal so EF doesn't warn on interpolation.

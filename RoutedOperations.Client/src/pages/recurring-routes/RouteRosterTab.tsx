@@ -14,6 +14,8 @@ import {
 import { useSharedTargets } from './SharedTargetsContext';
 import { ROUTE_ROSTER_DOW_LABELS as DOW_LABELS } from '@/lib/routeRosterDow';
 import { localIsoDate, splitOverrides } from '@/lib/rosterOverrides';
+import { rosterJobsToast } from '@/lib/rosterJobsToast';
+import { useToast } from '@/context/ToastContext';
 import { NativeSelect, TextInput, Box, Group, Text, SimpleGrid } from '@mantine/core';
 import { Button } from '../../components/common/Button';
 import styles from './RouteRosterTab.module.css';
@@ -34,6 +36,7 @@ export function RouteRosterTab() {
   const [routes, setRoutes] = useState<RecurringRoute[]>([]);
   // Shared with the other tabs - one fetch per page load.
   const { targets } = useSharedTargets();
+  const toast = useToast();
   const [bootLoading, setBootLoading] = useState(true);
 
   useEffect(() => {
@@ -110,15 +113,20 @@ export function RouteRosterTab() {
 
   const setDow = async (dow: number, value: AssignTargetValue | null) => {
     const existing = weekly.find((e) => e.dayOfWeek === dow);
+    let res: { jobsUpdated?: number | null; jobsPending?: number | null } | null = null;
     if (value === null) {
-      if (existing) await recurringRouteService.removeRoster(route.routeId, existing.routeRosterId);
+      if (existing) res = await recurringRouteService.removeRoster(route.routeId, existing.routeRosterId);
     } else {
-      await recurringRouteService.addRoster(route.routeId, {
+      res = await recurringRouteService.addRoster(route.routeId, {
         targetType: typeCode(value.type),
         targetId: value.id,
         rosterDate: null,
         dayOfWeek: dow,
       });
+    }
+    if (res) {
+      const t = rosterJobsToast('Roster saved', res.jobsUpdated, res.jobsPending);
+      toast.show(t.message, t.kind);
     }
     refresh();
   };
@@ -240,21 +248,26 @@ function DateOverrides({
 }) {
   const [date, setDate] = useState('');
   const [target, setTarget] = useState<AssignTargetValue | null>(null);
+  const toast = useToast();
 
   const add = async () => {
     if (!date || !target) return;
-    await recurringRouteService.addRoster(route.routeId, {
+    const res = await recurringRouteService.addRoster(route.routeId, {
       targetType: typeCode(target.type),
       targetId: target.id,
       rosterDate: date,
       dayOfWeek: null,
     });
+    const t = rosterJobsToast('Override saved', res.jobsUpdated, res.jobsPending);
+    toast.show(t.message, t.kind);
     setDate('');
     setTarget(null);
     onChanged();
   };
   const remove = async (id: number) => {
-    await recurringRouteService.removeRoster(route.routeId, id);
+    const res = await recurringRouteService.removeRoster(route.routeId, id);
+    const t = rosterJobsToast('Override removed', res.jobsUpdated, res.jobsPending);
+    toast.show(t.message, t.kind);
     onChanged();
   };
   const { upcoming, past } = splitOverrides(overrides, localIsoDate());

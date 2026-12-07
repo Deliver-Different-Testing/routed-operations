@@ -27,6 +27,7 @@ import './styles/highContrast.css';
 import './index.css';
 import { ColorModeProvider } from './hooks/useColorMode';
 import { BrandedApp } from './BrandedApp';
+import { loadBootstrap } from './bootstrap';
 
 // Phase 4 perf: TanStack Query for client-side dedup, stale-while-revalidate,
 // and window-focus refetch. Cockpit lookups (couriers, speeds, regions,
@@ -44,8 +45,17 @@ const queryClient = new QueryClient({
   },
 });
 
+function showStartupError(container: HTMLElement, message: string) {
+  container.textContent = `${message} Reload the page to try again.`;
+  container.style.padding = '24px';
+}
+
 const container = document.getElementById('routed-operations-root');
 if (container) {
+  loadBootstrap().then(() => mount(container), (e: unknown) => showStartupError(container, e instanceof Error ? e.message : 'The app could not start.'));
+}
+
+function mount(container: HTMLElement) {
   const root = createRoot(container);
   root.render(
     <React.StrictMode>

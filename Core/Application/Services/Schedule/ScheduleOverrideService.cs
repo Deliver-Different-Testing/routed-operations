@@ -151,7 +151,7 @@ public class ScheduleOverrideService(
     /// list-view badge ("+N clients"). O(1) lookup per schedule; the
     /// column is maintained transactionally by Put/Delete below.
     /// </summary>
-    public async Task<IReadOnlyDictionary<int, int>> GetOverrideCountsAsync(IEnumerable<int> scheduleIds)
+    public async Task<IReadOnlyDictionary<int, int>> GetOverrideCountsAsync(IEnumerable<int>? scheduleIds)
     {
         var ids = scheduleIds?.Distinct().ToList() ?? [];
         if (ids.Count == 0)
@@ -208,13 +208,22 @@ public class ScheduleOverrideService(
 
         var newRows = new List<BulkRunScheduleOverride>(4);
         var scheduleRow = BuildScheduleScopeRow(scheduleId, clientId, req.Schedule, now, actor);
-        if (scheduleRow != null) newRows.Add(scheduleRow);
+        if (scheduleRow != null)
+        {
+            newRows.Add(scheduleRow);
+        }
 
         var collectionRow = BuildLegScopeRow(scheduleId, clientId, BulkRunScheduleOverride.ScopeCollection, req.Collection, now, actor);
-        if (collectionRow != null) newRows.Add(collectionRow);
+        if (collectionRow != null)
+        {
+            newRows.Add(collectionRow);
+        }
 
         var deliveryRow = BuildLegScopeRow(scheduleId, clientId, BulkRunScheduleOverride.ScopeDelivery, req.Delivery, now, actor);
-        if (deliveryRow != null) newRows.Add(deliveryRow);
+        if (deliveryRow != null)
+        {
+            newRows.Add(deliveryRow);
+        }
 
         if (newRows.Count > 0)
         {
@@ -285,9 +294,13 @@ public class ScheduleOverrideService(
     }
 
     private BulkRunScheduleOverride BuildScheduleScopeRow(
-        int scheduleId, int clientId, ScheduleScopeOverrideDto scope, DateTime now, string actor)
+        int scheduleId, int clientId, ScheduleScopeOverrideDto? scope, DateTime now, string actor)
     {
-        if (scope == null) return null;
+        if (scope == null)
+        {
+            return null;
+        }
+
         // F11 Phase C (2026-09-24): CutoffHours dropped from the DTO;
         // schedule-scope rows now identify a cutoff via the absolute
         // (CutoffDay, CutoffTime) pair only. The delta table's CutoffHours
@@ -331,14 +344,18 @@ public class ScheduleOverrideService(
     }
 
     private BulkRunScheduleOverride BuildLegScopeRow(
-        int scheduleId, int clientId, string scopeName, LegScopeOverrideDto scope, DateTime now, string actor)
+        int scheduleId, int clientId, string scopeName, LegScopeOverrideDto? scope, DateTime now, string actor)
     {
-        if (scope == null) return null;
+        if (scope == null)
+        {
+            return null;
+        }
+
         if (scope.SpeedId == null && scope.ZoneGroupId == null
-            && string.IsNullOrEmpty(scope.PickupTimeMode)
-            && string.IsNullOrEmpty(scope.PickupWindowStart)
-            && string.IsNullOrEmpty(scope.PickupWindowEnd)
-            && string.IsNullOrEmpty(scope.AdditionalItemChargingLogic))
+                                  && string.IsNullOrEmpty(scope.PickupTimeMode)
+                                  && string.IsNullOrEmpty(scope.PickupWindowStart)
+                                  && string.IsNullOrEmpty(scope.PickupWindowEnd)
+                                  && string.IsNullOrEmpty(scope.AdditionalItemChargingLogic))
         {
             return null;
         }
@@ -367,20 +384,28 @@ public class ScheduleOverrideService(
 
     private static TimeSpan? ParseNullableTime(string value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
         return TimeSpan.TryParseExact(value, [@"hh\:mm", @"hh\:mm\:ss"], CultureInfo.InvariantCulture, out var t)
             ? t
             : (TimeSpan.TryParse(value, CultureInfo.InvariantCulture, out var loose) ? loose : null);
     }
 
-    private static ScheduleScopeOverrideDto MapScheduleScope(BulkRunScheduleOverride row)
+    private static ScheduleScopeOverrideDto MapScheduleScope(BulkRunScheduleOverride? row)
     {
-        if (row == null) return null;
+        if (row == null)
+        {
+            return null;
+        }
+
         // F11 Phase C (2026-09-24): CutoffHours dropped from the DTO. The
         // entity column stays for legacy read-back but does not project
         // into the wire shape.
         return new ScheduleScopeOverrideDto(
-            row.CutoffDay.HasValue ? row.CutoffDay.Value : null,
+            row.CutoffDay,
             FormatNullableTime(row.CutoffTime),
             row.WeekDays,
             row.IsActive,
@@ -389,9 +414,13 @@ public class ScheduleOverrideService(
             row.OccurrencesAhead);
     }
 
-    private static LegScopeOverrideDto MapLegScope(BulkRunScheduleOverride row)
+    private static LegScopeOverrideDto MapLegScope(BulkRunScheduleOverride? row)
     {
-        if (row == null) return null;
+        if (row == null)
+        {
+            return null;
+        }
+
         return new LegScopeOverrideDto(
             row.SpeedId,
             row.ZoneGroupId,
@@ -402,5 +431,5 @@ public class ScheduleOverrideService(
     }
 
     private static string FormatNullableTime(TimeSpan? value)
-        => value.HasValue ? value.Value.ToString(@"hh\:mm", CultureInfo.InvariantCulture) : null;
+        => value?.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
 }

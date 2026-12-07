@@ -18,7 +18,7 @@ public class ScheduleBuildOverrideRowsClientTests
         {
             new() { ClientId = 1, Scope = "schedule", IsActive = true },
             new() { ClientId = 1, Scope = "collection", SpeedId = 1 },
-            new() { ClientId = 1, Scope = "unknown-scope", SpeedId = 2 },
+            new() { ClientId = 1, Scope = "unknown-scope", SpeedId = 2 }
         };
         Assert.Empty(Build(rows, pickupSpeed: 1));
     }
@@ -40,7 +40,7 @@ public class ScheduleBuildOverrideRowsClientTests
             "Pickup speed Express (base Standard)",
             "Pickup zone group South (base North)",
             "Pickup mode exact (base -)",
-            "Pickup window 09:00-11:00 (base 08:00-10:00)",
+            "Pickup window 09:00-11:00 (base 08:00-10:00)"
         }, res.Single().DeltaLabels);
     }
 
@@ -60,7 +60,7 @@ public class ScheduleBuildOverrideRowsClientTests
         {
             "Delivery speed Express (base Standard)",
             "Delivery zone group North (base South)",
-            "Delivery window 12:00-13:00 (base ---)",   // dash-dash-dash: "-" start + "-" separator + "-" end
+            "Delivery window 12:00-13:00 (base ---)" // dash-dash-dash: "-" start + "-" separator + "-" end
         }, res.Single().DeltaLabels);
     }
 

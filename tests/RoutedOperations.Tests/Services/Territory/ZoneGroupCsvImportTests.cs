@@ -53,7 +53,7 @@ public class ZoneGroupCsvImportTests
         "2,1024,\"Mt Eden, Auckland\""
     ];
 
-    private static ZoneGroupImportPreview Run(string csv, bool isUs = false, IReadOnlyList<CurrentRow> current = null)
+    private static ZoneGroupImportPreview Run(string csv, bool isUs = false, IReadOnlyList<CurrentRow>? current = null)
     {
         var parsed = Parse(csv, isUs);
         return Diff(current ?? Current, parsed, Known);

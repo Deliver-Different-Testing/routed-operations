@@ -347,6 +347,30 @@ export interface PostcodesForScheduleResponse {
   zoneDerivedZipPolygonIds: number[];
 }
 
+export interface DepotChangePreview {
+  postcodeRows: number;
+  rateRows: number;
+  schedules: { scheduleId: number; name: string; regionId: number | null; regionName: string | null }[];
+}
+
+export interface ZoneGroupHealth {
+  postcodeGroupId: number;
+  name: string;
+  depotId: number | null;
+  depotName: string | null;
+  postcodeRowsOffDepot: number;
+  rateRowsOffDepot: number;
+  schedulesOnOtherRegion: number;
+  duplicatePostcodes: number;
+}
+
+export interface LegCheck {
+  applicable: boolean;
+  postcodeTotal: number;
+  postcodeBookable: number;
+  zonesWithoutRate: number[];
+}
+
 // Small helper - keeps write-method bodies terse below.
 const write = <TResp, TBody>(url: string, method: 'POST' | 'PUT' | 'DELETE', body?: TBody) =>
   request<{ response: TResp }>(url, body === undefined
@@ -378,6 +402,17 @@ export const territoryService = {
     write<PostcodeGroup, PostcodeGroupUpsertBody>(`/territory/postcode-groups/${id}`, 'PUT', b),
   removePostcodeGroup: (id: number) =>
     write<string, undefined>(`/territory/postcode-groups/${id}`, 'DELETE'),
+  /** What moves when a group changes depot, and the schedules left on another depot. */
+  depotChangePreview: (id: number, depotId: number) =>
+    request<{ response: DepotChangePreview }>(
+      `/territory/postcode-groups/${id}/depot-change-preview${buildQuery({ depotId })}`),
+  /** Groups with postcode, rate or schedule rows on a depot other than their own. */
+  zoneGroupHealth: () =>
+    request<{ response: ZoneGroupHealth[] }>('/territory/postcode-groups/health'),
+  /** How many of a group's postcodes a delivery leg on this region can book. */
+  legCheck: (groupId: number, depotId: number, speedId?: number | null) =>
+    request<{ response: LegCheck }>(
+      `/territory/postcode-groups/${groupId}/leg-check${buildQuery({ depotId, speedId: speedId ?? undefined })}`),
   /** Copy a group and its zone membership. Schedules are not copied, because
    *  the copy is a new territory; rates arrive with the Pricing tab. */
   duplicatePostcodeGroup: (id: number, b: PostcodeGroupDuplicateBody) =>

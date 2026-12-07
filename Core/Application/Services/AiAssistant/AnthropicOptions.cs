@@ -1,5 +1,3 @@
-using System.IO;
-
 namespace RoutedOperations.Core.Application.Services.AiAssistant;
 
 // Claude is reached with workload identity federation (see AnthropicConnection), shared by

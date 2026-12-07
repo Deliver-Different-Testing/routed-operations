@@ -32,7 +32,7 @@ public class BoxLayoutServiceTests
         {
             // A DespatchWeb row: owned by a staff member, same page and name as the contact's layout.
             ctx.StaffDispatchLayouts.Add(new() { Id = Guid.NewGuid(), StaffId = 7, Page = "Dashboard", Name = "A", LayoutJson = "{\"staff\":1}" });
-            await ctx.SaveChangesAsync();
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
         var svc = new BoxLayoutService(CockpitTestHarness.Factory(opts));
 

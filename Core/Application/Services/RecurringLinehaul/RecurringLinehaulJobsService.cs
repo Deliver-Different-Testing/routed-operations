@@ -344,9 +344,21 @@ public class RecurringLinehaulJobsService(
         var parts = joined.Split('|', 2);
         var head = parts.Length > 0 ? parts[0].Trim() : string.Empty;
         var tail = parts.Length > 1 ? parts[1].Trim() : string.Empty;
-        if (head.Length == 0 && tail.Length == 0) return string.Empty;
-        if (head.Length == 0) return tail;
-        if (tail.Length == 0) return head;
+        if (head.Length == 0 && tail.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        if (head.Length == 0)
+        {
+            return tail;
+        }
+
+        if (tail.Length == 0)
+        {
+            return head;
+        }
+
         return head + ", " + tail;
     }
 
@@ -358,13 +370,21 @@ public class RecurringLinehaulJobsService(
         if (src == JobSources.Tuc)
         {
             var tucJob = await Context.TucJobs.FirstOrDefaultAsync(j => j.UcjbId == jobId);
-            if (tucJob is null) return null;
+            if (tucJob is null)
+            {
+                return null;
+            }
+
             tucJob.UcjbSpeed = speedId;
         }
         else
         {
             var job = await Context.TblBulkJobs.FirstOrDefaultAsync(j => j.BulkJobId == jobId);
-            if (job is null) return null;
+            if (job is null)
+            {
+                return null;
+            }
+
             job.Speed = speedId;
         }
 

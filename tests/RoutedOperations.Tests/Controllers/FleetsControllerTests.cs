@@ -42,7 +42,7 @@ public class FleetsControllerTests
         {
             UccrId = 1, Code = "1", UccrName = "A", CourierFleetId = 1, Active = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.Get();
 

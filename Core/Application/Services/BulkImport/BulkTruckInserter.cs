@@ -237,7 +237,11 @@ public sealed class BulkTruckBatchSql(IDbContextFactory<DynamicDespatchDbContext
 
     public static IReadOnlyDictionary<string, int> ParseResult(string? json)
     {
-        if (string.IsNullOrEmpty(json)) return new Dictionary<string, int>();
+        if (string.IsNullOrEmpty(json))
+        {
+            return new Dictionary<string, int>();
+        }
+
         return JsonSerializer.Deserialize<List<InsertedJob>>(json)!.ToDictionary(j => j.JobNumber, j => j.JobId);
     }
 

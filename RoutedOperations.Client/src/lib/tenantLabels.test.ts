@@ -3,6 +3,7 @@ import {
   cityLabel,
   currencyCode,
   currencySymbol,
+  isAuCountry,
   postcodeLabel,
   stateLabel,
   tenantHasZoneGroups,
@@ -76,5 +77,18 @@ describe('tenantHasZoneGroups', () => {
     expect(tenantHasZoneGroups('NZ')).toBe(false);
     expect(tenantHasZoneGroups(null)).toBe(false);
     expect(tenantHasZoneGroups(undefined)).toBe(false);
+  });
+});
+
+describe('isAuCountry', () => {
+  it('is true for AU in any case, trimmed', () => {
+    expect(isAuCountry('AU')).toBe(true);
+    expect(isAuCountry(' au ')).toBe(true);
+  });
+  it('is false for NZ, US and a missing claim', () => {
+    expect(isAuCountry('NZ')).toBe(false);
+    expect(isAuCountry('US')).toBe(false);
+    expect(isAuCountry(null)).toBe(false);
+    expect(isAuCountry(undefined)).toBe(false);
   });
 });

@@ -43,8 +43,10 @@ public class BulkPolygonService(
         // "?app=" with only blank values asked for a filter but named no app. Refuse it like an
         // unknown code rather than fall back to every polygon (review C7).
         if (appFilter is { Count: 0 })
+        {
             throw new InvalidOperationException(
                 $"Name at least one polygon app. Allowed: {string.Join(", ", PolygonApps.All)}.");
+        }
 
         // Schedule-name bindings via tblSchedulePolygon (Phase-8 junction).
         // Small table - one dictionary lookup is cheaper than a per-row
@@ -96,7 +98,9 @@ public class BulkPolygonService(
             .AsNoTracking()
             .Where(p => p.Active);
         if (appFilter is { Count: > 0 })
+        {
             query = query.Where(p => p.Apps.Any(a => appFilter.Contains(a.AppCode)));
+        }
 
         var rows = await query
             .OrderBy(p => p.Name)
@@ -153,8 +157,8 @@ public class BulkPolygonService(
                 r.CreatedUtc, r.CreatedBy, r.LastModifiedUtc, r.UpdatedBy,
                 r.ZoneNameId, r.PostcodeGroupId,
                 scheduleBindings.TryGetValue(r.PolygonId, out var names) ? names : [],
-                r.ZoneNameId is int zid && zoneNames.TryGetValue(zid, out var zName) ? zName : null,
-                r.PostcodeGroupId is int gid && groupNames.TryGetValue(gid, out var gName) ? gName : null,
+                r.ZoneNameId is { } zid && zoneNames.TryGetValue(zid, out var zName) ? zName : null,
+                r.PostcodeGroupId is { } gid && groupNames.TryGetValue(gid, out var gName) ? gName : null,
                 NormaliseLayer(r.TagLocation),
                 touchedZips.TryGetValue(r.PolygonId, out var tz) ? tz : [],
                 PolygonApps.Order(r.Apps)))
@@ -211,17 +215,21 @@ public class BulkPolygonService(
             })
             .FirstOrDefaultAsync();
 
-        if (row is null) return null;
+        if (row is null)
+        {
+            return null;
+        }
+
         // Single-row hydration for the two name lookups. Cheap - one 1-row
         // query each when the binding exists, skipped when it doesn't.
         string? zoneName = null;
-        if (row.ZoneNameId is int zid)
+        if (row.ZoneNameId is { } zid)
         {
             zoneName = await Context.ZoneNames.AsNoTracking()
                 .Where(z => z.ZoneNameId == zid).Select(z => z.ZoneName1).FirstOrDefaultAsync();
         }
         string? groupName = null;
-        if (row.PostcodeGroupId is int gid)
+        if (row.PostcodeGroupId is { } gid)
         {
             groupName = await Context.BulkZonePostcodeGroups.AsNoTracking()
                 .Where(g => g.Id == gid).Select(g => g.Name).FirstOrDefaultAsync();
@@ -261,7 +269,11 @@ public class BulkPolygonService(
         // a savepoint so a failure here undoes only this create.
         var outerTx = Context.Database.CurrentTransaction;
         await using var ownTx = outerTx is null ? await Context.Database.BeginTransactionAsync() : null;
-        if (outerTx is not null) await outerTx.CreateSavepointAsync(CreateSavepoint);
+        if (outerTx is not null)
+        {
+            await outerTx.CreateSavepointAsync(CreateSavepoint);
+        }
+
         int newId;
         try
         {
@@ -275,7 +287,9 @@ public class BulkPolygonService(
             {
                 newId = await InsertPolygonRowAsync(req, layer, wkt, createdBy);
                 if (newId == 0)
+                {
                     throw new InvalidOperationException("BulkRunPolygon insert did not return an id.");
+                }
             }
             catch (SqlException ex)
             {
@@ -294,13 +308,23 @@ public class BulkPolygonService(
                 await Context.SaveChangesAsync();
             }
 
-            if (ownTx is not null) await ownTx.CommitAsync();
-            else await outerTx!.ReleaseSavepointAsync(CreateSavepoint);
+            if (ownTx is not null)
+            {
+                await ownTx.CommitAsync();
+            }
+            else
+            {
+                await outerTx!.ReleaseSavepointAsync(CreateSavepoint);
+            }
         }
         catch
         {
             // Our own transaction rolls back when it is disposed uncommitted.
-            if (outerTx is not null) await outerTx.RollbackToSavepointAsync(CreateSavepoint);
+            if (outerTx is not null)
+            {
+                await outerTx.RollbackToSavepointAsync(CreateSavepoint);
+            }
+
             throw;
         }
 
@@ -381,7 +405,10 @@ public class BulkPolygonService(
             throw new InvalidOperationException(
                 $"Bulk polygon reshape rejected by SQL Server (likely an invalid geometry): {ex.Message}", ex);
         }
-        if (rows == 0) return null;
+        if (rows == 0)
+        {
+            return null;
+        }
 
         // Replace the child points wholesale. Two-statement swap so no
         // stale rows survive; runs in a single implicit transaction on
@@ -405,7 +432,10 @@ public class BulkPolygonService(
         var apps = req.Apps is null ? null : PolygonApps.Normalise(req.Apps);
         var row = await Context.BulkRunPolygons.FirstOrDefaultAsync(p =>
             p.PolygonId == id && p.Active);
-        if (row is null) return null;
+        if (row is null)
+        {
+            return null;
+        }
 
         row.Name = req.Name.Trim();
         row.TagLocation = layer;
@@ -431,16 +461,27 @@ public class BulkPolygonService(
     {
         var ids = (req.PolygonIds ?? []).Distinct().ToList();
         if (ids.Count == 0)
+        {
             throw new InvalidOperationException("Pick at least one polygon.");
+        }
+
         if (ids.Count > MaxBulkPolygons)
+        {
             throw new InvalidOperationException($"At most {MaxBulkPolygons} polygons can be updated at once.");
+        }
+
         var add = PolygonApps.Normalise(req.Add ?? []);
         var remove = PolygonApps.Normalise(req.Remove ?? []);
         var both = add.Intersect(remove).ToList();
         if (both.Count > 0)
+        {
             throw new InvalidOperationException($"{string.Join(", ", both)} is both added and removed.");
+        }
+
         if (add.Count == 0 && remove.Count == 0)
+        {
             return new BulkPolygonAppsBulkResult(0, false);
+        }
 
         var polygons = await Context.BulkRunPolygons
             .Where(p => ids.Contains(p.PolygonId) && p.Active)
@@ -461,7 +502,11 @@ public class BulkPolygonService(
             var codes = existing.Select(e => e.AppCode).ToList();
             var toAdd = add.Except(codes).ToList();
             var toRemove = remove.Intersect(codes).ToList();
-            if (toAdd.Count == 0 && toRemove.Count == 0) continue;
+            if (toAdd.Count == 0 && toRemove.Count == 0)
+            {
+                continue;
+            }
+
             perimeterChanged |= ApplyApps(polygon.PolygonId, existing, toAdd, toRemove);
             polygon.LastModifiedUtc = DateTime.UtcNow;
             polygon.UpdatedBy = updatedBy;
@@ -511,14 +556,20 @@ public class BulkPolygonService(
     private static void ValidateLayer(string? layer)
     {
         if (layer is not null && layer.Length > 200)
+        {
             throw new InvalidOperationException("Bulk polygon layer is limited to 200 characters.");
+        }
     }
 
     /// <summary>Soft delete. Junction rows survive (Active=0 filter on the resolver's join hides them).</summary>
     public async Task<bool> SoftDeleteAsync(int id)
     {
         var row = await Context.BulkRunPolygons.FindAsync(id);
-        if (row is null || !row.Active) return false;
+        if (row is null || !row.Active)
+        {
+            return false;
+        }
+
         row.Active = false;
         row.LastModifiedUtc = DateTime.UtcNow;
         row.UpdatedBy = CurrentUser();
@@ -583,7 +634,9 @@ public class BulkPolygonService(
         var existing = await Context.BulkZonePolygons
             .FirstOrDefaultAsync(z => z.PolygonId == polygonId && z.PostcodeGroupId == postcodeGroupId);
         if (existing is { Active: true } && existing.Zone == zone)
+        {
             return (await GetZoneMembershipsAsync(polygonId)).First(m => m.Id == existing.Id);
+        }
 
         var clash = await FindZoneOverlapAsync(polygonId, postcodeGroupId, zone);
         if (clash != null)
@@ -626,7 +679,11 @@ public class BulkPolygonService(
     public async Task<bool> RemoveFromZoneAsync(int membershipId)
     {
         var row = await Context.BulkZonePolygons.FirstOrDefaultAsync(z => z.Id == membershipId);
-        if (row == null) return false;
+        if (row == null)
+        {
+            return false;
+        }
+
         Context.BulkZonePolygons.Remove(row);
         await Context.SaveChangesAsync();
         Log.Information("BulkZonePolygon {Id} removed", membershipId);
@@ -762,11 +819,13 @@ public class BulkPolygonService(
             await foreach (var z in stream)
             {
                 if (!string.IsNullOrWhiteSpace(z.Zip))
+                {
                     overlaps.Add(new ZipOverlapRow
                     {
                         Zip = z.Zip.Trim(),
                         OverlapPct = Math.Min(z.OverlapPct, 100d)
                     });
+                }
             }
         }
         catch (SqlException ex)
@@ -867,15 +926,22 @@ public class BulkPolygonService(
     private static void ValidateName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
+        {
             throw new InvalidOperationException("Bulk polygon name is required.");
+        }
+
         if (name.Trim().Length > 200)
+        {
             throw new InvalidOperationException("Bulk polygon name is limited to 200 characters.");
+        }
     }
 
     private static void ValidatePoints(List<PolygonPointDto> points)
     {
         if (points is null || points.Count < 3)
+        {
             throw new InvalidOperationException("A polygon needs at least 3 vertices.");
+        }
     }
 
     /// <summary>Assemble a WKT string from a points list, auto-closing every
@@ -906,7 +972,9 @@ public class BulkPolygonService(
             .ToList();
 
         if (ringsInOrder.Count == 0)
+        {
             throw new InvalidOperationException("BuildPolygonWkt: no rings with >= 3 vertices.");
+        }
 
         // Group rings into pieces. First ring starts piece 0 as its outer;
         // subsequent CCW rings start new pieces; CW rings attach as holes
@@ -916,9 +984,13 @@ public class BulkPolygonService(
         {
             var isCcw = SignedRingArea(ring) > 0;
             if (pieces.Count == 0 || isCcw)
+            {
                 pieces.Add([ring]);
+            }
             else
+            {
                 pieces[^1].Add(ring); // CW ring - hole of the current piece.
+            }
         }
 
         var inv = CultureInfo.InvariantCulture;
@@ -931,12 +1003,20 @@ public class BulkPolygonService(
             sb.Append("MULTIPOLYGON(");
             for (var p = 0; p < pieces.Count; p++)
             {
-                if (p > 0) sb.Append(", ");
+                if (p > 0)
+                {
+                    sb.Append(", ");
+                }
+
                 sb.Append('(');
                 var piece = pieces[p];
                 for (var r = 0; r < piece.Count; r++)
                 {
-                    if (r > 0) sb.Append(", ");
+                    if (r > 0)
+                    {
+                        sb.Append(", ");
+                    }
+
                     AppendRing(piece[r]);
                 }
                 sb.Append(')');
@@ -950,7 +1030,11 @@ public class BulkPolygonService(
             var piece = pieces[0];
             for (var r = 0; r < piece.Count; r++)
             {
-                if (r > 0) sb.Append(", ");
+                if (r > 0)
+                {
+                    sb.Append(", ");
+                }
+
                 AppendRing(piece[r]);
             }
             sb.Append(')');
@@ -964,13 +1048,20 @@ public class BulkPolygonService(
             sb.Append('(');
             for (var i = 0; i < ring.Count; i++)
             {
-                if (i > 0) sb.Append(", ");
+                if (i > 0)
+                {
+                    sb.Append(", ");
+                }
+
                 sb.Append(ring[i].Lng.ToString(inv)).Append(' ').Append(ring[i].Lat.ToString(inv));
             }
             var first = ring[0];
             var last = ring[^1];
             if (first.Lat != last.Lat || first.Lng != last.Lng)
+            {
                 sb.Append(", ").Append(first.Lng.ToString(inv)).Append(' ').Append(first.Lat.ToString(inv));
+            }
+
             sb.Append(')');
         }
     }

@@ -35,12 +35,18 @@ public class BulkPolygonCreateAtomicSqlServerTests
     {
         var conn = Environment.GetEnvironmentVariable("RO_SQLSERVER_TEST_CONN");
         if (string.IsNullOrWhiteSpace(conn))
+        {
             Assert.Skip("RO_SQLSERVER_TEST_CONN is not set; this test needs a local SQL Server.");
+        }
+
         var server = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(conn).DataSource;
         if (!server.StartsWith("localhost", StringComparison.OrdinalIgnoreCase)
             && !server.StartsWith("(local)", StringComparison.OrdinalIgnoreCase)
             && !server.StartsWith(".", StringComparison.Ordinal))
+        {
             throw new InvalidOperationException($"Refusing to run against non-local server '{server}'.");
+        }
+
         return conn!;
     }
 

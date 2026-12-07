@@ -269,10 +269,18 @@ public static class TruckRowCalculator
 
     public static bool IsSingleRowClient(int clientId, string? code)
     {
-        if (SingleRowClientIds.Contains(clientId)) return true;
+        if (SingleRowClientIds.Contains(clientId))
+        {
+            return true;
+        }
+
         var c = code?.Trim() ?? "";
         // tucJob_InsertJob: Code LIKE '#D___'
-        if (c.Length == 5 && c.StartsWith("#D", StringComparison.OrdinalIgnoreCase)) return true;
+        if (c.Length == 5 && c.StartsWith("#D", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
         return SingleRowClientCodes.Contains(c);
     }
 
@@ -283,26 +291,46 @@ public static class TruckRowCalculator
         var job = input.Job;
 
         if (client.IsBaggage)
+        {
             return Fail("Truck jobs cannot be bulk imported for a baggage client.");
+        }
+
         if (string.IsNullOrWhiteSpace(job.FromContact))
+        {
             return Fail("From Contact is required on a truck job.");
+        }
+
         if (string.IsNullOrWhiteSpace(job.FromAddress))
+        {
             return Fail("From Address is required on a truck job.");
+        }
+
         if (string.IsNullOrWhiteSpace(job.ToAddress))
+        {
             return Fail("To Address is required on a truck job.");
+        }
+
         var referenceRefusal = ClientReferenceRule.MandatoryRefusal(client, job.ClientRefA, job.ClientRefB);
         if (referenceRefusal != null)
+        {
             return Fail(referenceRefusal);
+        }
 
         var qty = job.Quantity ?? 1;
-        if (qty < 1) return Fail("Pallet count must be at least 1.");
+        if (qty < 1)
+        {
+            return Fail("Pallet count must be at least 1.");
+        }
 
         var weight = ResolveWeight(job.Weight, job.TotalWeight, qty);
 
         var dgClass = job.DgClass ?? 0;
         // The WS note prefix casts the class to one character, so only 1-9 survive.
         if (dgClass is < 0 or > 9)
+        {
             return Fail($"DG class must be between 1 and 9. This row has {dgClass}.");
+        }
+
         var dangerous = job.DangerousGoods == true || dgClass > 0;
 
         DateTime? truckStart = null;
@@ -310,13 +338,17 @@ public static class TruckRowCalculator
         {
             truckStart = ParseTruckStart(job.TruckStart!, input.BookDateTime);
             if (truckStart == null)
+            {
                 return Fail($"Truck start '{job.TruckStart}' is not a time or date.");
+            }
         }
 
         var pickupNote = " " + PalletSizeString(qty, job.Length, job.Width, job.Height, weight.PerPallet);
         var notes = ComposeNotes(ComposeJobNotes(pickupNote, job.Notes), dgClass, job.DgDocument == true);
         if (notes is { Length: > MaxNotesLength })
+        {
             return Fail($"Notes are too long once the pallet and DG lines are added (limit {MaxNotesLength}).");
+        }
 
         var pu = job.TailLiftPickup == true;
         var dO = job.TailLiftDropoff == true;
@@ -361,8 +393,16 @@ public static class TruckRowCalculator
     /// </summary>
     public static WeightResult ResolveWeight(decimal perPallet, decimal? total, short qty)
     {
-        if (perPallet > 0) return new WeightResult(perPallet, perPallet * qty);
-        if (total is > 0) return new WeightResult(Math.Round(total.Value / qty, 4, MidpointRounding.AwayFromZero), total.Value);
+        if (perPallet > 0)
+        {
+            return new WeightResult(perPallet, perPallet * qty);
+        }
+
+        if (total is > 0)
+        {
+            return new WeightResult(Math.Round(total.Value / qty, 4, MidpointRounding.AwayFromZero), total.Value);
+        }
+
         return new WeightResult(0, 0);
     }
 
@@ -371,10 +411,26 @@ public static class TruckRowCalculator
     private static List<string> MissingSizeOrWeight(BulkImportJobCreateDto job, WeightResult weight)
     {
         var missing = new List<string>();
-        if (weight.PerPallet <= 0) missing.Add("weight");
-        if (job.Length <= 0) missing.Add("length");
-        if (job.Width <= 0) missing.Add("width");
-        if (job.Height <= 0) missing.Add("height");
+        if (weight.PerPallet <= 0)
+        {
+            missing.Add("weight");
+        }
+
+        if (job.Length <= 0)
+        {
+            missing.Add("length");
+        }
+
+        if (job.Width <= 0)
+        {
+            missing.Add("width");
+        }
+
+        if (job.Height <= 0)
+        {
+            missing.Add("height");
+        }
+
         return missing;
     }
 
@@ -382,19 +438,37 @@ public static class TruckRowCalculator
     {
         var parts = new List<string>();
         if (job is { Weight: > 0, TotalWeight: > 0 })
+        {
             parts.Add($"Weight and Total weight are both given. Weight was used ({Js(job.Weight)} per pallet).");
+        }
+
         var missing = MissingSizeOrWeight(job, weight);
         if (missing.Count > 0)
+        {
             parts.Add($"No {string.Join(", ", missing)} on this row, so the price may be too low.");
+        }
+
         return parts.Count == 0 ? null : string.Join(" ", parts);
     }
 
     /// <summary>Same arithmetic and truncation as WebAPI Package.GetOverSizeItems.</summary>
     public static int OverSizeItems(decimal length, decimal width, short units)
     {
-        if (length > 120 && width > 120) return (int)(((length / 120 * 2) + 1) * units);
-        if (length > 120 && width <= 120) return (int)(length / 120 * units);
-        if (length <= 120 && width > 120) return units;
+        if (length > 120 && width > 120)
+        {
+            return (int)(((length / 120 * 2) + 1) * units);
+        }
+
+        if (length > 120 && width <= 120)
+        {
+            return (int)(length / 120 * units);
+        }
+
+        if (length <= 120 && width > 120)
+        {
+            return units;
+        }
+
         return 0;
     }
 
@@ -428,7 +502,11 @@ public static class TruckRowCalculator
     public static string? ComposeNotes(string? notes, int dgClass, bool hasDocument)
     {
         var body = string.IsNullOrEmpty(notes) ? null : notes;
-        if (dgClass <= 0) return body;
+        if (dgClass <= 0)
+        {
+            return body;
+        }
+
         var line = $"DG Class: {dgClass}{(hasDocument ? " and has documentation" : "")}";
         return body == null ? line : line + "\r\n" + body;
     }
@@ -443,7 +521,10 @@ public static class TruckRowCalculator
     {
         var firstSpace = street.IndexOf(' ');
         if (firstSpace < 0)
+        {
             return ("", street.Length > 99 ? street[..99] : street);
+        }
+
         var number = street[..(firstSpace + 1)];
         var name = street[firstSpace..];
         return (number.Length > 20 ? number[..20] : number, name.Length > 100 ? name[..100] : name);
@@ -483,7 +564,10 @@ public static class TruckRowCalculator
     {
         var inv = CultureInfo.InvariantCulture;
         if (TimeSpan.TryParse(value.Trim(), inv, out var time) && time >= TimeSpan.Zero && time < TimeSpan.FromDays(1))
+        {
             return bookDateTime.Date.Add(time);
+        }
+
         return DateTime.TryParse(value.Trim(), inv, DateTimeStyles.None, out var dt) ? dt : null;
     }
 
@@ -496,18 +580,28 @@ public static class TruckRowCalculator
         var label = speedLabel ?? $"speed {input.SpeedId}";
 
         if (pre.JobNumberExists)
+        {
             return Fail($"Job number {job.JobNumber} already exists.");
+        }
+
         var listRefusal = ClientReferenceRule.ListRefusal(job.ClientRefA, job.ClientRefB, pre.ReferenceAInList, pre.ReferenceBInList);
         if (listRefusal != null)
+        {
             return Fail(listRefusal);
+        }
+
         if (!pre.CanBook)
+        {
             return Fail(string.IsNullOrWhiteSpace(pre.OutOfHoursMessage)
                 ? "This speed cannot be booked at this time."
                 : pre.OutOfHoursMessage!);
+        }
 
         // Steve decision 3. The booking path would send this to nationwide, not truck.
         if (!pre.IsLocal)
+        {
             return Fail($"Pickup ({job.FromSuburb}) and delivery ({job.ToSuburb}) are in different regions. Truck jobs must stay within one region, so this row was not imported.");
+        }
 
         // Steve decision 4: never insert at $0. Decision 1: staff Amount is the exception.
         decimal amount;
@@ -519,7 +613,10 @@ public static class TruckRowCalculator
         else
         {
             if (pre.Rate is null or <= 0 || pre.Fuel is null)
+            {
                 return Fail($"No truck rate for {label} from {job.FromSuburb} to {job.ToSuburb}. The row was not imported. Add a rate for this client, or have staff enter an Amount.");
+            }
+
             amount = pre.Rate.Value + pre.Fuel.Value;
         }
 
@@ -537,8 +634,15 @@ public static class TruckRowCalculator
             toAddress = $"{toAddress},{job.ToSuburb}";
             warning = (warning == null ? "" : warning + " ") + $"Delivery suburb '{job.ToSuburb}' was not recognised.";
         }
-        if (fromAddress.Length > MaxAddressLength) return Fail($"From address is over {MaxAddressLength} characters with the company name.");
-        if (toAddress.Length > MaxAddressLength) return Fail($"To address is over {MaxAddressLength} characters with the company name.");
+        if (fromAddress.Length > MaxAddressLength)
+        {
+            return Fail($"From address is over {MaxAddressLength} characters with the company name.");
+        }
+
+        if (toAddress.Length > MaxAddressLength)
+        {
+            return Fail($"To address is over {MaxAddressLength} characters with the company name.");
+        }
 
         var courierId = input.CourierId ?? pre.AfterHoursCourierId ?? pre.AutoDespatchCourierId;
         // The contact's own staff id, or NULL. Used to fall back to 126, an
@@ -666,16 +770,30 @@ public static class TruckRowCalculator
     public static IReadOnlyList<BulkTruckPriceLine> ParsePriceLines(string? description)
     {
         var lines = new List<BulkTruckPriceLine>();
-        if (string.IsNullOrEmpty(description)) return lines;
+        if (string.IsNullOrEmpty(description))
+        {
+            return lines;
+        }
+
         foreach (var line in description.Split('\r'))
         {
             var parts = line.Split('=');
-            if (parts.Length < 2) continue;
+            if (parts.Length < 2)
+            {
+                continue;
+            }
+
             var value = parts[1];
             var tilde = value.LastIndexOf('~');
-            if (tilde >= 0) value = value[..tilde];
+            if (tilde >= 0)
+            {
+                value = value[..tilde];
+            }
+
             if (decimal.TryParse(value.Replace("$", "").Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+            {
                 lines.Add(new BulkTruckPriceLine { Label = parts[0].Trim(), Amount = Math.Round(amount, 2, MidpointRounding.AwayFromZero) });
+            }
         }
         return lines;
     }
@@ -683,9 +801,21 @@ public static class TruckRowCalculator
     public static int ResolveStatus(int? courierId, decimal? afterHoursAmount, int? afterHoursStatusId, bool completed, bool onHold)
     {
         var status = courierId.HasValue ? DespatchedStatus : 0;
-        if (afterHoursAmount is > 0) status = afterHoursStatusId ?? DefaultAfterHoursStatus;
-        if (completed) status = CompletedStatus;
-        if (onHold) status = OnHoldStatus;
+        if (afterHoursAmount is > 0)
+        {
+            status = afterHoursStatusId ?? DefaultAfterHoursStatus;
+        }
+
+        if (completed)
+        {
+            status = CompletedStatus;
+        }
+
+        if (onHold)
+        {
+            status = OnHoldStatus;
+        }
+
         return status;
     }
 

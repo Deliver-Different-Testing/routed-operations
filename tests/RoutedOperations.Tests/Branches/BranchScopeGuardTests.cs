@@ -90,7 +90,7 @@ public class BranchScopeGuardTests
         Assert.True(await guard.IsRunFullyVisibleAsync(9));
         Assert.False(guard.IsRestricted);
 
-        await factory.DidNotReceiveWithAnyArgs().CreateDbContextAsync(TestContext.Current.CancellationToken);
+        await factory.DidNotReceiveWithAnyArgs().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     // ---- a job by its own legs ----
@@ -292,7 +292,7 @@ public class BranchScopeGuardTests
     private async Task SeedRun(int runId, int? courier, params int[] bulkJobIds)
     {
         await Seed(new TblBulkRun { Id = runId, CourierId = courier });
-        await Seed(bulkJobIds.Select(b => (object)new TblBulkJobRun { RunId = runId, BulkJobId = b }).ToArray());
+        await Seed([.. bulkJobIds.Select(b => (object)new TblBulkJobRun { RunId = runId, BulkJobId = b })]);
     }
 
     private async Task WorldWithBulkJobs()
@@ -478,7 +478,7 @@ public class BranchScopeGuardTests
         Assert.Same(rows, await guard.FilterCourierRowsAsync(rows, r => r.CourierId));
         Assert.Same(rows, await guard.FilterClientRowsAsync(rows, r => r.ClientId));
         Assert.Same(rows, await guard.FilterRunRowsAsync(rows, _ => 1));
-        await factory.DidNotReceiveWithAnyArgs().CreateDbContextAsync(TestContext.Current.CancellationToken);
+        await factory.DidNotReceiveWithAnyArgs().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -18,11 +18,9 @@
 // /assignable-targets/agents. NP-scoped sessions get couriers only on
 // the initial bucket read; agent searches short-circuit to empty.
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
-using RoutedOperations.Core.Application.Services;
 using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Domain;
 
@@ -57,12 +55,15 @@ public class RouteViewerAssignmentService(
             {
                 Id = c.UccrId,
                 Name = $"{c.UccrName} {c.UccrSurname}".Trim(),
-                Hint = c.Code,
+                Hint = c.Code
             })
             .ToListAsync();
 
         var response = new AssignableTargetsResponse { Couriers = couriers };
-        if (!scope.IsAdmin) return response;
+        if (!scope.IsAdmin)
+        {
+            return response;
+        }
 
         response.Agents = await Context.TucAgents
             .Where(a => !a.IsNetworkPartner)
@@ -72,7 +73,7 @@ public class RouteViewerAssignmentService(
             {
                 Id = a.UcagId,
                 Name = a.UcagName,
-                Hint = null,
+                Hint = null
             })
             .ToListAsync();
 
@@ -84,7 +85,7 @@ public class RouteViewerAssignmentService(
             {
                 Id = a.UcagId,
                 Name = a.UcagName,
-                Hint = null,
+                Hint = null
             })
             .ToListAsync();
 
@@ -100,7 +101,10 @@ public class RouteViewerAssignmentService(
 
         var query = Context.TucCouriers.Where(c => c.Active).ExcludeClientDrivers(Context);
         if (!scope.IsAdmin)
+        {
             query = query.Where(c => c.NpAgentId == scope.NpAgentId);
+        }
+
         query = await branchGuard.WhereCourierVisibleAsync(query);   // Branches B2
 
         if (!string.IsNullOrWhiteSpace(q))
@@ -119,7 +123,7 @@ public class RouteViewerAssignmentService(
             {
                 Id = c.UccrId,
                 Name = $"{c.UccrName} {c.UccrSurname}".Trim(),
-                Hint = c.Code,
+                Hint = c.Code
             })
             .ToListAsync();
     }
@@ -130,7 +134,10 @@ public class RouteViewerAssignmentService(
     {
         await scopeGuard.EnsureTucJobInScopeAsync(jobId);
         var scope = await scopeResolver.ResolveAsync();
-        if (!scope.IsAdmin) return [];
+        if (!scope.IsAdmin)
+        {
+            return [];
+        }
 
         var query = Context.TucAgents.Where(a => a.IsNetworkPartner == isNetworkPartner);
         if (!string.IsNullOrWhiteSpace(q))
@@ -146,7 +153,7 @@ public class RouteViewerAssignmentService(
             {
                 Id = a.UcagId,
                 Name = a.UcagName,
-                Hint = null,
+                Hint = null
             })
             .ToListAsync();
     }
@@ -249,7 +256,6 @@ public class RouteViewerAssignmentService(
             .Where(c => courierIds.Contains(c.UccrId))
             .Select(c => new { c.UccrId, c.Code })
             .ToDictionaryAsync(c => c.UccrId, c => c.Code);
-        string CodeOf(int id) => codes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c.Trim() : $"#{id}";
         result.TargetCode = CodeOf(targetCourierId);
 
         foreach (var jobId in ids)
@@ -289,12 +295,16 @@ public class RouteViewerAssignmentService(
                 }
 
                 await DespatchJobToCourierAsync(jobId, targetCourierId);
+                await TryMarkHandAssignedAsync(jobId, targetCourierId);
                 result.Succeeded++;
                 if (fromOther)
                 {
                     result.Moved++;
                     var fromCode = CodeOf(job.UcjbCourierId!.Value);
-                    if (!result.FromCourierCodes.Contains(fromCode)) result.FromCourierCodes.Add(fromCode);
+                    if (!result.FromCourierCodes.Contains(fromCode))
+                    {
+                        result.FromCourierCodes.Add(fromCode);
+                    }
                 }
             }
             catch (Exception ex)
@@ -308,10 +318,14 @@ public class RouteViewerAssignmentService(
                 {
                     JobId = jobId,
                     JobNumber = job.UcjbNumber,
-                    NowUnassigned = restored || job.UcjbCourierId == null,
+                    NowUnassigned = restored || job.UcjbCourierId == null
                 });
             }
         }
+
+        return;
+
+        string CodeOf(int id) => codes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c.Trim() : $"#{id}";
     }
 
     /// <summary>uspRestoreJob: voids the job on the current courier's phone
@@ -332,6 +346,34 @@ public class RouteViewerAssignmentService(
             "EXEC dbo.DES_stpJob_AutoDespatchChildJobs @JobID, @InternalStatus",
             SpParam.Of("@JobID", jobId),
             SpParam.Of("@InternalStatus", 3));
+    }
+
+    /// <summary>Route roster reaches jobs (spec D1, review N1): records the
+    /// move as a hand assignment (a 'Hand' RouteAutoAssignLog row) so the
+    /// roster apply (UTL_stpRouteRoster_ApplyToJobs) never moves the job back
+    /// to the roster driver. The proc only writes for route jobs on that
+    /// courier, so a non-route job is a no-op. Virtual so tests can record
+    /// the call order.</summary>
+    protected virtual Task MarkHandAssignedAsync(int jobId, int courierId) =>
+        Context.Database.ExecuteSqlRawAsync(
+            "EXEC dbo.UTL_stpRouteRoster_MarkHandAssigned @JobID, @CourierID",
+            SpParam.Of("@JobID", jobId),
+            SpParam.Of("@CourierID", courierId));
+
+    /// <summary>The job is already despatched when this runs, so a marker
+    /// failure is logged and the move still counts: the job is on the right
+    /// phone, and a despatched job is never re-pointed by the apply's
+    /// release-backlog rule (status 0 only).</summary>
+    private async Task TryMarkHandAssignedAsync(int jobId, int courierId)
+    {
+        try
+        {
+            await MarkHandAssignedAsync(jobId, courierId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Hand-assign marker not written for job {JobId} (courier {CourierId})", jobId, courierId);
+        }
     }
 
     /// <summary>POST /api/runviewer/jobs/unassign - per-target-type
@@ -422,14 +464,20 @@ public class RouteViewerAssignmentService(
     private static (string Sql, object[] Parameters) RunProcCall(string proc, int runId, DateTime? runDate, (string Name, object? Value)[] args)
     {
         if (runId < 0 && runDate == null)
+        {
             throw new RunCourierRejectedException("Pick a run date first.");
+        }
+
         List<(string Name, object? Value)> parameters =
         [
             ("@RunID", runId),
             .. args
         ];
         if (runId < 0)
+        {
             parameters.Add(("@RunDate", runDate!.Value.Date));
+        }
+
         var sql = $"EXEC dbo.{proc} " + string.Join(", ", parameters.Select(p => $"{p.Name} = {p.Name}"));
         return (sql, [.. parameters.Select(p => (object)SpParam.Of(p.Name, p.Value))]);
     }
@@ -486,7 +534,11 @@ public class RouteViewerAssignmentService(
                     break;
             }
         }
-        if (result.Moved > 0 && from != null) result.FromCourierCodes.Add(from);
+        if (result.Moved > 0 && from != null)
+        {
+            result.FromCourierCodes.Add(from);
+        }
+
         logger.LogInformation(
             "Route run {RunId} to {To}: {Ok} ok, {Moved} moved from {From}, {Skipped} skipped, {Fail} failed",
             runId, toCourierCode, result.Succeeded, result.Moved, from, result.Rejected.Count, result.Failed);
@@ -538,7 +590,7 @@ public class RouteViewerAssignmentService(
     /// RVW_stpTransferRun. Different from `PreAssignRunAsync` in that
     /// the latter is a soft pre-assign while this actually moves the
     /// jobs off the source courier.</summary>
-    public async Task TransferRunAsync(int runId, string fromCourierCode, string toCourierCode, DateTime? runDate = null)
+    public async Task TransferRunAsync(int runId, string? fromCourierCode, string? toCourierCode, DateTime? runDate = null)
     {
         // Branches B2: a run-level write needs the whole run to be the caller's (its courier, or every job). No-op unless branch limited.
         await branchGuard.EnsureRunInScopeAsync(runId);
@@ -564,11 +616,14 @@ public class RouteViewerAssignmentService(
     /// swaps). Separate from TransferRunAsync because that moves the
     /// current jobs; this rewrites who "owns" the run for reporting +
     /// courier-percentage rollups. Wraps legacy RVW_stpTransferOriginalRunOrder.</summary>
-    public async Task TransferOriginalRunOrderAsync(int runId, string toCourierCode)
+    public async Task TransferOriginalRunOrderAsync(int runId, string? toCourierCode)
     {
         // Cheetah R2: a route run has no tblBulkRun row to keep the order on.
         if (runId < 0)
+        {
             throw new RunCourierRejectedException("Original run order is not kept for route runs.");
+        }
+
         // Branches B2: a run-level write needs the whole run to be the caller's (its courier, or every job). No-op unless branch limited.
         await branchGuard.EnsureRunInScopeAsync(runId);
         await Context.Database.ExecuteSqlRawAsync(

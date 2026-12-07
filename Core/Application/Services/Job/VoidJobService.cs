@@ -125,7 +125,9 @@ public class VoidJobService(IDbContextFactory<DynamicDespatchDbContext> contextF
                     var existingJobRun = await Context.TblBulkJobRuns
                         .FirstOrDefaultAsync(jr => jr.BulkJobId == job.BulkJobId);
                     if (existingJobRun != null)
+                    {
                         Context.TblBulkJobRuns.Remove(existingJobRun);
+                    }
 
                     successCount++;
                 }
@@ -144,9 +146,13 @@ public class VoidJobService(IDbContextFactory<DynamicDespatchDbContext> contextF
                             && !request.JobIds.Contains(jr.BulkJobId.Value));
 
                     if (remaining == 0)
+                    {
                         Context.TblBulkRuns.Remove(voidRun);
+                    }
                     else
+                    {
                         voidRunId = voidRun.Id;
+                    }
                 }
             }
 

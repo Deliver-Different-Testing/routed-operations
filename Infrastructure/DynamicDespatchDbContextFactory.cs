@@ -115,7 +115,10 @@ public class DynamicDespatchDbContextFactoryAdapter(IDbContextFactory<DespatchCo
     {
         var context = inner.CreateDbContext();
         if (context is DynamicDespatchDbContext dynamic)
+        {
             return dynamic;
+        }
+
         throw new InvalidOperationException("Expected DynamicDespatchDbContext but got DespatchContext.");
     }
 }

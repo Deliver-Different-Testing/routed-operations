@@ -39,7 +39,7 @@ public class BulkImportServiceV2JobFactoryTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 1);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -60,7 +60,7 @@ public class BulkImportServiceV2JobFactoryTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 42);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -81,7 +81,7 @@ public class BulkImportServiceV2JobFactoryTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 1);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -109,7 +109,7 @@ public class BulkImportServiceV2JobFactoryTests
         // flips this test cleanly.
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 7);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -149,7 +149,7 @@ public class BulkImportServiceV2JobFactoryTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 1);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -171,7 +171,7 @@ public class BulkImportServiceV2JobFactoryTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 42);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -192,7 +192,7 @@ public class BulkImportServiceV2JobFactoryTests
     {
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 1);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -216,7 +216,7 @@ public class BulkImportServiceV2JobFactoryTests
         // OriginLocationId -> Steve's 4-step precedence exhausts.
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 1);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -304,7 +304,7 @@ public class BulkImportServiceV2JobFactoryTests
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "NZ", clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 1);
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Ponsonby", PostCode = "1011" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -344,7 +344,7 @@ public class BulkImportServiceV2JobFactoryTests
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: country, clientTypeId: "4", timeZone: "UTC");
         SeedMinimalClient(seed, 5, speedId: 1);
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Ponsonby", PostCode = "1011" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new BulkImportRequest
         {
@@ -392,7 +392,7 @@ public class BulkImportServiceV2JobFactoryTests
     // will be once Steve sets them to Specific clients.
     private static void SeedHubGroupSchedule(DynamicDespatchDbContext seed, DateTime bookDate, string originType = "depot", TimeSpan? startTime = null)
     {
-        short dow = bookDate.DayOfWeek == DayOfWeek.Sunday ? (short)7 : (short)bookDate.DayOfWeek;
+        var dow = bookDate.DayOfWeek == DayOfWeek.Sunday ? (short)7 : (short)bookDate.DayOfWeek;
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 3, Name = "KC", FromCompany = "Depot", FromAddress = "1 Depot Rd", FromSuburb = "KC", FromPostCode = 64101, Active = true });
         seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader { ScheduleId = 30, Name = "Hub Group Residential", IsActive = true, OriginType = originType, OriginRegionId = originType == "client" ? 3 : null });
         seed.TblBulkRunSchedules.Add(new TblBulkRunSchedule { BulkRunScheduleId = 300, ScheduleId = 30, Name = "Hub Group Residential", Region = 3, SpeedId = 1, DayOfWeek = dow, StartTime = startTime ?? new TimeSpan(9, 0, 0), CutoffHours = 0 });
@@ -419,7 +419,7 @@ public class BulkImportServiceV2JobFactoryTests
         SeedMinimalClient(seed, 86, speedId: 1);
         var bookDate = DateTime.UtcNow.Date.AddDays(10);
         SeedHubGroupSchedule(seed, bookDate);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, RoutedFor(86, bookDate, scheduleId: 300));
 
@@ -436,7 +436,7 @@ public class BulkImportServiceV2JobFactoryTests
         SeedMinimalClient(seed, 84, speedId: 1);
         var bookDate = DateTime.UtcNow.Date.AddDays(10);
         SeedHubGroupSchedule(seed, bookDate);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, RoutedFor(84, bookDate, scheduleId: 300));
 
@@ -453,7 +453,7 @@ public class BulkImportServiceV2JobFactoryTests
         SeedMinimalClient(seed, 84, speedId: 1);
         var bookDate = DateTime.UtcNow.Date.AddDays(10);
         SeedHubGroupSchedule(seed, bookDate, originType: "client");
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, RoutedFor(84, bookDate, scheduleId: null));
 
@@ -475,7 +475,7 @@ public class BulkImportServiceV2JobFactoryTests
         SeedMinimalClient(seed, 86, speedId: 1);
         var bookDate = DateTime.UtcNow.Date;
         SeedHubGroupSchedule(seed, bookDate, startTime: TimeSpan.Zero);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var request = RoutedFor(86, bookDate, scheduleId: null);
         var resp = await svc.Import(contactId: 1, request);

@@ -47,7 +47,10 @@ public static class BulkZonePick
         if (string.IsNullOrWhiteSpace(value) ||
             !decimal.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ||
             Math.Abs(d) > limit)
+        {
             return null;
+        }
+
         return Math.Round(d, 9, MidpointRounding.AwayFromZero);
     }
 }

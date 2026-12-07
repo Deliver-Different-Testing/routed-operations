@@ -627,8 +627,14 @@ public class BulkImportRequestValidatorTests
 
         var result = sut.TestValidate(req);
 
-        if (fails) result.ShouldHaveValidationErrorFor("Jobs[0].TotalWeight");
-        else result.ShouldNotHaveValidationErrorFor("Jobs[0].TotalWeight");
+        if (fails)
+        {
+            result.ShouldHaveValidationErrorFor("Jobs[0].TotalWeight");
+        }
+        else
+        {
+            result.ShouldNotHaveValidationErrorFor("Jobs[0].TotalWeight");
+        }
     }
 
     [Fact]
@@ -663,8 +669,14 @@ public class BulkImportRequestValidatorTests
 
         var result = sut.TestValidate(req);
 
-        if (fails) result.ShouldHaveValidationErrorFor("Jobs[0].Quantity");
-        else result.ShouldNotHaveValidationErrorFor("Jobs[0].Quantity");
+        if (fails)
+        {
+            result.ShouldHaveValidationErrorFor("Jobs[0].Quantity");
+        }
+        else
+        {
+            result.ShouldNotHaveValidationErrorFor("Jobs[0].Quantity");
+        }
     }
 
     [Fact]

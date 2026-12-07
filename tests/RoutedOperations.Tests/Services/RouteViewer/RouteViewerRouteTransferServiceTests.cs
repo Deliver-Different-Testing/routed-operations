@@ -43,7 +43,7 @@ public class RouteViewerRouteTransferServiceTests
         var (sut, seed, _) = NewSvc();
         seed.Routes.Add(new Route { RouteId = 1, Name = "OnRoute", Area = "A", Active = true, CreatedBy = "sys", CreatedAt = DateTime.UtcNow });
         seed.Routes.Add(new Route { RouteId = 2, Name = "OffRoute", Area = "A", Active = false, CreatedBy = "sys", CreatedAt = DateTime.UtcNow });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await sut.GetTransferContextAsync(null);
 
@@ -57,7 +57,7 @@ public class RouteViewerRouteTransferServiceTests
         var (sut, seed, _) = NewSvc();
         seed.Routes.Add(new Route { RouteId = 1, Name = "Zeta", Area = "A", Active = true, CreatedBy = "sys", CreatedAt = DateTime.UtcNow });
         seed.Routes.Add(new Route { RouteId = 2, Name = "Alpha", Area = "A", Active = true, CreatedBy = "sys", CreatedAt = DateTime.UtcNow });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await sut.GetTransferContextAsync(null);
 
@@ -71,7 +71,7 @@ public class RouteViewerRouteTransferServiceTests
         var (sut, seed, guard) = NewSvc();
         seed.Routes.Add(new Route { RouteId = 5, Name = "R5", Area = "A", Active = true, CreatedBy = "sys", CreatedAt = DateTime.UtcNow });
         seed.TucJobs.Add(new TucJob { UcjbId = 100, UcjbNumber = "J1", RouteId = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await sut.GetTransferContextAsync(100);
 
@@ -85,7 +85,7 @@ public class RouteViewerRouteTransferServiceTests
     {
         var (sut, seed, _) = NewSvc();
         seed.TucJobs.Add(new TucJob { UcjbId = 100, UcjbNumber = "J1", RouteId = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await sut.GetTransferContextAsync(100);
 
@@ -108,7 +108,7 @@ public class RouteViewerRouteTransferServiceTests
         seed.Routes.Add(new Route { RouteId = 5, Name = "R5", Area = "AK", Active = true, CreatedBy = "sys", CreatedAt = DateTime.UtcNow });
         seed.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "J10", UcjbFromAddr = "1 Main", RouteId = 5 });
         seed.TucJobs.Add(new TucJob { UcjbId = 11, UcjbNumber = "J11", UcjbFromAddr = "2 Main", RouteId = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await sut.GetTransferPreviewAsync("10,11");
 
@@ -125,7 +125,7 @@ public class RouteViewerRouteTransferServiceTests
     {
         var (sut, seed, _) = NewSvc();
         seed.TucJobs.Add(new TucJob { UcjbId = 42, UcjbNumber = "J42" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await sut.GetTransferPreviewAsync("abc,,-1,42,0");
 
@@ -148,7 +148,7 @@ public class RouteViewerRouteTransferServiceTests
         // fire first so we can capture them.
         var (sut, seed, guard) = NewSvc();
         seed.Routes.Add(new Route { RouteId = 5, Name = "R5", Area = "A", Active = true, CreatedBy = "sys", CreatedAt = DateTime.UtcNow });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAnyAsync<Exception>(() => sut.TransferAsync(new TransferRouteRequest
         {

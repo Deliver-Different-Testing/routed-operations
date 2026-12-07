@@ -1,9 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Dtos.Schedule;
 using RoutedOperations.Core.Application.Services.Courier;
 using RoutedOperations.Core.Application.Services.Pricing;
@@ -165,14 +163,17 @@ public class ScheduleService(
                 },
                 sliding: false);
 
-            if (!patched) InvalidateListSummaryCache();
+            if (!patched)
+            {
+                InvalidateListSummaryCache();
+            }
         }
         catch (Exception ex)
         {
             // Never let a cache optimisation fail a save that already
             // committed. Dropping the key is always safe.
             _logger.LogWarning(ex,
-                "List summary patch failed for schedule {ScheduleId}; invalidating instead.",
+                "List summary patch failed for schedule {ScheduleId}; invalidating instead",
                 scheduleId);
             InvalidateListSummaryCache();
         }
@@ -229,7 +230,7 @@ public class ScheduleService(
     /// </param>
     private async Task<List<ScheduleGroupSummaryDto>> ListSummaryUncachedAsync(
         int? clientId, bool includeClientSpecific, bool includeAllLive,
-        IReadOnlyCollection<int> onlyScheduleIds = null)
+        IReadOnlyCollection<int>? onlyScheduleIds = null)
     {
         // Perf 2026-09-17 v2: v1 parallelization dropped 11 sequential
         // round-trips to 3 waves (~5s -> ~3s). v2 pushes the three
@@ -240,15 +241,6 @@ public class ScheduleService(
         // any remaining bottleneck query from the log without another
         // profiling pass.
         var totalSw = Stopwatch.StartNew();
-
-        static Task<(T Result, long ElapsedMs)> Timed<T>(Func<Task<T>> fn) =>
-            Task.Run(async () =>
-            {
-                var sw = Stopwatch.StartNew();
-                var r = await fn().ConfigureAwait(false);
-                sw.Stop();
-                return (r, sw.ElapsedMilliseconds);
-            });
 
         // ─── Wave 1: independent lookups. All 8 queries fire together.
         //          Every "count-per-scheduleId" is now a SQL-side GROUP BY
@@ -277,7 +269,10 @@ public class ScheduleService(
             // The one narrowing that matters: everything in wave 2 keys off
             // the header set, so scoping here scopes the expensive half.
             if (onlyScheduleIds != null)
+            {
                 q = q.Where(h => onlyScheduleIds.Contains(h.ScheduleId));
+            }
+
             return await q.ToListAsync();
         });
         var postcodeCountsTask = Timed(async () =>
@@ -343,7 +338,7 @@ public class ScheduleService(
                     // Nullable-int Min: null when no leg on this day-row
                     // has a LinehaulRunId (rare - a leg without a run id
                     // never renders the chip anyway).
-                    RunId = g.Min(x => x.LinehaulRunId),
+                    RunId = g.Min(x => x.LinehaulRunId)
                 })
                 .ToDictionaryAsync(x => x.DayRowId, x => x.RunId);
         });
@@ -359,7 +354,7 @@ public class ScheduleService(
                 .Select(g => new
                 {
                     DayRowId = g.Key,
-                    RouteCount = g.Select(rs => EF.Property<int>(rs, "RouteId")).Distinct().Count(),
+                    RouteCount = g.Select(rs => EF.Property<int>(rs, "RouteId")).Distinct().Count()
                 })
                 .ToDictionaryAsync(x => x.DayRowId, x => x.RouteCount);
         });
@@ -429,7 +424,7 @@ public class ScheduleService(
                     s.PickupRatingSpeed,
                     s.PostcodeGroupId,
                     s.PickupPostcodeGroupId,
-                    s.Description,
+                    s.Description
                 })
                 .ToListAsync();
         });
@@ -507,7 +502,7 @@ public class ScheduleService(
                           "collection" => 1,
                           "depot"      => 2,
                           "delivery"   => 3,
-                          _ => 99,
+                          _ => 99
                       })
                       .ToArray());
 
@@ -549,7 +544,10 @@ public class ScheduleService(
         var clientLookupTask = Timed(async () =>
         {
             if (allClientIdsForCodes.Count == 0)
+            {
                 return [];
+            }
+
             await using var ctx = await contextFactory.CreateDbContextAsync();
             return await ctx.TucClients.AsNoTracking()
                 .Where(c => allClientIdsForCodes.Contains(c.UcclId))
@@ -639,7 +637,7 @@ public class ScheduleService(
                     .Where(x => x.DayOfWeek != 1 && x.DayOfWeek.HasValue)
                     .Select(x => (int?)x.CutoffHours)
                     .ToArray();
-                int? otherCutoff = otherCutoffs.Length == 0
+                var otherCutoff = otherCutoffs.Length == 0
                     ? null
                     : otherCutoffs
                         .GroupBy(v => v)
@@ -648,7 +646,9 @@ public class ScheduleService(
                 // Collapse "65/65h" to a single value in the frontend
                 // by nulling OtherCutoff when it matches Mon.
                 if (monCutoff.HasValue && otherCutoff.HasValue && monCutoff.Value == otherCutoff.Value)
+                {
                     otherCutoff = null;
+                }
 
                 var description = g.Select(x => x.Description).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
 
@@ -681,7 +681,7 @@ public class ScheduleService(
                         break;
                     }
                 }
-                if (firstRunId is int runId
+                if (firstRunId is { } runId
                     && linehaulRuns.TryGetValue(runId, out var run))
                 {
                     var fromCode = depotNames.TryGetValue(run.FromDepotId, out var fn) && fn?.Length >= 3
@@ -701,7 +701,7 @@ public class ScheduleService(
                 // every client's delta on this schedule, showing which
                 // scopes have any override at all. Per-client detail is
                 // still on ScheduleDetailModal's Client Overrides tab.
-                string[] overriddenFields = overrideScopesByScheduleId
+                var overriddenFields = overrideScopesByScheduleId
                     .TryGetValue(header.ScheduleId, out var scopes)
                     ? scopes
                     : [];
@@ -722,7 +722,7 @@ public class ScheduleService(
                 // Client) pair; the DeltaLabels array carries the human-
                 // readable list of scope+field differences. Rendered by
                 // the frontend as nested <tr> under this base row.
-                List<ScheduleOverrideRowDto> overridesForSchedule = overrideRowsByScheduleId.TryGetValue(header.ScheduleId, out var ovrRows)
+                var overridesForSchedule = overrideRowsByScheduleId.TryGetValue(header.ScheduleId, out var ovrRows)
                     ? BuildOverrideRows(
                         ovrRows,
                         header,
@@ -814,6 +814,15 @@ public class ScheduleService(
         }
 
         return [.. summaries.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)];
+
+        static Task<(T Result, long ElapsedMs)> Timed<T>(Func<Task<T>> fn) =>
+            Task.Run(async () =>
+            {
+                var sw = Stopwatch.StartNew();
+                var r = await fn().ConfigureAwait(false);
+                sw.Stop();
+                return (r, sw.ElapsedMilliseconds);
+            });
     }
 
     /// <summary>
@@ -841,7 +850,10 @@ public class ScheduleService(
             .ToListAsync())
             .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        if (bundles.Count == 0) return [];
+        if (bundles.Count == 0)
+        {
+            return [];
+        }
 
         var bundleIds = bundles.Select(b => b.BundleId).ToList();
         var memberRows = await Context.BulkRunScheduleBundleMembers.AsNoTracking()
@@ -905,7 +917,10 @@ public class ScheduleService(
         var header = await Context.BulkRunScheduleHeaders.AsNoTracking()
             .FirstOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null);
         if (header == null)
+        {
             throw new InvalidOperationException($"Schedule id {scheduleId} not found or retired.");
+        }
+
         return await GetDetailByHeaderAsync(header);
     }
 
@@ -935,8 +950,12 @@ public class ScheduleService(
             .Select(x => x.ClientId)
             .ToListAsync();
         var neededClientIds = junctionClientIds.ToHashSet();
-        if (header.LegacyClientId.HasValue) neededClientIds.Add(header.LegacyClientId.Value);
-        List<TucClientNameCode> clientLookup = neededClientIds.Count == 0
+        if (header.LegacyClientId.HasValue)
+        {
+            neededClientIds.Add(header.LegacyClientId.Value);
+        }
+
+        var clientLookup = neededClientIds.Count == 0
             ? []
             : await Context.TucClients.AsNoTracking()
                 .Where(c => neededClientIds.Contains(c.UcclId))
@@ -965,7 +984,9 @@ public class ScheduleService(
             .OrderBy(s => s.DayOfWeek)
             .ToListAsync();
         if (rows.Count == 0)
+        {
             throw new InvalidOperationException($"Schedule group '{header.Name}' has no day rows.");
+        }
 
         var clientsWithoutGeocode = await GetClientsWithoutGeocodeAsync(
             clientJunctions.Select(x => x.ClientId));
@@ -994,7 +1015,9 @@ public class ScheduleService(
     {
         // Branches B2c: a client outside the caller's branches has no schedules to show.
         if (branchGuard is { IsRestricted: true } && !(await branchGuard.VisibleClientIdsAsync([clientId])).Contains(clientId))
+        {
             return [];
+        }
 
         var headers = await Context.BulkRunScheduleHeaders.AsNoTracking()
             .Where(h => h.RetiredUtc == null)
@@ -1132,28 +1155,40 @@ public class ScheduleService(
     public async Task<List<ScheduleGroupSummaryDto>> ListSummaryByClientCodeAsync(string clientCode)
     {
         if (string.IsNullOrWhiteSpace(clientCode))
+        {
             return await ListSummaryAsync(clientId: null);
+        }
+
         var trimmed = clientCode.Trim();
         var id = await Context.TucClients.AsNoTracking()
             .Where(c => c.UcclCode == trimmed)
             .Select(c => (int?)c.UcclId)
             .FirstOrDefaultAsync();
         if (id == null)
+        {
             throw new InvalidOperationException($"Client code '{trimmed}' not found.");
+        }
+
         return await ListSummaryAsync(id);
     }
 
     public async Task<List<ScheduleGroupDto>> GetByClientCodeAsync(string clientCode)
     {
         if (string.IsNullOrWhiteSpace(clientCode))
+        {
             return await GetAsync(clientId: null);
+        }
+
         var trimmed = clientCode.Trim();
         var id = await Context.TucClients.AsNoTracking()
             .Where(c => c.UcclCode == trimmed)
             .Select(c => (int?)c.UcclId)
             .FirstOrDefaultAsync();
         if (id == null)
+        {
             throw new InvalidOperationException($"Client code '{trimmed}' not found.");
+        }
+
         return await GetAsync(id);
     }
 
@@ -1165,7 +1200,11 @@ public class ScheduleService(
     /// </summary>
     public async Task<HashSet<int>> ScheduleIdsLinkedToClientCodeAsync(string needle)
     {
-        if (string.IsNullOrWhiteSpace(needle)) return [];
+        if (string.IsNullOrWhiteSpace(needle))
+        {
+            return [];
+        }
+
         var pattern = $"%{needle.Trim()}%";
         var ids = await (
             from sc in Context.ScheduleClients.AsNoTracking()
@@ -1188,11 +1227,17 @@ public class ScheduleService(
     {
         if (await Context.BulkRunScheduleHeaders.AsNoTracking()
                 .AnyAsync(h => h.ScheduleId == dayRowId && h.RetiredUtc == null))
-            return new HashSet<int>();
-        return (await Context.TblBulkRunScheduleDays.AsNoTracking()
-            .Where(d => d.BulkRunScheduleId == dayRowId)
-            .Select(d => d.ScheduleId)
-            .ToListAsync()).ToHashSet();
+        {
+            return [];
+        }
+
+        return
+        [
+            .. await Context.TblBulkRunScheduleDays.AsNoTracking()
+                .Where(d => d.BulkRunScheduleId == dayRowId)
+                .Select(d => d.ScheduleId)
+                .ToListAsync()
+        ];
     }
 
     /// <param name="includeInactive">S3: when true, inactive accounts are
@@ -1205,7 +1250,10 @@ public class ScheduleService(
             .Where(c => includeInactive || c.UcclActive == true);
 
         // Branches B2c: branch-limited staff search only the clients they can see (their branches and the house accounts).
-        if (branchGuard is not null) query = await branchGuard.WhereClientVisibleAsync(query);
+        if (branchGuard is not null)
+        {
+            query = await branchGuard.WhereClientVisibleAsync(query);
+        }
 
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -1267,7 +1315,7 @@ public class ScheduleService(
             .Select(r => new
             {
                 r.Id, r.RunName, r.FromDepotId, r.ToDepotId,
-                r.StartTime, r.DespatchTime, r.CourierId,
+                r.StartTime, r.DespatchTime, r.CourierId
             })
             .ToListAsync();
         var linehaulRuns = runRows.Select(r => new LinehaulRunDto(
@@ -1306,7 +1354,7 @@ public class ScheduleService(
         //
         // Grouping and counting happen in SQL: the biggest US tenant has
         // 4,437 ZoneZip rows and this runs every time the modal opens.
-        List<ZoneOptionDto> zones = IsUsTenant()
+        var zones = IsUsTenant()
             ? await BuildUsZoneOptionsAsync()
             : [];
 
@@ -1316,7 +1364,7 @@ public class ScheduleService(
         // .PickupBoxDiscount. Do NOT invent labels here; align to ClientManager.
         var storageStates = new List<StateOptionDto>
         {
-            new(0, "None"), new(1, "Ambient"), new(2, "Chilled"), new(3, "Frozen"),
+            new(0, "None"), new(1, "Ambient"), new(2, "Chilled"), new(3, "Frozen")
         };
         // Labels for the legacy int enum. Source of truth:
         // C:\Gitlab\ClientManager_Root\ClientManager\wwwroot\app\components\schedules\schedulesControl.js:5-7
@@ -1324,7 +1372,7 @@ public class ScheduleService(
         // .PickupBoxDiscount. Do NOT invent labels here; align to ClientManager.
         var deliveryStates = new List<StateOptionDto>
         {
-            new(0, "None"), new(1, "Ambient"), new(2, "Chilled"), new(3, "Frozen"),
+            new(0, "None"), new(1, "Ambient"), new(2, "Chilled"), new(3, "Frozen")
         };
         // Labels for the legacy int enum. Source of truth:
         // C:\Gitlab\ClientManager_Root\ClientManager\wwwroot\app\components\schedules\schedulesControl.js:5-7
@@ -1332,7 +1380,7 @@ public class ScheduleService(
         // .PickupBoxDiscount. Do NOT invent labels here; align to ClientManager.
         var pickupBoxDiscounts = new List<StateOptionDto>
         {
-            new(0, "Charge once only"), new(1, "Additional box discount"), new(2, "Charge per box"),
+            new(0, "Charge once only"), new(1, "Additional box discount"), new(2, "Charge per box")
         };
 
         return new ScheduleLookupsDto(
@@ -1371,7 +1419,7 @@ public class ScheduleService(
                 Depot = z.ZoneName.LocationId!.Value,
                 Zone = z.ZoneNumber!.Value,
                 ZoneName = z.ZoneName.ZoneName1,
-                Group = z.ZoneName.ZoneGroup != null ? z.ZoneName.ZoneGroup.Name : null,
+                Group = z.ZoneName.ZoneGroup != null ? z.ZoneName.ZoneGroup.Name : null
             })
             .Distinct()
             .ToListAsync();
@@ -1421,7 +1469,10 @@ public class ScheduleService(
     {
         ValidateUpsert(req);
         var linehaulError = ValidateLinehauls(req.Linehauls);
-        if (linehaulError != null) throw new InvalidOperationException(linehaulError);
+        if (linehaulError != null)
+        {
+            throw new InvalidOperationException(linehaulError);
+        }
 
         var name = req.Name.Trim();
 
@@ -1460,22 +1511,30 @@ public class ScheduleService(
         // own Region, taken from the Delivery leg like everybody else's.
         var originRegionId = originType == "client" ? req.OriginRegionId : null;
         if (originType == "client" && originRegionId is null)
+        {
             throw new InvalidOperationException(
                 "A client-origin schedule needs an origin region.");
+        }
+
         if (originType == "direct"
             && (req.BookPickup == true || (req.Linehauls?.Count ?? 0) > 0))
+        {
             throw new InvalidOperationException(
                 "A Direct schedule books one job from the pickup address given "
                 + "at booking time; remove the Collection and linehaul legs or "
                 + "choose Depot.");
+        }
 
-        if (req.ScheduleId.HasValue && req.ScheduleId.Value > 0)
+        if (req.ScheduleId is > 0)
         {
             header = await Context.BulkRunScheduleHeaders
                 .FirstOrDefaultAsync(h => h.ScheduleId == req.ScheduleId.Value && h.RetiredUtc == null)
                 ?? throw new InvalidOperationException($"Schedule id {req.ScheduleId.Value} not found or retired.");
             if (!string.Equals(header.Name, name, StringComparison.Ordinal))
+            {
                 header.Name = name;
+            }
+
             header.DisplayName = displayName;
             header.DisplayDescription = displayDescription;
             header.IsActive = isActive;
@@ -1485,11 +1544,23 @@ public class ScheduleService(
             // turning a schedule client-specific AND client-origin in one save
             // would otherwise be refused on the value the schedule had before
             // the save. Null leaves it alone, so a pre-6.1 caller is unchanged.
-            if (req.IsDefault.HasValue) header.IsDefault = req.IsDefault.Value;
+            if (req.IsDefault.HasValue)
+            {
+                header.IsDefault = req.IsDefault.Value;
+            }
+
             // D2: null leaves it alone. A default schedule never carries it,
             // so turning a schedule default also clears it.
-            if (req.BlockDefaults.HasValue) header.BlockDefaults = req.BlockDefaults.Value;
-            if (header.IsDefault) header.BlockDefaults = false;
+            if (req.BlockDefaults.HasValue)
+            {
+                header.BlockDefaults = req.BlockDefaults.Value;
+            }
+
+            if (header.IsDefault)
+            {
+                header.BlockDefaults = false;
+            }
+
             // Spec 2.1: a default schedule cannot start at a client address,
             // because "the client" is not defined for a schedule every client
             // can book. Enforced here rather than in the UI so the API cannot
@@ -1499,9 +1570,12 @@ public class ScheduleService(
             // comes from the booking, so it is defined for every client and a
             // default Direct schedule is a legitimate shape.
             if (originType == "client" && header.IsDefault)
+            {
                 throw new InvalidOperationException(
                     "A default schedule cannot start at a client address. "
                     + "Link it to a client first.");
+            }
+
             header.OriginType = originType;
             header.OriginRegionId = originRegionId;
         }
@@ -1543,7 +1617,7 @@ public class ScheduleService(
                         + "Set it to specific clients, or create it, link a "
                         + "client, then set the origin.")
                     : originType,
-                OriginRegionId = originRegionId,
+                OriginRegionId = originRegionId
             };
             Context.BulkRunScheduleHeaders.Add(header);
         }
@@ -1571,8 +1645,15 @@ public class ScheduleService(
                     .Where(c => c.UcclCode == code.Trim())
                     .Select(c => (int?)c.UcclId)
                     .FirstOrDefaultAsync();
-                if (id == null) throw new InvalidOperationException($"Client code '{code}' not found.");
-                if (!resolvedClientIds.Contains(id.Value)) resolvedClientIds.Add(id.Value);
+                if (id == null)
+                {
+                    throw new InvalidOperationException($"Client code '{code}' not found.");
+                }
+
+                if (!resolvedClientIds.Contains(id.Value))
+                {
+                    resolvedClientIds.Add(id.Value);
+                }
             }
         }
         else
@@ -1598,9 +1679,11 @@ public class ScheduleService(
         if (!header.IsDefault
             && resolvedClientIds.Count == 0
             && !header.LegacyClientId.HasValue)
+        {
             throw new InvalidOperationException(
                 "A schedule for specific clients needs at least one client. "
                 + "Configure a client, or set it to all clients.");
+        }
 
         await SyncClientsAsync(header, resolvedClientIds);
         await SyncPostcodesAsync(header, req.PostcodeIds);
@@ -1633,7 +1716,10 @@ public class ScheduleService(
         // When the caller owns the transaction, the caller commits it.
         IDbContextTransaction tx = null;
         if (Context.Database.IsRelational() && Context.Database.CurrentTransaction == null)
+        {
             tx = await Context.Database.BeginTransactionAsync();
+        }
+
         try
         {
             // An already-collapsed schedule goes back on its day rows first.
@@ -1671,21 +1757,27 @@ public class ScheduleService(
             foreach (var row in existing)
             {
                 if (req.Zones != null)
+                {
                     foreach (var z in req.Zones)
                         Context.BulkZoneSchedules.Add(new BulkZoneSchedule
                         {
                             ScheduleId = row.BulkRunScheduleId,
                             Zone = z.Zone,
-                            Active = z.Active,
+                            Active = z.Active
                         });
+                }
+
                 if (req.PickupZones != null)
+                {
                     foreach (var z in req.PickupZones)
                         Context.BulkPickupZoneSchedules.Add(new BulkPickupZoneSchedule
                         {
                             ScheduleId = row.BulkRunScheduleId,
                             Zone = z.Zone,
-                            Active = z.Active ?? true,
+                            Active = z.Active ?? true
                         });
+                }
+
                 if (req.Linehauls != null)
                     // Bug 1 (Steve 2026-09-25): this is a remove-and-re-add, so
                     // every leg gets a fresh identity Id and the backfilled
@@ -1694,12 +1786,14 @@ public class ScheduleService(
                     // the chain editor sends in travel order, so a caller that
                     // does not know about LegOrder still produces the right
                     // order just by sending legs in chain order.
+                {
                     for (var i = 0; i < req.Linehauls.Count; i++)
                     {
                         var leg = MapLinehaulToEntity(req.Linehauls[i], i + 1);
                         leg.BulkRunScheduleId = row.BulkRunScheduleId;
                         Context.TblBulkScheduleLinehauls.Add(leg);
                     }
+                }
             }
             // Weekday zones: an added day copies the zone rows of the day
             // SyncDayRowsAsync picked, for each kind the request leaves alone.
@@ -1707,30 +1801,37 @@ public class ScheduleService(
             foreach (var row in zoneSeed.Rows)
             {
                 if (req.Zones == null)
+                {
                     foreach (var (zone, active) in zoneSeed.Zones)
                     {
                         Context.BulkZoneSchedules.Add(new BulkZoneSchedule
                         {
                             ScheduleId = row.BulkRunScheduleId,
                             Zone = zone,
-                            Active = active,
+                            Active = active
                         });
                         seededZones = true;
                     }
+                }
+
                 if (req.PickupZones == null)
+                {
                     foreach (var (zone, active) in zoneSeed.PickupZones)
                     {
                         Context.BulkPickupZoneSchedules.Add(new BulkPickupZoneSchedule
                         {
                             ScheduleId = row.BulkRunScheduleId,
                             Zone = zone,
-                            Active = active,
+                            Active = active
                         });
                         seededZones = true;
                     }
+                }
             }
             if (req.Zones != null || req.PickupZones != null || req.Linehauls != null || seededZones)
+            {
                 await Context.SaveChangesAsync();
+            }
 
             // Convert-on-save (collapse plan 4.1, decided 8 Oct). The write
             // above is deliberately in the OLD shape, per-day payload and an
@@ -1749,10 +1850,12 @@ public class ScheduleService(
             // tracked from the writes above now holds pre-collapse values,
             // and the read that builds the response would hand those back.
             Context.ChangeTracker.Clear();
-            if (_lastConvert != null && !_lastConvert.CanConvert)
+            if (_lastConvert is { CanConvert: false })
+            {
                 _logger.LogInformation(
                     "Schedule {ScheduleId} saved in the old shape; convert refused: {Reasons}",
                     header.ScheduleId, _lastConvert.Reasons);
+            }
 
             // The operator's occurrences-ahead, applied AFTER the convert
             // because the convert is what creates the detail row to hold it,
@@ -1764,8 +1867,11 @@ public class ScheduleService(
             if (req.OccurrencesAhead.HasValue)
             {
                 if (req.OccurrencesAhead.Value is < 1 or > 60)
+                {
                     throw new InvalidOperationException(
                         "Occurrences ahead must be between 1 and 60.");
+                }
+
                 var detailRow = await Context.BulkRunScheduleDetails
                     .FirstOrDefaultAsync(d => d.ScheduleId == header.ScheduleId);
                 if (detailRow != null && detailRow.OccurrencesAhead != req.OccurrencesAhead.Value)
@@ -1777,11 +1883,17 @@ public class ScheduleService(
                 }
             }
 
-            if (tx != null) await tx.CommitAsync();
+            if (tx != null)
+            {
+                await tx.CommitAsync();
+            }
         }
         finally
         {
-            if (tx != null) await tx.DisposeAsync();
+            if (tx != null)
+            {
+                await tx.DisposeAsync();
+            }
         }
 
         // Patch this one schedule into the cached list rather than dropping
@@ -1881,12 +1993,14 @@ public class ScheduleService(
             .OrderBy(d => d)
             .ToList();
         if (unmatchedDuplicateDays.Count > 0)
+        {
             throw new InvalidOperationException(
                 $"Schedule #{header.ScheduleId} has more than one live day row for "
                 + string.Join(", ", unmatchedDuplicateDays.Select(WeekdayName))
                 + ". This screen shows only one row per day, so saving would blank the "
                 + "other rows and delete their zones and linehaul legs. Nothing was saved. "
                 + "Ask support to merge the duplicate rows first.");
+        }
 
         // M4 / B4 (2026-11-10): refuse to flatten days whose delivery zones
         // differ. Phase 2 of UpsertAsync writes req.Zones onto every day row,
@@ -1907,11 +2021,13 @@ public class ScheduleService(
                         ? (IEnumerable<BulkZoneSchedule>)zs
                         : [])));
             if (ZoneSetsDiffer(keptLiveSets))
+            {
                 throw new InvalidOperationException(
                     "The days of this schedule have different delivery zones ("
                     + DescribeDayZoneSets(keptLiveSets)
                     + "). Saving these zones would give every day the same set. Nothing was saved. "
                     + "Tick 'Apply this zone set to all days' to do that on purpose, or leave the zones unchanged.");
+            }
         }
 
         // Sync day-window rows.
@@ -1928,11 +2044,19 @@ public class ScheduleService(
             // The zones, pickup zones and linehaul legs belong to the day and
             // go with it either way. This save owns them.
             if (zonesByDayRow.TryGetValue(row.BulkRunScheduleId, out var zs))
+            {
                 Context.BulkZoneSchedules.RemoveRange(zs);
+            }
+
             if (pickupZonesByDayRow.TryGetValue(row.BulkRunScheduleId, out var pzs))
+            {
                 Context.BulkPickupZoneSchedules.RemoveRange(pzs);
+            }
+
             if (linehaulsByDayRow.TryGetValue(row.BulkRunScheduleId, out var lhs))
+            {
                 Context.TblBulkScheduleLinehauls.RemoveRange(lhs);
+            }
 
             if (!referencedDropped.Contains(row.BulkRunScheduleId))
             {
@@ -1993,10 +2117,13 @@ public class ScheduleService(
             // A blanked row (no window) being ticked back on had its zones
             // deleted when it was dropped, so it is an added day too. Only
             // when it really has none left, so nothing is doubled.
-            if (row != null && row.StartTime == null
+            if (row is { StartTime: null }
                 && !zonesByDayRow.ContainsKey(row.BulkRunScheduleId)
                 && !pickupZonesByDayRow.ContainsKey(row.BulkRunScheduleId))
+            {
                 addedRows.Add(row);
+            }
+
             if (row == null)
             {
                 row = new TblBulkRunScheduleDay
@@ -2020,7 +2147,7 @@ public class ScheduleService(
                     // on the existing-row branch, or you will clobber real
                     // operator values on save (Steve 2026-09-20 F8).
                     MaxJobs = 10000,
-                    Header = header, // EF wires ScheduleId on save
+                    Header = header // EF wires ScheduleId on save
                 };
                 Context.TblBulkRunScheduleDays.Add(row);
                 existing.Add(row);
@@ -2081,11 +2208,19 @@ public class ScheduleService(
         foreach (var row in existing)
         {
             if (req.Zones != null && zonesByDayRow.TryGetValue(row.BulkRunScheduleId, out var zs))
+            {
                 Context.BulkZoneSchedules.RemoveRange(zs);
+            }
+
             if (req.PickupZones != null && pickupZonesByDayRow.TryGetValue(row.BulkRunScheduleId, out var pzs))
+            {
                 Context.BulkPickupZoneSchedules.RemoveRange(pzs);
+            }
+
             if (req.Linehauls != null && linehaulsByDayRow.TryGetValue(row.BulkRunScheduleId, out var lhs))
+            {
                 Context.TblBulkScheduleLinehauls.RemoveRange(lhs);
+            }
         }
 
         // Only matters when the request leaves a zone kind alone (null). A
@@ -2122,7 +2257,10 @@ public class ScheduleService(
     private async Task<ScheduleConvertResult> ConvertUnlessGuardedAsync(
         int scheduleId, IReadOnlyCollection<ScheduleConvertGuard.Day> days)
     {
-        if (_converter == null) return null;
+        if (_converter == null)
+        {
+            return null;
+        }
 
         var reason = ScheduleConvertGuard.RefusalReason(days);
         return reason != null
@@ -2232,7 +2370,10 @@ public class ScheduleService(
     private async Task<HashSet<int>> ReferencedDayRowIdsAsync(IReadOnlyCollection<int> dayRowIds)
     {
         var ids = dayRowIds.Where(id => id > 0).Distinct().ToList();
-        if (ids.Count == 0) return [];
+        if (ids.Count == 0)
+        {
+            return [];
+        }
 
         try
         {
@@ -2295,7 +2436,7 @@ public class ScheduleService(
     {
         1 => "Monday", 2 => "Tuesday", 3 => "Wednesday", 4 => "Thursday",
         5 => "Friday", 6 => "Saturday", 7 => "Sunday",
-        _ => $"day {dayOfWeek}",
+        _ => $"day {dayOfWeek}"
     };
 
     /// <summary>
@@ -2383,7 +2524,10 @@ public class ScheduleService(
             // why the absolute pair could not be honoured below.
             .Select(s => new { s.DayOfWeek, s.StartTime, s.CutoffHours, s.CutoffDay, s.CutoffTime })
             .ToListAsync();
-        if (days.Count == 0) return [];
+        if (days.Count == 0)
+        {
+            return [];
+        }
 
         var detail = await Context.BulkRunScheduleDetails.AsNoTracking()
             .FirstOrDefaultAsync(d => d.ScheduleId == scheduleId);
@@ -2394,8 +2538,15 @@ public class ScheduleService(
         var wanted = count
             ?? detail?.OccurrencesAhead
             ?? days.Select(d => d.DayOfWeek).Distinct().Count();
-        if (wanted < 1) return [];
-        if (wanted > MaxOccurrencesAhead) wanted = MaxOccurrencesAhead;
+        if (wanted < 1)
+        {
+            return [];
+        }
+
+        if (wanted > MaxOccurrencesAhead)
+        {
+            wanted = MaxOccurrencesAhead;
+        }
 
         // F23: tenant-local now, from the same function the availability
         // path uses, so the preview and the booking page cannot disagree
@@ -2439,9 +2590,16 @@ public class ScheduleService(
         for (var date = from; date <= until && result.Count < wanted; date = date.AddDays(1))
         {
             // .NET counts Sunday as 0; the day rows count Monday as 1.
-            var isoDay = date.DayOfWeek == System.DayOfWeek.Sunday ? 7 : (int)date.DayOfWeek;
-            if (!byWeekday.TryGetValue(isoDay, out var row)) continue;
-            if (blocked.Contains(date)) continue;
+            var isoDay = date.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)date.DayOfWeek;
+            if (!byWeekday.TryGetValue(isoDay, out var row))
+            {
+                continue;
+            }
+
+            if (blocked.Contains(date))
+            {
+                continue;
+            }
 
             var start = date + row.StartTime!.Value;
 
@@ -2451,7 +2609,10 @@ public class ScheduleService(
             // Already closed, so the booking page would not offer it, and a
             // preview that showed it would be telling the operator something
             // untrue about today.
-            if (now > cutoff) continue;
+            if (now > cutoff)
+            {
+                continue;
+            }
 
             result.Add(new ScheduleOccurrenceDto(
                 date.ToString("yyyy-MM-dd"),
@@ -2503,12 +2664,15 @@ public class ScheduleService(
     public async Task<ScheduleGroupDto> CopyAsync(ScheduleCopyRequest req)
     {
         if (string.IsNullOrWhiteSpace(req.NewName))
+        {
             throw new InvalidOperationException("New name is required.");
+        }
+
         var newName = req.NewName.Trim();
 
         // Resolve source header (prefer id, fall back to tuple).
         BulkRunScheduleHeader source;
-        if (req.SourceScheduleId.HasValue && req.SourceScheduleId.Value > 0)
+        if (req.SourceScheduleId is > 0)
         {
             source = await Context.BulkRunScheduleHeaders.AsNoTracking()
                 .FirstOrDefaultAsync(h => h.ScheduleId == req.SourceScheduleId.Value && h.RetiredUtc == null)
@@ -2523,12 +2687,16 @@ public class ScheduleService(
 
         if (string.Equals(source.Name, newName, StringComparison.OrdinalIgnoreCase)
             && source.LegacyClientId == null)
+        {
             throw new InvalidOperationException("New name must differ from the source name for a default copy.");
+        }
 
         var targetExists = await Context.BulkRunScheduleHeaders
             .AnyAsync(h => h.Name == newName && h.IsDefault && h.LegacyClientId == null && h.RetiredUtc == null);
         if (targetExists)
+        {
             throw new InvalidOperationException($"A schedule named '{newName}' already exists. Pick a different name.");
+        }
 
         var sourceRows = await Context.TblBulkRunSchedules.AsNoTracking()
             .Include(s => s.BulkZoneSchedules)
@@ -2537,7 +2705,10 @@ public class ScheduleService(
             .Where(s => s.ScheduleId == source.ScheduleId)
             .ToListAsync();
         if (sourceRows.Count == 0)
+        {
             throw new InvalidOperationException("Source schedule has no day rows.");
+        }
+
         sourceRows = CollapseDuplicateWeekdayRowsForCopy(source.ScheduleId, sourceRows);
 
         // M2 / B2 (2026-11-10): AutoBookScanAhead and IsRecurringSchedule are
@@ -2559,7 +2730,7 @@ public class ScheduleService(
 
         // Resolve target client ids before writes so a bad code throws early.
         List<int> targetClientIds;
-        if (req.ClientCodes != null && req.ClientCodes.Count > 0)
+        if (req.ClientCodes is { Count: > 0 })
         {
             targetClientIds = [];
             foreach (var code in req.ClientCodes.Where(c => !string.IsNullOrWhiteSpace(c)))
@@ -2568,11 +2739,15 @@ public class ScheduleService(
                     .Where(c => c.UcclCode == code.Trim())
                     .Select(c => (int?)c.UcclId)
                     .FirstOrDefaultAsync();
-                if (id == null) throw new InvalidOperationException($"Client code '{code}' not found.");
+                if (id == null)
+                {
+                    throw new InvalidOperationException($"Client code '{code}' not found.");
+                }
+
                 targetClientIds.Add(id.Value);
             }
         }
-        else if (req.ClientIds != null && req.ClientIds.Count > 0)
+        else if (req.ClientIds is { Count: > 0 })
         {
             targetClientIds = [.. req.ClientIds.Distinct()];
         }
@@ -2614,7 +2789,7 @@ public class ScheduleService(
         {
             "direct" => "direct",
             "client" when !copyIsDefault => "client",
-            _ => "depot",
+            _ => "depot"
         };
         var newHeader = new BulkRunScheduleHeader
         {
@@ -2636,7 +2811,7 @@ public class ScheduleService(
             // Only 'client' carries an origin region; 'depot' never has one
             // and 'direct' forces it null (its dispatch region is the day
             // row's Region).
-            OriginRegionId = copiedOriginType == "client" ? source.OriginRegionId : null,
+            OriginRegionId = copiedOriginType == "client" ? source.OriginRegionId : null
         };
         Context.BulkRunScheduleHeaders.Add(newHeader);
 
@@ -2690,7 +2865,7 @@ public class ScheduleService(
                 AutoBookScanAhead = sourceDetail?.AutoBookScanAhead
                     ?? (sourceDayExtras.TryGetValue(src.BulkRunScheduleId, out var ex1) ? ex1.AutoBookScanAhead : null),
                 IsRecurringSchedule = sourceDetail?.IsRecurringSchedule
-                    ?? (sourceDayExtras.TryGetValue(src.BulkRunScheduleId, out var ex2) ? ex2.IsRecurringSchedule : null),
+                    ?? (sourceDayExtras.TryGetValue(src.BulkRunScheduleId, out var ex2) ? ex2.IsRecurringSchedule : null)
             };
             Context.TblBulkRunScheduleDays.Add(clone);
             clones.Add((clone, src));
@@ -2708,7 +2883,10 @@ public class ScheduleService(
         // which does not exist until the clone is saved.
         IDbContextTransaction copyTx = null;
         if (Context.Database.IsRelational() && Context.Database.CurrentTransaction == null)
+        {
             copyTx = await Context.Database.BeginTransactionAsync();
+        }
+
         try
         {
             await Context.SaveChangesAsync();
@@ -2720,14 +2898,14 @@ public class ScheduleService(
                     {
                         ScheduleId = clone.BulkRunScheduleId,
                         Zone = z.Zone,
-                        Active = z.Active,
+                        Active = z.Active
                     });
                 foreach (var z in src.BulkPickupZoneSchedules)
                     Context.BulkPickupZoneSchedules.Add(new BulkPickupZoneSchedule
                     {
                         ScheduleId = clone.BulkRunScheduleId,
                         Zone = z.Zone,
-                        Active = z.Active,
+                        Active = z.Active
                     });
                 foreach (var l in src.TblBulkScheduleLinehauls)
                     Context.TblBulkScheduleLinehauls.Add(new TblBulkScheduleLinehaul
@@ -2752,7 +2930,7 @@ public class ScheduleService(
                     // Carrying it is a behaviour change to the copy path, made on
                     // Kevin's explicit call 2026-09-28.
                         SpeedId = l.SpeedId,
-                        ChargePerConsignment = l.ChargePerConsignment,
+                        ChargePerConsignment = l.ChargePerConsignment
                     });
             }
             await Context.SaveChangesAsync();
@@ -2771,10 +2949,12 @@ public class ScheduleService(
                     .. clones.Select(c => new ScheduleConvertGuard.Day(
                         c.Clone.DayOfWeek, c.Clone.CutoffDay, c.Clone.CutoffTime, c.Clone.CutoffHours))
                 ]);
-            if (copyConvert != null && !copyConvert.CanConvert)
+            if (copyConvert is { CanConvert: false })
+            {
                 _logger.LogInformation(
                     "Schedule copy {ScheduleId} saved in the old shape; convert refused: {Reasons}",
                     newHeader.ScheduleId, copyConvert.Reasons);
+            }
 
             // uspScheduleConvert seeds OccurrencesAhead from the active-day
             // count (one week's worth). Put the source's value back so the
@@ -2794,11 +2974,17 @@ public class ScheduleService(
                 }
             }
 
-            if (copyTx != null) await copyTx.CommitAsync();
+            if (copyTx != null)
+            {
+                await copyTx.CommitAsync();
+            }
         }
         finally
         {
-            if (copyTx != null) await copyTx.DisposeAsync();
+            if (copyTx != null)
+            {
+                await copyTx.DisposeAsync();
+            }
         }
 
         // A copy ADDS a row; the patch computes the new schedule and splices
@@ -2836,7 +3022,11 @@ public class ScheduleService(
         var rows = await Context.TblBulkRunScheduleDays
             .Where(s => s.ScheduleId == header.ScheduleId)
             .ToListAsync();
-        if (rows.Count == 0) throw new InvalidOperationException("Schedule has no day rows.");
+        if (rows.Count == 0)
+        {
+            throw new InvalidOperationException("Schedule has no day rows.");
+        }
+
         var newValue = !(rows[0].AutoBook ?? false);
         foreach (var r in rows) r.AutoBook = newValue;
         await Context.SaveChangesAsync();
@@ -2893,7 +3083,10 @@ public class ScheduleService(
         int scheduleId, List<TblBulkRunSchedule> sourceRows)
     {
         var live = sourceRows.Where(r => r.StartTime != null).ToList();
-        if (live.Count == 0) return sourceRows;
+        if (live.Count == 0)
+        {
+            return sourceRows;
+        }
 
         var kept = new List<TblBulkRunSchedule>();
         var conflicting = new List<short>();
@@ -2902,18 +3095,24 @@ public class ScheduleService(
             var rows = day.OrderBy(r => r.BulkRunScheduleId).ToList();
             var first = rows[0];
             if (rows.Skip(1).All(r => CopyPayloadKey(r) == CopyPayloadKey(first)))
+            {
                 kept.Add(first);
+            }
             else
+            {
                 conflicting.Add(day.Key ?? 0);
+            }
         }
 
         if (conflicting.Count > 0)
+        {
             throw new InvalidOperationException(
                 $"Schedule #{scheduleId} has more than one live day row for "
                 + string.Join(", ", conflicting.Select(WeekdayName))
                 + " and the rows differ (times, cutoff, zones or linehaul legs). "
                 + "A copy can carry only one row per day, so nothing was copied. "
                 + "Ask support to merge the duplicate rows on the source first.");
+        }
 
         return kept;
     }
@@ -2954,7 +3153,10 @@ public class ScheduleService(
         string name, int? legacyClientId, bool asNoTracking = false)
     {
         if (string.IsNullOrWhiteSpace(name))
+        {
             throw new InvalidOperationException("Schedule name is required.");
+        }
+
         var trimmed = name.Trim();
         var query = asNoTracking
             ? Context.BulkRunScheduleHeaders.AsNoTracking()
@@ -2966,14 +3168,20 @@ public class ScheduleService(
             .Take(2)
             .ToListAsync();
         if (candidates.Count == 0)
+        {
             throw new InvalidOperationException(
                 $"Schedule not found: name='{trimmed}', legacyClientId={legacyClientId?.ToString() ?? "null"}.");
+        }
+
         if (candidates.Count > 1)
+        {
             throw new InvalidOperationException(
                 $"Schedule tuple is ambiguous: name='{trimmed}', legacyClientId={legacyClientId?.ToString() ?? "null"} " +
                 "matches more than one live header. Pass scheduleId (from ScheduleGroup.scheduleId) instead.");
+        }
+
         _logger.LogWarning(
-            "Legacy schedule tuple resolved: name='{Name}' legacyClientId={LegacyClientId} -> scheduleId={ScheduleId}. Callers should pass scheduleId directly; this fallback is scheduled for removal next release.",
+            "Legacy schedule tuple resolved: name='{Name}' legacyClientId={LegacyClientId} -> scheduleId={ScheduleId}. Callers should pass scheduleId directly; this fallback is scheduled for removal next release",
             trimmed, legacyClientId, candidates[0].ScheduleId);
         return candidates[0];
     }
@@ -2991,7 +3199,10 @@ public class ScheduleService(
     /// </summary>
     private async Task<Dictionary<int, List<int>>> GetZoneDerivedPolygonsAsync(List<int> headerIds)
     {
-        if (headerIds.Count == 0) return new Dictionary<int, List<int>>();
+        if (headerIds.Count == 0)
+        {
+            return new Dictionary<int, List<int>>();
+        }
 
         // (header, group, zone) triples the schedules actually fulfil, both
         // sides. A schedule with no zone rows covers nothing, which is the
@@ -3012,7 +3223,10 @@ public class ScheduleService(
             .Distinct().ToListAsync();
 
         var wanted = delivery.Concat(pickup).ToList();
-        if (wanted.Count == 0) return new Dictionary<int, List<int>>();
+        if (wanted.Count == 0)
+        {
+            return new Dictionary<int, List<int>>();
+        }
 
         var groupIds = wanted.Select(w => w.GroupId).Distinct().ToList();
         var members = await Context.BulkZonePolygons.AsNoTracking()
@@ -3034,7 +3248,7 @@ public class ScheduleService(
                       .Distinct().OrderBy(x => x).ToList());
     }
 
-    private async Task SyncClientsAsync(BulkRunScheduleHeader header, IEnumerable<int> desired)
+    private async Task SyncClientsAsync(BulkRunScheduleHeader header, IEnumerable<int>? desired)
     {
         // When the header is brand-new (id == 0), we cannot query
         // existing rows by id yet - the id is populated by SaveChanges.
@@ -3060,12 +3274,12 @@ public class ScheduleService(
                 Header = header, // EF wires ScheduleId on save
                 ClientId = id,
                 CreatedUtc = DateTime.UtcNow,
-                CreatedBy = "RoutedOps",
+                CreatedBy = "RoutedOps"
             });
         }
     }
 
-    private async Task SyncPostcodesAsync(BulkRunScheduleHeader header, IEnumerable<int> desired)
+    private async Task SyncPostcodesAsync(BulkRunScheduleHeader header, IEnumerable<int>? desired)
     {
         // Same shape as SyncClientsAsync: a brand-new header has no id until
         // SaveChanges, so there is nothing to delete and every desired
@@ -3095,7 +3309,7 @@ public class ScheduleService(
                 Header = header,
                 ScheduleName = header.Name,
                 PostCode = p,
-                CreatedUtc = DateTime.UtcNow,
+                CreatedUtc = DateTime.UtcNow
             });
         }
     }
@@ -3123,7 +3337,7 @@ public class ScheduleService(
         {
             _logger.LogWarning(
                 "F24 guard: refused to clear PickupDepotId {DepotId} on day row {RowId} "
-                + "for a depot-origin schedule; the request carried no depot.",
+                + "for a depot-origin schedule; the request carried no depot",
                 row.PickupDepotId, row.BulkRunScheduleId);
         }
         else
@@ -3155,7 +3369,11 @@ public class ScheduleService(
     private async Task<HashSet<int>> GetClientsWithoutGeocodeAsync(IEnumerable<int> clientIds)
     {
         var ids = clientIds.Distinct().ToList();
-        if (ids.Count == 0) return [];
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
         var found = await Context.TucClients.AsNoTracking()
             .Where(c => ids.Contains(c.UcclId) && (c.Latitude == null || c.Longitude == null))
             .Select(c => c.UcclId)
@@ -3178,7 +3396,7 @@ public class ScheduleService(
         Dictionary<int, BulkLinehaulRate> runDefaults)
     {
         public BulkLinehaulRate? For(int scheduleId, int? runId) =>
-            runId is not int run ? null
+            runId is not { } run ? null
             : scheduleRows.TryGetValue((scheduleId, run), out var own) ? own
             : runDefaults.GetValueOrDefault(run);
     }
@@ -3209,7 +3427,7 @@ public class ScheduleService(
         // payload spread back across the masked days. This parameter is only
         // for the two facts the view does not expose: that the schedule IS
         // collapsed, and its occurrences-ahead value.
-        BulkRunScheduleDetail detail,
+        BulkRunScheduleDetail? detail,
         // Why the save that produced this DTO did not collapse the schedule.
         // Null on a plain read.
         string convertRefusalReasons,
@@ -3231,16 +3449,7 @@ public class ScheduleService(
         // legs. Null leaves the leg figures as stored.
         LinehaulPriceBook? linehaulPrices = null)
     {
-        string LookupClientCode(int id) =>
-            clientCodes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c : $"#{id}";
-        string LookupClientName(int id) =>
-            clientNames.TryGetValue(id, out var n) && !string.IsNullOrWhiteSpace(n) ? n : null;
         var t = rows[0];
-        string LookupDepot(int? id) => id.HasValue && depotNames.TryGetValue(id.Value, out var n) ? n : null;
-        string LookupSpeed(int? id) => id.HasValue && speedNames.TryGetValue(id.Value, out var n) ? n : null;
-        string LookupGroup(int? id) => id.HasValue && groupNames.TryGetValue(id.Value, out var n) ? n : null;
-        string LookupDropOff(int? id) => id.HasValue && dropOffNames.TryGetValue(id.Value, out var n) ? n : null;
-        BulkLinehaulRate? RateFor(TblBulkScheduleLinehaul l) => linehaulPrices?.For(header.ScheduleId, l.LinehaulRunId);
 
         var linksForHeader = clientJunctions
             .Where(x => x.ScheduleId == header.ScheduleId)
@@ -3271,7 +3480,7 @@ public class ScheduleService(
             .Select(x => x.PostCode)
             .OrderBy(x => x)
             .ToList();
-        List<int> polygonIds = polygonsByScheduleId.TryGetValue(header.ScheduleId, out var derivedPolys)
+        var polygonIds = polygonsByScheduleId.TryGetValue(header.ScheduleId, out var derivedPolys)
             ? derivedPolys
             : [];
 
@@ -3368,6 +3577,22 @@ public class ScheduleService(
             ZoneSetsDiffer(dayZoneSets),
             dayZoneSets,
             header.BlockDefaults);
+
+        string LookupClientCode(int id) =>
+            clientCodes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c : $"#{id}";
+
+        string LookupClientName(int id) =>
+            clientNames.TryGetValue(id, out var n) && !string.IsNullOrWhiteSpace(n) ? n : null;
+
+        string LookupDepot(int? id) => id.HasValue && depotNames.TryGetValue(id.Value, out var n) ? n : null;
+
+        string LookupSpeed(int? id) => id.HasValue && speedNames.TryGetValue(id.Value, out var n) ? n : null;
+
+        string LookupGroup(int? id) => id.HasValue && groupNames.TryGetValue(id.Value, out var n) ? n : null;
+
+        string LookupDropOff(int? id) => id.HasValue && dropOffNames.TryGetValue(id.Value, out var n) ? n : null;
+
+        BulkLinehaulRate? RateFor(TblBulkScheduleLinehaul l) => linehaulPrices?.For(header.ScheduleId, l.LinehaulRunId);
     }
 
     /// <summary>
@@ -3401,11 +3626,15 @@ public class ScheduleService(
             + (s.ActiveZones.Count == 0 ? "no active zones" : string.Join(",", s.ActiveZones))));
 
     private static string FormatTime(TimeSpan? t) =>
-        t.HasValue ? t.Value.ToString(@"hh\:mm") : null;
+        t?.ToString(@"hh\:mm");
 
     private static int[] ParseWeekday(string wd)
     {
-        if (string.IsNullOrWhiteSpace(wd)) return [0, 0, 0, 0, 0, 0, 0];
+        if (string.IsNullOrWhiteSpace(wd))
+        {
+            return [0, 0, 0, 0, 0, 0, 0];
+        }
+
         var arr = new int[7];
         for (var i = 0; i < 7 && i < wd.Length; i++)
             arr[i] = wd[i] == '1' ? 1 : 0;
@@ -3415,45 +3644,83 @@ public class ScheduleService(
     private static void ValidateUpsert(ScheduleGroupUpsertRequest req)
     {
         if (string.IsNullOrWhiteSpace(req.Name))
+        {
             throw new InvalidOperationException("Schedule name is required.");
+        }
+
         if (req.RegionId <= 0)
+        {
             throw new InvalidOperationException("Destination depot (Region) is required.");
+        }
+
         if (req.DayWindows == null || req.DayWindows.Count == 0)
+        {
             throw new InvalidOperationException("At least one day-window is required.");
+        }
+
         var seenDays = new HashSet<short>();
         foreach (var w in req.DayWindows)
         {
             if (w.DayOfWeek is < 1 or > 7)
+            {
                 throw new InvalidOperationException($"DayOfWeek must be 1-7 (got {w.DayOfWeek}).");
+            }
+
             if (!seenDays.Add(w.DayOfWeek))
+            {
                 throw new InvalidOperationException($"Duplicate day-window for day {w.DayOfWeek}.");
+            }
+
             if (string.IsNullOrWhiteSpace(w.StartTime) || string.IsNullOrWhiteSpace(w.EndTime))
+            {
                 throw new InvalidOperationException($"Day {w.DayOfWeek}: start + end time required.");
+            }
         }
     }
 
-    private static string ValidateLinehauls(IEnumerable<ScheduleLinehaulUpsertRequest> linehauls)
+    private static string ValidateLinehauls(IEnumerable<ScheduleLinehaulUpsertRequest>? linehauls)
     {
-        if (linehauls == null) return null;
+        if (linehauls == null)
+        {
+            return null;
+        }
+
         var index = 0;
         foreach (var l in linehauls)
         {
             index++;
             var label = string.IsNullOrWhiteSpace(l.Name) ? $"#{index}" : l.Name.Trim();
             if (string.IsNullOrWhiteSpace(l.Name))
+            {
                 return $"Linehaul {label}: Name is required.";
+            }
+
             if (l.FromClientAddress != true && (!l.FromDepotId.HasValue || l.FromDepotId.Value <= 0))
+            {
                 return $"Linehaul {label}: From Depot is required.";
+            }
+
             if (!l.ToDepotId.HasValue || l.ToDepotId.Value <= 0)
+            {
                 return $"Linehaul {label}: To Depot is required.";
+            }
+
             if (l.WeekDay == null || !l.WeekDay.Any(d => d == 1))
+            {
                 return $"Linehaul {label}: At least one active day is required.";
+            }
+
             // UC #1115: a fraction of the delivery zone rate (0.5 = 50%). Same
             // rule and wording as the editors (linehaulLegRules.ts).
             if (l.AmountPercentage < 0)
+            {
                 return $"Linehaul {label}: The zone rate percentage cannot be negative.";
+            }
+
             if (l.AmountPercentage > 1)
+            {
                 return $"Linehaul {label}: Enter a fraction: 0.5 means 50%. 50 would be fifty times the zone rate.";
+            }
         }
         return null;
     }
@@ -3482,12 +3749,16 @@ public class ScheduleService(
             DropOffLocationId = l.DropOffLocationId,
             SpeedId = l.SpeedId,
             LegOrder = l.LegOrder ?? ordinal,
-            ChargePerConsignment = l.ChargePerConsignment,
+            ChargePerConsignment = l.ChargePerConsignment
         };
 
     private static TimeSpan ParseTime(string hhmm)
     {
-        if (TimeSpan.TryParse(hhmm, out var ts)) return ts;
+        if (TimeSpan.TryParse(hhmm, out var ts))
+        {
+            return ts;
+        }
+
         throw new InvalidOperationException($"Invalid time format: '{hhmm}'. Use HH:mm.");
     }
 
@@ -3496,7 +3767,11 @@ public class ScheduleService(
     /// so the cutoff-time write path is consistent across services.</summary>
     private static TimeSpan? ParseNullableTime(string hhmm)
     {
-        if (string.IsNullOrWhiteSpace(hhmm)) return null;
+        if (string.IsNullOrWhiteSpace(hhmm))
+        {
+            return null;
+        }
+
         return TimeSpan.TryParse(hhmm, out var ts) ? ts : (TimeSpan?)null;
     }
 
@@ -3517,7 +3792,7 @@ public class ScheduleService(
         }
         // Day offset: 0 for same-day, -1 for one day prior, wrapping back
         // to -6. Matches fnScheduleForClient's day-offset math.
-        int dayOffset = ((cutoffDay.Value - dayOfWeek.Value + 6) % 7) - 6;
+        var dayOffset = ((cutoffDay.Value - dayOfWeek.Value + 6) % 7) - 6;
         var baselineHours = startTime.Value.TotalHours;
         var cutoffMomentHours = (dayOffset * 24.0) + cutoffTime.Value.TotalHours;
         var offsetHours = baselineHours - cutoffMomentHours;
@@ -3538,14 +3813,17 @@ public class ScheduleService(
     /// a delta row when it needs an override; there is no exclusivity
     /// between base attach and override anymore.
     /// </summary>
-    public async Task<int> AttachClientsAsync(int scheduleId, IEnumerable<int> clientIds)
+    public async Task<int> AttachClientsAsync(int scheduleId, IEnumerable<int>? clientIds)
     {
         var ids = (clientIds ?? []).Where(v => v > 0).Distinct().ToList();
-        if (ids.Count == 0) return 0;
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
 
         var header = await Context.BulkRunScheduleHeaders
-            .FirstOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null)
-            ?? throw new InvalidOperationException($"Schedule id {scheduleId} not found or retired.");
+                         .FirstOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null)
+                     ?? throw new InvalidOperationException($"Schedule id {scheduleId} not found or retired.");
 
         // Defensive: verify every id resolves to a real client before we
         // attempt the insert. Without this, a stale UI picker sending a
@@ -3558,8 +3836,10 @@ public class ScheduleService(
             .ToListAsync();
         var missing = ids.Except(existingIds).ToList();
         if (missing.Count > 0)
+        {
             throw new InvalidOperationException(
                 $"Client id(s) {string.Join(", ", missing)} do not exist. Refresh and try again.");
+        }
 
         // Skip already-attached rows.
         var existing = await Context.ScheduleClients.AsNoTracking()
@@ -3576,10 +3856,13 @@ public class ScheduleService(
                 ScheduleId = scheduleId,
                 ClientId = id,
                 CreatedUtc = now,
-                CreatedBy = "RoutedOps:attach",
+                CreatedBy = "RoutedOps:attach"
             })
             .ToList();
-        if (toAdd.Count == 0) return 0;
+        if (toAdd.Count == 0)
+        {
+            return 0;
+        }
 
         Context.ScheduleClients.AddRange(toAdd);
         await Context.SaveChangesAsync();
@@ -3593,7 +3876,7 @@ public class ScheduleService(
     /// F1 delta model there is no per-client exclusivity - a client can
     /// hold a base link and a delta row simultaneously.
     /// </summary>
-    public async Task<(int Added, int Removed)> ReplaceClientsAsync(int scheduleId, IEnumerable<int> clientIds)
+    public async Task<(int Added, int Removed)> ReplaceClientsAsync(int scheduleId, IEnumerable<int>? clientIds)
     {
         var desired = (clientIds ?? []).Where(v => v > 0).Distinct().ToList();
 
@@ -3609,17 +3892,21 @@ public class ScheduleService(
                 .ToListAsync();
             var missing = desired.Except(existingIds).ToList();
             if (missing.Count > 0)
+            {
                 throw new InvalidOperationException(
                     $"Client id(s) {string.Join(", ", missing)} do not exist. Refresh and try again.");
+            }
         }
 
         // Spec 6.1 rule 3, same test as the upsert path. This endpoint can
         // empty the link set outright, which on a non-default schedule leaves
         // it bookable by nobody.
         if (!header.IsDefault && desired.Count == 0 && !header.LegacyClientId.HasValue)
+        {
             throw new InvalidOperationException(
                 "A schedule for specific clients needs at least one client. "
                 + "Keep a client, or set the schedule to all clients first.");
+        }
 
         var current = await Context.ScheduleClients
             .Where(sc => sc.ScheduleId == scheduleId)
@@ -3628,7 +3915,10 @@ public class ScheduleService(
         var desiredSet = new HashSet<int>(desired);
 
         var toRemove = current.Where(sc => !desiredSet.Contains(sc.ClientId)).ToList();
-        if (toRemove.Count > 0) Context.ScheduleClients.RemoveRange(toRemove);
+        if (toRemove.Count > 0)
+        {
+            Context.ScheduleClients.RemoveRange(toRemove);
+        }
 
         var now = DateTime.UtcNow;
         var toAdd = desired
@@ -3638,13 +3928,19 @@ public class ScheduleService(
                 ScheduleId = scheduleId,
                 ClientId = id,
                 CreatedUtc = now,
-                CreatedBy = "RoutedOps:replace",
+                CreatedBy = "RoutedOps:replace"
             })
             .ToList();
-        if (toAdd.Count > 0) Context.ScheduleClients.AddRange(toAdd);
+        if (toAdd.Count > 0)
+        {
+            Context.ScheduleClients.AddRange(toAdd);
+        }
 
         if (toAdd.Count > 0 || toRemove.Count > 0)
+        {
             await Context.SaveChangesAsync();
+        }
+
         await RefreshListSummaryEntryAsync(scheduleId);
 
         return (toAdd.Count, toRemove.Count);
@@ -3658,7 +3954,10 @@ public class ScheduleService(
     {
         var row = await Context.ScheduleClients
             .FirstOrDefaultAsync(sc => sc.ScheduleId == scheduleId && sc.ClientId == clientId);
-        if (row == null) return 0;
+        if (row == null)
+        {
+            return 0;
+        }
 
         // Spec 6.1 rule 3. Removing the LAST client from a schedule that is
         // not a default leaves it bookable by nobody, and this endpoint is the
@@ -3666,15 +3965,17 @@ public class ScheduleService(
         // goes straight here without passing through the upsert guard.
         var header = await Context.BulkRunScheduleHeaders.AsNoTracking()
             .FirstOrDefaultAsync(h => h.ScheduleId == scheduleId);
-        if (header != null && !header.IsDefault && !header.LegacyClientId.HasValue)
+        if (header is { IsDefault: false, LegacyClientId: null })
         {
             var remaining = await Context.ScheduleClients.AsNoTracking()
                 .CountAsync(sc => sc.ScheduleId == scheduleId && sc.ClientId != clientId);
             if (remaining == 0)
+            {
                 throw new InvalidOperationException(
                     "This is the only client on a schedule for specific clients. "
                     + "Set the schedule to all clients first, or configure another "
                     + "client before removing this one.");
+            }
         }
 
         Context.ScheduleClients.Remove(row);
@@ -3691,13 +3992,18 @@ public class ScheduleService(
     /// Members are validated to exist as live headers. Bundles are
     /// active by default; description is optional.
     /// </summary>
-    public async Task<int> CreateBundleAsync(string name, string description, IEnumerable<int> scheduleIds)
+    public async Task<int> CreateBundleAsync(string name, string? description, IEnumerable<int>? scheduleIds)
     {
         if (string.IsNullOrWhiteSpace(name))
+        {
             throw new InvalidOperationException("Bundle name is required.");
+        }
+
         var trimmedName = name.Trim();
         if (await Context.BulkRunScheduleBundles.AsNoTracking().AnyAsync(b => b.Name == trimmedName))
+        {
             throw new InvalidOperationException($"A bundle named '{trimmedName}' already exists.");
+        }
 
         var memberIds = (scheduleIds ?? []).Where(v => v > 0).Distinct().ToList();
         if (memberIds.Count > 0)
@@ -3708,7 +4014,9 @@ public class ScheduleService(
                 .ToListAsync();
             var missing = memberIds.Except(liveIds).ToList();
             if (missing.Count > 0)
+            {
                 throw new InvalidOperationException($"Schedule ids not found or retired: {string.Join(", ", missing)}.");
+            }
         }
 
         var bundle = new BulkRunScheduleBundle
@@ -3717,7 +4025,7 @@ public class ScheduleService(
             Description = description?.Trim() ?? string.Empty,
             IsActive = true,
             CreatedUtc = DateTime.UtcNow,
-            CreatedBy = "RoutedOps:bundle-create",
+            CreatedBy = "RoutedOps:bundle-create"
         };
         Context.BulkRunScheduleBundles.Add(bundle);
         await Context.SaveChangesAsync();
@@ -3728,7 +4036,7 @@ public class ScheduleService(
             Context.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember
             {
                 BundleId = bundle.BundleId,
-                ScheduleId = id,
+                ScheduleId = id
             });
         }
         if (memberIds.Count > 0) { await Context.SaveChangesAsync(); InvalidateListSummaryCache(); }
@@ -3752,10 +4060,13 @@ public class ScheduleService(
     }
 
     /// <summary>Rename / redescribe a Schedule Bundle.</summary>
-    public async Task UpdateBundleAsync(int bundleId, string name, string description)
+    public async Task UpdateBundleAsync(int bundleId, string name, string? description)
     {
         if (string.IsNullOrWhiteSpace(name))
+        {
             throw new InvalidOperationException("Bundle name is required.");
+        }
+
         var trimmedName = name.Trim();
         var bundle = await Context.BulkRunScheduleBundles
             .FirstOrDefaultAsync(b => b.BundleId == bundleId)
@@ -3763,7 +4074,10 @@ public class ScheduleService(
         if (bundle.Name != trimmedName
             && await Context.BulkRunScheduleBundles.AsNoTracking()
                 .AnyAsync(b => b.Name == trimmedName && b.BundleId != bundleId))
+        {
             throw new InvalidOperationException($"A bundle named '{trimmedName}' already exists.");
+        }
+
         bundle.Name = trimmedName;
         bundle.Description = description?.Trim() ?? string.Empty;
         await Context.SaveChangesAsync();
@@ -3778,12 +4092,16 @@ public class ScheduleService(
     /// included on both sides since B3 (2026-11-12), the same rule as
     /// AttachClientsToBundleAsync, so adding a default member does not leave
     /// every client at "on n of m".</param>
-    public async Task<int> AddBundleMembersAsync(int bundleId, IEnumerable<int> scheduleIds, bool linkExistingClients = false)
+    public async Task<int> AddBundleMembersAsync(int bundleId, IEnumerable<int>? scheduleIds, bool linkExistingClients = false)
     {
         var ids = (scheduleIds ?? []).Where(v => v > 0).Distinct().ToList();
-        if (ids.Count == 0) return 0;
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
+
         _ = await Context.BulkRunScheduleBundles.AsNoTracking()
-            .FirstOrDefaultAsync(b => b.BundleId == bundleId)
+                .FirstOrDefaultAsync(b => b.BundleId == bundleId)
             ?? throw new InvalidOperationException($"Bundle {bundleId} not found.");
 
         var liveIds = await Context.BulkRunScheduleHeaders.AsNoTracking()
@@ -3792,7 +4110,9 @@ public class ScheduleService(
             .ToListAsync();
         var missing = ids.Except(liveIds).ToList();
         if (missing.Count > 0)
+        {
             throw new InvalidOperationException($"Schedule ids not found or retired: {string.Join(", ", missing)}.");
+        }
 
         var existing = await Context.BulkRunScheduleBundleMembers.AsNoTracking()
             .Where(m => m.BundleId == bundleId && ids.Contains(m.ScheduleId))
@@ -3803,7 +4123,10 @@ public class ScheduleService(
         var toAdd = ids.Where(id => !already.Contains(id))
             .Select(id => new BulkRunScheduleBundleMember { BundleId = bundleId, ScheduleId = id })
             .ToList();
-        if (toAdd.Count == 0) return 0;
+        if (toAdd.Count == 0)
+        {
+            return 0;
+        }
 
         // Clients on the bundle BEFORE the new members join: anyone linked to
         // an existing live member. Read first so the new members do not
@@ -3820,11 +4143,13 @@ public class ScheduleService(
                 .Select(h => h.ScheduleId)
                 .ToListAsync();
             if (existingLive.Count > 0)
+            {
                 clientsOnBundle = await Context.ScheduleClients.AsNoTracking()
                     .Where(sc => existingLive.Contains(sc.ScheduleId))
                     .Select(sc => sc.ClientId)
                     .Distinct()
                     .ToListAsync();
+            }
         }
 
         Context.BulkRunScheduleBundleMembers.AddRange(toAdd);
@@ -3842,13 +4167,15 @@ public class ScheduleService(
             foreach (var sid in newIds)
                 foreach (var cid in clientsOnBundle)
                     if (!linkedSet.Contains((sid, cid)))
+                    {
                         Context.ScheduleClients.Add(new ScheduleClient
                         {
                             ScheduleId = sid,
                             ClientId = cid,
                             CreatedUtc = now,
-                            CreatedBy = $"RoutedOps:bundle-member-link:{bundleId}",
+                            CreatedBy = $"RoutedOps:bundle-member-link:{bundleId}"
                         });
+                    }
         }
 
         await Context.SaveChangesAsync();
@@ -3874,7 +4201,7 @@ public class ScheduleService(
             .Select(m => m.ScheduleId)
             .ToListAsync();
 
-        List<BulkRunScheduleHeader> headers = memberIds.Count == 0
+        var headers = memberIds.Count == 0
             ? []
             : await Context.BulkRunScheduleHeaders.AsNoTracking()
                 .Where(h => memberIds.Contains(h.ScheduleId) && h.RetiredUtc == null)
@@ -3886,7 +4213,7 @@ public class ScheduleService(
         // non-default members only would hide a client attached to a bundle
         // of defaults, so the attach would look like it did nothing.
         var memberLiveIds = headers.Select(h => h.ScheduleId).ToList();
-        List<ScheduleClient> links = memberLiveIds.Count == 0
+        var links = memberLiveIds.Count == 0
             ? []
             : await Context.ScheduleClients.AsNoTracking()
                 .Where(sc => memberLiveIds.Contains(sc.ScheduleId))
@@ -3897,7 +4224,7 @@ public class ScheduleService(
         // Depot / speed / days come from the day rows (tblBulkRunSchedule view),
         // the same source the Schedules tab summary uses.
         var liveIds = headers.Select(h => h.ScheduleId).ToList();
-        List<TblBulkRunSchedule> dayRows = liveIds.Count == 0
+        var dayRows = liveIds.Count == 0
             ? []
             : await Context.TblBulkRunSchedules.AsNoTracking()
                 .Where(r => liveIds.Contains(r.ScheduleId))
@@ -3913,8 +4240,6 @@ public class ScheduleService(
             {
                 rowsBySchedule.TryGetValue(h.ScheduleId, out var rows);
                 var first = rows?.OrderBy(r => r.DayOfWeek).FirstOrDefault();
-                string LookupDepot(int? id) => id.HasValue && depotNames.TryGetValue(id.Value, out var d) ? d : null;
-                string LookupSpeed(int? id) => id.HasValue && speedNames.TryGetValue(id.Value, out var sp) ? sp : null;
                 var days = rows == null
                     ? Array.Empty<int>()
                     : rows.Where(r => r.DayOfWeek.HasValue).Select(r => (int)r.DayOfWeek.Value).Distinct().OrderBy(d => d).ToArray();
@@ -3922,11 +4247,13 @@ public class ScheduleService(
                     h.ScheduleId, h.Name, h.IsDefault,
                     linksBySchedule.TryGetValue(h.ScheduleId, out var n) ? n : 0,
                     LookupDepot(first?.Region), LookupSpeed(first?.SpeedId), days);
+                string LookupDepot(int? id) => id.HasValue && depotNames.TryGetValue(id.Value, out var d) ? d : null;
+                string LookupSpeed(int? id) => id.HasValue && speedNames.TryGetValue(id.Value, out var sp) ? sp : null;
             })
             .ToList();
 
         var clientIds = links.Select(l => l.ClientId).Distinct().ToList();
-        List<TucClientNameCode> clientLookup = clientIds.Count == 0
+        var clientLookup = clientIds.Count == 0
             ? []
             : await Context.TucClients.AsNoTracking()
                 .Where(c => clientIds.Contains(c.UcclId))
@@ -3961,17 +4288,27 @@ public class ScheduleService(
     /// </summary>
     public async Task<int> DetachClientFromBundleAsync(int bundleId, int clientId)
     {
-        if (clientId <= 0) return 0;
+        if (clientId <= 0)
+        {
+            return 0;
+        }
+
         var memberIds = await Context.BulkRunScheduleBundleMembers.AsNoTracking()
             .Where(m => m.BundleId == bundleId)
             .Select(m => m.ScheduleId)
             .ToListAsync();
-        if (memberIds.Count == 0) return 0;
+        if (memberIds.Count == 0)
+        {
+            return 0;
+        }
 
         var rows = await Context.ScheduleClients
             .Where(sc => memberIds.Contains(sc.ScheduleId) && sc.ClientId == clientId)
             .ToListAsync();
-        if (rows.Count == 0) return 0;
+        if (rows.Count == 0)
+        {
+            return 0;
+        }
 
         var linkedIds = rows.Select(r => r.ScheduleId).Distinct().ToList();
         var guarded = await Context.BulkRunScheduleHeaders.AsNoTracking()
@@ -3991,11 +4328,13 @@ public class ScheduleService(
                 .OrderBy(g => g.Name)
                 .ToList();
             if (last.Count > 0)
+            {
                 throw new InvalidOperationException(
                     "This is the only client on "
                     + string.Join(", ", last.Select(g => $"'{g.Name}' (#{g.ScheduleId})"))
                     + ", a schedule for specific clients. Set it to all clients, or add another "
                     + "client to it, before removing this one from the bundle.");
+            }
         }
 
         Context.ScheduleClients.RemoveRange(rows);
@@ -4009,7 +4348,11 @@ public class ScheduleService(
     {
         var row = await Context.BulkRunScheduleBundleMembers
             .FirstOrDefaultAsync(m => m.BundleId == bundleId && m.ScheduleId == scheduleId);
-        if (row == null) return 0;
+        if (row == null)
+        {
+            return 0;
+        }
+
         Context.BulkRunScheduleBundleMembers.Remove(row);
         await Context.SaveChangesAsync();
         InvalidateListSummaryCache();
@@ -4038,17 +4381,20 @@ public class ScheduleService(
     /// "configured for this client" (it ranks first within its speed and
     /// is the hook an override hangs off), so there is something to link.
     /// </summary>
-    public async Task<int> AttachClientsToBundleAsync(int bundleId, IEnumerable<int> clientIds)
+    public async Task<int> AttachClientsToBundleAsync(int bundleId, IEnumerable<int>? clientIds)
     {
         var ids = (clientIds ?? []).Where(v => v > 0).Distinct().ToList();
-        if (ids.Count == 0) return 0;
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
 
         var memberScheduleIds = await Context.BulkRunScheduleBundleMembers.AsNoTracking()
             .Where(m => m.BundleId == bundleId)
             .Select(m => m.ScheduleId)
             .ToListAsync();
 
-        List<int> liveMembers = memberScheduleIds.Count == 0
+        var liveMembers = memberScheduleIds.Count == 0
             ? []
             : await Context.BulkRunScheduleHeaders.AsNoTracking()
                 .Where(h => memberScheduleIds.Contains(h.ScheduleId) && h.RetiredUtc == null)
@@ -4056,7 +4402,9 @@ public class ScheduleService(
                 .ToListAsync();
 
         if (liveMembers.Count == 0)
+        {
             throw new InvalidOperationException(EmptyBundleAttachMessage);
+        }
 
         // Skip pairs that already exist to keep the operation idempotent.
         var existing = await Context.ScheduleClients.AsNoTracking()
@@ -4071,13 +4419,17 @@ public class ScheduleService(
         {
             foreach (var cid in ids)
             {
-                if (existingSet.Contains((sid, cid))) continue;
+                if (existingSet.Contains((sid, cid)))
+                {
+                    continue;
+                }
+
                 toAdd.Add(new ScheduleClient
                 {
                     ScheduleId = sid,
                     ClientId = cid,
                     CreatedUtc = now,
-                    CreatedBy = $"RoutedOps:bundle-attach:{bundleId}",
+                    CreatedBy = $"RoutedOps:bundle-attach:{bundleId}"
                 });
             }
         }
@@ -4300,14 +4652,17 @@ public class ScheduleService(
         for (var i = 0; i < 7; i++) buf[i] = '0';
         foreach (var d in activeDays)
         {
-            if (d >= 1 && d <= 7) buf[d - 1] = '1';
+            if (d is >= 1 and <= 7)
+            {
+                buf[d - 1] = '1';
+            }
         }
         return new string(buf);
     }
 
     private static string FormatDayTime(byte? day, TimeSpan? time)
     {
-        var dayLabel = day.HasValue && day.Value >= 1 && day.Value <= 7 ? DayNames[day.Value] : "-";
+        var dayLabel = day is >= 1 and <= 7 ? DayNames[day.Value] : "-";
         var timeLabel = time.HasValue ? time.Value.ToString(@"hh\:mm") : "-";
         return $"{dayLabel} {timeLabel}";
     }

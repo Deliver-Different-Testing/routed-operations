@@ -51,7 +51,11 @@ public static class CourierCandidateFilter
     /// <summary>True when the courier is a Client Driver that may not take this client's work.</summary>
     public static async Task<bool> IsRefusedForClientAsync(this DespatchContext ctx, int clientId, int courierId, CancellationToken ct = default)
     {
-        if (!await ctx.IsClientDriverCourierAsync(courierId, ct)) return false;
+        if (!await ctx.IsClientDriverCourierAsync(courierId, ct))
+        {
+            return false;
+        }
+
         var own = await ctx.OwnClientDriverAgentIdAsync(clientId, ct);
         return !await ctx.TucCouriers.AsNoTracking().Where(c => c.UccrId == courierId).AllowedForClient(ctx, own).AnyAsync(ct);
     }
@@ -62,7 +66,11 @@ public static class CourierCandidateFilter
     public static async Task<HashSet<string>> RefusedCourierCodesAsync(this DespatchContext ctx, int clientId, IEnumerable<string?> codes, CancellationToken ct = default)
     {
         var wanted = codes.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!.Trim().ToUpperInvariant()).Distinct().ToList();
-        if (wanted.Count == 0) return [];
+        if (wanted.Count == 0)
+        {
+            return [];
+        }
+
         var own = await ctx.OwnClientDriverAgentIdAsync(clientId, ct);
         var rows = await ctx.TucCouriers.AsNoTracking()
             .Where(c => c.Active && wanted.Contains(c.Code.ToUpper()))
@@ -70,25 +78,31 @@ public static class CourierCandidateFilter
             {
                 c.Code,
                 Allowed = (own != null && c.NpAgentId == own)
-                    || !ctx.TucAgents.Any(a => a.UcagId == c.NpAgentId && a.AgentKind == AgentKinds.ClientDriver),
+                    || !ctx.TucAgents.Any(a => a.UcagId == c.NpAgentId && a.AgentKind == AgentKinds.ClientDriver)
             })
             .ToListAsync(ct);
-        return rows.GroupBy(r => r.Code.Trim().ToUpperInvariant())
-            .Where(g => g.All(r => !r.Allowed))
-            .Select(g => g.Key)
-            .ToHashSet();
+        return
+        [
+            .. rows.GroupBy(r => r.Code.Trim().ToUpperInvariant())
+                .Where(g => g.All(r => !r.Allowed))
+                .Select(g => g.Key)
+        ];
     }
 
     /// <summary>Subset of <paramref name="courierIds"/> that are Client Driver couriers.</summary>
     public static async Task<HashSet<int>> ClientDriverCourierIdsAsync(this DespatchContext ctx, IEnumerable<int> courierIds, CancellationToken ct = default)
     {
         var ids = courierIds.Distinct().ToList();
-        if (ids.Count == 0) return [];
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
         var hits = await ctx.TucCouriers.AsNoTracking()
             .Where(c => ids.Contains(c.UccrId))
             .Where(c => ctx.TucAgents.Any(a => a.UcagId == c.NpAgentId && a.AgentKind == AgentKinds.ClientDriver))
             .Select(c => c.UccrId)
             .ToListAsync(ct);
-        return hits.ToHashSet();
+        return [.. hits];
     }
 }

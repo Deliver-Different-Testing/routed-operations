@@ -46,7 +46,10 @@ public class SqlTimeZoneNormalizer(IDbContextFactory<DynamicDespatchDbContext> c
 
     public async Task<string?> NormalizeAsync(string? tenantTimeZone)
     {
-        if (string.IsNullOrWhiteSpace(tenantTimeZone)) return null;
+        if (string.IsNullOrWhiteSpace(tenantTimeZone))
+        {
+            return null;
+        }
 
         var isLinux = await GetIsLinuxSqlHostAsync();
 
@@ -63,7 +66,10 @@ public class SqlTimeZoneNormalizer(IDbContextFactory<DynamicDespatchDbContext> c
 
     private async Task<bool> GetIsLinuxSqlHostAsync()
     {
-        if (_isLinuxSqlHost.HasValue) return _isLinuxSqlHost.Value;
+        if (_isLinuxSqlHost.HasValue)
+        {
+            return _isLinuxSqlHost.Value;
+        }
 
         // Single probe; race-safe under the lock.
         await using var context = await contextFactory.CreateDbContextAsync();

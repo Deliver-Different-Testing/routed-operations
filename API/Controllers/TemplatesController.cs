@@ -87,7 +87,10 @@ public class TemplatesController(
             Log.Information("({Method} {Path})({ContactId})({MessageId})",
                 Request.Method, Request.Path, GetCurrentContactId(), request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await templateService.Create(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -109,7 +112,10 @@ public class TemplatesController(
             Log.Information("({Method} {Path})({ContactId})({MessageId})",
                 Request.Method, Request.Path, GetCurrentContactId(), request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await templateService.Delete(GetCurrentContactId(), request));
         }
         catch (Exception e)

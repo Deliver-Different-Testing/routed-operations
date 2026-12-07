@@ -44,7 +44,7 @@ public class RunServiceAssignTests
     {
         var (svc, seed, conn, opts) = NewSvc();
         seed.TblBulkJobs.AddRange(NewJob(1), NewJob(2), NewJob(3));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (result, message) = await svc.CreateRunWithJobsAsync(NewRun(1, 2, 3, 3));
 
@@ -62,7 +62,7 @@ public class RunServiceAssignTests
     {
         var (svc, seed, conn, opts) = NewSvc();
         seed.TblBulkJobs.Add(NewJob(1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (result, _) = await svc.CreateRunWithJobsAsync(NewRun(1, 99));
 
@@ -85,7 +85,7 @@ public class RunServiceAssignTests
         seed.TblBulkJobRuns.AddRange(
             new TblBulkJobRun { RunId = 1, BulkJobId = 10 },
             new TblBulkJobRun { RunId = 1, BulkJobId = 11 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var (result, _) = await svc.AssignJobsToRunAsync(2, new List<AssignJobItem>
         {
@@ -114,7 +114,7 @@ public class RunServiceAssignTests
         seed.TblBulkJobRuns.AddRange(
             new TblBulkJobRun { RunId = 1, BulkJobId = 10 },
             new TblBulkJobRun { RunId = 3, BulkJobId = 11 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Job 11 was moved to run 3 by another operator; the caller still
         // thinks it's on run 1.

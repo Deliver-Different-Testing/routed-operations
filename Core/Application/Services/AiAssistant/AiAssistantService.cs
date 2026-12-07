@@ -1,12 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
-using Anthropic;
 using RoutedOperations.Core.Application.Services.AiAssistant.Tools;
 using Anthropic.Models.Beta;
 using Anthropic.Models.Beta.Messages;

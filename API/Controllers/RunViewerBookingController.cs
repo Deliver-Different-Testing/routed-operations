@@ -42,9 +42,15 @@ public class RunViewerBookingController(
             int? overrideClientId = int.TryParse(reDelClientRaw, out var r) ? r : null;
             var result = await bookingService.BookOneOffAsync(payload, overrideClientId);
             if (result == null)
+            {
                 return StatusCode(502, new { message = "NWShip returned no response - check server logs." });
+            }
+
             if (result.Errors is { Count: > 0 })
+            {
                 return BadRequest(new { message = "NWShip validation errors.", errors = result.Errors });
+            }
+
             return Ok(new { response = result });
         }
         catch (InvalidOperationException ex)
@@ -62,9 +68,15 @@ public class RunViewerBookingController(
         {
             var result = await bookingService.BookTopUpAsync(payload);
             if (result == null)
+            {
                 return StatusCode(502, new { message = "NWShip returned no response - check server logs." });
+            }
+
             if (result.Errors is { Count: > 0 })
+            {
                 return BadRequest(new { message = "NWShip validation errors.", errors = result.Errors });
+            }
+
             return Ok(new { response = result });
         }
         catch (InvalidOperationException ex)

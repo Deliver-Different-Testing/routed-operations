@@ -64,7 +64,10 @@ public class PolygonBindingService(IDbContextFactory<DynamicDespatchDbContext> c
         entity.ZoneNameId = zoneNameId;
         entity.LastModifiedUtc = DateTime.UtcNow;
         if (zoneNameId is not null)
+        {
             await PolygonAppTags.EnsureAsync(Context, [polygonId], PolygonApps.ZoneRating);
+        }
+
         await Context.SaveChangesAsync();
         return new BoundPolygonDto(
             entity.PolygonId, entity.Name, entity.ZoneNameId, entity.PostcodeGroupId,

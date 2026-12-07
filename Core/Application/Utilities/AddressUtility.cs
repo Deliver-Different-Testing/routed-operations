@@ -6,9 +6,9 @@ namespace RoutedOperations.Core.Application.Utilities;
 // as "no post code" rather than "0000".
 public static class AddressUtility
 {
-    public static string FormatPostCode(string postcode)
+    public static string? FormatPostCode(string postcode)
     {
-        return string.IsNullOrWhiteSpace(postcode) || !int.TryParse(postcode.Trim(), out int parsedPostCode) || parsedPostCode < 1
+        return string.IsNullOrWhiteSpace(postcode) || !int.TryParse(postcode.Trim(), out var parsedPostCode) || parsedPostCode < 1
             ? null
             : parsedPostCode.ToString().PadLeft(4, '0');
     }

@@ -207,6 +207,26 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
     public async Task<IActionResult> UpdatePostcodeGroup(int id, [FromBody] PostcodeGroupUpsertRequest req) =>
         await Wrap(() => svc.UpdatePostcodeGroupAsync(id, req));
 
+    /// <summary>K1 (UC #1152): what a depot change would move, and which
+    /// delivery schedules would then sit on another region. Read only.</summary>
+    [HttpGet("postcode-groups/{id:int}/depot-change-preview")]
+    public async Task<IActionResult> GetDepotChangePreview(int id, [FromQuery] int depotId) =>
+        await Wrap(() => svc.GetDepotChangePreviewAsync(id, depotId));
+
+    /// <summary>K5: zone groups with rows on another depot. Read only.</summary>
+    [HttpGet("postcode-groups/health")]
+    public async Task<IActionResult> GetZoneGroupHealth([FromServices] ZoneGroupHealthService health) =>
+        await Wrap(() => health.GetHealthAsync());
+
+    /// <summary>K4: how many of the group's postcodes a delivery leg on this
+    /// region can book, and which zones have no rate. Read only; on the
+    /// Schedules (NEW) edit path, so gated like postcodes-for-schedule.</summary>
+    [HttpGet("postcode-groups/{id:int}/leg-check")]
+    [RequireFeature("ro-schedules", "ro-schedules-new", "ro-client-overrides")]
+    public async Task<IActionResult> GetLegCheck(
+        int id, [FromQuery] int depotId, [FromQuery] int? speedId, [FromServices] ZoneGroupHealthService health) =>
+        await Wrap(() => health.GetLegCheckAsync(id, depotId, speedId));
+
     [HttpDelete("postcode-groups/{id:int}")]
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> DeletePostcodeGroup(int id) =>
@@ -336,7 +356,11 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
 
     private async Task<IActionResult> Wrap<T>(Func<Task<T>> op)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var result = await op();
@@ -351,7 +375,7 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
     /// <summary>Wrap plus request / response logging under one MessageId,
     /// which a refusal also returns so a user can quote it. The CSV text is
     /// logged by size only: a whole group's file is noise in the log.</summary>
-    private async Task<IActionResult> WrapLogged<T>(string action, bool writes, int groupId, ZoneGroupImportRequest req, Func<Task<T>> op)
+    private async Task<IActionResult> WrapLogged<T>(string action, bool writes, int groupId, ZoneGroupImportRequest? req, Func<Task<T>> op)
     {
         var messageId = Guid.NewGuid();
         Serilog.Log.Information(

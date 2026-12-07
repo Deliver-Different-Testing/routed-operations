@@ -4,6 +4,7 @@ import {
   schedulesV2Service,
   type SchedulesV2Filters,
 } from '../../services/schedulesV2Service';
+import { territoryService, type LegCheck } from '../../services/territoryService';
 
 // React Query wrappers for the Schedules NEW page (Steve's 2026-09-08
 // id-keyed view). Every query key includes currentTenantId so a hub
@@ -65,6 +66,8 @@ export const schedulesV2Keys = {
   // serve the previous answer.
   occurrences: (tenantId: string | number, scheduleId: number, n: number | null) =>
     ['schedules-v2-occurrences', tenantId, scheduleId, n] as const,
+  legCheck: (tenantId: string | number, groupId: number, depotId: number, speedId: number | null) =>
+    ['schedules-v2-leg-check', tenantId, groupId, depotId, speedId] as const,
   clientScheduleSources: (tenantId: string | number, clientId: number) =>
     ['client-schedule-sources', tenantId, clientId] as const,
 } as const;
@@ -166,4 +169,25 @@ export function useScheduleOccurrences(scheduleId: number | null, n: number | nu
     staleTime: 30_000,
     retry: false,
   });
+}
+
+/**
+ * UC #1152/#1153: how many of a delivery leg's zone-group postcodes sit on
+ * the leg's region, i.e. can be booked on it, and which zones have no rate.
+ * NZ only: a US group holds zips, which this check does not read.
+ */
+export function useLegCheck(groupId: number | null, depotId: number | null, speedId: number | null) {
+  const user = useAuth();
+  return useQuery({
+    queryKey: schedulesV2Keys.legCheck(user.currentTenantId ?? 0, groupId ?? 0, depotId ?? 0, speedId),
+    queryFn: () => territoryService.legCheck(groupId as number, depotId as number, speedId).then((r) => r.response),
+    enabled: !user.isUsTenant && groupId != null && groupId > 0 && depotId != null && depotId > 0,
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
+/** True when the leg check says the leg can book none of its group's postcodes. */
+export function legBooksNothing(check: LegCheck | undefined): boolean {
+  return check != null && check.applicable && check.postcodeBookable === 0;
 }

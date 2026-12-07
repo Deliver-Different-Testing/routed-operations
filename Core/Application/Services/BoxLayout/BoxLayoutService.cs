@@ -30,7 +30,10 @@ public class BoxLayoutService(IDbContextFactory<DynamicDespatchDbContext> contex
     public async Task<string?> SaveAsync(int contactId, string page, IReadOnlyList<BoxLayoutDto> layouts)
     {
         var refusal = Validate(contactId, page, layouts);
-        if (refusal != null) return refusal;
+        if (refusal != null)
+        {
+            return refusal;
+        }
 
         var existing = await Context.StaffDispatchLayouts
             .Where(l => l.ContactId == contactId && l.Page == page)
@@ -53,7 +56,7 @@ public class BoxLayoutService(IDbContextFactory<DynamicDespatchDbContext> contex
                     ContactId = contactId,
                     Page = page,
                     Name = dto.Name,
-                    CreatedUtc = now,
+                    CreatedUtc = now
                 };
                 Context.StaffDispatchLayouts.Add(row);
             }
@@ -68,14 +71,36 @@ public class BoxLayoutService(IDbContextFactory<DynamicDespatchDbContext> contex
 
     private static string? Validate(int contactId, string page, IReadOnlyList<BoxLayoutDto> layouts)
     {
-        if (contactId <= 0) return "Could not tell who you are.";
-        if (string.IsNullOrWhiteSpace(page) || page.Length > MaxPageLength) return "Page is required.";
-        if (layouts.Count > MaxLayoutsPerPage) return $"At most {MaxLayoutsPerPage} layouts per page.";
+        if (contactId <= 0)
+        {
+            return "Could not tell who you are.";
+        }
+
+        if (string.IsNullOrWhiteSpace(page) || page.Length > MaxPageLength)
+        {
+            return "Page is required.";
+        }
+
+        if (layouts.Count > MaxLayoutsPerPage)
+        {
+            return $"At most {MaxLayoutsPerPage} layouts per page.";
+        }
+
         if (layouts.Any(l => string.IsNullOrWhiteSpace(l.Name) || l.Name.Length > MaxNameLength))
+        {
             return "Every layout needs a name of up to 100 characters.";
-        if (layouts.Select(l => l.Name).Distinct().Count() != layouts.Count) return "Layout names must be unique.";
+        }
+
+        if (layouts.Select(l => l.Name).Distinct().Count() != layouts.Count)
+        {
+            return "Layout names must be unique.";
+        }
+
         if (layouts.Any(l => string.IsNullOrWhiteSpace(l.LayoutJson) || l.LayoutJson.Length > MaxJsonLength))
+        {
             return "Layout data is missing or too large.";
+        }
+
         return null;
     }
 }

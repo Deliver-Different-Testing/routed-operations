@@ -77,7 +77,7 @@ public class SchedulesV2ControllerListTests
             BaseScheduleId = baseId,
             LegacyClientId = legacyClientId,
             CreatedUtc = DateTime.UtcNow,
-            CreatedBy = "seed",
+            CreatedBy = "seed"
         });
 
     private static void Day(DynamicDespatchDbContext c, int scheduleId, int region, int? depot = null)
@@ -91,7 +91,7 @@ public class SchedulesV2ControllerListTests
             PickupDepotId = depot,
             StartTime = TimeSpan.Parse("08:00"),
             EndTime = TimeSpan.Parse("17:00"),
-            MaxJobs = 100,
+            MaxJobs = 100
         });
     }
 

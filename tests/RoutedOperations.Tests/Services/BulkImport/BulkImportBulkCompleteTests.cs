@@ -31,7 +31,11 @@ public class BulkImportBulkCompleteTests
         protected override Task InsertFromRunBuilderAsync(int bulkJobId, int? courierId, string runName, int runOrder)
         {
             Calls.Add((bulkJobId, courierId, runName, runOrder));
-            if (Failing.Contains(bulkJobId)) throw new InvalidOperationException("proc boom");
+            if (Failing.Contains(bulkJobId))
+            {
+                throw new InvalidOperationException("proc boom");
+            }
+
             return Task.CompletedTask;
         }
     }

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using RoutedOperations.Core.Application.Services.MessageCentre;
 using Serilog;
 
@@ -24,7 +23,11 @@ public class MessageCentreRefreshWorker(
         {
             foreach (var tenantId in registry.Active())
             {
-                if (stoppingToken.IsCancellationRequested) return;
+                if (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 await RefreshTenantAsync(tenantId, stoppingToken);
             }
         }
@@ -47,7 +50,10 @@ public class MessageCentreRefreshWorker(
         {
             var refresh = scope.ServiceProvider.GetRequiredService<MessageCentreRefreshService>();
             var n = await refresh.RefreshAsync(tenantId, ct);
-            if (n > 0) Log.Debug("Message Centre refreshed {Count} rows for tenant {TenantId}", n, tenantId);
+            if (n > 0)
+            {
+                Log.Debug("Message Centre refreshed {Count} rows for tenant {TenantId}", n, tenantId);
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -70,7 +70,10 @@ public class ZoneLookupService(
         var result = new List<RatingZoneDepotDto>();
         foreach (var d in depots)
         {
-            if (d.BulkZonePostcodes.Count == 0) continue;
+            if (d.BulkZonePostcodes.Count == 0)
+            {
+                continue;
+            }
 
             // Group by (PostcodeGroupId, Zone). Ungrouped postcodes get
             // GroupId = null so the UI can render them under a "(no group)"
@@ -134,13 +137,16 @@ public class ZoneLookupService(
                 .SelectMany(zn => zn.ZoneZips.Select(zz => new
                 {
                     ZoneName = zn.ZoneName1 ?? string.Empty,
-                    ZoneZipGroupId = zz.ZoneZipGroupId,
+                    zz.ZoneZipGroupId,
                     ZoneNumber = zz.ZoneNumber ?? 0,
                     Zip = zz.Zip ?? string.Empty
                 }))
                 .Where(x => !string.IsNullOrWhiteSpace(x.Zip))
                 .ToList();
-            if (flat.Count == 0) continue;
+            if (flat.Count == 0)
+            {
+                continue;
+            }
 
             // Group by (ZoneZipGroupId, ZoneName). US "group" identity here
             // is (group id + zone name) per spec sec. "Recommended grouping".

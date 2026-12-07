@@ -58,7 +58,9 @@ public class RunViewerRouteTransferController(
     public async Task<IActionResult> Transfer([FromBody] TransferRouteRequest request)
     {
         if (request.JobIds.Count == 0 || request.NewRouteId <= 0)
+        {
             return BadRequest(new { message = "JobIds and NewRouteId are required." });
+        }
 
         try
         {

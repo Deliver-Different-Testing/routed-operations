@@ -137,7 +137,10 @@ public class SqlScheduleConverter : IScheduleConverter
     public async Task<ScheduleConvertResult> ConvertAsync(
         DbContext ctx, int scheduleId, bool commit, string by)
     {
-        if (!ctx.Database.IsRelational()) return null;
+        if (!ctx.Database.IsRelational())
+        {
+            return null;
+        }
 
         var connection = ctx.Database.GetDbConnection();
         var transaction = ctx.Database.CurrentTransaction?.GetDbTransaction();
@@ -151,7 +154,10 @@ public class SqlScheduleConverter : IScheduleConverter
 
     public async Task UnconvertAsync(DbContext ctx, int scheduleId)
     {
-        if (!ctx.Database.IsRelational()) return;
+        if (!ctx.Database.IsRelational())
+        {
+            return;
+        }
 
         var connection = ctx.Database.GetDbConnection();
         var transaction = ctx.Database.CurrentTransaction?.GetDbTransaction();
