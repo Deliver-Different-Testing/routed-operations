@@ -57,7 +57,11 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> Create([FromBody] UpsertRouteRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var created = await routes.CreateAsync(req);
@@ -73,7 +77,11 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> Update(int id, [FromBody] UpsertRouteRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             // Roster card: a changed default target (or a route switched on or off)
@@ -86,10 +94,22 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
             var before = await routes.GetByIdAsync(id);
             var targetChanged = before is not null && (before.DefaultTargetType != req.DefaultTargetType
                 || before.DefaultTargetId != req.DefaultTargetId || before.Active != req.Active);
-            if (targetChanged) await routes.ApplyRosterToJobsAsync(id, adoptOnly: true);
+            if (targetChanged)
+            {
+                await routes.ApplyRosterToJobsAsync(id, adoptOnly: true);
+            }
+
             var updated = await routes.UpdateAsync(id, req);
-            if (updated is null) return NotFound();
-            if (!targetChanged) return Ok(new { response = updated });
+            if (updated is null)
+            {
+                return NotFound();
+            }
+
+            if (!targetChanged)
+            {
+                return Ok(new { response = updated });
+            }
+
             // Counts only when jobs could have moved, so the UI reports them only then (review R6).
             var applied = await routes.ApplyRosterToJobsAsync(id);
             return Ok(new { response = updated, jobsUpdated = applied?.JobsUpdated, jobsPending = applied?.JobsPending });
@@ -181,7 +201,11 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> AddRoster(int routeId, [FromBody] UpsertRouteRosterRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             // Roster card: the first call only records the jobs already on the old
@@ -189,7 +213,11 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
             // re-point them.
             await routes.ApplyRosterToJobsAsync(routeId, adoptOnly: true);
             var entry = await routes.AddRosterAsync(routeId, req);
-            if (entry is null) return NotFound();
+            if (entry is null)
+            {
+                return NotFound();
+            }
+
             var applied = await routes.ApplyRosterToJobsAsync(routeId);
             return Ok(new { response = entry, jobsUpdated = applied?.JobsUpdated, jobsPending = applied?.JobsPending });
         }
@@ -205,7 +233,11 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
     {
         await routes.ApplyRosterToJobsAsync(routeId, adoptOnly: true);
         var ok = await routes.DeleteRosterAsync(routeId, rosterId);
-        if (!ok) return NotFound();
+        if (!ok)
+        {
+            return NotFound();
+        }
+
         var applied = await routes.ApplyRosterToJobsAsync(routeId);
         return Ok(new { response = "Deactivated", jobsUpdated = applied?.JobsUpdated, jobsPending = applied?.JobsPending });
     }
@@ -251,9 +283,9 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
     [HttpPost("zipcodes/shapes")]
     // ScheduleCoverageMap on both schedule editors, Polygon Builder and Recurring Routes.
     [RequireFeature("ro-recurring-routes", "ro-polygon-builder", "ro-schedules", "ro-schedules-new", "ro-client-overrides")]
-    public async Task<IActionResult> GetPolygonShapes([FromBody] List<int> zipPolygonIds)
+    public async Task<IActionResult> GetPolygonShapes([FromBody] List<int>? zipPolygonIds)
     {
-        var list = await routes.GetPolygonShapesAsync(zipPolygonIds ?? new List<int>());
+        var list = await routes.GetPolygonShapesAsync(zipPolygonIds ?? []);
         return Ok(new { response = list });
     }
 
@@ -289,7 +321,11 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
     public async Task<IActionResult> MatchScheduleCoverage([FromBody] CoverageMatchRequest req)
     {
         var messageId = Guid.NewGuid();
-        if (!ModelState.IsValid) return HandleInvalidModelState(messageId);
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(messageId);
+        }
+
         Log.Information("({Method} {Path})({MessageId}) direction={Direction} zips={Zips} polygons={Polygons}",
             Request.Method, Request.Path, messageId, req.Direction,
             req.ZipPolygonIds?.Count ?? 0, req.BulkPolygonIds?.Count ?? 0);

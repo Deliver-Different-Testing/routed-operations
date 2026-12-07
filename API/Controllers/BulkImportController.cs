@@ -122,7 +122,10 @@ public class BulkImportController(
             Log.Information("Response ({MessageId}): Upload success={HasResult}", messageId, !string.IsNullOrWhiteSpace(result));
 
             if (string.IsNullOrWhiteSpace(result))
+            {
                 return BadRequest("Invalid file.");
+            }
+
             return Ok(result);
         }
         catch (Exception e)
@@ -142,7 +145,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.Import(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -162,7 +168,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.PreviewTruckRows(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -199,7 +208,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.RememberSuburbAlias(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -217,7 +229,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.ForgetSuburbAlias(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -237,7 +252,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.CheckReferences(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -262,7 +280,9 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
 
             // Staff by ClientTypeId 4/5, not the "Internal" billing-flag claim.
             if (User is null || !CallerLane.IsStaff(User))
@@ -302,7 +322,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.ImportFromGoogleDrive(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -322,7 +345,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.GetPickupRate(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -341,7 +367,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.BookPickup(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -360,7 +389,10 @@ public class BulkImportController(
         {
             Log.Information("({Method} {Path}): {Request}", Request.Method, Request.Path, JsonConvert.SerializeObject(request));
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.DeleteBulkJob(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -380,7 +412,10 @@ public class BulkImportController(
         {
             Log.Information("({Method} {Path}): {Request}", Request.Method, Request.Path, JsonConvert.SerializeObject(request));
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.DeleteTucJob(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -402,7 +437,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.SearchJobsForBulkComplete(GetCurrentContactId(), request));
         }
         catch (Exception e)
@@ -424,7 +462,10 @@ public class BulkImportController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await bulkService.BulkCompleteJobs(GetCurrentContactId(), request));
         }
         catch (Exception e)

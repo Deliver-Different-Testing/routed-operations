@@ -41,7 +41,11 @@ public class RunsController(
     [Authorize(Policy = "RouteBuilder.Build")]
     public async Task<IActionResult> InsertOrUpdate([FromBody] InsertOrUpdateRunRequest body)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var (result, message) = await runService.InsertOrUpdateRunAsync(body);
         // #1018 C2: on success the message is the run id.
         var runs = await TouchedRunsAsync(result, RunIdFromMessage(message));
@@ -56,7 +60,11 @@ public class RunsController(
     public async Task<IActionResult> Update(int id, [FromBody] InsertOrUpdateRunRequest body)
     {
         body.Id = id;
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var (result, message) = await runService.UpdateRunAsync(body);
         var runs = await TouchedRunsAsync(result, [id]);
         return Ok(new { response = new { Result = result, Message = message, Runs = runs } });
@@ -87,7 +95,11 @@ public class RunsController(
     [Authorize(Policy = "RouteBuilder.Build")]
     public async Task<IActionResult> CreateWithJobs([FromBody] InsertOrUpdateRunRequest body)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var (result, message) = await runService.CreateRunWithJobsAsync(body);
         var runs = await TouchedRunsAsync(result, RunIdFromMessage(message));
         return Ok(new { response = new { Result = result, Message = message, Runs = runs } });
@@ -99,7 +111,11 @@ public class RunsController(
     [Authorize(Policy = "RouteBuilder.Build")]
     public async Task<IActionResult> AssignJobs(int runId, [FromBody] AssignJobsToRunRequest body)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var (result, message) = await runService.AssignJobsToRunAsync(runId, body.Jobs, body.DeleteRunId);
         // #1018 C2: the target plus every run the jobs came from, bar a merged-away (deleted) one.
         var touched = body.Jobs.Where(j => j.FromRunId.HasValue).Select(j => j.FromRunId!.Value)
@@ -132,7 +148,11 @@ public class RunsController(
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> Dispatch([FromBody] DispatchRunsRequest body)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         var results = await runCommitService.DispatchAsync(body.Runs);
         return Ok(new { response = results });
     }
@@ -144,8 +164,16 @@ public class RunsController(
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> DispatchJobs([FromBody] DispatchJobsRequest body)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
-        if (body.JobIds.Count == 0) return Ok(new { response = Array.Empty<object>() });
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
+        if (body.JobIds.Count == 0)
+        {
+            return Ok(new { response = Array.Empty<object>() });
+        }
+
         var results = await runCommitService.DispatchJobsAsync(body);
         return Ok(new { response = results });
     }

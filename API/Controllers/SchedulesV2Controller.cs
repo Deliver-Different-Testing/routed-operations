@@ -73,7 +73,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> List(
-        [FromQuery] string type = "all",
+        [FromQuery] string? type = "all",
         [FromQuery] string q = null,
         [FromQuery] int? clientId = null,
         [FromQuery] string clientIds = null,
@@ -102,7 +102,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                     foreach (var s in list)
                         byId.TryAdd(s.ScheduleId, s);
                 }
-                all = byId.Values.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
+                all = [.. byId.Values.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)];
             }
             else if (clientId is > 0)
             {
@@ -146,8 +146,11 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                 // a different schedule, so the day row is only a fallback when
                 // no live header has that id, in this list or (checked in the
                 // service, F5) anywhere in the tenant.
-                if (ParseIdNeedle(needle) is int idNeedle && !all.Any(s => s.ScheduleId == idNeedle))
+                if (ParseIdNeedle(needle) is { } idNeedle && !all.Any(s => s.ScheduleId == idNeedle))
+                {
                     linkedIds.UnionWith(await svc.ScheduleIdsOwningDayRowAsync(idNeedle));
+                }
+
                 filtered = filtered.Where(s =>
                     MatchesSearch(s.ScheduleId, s.Name, s.LegacyClientCode, needle, linkedIds));
             }
@@ -156,11 +159,15 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
             // unfiltered list keeps them whatever the flag says.
             var clientView = parsedIds.Count > 0 || clientId is > 0;
             if (HidesAllClients(clientView, hideAllClients, type))
+            {
                 filtered = filtered.Where(s => KeepInClientView(s.IsDefault, s.BaseScheduleId, hideAllClients));
+            }
 
             var wantedDepots = ParseDepots(depots);
             if (wantedDepots.Count > 0)
+            {
                 filtered = filtered.Where(s => MatchesDepots(s.PickupDepotName, s.RegionName, wantedDepots));
+            }
 
             // Server-side pagination. `pageSize <= 0` means "return
             // everything" (back-compat with the pre-2026-09-15 shape:
@@ -172,7 +179,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
             var total = full.Count;
             var pageRows = pageSize <= 0
                 ? full
-                : full.Skip(Math.Max(0, page) * pageSize).Take(pageSize).ToList();
+                : [.. full.Skip(Math.Max(0, page) * pageSize).Take(pageSize)];
             return Ok(new { response = new
             {
                 rows = pageRows,
@@ -189,12 +196,18 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
 
     private static List<int> ParseClientIds(string csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return new List<int>();
-        return csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(s => int.TryParse(s, out var v) ? v : 0)
-            .Where(v => v > 0)
-            .Distinct()
-            .ToList();
+        if (string.IsNullOrWhiteSpace(csv))
+        {
+            return [];
+        }
+
+        return
+        [
+            .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => int.TryParse(s, out var v) ? v : 0)
+                .Where(v => v > 0)
+                .Distinct()
+        ];
     }
 
     /// <summary>S2: list search. Name, legacy per-client code, or any linked
@@ -211,10 +224,14 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// <summary>SP1: a needle that is only digits, optionally prefixed with
     /// one <c>#</c> ("2746" or "#2746"), is also a schedule id. Anything else,
     /// zero, or a number past int range is not.</summary>
-    public static int? ParseIdNeedle(string needle)
+    public static int? ParseIdNeedle(string? needle)
     {
         var text = needle?.Trim() ?? "";
-        if (text.StartsWith('#')) text = text[1..];
+        if (text.StartsWith('#'))
+        {
+            text = text[1..];
+        }
+
         return text.Length > 0 && text.All(char.IsAsciiDigit) && int.TryParse(text, out var id) && id > 0
             ? id
             : null;
@@ -231,7 +248,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// <summary>S1: same rule the page used to apply client-side: the origin
     /// depot or the delivery region has one of the chosen names. An empty
     /// choice keeps every row.</summary>
-    public static bool MatchesDepots(string pickupDepotName, string regionName, HashSet<string> wanted) =>
+    public static bool MatchesDepots(string? pickupDepotName, string? regionName, HashSet<string> wanted) =>
         wanted.Count == 0
         || (pickupDepotName != null && wanted.Contains(pickupDepotName))
         || (regionName != null && wanted.Contains(regionName));
@@ -353,11 +370,11 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// </summary>
     [HttpPost("{scheduleId:int}/clients")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> AttachClients(int scheduleId, [FromBody] AttachClientsRequest req)
+    public async Task<IActionResult> AttachClients(int scheduleId, [FromBody] AttachClientsRequest? req)
     {
         try
         {
-            var added = await svc.AttachClientsAsync(scheduleId, req?.ClientIds ?? Array.Empty<int>());
+            var added = await svc.AttachClientsAsync(scheduleId, req?.ClientIds ?? []);
             return Ok(new { response = new { added } });
         }
         catch (InvalidOperationException ex)
@@ -397,7 +414,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// </summary>
     [HttpPut("{scheduleId:int}/overrides/{clientId:int}")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> PutOverride(int scheduleId, int clientId, [FromBody] ScheduleOverridePutRequest req)
+    public async Task<IActionResult> PutOverride(int scheduleId, int clientId, [FromBody] ScheduleOverridePutRequest? req)
     {
         try
         {
@@ -445,9 +462,13 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// </summary>
     [HttpPost]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> Create([FromBody] ScheduleGroupUpsertRequest req)
+    public async Task<IActionResult> Create([FromBody] ScheduleGroupUpsertRequest? req)
     {
-        if (req == null) return BadRequest(new { message = "Body is required." });
+        if (req == null)
+        {
+            return BadRequest(new { message = "Body is required." });
+        }
+
         req.ScheduleId = null;
         try
         {
@@ -465,10 +486,18 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// </summary>
     [HttpPut("{scheduleId:int}")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> Update(int scheduleId, [FromBody] ScheduleGroupUpsertRequest req)
+    public async Task<IActionResult> Update(int scheduleId, [FromBody] ScheduleGroupUpsertRequest? req)
     {
-        if (req == null) return BadRequest(new { message = "Body is required." });
-        if (scheduleId <= 0) return BadRequest(new { message = "scheduleId is required." });
+        if (req == null)
+        {
+            return BadRequest(new { message = "Body is required." });
+        }
+
+        if (scheduleId <= 0)
+        {
+            return BadRequest(new { message = "scheduleId is required." });
+        }
+
         req.ScheduleId = scheduleId;
         try
         {
@@ -489,11 +518,11 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// </summary>
     [HttpPut("{scheduleId:int}/clients")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> ReplaceClients(int scheduleId, [FromBody] AttachClientsRequest req)
+    public async Task<IActionResult> ReplaceClients(int scheduleId, [FromBody] AttachClientsRequest? req)
     {
         try
         {
-            var (added, removed) = await svc.ReplaceClientsAsync(scheduleId, req?.ClientIds ?? Array.Empty<int>());
+            var (added, removed) = await svc.ReplaceClientsAsync(scheduleId, req?.ClientIds ?? []);
             return Ok(new { response = new { added, removed } });
         }
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
@@ -532,9 +561,13 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     [HttpPost("{scheduleId:int}/is-active")]
     [RequireFeature("ro-schedules-new")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> SetIsActive(int scheduleId, [FromBody] SetIsActiveRequest req)
+    public async Task<IActionResult> SetIsActive(int scheduleId, [FromBody] SetIsActiveRequest? req)
     {
-        if (req == null) return BadRequest(new { message = "Body is required." });
+        if (req == null)
+        {
+            return BadRequest(new { message = "Body is required." });
+        }
+
         try
         {
             var next = await svc.ToggleIsActiveAsync(scheduleId, req.IsActive);
@@ -554,12 +587,15 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     [HttpPost("{scheduleId:int}/copy")]
     [RequireFeature("ro-schedules-new")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> Copy(int scheduleId, [FromBody] CopyScheduleRequest req)
+    public async Task<IActionResult> Copy(int scheduleId, [FromBody] CopyScheduleRequest? req)
     {
         try
         {
             if (req == null || string.IsNullOrWhiteSpace(req.NewName))
+            {
                 return BadRequest(new { message = "newName is required." });
+            }
+
             var group = await svc.CopyAsync(req.ToServiceRequest(scheduleId));
             return Ok(new { response = new { scheduleId = group.ScheduleId } });
         }
@@ -640,12 +676,16 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     [HttpPost("/api/v2/schedule-bundles")]
     [RequireFeature("ro-schedules-new")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> CreateBundle([FromBody] CreateBundleRequest req)
+    public async Task<IActionResult> CreateBundle([FromBody] CreateBundleRequest? req)
     {
         try
         {
-            if (req == null) return BadRequest(new { message = "Body is required." });
-            var id = await svc.CreateBundleAsync(req.Name, req.Description, req.ScheduleIds ?? Array.Empty<int>());
+            if (req == null)
+            {
+                return BadRequest(new { message = "Body is required." });
+            }
+
+            var id = await svc.CreateBundleAsync(req.Name, req.Description, req.ScheduleIds ?? []);
             return Ok(new { response = new { bundleId = id } });
         }
         catch (InvalidOperationException ex)
@@ -659,11 +699,15 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     [HttpPut("/api/v2/schedule-bundles/{bundleId:int}")]
     [RequireFeature("ro-schedules-new")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> UpdateBundle(int bundleId, [FromBody] CreateBundleRequest req)
+    public async Task<IActionResult> UpdateBundle(int bundleId, [FromBody] CreateBundleRequest? req)
     {
         try
         {
-            if (req == null) return BadRequest(new { message = "Body is required." });
+            if (req == null)
+            {
+                return BadRequest(new { message = "Body is required." });
+            }
+
             await svc.UpdateBundleAsync(bundleId, req.Name, req.Description);
             return Ok(new { response = "ok" });
         }
@@ -703,11 +747,11 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     [HttpPost("/api/v2/schedule-bundles/{bundleId:int}/members")]
     [RequireFeature("ro-schedules-new")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> AddBundleMembers(int bundleId, [FromBody] AddBundleMembersRequest req)
+    public async Task<IActionResult> AddBundleMembers(int bundleId, [FromBody] AddBundleMembersRequest? req)
     {
         try
         {
-            var added = await svc.AddBundleMembersAsync(bundleId, req?.ScheduleIds ?? Array.Empty<int>(), req?.LinkExistingClients ?? false);
+            var added = await svc.AddBundleMembersAsync(bundleId, req?.ScheduleIds ?? [], req?.LinkExistingClients ?? false);
             return Ok(new { response = new { added } });
         }
         catch (InvalidOperationException ex)
@@ -762,11 +806,11 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     [HttpPost("/api/v2/schedule-bundles/{bundleId:int}/clients")]
     [RequireFeature("ro-schedules-new")]
     [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> AttachClientsToBundle(int bundleId, [FromBody] AttachClientsRequest req)
+    public async Task<IActionResult> AttachClientsToBundle(int bundleId, [FromBody] AttachClientsRequest? req)
     {
         try
         {
-            var added = await svc.AttachClientsToBundleAsync(bundleId, req?.ClientIds ?? Array.Empty<int>());
+            var added = await svc.AttachClientsToBundleAsync(bundleId, req?.ClientIds ?? []);
             return Ok(new { response = new { added } });
         }
         catch (InvalidOperationException ex)
@@ -779,19 +823,19 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
 
 public class AttachClientsRequest
 {
-    public int[] ClientIds { get; set; } = Array.Empty<int>();
+    public int[] ClientIds { get; set; } = [];
 }
 
 public class CreateBundleRequest
 {
     public string Name { get; set; }
     public string Description { get; set; }
-    public int[] ScheduleIds { get; set; } = Array.Empty<int>();
+    public int[] ScheduleIds { get; set; } = [];
 }
 
 public class AddBundleMembersRequest
 {
-    public int[] ScheduleIds { get; set; } = Array.Empty<int>();
+    public int[] ScheduleIds { get; set; } = [];
     /// <summary>Also link every client already on the bundle to the new
     /// non-default members (bundle modal "link the N clients too?").</summary>
     public bool LinkExistingClients { get; set; }
@@ -800,7 +844,7 @@ public class AddBundleMembersRequest
 public class CopyScheduleRequest
 {
     public string NewName { get; set; }
-    public int[] ClientIds { get; set; } = Array.Empty<int>();
+    public int[] ClientIds { get; set; } = [];
     /// <summary>Bring the source's client links across. Only consulted when
     /// ClientIds is empty. Off unless the operator ticks it.</summary>
     public bool CopyClientLinks { get; set; }
@@ -813,8 +857,8 @@ public class CopyScheduleRequest
     {
         SourceScheduleId = sourceScheduleId,
         NewName = NewName,
-        ClientCodes = new List<string>(),   // link-row semantics: copy uses ClientIds directly.
-        ClientIds = (ClientIds ?? Array.Empty<int>()).ToList(),
+        ClientCodes = [],   // link-row semantics: copy uses ClientIds directly.
+        ClientIds = [.. ClientIds ?? []],
         // An empty ClientIds means "no client links" unless the operator
         // ticked "copy client links" (M2 / B2, 2026-11-10). This used to be
         // hardcoded false, so the source's clients could never come along.

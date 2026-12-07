@@ -51,7 +51,9 @@ public class SchedulesController(ScheduleService svc) : BaseController
         {
             List<ScheduleGroupSummaryDto> list;
             if (!string.IsNullOrWhiteSpace(clientCode))
+            {
                 list = await svc.ListSummaryByClientCodeAsync(clientCode);
+            }
             else
             {
                 var normalized = clientId is > 0 ? clientId : null;
@@ -81,11 +83,18 @@ public class SchedulesController(ScheduleService svc) : BaseController
         {
             ScheduleGroupDto group;
             if (scheduleId is > 0)
+            {
                 group = await svc.GetDetailAsync(scheduleId.Value);
+            }
             else if (!string.IsNullOrWhiteSpace(name))
+            {
                 group = await svc.GetDetailAsync(name, legacyClientId);
+            }
             else
+            {
                 return BadRequest(new { message = "scheduleId or name is required." });
+            }
+
             return Ok(new { response = group });
         }
         catch (InvalidOperationException ex)
@@ -131,7 +140,11 @@ public class SchedulesController(ScheduleService svc) : BaseController
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> Upsert([FromBody] ScheduleGroupUpsertRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var saved = await svc.UpsertAsync(req);
@@ -159,11 +172,18 @@ public class SchedulesController(ScheduleService svc) : BaseController
         try
         {
             if (scheduleId is > 0)
+            {
                 await svc.DeleteAsync(scheduleId.Value);
+            }
             else if (!string.IsNullOrWhiteSpace(name))
+            {
                 await svc.DeleteAsync(name, legacyClientId);
+            }
             else
+            {
                 return BadRequest(new { message = "scheduleId or name is required." });
+            }
+
             return Ok(new { response = "Deleted" });
         }
         catch (InvalidOperationException ex)
@@ -183,7 +203,11 @@ public class SchedulesController(ScheduleService svc) : BaseController
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> Copy([FromBody] ScheduleCopyRequest req)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var copy = await svc.CopyAsync(req);
@@ -213,11 +237,18 @@ public class SchedulesController(ScheduleService svc) : BaseController
         {
             bool now;
             if (scheduleId is > 0)
+            {
                 now = await svc.ToggleAutoBookAsync(scheduleId.Value);
+            }
             else if (!string.IsNullOrWhiteSpace(name))
+            {
                 now = await svc.ToggleAutoBookAsync(name, legacyClientId);
+            }
             else
+            {
                 return BadRequest(new { message = "scheduleId or name is required." });
+            }
+
             return Ok(new { response = new { autoBook = now } });
         }
         catch (InvalidOperationException ex)

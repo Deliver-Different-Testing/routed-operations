@@ -84,13 +84,18 @@ public class RunViewerAssignmentController(
     public async Task<IActionResult> Assign([FromBody] BulkAssignRequest request)
     {
         if (request.JobIds.Count == 0)
+        {
             return BadRequest(new { message = "JobIds is required." });
+        }
 
         try
         {
             var result = await assignmentService.AssignAsync(request);
             if (result is { Succeeded: 0, Failed: > 0 })
+            {
                 return StatusCode(StatusCodes.Status500InternalServerError, new { response = result });
+            }
+
             return Ok(new { response = result });
         }
         catch (NpLabelScopeException ex)
@@ -105,7 +110,9 @@ public class RunViewerAssignmentController(
     public async Task<IActionResult> Unassign([FromBody] BulkUnassignRequest request)
     {
         if (request.JobIds.Count == 0)
+        {
             return BadRequest(new { message = "JobIds is required." });
+        }
 
         try
         {
@@ -129,9 +136,15 @@ public class RunViewerAssignmentController(
     {
         // Cheetah R2: a CAPS route run has RunId = -RouteId; only 0 is invalid.
         if (request.RunId == 0)
+        {
             return BadRequest(new { message = PickRunMessage });
+        }
+
         if (string.IsNullOrWhiteSpace(request.ToCourierCode))
+        {
             return BadRequest(new { message = PickDriverMessage });
+        }
+
         try
         {
             // A route run returns what happened per job (moved / skipped / failed).
@@ -156,9 +169,15 @@ public class RunViewerAssignmentController(
     public async Task<IActionResult> TransferRun([FromBody] TransferRunRequest request)
     {
         if (request.RunId == 0)
+        {
             return BadRequest(new { message = PickRunMessage });
+        }
+
         if (string.IsNullOrWhiteSpace(request.ToCourierCode))
+        {
             return BadRequest(new { message = PickDriverMessage });
+        }
+
         try
         {
             await assignmentService.TransferRunAsync(request.RunId, request.FromCourierCode ?? string.Empty, request.ToCourierCode, request.RunDate);
@@ -181,9 +200,15 @@ public class RunViewerAssignmentController(
     public async Task<IActionResult> ReleaseRun([FromBody] ReleaseRunRequest request)
     {
         if (request.RunId == 0)
+        {
             return BadRequest(new { message = PickRunMessage });
+        }
+
         if (string.IsNullOrWhiteSpace(request.CourierCode))
+        {
             return BadRequest(new { message = NoDriverMessage });
+        }
+
         try
         {
             await assignmentService.ReleaseRunAsync(request.RunId, request.CourierCode, request.RunDate);
@@ -206,9 +231,15 @@ public class RunViewerAssignmentController(
     public async Task<IActionResult> UnAssignRun([FromBody] UnAssignRunRequest request)
     {
         if (request.RunId == 0)
+        {
             return BadRequest(new { message = PickRunMessage });
+        }
+
         if (string.IsNullOrWhiteSpace(request.CourierCode))
+        {
             return BadRequest(new { message = NoDriverMessage });
+        }
+
         try
         {
             await assignmentService.UnAssignRunAsync(request.RunId, request.CourierCode, request.RunDate);
@@ -232,9 +263,15 @@ public class RunViewerAssignmentController(
     public async Task<IActionResult> TransferOriginalRunOrder([FromBody] TransferOriginalRunOrderRequest request)
     {
         if (request.RunId == 0)
+        {
             return BadRequest(new { message = PickRunMessage });
+        }
+
         if (string.IsNullOrWhiteSpace(request.ToCourierCode))
+        {
             return BadRequest(new { message = PickDriverMessage });
+        }
+
         try
         {
             await assignmentService.TransferOriginalRunOrderAsync(request.RunId, request.ToCourierCode);

@@ -336,7 +336,11 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
 
     private async Task<IActionResult> Wrap<T>(Func<Task<T>> op)
     {
-        if (!ModelState.IsValid) return HandleInvalidModelState(Guid.NewGuid());
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(Guid.NewGuid());
+        }
+
         try
         {
             var result = await op();
@@ -351,7 +355,7 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
     /// <summary>Wrap plus request / response logging under one MessageId,
     /// which a refusal also returns so a user can quote it. The CSV text is
     /// logged by size only: a whole group's file is noise in the log.</summary>
-    private async Task<IActionResult> WrapLogged<T>(string action, bool writes, int groupId, ZoneGroupImportRequest req, Func<Task<T>> op)
+    private async Task<IActionResult> WrapLogged<T>(string action, bool writes, int groupId, ZoneGroupImportRequest? req, Func<Task<T>> op)
     {
         var messageId = Guid.NewGuid();
         Serilog.Log.Information(
