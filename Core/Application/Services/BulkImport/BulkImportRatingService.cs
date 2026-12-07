@@ -245,8 +245,8 @@ public partial class BulkImportServiceV2
         // ZoneRated / active-zone gate and no NZ km or zone pricing. Both
         // passes come through here, so a US row is never NZ km-rated. The
         // US checks further down are no longer reached.
-        if (IsUsTenant())
-            return await PriceUsJobsAsync(messageId, jobs, schedule, kmPendingJobItems);
+        if (IsUsTenant() || IsAuTenant())
+            return await PriceExceleratorJobsAsync(messageId, jobs, schedule, kmPendingJobItems);
 
         var clients = await Context.TucClients
             .Where(c => jobs.Select(j => j.ClientId).Distinct().Contains(c.UcclId))
@@ -593,15 +593,35 @@ public partial class BulkImportServiceV2
     private readonly Dictionary<TblBulkJob, string> _usRateErrors = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// US: rate every row with DD_stpGetExceleratorRates, like the booking page.
+    /// US and AU: rate every row with DD_stpGetExceleratorRates, like the booking page.
     /// Rated rows go straight to insert (zoneRatedJobs) with Amount = the proc
     /// Rate for the row's own speed. Rows with no rate go back for review
     /// (kmRatedJobs) with Amount null and a reason in _usRateErrors. The NZ
-    /// fncT_BulkZoneRate_WithLinehaul is not called for US.
+    /// fncT_BulkZoneRate_WithLinehaul is not called for US or AU.
     /// </summary>
-    private async Task<(List<TblBulkJob> zoneRatedJobs, List<TblBulkJob> kmRatedJobs, List<PendingBulkJobItem> pendingJobItems)> PriceUsJobsAsync(
+    private async Task<(List<TblBulkJob> zoneRatedJobs, List<TblBulkJob> kmRatedJobs, List<PendingBulkJobItem> pendingJobItems)> PriceExceleratorJobsAsync(
         Guid messageId, List<TblBulkJob> jobs, TblBulkRunSchedule? schedule, List<PendingBulkJobItem>? kmPendingJobItems)
     {
+        var isAu = IsAuTenant();
+
+        // The booking page picks its engine from tblSetting.UsesUrgentRating, not
+        // country. An AU tenant flagged Urgent-rated would be priced differently
+        // there, so send every row back for review with the reason rather than
+        // quietly pricing it on the Excelerator proc.
+        if (isAu && await Context.TblSettings.AsNoTracking().AnyAsync(s => s.UsesUrgentRating))
+        {
+            Log.Warning($"({messageId}) AU rating: tblSetting.UsesUrgentRating is set, so the booking page uses Urgent rating; {jobs.Count} jobs go back for review.");
+            var held = new List<TblBulkJob>();
+            foreach (var job in jobs)
+            {
+                SplitJobAndApplyAmount(jobs, job, null, null!, schedule, pendingJobItems: kmPendingJobItems!);
+                job.Amount = null;
+                _usRateErrors[job] = "This tenant is set to Urgent rating, which bulk upload does not price for Australia yet.";
+                held.Add(job);
+            }
+            return ([], held, []);
+        }
+
         UsRateOrigin? region = null;
         if (schedule?.Region is int regionId)
         {
@@ -623,7 +643,14 @@ public partial class BulkImportServiceV2
             .ToDictionaryAsync(s => s.UcjtId, s => s.UcjtName);
 
         var outcomes = await UsBulkRating.RateAsync(
-            jobs, region, speedNames, UsBulkRating.StateName, GetUsMilesAsync, GetExceleratorRatesAsync);
+            jobs, region, speedNames,
+            // AU state codes are not US ones ("WA" is Western Australia, not Washington): pass them through.
+            isAu ? UsBulkRating.StatePassThrough : UsBulkRating.StateName,
+            isAu ? GetKmAsync : GetUsMilesAsync,
+            GetExceleratorRatesAsync,
+            zipOptional: isAu,
+            // AU dimensions are cm like NZ; the Excelerator proc takes cubic metres for them.
+            metric: isAu);
 
         // schedule is null on the on-demand path (no ScheduleId, OriginLocationId
         // only). The split then leaves ScheduleId / ScheduleName null and the
@@ -650,11 +677,11 @@ public partial class BulkImportServiceV2
                 job.Amount = null;
                 _usRateErrors[job] = outcome.Error ?? UsBulkRating.NoRateMessage($"speed {job.Speed}", job.DeliveryAddressLine7 ?? string.Empty);
                 unrated.Add(job);
-                Log.Warning($"({messageId}) US rating: {_usRateErrors[job]} (job {job.JobNumber}).");
+                Log.Warning($"({messageId}) {(isAu ? "AU" : "US")} rating: {_usRateErrors[job]} (job {job.JobNumber}).");
             }
         }
 
-        Log.Information($"({messageId}) US rating priced {rated.Count} of {jobs.Count} jobs; {unrated.Count} go back for review.");
+        Log.Information($"({messageId}) {(isAu ? "AU" : "US")} rating priced {rated.Count} of {jobs.Count} jobs; {unrated.Count} go back for review.");
         return (rated, unrated, pendingJobItems);
     }
 
@@ -708,7 +735,18 @@ public partial class BulkImportServiceV2
     /// HERE car sections only, under 1000 m = 1 mile. Null when HERE returns no route.
     /// Virtual so tests can stand in for HERE.
     /// </summary>
-    protected virtual async Task<int?> GetUsMilesAsync(string fromLatLng, string toLatLng)
+    protected virtual async Task<int?> GetUsMilesAsync(string fromLatLng, string toLatLng) =>
+        await GetCarMetersAsync(fromLatLng, toLatLng) is float m ? UsBulkRating.MilesFromCarMeters(m) : null;
+
+    /// <summary>
+    /// Road km between two "lat,lng" points, as WebAPI GetDistanceAsync(miles: false)
+    /// (what the booking page uses for NZ and AU): HERE car sections only, under
+    /// 1000 m = 1 km. Null when HERE returns no route. Virtual so tests can stand in for HERE.
+    /// </summary>
+    protected virtual async Task<int?> GetKmAsync(string fromLatLng, string toLatLng) =>
+        await GetCarMetersAsync(fromLatLng, toLatLng) is float m ? UsBulkRating.KmFromCarMeters(m) : null;
+
+    private async Task<float?> GetCarMetersAsync(string fromLatLng, string toLatLng)
     {
         var response = await GetHereMapKmsFromAddress(fromLatLng, toLatLng);
         if (response?.routes == null || response.routes.Count == 0)
@@ -720,7 +758,7 @@ public partial class BulkImportServiceV2
             if (response.routes[0]?.sections[i].transport.mode == "car")
                 totalMeters += response.routes[0]?.sections[i].summary.length ?? 0;
         }
-        return UsBulkRating.MilesFromCarMeters(totalMeters);
+        return totalMeters;
     }
 
     /// <summary>NZ km rates, the unchanged WS_stpJobType_KmRates call. Virtual so tests can see it is made.</summary>
@@ -894,10 +932,10 @@ public partial class BulkImportServiceV2
         }
         else
         {
-            // US: DD_stpGetExceleratorRates already priced the whole quantity
-            // and PriceUsJobsAsync overwrites job.Amount with it, so the NZ
-            // additional-item proc is not asked (it has no US rate data).
-            specialAddtionalAmount = IsUsTenant() ? null : GetAdditionalSpecialRate(job);
+            // US and AU: DD_stpGetExceleratorRates already priced the whole quantity
+            // and PriceExceleratorJobsAsync overwrites job.Amount with it, so the NZ
+            // additional-item proc is not asked (it has no US or AU rate data).
+            specialAddtionalAmount = IsUsTenant() || IsAuTenant() ? null : GetAdditionalSpecialRate(job);
 
             if (specialAddtionalAmount == null)
             {

@@ -121,19 +121,13 @@ public partial class BulkImportServiceV2 : BaseService
 
     // ---- tenant helpers ---------------------------------------------------
 
-    private bool IsUsTenant()
-    {
-        var countryCode = _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
-        var usa = Country.Us.GetDescription();
-        return countryCode?.ToUpper().Equals(usa) ?? false;
-    }
+    private bool IsUsTenant() => TenantCountry.IsUs(GetCountryCode());
 
-    private bool IsNzTenant()
-    {
-        var countryCode = _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
-        var nz = Country.Nz.GetDescription();
-        return countryCode?.ToUpper().Equals(nz) ?? false;
-    }
+    private Country? TenantCountryOrNull() => TenantCountry.FromCode(GetCountryCode());
+
+    private bool IsAuTenant() => TenantCountryOrNull() == Country.Au;
+
+    private bool IsNzTenant() => TenantCountry.IsNz(GetCountryCode());
 
     private string GetCountryCode()
     {

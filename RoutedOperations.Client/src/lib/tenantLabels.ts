@@ -38,6 +38,13 @@ export function tenantHasZoneGroups(countryCode: string | null | undefined): boo
   return c === 'US' || c === 'AU';
 }
 
+/** True for an Australian tenant, from the CountryCode claim (user.countryCode).
+ *  AU is its own country, not "not US": it needs its own answer wherever NZ and
+ *  US differ. Trims and ignores case, as the server's TenantCountry.FromCode. */
+export function isAuCountry(countryCode: string | null | undefined): boolean {
+  return countryCode?.trim().toUpperCase() === 'AU';
+}
+
 export function stateLabel(isUs: boolean): string {
   return isUs ? 'State' : 'Region';
 }

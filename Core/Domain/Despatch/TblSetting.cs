@@ -24,6 +24,11 @@ public partial class TblSetting
 
     public int? DefaultBulkLabelId { get; set; }
 
+    // 1 = Urgent's NZ rating path, 0 = the Excelerator path (US, AU). The booking page picks its rating engine from this
+    // column, not from country (migration 20261102100000_AddUsesUrgentRatingToTblSetting, so it exists on every tenant).
+    // Bulk AU pricing reads it so it never prices on a different engine from the booking page.
+    public bool UsesUrgentRating { get; set; }
+
     // Branches: the placeholder courier split parents are parked on (it has no branch, so it would otherwise count as the
     // default branch's courier). BranchScopeGuard reads it so that courier never makes a job family visible. Despatchweb maps
     // the same column (SplitJobService / ScopeProvider), so it exists on every tenant.

@@ -102,8 +102,7 @@ public class ClientService(
     {
         // Get tenant type from JWT claims - default to US tenant
         var countryCode = httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
-        var usa = Country.Us.GetDescription();
-        var isUsTenant = countryCode?.ToUpper().Equals(usa) ?? true;
+        var isUsTenant = TenantCountry.IsUs(countryCode, whenMissing: true);
 
         // Check if user is internal staff - internal staff use search endpoint instead
         var isInternal = IsInternalUser();
@@ -141,8 +140,7 @@ public class ClientService(
     public async Task<ClientsResponse> Search(Guid messageId, int contactId, string search)
     {
         var countryCode = httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
-        var usa = Country.Us.GetDescription();
-        var isUsTenant = countryCode?.ToUpper().Equals(usa) ?? true;
+        var isUsTenant = TenantCountry.IsUs(countryCode, whenMissing: true);
 
         var isInternal = IsInternalUser();
         var searchLower = search.ToLower();
@@ -179,8 +177,7 @@ public class ClientService(
     {
         // Get tenant type from JWT claims (override the parameter) - default to US tenant
         var countryCode = httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value;
-        var usa = Country.Us.GetDescription();
-        isUsTenant = countryCode?.ToUpper().Equals(usa) ?? true;
+        isUsTenant = TenantCountry.IsUs(countryCode, whenMissing: true);
 
         var response = new ClientSettingsResponse(messageId);
 

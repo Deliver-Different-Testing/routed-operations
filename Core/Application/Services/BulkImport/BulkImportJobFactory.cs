@@ -1520,12 +1520,12 @@ public partial class BulkImportServiceV2
                 kmPendingItems.AddRange(reRated.pendingJobItems);
             }
 
-            if (IsUsTenant())
+            if (IsUsTenant() || IsAuTenant())
             {
-                // A US row that still has no rate is never booked: non-staff rows
-                // the re-rate could not price, and staff rows sent with no amount.
-                // They come back in response.Jobs with the reason, which the
-                // wizard lists as not imported. NZ keeps booking every row.
+                // A US or AU row that still has no rate is never booked: non-staff
+                // rows the re-rate could not price, and staff rows sent with no
+                // amount. They come back in response.Jobs with the reason, which
+                // the wizard lists as not imported. NZ keeps booking every row.
                 var speedIds = jobs.Select(j => j.Speed).Distinct().ToList();
                 var speedNames = await Context.TucJobTypes
                     .Where(s => speedIds.Contains(s.UcjtId))
@@ -1548,7 +1548,7 @@ public partial class BulkImportServiceV2
                     jobs = [.. jobs.Except(notBooked, ReferenceEqualityComparer.Instance).Cast<TblBulkJob>()];
                     kmPendingItems.RemoveAll(p => notBookedNumbers.Contains(p.ParentJobNumber));
                     response.Jobs = [.. notBooked.Select(ToReturnedJobDto)];
-                    Log.Warning($"({request.MessageId})({contactId}) {notBooked.Count} US row(s) not booked, no rate: {string.Join(",", notBooked.Select(j => j.JobNumber).Take(10))}.");
+                    Log.Warning($"({request.MessageId})({contactId}) {notBooked.Count} row(s) not booked, no rate: {string.Join(",", notBooked.Select(j => j.JobNumber).Take(10))}.");
 
                     if (jobs.Count == 0)
                     {

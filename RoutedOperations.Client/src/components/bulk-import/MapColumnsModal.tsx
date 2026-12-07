@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
+import { isAuCountry } from '../../lib/tenantLabels';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { clientsService, type ClientSettingsDto } from '../../services/clientsService';
@@ -50,6 +51,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
   const toast = useToast();
   const confirm = useConfirm();
   const isUsTenant = auth.isUsTenant || state.client?.isUsTenant || false;
+  const isAuTenant = isAuCountry(auth.countryCode);
 
   const [settings, setSettings] = useState<ClientSettingsDto | null>(null);
   const [regions, setRegions] = useState<RegionDto[]>([]);
@@ -79,7 +81,8 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
           }
         : undefined,
       !!state.options.overrideDimensions?.trim(),
-      truckActive
+      truckActive,
+      isAuTenant
     ),
     [
       isUsTenant,
@@ -89,6 +92,7 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
       settings,
       state.options.overrideDimensions,
       truckActive,
+      isAuTenant,
     ]
   );
   const parsedHeaders = state.parsed?.headers ?? [];
@@ -494,7 +498,8 @@ export function MapColumnsModal({ open, state, dispatch, onBack, onNext, onCance
                       state.options.routeStartsFromClientSite,
                       settings ?? undefined,
                       !!state.options.overrideDimensions?.trim(),
-                      truck
+                      truck,
+                      isAuTenant
                     ));
                     dispatch({ type: 'APPLY_TEMPLATE', templateId: null, mapping: auto });
                     toast.show('Template cleared.', 'info');

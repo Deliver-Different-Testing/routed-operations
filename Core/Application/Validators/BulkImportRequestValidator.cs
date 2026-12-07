@@ -17,20 +17,12 @@ public class BulkImportRequestValidator : AbstractValidator<BulkImportRequest>
         SetRules();
     }
 
-    private bool IsNzTenant()
-    {
-        var countryCode = _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value?.ToUpper();
-        var nz = Country.Nz.GetDescription();
-        return countryCode?.Equals(nz) ?? false;
-    }
+    private bool IsNzTenant() =>
+        TenantCountry.IsNz(_httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value);
 
-    private bool IsUsTenant()
-    {
-        var countryCode = _httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value?.ToUpper();
-        var usa = Country.Us.GetDescription();
-        // Default to US tenant if no country code claim is present.
-        return countryCode?.Equals(usa) ?? true;
-    }
+    // Default to US tenant if no country code claim is present.
+    private bool IsUsTenant() =>
+        TenantCountry.IsUs(_httpContextAccessor.HttpContext?.User.Claims.FirstOrDefault(x => x.Type == "CountryCode")?.Value, whenMissing: true);
 
     private static bool IsOnDemand(BulkImportRequest request) =>
         string.Equals(request.JobType, "ondemand", StringComparison.OrdinalIgnoreCase);
