@@ -154,9 +154,11 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
     return m;
   }, [grid]);
 
-  const commit = async (zone: number, speedId: number, text: string) => {
+  /** Resolves false when the server refused the save, so the box can show
+   *  the price that still applies (review N1: a refused clear left it empty). */
+  const commit = async (zone: number, speedId: number, text: string): Promise<boolean> => {
     const parsed = parseMoney(text);
-    if (parsed.error) { toast.show(parsed.error, 'error'); return; }
+    if (parsed.error) { toast.show(parsed.error, 'error'); return true; }
     const key = `${zone}-${speedId}`;
     setBusy(key);
     try {
@@ -166,7 +168,8 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
         courierPercentage: cellAt.get(key)?.courierPercentage ?? null,
       });
       await load();
-    } catch (e) { toast.show((e as Error).message, 'error'); }
+      return true;
+    } catch (e) { toast.show((e as Error).message, 'error'); return false; }
     finally { setBusy(null); }
   };
 
@@ -312,7 +315,7 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
   cell: RateCell | null;
   showingClient: boolean;
   busy: boolean;
-  onCommit: (zone: number, speedId: number, text: string) => Promise<void>;
+  onCommit: (zone: number, speedId: number, text: string) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState(money(cell?.amount));
   useEffect(() => { setDraft(money(cell?.amount)); }, [cell?.amount]);
@@ -331,7 +334,7 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
         onChange={(e) => setDraft(e.target.value)}
         onBlur={() => {
           if (draft === money(cell?.amount)) return;
-          void onCommit(zone, speedId, draft);
+          void onCommit(zone, speedId, draft).then((saved) => { if (!saved) setDraft(money(cell?.amount)); });
         }}
         placeholder="-" size="xs" w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(inherited ? { color: 'var(--mantine-color-dimmed)' } : { color: 'var(--mantine-color-text)', fontWeight: 500 }) } }}
       />

@@ -682,14 +682,123 @@ public class TerritoryService(
     public async Task<PostcodeGroupDto> UpdatePostcodeGroupAsync(int id, PostcodeGroupUpsertRequest req)
     {
         RequireName(req.Name);
+        // UC #1152: the availability function only offers a postcode row whose
+        // DepotId is the schedule's Region, and the rating function only reads
+        // rate rows on the site's depot. A depot change that moves the group
+        // alone strands every row on the old depot, so the rows move with it,
+        // in one transaction under the group lock.
+        await using var tx = await BeginGroupWriteAsync();
+        await LockGroupRowsAsync(id);
         var entity = await Context.BulkZonePostcodeGroups
             .FirstOrDefaultAsync(g => g.Id == id)
             ?? throw new InvalidOperationException("Postcode group not found.");
+        var depotChanged = entity.DepotId != req.DepotId;
         entity.Name = req.Name.Trim();
         entity.DepotId = req.DepotId;
         entity.ClientId = await ResolveClientAsync(req.ClientCode, req.ClientId);
+        // A change to "no depot" leaves the rows where they are.
+        // A NULL DepotId on a rate row matches every depot in the rating
+        // function, so clearing it would spread this group's prices tenant-wide.
+        if (depotChanged && req.DepotId != null)
+        {
+            var moved = await MoveGroupRowsToDepotAsync(id, req.DepotId.Value);
+            Log.Information(
+                "Postcode group {Group} moved to depot {Depot}: {Postcodes} postcode rows, {Rates} rate rows",
+                id, req.DepotId, moved.PostcodeRows, moved.RateRows);
+        }
         await Context.SaveChangesAsync();
-        return await GetPostcodeGroupAsync(id);
+        var dto = await GetPostcodeGroupAsync(id);
+        await CommitGroupWriteAsync(tx);
+        return dto;
+    }
+
+    /// <summary>Re-stamp every postcode row and every rate row (active or not)
+    /// that carries this group. Depot-wide rows (no group) are never touched:
+    /// they belong to every group on the old depot.
+    ///
+    /// TODO(D2): rows the old rate upsert stamped with a group (they started
+    /// as the depot default) carry the group now, so they move too. Whether
+    /// to hand any of them back to the depot is a data decision for Kerran
+    /// and Steve (PENDING_REMOTE_CHECKS Q6), not something this code guesses.
+    /// A group rate row with no depot is stamped as well, which
+    /// narrows it from every depot to the new one.</summary>
+    private async Task<(int PostcodeRows, int RateRows)> MoveGroupRowsToDepotAsync(int groupId, int depotId)
+    {
+        var postcodes = await Context.BulkZonePostcodes
+            .Where(p => p.PostcodeGroupId == groupId && (p.DepotId == null || p.DepotId != depotId))
+            .ToListAsync();
+        foreach (var p in postcodes)
+        {
+            p.DepotId = depotId;
+        }
+        var rates = await Context.BulkZoneRates
+            .Where(r => r.PostcodeGroupId == groupId && (r.DepotId == null || r.DepotId != depotId))
+            .ToListAsync();
+        foreach (var r in rates)
+        {
+            r.DepotId = depotId;
+        }
+        return (postcodes.Count, rates.Count);
+    }
+
+    /// <summary>
+    /// What a depot change would do, for the confirm dialog (K1): how many
+    /// postcode and rate rows move, and which schedules deliver through this
+    /// group from a region that is not the new depot (they stop being offered
+    /// for these postcodes once the rows move).
+    /// </summary>
+    public async Task<DepotChangePreviewDto> GetDepotChangePreviewAsync(int id, int depotId)
+    {
+        if (depotId <= 0)
+            throw new InvalidOperationException("Pick the depot the group is moving to.");
+        if (!await Context.BulkZonePostcodeGroups.AsNoTracking().AnyAsync(g => g.Id == id))
+            throw new InvalidOperationException("Postcode group not found.");
+
+        var postcodeRows = await Context.BulkZonePostcodes.AsNoTracking()
+            .CountAsync(p => p.PostcodeGroupId == id && (p.DepotId == null || p.DepotId != depotId));
+        var rateRows = await Context.BulkZoneRates.AsNoTracking()
+            .CountAsync(r => r.PostcodeGroupId == id && (r.DepotId == null || r.DepotId != depotId));
+
+        // Delivery side only: the pickup side is matched on the pickup depot,
+        // which the group's depot does not decide. Read through the view plus
+        // the detail rows, the same way DeletePostcodeGroupAsync counts users.
+        var viaView = await Context.TblBulkRunSchedules.AsNoTracking()
+            .Where(d => d.PostcodeGroupId == id && (d.Region == null || d.Region != depotId))
+            .Select(d => new { d.ScheduleId, d.Name, d.Region })
+            .Distinct()
+            .ToListAsync();
+        var seen = viaView.Select(s => s.ScheduleId).ToHashSet();
+        var detailOnly = await Context.BulkRunScheduleDetails.AsNoTracking()
+            .Where(x => x.PostcodeGroupId == id && (x.Region == null || x.Region != depotId))
+            .Select(x => new { x.ScheduleId, x.Region })
+            .ToListAsync();
+        detailOnly = [.. detailOnly.Where(x => !seen.Contains(x.ScheduleId))];
+        var headerNames = detailOnly.Count == 0
+            ? new Dictionary<int, string>()
+            : await Context.BulkRunScheduleHeaders.AsNoTracking()
+                .Where(h => detailOnly.Select(x => x.ScheduleId).Contains(h.ScheduleId))
+                .ToDictionaryAsync(h => h.ScheduleId, h => h.Name);
+
+        var all = viaView.Select(s => (s.ScheduleId, s.Name, s.Region))
+            .Concat(detailOnly.Select(x => (x.ScheduleId, Name: headerNames.GetValueOrDefault(x.ScheduleId) ?? "", x.Region)))
+            .GroupBy(s => s.ScheduleId)
+            .Select(g => g.First())
+            .ToList();
+        var regionIds = all.Where(s => s.Region != null).Select(s => s.Region!.Value).Distinct().ToList();
+        var regionNames = regionIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await Context.TblBulkRegions.AsNoTracking()
+                .Where(r => regionIds.Contains(r.BulkRegionId))
+                .ToDictionaryAsync(r => r.BulkRegionId, r => r.Name);
+
+        return new DepotChangePreviewDto(
+            postcodeRows,
+            rateRows,
+            [.. all
+                .OrderBy(s => s.Name)
+                .Select(s => new DepotChangeScheduleDto(
+                    s.ScheduleId, s.Name, s.Region,
+                    s.Region != null ? regionNames.GetValueOrDefault(s.Region.Value) : null))]);
     }
 
     /// <summary>
@@ -778,10 +887,10 @@ public class TerritoryService(
             {
                 PostCode = p.PostCode,
                 Zone = p.Zone,
-                // The copy's depot wins when it was retargeted, so a group
-                // duplicated onto another depot does not keep rows pointing at
-                // the old one.
-                DepotId = req.DepotId ?? p.DepotId,
+                // K2: every copied row is on the copy's depot, retargeted or
+                // not, so a row stranded on another depot in the source is not
+                // copied stranded. A copy with no depot keeps each row's own.
+                DepotId = depotId ?? p.DepotId,
                 PostcodeGroupId = copy.Id,
                 FromSiteId = p.FromSiteId,
                 Name = p.Name,
@@ -924,21 +1033,85 @@ public class TerritoryService(
 
     // ─── NZ POSTCODE WRITES ────────────────────────────────────────────────
 
+    /// <summary>
+    /// K2 (UC #1153): the depot a postcode row in a group must carry. The
+    /// availability function offers a row only when its DepotId is the
+    /// schedule's Region, so a grouped row on any depot but the group's is
+    /// in the editor and invisible to booking.
+    ///
+    /// No request depot, or the group's depot: the group's depot. Another
+    /// depot: refused. On an edit, a request naming the row's
+    /// current (stranded) depot is healed to the group's depot rather than
+    /// refused, because the zone-move screen sends the row's depot back.
+    /// A group with no depot keeps the requested depot.
+    /// Ungrouped rows are not affected.
+    /// </summary>
+    private async Task<int?> DepotForGroupedRowAsync(int? groupId, int? requestedDepot, int? currentRowDepot = null)
+    {
+        if (groupId == null)
+        {
+            return requestedDepot;
+        }
+        var group = await Context.BulkZonePostcodeGroups.AsNoTracking()
+            .Where(g => g.Id == groupId)
+            .Select(g => new { g.Name, g.DepotId })
+            .FirstOrDefaultAsync()
+            ?? throw new InvalidOperationException("Postcode group not found.");
+        if (group.DepotId == null)
+        {
+            return requestedDepot;
+        }
+        if (requestedDepot == null || requestedDepot == group.DepotId
+            || (currentRowDepot != null && requestedDepot == currentRowDepot))
+            return group.DepotId;
+
+        var names = await Context.TblBulkRegions.AsNoTracking()
+            .Where(r => r.BulkRegionId == group.DepotId || r.BulkRegionId == requestedDepot)
+            .ToDictionaryAsync(r => r.BulkRegionId, r => r.Name);
+        var groupDepot = names.GetValueOrDefault(group.DepotId.Value) ?? $"depot {group.DepotId}";
+        var asked = names.GetValueOrDefault(requestedDepot.Value) ?? $"depot {requestedDepot}";
+        throw new InvalidOperationException(
+            $"\"{group.Name}\" is on {groupDepot}. Postcodes in it are saved on {groupDepot}, not {asked}; "
+            + "a row on another depot is never offered by its schedules. Leave the depot blank or pick "
+            + $"{groupDepot}, or change the group's depot.");
+    }
+
+    /// <summary>K2: one row per postcode per group. Two rows for one code
+    /// make the zone a booking gets depend on which row the function reaches
+    /// first. Paste and the CSV import already refuse this.</summary>
+    private async Task RefuseDuplicateInGroupAsync(int? groupId, int postCode, int? exceptRowId)
+    {
+        if (groupId == null)
+        {
+            return;
+        }
+        var zone = await Context.BulkZonePostcodes.AsNoTracking()
+            .Where(p => p.PostcodeGroupId == groupId && p.PostCode == postCode
+                        && (exceptRowId == null || p.Id != exceptRowId))
+            .Select(p => (int?)p.Zone)
+            .FirstOrDefaultAsync();
+        if (zone != null)
+            throw new InvalidOperationException(
+                $"{postCode:D4} is already in this group (zone {zone}). A postcode can be in a group only once; move that row instead.");
+    }
+
     public async Task<NzPostcodeDto> CreateNzPostcodeAsync(NzPostcodeUpsertRequest req)
     {
+        await using var tx = await BeginGroupWriteAsync();
+        await LockGroupRowsAsync(req.PostcodeGroupId);
+        var depotId = await DepotForGroupedRowAsync(req.PostcodeGroupId, req.DepotId);
+        await RefuseDuplicateInGroupAsync(req.PostcodeGroupId, req.PostCode, null);
         var entity = new BulkZonePostcode
         {
             PostCode = req.PostCode,
             Zone = req.Zone,
-            DepotId = req.DepotId,
+            DepotId = depotId,
             PostcodeGroupId = req.PostcodeGroupId,
             FromSiteId = req.FromSiteId,
             Name = req.Name,
             FromLatLng = req.FromLatLng,
             Created = DateTime.UtcNow
         };
-        await using var tx = await BeginGroupWriteAsync();
-        await LockGroupRowsAsync(req.PostcodeGroupId);
         Context.BulkZonePostcodes.Add(entity);
         await Context.SaveChangesAsync();
         var dto = await GetNzPostcodeAsync(entity.Id);
@@ -955,9 +1128,11 @@ public class TerritoryService(
         var entity = await Context.BulkZonePostcodes
             .FirstOrDefaultAsync(p => p.Id == id)
             ?? throw new InvalidOperationException("Postcode not found.");
+        var depotId = await DepotForGroupedRowAsync(req.PostcodeGroupId, req.DepotId, entity.DepotId);
+        await RefuseDuplicateInGroupAsync(req.PostcodeGroupId, req.PostCode, id);
         entity.PostCode = req.PostCode;
         entity.Zone = req.Zone;
-        entity.DepotId = req.DepotId;
+        entity.DepotId = depotId;
         entity.PostcodeGroupId = req.PostcodeGroupId;
         entity.FromSiteId = req.FromSiteId;
         entity.Name = req.Name;
@@ -1023,6 +1198,9 @@ public class TerritoryService(
             throw new InvalidOperationException(
                 "A zone number is required. A row with no zone cannot be reached by a schedule tick.");
         }
+
+        // K2: refused before anything is parsed or written.
+        var depotId = await DepotForGroupedRowAsync(groupId, req.DepotId);
 
         // Same separators as the US paste and the postcode pickers, so the two
         // behave identically to whoever is pasting.
@@ -1092,7 +1270,7 @@ public class TerritoryService(
             {
                 PostCode = code,
                 Zone = zone,
-                DepotId = req.DepotId ?? group.DepotId,
+                DepotId = depotId,
                 PostcodeGroupId = groupId,
                 FromSiteId = 0,
                 Name = supplied ?? (inherited.TryGetValue(code, out var n) ? n : string.Empty),

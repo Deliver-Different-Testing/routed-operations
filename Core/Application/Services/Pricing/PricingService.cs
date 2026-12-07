@@ -1,5 +1,7 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.Pricing;
+using RoutedOperations.Core.Application.Services.Territory;
 using RoutedOperations.Core.Domain;
 using Serilog;
 
@@ -124,7 +126,13 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         {
             foreach (var speed in speeds)
             {
-                var atCell = rows.Where(r => r.Zone == zone && r.SpeedId == speed.SpeedId).ToList();
+                // K3: once a group has its own row the depot-wide row for the
+                // same cell still exists (it serves the other groups), so the
+                // group's row is taken first, as the rating function does.
+                var atCell = rows.Where(r => r.Zone == zone && r.SpeedId == speed.SpeedId)
+                    .OrderByDescending(r => r.PostcodeGroupId != null)
+                    .ThenBy(r => r.Id)
+                    .ToList();
                 var mine = clientId == null
                     ? null
                     : atCell.FirstOrDefault(r => r.ClientId == clientId);
@@ -200,6 +208,42 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
     /// </summary>
     public async Task<RateCellDto> UpsertZoneRateAsync(ZoneRateUpsertRequest req)
     {
+        // UC #1152 (review R1): a depot move re-stamps the group's rate rows
+        // under the group lock. A save that read the group's depot outside
+        // that lock could insert its row on the old depot after the move had
+        // collected the group's rows, stranding it. So the save takes the same
+        // lock first and reads the group's depot under it. Same transaction
+        // rule as TerritoryService.BeginGroupWriteAsync: none on InMemory, and
+        // none of its own when the caller already holds one.
+        await using var tx = Context.Database.IsRelational() && Context.Database.CurrentTransaction == null
+            ? await Context.Database.BeginTransactionAsync()
+            : null;
+        if (Context.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            // Review N5: a save that waits out the lock (1222 under a
+            // LOCK_TIMEOUT, -2 when the command timeout runs out first) gets a
+            // readable 400 from PricingController.Wrap instead of a 500. The
+            // transaction rolls back on dispose, so nothing is written.
+            try
+            {
+                await ZoneGroupLocks.LockGroupRowsAsync(Context.Database, req.PostcodeGroupId);
+            }
+            catch (SqlException ex) when (ex.Number is 1222 or -2)
+            {
+                throw new InvalidOperationException(
+                    "This zone group is being moved or edited by someone else right now. Try again in a moment.", ex);
+            }
+        }
+        var cell = await UpsertZoneRateUnderGroupLockAsync(req);
+        if (tx != null)
+        {
+            await tx.CommitAsync();
+        }
+        return cell;
+    }
+
+    private async Task<RateCellDto> UpsertZoneRateUnderGroupLockAsync(ZoneRateUpsertRequest req)
+    {
         if (req.Amount is < 0)
         {
             throw new InvalidOperationException("A rate cannot be negative.");
@@ -225,21 +269,38 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             throw new InvalidOperationException($"Speed {req.SpeedId} not found.");
         }
 
+        // K3 (UC #1152): only this group's own rows. A depot-wide row (no
+        // group) is read by EVERY group on the depot, so editing it from one
+        // group's grid repriced the others (repro: group 62's save moved group
+        // 27's zone 1 rate from 15.63 to 12.60). A cell with no own row gets
+        // a new row; the depot-wide one is left exactly as it was.
+        // The active row is kept ahead of a retired one.
         var existing = await Context.BulkZoneRates
             .Where(r => r.Zone == req.Zone && r.SpeedId == req.SpeedId
                         && r.ClientId == req.ClientId
-                        && (r.PostcodeGroupId == req.PostcodeGroupId
-                            || (r.PostcodeGroupId == null && group.DepotId != null
-                                && r.DepotId == group.DepotId)))
+                        && r.PostcodeGroupId == req.PostcodeGroupId)
+            .OrderByDescending(r => r.Active)
+            .ThenBy(r => r.Id)
             .ToListAsync();
 
         var clearing = !req.Amount.HasValue;
+
+        // With no active row of this group's own, the price the cell shows (if
+        // any) is depot-wide; this also covers a retired own row. Applies to
+        // the default view too (review round 3, P1), which had the same
+        // silent no-op.
+        if (clearing && !existing.Any(r => r.Active))
+            await RefuseClearingDepotWidePriceAsync(req, group.DepotId);
 
         if (existing.Count == 0)
         {
             if (clearing)
             {
-                return new RateCellDto(req.Zone, req.SpeedId, null, null, null, true, null);
+                // Nothing of this group's to clear. Say what the cell shows,
+                // which may be a depot-wide row this save must not touch.
+                var shown = await DefaultCellAsync(req.PostcodeGroupId, group.DepotId, req.Zone, req.SpeedId);
+                return new RateCellDto(
+                    req.Zone, req.SpeedId, shown?.Id, shown?.Amount, shown?.CourierPercentage, true, shown?.Amount);
             }
 
             var row = new Domain.Despatch.BulkZoneRate
@@ -273,14 +334,7 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             // Clearing an override: retire the client row, do not zero it.
             keep.Active = false;
             await Context.SaveChangesAsync();
-            var fallback = await Context.BulkZoneRates.AsNoTracking()
-                .Where(r => r.Active && r.ClientId == null && r.Zone == req.Zone
-                            && r.SpeedId == req.SpeedId
-                            && (r.PostcodeGroupId == req.PostcodeGroupId
-                                || (r.PostcodeGroupId == null && group.DepotId != null
-                                    && r.DepotId == group.DepotId)))
-                .Select(r => new { r.Id, r.Amount, r.CourierPercentage })
-                .FirstOrDefaultAsync();
+            var fallback = await DefaultCellAsync(req.PostcodeGroupId, group.DepotId, req.Zone, req.SpeedId);
             return new RateCellDto(
                 req.Zone, req.SpeedId, fallback?.Id, fallback?.Amount,
                 fallback?.CourierPercentage, true, fallback?.Amount);
@@ -289,11 +343,14 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         keep.Amount = req.Amount;
         keep.CourierPercentage = req.CourierPercentage;
         keep.Active = !clearing;
-        if (keep.PostcodeGroupId == null)
+        // K3: every save puts the row back on the group's depot, so a row left
+        // behind by an old depot change heals the next time it is priced.
+        // A group with no depot leaves the row's depot alone,
+        // because a NULL DepotId would make the price apply on every depot.
+        if (group.DepotId != null)
         {
-            keep.PostcodeGroupId = req.PostcodeGroupId;
+            keep.DepotId = group.DepotId;
         }
-
         await Context.SaveChangesAsync();
 
         return new RateCellDto(
@@ -301,6 +358,63 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             clearing ? null : keep.Amount, clearing ? null : keep.CourierPercentage,
             false, null);
     }
+
+    /// <summary>
+    /// Review N1 (UC #1152). TODO(D-N1): Steve to choose. A client price the
+    /// grid shows (or, review round 3 P1, a default price) can be a
+    /// depot-wide row (no group), which every zone group
+    /// on the depot reads. K3 matches a save by group only, so clearing it
+    /// used to write nothing yet answer "cleared". Built default: refuse, and
+    /// say what the price is and how to change it for this group, because
+    /// clearing it would change the price of every other group on the depot.
+    /// Alternative (not built): retire the depot-wide row here, as
+    /// ResetClientOverridesAsync does; that would be a one-line change in this
+    /// method (set Active = false and save instead of throwing).
+    /// If Steve picks "retire", apply it to client rows only
+    /// (req.ClientId != null) and keep the refusal for default prices:
+    /// retiring a depot-wide default would drop the default for every group
+    /// on the depot, the develop bug K3 removed (review round 4 Q1).
+    /// </summary>
+    private async Task RefuseClearingDepotWidePriceAsync(ZoneRateUpsertRequest req, int? depotId)
+    {
+        if (depotId == null)
+        {
+            return;
+        }
+        var shared = await Context.BulkZoneRates.AsNoTracking()
+            .AnyAsync(r => r.Active && r.PostcodeGroupId == null && r.DepotId == depotId
+                           && r.ClientId == req.ClientId && r.Zone == req.Zone && r.SpeedId == req.SpeedId);
+        if (!shared)
+        {
+            return;
+        }
+
+        var depotName = await Context.TblBulkRegions.AsNoTracking()
+            .Where(d => d.BulkRegionId == depotId)
+            .Select(d => d.Name)
+            .FirstOrDefaultAsync() ?? $"#{depotId}";
+        throw new InvalidOperationException(
+            (req.ClientId is int clientId
+                ? $"This is {await ClientLabelAsync(clientId)}'s depot-wide price"
+                : "This is the depot-wide default price")
+            + ", used by every zone group on the "
+            + $"{depotName} depot, so it cannot be cleared from one group. "
+            + "To change it for this group only, type the price this group should charge.");
+    }
+
+    /// <summary>The default (no client) row a cell shows: the group's own row
+    /// first, then the depot-wide row, the same order the rating function
+    /// reads them (PostcodeGroupId DESC).</summary>
+    private Task<RateRow> DefaultCellAsync(int postcodeGroupId, int? depotId, int zone, int speedId) =>
+        Context.BulkZoneRates.AsNoTracking()
+            .Where(r => r.Active && r.ClientId == null && r.Zone == zone && r.SpeedId == speedId
+                        && (r.PostcodeGroupId == postcodeGroupId
+                            || (r.PostcodeGroupId == null && depotId != null && r.DepotId == depotId)))
+            .OrderByDescending(r => r.PostcodeGroupId != null)
+            .ThenBy(r => r.Id)
+            .Select(r => new RateRow(
+                r.Id, r.Zone, r.SpeedId, r.ClientId, r.Amount, r.CourierPercentage, r.PostcodeGroupId))
+            .FirstOrDefaultAsync();
 
     /// <summary>Drop every override this client has in one group, which is the
     /// "Reset all to default" control.</summary>

@@ -8,6 +8,7 @@ import { WithLinehaulTabPricing } from './WithLinehaulTabPricing';
 import { ActionIcon, Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Stack, Text, Group, SimpleGrid } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './ChainBuilder.module.css';
+import { useLegCheck } from '../../hooks/queries/useSchedulesV2';
 
 // Vertical stacked leg builder - MVP of Dane's schedules-module
 // ChainBuilder (SCHEDULES.md section A4). Steve's brief section 2b
@@ -565,6 +566,7 @@ export function ChainBuilder({
                     </>
                   )}
                 </UnstyledButton>
+                {leg.type === 'delivery' && <LegDepotWarning leg={leg} lookups={lookups} />}
                 {isOpen && !readOnly && (
                   <Box px="md" pb="sm" pt={4} className={classes.box8}>
                     <LegEditor
@@ -664,6 +666,31 @@ export function ChainBuilder({
 }
 
 // ─── One-line leg summary shown in the collapsed header ──────────────
+
+/**
+ * UC #1152/#1153: a delivery leg offers a postcode only when the group's row
+ * for it is on the leg's region. Says how many are, and which zones have no
+ * default rate. Silent when every postcode is reachable and every zone priced.
+ */
+function LegDepotWarning({ leg, lookups }: { leg: DeliveryLeg; lookups: LookupCatalogue }) {
+  const { data } = useLegCheck(leg.postcodeGroupId, leg.regionId || null, leg.speedId);
+  if (!data || !data.applicable) return null;
+  const short = data.postcodeBookable < data.postcodeTotal;
+  if (!short && data.zonesWithoutRate.length === 0) return null;
+  const groupName = lookups.postcodeGroups.find((g) => g.id === leg.postcodeGroupId)?.name ?? `#${leg.postcodeGroupId}`;
+  return (
+    <Box data-testid="leg-depot-warning" px="sm" pb="sm" fz="xs" c="red.8">
+      {short && (
+        <Text component="p" fz="xs">
+          {data.postcodeBookable} of {data.postcodeTotal} postcodes in {groupName} can be booked on this leg. The rest are saved on another depot; move the group&apos;s depot or pick that region.
+        </Text>
+      )}
+      {data.zonesWithoutRate.map((z) => (
+        <Text component="p" fz="xs" key={z}>Zone {z} has no rate for this depot and speed.</Text>
+      ))}
+    </Box>
+  );
+}
 
 function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, dispatchRegionName, chainHasCollection }:
   { leg: Leg; lookups: LookupCatalogue; originDepotName: string | null;
