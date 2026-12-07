@@ -44,21 +44,29 @@ public class S3PhotoReaderLegPodMediaTests : IDisposable
                     var keys = Listing.TryGetValue(req.Prefix, out var k) ? k : new List<string>();
                     return Task.FromResult(new ListObjectsV2Response
                     {
-                        S3Objects = keys.Select(x => new S3Object { Key = x }).ToList(),
+                        S3Objects = keys.Select(x => new S3Object { Key = x }).ToList()
                     });
                 });
             S3.GetObjectAsync(BucketName, Arg.Any<string>(), Arg.Any<CancellationToken>())
                 .Returns(ci =>
                 {
                     var key = ci.ArgAt<string>(1);
-                    if (Failing.Contains(key)) throw new AmazonS3Exception("denied");
+                    if (Failing.Contains(key))
+                    {
+                        throw new AmazonS3Exception("denied");
+                    }
+
                     return Task.FromResult(new GetObjectResponse { ResponseStream = new MemoryStream(Objects[key]) });
                 });
         }
 
         public void Put(string prefix, string key, params byte[] data)
         {
-            if (!Listing.TryGetValue(prefix, out var l)) Listing[prefix] = l = new List<string>();
+            if (!Listing.TryGetValue(prefix, out var l))
+            {
+                Listing[prefix] = l = new List<string>();
+            }
+
             l.Add(key);
             Objects[key] = data;
         }
@@ -83,7 +91,7 @@ public class S3PhotoReaderLegPodMediaTests : IDisposable
             {
                 ("DeliveryPhotos/2026/11/77-a", "Delivery photo"),
                 ("DeliverySignatures/2026/11/77-b", "Signature"),
-                ("PickupPhotos/2026/11/77-c", "Pickup photo"),
+                ("PickupPhotos/2026/11/77-c", "Pickup photo")
             },
             result.Select(r => (r.Key, r.Kind)).ToArray());
         Assert.Equal(new byte[] { 1, 2 }, result[0].Data);

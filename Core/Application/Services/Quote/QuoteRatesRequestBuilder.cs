@@ -11,13 +11,20 @@ namespace RoutedOperations.Core.Application.Services.Quote;
 public static class QuoteRatesRequestBuilder
 {
     public static QuoteRatesPayload? Build(
-        TblQuoteJob job, string countryCode, int? vehicleSizeId, DateTime rateAt, out string? error)
+        TblQuoteJob job, string? countryCode, int? vehicleSizeId, DateTime rateAt, out string? error)
     {
         var country = (countryCode ?? "").Trim().ToUpperInvariant();
         var from = Address(job.FromAddress, job.FromSuburb, job.FromState, job.FromPostCode, null, country, "From", out error);
-        if (from == null) return null;
+        if (from == null)
+        {
+            return null;
+        }
+
         var to = Address(job.ToAddress, job.ToSuburb, job.ToState, job.ToPostCode, job.ToCompany, country, "To", out error);
-        if (to == null) return null;
+        if (to == null)
+        {
+            return null;
+        }
 
         error = null;
         return new QuoteRatesPayload
@@ -29,12 +36,12 @@ public static class QuoteRatesRequestBuilder
                 new QuoteRatesPackage
                 {
                     Units = Math.Max(1, job.Items ?? 1),
-                    Kg = (double)(job.WeightKg ?? 1m),
+                    Kg = (double)(job.WeightKg ?? 1m)
                 }
             ],
             VehicleSizeId = vehicleSizeId,
             DateTime = rateAt.ToString("yyyy-MM-dd'T'HH:mm:ss"),
-            ClientReferenceA = job.Reference,
+            ClientReferenceA = job.Reference
         };
     }
 
@@ -59,7 +66,7 @@ public static class QuoteRatesRequestBuilder
             // US uses ZipCode, AU/NZ use PostCode: same split as the API's validation.
             ZipCode = country == "US" ? code : null,
             PostCode = country == "US" ? null : code,
-            CountryCode = country,
+            CountryCode = country
         };
     }
 }

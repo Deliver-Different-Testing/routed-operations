@@ -93,7 +93,7 @@ public class RouteViewerEventServiceTests
         var (sut, seed) = NewSvc(new NpScope(true, null));
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 6313, JobId = 20857 });
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 6315, JobId = 20866 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(6313, await sut.ResolveBulkJobIdAsync(new CreateEventRequest { BulkJobId = 0, JobId = 20857 }));
         Assert.Equal(6315, await sut.ResolveBulkJobIdAsync(new CreateEventRequest { JobId = 20866 }));
@@ -183,7 +183,7 @@ public class RouteViewerEventServiceTests
             Created = DateTime.UtcNow,
             EventDate = DateOnly.FromDateTime(DateTime.Today)
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAnyAsync<Exception>(() =>
             sut.AddEventReplyAsync(5, "new note", "SomeUser"));

@@ -120,7 +120,7 @@ public class RouteOptimizationServiceTests
         ]);
 
         var req = handler.Requests.Single();
-        var body = await req.Content!.ReadAsStringAsync();
+        var body = await req.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("specific-id", body);
         Assert.Contains("Locations", body);
     }

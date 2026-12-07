@@ -77,8 +77,15 @@ public partial class BulkP2PJobPinTests
             {
                 for (var i = 0; i < usNames.Length; i++)
                 {
-                    if (usNames[i].Name == "jobID") Set(call.Args()[i], usJobId);
-                    if (usNames[i].Name == "message") Set(call.Args()[i], usMessage);
+                    if (usNames[i].Name == "jobID")
+                    {
+                        Set(call.Args()[i], usJobId);
+                    }
+
+                    if (usNames[i].Name == "message")
+                    {
+                        Set(call.Args()[i], usMessage);
+                    }
                 }
             });
         return new Rig(svc, seed, procs, items);
@@ -323,9 +330,21 @@ public partial class BulkP2PJobPinTests
         var row = req.Jobs.Single();
         row.Remove("Qty");
         row.Remove("Weight");
-        if (qty != null) row["Qty"] = qty;
-        if (weight != null) row["Weight"] = weight;
-        if (total != null) row["Total Weight"] = total;
+        if (qty != null)
+        {
+            row["Qty"] = qty;
+        }
+
+        if (weight != null)
+        {
+            row["Weight"] = weight;
+        }
+
+        if (total != null)
+        {
+            row["Total Weight"] = total;
+        }
+
         return req;
     }
 
@@ -615,8 +634,16 @@ public partial class BulkP2PJobPinTests
     {
         var req = StaffRequestNoNotes(speed);
         var row = req.Jobs.Single();
-        if (bookDate != null) row["BookDate"] = bookDate;
-        if (bookTime != null) row["BookTime"] = bookTime;
+        if (bookDate != null)
+        {
+            row["BookDate"] = bookDate;
+        }
+
+        if (bookTime != null)
+        {
+            row["BookTime"] = bookTime;
+        }
+
         return req;
     }
 

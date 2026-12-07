@@ -3,6 +3,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <!-- Nullable flow warnings muted for now so real warnings stand out; remove this line to turn them back on. -->
+    <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8619;CS8620;CS8625;CS8629</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>RoutedOperations</RootNamespace>
     <AssemblyName>RoutedOperations</AssemblyName>

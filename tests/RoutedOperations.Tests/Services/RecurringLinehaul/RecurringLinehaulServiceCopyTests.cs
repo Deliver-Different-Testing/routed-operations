@@ -44,7 +44,7 @@ public class RecurringLinehaulServiceCopyTests
         {
             Id = 1, RunName = "Nightly", FromDepotId = 1, ToDepotId = 2, Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.CopyAsync(1);
 
@@ -60,7 +60,7 @@ public class RecurringLinehaulServiceCopyTests
         seed.TblbulkLinehaulRuns.AddRange(
             new TblbulkLinehaulRun { Id = 1, RunName = "Nightly", FromDepotId = 1, ToDepotId = 2, Mode = 1 },
             new TblbulkLinehaulRun { Id = 2, RunName = "Nightly (copy)", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.CopyAsync(1);
 
@@ -76,7 +76,7 @@ public class RecurringLinehaulServiceCopyTests
             new TblbulkLinehaulRun { Id = 1, RunName = "N", FromDepotId = 1, ToDepotId = 2, Mode = 1 },
             new TblbulkLinehaulRun { Id = 2, RunName = "N (copy)", FromDepotId = 1, ToDepotId = 2, Mode = 1 },
             new TblbulkLinehaulRun { Id = 3, RunName = "N (copy) 2", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.CopyAsync(1);
 
@@ -94,7 +94,7 @@ public class RecurringLinehaulServiceCopyTests
         {
             Id = 1, RunName = baseName, FromDepotId = 1, ToDepotId = 2, Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.CopyAsync(1);
 
@@ -113,7 +113,7 @@ public class RecurringLinehaulServiceCopyTests
             DefaultTargetType = 1, CourierId = 3, SpeedId = 55,
             StartTime = new TimeOnly(6, 0), DespatchTime = new TimeOnly(7, 30)
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.CopyAsync(1);
 
@@ -137,7 +137,7 @@ public class RecurringLinehaulServiceCopyTests
         {
             Id = 1, RunName = "S", FromDepotId = 1, ToDepotId = 2, Mode = 0
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.CopyAsync(1);
 
@@ -154,7 +154,7 @@ public class RecurringLinehaulServiceCopyTests
         {
             Id = 1, RunName = "S", FromDepotId = 1, ToDepotId = 2, Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.CopyAsync(1);
 

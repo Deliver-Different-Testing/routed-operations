@@ -67,7 +67,7 @@ public class RecurringRouteFinalMileMasterTests
     {
         var svc = NewSvc(out var seed, out var opts);
         seed.TucJobBookings.Add(Booking(900, "P900"));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var route = await svc.CreateAsync(Req(masterBookingId: 900,
                                               deliveryMode: 2));
@@ -95,7 +95,7 @@ public class RecurringRouteFinalMileMasterTests
         lh.IsLinehaulMaster = true;
         lh.LinehaulRunId = 14;
         seed.TucJobBookings.Add(lh);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => svc.CreateAsync(Req(masterBookingId: 901)));
@@ -115,7 +115,7 @@ public class RecurringRouteFinalMileMasterTests
         // omits the master, and the route silently loses it.
         var svc = NewSvc(out var seed, out var opts);
         seed.TucJobBookings.Add(Booking(902, "P902"));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var route = await svc.CreateAsync(Req(masterBookingId: 902));
         Assert.Equal(902, route.MasterBookingId);
@@ -133,7 +133,7 @@ public class RecurringRouteFinalMileMasterTests
     {
         var svc = NewSvc(out var seed, out var opts);
         seed.TucJobBookings.Add(Booking(903, "P903"));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var route = await svc.CreateAsync(Req(masterBookingId: 903));
         var cleared = await svc.UpdateAsync(route.RouteId, Req(masterBookingId: 0));
@@ -151,7 +151,7 @@ public class RecurringRouteFinalMileMasterTests
         // never unset. That is how the 21 Oct browser test stranded a booking.
         var svc = NewSvc(out var seed, out var opts);
         seed.TucJobBookings.Add(Booking(906, "P906"));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var route = await svc.CreateAsync(Req(masterBookingId: 906));
         await using (var mid = CockpitTestHarness.Context(opts))
@@ -174,7 +174,7 @@ public class RecurringRouteFinalMileMasterTests
         var svc = NewSvc(out var seed, out var opts);
         seed.TucJobBookings.Add(Booking(904, "P904"));
         seed.TucJobBookings.Add(Booking(905, "P905"));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var route = await svc.CreateAsync(Req(masterBookingId: 904));
         var moved = await svc.UpdateAsync(route.RouteId, Req(masterBookingId: 905));

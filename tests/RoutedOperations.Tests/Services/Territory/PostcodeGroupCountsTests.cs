@@ -122,7 +122,7 @@ public class PostcodeGroupCountsTests
                 Day(100, 501, dayOfWeek: 1, pickupGroup: 11),
                 Day(101, 501, dayOfWeek: 2, pickupGroup: 11),
                 Day(102, 502, dayOfWeek: 1, pickupGroup: 11));
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var g = (await Svc(opts, isUs: false).GetPostcodeGroupsAsync()).Single();
@@ -142,7 +142,7 @@ public class PostcodeGroupCountsTests
             var d = Day(200, 601, dayOfWeek: 1, deliveryGroup: 12);
             d.PickupPostcodeGroupId = 12;
             db.TblBulkRunSchedules.Add(d);
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var g = (await Svc(opts, isUs: false).GetPostcodeGroupsAsync()).Single();
@@ -166,7 +166,7 @@ public class PostcodeGroupCountsTests
                 Day(300, 701, dayOfWeek: 1, deliveryGroup: 13),
                 Day(301, 701, dayOfWeek: 2, deliveryGroup: 13),
                 Day(302, 702, dayOfWeek: 1, pickupGroup: 13));
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var detail = await Svc(opts, isUs: false).GetPostcodeGroupDetailAsync(13);
@@ -203,7 +203,7 @@ public class PostcodeGroupCountsTests
         await using (var db = new DynamicDespatchDbContext(opts))
         {
             db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 14, Name = "New Chilled" });
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var g = (await Svc(opts, isUs: false).GetPostcodeGroupsAsync()).Single();

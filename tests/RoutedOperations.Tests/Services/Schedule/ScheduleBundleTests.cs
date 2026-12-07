@@ -157,7 +157,7 @@ public class ScheduleBundleTests
         var removed = await svc.DetachClientFromBundleAsync(BundleId, Zimmer);
 
         Assert.Equal(2, removed);
-        var remaining = await seed.ScheduleClients.AsNoTracking().ToListAsync();
+        var remaining = await seed.ScheduleClients.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
         Assert.DoesNotContain(remaining, l => l.ClientId == Zimmer);
         Assert.Equal(3, remaining.Count);   // Stryker x2 + NuVasive x1
         Assert.Equal(0, await svc.DetachClientFromBundleAsync(BundleId, Zimmer));   // idempotent
@@ -172,12 +172,12 @@ public class ScheduleBundleTests
         const int NewDefault = 1012;
         Header(seed, NewSpecific, "Medical HAM 8am", isDefault: false);
         Header(seed, NewDefault, "WLG Same day", isDefault: true);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var added = await svc.AddBundleMembersAsync(BundleId, [NewSpecific, NewDefault], linkExistingClients: true);
 
         Assert.Equal(2, added);
-        var links = await seed.ScheduleClients.AsNoTracking().ToListAsync();
+        var links = await seed.ScheduleClients.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
         // All three clients on the bundle (Zimmer, Stryker, NuVasive) land on the new specific member...
         Assert.Equal(
             new[] { Zimmer, Stryker, NuVasive }.OrderBy(x => x),
@@ -198,12 +198,12 @@ public class ScheduleBundleTests
         await SeedBundleAsync(seed);
         const int NewSpecific = 1011;
         Header(seed, NewSpecific, "Medical HAM 8am", isDefault: false);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var added = await svc.AddBundleMembersAsync(BundleId, [NewSpecific]);
 
         Assert.Equal(1, added);
-        Assert.DoesNotContain(await seed.ScheduleClients.AsNoTracking().ToListAsync(), l => l.ScheduleId == NewSpecific);
+        Assert.DoesNotContain(await seed.ScheduleClients.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken), l => l.ScheduleId == NewSpecific);
         var d = await svc.GetBundleDetailAsync(BundleId);
         Assert.All(d.Clients, c => Assert.Equal(4, c.OfMembers));
         Assert.Equal(2, d.Clients.Single(c => c.ClientId == Zimmer).OnMembers);   // now "on 2 of 4"
@@ -231,12 +231,12 @@ public class ScheduleBundleTests
         });
         seed.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember { BundleId = BundleId, ScheduleId = DefaultSched });
         seed.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember { BundleId = BundleId, ScheduleId = 1002 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var added = await svc.AttachClientsToBundleAsync(BundleId, [Zimmer]);
 
         Assert.Equal(2, added);
-        var links = await seed.ScheduleClients.AsNoTracking().ToListAsync();
+        var links = await seed.ScheduleClients.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken);
         Assert.Equal([DefaultSched, 1002], links.Where(l => l.ClientId == Zimmer).Select(l => l.ScheduleId).OrderBy(x => x));
         // Idempotent: a second attach adds nothing.
         Assert.Equal(0, await svc.AttachClientsToBundleAsync(BundleId, [Zimmer]));
@@ -255,15 +255,15 @@ public class ScheduleBundleTests
         await SeedBundleAsync(seed);
         const int Smith = 105;
         seed.TucClients.Add(new TucClient { UcclId = Smith, UcclCode = "SMI", UcclName = "Smith" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var added = await svc.AttachClientsToBundleAsync(BundleId, [Smith]);
 
         Assert.Equal(3, added);
-        var onSmith = (await seed.ScheduleClients.AsNoTracking().Where(l => l.ClientId == Smith).ToListAsync())
+        var onSmith = (await seed.ScheduleClients.AsNoTracking().Where(l => l.ClientId == Smith).ToListAsync(TestContext.Current.CancellationToken))
             .Select(l => l.ScheduleId).OrderBy(x => x);
         Assert.Equal([DefaultSched, MedicalWlg, MedicalChc], onSmith);
-        Assert.StartsWith("RoutedOps:bundle-attach:", (await seed.ScheduleClients.AsNoTracking().FirstAsync(l => l.ClientId == Smith)).CreatedBy);
+        Assert.StartsWith("RoutedOps:bundle-attach:", (await seed.ScheduleClients.AsNoTracking().FirstAsync(l => l.ClientId == Smith, TestContext.Current.CancellationToken)).CreatedBy);
     }
 
     /// <summary>No members at all, or only retired ones: one clear message
@@ -276,7 +276,7 @@ public class ScheduleBundleTests
         {
             BundleId = BundleId, Name = "Medical Nationwide", IsActive = true, CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => svc.AttachClientsToBundleAsync(BundleId, [Zimmer]));
@@ -289,7 +289,7 @@ public class ScheduleBundleTests
             CreatedUtc = DateTime.UtcNow, CreatedBy = "seed", RetiredUtc = DateTime.UtcNow
         });
         seed.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember { BundleId = BundleId, ScheduleId = 1020 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => svc.AttachClientsToBundleAsync(BundleId, [Zimmer]));
         Assert.Equal(EmptyBundleMessage, ex.Message);
@@ -309,7 +309,7 @@ public class ScheduleBundleTests
         Header(seed, MedicalHam, "Medical HAM 8am", isDefault: false);
         Link(seed, MedicalHam, NuVasive);   // NuVasive is the only client here
         seed.BulkRunScheduleBundleMembers.Add(new BulkRunScheduleBundleMember { BundleId = BundleId, ScheduleId = MedicalHam });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => svc.DetachClientFromBundleAsync(BundleId, NuVasive));
@@ -317,7 +317,7 @@ public class ScheduleBundleTests
         Assert.Contains("#1011", ex.Message);
 
         // Nothing removed anywhere, including the member where it was not the last.
-        var nuva = await seed.ScheduleClients.AsNoTracking().Where(l => l.ClientId == NuVasive).ToListAsync();
+        var nuva = await seed.ScheduleClients.AsNoTracking().Where(l => l.ClientId == NuVasive).ToListAsync(TestContext.Current.CancellationToken);
         Assert.Equal([MedicalChc, MedicalHam], nuva.Select(l => l.ScheduleId).OrderBy(x => x));
     }
 
@@ -329,11 +329,11 @@ public class ScheduleBundleTests
         var svc = NewSvc(out var seed);
         await SeedBundleAsync(seed);
         Link(seed, DefaultSched, NuVasive);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var removed = await svc.DetachClientFromBundleAsync(BundleId, NuVasive);
 
         Assert.Equal(2, removed);   // DefaultSched + MedicalChc
-        Assert.DoesNotContain(await seed.ScheduleClients.AsNoTracking().ToListAsync(), l => l.ClientId == NuVasive);
+        Assert.DoesNotContain(await seed.ScheduleClients.AsNoTracking().ToListAsync(TestContext.Current.CancellationToken), l => l.ClientId == NuVasive);
     }
 }

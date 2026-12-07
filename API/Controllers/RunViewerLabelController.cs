@@ -86,8 +86,16 @@ public class RunViewerLabelController(
     private static string NoLabelsMessage(NoLabelsException ex)
     {
         var where = new List<string>();
-        if (!string.IsNullOrWhiteSpace(ex.RunName)) where.Add(ex.RunName.Trim());
-        if (ex.Date.HasValue) where.Add(ex.Date.Value.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture));
+        if (!string.IsNullOrWhiteSpace(ex.RunName))
+        {
+            where.Add(ex.RunName.Trim());
+        }
+
+        if (ex.Date.HasValue)
+        {
+            where.Add(ex.Date.Value.ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         return where.Count == 0
             ? "No labels to print for this run."
             : $"No labels to print for this run ({string.Join(", ", where)}).";

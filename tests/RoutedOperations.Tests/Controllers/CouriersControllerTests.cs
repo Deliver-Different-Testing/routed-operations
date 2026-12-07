@@ -40,7 +40,7 @@ public class CouriersControllerTests
         seed.TucCouriers.AddRange(
             new TucCourier { UccrId = 1, Code = "1", UccrName = "A", Active = true },
             new TucCourier { UccrId = 2, Code = "2", UccrName = "B", Active = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.Get();
 

@@ -42,7 +42,7 @@ public class ScheduleOverrideServiceTests
             NullLogger<ScheduleOverrideService>.Instance);
     }
 
-    private static BulkRunScheduleHeader NewHeader(int id, string name = null) => new()
+    private static BulkRunScheduleHeader NewHeader(int id, string? name = null) => new()
     {
         ScheduleId = id,
         Name = name ?? $"Schedule-{id}",
@@ -116,7 +116,7 @@ public class ScheduleOverrideServiceTests
         await using var read = CockpitTestHarness.Context(opts);
         var rows = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA)
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
         var single = Assert.Single(rows);
         Assert.Equal(BulkRunScheduleOverride.ScopeSchedule, single.Scope);
         // F11 Phase C (2026-09-24): schedule-scope now identifies a cutoff
@@ -126,7 +126,7 @@ public class ScheduleOverrideServiceTests
         Assert.Equal(ClientA, single.ClientId);
         Assert.Equal(Actor, single.CreatedBy);
 
-        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA);
+        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA, TestContext.Current.CancellationToken);
         Assert.Equal(1, header.OverrideCount);
     }
 
@@ -150,7 +150,7 @@ public class ScheduleOverrideServiceTests
 
         await using var read = CockpitTestHarness.Context(opts);
         var single = Assert.Single(await read.BulkRunScheduleOverrides
-            .Where(o => o.ScheduleId == HeaderA).ToListAsync());
+            .Where(o => o.ScheduleId == HeaderA).ToListAsync(TestContext.Current.CancellationToken));
         Assert.Equal((byte?)2, single.OccurrencesAhead);
         Assert.Null(single.CutoffDay);
     }
@@ -197,7 +197,7 @@ public class ScheduleOverrideServiceTests
 
         await using var read = CockpitTestHarness.Context(opts);
         var single = Assert.Single(await read.BulkRunScheduleOverrides
-            .Where(o => o.ScheduleId == HeaderA).ToListAsync());
+            .Where(o => o.ScheduleId == HeaderA).ToListAsync(TestContext.Current.CancellationToken));
         Assert.Equal("Weekday Run", single.DisplayName);
         Assert.Null(single.OccurrencesAhead);
     }
@@ -233,14 +233,14 @@ public class ScheduleOverrideServiceTests
         var rows = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA && o.ClientId == ClientA)
             .OrderBy(o => o.Scope)
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, rows.Count);
         Assert.Equal(BulkRunScheduleOverride.ScopeCollection, rows[0].Scope);
         Assert.Equal(164, rows[0].SpeedId);
         Assert.Equal(BulkRunScheduleOverride.ScopeDelivery, rows[1].Scope);
         Assert.Equal(200, rows[1].SpeedId);
 
-        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA);
+        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA, TestContext.Current.CancellationToken);
         Assert.Equal(1, header.OverrideCount);
     }
 
@@ -265,7 +265,7 @@ public class ScheduleOverrideServiceTests
         await using var read = CockpitTestHarness.Context(opts);
         var rows = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA && o.ClientId == ClientA)
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
         var single = Assert.Single(rows);
         Assert.Equal(BulkRunScheduleOverride.ScopeCollection, single.Scope);
         Assert.Equal(999, single.SpeedId);
@@ -274,7 +274,7 @@ public class ScheduleOverrideServiceTests
         Assert.Null(single.CutoffDay);
         Assert.Null(single.DisplayName);
 
-        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA);
+        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA, TestContext.Current.CancellationToken);
         Assert.Equal(1, header.OverrideCount);
     }
 
@@ -298,10 +298,10 @@ public class ScheduleOverrideServiceTests
         await using var read = CockpitTestHarness.Context(opts);
         var rows = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA && o.ClientId == ClientA)
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
         Assert.Empty(rows);
 
-        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA);
+        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA, TestContext.Current.CancellationToken);
         Assert.Equal(0, header.OverrideCount);
     }
 
@@ -327,7 +327,7 @@ public class ScheduleOverrideServiceTests
         retired.RetiredUtc = DateTime.UtcNow;
         seed.BulkRunScheduleHeaders.Add(retired);
         seed.TucClients.Add(NewClient(ClientA));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.PutAsync(HeaderA, ClientA, new ScheduleOverridePutRequest(
@@ -371,7 +371,7 @@ public class ScheduleOverrideServiceTests
 
         await using (var midread = CockpitTestHarness.Context(opts))
         {
-            var midHeader = await midread.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA);
+            var midHeader = await midread.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA, TestContext.Current.CancellationToken);
             Assert.Equal(2, midHeader.OverrideCount);
         }
 
@@ -380,11 +380,11 @@ public class ScheduleOverrideServiceTests
         await using var read = CockpitTestHarness.Context(opts);
         var remaining = await read.BulkRunScheduleOverrides
             .Where(o => o.ScheduleId == HeaderA)
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
         Assert.Single(remaining);
         Assert.Equal(ClientB, remaining[0].ClientId);
 
-        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA);
+        var header = await read.BulkRunScheduleHeaders.SingleAsync(h => h.ScheduleId == HeaderA, TestContext.Current.CancellationToken);
         Assert.Equal(1, header.OverrideCount);
     }
 
@@ -433,7 +433,7 @@ public class ScheduleOverrideServiceTests
         var retired = NewHeader(HeaderA);
         retired.RetiredUtc = DateTime.UtcNow;
         seed.BulkRunScheduleHeaders.Add(retired);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Empty(await svc.ListForScheduleAsync(HeaderA));
         Assert.Empty(await svc.ListForScheduleAsync(9999));

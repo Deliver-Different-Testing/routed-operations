@@ -26,10 +26,15 @@ public static class DfApiTokenMinter
     {
         var secret = Environment.GetEnvironmentVariable("JWTSecretKey");
         if (string.IsNullOrEmpty(secret))
+        {
             throw new InvalidOperationException("JWTSecretKey is not set. Cannot create tokens for the rating API.");
+        }
+
         var keyBytes = Encoding.UTF8.GetBytes(secret);
         if (keyBytes.Length < MinimumKeyLengthBytes)
+        {
             throw new InvalidOperationException($"JWTSecretKey must be at least {MinimumKeyLengthBytes} bytes.");
+        }
 
         var sensitive = JsonSerializer.Serialize(new
         {
@@ -38,8 +43,8 @@ public static class DfApiTokenMinter
             ContactId = c.ContactId.ToString(),
             TenantId = c.TenantId.ToString(),
             c.Connection,
-            TimeZone = c.TimeZone,
-            c.TenantCode,
+            c.TimeZone,
+            c.TenantCode
         });
 
         return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
@@ -50,16 +55,18 @@ public static class DfApiTokenMinter
             Subject = new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.Name, c.UserName),
-                new Claim("SC", EncryptClaims(sensitive, Environment.GetEnvironmentVariable("ClaimsKey"))),
+                new Claim("SC", EncryptClaims(sensitive, Environment.GetEnvironmentVariable("ClaimsKey")))
             ]),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256),
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(keyBytes), SecurityAlgorithms.HmacSha256)
         });
     }
 
     private static string EncryptClaims(string claims, string? key)
     {
         if (string.IsNullOrWhiteSpace(key))
+        {
             throw new InvalidOperationException("ClaimsKey is not set. Cannot create tokens for the rating API.");
+        }
 
         using var aes = Aes.Create();
         aes.Key = Convert.FromBase64String(key);

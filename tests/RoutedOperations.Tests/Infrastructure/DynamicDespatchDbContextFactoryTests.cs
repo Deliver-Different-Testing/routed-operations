@@ -22,10 +22,14 @@ public class DynamicDespatchDbContextFactoryTests
     private static DefaultHttpContext AuthedContext(string? tenantId)
     {
         var claims = new List<Claim>();
-        if (tenantId != null) claims.Add(new Claim("CurrentTenantID", tenantId));
+        if (tenantId != null)
+        {
+            claims.Add(new Claim("CurrentTenantID", tenantId));
+        }
+
         return new DefaultHttpContext
         {
-            User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test")),
+            User = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))
         };
     }
 

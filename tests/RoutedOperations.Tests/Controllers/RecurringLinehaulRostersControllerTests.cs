@@ -94,7 +94,7 @@ public class RecurringLinehaulRostersControllerTests
             IsActive = true,
             CreatedAt = DateTime.UtcNow
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<OkObjectResult>(await ctl.Delete(1));
         var payload = ControllerTestHarness.ExtractResponse(ok)!;

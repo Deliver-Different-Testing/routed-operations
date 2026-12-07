@@ -91,12 +91,13 @@ public class AssistantControllerTests
     [Fact]
     public void RateLimitKey_CarriesTenantAndUser_SoTenantsDoNotShareAnAllowance()
     {
-        static ClaimsPrincipal User(string tenant, string contact) => new(new ClaimsIdentity(
-            [new Claim("CurrentTenantID", tenant), new Claim("ContactID", contact)], "test"));
-
         Assert.Equal("7:42", AssistantRateLimit.PartitionKey(User("7", "42")));
         Assert.NotEqual(AssistantRateLimit.PartitionKey(User("7", "42")), AssistantRateLimit.PartitionKey(User("8", "42")));
         Assert.Equal("no-tenant:anonymous", AssistantRateLimit.PartitionKey(new ClaimsPrincipal(new ClaimsIdentity())));
+        return;
+
+        static ClaimsPrincipal User(string tenant, string contact) => new(new ClaimsIdentity(
+            [new Claim("CurrentTenantID", tenant), new Claim("ContactID", contact)], "test"));
     }
 
     private static IAiAssistantService ServiceReturning(params AiAssistantStreamEvent[] events)

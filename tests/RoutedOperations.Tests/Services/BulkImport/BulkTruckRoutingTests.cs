@@ -296,7 +296,7 @@ public partial class BulkTruckRoutingTests
     {
         var rig = NewRig();
         rig.Seed.TblGssstockSizes.Add(new TblGssstockSize { Id = 1, Name = "Half Pallet", Length = 120, Width = 100, Height = 90, Weight = 250 });
-        await rig.Seed.SaveChangesAsync();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var usesDefaults = Row("T1");
         usesDefaults.Length = usesDefaults.Width = usesDefaults.Height = usesDefaults.Weight = 0;
         var overrides = Row("T2");
@@ -385,7 +385,7 @@ public partial class BulkTruckRoutingTests
         // Truck rows write their own items in BulkTruckInserter.
         var rig = NewRig();
         rig.Seed.TucJobs.Add(new TucJob { UcjbId = 900, UcjbNumber = "P1" });
-        await rig.Seed.SaveChangesAsync();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await rig.Svc.Import(ContactId, OnDemand(Teco, Row("T1", "TECO"), Row("P1", "Standard")));
 
@@ -419,7 +419,11 @@ public partial class BulkTruckRoutingTests
             ["Height"] = "90",
             ["Tail Lift DO"] = "Y"
         };
-        if (amount != null) row["Amount"] = amount;
+        if (amount != null)
+        {
+            row["Amount"] = amount;
+        }
+
         return row;
     }
 
@@ -496,7 +500,7 @@ public partial class BulkTruckRoutingTests
     }
 
     private static decimal Number(Dictionary<string, JsonElement> row, string key) =>
-        decimal.TryParse(Text(row, key), out var n) ? n : 0;
+        decimal.TryParse(Text(row, key), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
 
     [Theory]
     [InlineData("bulk-truck-rulings.csv")]
@@ -569,7 +573,7 @@ public partial class BulkTruckRoutingTests
     {
         var rows = await Upload(NewRig(), name);
         Assert.Equal(2, rows.Count);
-        Assert.Equal(500m, decimal.Parse(Text(rows[0], "Total Weight")));
+        Assert.Equal(500m, decimal.Parse(Text(rows[0], "Total Weight"), System.Globalization.CultureInfo.InvariantCulture));
         Assert.False(rows[0].ContainsKey("Weight"));
     }
 
@@ -595,10 +599,10 @@ public partial class BulkTruckRoutingTests
             ToContactPhone = Text(r, "Delivery Phone"),
             Quantity = short.Parse(Text(r, "Pallets")),
             PalletType = Text(r, "Pallet Type"),
-            Length = decimal.Parse(Text(r, "Length")),
-            Width = decimal.Parse(Text(r, "Width")),
-            Height = decimal.Parse(Text(r, "Height")),
-            Weight = decimal.Parse(Text(r, "Weight")),
+            Length = decimal.Parse(Text(r, "Length"), System.Globalization.CultureInfo.InvariantCulture),
+            Width = decimal.Parse(Text(r, "Width"), System.Globalization.CultureInfo.InvariantCulture),
+            Height = decimal.Parse(Text(r, "Height"), System.Globalization.CultureInfo.InvariantCulture),
+            Weight = decimal.Parse(Text(r, "Weight"), System.Globalization.CultureInfo.InvariantCulture),
             TailLiftDropoff = Text(r, "Tail Lift DO") == "Y",
             Residential = Text(r, "Residential") == "Y",
             DgClass = int.TryParse(Text(r, "DG Class"), out var dg) ? dg : null,

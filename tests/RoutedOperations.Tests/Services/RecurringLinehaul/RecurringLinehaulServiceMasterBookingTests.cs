@@ -57,7 +57,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             UcbkId = 1, UcbkJobNumber = "AB123", UcbkActive = false
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "AB");
 
@@ -74,7 +74,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             UcbkId = 1, UcbkJobNumber = "AB123", UcbkActive = true, ParentId = 999
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "AB");
 
@@ -89,7 +89,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             UcbkId = 1, UcbkJobNumber = "XYZ-ABC-123", UcbkActive = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "ABC");
 
@@ -105,7 +105,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             UcbkId = 1, UcbkJobNumber = "AAA", CustomJobName = "Freight Widgets", UcbkActive = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "Widgets");
 
@@ -121,7 +121,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             UcbkId = 1, UcbkJobNumber = "AAA", UcbkActive = true,
             FromAddressStreetName = "Queen Street"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "Queen");
 
@@ -137,7 +137,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             UcbkId = 1, UcbkJobNumber = "AAA", UcbkActive = true,
             ToAddressStreetName = "Market Rd"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "Market");
 
@@ -153,7 +153,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             UcbkId = 1, UcbkJobNumber = "AAA", UcbkActive = true,
             PickupAddressLine1 = "42 Depot Way"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "Depot");
 
@@ -169,7 +169,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             UcbkId = 1, UcbkJobNumber = "AAA", UcbkActive = true,
             DeliveryAddressLine1 = "13 Depot Cres"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "Depot");
 
@@ -184,7 +184,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             new TucJobBooking { UcbkId = 1, UcbkJobNumber = "AB123-X", UcbkActive = true, UcbkTime = new DateTime(2026, 1, 1) },
             new TucJobBooking { UcbkId = 2, UcbkJobNumber = "AB123",   UcbkActive = true, UcbkTime = new DateTime(2025, 1, 1) },
             new TucJobBooking { UcbkId = 3, UcbkJobNumber = "AB1234",  UcbkActive = true, UcbkTime = new DateTime(2026, 6, 1) });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "AB123");
 
@@ -198,7 +198,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         seed.TucJobBookings.AddRange(
             new TucJobBooking { UcbkId = 1, UcbkJobNumber = "XX-AB-1", UcbkActive = true, UcbkTime = new DateTime(2026, 2, 1) },
             new TucJobBooking { UcbkId = 2, UcbkJobNumber = "AB-1",    UcbkActive = true, UcbkTime = new DateTime(2020, 1, 1) });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "AB");
 
@@ -212,7 +212,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         seed.TucJobBookings.AddRange(
             new TucJobBooking { UcbkId = 1, UcbkJobNumber = "AB-1", UcbkActive = true, UcbkTime = new DateTime(2025, 1, 1) },
             new TucJobBooking { UcbkId = 2, UcbkJobNumber = "AB-2", UcbkActive = true, UcbkTime = new DateTime(2026, 6, 1) });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "AB");
 
@@ -231,7 +231,7 @@ public class RecurringLinehaulServiceMasterBookingTests
                 UcbkTime = new DateTime(2026, 1, 1).AddMinutes(i)
             });
         }
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "AB");
 
@@ -247,7 +247,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             UcbkId = 1, UcbkJobNumber = "AB-1", UcbkActive = true,
             LinehaulRunId = 42, IsLinehaulMaster = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(42, "AB");
 
@@ -265,7 +265,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             UcbkId = 1, UcbkJobNumber = "AB-1", UcbkActive = true,
             LinehaulRunId = 42, IsLinehaulMaster = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(99, "AB");
 
@@ -283,7 +283,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             UcbkId = 1, UcbkJobNumber = "AB-1", UcbkActive = true,
             UcbkClientId = 300
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.SearchLinkableBookingsAsync(1, "AB");
 
@@ -311,7 +311,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             Id = 1, LinehaulRunId = 42, BulkRunScheduleId = 1, Active = false, Name = "L"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetScheduleBindingsAsync(42);
 
@@ -328,7 +328,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         seed.TblBulkScheduleLinehauls.AddRange(
             new TblBulkScheduleLinehaul { Id = 100, LinehaulRunId = 42, BulkRunScheduleId = 1, Active = true, Name = "L" },
             new TblBulkScheduleLinehaul { Id = 101, LinehaulRunId = 42, BulkRunScheduleId = 2, Active = true, Name = "L" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetScheduleBindingsAsync(42);
 
@@ -348,7 +348,7 @@ public class RecurringLinehaulServiceMasterBookingTests
             new TblBulkScheduleLinehaul { Id = 1, LinehaulRunId = 42, BulkRunScheduleId = 1, Active = true, Name = "L" },
             new TblBulkScheduleLinehaul { Id = 2, LinehaulRunId = 42, BulkRunScheduleId = 2, Active = true, Name = "L" },
             new TblBulkScheduleLinehaul { Id = 3, LinehaulRunId = 42, BulkRunScheduleId = 3, Active = true, Name = "L" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetScheduleBindingsAsync(42);
 
@@ -363,7 +363,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             Id = 1, LinehaulRunId = 42, BulkRunScheduleId = null, Active = true, Name = null
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetScheduleBindingsAsync(42);
 
@@ -378,7 +378,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             Id = 1, LinehaulRunId = 42, BulkRunScheduleId = null, Active = true, Name = "LegX"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetScheduleBindingsAsync(42);
 
@@ -395,7 +395,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         seed.TblBulkScheduleLinehauls.AddRange(
             new TblBulkScheduleLinehaul { Id = 1, LinehaulRunId = 42, BulkRunScheduleId = 1, Active = true, Name = "L" },
             new TblBulkScheduleLinehaul { Id = 2, LinehaulRunId = 42, BulkRunScheduleId = 2, Active = true, Name = "L" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetScheduleBindingsAsync(42);
 
@@ -410,7 +410,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             Id = 1, LinehaulRunId = 42, Active = true, Name = "Solo"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetScheduleBindingsAsync(42);
 
@@ -426,7 +426,7 @@ public class RecurringLinehaulServiceMasterBookingTests
         {
             Id = 1, LinehaulRunId = 42, BulkRunScheduleId = 1, Active = true, Name = "L"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetScheduleBindingsAsync(42);
 

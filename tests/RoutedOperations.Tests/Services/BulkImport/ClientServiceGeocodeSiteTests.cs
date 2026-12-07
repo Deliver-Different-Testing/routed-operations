@@ -22,7 +22,7 @@ public class ClientServiceGeocodeSiteTests
 
     private sealed class StubHandler(HttpStatusCode status, string body) : HttpMessageHandler
     {
-        public List<string> Urls { get; } = new();
+        public List<string> Urls { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -107,7 +107,7 @@ public class ClientServiceGeocodeSiteTests
         Assert.Contains("Preview only", r.Message);
         Assert.Contains("1%20Queen%20St", h.Urls[0]);
         // Preview must not persist anything.
-        var stored = await BulkImportTestHarness.Context(opts).TucClients.FindAsync(5);
+        var stored = await BulkImportTestHarness.Context(opts).TucClients.FindAsync([5], TestContext.Current.CancellationToken);
         Assert.Null(stored.Latitude);
         Assert.Null(stored.Longitude);
     }
@@ -172,7 +172,7 @@ public class ClientServiceGeocodeSiteTests
         Assert.Equal(10.0, r.PreviousLatitude);
         Assert.Equal(20.0, r.PreviousLongitude);
         Assert.Equal("Site coordinates saved.", r.Message);
-        var stored = await BulkImportTestHarness.Context(opts).TucClients.FindAsync(5);
+        var stored = await BulkImportTestHarness.Context(opts).TucClients.FindAsync([5], TestContext.Current.CancellationToken);
         Assert.Equal(-36.85m, stored.Latitude);
         Assert.Equal(174.76m, stored.Longitude);
     }

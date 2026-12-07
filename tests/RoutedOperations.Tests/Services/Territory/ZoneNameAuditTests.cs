@@ -52,7 +52,7 @@ public class ZoneNameAuditTests
         var dto = await Svc(opts).CreateZoneNameAsync(new ZoneNameUpsertRequest { Name = "Inner West" });
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.ZoneNames.SingleAsync(z => z.ZoneNameId == dto.Id);
+        var row = await db.ZoneNames.SingleAsync(z => z.ZoneNameId == dto.Id, TestContext.Current.CancellationToken);
         Assert.NotNull(row.LastModified);
         Assert.Equal(row.Created, row.LastModified);
         Assert.Equal(Who, row.CreatedBy);
@@ -66,7 +66,7 @@ public class ZoneNameAuditTests
         var dto = await Svc(opts).CreateZoneGroupAsync(new ZoneGroupUpsertRequest { Name = "Metro" });
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.ZoneGroups.SingleAsync(g => g.ZoneGroupId == dto.Id);
+        var row = await db.ZoneGroups.SingleAsync(g => g.ZoneGroupId == dto.Id, TestContext.Current.CancellationToken);
         Assert.NotNull(row.LastModified);
         Assert.Equal(row.Created, row.LastModified);
         Assert.Equal(Who, row.CreatedBy);
@@ -80,7 +80,7 @@ public class ZoneNameAuditTests
         var dto = await Svc(opts).CreateUsZipZoneAsync(new UsZipZoneUpsertRequest { Zip = "90210", ZoneNumber = 3 });
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.ZoneZips.SingleAsync(z => z.ZoneZipId == dto.Id);
+        var row = await db.ZoneZips.SingleAsync(z => z.ZoneZipId == dto.Id, TestContext.Current.CancellationToken);
         Assert.NotNull(row.LastModified);
         Assert.Equal(row.Created, row.LastModified);
         Assert.Equal(Who, row.CreatedBy);

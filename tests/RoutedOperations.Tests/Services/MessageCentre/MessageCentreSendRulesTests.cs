@@ -1,7 +1,6 @@
 // Message Centre send-path decisions: who gets what, landlines, call references, escaping.
 using RoutedOperations.Core.Application.Services.MessageCentre;
 using RoutedOperations.Core.Domain.Despatch;
-using Xunit;
 
 namespace RoutedOperations.Tests.Services.MessageCentre;
 
@@ -66,10 +65,10 @@ public class MessageCentreSendRulesTests
     [Fact]
     public void A_timed_out_booking_keeps_its_attempt_so_a_retry_re_uses_the_ref()
     {
-        Assert.Equal(0, MessageCentreRules.CallAttempt(Array.Empty<string?>()));
-        Assert.Equal(0, MessageCentreRules.CallAttempt(new string?[] { MessageCentreRules.AmbiguousCallReason }));
-        Assert.Equal(1, MessageCentreRules.CallAttempt(new string?[] { null, MessageCentreRules.AmbiguousCallReason }));
-        Assert.Equal(2, MessageCentreRules.CallAttempt(new string?[] { null, "DFRNT Voice refused the call (HTTP 400)." }));
+        Assert.Equal(0, MessageCentreRules.CallAttempt([]));
+        Assert.Equal(0, MessageCentreRules.CallAttempt([MessageCentreRules.AmbiguousCallReason]));
+        Assert.Equal(1, MessageCentreRules.CallAttempt([null, MessageCentreRules.AmbiguousCallReason]));
+        Assert.Equal(2, MessageCentreRules.CallAttempt([null, "DFRNT Voice refused the call (HTTP 400)."]));
     }
 
     [Fact]

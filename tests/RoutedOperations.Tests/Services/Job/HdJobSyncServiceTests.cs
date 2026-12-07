@@ -23,9 +23,12 @@ public class HdJobSyncServiceTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext();
         if (tenantId is not null)
+        {
             ctx.User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim("CurrentTenantID", tenantId)
             ]));
+        }
+
         accessor.HttpContext.Returns(ctx);
         return (new HdJobSyncService(mgr, accessor), mgr, accessor);
     }

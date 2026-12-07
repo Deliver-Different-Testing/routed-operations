@@ -42,14 +42,22 @@ public class RouteViewerAssignmentHandMarkerTests
 
         protected override Task DespatchJobToCourierAsync(int jobId, int courierId)
         {
-            if (DespatchThrowsFor.Contains(jobId)) throw new InvalidOperationException("despatch blew up");
+            if (DespatchThrowsFor.Contains(jobId))
+            {
+                throw new InvalidOperationException("despatch blew up");
+            }
+
             Calls.Add($"despatch:{jobId}->{courierId}");
             return Task.CompletedTask;
         }
 
         protected override Task MarkHandAssignedAsync(int jobId, int courierId)
         {
-            if (MarkerThrows) throw new InvalidOperationException("marker blew up");
+            if (MarkerThrows)
+            {
+                throw new InvalidOperationException("marker blew up");
+            }
+
             Calls.Add($"mark:{jobId}->{courierId}");
             return Task.CompletedTask;
         }
@@ -79,7 +87,7 @@ public class RouteViewerAssignmentHandMarkerTests
         var (svc, seed) = NewSvc();
         Job(seed, 1, FromCourier);
         Job(seed, 2, null);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.AssignAsync(ToTarget(1, 2));
 
@@ -88,7 +96,7 @@ public class RouteViewerAssignmentHandMarkerTests
         Assert.Equal(new[]
         {
             "restore:1", $"despatch:1->{Target}", $"mark:1->{Target}",
-            $"despatch:2->{Target}", $"mark:2->{Target}",
+            $"despatch:2->{Target}", $"mark:2->{Target}"
         }, svc.Calls);
     }
 
@@ -97,7 +105,7 @@ public class RouteViewerAssignmentHandMarkerTests
     {
         var (svc, seed) = NewSvc();
         Job(seed, 1, FromCourier);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         svc.DespatchThrowsFor.Add(1);
 
         var result = await svc.AssignAsync(ToTarget(1));
@@ -112,7 +120,7 @@ public class RouteViewerAssignmentHandMarkerTests
     {
         var (svc, seed) = NewSvc();
         Job(seed, 1, FromCourier);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         svc.MarkerThrows = true;
 
         var result = await svc.AssignAsync(ToTarget(1));

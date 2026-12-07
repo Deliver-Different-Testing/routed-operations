@@ -242,7 +242,7 @@ public class BulkImportP2PGuardTests
         // IBulkP2PItemInserter (BulkP2PJobPinTests and BulkP2PItemsTests).
         var rig = NewRig();
         rig.Seed.TucJobs.Add(new TucJob { UcjbId = 900, UcjbNumber = "ACME1" });
-        await rig.Seed.SaveChangesAsync();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await rig.Svc.Import(ContactId, OnDemand(P2PRow()));
 
@@ -300,9 +300,9 @@ public class BulkImportP2PGuardTests
         Assert.Equal(42.5m, Assert.Single(CallsTo(staff.Procs, "INT_stpJob_BulkInsertAsync"))["amount"]);
 
         var customer = NewRig("2");
-        (await customer.Seed.TucClientContacts.FindAsync(ContactId))!.UcctClientId = ClientId;
-        (await customer.Seed.TucClientContacts.FindAsync(ContactId))!.Active = true;
-        await customer.Seed.SaveChangesAsync();
+        (await customer.Seed.TucClientContacts.FindAsync([ContactId], TestContext.Current.CancellationToken))!.UcctClientId = ClientId;
+        (await customer.Seed.TucClientContacts.FindAsync([ContactId], TestContext.Current.CancellationToken))!.Active = true;
+        await customer.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var customerRow = P2PRow();
         customerRow.Amount = 42.5m;
         await customer.Svc.Import(ContactId, OnDemand(customerRow));
@@ -372,7 +372,7 @@ public class BulkImportP2PGuardTests
         var rig = NewRig();
         rig.Seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Albany", PostCode = "0632" });
         rig.Seed.TblBulkSuburbAliases.Add(new TblBulkSuburbAlias { SuburbAliasId = 1, ClientId = ClientId, RawSuburb = "albanee", RawPostCode = "0632", SuburbId = 1 });
-        await rig.Seed.SaveChangesAsync();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var row = StaffRow();
         row["ToSuburb"] = "Albanee";
         row["ToPostCode"] = 632;
@@ -398,7 +398,7 @@ public class BulkImportP2PGuardTests
             new TucSuburb { UcsuId = 1, UcsuName = "St Albans", PostCode = "8014" },
             new TucSuburb { UcsuId = 3, UcsuName = "Saint Albans", PostCode = "8014" });
         rig.Seed.TblBulkSuburbAliases.Add(new TblBulkSuburbAlias { SuburbAliasId = 1, ClientId = ClientId, RawSuburb = "saint albans", RawPostCode = "8014", SuburbId = 3 });
-        await rig.Seed.SaveChangesAsync();
+        await rig.Seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var row = StaffRow();
         row["ToSuburb"] = sheet;
         row["ToPostCode"] = 8014;

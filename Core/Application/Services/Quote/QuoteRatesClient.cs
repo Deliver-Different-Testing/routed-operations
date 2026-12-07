@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Serilog;
 
@@ -22,13 +21,15 @@ public class QuoteRatesClient(HttpClient http) : IQuoteRatesClient
     {
         var baseUrl = Environment.GetEnvironmentVariable("WebAPIUrl");
         if (string.IsNullOrWhiteSpace(baseUrl))
+        {
             return ([], "Pricing isn't set up on this server. Contact support.");
+        }
 
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Post, baseUrl.TrimEnd('/') + "/rates")
             {
-                Content = JsonContent.Create(payload, options: Json),
+                Content = JsonContent.Create(payload, options: Json)
             };
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -63,7 +64,9 @@ public class QuoteRatesClient(HttpClient http) : IQuoteRatesClient
                     if (Prop(r, "speedId", out var sid) && Prop(r, "amount", out var amt)
                         && sid.ValueKind == JsonValueKind.Number && amt.ValueKind == JsonValueKind.Number
                         && sid.TryGetInt32(out var speedId) && amt.TryGetDecimal(out var amount))
+                    {
                         list.Add(new QuoteRate(speedId, amount));
+                    }
                 }
                 return list.Count > 0 ? (list, null) : ([], "No rates found");
             }
@@ -80,11 +83,17 @@ public class QuoteRatesClient(HttpClient http) : IQuoteRatesClient
         if (root.ValueKind == JsonValueKind.Object)
         {
             if (Prop(root, "message", out var m) && m.ValueKind == JsonValueKind.String)
+            {
                 return Trim(m.GetString()!);
+            }
+
             if (Prop(root, "errors", out var e) && e.ValueKind == JsonValueKind.Object)
             {
                 var first = e.EnumerateObject().Select(p => p.Value.ToString()).FirstOrDefault(s => s.Length > 0);
-                if (first != null) return Trim(first);
+                if (first != null)
+                {
+                    return Trim(first);
+                }
             }
         }
         return status == 404 ? "No rates found" : $"The rating service returned an error ({status}). Retry this job.";
@@ -94,8 +103,11 @@ public class QuoteRatesClient(HttpClient http) : IQuoteRatesClient
     private static bool Prop(JsonElement el, string name, out JsonElement value)
     {
         if (el.ValueKind == JsonValueKind.Object)
+        {
             foreach (var p in el.EnumerateObject())
                 if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)) { value = p.Value; return true; }
+        }
+
         value = default;
         return false;
     }

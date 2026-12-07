@@ -52,23 +52,27 @@ public class CourierService(
 
         var couriers = await query.ToListAsync();
 
-        return couriers
-            .OrderBy(c => int.TryParse(c.Code, out var n) ? n : int.MaxValue)
-            .ThenBy(c => c.Code)
-            .ToList();
+        return
+        [
+            .. couriers
+                .OrderBy(c => int.TryParse(c.Code, out var n) ? n : int.MaxValue)
+                .ThenBy(c => c.Code)
+        ];
     }
 
     public async Task<List<FleetDto>> GetActiveByFleetAsync()
     {
         var couriers = await GetActiveAsync();
-        return couriers
-            .GroupBy(c => c.Fleet ?? "(Unassigned)")
-            .Select(g => new FleetDto
-            {
-                Fleet = g.Key,
-                Couriers = g.ToList()
-            })
-            .OrderBy(g => g.Fleet)
-            .ToList();
+        return
+        [
+            .. couriers
+                .GroupBy(c => c.Fleet ?? "(Unassigned)")
+                .Select(g => new FleetDto
+                {
+                    Fleet = g.Key,
+                    Couriers = [.. g]
+                })
+                .OrderBy(g => g.Fleet)
+        ];
     }
 }

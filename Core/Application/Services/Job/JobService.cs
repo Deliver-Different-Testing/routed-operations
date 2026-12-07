@@ -65,7 +65,9 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
         var clientIdSet = ParseIntList(clientIds);
         if (clientIdSet.Count > 0)
+        {
             query = query.Where(j => clientIdSet.Contains(j.ClientId));
+        }
 
         var regionIdSet = ParseIntList(regionIds);
         if (regionIdSet.Count > 0)
@@ -174,11 +176,15 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
         var ourRefSet = ParseStringList(ourRefs);
         if (ourRefSet.Count > 0)
+        {
             query = query.Where(j => j.OurRef != null && ourRefSet.Contains(j.OurRef));
+        }
 
         var speedSet = ParseIntList(speeds);
         if (speedSet.Count > 0)
+        {
             query = query.Where(j => speedSet.Contains(j.Speed));
+        }
 
         // ISO day-of-week (Mon=1..Sun=7) for the target run date - matches the
         // legacy SP's SET DATEFIRST 1 + DATEPART(weekday) behaviour, so the
@@ -247,6 +253,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                     ClientId = sw.ClientId ?? -1,
                     SpeedId = sw.SpeedId ?? -1,
                     Region = sw.Region ?? -1,
+                    // Not `?? -1`: with a short? column that would type the key short, not the int on the other side.
                     DayOfWeek = sw.DayOfWeek.HasValue ? sw.DayOfWeek.Value : -1
                 } into siblingJoin
             from sw in siblingJoin.DefaultIfEmpty()
@@ -394,7 +401,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         {
             foreach (var m in materialised)
             {
-                if (m.Dto.ScheduleId is int sid
+                if (m.Dto.ScheduleId is { } sid
                     && clientOriginRegions.TryGetValue(sid, out var originRegionId))
                 {
                     m.Dto.OriginRegionId = originRegionId;
@@ -415,8 +422,16 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 .ThenBy(x => x.Dto.RunOrder ?? int.MinValue)
                 .Select(x =>
                 {
-                    if (x.WindowStart.HasValue) x.Dto.ScheduleWindowStart = baseDate.Add(x.WindowStart.Value);
-                    if (x.WindowEnd.HasValue) x.Dto.ScheduleWindowEnd = baseDate.Add(x.WindowEnd.Value);
+                    if (x.WindowStart.HasValue)
+                    {
+                        x.Dto.ScheduleWindowStart = baseDate.Add(x.WindowStart.Value);
+                    }
+
+                    if (x.WindowEnd.HasValue)
+                    {
+                        x.Dto.ScheduleWindowEnd = baseDate.Add(x.WindowEnd.Value);
+                    }
+
                     return x.Dto;
                 })
         ];
@@ -437,7 +452,11 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     /// </summary>
     public async Task<JobDetailExtrasDto?> GetJobDetailExtrasAsync(int jobId)
     {
-        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([jobId])).Contains(jobId)) return null;   // Branches B2
+        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([jobId])).Contains(jobId))
+        {
+            return null;   // Branches B2
+        }
+
         return await Context.TblBulkJobs
             .AsNoTracking()
             .Where(j => j.BulkJobId == jobId)
@@ -494,7 +513,11 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     public async Task<List<int>> GetMultiboxChildrenAsync(int parentBulkJobId)
     {
-        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([parentBulkJobId])).Contains(parentBulkJobId)) return [];   // Branches B2
+        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([parentBulkJobId])).Contains(parentBulkJobId))
+        {
+            return [];   // Branches B2
+        }
+
         return await Context.TblBulkJobs
             .Where(j => j.MultiboxParentId == parentBulkJobId || j.ParentId == parentBulkJobId)
             .Select(j => j.BulkJobId)
@@ -504,10 +527,16 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     public async Task<bool> UpdateJobDetailAsync(int jobId, string field, string value)
     {
         // Branches B2: a job outside the caller's branches reads as not found.
-        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([jobId])).Contains(jobId)) return false;
+        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([jobId])).Contains(jobId))
+        {
+            return false;
+        }
 
         var job = await Context.TblBulkJobs.FindAsync(jobId);
-        if (job == null) return false;
+        if (job == null)
+        {
+            return false;
+        }
 
         try
         {
@@ -535,19 +564,29 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 case "BookDate":
                     if (DateTime.TryParseExact(value, "dd/MM/yyyy", CultureInfo.InvariantCulture,
                             DateTimeStyles.None, out var bookDate))
+                    {
                         Context.Entry(job).Property(field).CurrentValue = bookDate;
+                    }
                     else
+                    {
                         Context.Entry(job).Property(field).CurrentValue =
                             DateTime.Parse(value, CultureInfo.InvariantCulture);
+                    }
+
                     break;
                 case "BookTime":
                     var timeFormats = new[] { "HH:mm:ss", "HH:mm", "h:mm tt", "h:mm:ss tt" };
                     if (DateTime.TryParseExact(value, timeFormats, CultureInfo.InvariantCulture,
                             DateTimeStyles.None, out var bookTime))
+                    {
                         Context.Entry(job).Property(field).CurrentValue = bookTime;
+                    }
                     else
+                    {
                         Context.Entry(job).Property(field).CurrentValue =
                             DateTime.Parse(value, CultureInfo.InvariantCulture);
+                    }
+
                     break;
                 default:
                     Context.Entry(job).Property(field).CurrentValue = value;
@@ -567,10 +606,16 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     public async Task<bool> UpdateGpsAsync(UpdateGpsRequest request)
     {
-        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([request.JobId])).Contains(request.JobId)) return false;   // Branches B2
+        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([request.JobId])).Contains(request.JobId))
+        {
+            return false;   // Branches B2
+        }
 
         var job = await Context.TblBulkJobs.FindAsync(request.JobId);
-        if (job == null) return false;
+        if (job == null)
+        {
+            return false;
+        }
 
         var postCode = ParsePostCode(request.PostCode);
 
@@ -602,7 +647,11 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     /// </summary>
     private static int ParsePostCode(string? raw)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return 0;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return 0;
+        }
+
         var head = raw.Split('-', 2)[0];
         var digitsOnly = new string(head.Where(char.IsDigit).ToArray());
         return int.TryParse(digitsOnly, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0;
@@ -662,7 +711,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 Failed = failureCount,
                 Details = results,
                 Message = $"Updated {successCount} jobs successfully, {failureCount} failed",
-                RunName = request.RunName,
+                request.RunName,
                 NewDate = request.NewDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
             };
         }
@@ -676,7 +725,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 Failed = request.JobIds.Count,
                 Details = Array.Empty<object>(),
                 Message = "Bulk update failed: " + (e.InnerException?.Message ?? e.Message),
-                RunName = request.RunName,
+                request.RunName,
                 NewDate = request.NewDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
             };
         }
@@ -684,7 +733,11 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     private static List<int> ParseIntList(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return [];
+        if (string.IsNullOrWhiteSpace(csv))
+        {
+            return [];
+        }
+
         return
         [
             .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries)
@@ -696,7 +749,11 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
     private static List<string> ParseStringList(string? csv)
     {
-        if (string.IsNullOrWhiteSpace(csv)) return [];
+        if (string.IsNullOrWhiteSpace(csv))
+        {
+            return [];
+        }
+
         return
         [
             .. csv.Split(',', StringSplitOptions.RemoveEmptyEntries)

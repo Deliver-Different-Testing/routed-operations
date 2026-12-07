@@ -19,7 +19,12 @@ public class TenantServiceTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_webRoot, recursive: true); } catch { }
+        GC.SuppressFinalize(this);
+        try { Directory.Delete(_webRoot, recursive: true); }
+        catch
+        {
+            // ignored
+        }
     }
 
     private TenantService NewSvc()

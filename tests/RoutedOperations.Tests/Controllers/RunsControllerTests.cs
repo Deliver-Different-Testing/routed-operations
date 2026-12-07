@@ -65,7 +65,7 @@ public class RunsControllerTests
             BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
             FromAddress = "F", ToAddress = "T", BulkRunId = 5, RunOrder = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.Get(date, null, null, null, null);
 
@@ -127,7 +127,7 @@ public class RunsControllerTests
     {
         var (ctl, seed, _, _) = NewCtl();
         seed.TblBulkRuns.Add(new TblBulkRun { Id = 42, Name = "Old" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.Update(42, new InsertOrUpdateRunRequest { Name = "New" });
 
@@ -184,7 +184,7 @@ public class RunsControllerTests
         // pre-check fires and returns Failed cleanly.
         var (ctl, seed, _, _) = NewCtl();
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, BulkJobId = 100, RunId = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.AssignJob(7, new UpdateJobToRunRequest
         {
@@ -232,7 +232,7 @@ public class RunsControllerTests
     {
         var (ctl, seed, _, _) = NewCtl();
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, BulkJobId = 2, RunId = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.SetJobStartEnd(5, 2, new SetJobStartEndRequest
         {

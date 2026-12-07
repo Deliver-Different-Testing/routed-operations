@@ -55,7 +55,7 @@ public class ClientDriverExclusionTests
         await using var ctx = CockpitTestHarness.Context(opts);
         SeedCouriers(ctx);
 
-        var ids = await ctx.TucCouriers.ExcludeClientDrivers(ctx).Select(c => c.UccrId).OrderBy(i => i).ToListAsync();
+        var ids = await ctx.TucCouriers.ExcludeClientDrivers(ctx).Select(c => c.UccrId).OrderBy(i => i).ToListAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(Kept, ids);
     }
@@ -70,18 +70,18 @@ public class ClientDriverExclusionTests
             new TucClient { UcclId = 5, UcclCode = "T", UcclName = "Tenant client", ClientTypeId = 2 },
             new TucClient { UcclId = 7, UcclCode = "A", UcclName = "Acme", ClientTypeId = 7, NpAgentId = ClientDriverAgent },
             new TucClient { UcclId = 8, UcclCode = "B", UcclName = "Other CD", ClientTypeId = 7, NpAgentId = 999 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(["CD3"], await ctx.RefusedCourierCodesAsync(5, ["cd3 ", "1", "2"]));
-        Assert.Empty(await ctx.RefusedCourierCodesAsync(7, ["CD3"]));
-        Assert.Equal(["CD3"], await ctx.RefusedCourierCodesAsync(8, ["CD3"]));
+        Assert.Equal(["CD3"], await ctx.RefusedCourierCodesAsync(5, ["cd3 ", "1", "2"], TestContext.Current.CancellationToken));
+        Assert.Empty(await ctx.RefusedCourierCodesAsync(7, ["CD3"], TestContext.Current.CancellationToken));
+        Assert.Equal(["CD3"], await ctx.RefusedCourierCodesAsync(8, ["CD3"], TestContext.Current.CancellationToken));
 
         ctx.TucCouriers.Add(new TucCourier { UccrId = 4, Code = "CD3", UccrName = "Same code", Active = true });
-        await ctx.SaveChangesAsync();
-        Assert.Empty(await ctx.RefusedCourierCodesAsync(5, ["CD3"]));
-        Assert.True(await ctx.IsRefusedForClientAsync(5, ClientDriver));
-        Assert.False(await ctx.IsRefusedForClientAsync(7, ClientDriver));
-        Assert.False(await ctx.IsRefusedForClientAsync(5, NpCourier));
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        Assert.Empty(await ctx.RefusedCourierCodesAsync(5, ["CD3"], TestContext.Current.CancellationToken));
+        Assert.True(await ctx.IsRefusedForClientAsync(5, ClientDriver, TestContext.Current.CancellationToken));
+        Assert.False(await ctx.IsRefusedForClientAsync(7, ClientDriver, TestContext.Current.CancellationToken));
+        Assert.False(await ctx.IsRefusedForClientAsync(5, NpCourier, TestContext.Current.CancellationToken));
     }
 
     // -------- RouteViewerAssignmentService --------
@@ -92,7 +92,7 @@ public class ClientDriverExclusionTests
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(new NpScope(true, null));
         return new RouteViewerAssignmentService(RouteViewerTestHarness.Factory(opts), resolver, Substitute.For<INpScopeGuard>(),
-            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), NullLogger<RouteViewerAssignmentService>.Instance);
+            Branches.BranchTestDoubles.Unrestricted(), NullLogger<RouteViewerAssignmentService>.Instance);
     }
 
     [Fact]
@@ -125,13 +125,13 @@ public class ClientDriverExclusionTests
         Assert.Equal(0, result.Succeeded);
         Assert.Contains(result.Errors, e => e.Contains(CourierCandidateFilter.RefusalMessage));
         using var verify = RouteViewerTestHarness.Context(opts);
-        Assert.Null((await verify.TucJobs.SingleAsync(j => j.UcjbId == 10)).UcjbCourierId);
+        Assert.Null((await verify.TucJobs.SingleAsync(j => j.UcjbId == 10, TestContext.Current.CancellationToken)).UcjbCourierId);
     }
 
     // -------- RouteViewerCourierService (SP post-filter) --------
 
     private sealed class FakeCourierSps(IDbContextFactory<DynamicDespatchDbContext> f, INpScopeResolver r)
-        : RouteViewerCourierService(f, r, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(), NullLogger<RouteViewerCourierService>.Instance)
+        : RouteViewerCourierService(f, r, Branches.BranchTestDoubles.Unrestricted(), NullLogger<RouteViewerCourierService>.Instance)
     {
         private static readonly int[] All = [Normal, NpCourier, ClientDriver];
         protected override Task<List<RawCourierSearchRow>> RunCourierSearchSpAsync(string? searchTerm) =>
@@ -163,7 +163,7 @@ public class ClientDriverExclusionTests
         var http = Substitute.For<IHttpContextAccessor>();
         http.HttpContext.Returns(new DefaultHttpContext());
         var sut = new CourierService(CockpitTestHarness.Factory(opts), new TenantScopedCache(new MemoryCache(new MemoryCacheOptions()), http),
-            RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted());
+            Branches.BranchTestDoubles.Unrestricted());
 
         Assert.Equal(Kept, (await sut.GetActiveAsync()).Select(c => c.CourierId).OrderBy(i => i));
     }
@@ -199,11 +199,10 @@ public class ClientDriverExclusionTests
             seed.Routes.Add(new RouteEntity
             {
                 RouteId = 20, Name = "Legacy CD", Area = "", DefaultTargetType = 1, DefaultCourierId = ClientDriver,
-                Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys",
+                Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
             });
             seed.SaveChanges();
         }
-        UpsertRouteRequest Req(int courierId) => new("R", "", 1, courierId, [], true, []);
 
         var create = await Assert.ThrowsAsync<InvalidOperationException>(() => sut.CreateAsync(Req(ClientDriver)));
         Assert.Contains(CourierCandidateFilter.RefusalMessage, create.Message);
@@ -216,6 +215,9 @@ public class ClientDriverExclusionTests
         var ok = await sut.CreateAsync(Req(NpCourier));
         Assert.NotNull(ok);
         Assert.NotNull(await sut.AddRosterAsync(ok.RouteId, new UpsertRouteRosterRequest(1, Normal, null, 1)));
+        return;
+
+        UpsertRouteRequest Req(int courierId) => new("R", "", 1, courierId, [], true, []);
     }
 
     // -------- RecurringLinehaulService --------
@@ -247,10 +249,6 @@ public class ClientDriverExclusionTests
     public async Task RecurringLinehaul_Writes_RefuseClientDriver()
     {
         var sut = NewLinehaulSvc(out _);
-        RecurringLinehaulRunUpsertDto Dto(string name, int courierId) => new()
-        {
-            RunName = name, FromDepotId = 1, ToDepotId = 2, DefaultTargetType = "Courier", DefaultTargetId = courierId,
-        };
 
         var create = await sut.CreateAsync(Dto("New", ClientDriver));
         Assert.Equal(CourierCandidateFilter.RefusalMessage + ".", create.ValidationError);
@@ -260,6 +258,12 @@ public class ClientDriverExclusionTests
 
         Assert.Null((await sut.CreateAsync(Dto("Fine", Normal))).ValidationError);
         Assert.NotNull(await sut.UpsertRosterCellAsync(new LinehaulRosterUpsertDto { LinehaulRunId = 30, DayOfWeek = 1, TargetType = "Courier", TargetId = NpCourier }));
+        return;
+
+        RecurringLinehaulRunUpsertDto Dto(string name, int courierId) => new()
+        {
+            RunName = name, FromDepotId = 1, ToDepotId = 2, DefaultTargetType = "Courier", DefaultTargetId = courierId
+        };
     }
 
     // -------- ScheduleService / DriverSchedulingService --------
@@ -290,7 +294,7 @@ public class ClientDriverExclusionTests
             var s = new CourierSchedule
             {
                 Created = DateTime.UtcNow, BookDate = DateTime.Today.AddDays(1), Name = "Morning", LocationId = 1,
-                StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(17, 0), Wanted = 3, NotificationSent = DateTime.UtcNow,
+                StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(17, 0), Wanted = 3, NotificationSent = DateTime.UtcNow
             };
             seed.CourierSchedules.Add(s);
             seed.SaveChanges();
@@ -302,8 +306,8 @@ public class ClientDriverExclusionTests
             User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
             [
                 new System.Security.Claims.Claim("CountryCode", "NZ"),
-                new System.Security.Claims.Claim("TimeZone", "Pacific/Auckland"),
-            ], "test")),
+                new System.Security.Claims.Claim("TimeZone", "Pacific/Auckland")
+            ], "test"))
         };
         http.HttpContext.Returns(ctx);
         var sut = new DriverSchedulingService(CockpitTestHarness.Factory(opts), http, new PhoneNormaliser(http), new HubUrlProvider(http));
@@ -321,12 +325,12 @@ public class ClientDriverExclusionTests
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4", timeZone: "UTC");
         SeedCouriers(seed);
         BulkImportServiceV2JobFactoryTests.SeedMinimalClient(seed, 5, speedId: 1);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, new BulkImportRequest
         {
             ClientId = 5, SpeedId = 1, BookDate = DateTime.UtcNow.AddDays(10), JobType = "ondemand",
-            Jobs = [new() { JobNumber = "J1", ToAddress = "T", ToContact = "C", CourierCode = "CD3" }],
+            Jobs = [new() { JobNumber = "J1", ToAddress = "T", ToContact = "C", CourierCode = "CD3" }]
         });
 
         Assert.False(resp.Success);
@@ -344,12 +348,7 @@ public class ClientDriverExclusionTests
         seed.TucJobs.AddRange(
             new TucJob { UcjbId = 10, UcjbNumber = "N10", UcjbClientId = 5 },
             new TucJob { UcjbId = 11, UcjbNumber = "N11", UcjbClientId = 7 });
-        await seed.SaveChangesAsync();
-        BulkJobCompleteRequest Req(int clientId, int jobId) => new()
-        {
-            ClientId = clientId, JobType = "ondemand",
-            Jobs = [new() { JobId = jobId, JobNumber = $"N{jobId}", CourierCode = "CD3" }],
-        };
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var refused = await svc.BulkCompleteJobs(contactId: 1, Req(5, 10));
         var allowed = await svc.BulkCompleteJobs(contactId: 1, Req(7, 11));
@@ -358,9 +357,16 @@ public class ClientDriverExclusionTests
         Assert.Contains(refused.Messages, m => m.Message?.Contains($"N10: {CourierCandidateFilter.RefusalMessage}") == true);
         Assert.True(allowed.Success);
         seed.ChangeTracker.Clear();
-        Assert.False((await seed.TucJobs.SingleAsync(j => j.UcjbId == 10)).UcjbJobDone);
-        var own = await seed.TucJobs.SingleAsync(j => j.UcjbId == 11);
+        Assert.False((await seed.TucJobs.SingleAsync(j => j.UcjbId == 10, TestContext.Current.CancellationToken)).UcjbJobDone);
+        var own = await seed.TucJobs.SingleAsync(j => j.UcjbId == 11, TestContext.Current.CancellationToken);
         Assert.True(own.UcjbJobDone);
         Assert.Equal(ClientDriver, own.UcjbCourierId);
+        return;
+
+        BulkJobCompleteRequest Req(int clientId, int jobId) => new()
+        {
+            ClientId = clientId, JobType = "ondemand",
+            Jobs = [new() { JobId = jobId, JobNumber = $"N{jobId}", CourierCode = "CD3" }]
+        };
     }
 }

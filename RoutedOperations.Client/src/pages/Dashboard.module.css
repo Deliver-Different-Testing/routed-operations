@@ -1,0 +1,246 @@
+/* Home page, as it looked before brand theming: warm grey page, white cards,
+   one Ink Blue lead card with a cyan icon tile. Colours come from the theme
+   ramps (brand = cyan, ink = Ink Blue, gray = warm grey) so no literal hex. */
+
+.page {
+  height: 100%;
+  overflow: auto;
+  padding: 28px 28px 48px;
+  font-size: 14px;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+
+  @mixin light {
+    background: var(--mantine-color-gray-2);
+  }
+}
+
+.inner {
+  max-width: 1240px;
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 0 0 22px;
+  font-size: 15px;
+  font-weight: 300;
+}
+
+.empty {
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--dd-surface-container);
+}
+
+.group {
+  margin-bottom: 28px;
+}
+
+.groupTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.groupHint {
+  font-size: 13px;
+  font-weight: 300;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  border-radius: 16px;
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(13, 12, 44, 0.1);
+  }
+}
+
+.pageCard {
+  padding: 18px 18px 16px;
+  background: var(--dd-surface-container);
+  color: var(--mantine-color-text);
+}
+
+.leadCard {
+  padding: 22px;
+  background: var(--mantine-color-ink-9);
+  color: var(--mantine-color-white);
+
+  @mixin dark {
+    background: var(--mantine-color-ink-8);
+  }
+
+  @media (min-width: 860px) {
+    grid-column: span 2;
+  }
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--mantine-color-ink-9);
+
+  @mixin dark {
+    color: var(--mantine-primary-color-light-color);
+  }
+}
+
+.pageTile {
+  width: 56px;
+  height: 56px;
+  background: var(--mantine-color-brand-1);
+
+  @mixin dark {
+    background: var(--mantine-primary-color-light);
+  }
+}
+
+.leadTile {
+  width: 64px;
+  height: 64px;
+  background: var(--mantine-color-brand-5);
+
+  @mixin dark {
+    color: var(--mantine-color-ink-9);
+    background: var(--mantine-color-brand-5);
+  }
+}
+
+.cardTitle {
+  display: block;
+  margin: 2px 0 3px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.leadTitle {
+  composes: cardTitle;
+  font-size: 20px;
+}
+
+.cardBlurb {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 300;
+}
+
+.leadBlurb {
+  composes: cardBlurb;
+  font-size: 14.5px;
+}
+
+.cta {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: var(--mantine-color-brand-5);
+  color: var(--mantine-color-ink-9);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.arrow {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: var(--mantine-primary-color-light-color);
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  .card:hover & {
+    opacity: 1;
+  }
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 28px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--dd-surface-container);
+
+  @media (min-width: 860px) {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-top: 1px solid var(--mantine-color-default-border);
+  color: var(--mantine-color-text);
+  text-decoration: none;
+  transition: background 0.15s;
+
+  &:hover {
+    background: var(--dd-surface-container-high);
+
+    @mixin light {
+      background: var(--mantine-color-gray-2);
+    }
+  }
+
+  @media (min-width: 860px) {
+    border-top: 0;
+    border-left: 1px solid var(--mantine-color-default-border);
+
+    &:first-child {
+      border-left: 0;
+    }
+  }
+}
+
+.countIcon {
+  flex: none;
+  color: var(--mantine-primary-color-light-color);
+}
+
+.countValue {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.countLabel {
+  display: block;
+  font-size: 13px;
+  font-weight: 300;
+}
+
+.good { color: var(--mantine-color-green-text); }
+.warn { color: var(--mantine-color-orange-text); }
+.bad { color: var(--mantine-color-red-text); }

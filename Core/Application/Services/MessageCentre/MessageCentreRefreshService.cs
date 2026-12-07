@@ -7,10 +7,8 @@
 // again. Every write is conditional (still not cancelled, still no outcome),
 // so a claim that expires mid-way and is retaken does no harm.
 using System.Data;
-using System.Data.Common;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using RoutedOperations.Core.Application.Services.RouteViewer;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -47,15 +45,23 @@ public class MessageCentreRefreshService(
                 MessageCentreRules.NeedsCallRefresh(r.Channel, r.VoiceCallId, r.CancelledUtc, r.CallStatus, r.CallCheckedUtc, now, CallRecheck)
                 || MessageCentreRules.NeedsReplyRead(r.Channel, r.ReplyCount, r.Outcome, r.OutcomeUtc, r.CancelledUtc, r.OutcomeBy)));
         }
-        if (candidates.Count == 0) return 0;
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
 
         var owner = Guid.NewGuid();
-        var claimed = await ClaimAsync(candidates.Take(MaxPerRun).Select(c => c.Id).ToList(), owner, ct);
-        if (claimed.Count == 0) return 0;
+        var claimed = await ClaimAsync([.. candidates.Take(MaxPerRun).Select(c => c.Id)], owner, ct);
+        if (claimed.Count == 0)
+        {
+            return 0;
+        }
+
         var mine = candidates.Where(c => claimed.Contains(c.Id)).ToList();
         try
         {
-            await RefreshCallsAsync(tenantId, mine.Where(r => r.Channel == RoMessageCentreNotification.ChannelCall).ToList(), ct);
+            await RefreshCallsAsync(tenantId,
+                [.. mine.Where(r => r.Channel == RoMessageCentreNotification.ChannelCall)], ct);
             foreach (var r in mine.Where(r => r.Channel == RoMessageCentreNotification.ChannelSms))
                 await ReadReplyOutcomeAsync(r.Id, ct);
         }
@@ -70,7 +76,11 @@ public class MessageCentreRefreshService(
     private async Task<HashSet<long>> ClaimAsync(List<long> ids, Guid owner, CancellationToken ct)
     {
         var claimed = new HashSet<long>();
-        if (ids.Count == 0) return claimed;
+        if (ids.Count == 0)
+        {
+            return claimed;
+        }
+
         var conn = Context.Database.GetDbConnection();
         await Context.Database.OpenConnectionAsync(ct);
         try
@@ -124,13 +134,21 @@ public class MessageCentreRefreshService(
 
     private async Task RefreshCallsAsync(string tenantId, List<MessageCentreService.RawNotification> rows, CancellationToken ct)
     {
-        if (rows.Count == 0) return;
-        var calls = (await voice.GetManyAsync(tenantId, rows.Select(r => r.VoiceCallId!).Distinct().ToList()))
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        var calls = (await voice.GetManyAsync(tenantId, [.. rows.Select(r => r.VoiceCallId!).Distinct()]))
             .ToDictionary(c => c.Id);
         var now = DateTime.UtcNow;
         foreach (var r in rows)
         {
-            if (!calls.TryGetValue(r.VoiceCallId!, out var c)) continue;
+            if (!calls.TryGetValue(r.VoiceCallId!, out var c))
+            {
+                continue;
+            }
+
             var id = r.Id;
             var status = c.Status;
             var result = c.Result;
@@ -146,7 +164,10 @@ public class MessageCentreRefreshService(
                     .SetProperty(n => n.CallInstructions, instructions)
                     .SetProperty(n => n.CallCheckedUtc, now), ct);
             var outcome = MessageCentreRules.OutcomeFromCall(c.Result);
-            if (outcome != null) await SetOutcomeIfNoneAsync(id, outcome, "DFRNT Voice call", ct);
+            if (outcome != null)
+            {
+                await SetOutcomeIfNoneAsync(id, outcome, "DFRNT Voice call", ct);
+            }
         }
     }
 
@@ -156,7 +177,11 @@ public class MessageCentreRefreshService(
             .SqlQueryRaw<ReplyBody>("EXEC dbo.RoMessageCentre_Replies @NotificationId = @NotificationId",
                 SpParam.Of("@NotificationId", id))
             .ToListAsync(ct);
-        if (replies.Count == 0) return;
+        if (replies.Count == 0)
+        {
+            return;
+        }
+
         // The first reply may be "who is this?"; the answer can be a later one. Take the first reply that
         // reads as a real outcome, else "Replied" for dispatch to read.
         var outcome = replies.Select(r => MessageCentreRules.OutcomeFromReply(r.Body))

@@ -22,18 +22,18 @@ public class DriverSchedulingSummariesTests
     private static CourierSchedule Sched(long id, int? loc, DateTime date, string name, int wanted = 3) => new()
     {
         Id = id, BookDate = date, LocationId = loc, Name = name, Wanted = wanted,
-        StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(12, 0),
+        StartTime = new TimeOnly(8, 0), EndTime = new TimeOnly(12, 0)
     };
 
     private static TucCourier Courier(int id, int? region, string? vehicle, bool active = true, bool internalC = false) => new()
     {
         UccrId = id, Code = "C" + id, UccrName = "n", UccrSurname = "s", Active = active, UccrInternal = internalC,
-        RegionId = region, UccrVehicle = vehicle,
+        RegionId = region, UccrVehicle = vehicle
     };
 
     private static CourierScheduleResponse Resp(long id, long schedule, int courier, int status) => new()
     {
-        Id = id, ScheduleId = schedule, CourierId = courier, StatusId = status,
+        Id = id, ScheduleId = schedule, CourierId = courier, StatusId = status
     };
 
     [Fact]
@@ -43,7 +43,7 @@ public class DriverSchedulingSummariesTests
         await using (var c = new DynamicDespatchDbContext(opts))
         {
             c.CourierSchedules.Add(Sched(1, null, Day.AddDays(1), "Other day"));
-            await c.SaveChangesAsync();
+            await c.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         Assert.Empty(await NewSvc(opts).GetSummariesByBookDateAsync(Day));
@@ -62,7 +62,7 @@ public class DriverSchedulingSummariesTests
             c.CourierSchedules.Add(Sched(3, 2, Day, "Akl PM"));
             c.CourierSchedules.Add(Sched(4, null, Day, "Orphan"));
             c.CourierSchedules.Add(Sched(5, 2, Day.AddDays(1), "Tomorrow"));
-            await c.SaveChangesAsync();
+            await c.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var result = await NewSvc(opts).GetSummariesByBookDateAsync(Day);
@@ -99,7 +99,7 @@ public class DriverSchedulingSummariesTests
                 Resp(3, 1, 11, 3),   // unavailable
                 Resp(4, 1, 14, 1),   // available but inactive courier: not counted
                 Resp(5, 2, 20, 1));  // other location
-            await c.SaveChangesAsync();
+            await c.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var result = await NewSvc(opts).GetSummariesByBookDateAsync(Day);
@@ -141,7 +141,7 @@ public class DriverSchedulingSummariesTests
                 { Id = 1, TimeSlotId = 1, VehicleType = new VehicleType { Id = 1, Name = "Van" } });
             c.CourierScheduleTimeSlotVehicleTypes.Add(new CourierScheduleTimeSlotVehicleType
                 { Id = 2, TimeSlotId = 1, VehicleType = new VehicleType { Id = 2, Name = "Bike" } });
-            await c.SaveChangesAsync();
+            await c.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var result = await NewSvc(opts).GetSummariesByBookDateAsync(Day);

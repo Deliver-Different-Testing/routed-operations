@@ -53,7 +53,10 @@ public class HistoricArchiveController(HistoricArchiveService service) : BaseCon
     {
         var messageId = Guid.NewGuid();
         LogRequest(messageId);
-        if (!IsInternal()) return Forbidden("Historic archive upload is only available for internal staff.");
+        if (!IsInternal())
+        {
+            return Forbidden("Historic archive upload is only available for internal staff.");
+        }
 
         try
         {
@@ -77,7 +80,10 @@ public class HistoricArchiveController(HistoricArchiveService service) : BaseCon
     {
         var messageId = Guid.NewGuid();
         LogRequest(messageId);
-        if (!IsInternal()) return Forbidden("Historic archive upload is only available for internal staff.");
+        if (!IsInternal())
+        {
+            return Forbidden("Historic archive upload is only available for internal staff.");
+        }
 
         try
         {
@@ -99,7 +105,11 @@ public class HistoricArchiveController(HistoricArchiveService service) : BaseCon
     {
         var messageId = Guid.NewGuid();
         LogRequest(messageId);
-        if (!IsInternal()) return Forbidden("Historic archive upload is only available for internal staff.");
+        if (!IsInternal())
+        {
+            return Forbidden("Historic archive upload is only available for internal staff.");
+        }
+
         return Ok(await service.GetBatchesAsync(limit, offset));
     }
 
@@ -109,7 +119,11 @@ public class HistoricArchiveController(HistoricArchiveService service) : BaseCon
     {
         var messageId = Guid.NewGuid();
         LogRequest(messageId);
-        if (!IsInternal()) return Forbidden("Historic archive upload is only available for internal staff.");
+        if (!IsInternal())
+        {
+            return Forbidden("Historic archive upload is only available for internal staff.");
+        }
+
         var dto = await service.GetBatchAsync(id);
         return dto == null ? NotFound() : Ok(dto);
     }
@@ -122,7 +136,11 @@ public class HistoricArchiveController(HistoricArchiveService service) : BaseCon
     {
         var messageId = Guid.NewGuid();
         LogRequest(messageId);
-        if (!IsInternal()) return Forbidden("Historic archive upload is only available for internal staff.");
+        if (!IsInternal())
+        {
+            return Forbidden("Historic archive upload is only available for internal staff.");
+        }
+
         try
         {
             return Ok(await service.GetBatchJobsAsync(id, limit, offset));

@@ -17,7 +17,6 @@ API/                     REST controllers (BaseController pattern)
 Core/Application/        DTOs + application services
 Core/Domain/             EF Core entities + DynamicDespatchDbContext
 Infrastructure/          AppSettings, ConnectionStringManager, factory, health check
-Views/                   Razor host view (mounts React root div)
 RoutedOperations.Client/    React SPA project (Vite, src/ + tests/e2e/)
 wwwroot/dist/            Vite build output (served under /dist)
 Migrations/              Reserved for future .sql scripts (none needed for Stage 1)
@@ -45,13 +44,13 @@ dotnet run
 
 # Frontend (in a second shell)
 npm ci
-npm run dev        # Vite dev server on http://localhost:5173, proxies /api to Kestrel
+npm run dev        # Vite dev server (hot reload). Open http://routedoperations.local.deliverdifferent.com:5173 so the shared auth cookie applies; /api proxies to the .NET host (RO_HOST_URL overrides it)
 ```
 
 Build production bundle:
 
 ```powershell
-npm run build      # → wwwroot/dist/app.js
+npm run build      # → wwwroot/dist/index.html + hashed assets (the host serves index.html for client routes)
 dotnet publish -c Release -o out
 ```
 

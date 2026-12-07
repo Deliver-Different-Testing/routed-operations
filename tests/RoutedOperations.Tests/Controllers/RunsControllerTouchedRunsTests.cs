@@ -59,7 +59,7 @@ public class RunsControllerTouchedRunsTests
         seed.TblBulkJobRuns.AddRange(
             new TblBulkJobRun { BulkJobId = 1, RunId = 10, PickRunOrder = 0 },
             new TblBulkJobRun { BulkJobId = 2, RunId = 10, PickRunOrder = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var env = Envelope(await ctl.AssignJobs(20, new AssignJobsToRunRequest
         {
@@ -83,7 +83,7 @@ public class RunsControllerTouchedRunsTests
             new TblBulkRun { Id = 20, Name = "Target", Status = 0, DespatchDateTime = Date });
         seed.TblBulkJobs.Add(NewJob(1, 10));
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { BulkJobId = 1, RunId = 10, PickRunOrder = 0 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var env = Envelope(await ctl.AssignJobs(20, new AssignJobsToRunRequest
         {
@@ -100,7 +100,7 @@ public class RunsControllerTouchedRunsTests
     {
         var (ctl, seed, conn) = NewCtl();
         seed.TblBulkJobs.AddRange(NewJob(1), NewJob(2));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var env = Envelope(await ctl.CreateWithJobs(new InsertOrUpdateRunRequest
         {
@@ -141,7 +141,7 @@ public class RunsControllerTouchedRunsTests
         seed.TblBulkRuns.Add(new TblBulkRun { Id = 20, Name = "Target", Status = 0, DespatchDateTime = Date });
         seed.TblBulkJobs.Add(NewJob(1, 20));
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { BulkJobId = 1, RunId = 20, PickRunOrder = 0 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var env = Envelope(await ctl.Update(20, new InsertOrUpdateRunRequest
         {
@@ -180,7 +180,7 @@ public class RunsControllerTouchedRunsTests
             new TblBulkRun { Id = 30, Name = "Target", Status = 0, DespatchDateTime = Date });
         seed.TblBulkJobs.Add(NewJob(1, 20));
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { BulkJobId = 1, RunId = 20, PickRunOrder = 0 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Stale: the operator's screen says job 1 is on run 10; another
         // operator has since moved it to run 20.

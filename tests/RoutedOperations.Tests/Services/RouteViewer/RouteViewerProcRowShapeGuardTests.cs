@@ -23,7 +23,11 @@ public class RouteViewerProcRowShapeGuardTests
     private static string RepoRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "RoutedOperations.sln"))) return dir.FullName;
+            if (File.Exists(Path.Combine(dir.FullName, "RoutedOperations.sln")))
+            {
+                return dir.FullName;
+            }
+
         throw new InvalidOperationException("RoutedOperations.sln not found above " + AppContext.BaseDirectory);
     }
 
@@ -68,7 +72,7 @@ public class RouteViewerProcRowShapeGuardTests
             "Mobile", "Notes", "Speed", "SpeedID", "OurRef", "ItemID"
             ]
         },
-        { "RawJobSearchRow", ["JobNumber", "RunName", "RunID", "CourierID", "ToAddress"] },
+        { "RawJobSearchRow", ["JobNumber", "RunName", "RunID", "CourierID", "ToAddress"] }
     };
 
     private static Type RowType(string name) =>
@@ -110,7 +114,7 @@ public class RouteViewerProcRowShapeGuardTests
         ["money"] = typeof(decimal), ["smallmoney"] = typeof(decimal), ["decimal"] = typeof(decimal), ["numeric"] = typeof(decimal),
         ["datetime"] = typeof(DateTime), ["datetime2"] = typeof(DateTime), ["smalldatetime"] = typeof(DateTime), ["date"] = typeof(DateTime),
         ["varchar"] = typeof(string), ["nvarchar"] = typeof(string), ["char"] = typeof(string), ["nchar"] = typeof(string),
-        ["uniqueidentifier"] = typeof(Guid),
+        ["uniqueidentifier"] = typeof(Guid)
     };
 
     /// <summary>Opt-in: every row property must be a column of the proc's real result
@@ -122,7 +126,9 @@ public class RouteViewerProcRowShapeGuardTests
     {
         var conn = Environment.GetEnvironmentVariable(envVar);
         if (string.IsNullOrWhiteSpace(conn))
+        {
             Assert.Skip($"{envVar} is not set; this test needs a local SQL Server.");
+        }
 
         await using var c = new SqlConnection(conn);
         await c.OpenAsync(TestContext.Current.CancellationToken);
@@ -152,9 +158,13 @@ public class RouteViewerProcRowShapeGuardTests
             var underlying = Nullable.GetUnderlyingType(p.PropertyType);
             var actual = underlying ?? p.PropertyType;
             if (actual != expected)
+            {
                 problems.Add($"{p.Name}: proc returns {col.SqlType}, property is {actual.Name}{(underlying != null ? "?" : "")}, expected {expected.Name}");
+            }
             else if (col.Nullable && p.PropertyType.IsValueType && underlying == null)
+            {
                 problems.Add($"{p.Name}: proc column {col.SqlType} is nullable, property {p.PropertyType.Name} is not");
+            }
         }
         Assert.True(problems.Count == 0, $"{rowType} does not match the proc on {envVar}:\n{string.Join("\n", problems)}");
     }

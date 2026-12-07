@@ -51,7 +51,10 @@ public static class BulkImportDateParser
     public static DateTime? ParseDate(string? raw, bool isUsTenant)
     {
         var s = raw?.Trim();
-        if (string.IsNullOrEmpty(s)) return null;
+        if (string.IsNullOrEmpty(s))
+        {
+            return null;
+        }
 
         // Only the date part decides the date; a trailing time is ignored.
         var isoLike = s.Length >= 5 && char.IsDigit(s[0]) && s.IndexOf('-') == 4;
@@ -60,21 +63,42 @@ public static class BulkImportDateParser
 
         if (isoLike)
         {
-            if (!Exact(datePart, Iso, out var iso)) return null;
-            if (iso.Year == 1899) return null; // Excel time-only cell
+            if (!Exact(datePart, Iso, out var iso))
+            {
+                return null;
+            }
+
+            if (iso.Year == 1899)
+            {
+                return null; // Excel time-only cell
+            }
+
             return iso;
         }
 
         var dayFirst = DayMonthName.Match(s);
         if (dayFirst.Success)
+        {
             return Named(dayFirst.Groups[3].Value, dayFirst.Groups[2].Value, dayFirst.Groups[1].Value);
+        }
+
         var monthFirst = MonthNameDay.Match(s);
         if (monthFirst.Success)
+        {
             return Named(monthFirst.Groups[3].Value, monthFirst.Groups[1].Value, monthFirst.Groups[2].Value);
+        }
 
         var (primary, fallback) = isUsTenant ? (MonthFirst, DayFirst) : (DayFirst, MonthFirst);
-        if (Exact(datePart, primary, out var dt)) return dt;
-        if (Exact(datePart, fallback, out dt)) return dt;
+        if (Exact(datePart, primary, out var dt))
+        {
+            return dt;
+        }
+
+        if (Exact(datePart, fallback, out dt))
+        {
+            return dt;
+        }
+
         return null;
     }
 
@@ -82,16 +106,26 @@ public static class BulkImportDateParser
     public static TimeSpan? ParseTime(string? raw)
     {
         var s = raw?.Trim();
-        if (string.IsNullOrEmpty(s)) return null;
+        if (string.IsNullOrEmpty(s))
+        {
+            return null;
+        }
 
         // Time carried on an ISO datetime, including Excel's 1899-12-31T08:30:00.
         if (s.Length >= 10 && char.IsDigit(s[0]) && s.IndexOf('-') == 4)
         {
             var cut = s.IndexOfAny(['T', ' ']);
-            if (cut < 0) return null;
+            if (cut < 0)
+            {
+                return null;
+            }
+
             s = s[(cut + 1)..].TrimEnd('Z');
             var offset = s.IndexOfAny(['+', '-']);
-            if (offset > 0) s = s[..offset];
+            if (offset > 0)
+            {
+                s = s[..offset];
+            }
         }
 
         return DateTime.TryParseExact(s, TimeFormats, Invariant20yy, DateTimeStyles.AllowInnerWhite, out var t)
@@ -105,9 +139,17 @@ public static class BulkImportDateParser
         var month = name == "sept" ? 9
             : Array.FindIndex(MonthNames, m => m == name || (name.Length == 3 && m.StartsWith(name, StringComparison.Ordinal))) + 1;
         var y = int.Parse(year, CultureInfo.InvariantCulture);
-        if (y < 100) y += 2000;
+        if (y < 100)
+        {
+            y += 2000;
+        }
+
         var d = int.Parse(day, CultureInfo.InvariantCulture);
-        if (month < 1 || d < 1 || d > DateTime.DaysInMonth(y, month)) return null;
+        if (month < 1 || d < 1 || d > DateTime.DaysInMonth(y, month))
+        {
+            return null;
+        }
+
         return new DateTime(y, month, d);
     }
 

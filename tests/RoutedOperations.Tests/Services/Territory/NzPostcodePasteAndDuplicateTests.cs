@@ -95,9 +95,9 @@ public class NzPostcodePasteAndDuplicateTests
         Assert.Equal("Mount Maunganui", skipped.ZoneLabel);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.BulkZonePostcodes.SingleAsync(p => p.PostCode == 3200);
+        var row = await db.BulkZonePostcodes.SingleAsync(p => p.PostCode == 3200, TestContext.Current.CancellationToken);
         Assert.Equal(2, row.Zone);
-        Assert.Equal(3, await db.BulkZonePostcodes.CountAsync());
+        Assert.Equal(3, await db.BulkZonePostcodes.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public class NzPostcodePasteAndDuplicateTests
         Assert.Equal(new[] { "0110" }, result.AlreadyInThisZone);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(1, await db.BulkZonePostcodes.CountAsync(p => p.PostCode == 110));
+        Assert.Equal(1, await db.BulkZonePostcodes.CountAsync(p => p.PostCode == 110, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public class NzPostcodePasteAndDuplicateTests
             // Urgent's 3,025 rows, which is why no lookup table is involved.
             pre.BulkZonePostcodes.Add(new BulkZonePostcode
             { Id = 9, PostcodeGroupId = 2, Zone = 1, PostCode = 112, Name = "Kamo", DepotId = 4 });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var result = await Svc(opts).PasteNzPostcodesAsync(1, 1,
@@ -140,7 +140,7 @@ public class NzPostcodePasteAndDuplicateTests
         Assert.Equal(new[] { "0112" }, result.Added);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var added = await db.BulkZonePostcodes.SingleAsync(p => p.PostcodeGroupId == 1 && p.PostCode == 112);
+        var added = await db.BulkZonePostcodes.SingleAsync(p => p.PostcodeGroupId == 1 && p.PostCode == 112, TestContext.Current.CancellationToken);
         Assert.Equal(1, added.Zone);
         Assert.Equal("Kamo", added.Name);
         // Inherits the group's depot, so a row cannot point somewhere the
@@ -164,7 +164,7 @@ public class NzPostcodePasteAndDuplicateTests
         Assert.Equal(new[] { "0999" }, result.Added);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var added = await db.BulkZonePostcodes.SingleAsync(p => p.PostcodeGroupId == 1 && p.PostCode == 999);
+        var added = await db.BulkZonePostcodes.SingleAsync(p => p.PostcodeGroupId == 1 && p.PostCode == 999, TestContext.Current.CancellationToken);
         Assert.Equal(string.Empty, added.Name);
     }
 
@@ -219,12 +219,12 @@ public class NzPostcodePasteAndDuplicateTests
         // Both zones and every code carried over, with the zone numbers kept:
         // a copy that renumbered zones would price differently from the
         // original it was made from.
-        var copied = await db.BulkZonePostcodes.Where(p => p.PostcodeGroupId == copyId).ToListAsync();
+        var copied = await db.BulkZonePostcodes.Where(p => p.PostcodeGroupId == copyId).ToListAsync(TestContext.Current.CancellationToken);
         Assert.Equal([110, 3110, 3200], copied.OrderBy(p => p.PostCode).Select(p => p.PostCode));
         Assert.Equal([1, 1, 2], copied.OrderBy(p => p.PostCode).Select(p => p.Zone));
         Assert.Equal("Whangarei", copied.Single(p => p.PostCode == 110).Name);
         // The original is untouched.
-        Assert.Equal(3, await db.BulkZonePostcodes.CountAsync(p => p.PostcodeGroupId == 1));
+        Assert.Equal(3, await db.BulkZonePostcodes.CountAsync(p => p.PostcodeGroupId == 1, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public class NzPostcodePasteAndDuplicateTests
             {
                 BulkRunScheduleId = 7447, ScheduleId = 694, DayOfWeek = 1, PostcodeGroupId = 1
             });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var result = await Svc(opts).DuplicatePostcodeGroupAsync(1,
@@ -249,8 +249,8 @@ public class NzPostcodePasteAndDuplicateTests
         await using var db = new DynamicDespatchDbContext(opts);
         Assert.Equal(0, await db.TblBulkRunScheduleDays
             .CountAsync(d => d.PostcodeGroupId == result.Group.Id
-                          || d.PickupPostcodeGroupId == result.Group.Id));
-        Assert.Equal(1, await db.TblBulkRunScheduleDays.CountAsync(d => d.PostcodeGroupId == 1));
+                          || d.PickupPostcodeGroupId == result.Group.Id, TestContext.Current.CancellationToken));
+        Assert.Equal(1, await db.TblBulkRunScheduleDays.CountAsync(d => d.PostcodeGroupId == 1, TestContext.Current.CancellationToken));
     }
 
     // ─── MAP PANEL ─────────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ public class NzPostcodePasteAndDuplicateTests
             pre.ZipPolygons.AddRange(
                 new ZipPolygon { ZipPolygonId = 1, Zip = "0110", Latitude = -35.72m, Longitude = 174.32m, Wkt = "POLYGON((174.3 -35.7, 174.4 -35.7, 174.4 -35.8, 174.3 -35.8, 174.3 -35.7))" },
                 new ZipPolygon { ZipPolygonId = 2, Zip = "3110", Latitude = -37.68m, Longitude = 176.17m, Wkt = "POLYGON((176.1 -37.6, 176.2 -37.6, 176.2 -37.7, 176.1 -37.7, 176.1 -37.6))" });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var map = await Svc(opts).GetZoneMapAsync(1);
@@ -293,7 +293,7 @@ public class NzPostcodePasteAndDuplicateTests
         {
             pre.ZipPolygons.Add(new ZipPolygon
             { ZipPolygonId = 1, Zip = "0110", Latitude = -35.72m, Longitude = 174.32m, Wkt = "POLYGON((174.3 -35.7, 174.4 -35.7, 174.4 -35.8, 174.3 -35.8, 174.3 -35.7))" });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var map = await Svc(opts).GetZoneMapAsync(1);
@@ -329,7 +329,7 @@ public class NzPostcodePasteAndDuplicateTests
             pre.BulkZonePolygons.AddRange(
                 new BulkZonePolygon { Id = 1, PostcodeGroupId = 1, PolygonId = 41, Zone = 1, Active = true, CreatedBy = "seed" },
                 new BulkZonePolygon { Id = 2, PostcodeGroupId = 1, PolygonId = 42, Zone = 2, Active = true, CreatedBy = "seed" });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var result = await Svc(opts).DuplicatePostcodeGroupAsync(1,
@@ -340,15 +340,15 @@ public class NzPostcodePasteAndDuplicateTests
         await using var db = new DynamicDespatchDbContext(opts);
         var copied = await db.BulkZonePolygons
             .Where(z => z.PostcodeGroupId == result.Group.Id)
-            .OrderBy(z => z.PolygonId).ToListAsync();
+            .OrderBy(z => z.PolygonId).ToListAsync(TestContext.Current.CancellationToken);
         // Same shapes, same zones. The shape itself is not cloned, so the id
         // is carried across rather than replaced.
         Assert.Equal(new[] { 41, 42 }, copied.Select(z => z.PolygonId).ToArray());
         Assert.Equal(new[] { 1, 2 }, copied.Select(z => z.Zone).ToArray());
         Assert.All(copied, z => Assert.True(z.Active));
         // No polygon rows were created or moved: the shapes are shared.
-        Assert.Equal(2, await db.BulkRunPolygons.CountAsync());
-        Assert.Equal(2, await db.BulkZonePolygons.CountAsync(z => z.PostcodeGroupId == 1));
+        Assert.Equal(2, await db.BulkRunPolygons.CountAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(2, await db.BulkZonePolygons.CountAsync(z => z.PostcodeGroupId == 1, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -364,7 +364,7 @@ public class NzPostcodePasteAndDuplicateTests
                 new BulkRunPolygon { PolygonId = 41, Name = "Mount Coast", Active = true, CreatedBy = "seed" });
             pre.BulkZonePolygons.Add(
                 new BulkZonePolygon { Id = 1, PostcodeGroupId = 1, PolygonId = 41, Zone = 1, Active = false, CreatedBy = "seed" });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var result = await Svc(opts).DuplicatePostcodeGroupAsync(1,
@@ -373,7 +373,7 @@ public class NzPostcodePasteAndDuplicateTests
         Assert.Equal(0, result.PolygonsCopied);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(0, await db.BulkZonePolygons.CountAsync(z => z.PostcodeGroupId == result.Group.Id));
+        Assert.Equal(0, await db.BulkZonePolygons.CountAsync(z => z.PostcodeGroupId == result.Group.Id, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -390,7 +390,7 @@ public class NzPostcodePasteAndDuplicateTests
             pre.BulkZonePolygons.AddRange(
                 new BulkZonePolygon { Id = 1, PostcodeGroupId = 1, PolygonId = 41, Zone = 4, Active = true, CreatedBy = "seed" },
                 new BulkZonePolygon { Id = 2, PostcodeGroupId = 2, PolygonId = 41, Zone = 2, Active = true, CreatedBy = "seed" });
-            await pre.SaveChangesAsync();
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var svc = Svc(opts);
@@ -422,7 +422,7 @@ public class NzPostcodePasteAndDuplicateTests
         Assert.Contains("already sits on this depot", ex.Message);
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(2, await db.BulkZonePostcodeGroups.CountAsync());
+        Assert.Equal(2, await db.BulkZonePostcodeGroups.CountAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -438,10 +438,10 @@ public class NzPostcodePasteAndDuplicateTests
             new PostcodeGroupDuplicateRequest { Name = "Taken Name", DepotId = 8 });
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var copy = await db.BulkZonePostcodeGroups.SingleAsync(g => g.Id == result.Group.Id);
+        var copy = await db.BulkZonePostcodeGroups.SingleAsync(g => g.Id == result.Group.Id, TestContext.Current.CancellationToken);
         Assert.Equal("Taken Name", copy.Name);
         Assert.Equal(8, copy.DepotId);
-        Assert.Equal(2, await db.BulkZonePostcodeGroups.CountAsync(g => g.Name == "Taken Name"));
+        Assert.Equal(2, await db.BulkZonePostcodeGroups.CountAsync(g => g.Name == "Taken Name", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -454,9 +454,9 @@ public class NzPostcodePasteAndDuplicateTests
             new PostcodeGroupDuplicateRequest { Name = "BOP Regional (Hamilton)", DepotId = 8 });
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(8, (await db.BulkZonePostcodeGroups.SingleAsync(g => g.Id == result.Group.Id)).DepotId);
+        Assert.Equal(8, (await db.BulkZonePostcodeGroups.SingleAsync(g => g.Id == result.Group.Id, TestContext.Current.CancellationToken)).DepotId);
         Assert.All(
-            await db.BulkZonePostcodes.Where(p => p.PostcodeGroupId == result.Group.Id).ToListAsync(),
+            await db.BulkZonePostcodes.Where(p => p.PostcodeGroupId == result.Group.Id).ToListAsync(TestContext.Current.CancellationToken),
             p => Assert.Equal(8, p.DepotId));
     }
 

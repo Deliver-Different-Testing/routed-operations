@@ -1,7 +1,6 @@
 // Message Centre pure rules: what a receiver reads, what status dispatch sees,
 // and that a scheduled time lands on the right UTC instant.
 using RoutedOperations.Core.Application.Services.MessageCentre;
-using Xunit;
 
 namespace RoutedOperations.Tests.Services.MessageCentre;
 
@@ -103,12 +102,11 @@ public class MessageCentreRulesTests
     public void Job_outcome_prefers_a_decision_over_a_reply_and_the_newest_decision()
     {
         var t = new DateTime(2026, 12, 2, 1, 0, 0, DateTimeKind.Utc);
-        Assert.Equal("Reschedule", MessageCentreRules.JobOutcome(new (string?, DateTime)[]
-        {
-            ("Confirmed", t), ("Reschedule", t.AddHours(1)), ("Replied", t.AddHours(2)), (null, t.AddHours(3)),
-        }));
-        Assert.Equal("Replied", MessageCentreRules.JobOutcome(new (string?, DateTime)[] { ("Replied", t) }));
-        Assert.Null(MessageCentreRules.JobOutcome(Array.Empty<(string?, DateTime)>()));
+        Assert.Equal("Reschedule", MessageCentreRules.JobOutcome([
+            ("Confirmed", t), ("Reschedule", t.AddHours(1)), ("Replied", t.AddHours(2)), (null, t.AddHours(3))
+        ]));
+        Assert.Equal("Replied", MessageCentreRules.JobOutcome([("Replied", t)]));
+        Assert.Null(MessageCentreRules.JobOutcome([]));
     }
 
     [Fact]

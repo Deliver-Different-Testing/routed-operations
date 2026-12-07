@@ -47,7 +47,7 @@ public class RecurringLinehaulServiceDeleteTests
         {
             Id = 100, LinehaulRunId = 1, Active = true, Name = "b1"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.DeleteAsync(1);
 
@@ -64,7 +64,7 @@ public class RecurringLinehaulServiceDeleteTests
         {
             Id = 100, LinehaulRunId = 1, Active = false, Name = "b1"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.DeleteAsync(1);
 
@@ -93,7 +93,7 @@ public class RecurringLinehaulServiceDeleteTests
         var svc = NewSvc(out var seed);
         SeedRun(seed, 1);
         seed.TblbulkLinehaulRuns.Add(new TblbulkLinehaulRun { Id = 2, RunName = "R2", FromDepotId = 1, ToDepotId = 2, Mode = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.DeleteAsync(1);
 

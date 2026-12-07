@@ -29,7 +29,7 @@ public class RecurringLinehaulServiceLookupsTests
             new TblBulkRegion { BulkRegionId = 1, Name = "Auckland", Active = true },
             new TblBulkRegion { BulkRegionId = 2, Name = "Retired", Active = false },
             new TblBulkRegion { BulkRegionId = 3, Name = "Unknown", Active = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookups = await svc.GetLookupsAsync();
 
@@ -46,7 +46,7 @@ public class RecurringLinehaulServiceLookupsTests
             new TblBulkRegion { BulkRegionId = 1, Name = "Wellington", Active = true },
             new TblBulkRegion { BulkRegionId = 2, Name = "Auckland", Active = true },
             new TblBulkRegion { BulkRegionId = 3, Name = "Christchurch", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookups = await svc.GetLookupsAsync();
 
@@ -59,7 +59,7 @@ public class RecurringLinehaulServiceLookupsTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 99, Name = "Depot99", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = (await svc.GetLookupsAsync()).Depots.Single();
 
@@ -72,7 +72,7 @@ public class RecurringLinehaulServiceLookupsTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 1, Name = null, Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = (await svc.GetLookupsAsync()).Depots.Single();
 
@@ -86,7 +86,7 @@ public class RecurringLinehaulServiceLookupsTests
         seed.TucCouriers.AddRange(
             new TucCourier { UccrId = 1, UccrName = "Alice", UccrSurname = "One", Code = "A1", Active = true },
             new TucCourier { UccrId = 2, UccrName = "Bob", UccrSurname = "Two", Code = "B2", Active = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookups = await svc.GetLookupsAsync();
 
@@ -102,7 +102,7 @@ public class RecurringLinehaulServiceLookupsTests
             new TucCourier { UccrId = 1, UccrName = "Bob", UccrSurname = "Zed", Code = "B", Active = true },
             new TucCourier { UccrId = 2, UccrName = "Alice", UccrSurname = "Baker", Code = "A2", Active = true },
             new TucCourier { UccrId = 3, UccrName = "Alice", UccrSurname = "Adams", Code = "A1", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookups = await svc.GetLookupsAsync();
 
@@ -114,7 +114,7 @@ public class RecurringLinehaulServiceLookupsTests
     {
         var svc = NewSvc(out var seed);
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "Alice", UccrSurname = "Smith", Code = "AS", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var courier = (await svc.GetLookupsAsync()).Couriers.Single();
 
@@ -126,7 +126,7 @@ public class RecurringLinehaulServiceLookupsTests
     {
         var svc = NewSvc(out var seed);
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "Solo", UccrSurname = string.Empty, Code = "S", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var courier = (await svc.GetLookupsAsync()).Couriers.Single();
 
@@ -138,7 +138,7 @@ public class RecurringLinehaulServiceLookupsTests
     {
         var svc = NewSvc(out var seed);
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "N", UccrSurname = "C", Code = null, Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var courier = (await svc.GetLookupsAsync()).Couriers.Single();
 

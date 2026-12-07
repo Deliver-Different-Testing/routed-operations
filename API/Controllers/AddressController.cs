@@ -114,7 +114,10 @@ public class AddressController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await addressService.Geocode(request));
         }
         catch (Exception e)
@@ -209,7 +212,11 @@ public class AddressController(
         try
         {
             var result = await hereGeocodeService.ReverseGeocodeAsync(lat, lng, country);
-            if (result == null) return Ok(new { found = false });
+            if (result == null)
+            {
+                return Ok(new { found = false });
+            }
+
             return Ok(new
             {
                 found = true,
@@ -242,7 +249,11 @@ public class AddressController(
         try
         {
             var result = await hereGeocodeService.GeocodeAsync(address, country);
-            if (result == null) return Ok(new { found = false });
+            if (result == null)
+            {
+                return Ok(new { found = false });
+            }
+
             return Ok(new
             {
                 found = true,

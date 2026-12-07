@@ -58,7 +58,7 @@ public class AddressServiceTests
     {
         var svc = NewSvc(out var seed, countryCode: "US");
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Ignored", City = "X", PostCode = "1000", Alias = "", GoogleSuburbAlias = "" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetSuburbs(Guid.NewGuid());
 
@@ -73,7 +73,7 @@ public class AddressServiceTests
         seed.TucSuburbs.AddRange(
             new TucSuburb { UcsuId = 1, UcsuName = "Zeta", City = "Auckland", PostCode = "1010", Alias = "", GoogleSuburbAlias = "" },
             new TucSuburb { UcsuId = 2, UcsuName = "Alpha", City = "  ", PostCode = "23", Alias = ",", GoogleSuburbAlias = "GAlias" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetSuburbs(Guid.NewGuid());
 
@@ -103,7 +103,7 @@ public class AddressServiceTests
         await using (var seed = BulkImportTestHarness.Context(opts))
         {
             seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Post", City = "X", PostCode = "1000", Alias = "", GoogleSuburbAlias = "" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var second = await svc.GetSuburbs(mid);
@@ -130,7 +130,7 @@ public class AddressServiceTests
         seed.ZoneZips.AddRange(
             new ZoneZip { ZoneZipId = 1, ZoneNumber = 2, ZoneNameId = 1, ZoneName = zone, Zip = "10001", ClientId = 5 },
             new ZoneZip { ZoneZipId = 2, ZoneNumber = 1, ZoneNameId = 1, ZoneName = zone, Zip = "10002", ClientId = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetZipCodes(Guid.NewGuid());
 
@@ -148,7 +148,7 @@ public class AddressServiceTests
             new TblBulkRegion { BulkRegionId = 1, Name = "Zeta", Active = true, FromCompany = "ZCo", FromAddress = "Z1", AddressLine5 = "C1", AddressLine6 = "S1", AddressLine7 = "Z1" },
             new TblBulkRegion { BulkRegionId = 2, Name = "Alpha", Active = true },
             new TblBulkRegion { BulkRegionId = 3, Name = "Inactive", Active = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetRegions(Guid.NewGuid());
 
@@ -171,7 +171,7 @@ public class AddressServiceTests
             new ZipPolygon { ZipPolygonId = 3, Zip = "" },      // empty
             new ZipPolygon { ZipPolygonId = 4, Zip = null },    // null
             new ZipPolygon { ZipPolygonId = 5, Zip = "10002" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetZipPolygons(Guid.NewGuid());
 
@@ -259,7 +259,7 @@ public class AddressServiceTests
             DeliveryLatitude = "0",
             DeliveryLongitude = "0"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var input = new AddressDto { Address = "500 Main St", City = "NYC", ZipCode = "10001" };
         var req = new GeocodeRequest { Addresses = new List<AddressDto> { input } };
@@ -295,7 +295,7 @@ public class AddressServiceTests
             new BulkZonePostcode { Id = 3, PostCode = 6011, DepotId = 2, Depot = depotB, PostcodeGroupId = null },
             new BulkZonePostcode { Id = 4, PostCode = 9999, DepotId = 1, Depot = depotA, PostcodeGroupId = 42 } // grouped -> excluded
         );
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid());
 
@@ -331,7 +331,7 @@ public class AddressServiceTests
             new TblBulkRunSchedule { BulkRunScheduleId = 1, Name = "CHC", ClientId = 5, Region = 1, DayOfWeek = 1 },
             // Other client's schedule at the airline depot does not count.
             new TblBulkRunSchedule { BulkRunScheduleId = 2, Name = "AIR", ClientId = 6, Region = 2, DayOfWeek = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid(), clientId: 5);
 
@@ -369,7 +369,7 @@ public class AddressServiceTests
         // Schedules NEW day rows always hang off a header; ClientId NULL
         // alone no longer makes a row a default (bulk-import-schedule-client-links).
         DefaultHeaders(seed, 902, 903);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid(), clientId: 5);
 
@@ -404,7 +404,7 @@ public class AddressServiceTests
         // Schedules NEW day rows always hang off a header; ClientId NULL
         // alone no longer makes a row a default (bulk-import-schedule-client-links).
         DefaultHeaders(seed, 902, 903);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         foreach (var clientId in new int?[] { null, 5 })
         {
@@ -442,7 +442,7 @@ public class AddressServiceTests
         // Schedules NEW day rows always hang off a header; ClientId NULL
         // alone no longer makes a row a default (bulk-import-schedule-client-links).
         DefaultHeaders(seed, 902);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid(), clientId: 5);
 
@@ -479,7 +479,7 @@ public class AddressServiceTests
         // Schedules NEW day rows always hang off a header; ClientId NULL
         // alone no longer makes a row a default (bulk-import-schedule-client-links).
         DefaultHeaders(seed, 901);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid(), clientId: 5);
 
@@ -500,7 +500,7 @@ public class AddressServiceTests
             new BulkZonePostcode { Id = 2, PostCode = 1010, Zone = 1, DepotId = 2, Depot = b },
             new BulkZonePostcode { Id = 3, PostCode = 1020, Zone = 1, DepotId = 2, Depot = b },
             new BulkZonePostcode { Id = 4, PostCode = 1020, Zone = 1, DepotId = 1, Depot = a });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetPostcodesByDepotAsync(Guid.NewGuid());
 
@@ -527,7 +527,7 @@ public class AddressServiceTests
             new ZoneZip { ZoneZipId = 1, ZoneNameId = 1, ZoneName = zn1, Zip = "A" },
             new ZoneZip { ZoneZipId = 2, ZoneNameId = 1, ZoneName = zn1, Zip = "B" },
             new ZoneZip { ZoneZipId = 3, ZoneNameId = 2, ZoneName = zn2, Zip = "C" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetZipCodesByLocationAsync(Guid.NewGuid());
 
@@ -584,7 +584,7 @@ public class AddressServiceTests
         var depot = new TblBulkRegion { BulkRegionId = 1, Name = "Auckland" };
         seed.TblBulkRegions.Add(depot);
         seed.BulkZonePostcodes.Add(new BulkZonePostcode { Id = 1, PostCode = 1010, DepotId = 1, Depot = depot, PostcodeGroupId = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var req = new SortPostcodesByRegionRequest { Postcodes = ["1010", "9999"] };
         var resp = await svc.SortPostcodesByRegionAsync(req);

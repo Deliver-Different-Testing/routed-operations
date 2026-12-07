@@ -28,14 +28,21 @@ public class RouteViewerMarkLostSqlServerTests
     {
         var conn = Environment.GetEnvironmentVariable("RO_SQLSERVER_TEST_CONN");
         if (string.IsNullOrWhiteSpace(conn))
+        {
             Assert.Skip("RO_SQLSERVER_TEST_CONN is not set; this test needs a local SQL Server.");
+        }
+
         return conn!;
     }
 
     private static async Task<object?> ScalarAsync(SqlConnection c, SqlTransaction? tx, string sql, int? jobId = null)
     {
         await using var cmd = new SqlCommand(sql, c, tx);
-        if (jobId != null) cmd.Parameters.AddWithValue("@id", jobId.Value);
+        if (jobId != null)
+        {
+            cmd.Parameters.AddWithValue("@id", jobId.Value);
+        }
+
         return await cmd.ExecuteScalarAsync();
     }
 
@@ -82,7 +89,11 @@ public class RouteViewerMarkLostSqlServerTests
               AND p.ucjbVoid = 0 AND ISNULL(p.ucjbJobDone, 0) = 0
             ORDER BY d.ucjbID DESC";
         var picked = await ScalarAsync(c, null, pick);
-        if (picked is null or DBNull) Assert.Skip("No open routed DEL leg in this database.");
+        if (picked is null or DBNull)
+        {
+            Assert.Skip("No open routed DEL leg in this database.");
+        }
+
         var jobId = (int)picked;
         var statusBefore = Convert.ToInt32(await ScalarAsync(c, null, "SELECT ucjbStatus FROM dbo.tucJob WHERE ucjbID = @id", jobId));
 

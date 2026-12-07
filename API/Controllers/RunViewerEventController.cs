@@ -85,7 +85,11 @@ public class RunViewerEventController(
     public async Task<IActionResult> CloseEvent(int eventId, [FromBody] CloseEventRequest request)
     {
         var ok = await eventService.CloseEventAsync(eventId, request.ClosedBy ?? "unknown");
-        if (!ok) return NotFound(new { message = "Event not found or NP-scoped." });
+        if (!ok)
+        {
+            return NotFound(new { message = "Event not found or NP-scoped." });
+        }
+
         return Ok(new { response = "ok" });
     }
 
@@ -96,9 +100,16 @@ public class RunViewerEventController(
     public async Task<IActionResult> AddReply(int eventId, [FromBody] AddEventReplyRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Note))
+        {
             return BadRequest(new { message = "Note is required." });
+        }
+
         var ok = await eventService.AddEventReplyAsync(eventId, request.Note, request.UserName ?? "unknown");
-        if (!ok) return NotFound(new { message = "Event not found or NP-scoped." });
+        if (!ok)
+        {
+            return NotFound(new { message = "Event not found or NP-scoped." });
+        }
+
         return Ok(new { response = "ok" });
     }
 
@@ -108,15 +119,21 @@ public class RunViewerEventController(
     [HttpPost("client-intel/photo")]
     [RequestSizeLimit(20 * 1024 * 1024)]
     public async Task<IActionResult> UploadIntelPhoto(
-        [FromForm] IFormFile file,
+        [FromForm] IFormFile? file,
         [FromForm] string mobile,
         [FromForm] string? description = null,
         [FromServices] S3PhotoReader s3 = null!)
     {
         if (file == null || file.Length == 0)
+        {
             return BadRequest(new { message = "file is required." });
+        }
+
         if (string.IsNullOrWhiteSpace(mobile))
+        {
             return BadRequest(new { message = "mobile is required." });
+        }
+
         try
         {
             await using var stream = file.OpenReadStream();
@@ -137,7 +154,10 @@ public class RunViewerEventController(
         [FromServices] S3PhotoReader s3)
     {
         if (string.IsNullOrWhiteSpace(key))
+        {
             return BadRequest(new { message = "key is required." });
+        }
+
         try
         {
             await s3.DeleteObjectAsync(key);

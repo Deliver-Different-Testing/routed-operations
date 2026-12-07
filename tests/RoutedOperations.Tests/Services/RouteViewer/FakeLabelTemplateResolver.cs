@@ -20,7 +20,9 @@ internal sealed class FakeLabelTemplateResolver(
         if (clientId is not null && clientTemplates is not null
             && clientTemplates.TryGetValue(clientId.Value, out var ct)
             && await ctx.AlertTemplates.AnyAsync(a => a.Id == ct))
+        {
             client = ct;
+        }
 
         int? speed = null;
         if (speedId is not null)
@@ -28,7 +30,9 @@ internal sealed class FakeLabelTemplateResolver(
             var labelId = await ctx.TucJobTypes.Where(s => s.UcjtId == speedId)
                 .Select(s => s.LabelId).FirstOrDefaultAsync();
             if (labelId is not null && await ctx.AlertTemplates.AnyAsync(a => a.Id == labelId))
+            {
                 speed = labelId;
+            }
         }
 
         var settings = await ctx.TblSettings

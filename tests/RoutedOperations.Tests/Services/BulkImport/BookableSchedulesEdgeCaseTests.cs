@@ -26,7 +26,7 @@ public class BookableSchedulesEdgeCaseTests
         new() { ScheduleId = scheduleId, ClientId = clientId, CreatedUtc = DateTime.UtcNow, CreatedBy = "review" };
 
     private static async Task<string[]> Names(DynamicDespatchDbContext ctx, int clientId) =>
-        (await BookableSchedules.LoadAsync(ctx, clientId)).Select(r => r.Name).OrderBy(n => n).ToArray();
+        [.. (await BookableSchedules.LoadAsync(ctx, clientId)).Select(r => r.Name).OrderBy(n => n)];
 
     // Spec step 4: a header-less ClientId NULL day row is no longer "bookable
     // by everyone".
@@ -35,7 +35,7 @@ public class BookableSchedulesEdgeCaseTests
     {
         await using var ctx = NewContext();
         ctx.TblBulkRunSchedules.Add(Day(1, 999, "Orphan"));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Empty(await Names(ctx, Hub));
         Assert.Empty(await Names(ctx, Efw));
@@ -56,7 +56,7 @@ public class BookableSchedulesEdgeCaseTests
         ctx.BulkRunScheduleOverrides.AddRange(
             new BulkRunScheduleOverride { OverrideId = 1, ScheduleId = 1, ClientId = Hub, Scope = BulkRunScheduleOverride.ScopeSchedule, IsActive = false },
             new BulkRunScheduleOverride { OverrideId = 2, ScheduleId = 2, ClientId = Hub, Scope = BulkRunScheduleOverride.ScopeSchedule, WeekDays = "1111100" });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Weekdays Mon" }, await Names(ctx, Hub));
     }
@@ -70,7 +70,7 @@ public class BookableSchedulesEdgeCaseTests
         ctx.BulkRunScheduleHeaders.AddRange(Header(1, "Own blocking", blockDefaults: true), Header(2, "Linked default", isDefault: true));
         ctx.TblBulkRunSchedules.AddRange(Day(1, 1, "Own blocking"), Day(2, 2, "Linked default"));
         ctx.ScheduleClients.AddRange(Link(1, Hub), Link(2, Hub));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Linked default", "Own blocking" }, await Names(ctx, Hub));
     }
@@ -83,7 +83,7 @@ public class BookableSchedulesEdgeCaseTests
         ctx.BulkRunScheduleHeaders.AddRange(Header(1, "Own blocking", isActive: false, blockDefaults: true), Header(2, "Default", isDefault: true));
         ctx.TblBulkRunSchedules.AddRange(Day(1, 1, "Own blocking"), Day(2, 2, "Default"));
         ctx.ScheduleClients.Add(Link(1, Hub));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Default" }, await Names(ctx, Hub));
     }
@@ -103,7 +103,7 @@ public class BookableSchedulesEdgeCaseTests
             Day(2, 2, "Default from 50", region: 10, pickupDepotId: 50),
             Day(3, 2, "Default same-region", region: 10, pickupDepotId: 0));
         ctx.ScheduleClients.Add(Link(1, Hub));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Default same-region", "Own client-origin" }, await Names(ctx, Hub));
     }
@@ -122,7 +122,7 @@ public class BookableSchedulesEdgeCaseTests
             Day(1, 1, "Own blocking"),
             Day(2, 2, "Default naming Hub", clientId: Hub));
         ctx.ScheduleClients.Add(Link(1, Hub));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Own blocking" }, await Names(ctx, Hub));
     }

@@ -43,11 +43,21 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
     /// </summary>
     public async Task<string?> ValidateUploadAsync(QuoteUploadRequest req)
     {
-        if (req.Rows.Count == 0) return "The upload has no jobs. Check the file and try again.";
+        if (req.Rows.Count == 0)
+        {
+            return "The upload has no jobs. Check the file and try again.";
+        }
+
         var existing = await Context.TblQuoteJobs.CountAsync(j => j.QuoteSetCode == req.QuoteSetCode);
         if (existing + req.Rows.Count > QuotePricingService.MaxJobsPerSet)
+        {
             return $"A set can hold up to {QuotePricingService.MaxJobsPerSet} jobs. \"{req.QuoteSetCode}\" has {existing} and you uploaded {req.Rows.Count}. Split the file or use a new set code.";
-        if (req.QuoteSetCode.Length > 100) return "Quote set code is too long. Use 100 characters or fewer.";
+        }
+
+        if (req.QuoteSetCode.Length > 100)
+        {
+            return "Quote set code is too long. Use 100 characters or fewer.";
+        }
 
         for (var i = 0; i < req.Rows.Count; i++)
         {
@@ -58,7 +68,10 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
                 ?? Over(r.FromSuburb, 100, "From suburb") ?? Over(r.ToSuburb, 100, "To suburb")
                 ?? Over(r.FromState, 50, "From state") ?? Over(r.ToState, 50, "To state")
                 ?? Over(r.ToCompany, 200, "To company") ?? Over(r.ToContact, 200, "To contact") ?? Over(r.Reference, 100, "Reference");
-            if (tooLong != null) return $"Row {i + 1}: {tooLong}";
+            if (tooLong != null)
+            {
+                return $"Row {i + 1}: {tooLong}";
+            }
         }
         return null;
 
@@ -104,7 +117,11 @@ public class QuoteService(IDbContextFactory<DynamicDespatchDbContext> contextFac
         var rows = await Context.TblQuoteJobs
             .Where(j => j.QuoteSetCode == quoteSetCode)
             .ToListAsync();
-        if (rows.Count == 0) return 0;
+        if (rows.Count == 0)
+        {
+            return 0;
+        }
+
         Context.TblQuoteJobs.RemoveRange(rows);
         await Context.SaveChangesAsync();
         Log.Information("Deleted quote set {Set} ({Count} rows)", quoteSetCode, rows.Count);

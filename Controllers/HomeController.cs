@@ -41,24 +41,21 @@ public record AppUserBootstrap(
     bool BypassesFeatureSwitches = false);
 
 /// <summary>
-/// SPA fallback + tenant claim enrichment. Also seeds the tenant Despatch
-/// connection string into the Redis cache so the very first API call after
-/// login can resolve its DbContext without extra round-trips.
+/// The signed-in user's bootstrap for the SPA (GET /api/session/bootstrap): tenant claim enrichment,
+/// plus seeding the tenant Despatch connection string into the Redis cache so the very first API
+/// call after login can resolve its DbContext without extra round-trips. The SPA itself is the
+/// Vite-built index.html, served by the SPA fallback in Program.cs.
 /// </summary>
 [Authorize]
 [NoFeatureCheck("serves the SPA shell and bootstrap every page needs; pages are gated client side and by their APIs")]
 public class HomeController(
     IConnectionStringManager connectionStringManager,
     AppSettings appSettings,
-    DeliverDifferent.AccessControl.Features.IFeatureSwitchBypass featureSwitchBypass) : Controller
+    DeliverDifferent.AccessControl.Features.IFeatureSwitchBypass featureSwitchBypass) : ControllerBase
 {
+    [HttpGet("/api/session/bootstrap")]
     public async Task<IActionResult> Index()
     {
-        // If someone lands here via /api/* the fallback shouldn't render the SPA - return 404 so
-        // downstream fetch consumers see a real failure instead of HTML.
-        if (HttpContext.Request.Path.StartsWithSegments("/api"))
-            return NotFound();
-
         var connectionString = HttpContext.User.Claims
             .FirstOrDefault(x => x.Type == "Connection")?.Value;
         var tenantId = HttpContext.User.Claims
@@ -92,12 +89,15 @@ public class HomeController(
         if (string.IsNullOrEmpty(connectionString) || string.IsNullOrEmpty(tenantId))
         {
             Log.Error("Connection string or tenant id missing - redirecting to login");
-            return Redirect(Environment.GetEnvironmentVariable("PublicPath") ?? "https://deliverdifferent.com/");
+            // A fetch cannot follow a cross-origin login redirect, so name the login page and let the SPA go there.
+            return Unauthorized(new { loginUrl = Environment.GetEnvironmentVariable("PublicPath") ?? "https://deliverdifferent.com/" });
         }
 
         var credentials = Environment.GetEnvironmentVariable("SQLCredentials");
         if (string.IsNullOrEmpty(credentials))
+        {
             throw new InvalidOperationException("Env var 'SQLCredentials' is not set.");
+        }
 
         await connectionStringManager.SetConnectionStringAsync(
             TenantConnectionCache.Key(tenantId),
@@ -165,10 +165,13 @@ public class HomeController(
             DespatchWebBaseUrl: string.IsNullOrEmpty(appSettings.DespatchWebBaseUrl) ? null : appSettings.DespatchWebBaseUrl,
             BypassesFeatureSwitches: featureSwitchBypass.Bypasses(HttpContext.User));
 
-        return View(bootstrap);
+        return Ok(bootstrap);
     }
 
     [AllowAnonymous]
     [HttpGet("/Forbidden")]
-    public IActionResult Forbidden() => View();
+    public IActionResult Forbidden() => Content(
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\" /><title>Access denied</title></head>"
+        + "<body><h1>403 - Access denied</h1><p>You do not have permission to view this resource.</p></body></html>",
+        "text/html");
 }

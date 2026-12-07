@@ -29,7 +29,7 @@ public class BookableSchedulesTests
         new() { ScheduleId = scheduleId, ClientId = clientId, CreatedUtc = DateTime.UtcNow, CreatedBy = "test" };
 
     private static async Task<string[]> NamesFor(DynamicDespatchDbContext ctx, int clientId) =>
-        (await BookableSchedules.LoadAsync(ctx, clientId)).Select(r => r.Name).OrderBy(n => n).ToArray();
+        [.. (await BookableSchedules.LoadAsync(ctx, clientId)).Select(r => r.Name).OrderBy(n => n)];
 
     // Cheetah after the Schedules NEW fix (Specific clients, IsDefault 0):
     // Hub Group's schedule is linked to Hub Group only, CAPS Route 4 to CAPS
@@ -41,7 +41,7 @@ public class BookableSchedulesTests
         ctx.BulkRunScheduleHeaders.AddRange(Header(3, "Hub Group Tue Residential"), Header(11, "CAPS Route 4"));
         ctx.TblBulkRunSchedules.AddRange(Day(17, 3, "Hub Group Tue Residential"), Day(18, 11, "CAPS Route 4"));
         ctx.ScheduleClients.AddRange(Link(3, HubGroup), Link(11, Caps));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         // Control: each linked client still gets its own schedule.
         Assert.Equal(new[] { "Hub Group Tue Residential" }, await NamesFor(ctx, HubGroup));
@@ -60,12 +60,12 @@ public class BookableSchedulesTests
         ctx.BulkRunScheduleHeaders.Add(Header(3, "Hub Group Tue Residential", isDefault: true));
         ctx.TblBulkRunSchedules.Add(Day(17, 3, "Hub Group Tue Residential"));
         ctx.ScheduleClients.Add(Link(3, HubGroup));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Hub Group Tue Residential" }, await NamesFor(ctx, Efw));
-        var hub = Assert.Single(await BookableSchedules.LoadAsync(ctx, HubGroup));
+        var hub = Assert.Single(await BookableSchedules.LoadAsync(ctx, HubGroup, TestContext.Current.CancellationToken));
         Assert.True(hub.IsClientOwn);
-        var efw = Assert.Single(await BookableSchedules.LoadAsync(ctx, Efw));
+        var efw = Assert.Single(await BookableSchedules.LoadAsync(ctx, Efw, TestContext.Current.CancellationToken));
         Assert.False(efw.IsClientOwn);
     }
 
@@ -79,7 +79,7 @@ public class BookableSchedulesTests
         ctx.BulkRunScheduleHeaders.AddRange(Header(1, "Own"), Header(2, "Default", isDefault: true), Header(3, "Someone else's"));
         ctx.TblBulkRunSchedules.AddRange(Day(1, 1, "Own"), Day(2, 2, "Default"), Day(3, 3, "Someone else's"));
         ctx.ScheduleClients.AddRange(Link(1, HubGroup), Link(3, Caps));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Default", "Own" }, await NamesFor(ctx, HubGroup));
         Assert.Equal(new[] { "Default" }, await NamesFor(ctx, Efw));
@@ -96,7 +96,7 @@ public class BookableSchedulesTests
         ctx.BulkRunScheduleHeaders.AddRange(Header(1, "Default", isDefault: true), copy);
         ctx.TblBulkRunSchedules.AddRange(Day(1, 1, "Default"), Day(2, 2, "Default (Hub Group copy)"));
         ctx.ScheduleClients.Add(Link(2, HubGroup));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Default (Hub Group copy)" }, await NamesFor(ctx, HubGroup));
         Assert.Equal(new[] { "Default" }, await NamesFor(ctx, Efw));
@@ -117,7 +117,7 @@ public class BookableSchedulesTests
             Day(3, 2, "Default other speed", region: 10, speed: 2),
             Day(4, 2, "Default other depot", region: 11, speed: 1));
         ctx.ScheduleClients.Add(Link(1, HubGroup));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Default other depot", "Default other speed", "Own blocking" }, await NamesFor(ctx, HubGroup));
         // Another client is not blocked.
@@ -137,9 +137,9 @@ public class BookableSchedulesTests
         ctx.ScheduleClients.Add(Link(1, HubGroup));
         ctx.BulkRunScheduleOverrides.Add(new BulkRunScheduleOverride
         {
-            OverrideId = 1, ScheduleId = 1, ClientId = HubGroup, Scope = BulkRunScheduleOverride.ScopeSchedule, IsActive = false,
+            OverrideId = 1, ScheduleId = 1, ClientId = HubGroup, Scope = BulkRunScheduleOverride.ScopeSchedule, IsActive = false
         });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Default" }, await NamesFor(ctx, HubGroup));
     }
@@ -159,7 +159,7 @@ public class BookableSchedulesTests
             Day(2, 999, "Header-less Hub", clientId: HubGroup),
             Day(3, 3, "Retired", clientId: HubGroup));
         ctx.ScheduleClients.Add(Link(3, HubGroup));
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "Header-less Hub", "Legacy Hub" }, await NamesFor(ctx, HubGroup));
         Assert.Empty(await NamesFor(ctx, Efw));

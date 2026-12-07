@@ -130,10 +130,16 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
                     : atCell.FirstOrDefault(r => r.ClientId == clientId);
                 var fallback = atCell.FirstOrDefault(r => r.ClientId == null);
                 var shown = mine ?? fallback;
-                if (shown == null) continue;
+                if (shown == null)
+                {
+                    continue;
+                }
 
                 var inherited = mine == null;
-                if (!inherited && clientId != null) overridden++;
+                if (!inherited && clientId != null)
+                {
+                    overridden++;
+                }
 
                 cells.Add(new RateCellDto(
                     zone, speed.SpeedId, shown.Id, shown.Amount, shown.CourierPercentage,
@@ -195,20 +201,29 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
     public async Task<RateCellDto> UpsertZoneRateAsync(ZoneRateUpsertRequest req)
     {
         if (req.Amount is < 0)
+        {
             throw new InvalidOperationException("A rate cannot be negative.");
+        }
+
         if (req.CourierPercentage is < 0 or > 100)
+        {
             throw new InvalidOperationException("Courier pay is a percentage between 0 and 100.");
+        }
 
         var group = await Context.BulkZonePostcodeGroups.AsNoTracking()
-            .FirstOrDefaultAsync(g => g.Id == req.PostcodeGroupId)
-            ?? throw new InvalidOperationException("Postcode group not found.");
+                        .FirstOrDefaultAsync(g => g.Id == req.PostcodeGroupId)
+                    ?? throw new InvalidOperationException("Postcode group not found.");
 
         if (req.ClientId.HasValue
             && !await Context.TucClients.AsNoTracking().AnyAsync(c => c.UcclId == req.ClientId.Value))
+        {
             throw new InvalidOperationException($"Client {req.ClientId} not found.");
+        }
 
         if (!await Context.TucJobTypes.AsNoTracking().AnyAsync(t => t.UcjtId == req.SpeedId))
+        {
             throw new InvalidOperationException($"Speed {req.SpeedId} not found.");
+        }
 
         var existing = await Context.BulkZoneRates
             .Where(r => r.Zone == req.Zone && r.SpeedId == req.SpeedId
@@ -223,7 +238,9 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         if (existing.Count == 0)
         {
             if (clearing)
+            {
                 return new RateCellDto(req.Zone, req.SpeedId, null, null, null, true, null);
+            }
 
             var row = new Domain.Despatch.BulkZoneRate
             {
@@ -272,7 +289,11 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         keep.Amount = req.Amount;
         keep.CourierPercentage = req.CourierPercentage;
         keep.Active = !clearing;
-        if (keep.PostcodeGroupId == null) keep.PostcodeGroupId = req.PostcodeGroupId;
+        if (keep.PostcodeGroupId == null)
+        {
+            keep.PostcodeGroupId = req.PostcodeGroupId;
+        }
+
         await Context.SaveChangesAsync();
 
         return new RateCellDto(
@@ -296,7 +317,11 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
                                 && r.DepotId == group.DepotId)))
             .ToListAsync();
         foreach (var r in rows) r.Active = false;
-        if (rows.Count > 0) await Context.SaveChangesAsync();
+        if (rows.Count > 0)
+        {
+            await Context.SaveChangesAsync();
+        }
+
         return rows.Count;
     }
 
@@ -346,11 +371,19 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
     public async Task<PackageRateDto> UpsertPackageRateAsync(PackageRateUpsertRequest req)
     {
         if (req.CubicRate < 0)
+        {
             throw new InvalidOperationException("A cubic rate cannot be negative.");
+        }
+
         if (req is { FromCubic: not null, ToCubic: not null } && req.FromCubic > req.ToCubic)
+        {
             throw new InvalidOperationException("The cubic band starts above where it ends.");
+        }
+
         if (req is { FromWeight: not null, ToWeight: not null } && req.FromWeight > req.ToWeight)
+        {
             throw new InvalidOperationException("The weight band starts above where it ends.");
+        }
 
         var row = req.Id.HasValue
             ? await Context.BulkZonePackageRates.FirstOrDefaultAsync(r => r.Id == req.Id.Value)
@@ -366,7 +399,11 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         row.ToWeight = req.ToWeight;
         row.CubicRate = req.CubicRate;
 
-        if (!req.Id.HasValue) Context.BulkZonePackageRates.Add(row);
+        if (!req.Id.HasValue)
+        {
+            Context.BulkZonePackageRates.Add(row);
+        }
+
         await Context.SaveChangesAsync();
 
         return new PackageRateDto(
@@ -405,11 +442,15 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         // paste box does rather than inventing a second rule.
         var text = (req.Postcode ?? "").Trim();
         if (text.Length is 0 or > 4 || !text.All(char.IsDigit) || !int.TryParse(text, out var code) || code <= 0)
+        {
             throw new InvalidOperationException(
                 $"\"{req.Postcode}\" is not a postcode. Use up to four digits.");
+        }
 
         if (req.Surcharge is < 0)
+        {
             throw new InvalidOperationException("A surcharge cannot be negative.");
+        }
 
         var row = req.Id.HasValue
             ? await Context.BulkZonePostcodeSurcharges.FirstOrDefaultAsync(s => s.Id == req.Id.Value)
@@ -422,7 +463,11 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         row.PostCode = code;
         row.ClientId = req.ClientId;
         row.Surcharge = req.Surcharge;
-        if (isNew) Context.BulkZonePostcodeSurcharges.Add(row);
+        if (isNew)
+        {
+            Context.BulkZonePostcodeSurcharges.Add(row);
+        }
+
         await Context.SaveChangesAsync();
 
         return new SurchargeDto(row.Id, code.ToString("D4"), code, row.ClientId, row.Surcharge);
@@ -475,7 +520,9 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
     public async Task<OfferedSpeedDto> SetSpeedOfferedAsync(int speedId, bool offered, int? clientId = null)
     {
         if (!await Context.TucJobTypes.AsNoTracking().AnyAsync(t => t.UcjtId == speedId))
+        {
             throw new InvalidOperationException($"Speed {speedId} not found.");
+        }
 
         var rows = await Context.BulkImportSpeeds
             .Where(s => s.SpeedId == speedId && s.ClientId == clientId)
@@ -508,7 +555,11 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             .Where(x => x.UcclId == clientId)
             .Select(x => new { x.UcclCode, x.UcclName })
             .FirstOrDefaultAsync();
-        if (c == null) throw new InvalidOperationException($"Client {clientId} not found.");
+        if (c == null)
+        {
+            throw new InvalidOperationException($"Client {clientId} not found.");
+        }
+
         return string.IsNullOrWhiteSpace(c.UcclCode) ? c.UcclName : c.UcclCode;
     }
 }

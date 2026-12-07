@@ -121,7 +121,7 @@ public class BulkSuburbAliasesTests
         var svc = BulkImportServiceV2CoreTests.NewSvc(out var seed, out _, countryCode: "US", clientTypeId: "4");
         BulkClientScopeTests.SeedClients(seed);
         seed.TucSuburbs.Add(new TucSuburb { UcsuId = 1, UcsuName = "Ponsonby", PostCode = "1011" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var r = await svc.RememberSuburbAlias(Contact, new RememberSuburbAliasRequest { ClientId = 100, RawSuburb = "x", SuburbId = 1 });
 
@@ -237,7 +237,7 @@ public class BulkSuburbAliasesTests
     {
         var svc = RacingSvc(competitorSaved: false, out var seed);
         seed.TblBulkSuburbAliases.Add(Row(40, 100, "ponsonbi", "1011", 2));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<DbUpdateException>(() =>
             svc.RememberSuburbAlias(Contact, new RememberSuburbAliasRequest { ClientId = 100, RawSuburb = "Ponsonbi", RawPostCode = "1011", SuburbId = 1 }));
@@ -252,7 +252,7 @@ public class BulkSuburbAliasesTests
             Row(1, null, "otahuhu", "1062", 2),
             Row(2, 100, "ponsonbi", "1011", 1),
             Row(3, 200, "elsewhere", null, 1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var r = await svc.GetSuburbAliases(Contact, 100, Guid.NewGuid());
 
@@ -271,7 +271,7 @@ public class BulkSuburbAliasesTests
             Row(1, null, "otahuhu", "1062", 2),
             Row(2, 100, "ponsonbi", "1011", 1),
             Row(3, 200, "elsewhere", null, 1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var read = await svc.GetSuburbAliases(Contact, 200, Guid.NewGuid());
         Assert.False(read.Success);
@@ -358,7 +358,7 @@ public class BulkSuburbAliasesTests
     {
         var svc = RoutedSvc(out var seed, new TucSuburb { UcsuId = 1, UcsuName = "Ponsonby", PostCode = "1011" });
         seed.TblBulkSuburbAliases.Add(Row(1, aliasClient, "nowhereville", "0614", 1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, Routed("Nowhereville", "614"));
 
@@ -375,7 +375,7 @@ public class BulkSuburbAliasesTests
     public async Task Routed_import_books_the_normalised_suburb_match(string sheet, string booked)
     {
         var svc = RoutedSvc(out var seed, new TucSuburb { UcsuId = 1, UcsuName = "Mount Eden", PostCode = "1024" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, Routed(sheet, "1024"));
 
@@ -390,12 +390,12 @@ public class BulkSuburbAliasesTests
     [InlineData("St Albans", "St Albans")]
     [InlineData("saint albans", "Saint Albans")]
     [InlineData("St. Albans", null)]
-    public async Task Routed_import_never_guesses_between_suburbs_that_normalise_alike(string sheet, string booked)
+    public async Task Routed_import_never_guesses_between_suburbs_that_normalise_alike(string sheet, string? booked)
     {
         var svc = RoutedSvc(out var seed,
             new TucSuburb { UcsuId = 1, UcsuName = "St Albans", PostCode = "8014" },
             new TucSuburb { UcsuId = 3, UcsuName = "Saint Albans", PostCode = "8014" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, Routed(sheet, "8014"));
 
@@ -427,7 +427,7 @@ public class BulkSuburbAliasesTests
             new TucSuburb { UcsuId = 1, UcsuName = "St Albans", PostCode = "8014" },
             new TucSuburb { UcsuId = 3, UcsuName = "Saint Albans", PostCode = "8014" });
         seed.TblBulkSuburbAliases.Add(Row(1, 5, "saint albans", "8014", 3));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, Routed(sheet, "8014"));
 
@@ -454,7 +454,7 @@ public class BulkSuburbAliasesTests
     {
         var svc = RoutedSvc(out var seed, new TucSuburb { UcsuId = 1, UcsuName = "Ponsonby", PostCode = "1011" });
         seed.TblBulkSuburbAliases.Add(Row(1, 9, "nowhereville", "0614", 1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.Import(contactId: 1, Routed("Nowhereville", "614"));
 

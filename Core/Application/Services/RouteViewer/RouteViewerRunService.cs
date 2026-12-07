@@ -280,10 +280,15 @@ public class RouteViewerRunService(
     public async Task<List<BulkJobDto>> GetBulkRunJobsAsync(int runId, BulkRunJobsRequest request)
     {
         if (request.RunDate == null)
+        {
             throw new ArgumentException("RunDate is required for BulkRunJobs (SP raises on null date, synthetic-run safeguard).");
+        }
 
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
@@ -337,7 +342,9 @@ public class RouteViewerRunService(
         // Branches B2: a run the caller can act on in full (its courier is theirs, or every job is) shows every job; any other
         // run they can see shows only the jobs that are theirs (a job counts through its whole family).
         if (branchGuard.IsRestricted && !await branchGuard.IsRunFullyVisibleAsync(runId))
+        {
             raw = await branchGuard.FilterJobRowsAsync(raw, r => r.JobID, r => r.ClientID, r => r.CourierID);
+        }
 
         var dtos = raw.Select(r => MapRawBulkJobRowToDto(r, r.BulkJobID ?? 0)).ToList();
         await FlagRouteMastersAsync(dtos);
@@ -352,7 +359,10 @@ public class RouteViewerRunService(
     private async Task FlagRouteMastersAsync(List<BulkJobDto> jobs)
     {
         var ids = jobs.Select(j => j.JobId).Where(id => id > 0).Distinct().ToList();
-        if (ids.Count == 0) return;
+        if (ids.Count == 0)
+        {
+            return;
+        }
 
         var masterIds = (await Context.Database.SqlQueryRaw<int>(
                 @"SELECT j.ucjbID AS [Value]
@@ -539,7 +549,10 @@ public class RouteViewerRunService(
     public async Task<List<LinehaulRunDto>> GetLinehaulRunListAsync(LinehaulRunListRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
@@ -640,7 +653,11 @@ public class RouteViewerRunService(
             // (B2): the family lookup reads tucJob, so an archived row is
             // judged by its own client / courier, as a bulk job with no
             // tucJob is.
-            if (archiveBookingIds.Count == 0) return result;
+            if (archiveBookingIds.Count == 0)
+            {
+                return result;
+            }
+
             var archived = await LoadArchivedLinehaulMastersAsync(archiveBookingIds, runDate.Date, npAgentId);
             archived = await branchGuard.FilterJobRowsAsync(archived, _ => null, a => a.ClientId, a => a.CourierId);
             return archived.Select(a => new BulkJobDto
@@ -653,7 +670,7 @@ public class RouteViewerRunService(
                 ToAddress = a.ToAddress,
                 CourierId = a.CourierId,
                 AgentId = a.AgentId,
-                Qty = a.Qty,
+                Qty = a.Qty
             }).ToList();
         }
 
@@ -669,7 +686,7 @@ public class RouteViewerRunService(
                 ToAddress = j.UcjbToAddr,
                 CourierId = j.UcjbCourierId,
                 AgentId = j.AgentId,
-                Qty = j.UcjbQty,
+                Qty = j.UcjbQty
             })
             .ToDictionaryAsync(d => d.JobId);
         var bulkIds = (await Context.TblBulkJobs.AsNoTracking()
@@ -692,7 +709,11 @@ public class RouteViewerRunService(
                 logger.LogWarning(ex, "Linehaul master job {JobId}: sibling lookup failed, using tucJob row", id);
             }
             row ??= fallback.GetValueOrDefault(id);
-            if (row == null) continue;
+            if (row == null)
+            {
+                continue;
+            }
+
             row.JobId = id;
             row.BulkJobId = bulkIds.GetValueOrDefault(id);
             result.Add(row);
@@ -711,8 +732,15 @@ public class RouteViewerRunService(
         int linehaulRunId, DateTime runDate)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (linehaulRunId <= 0) return (new List<int>(), new List<int>(), new List<int>(), null);
-        if (!scope.IsAdmin && scope.NpAgentId == null) return (new List<int>(), new List<int>(), new List<int>(), null);
+        if (linehaulRunId <= 0)
+        {
+            return (new List<int>(), new List<int>(), new List<int>(), null);
+        }
+
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return (new List<int>(), new List<int>(), new List<int>(), null);
+        }
 
         var day = runDate.Date;
         var next = day.AddDays(1);
@@ -725,7 +753,9 @@ public class RouteViewerRunService(
         var dayJobs = Context.TucJobs.AsNoTracking()
             .Where(j => !j.UcjbVoid && j.UcjbDate >= day && j.UcjbDate < next);
         if (!scope.IsAdmin)
+        {
             dayJobs = dayJobs.Where(j => j.NpAgentId == scope.NpAgentId);
+        }
 
         var masterIds = masterBookingIds.Count == 0
             ? new List<int>()
@@ -823,7 +853,10 @@ public class RouteViewerRunService(
     public async Task<List<RegionOverviewDto>> GetRunRegionOverviewAsync(RegionOverviewRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
@@ -902,7 +935,10 @@ public class RouteViewerRunService(
     public async Task<List<RegionOverviewDto>> GetLinehaulRegionOverviewAsync(RegionOverviewRequest request)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
@@ -952,7 +988,10 @@ public class RouteViewerRunService(
     public async Task<List<SiblingJobDto>> GetJobSiblingsAsync(int jobId)
     {
         var scope = await scopeResolver.ResolveAsync();
-        if (scope is { IsAdmin: false, NpAgentId: null }) return [];
+        if (scope is { IsAdmin: false, NpAgentId: null })
+        {
+            return [];
+        }
 
         // SP signature is (@JobID) only - does NOT accept @NpAgentId.
         // The family is derived from tucJob.ParentID/RootParentId, so an
@@ -974,7 +1013,10 @@ public class RouteViewerRunService(
         // NULL RETURN;` and produces NO result set. EF's SqlQueryRaw
         // surfaces the empty reader as "column missing", not "0 rows",
         // so guard here rather than letting the raw exception bubble.
-        if (jobId <= 0) return [];
+        if (jobId <= 0)
+        {
+            return [];
+        }
 
         // Throws NpLabelScopeException -> 403 at RunViewerRunController:142.
         // No-op for admin scope.
@@ -1061,10 +1103,22 @@ public class RouteViewerRunService(
     //   otherwise -> the full jobNumber (parent row / DD prefix)
     private static string DeriveTabLabel(string? jobNumber)
     {
-        if (string.IsNullOrWhiteSpace(jobNumber)) return "#";
+        if (string.IsNullOrWhiteSpace(jobNumber))
+        {
+            return "#";
+        }
+
         var trimmed = jobNumber.Trim().ToUpperInvariant();
-        if (trimmed.EndsWith("LHP")) return "*LHP";
-        if (trimmed.EndsWith("DEL")) return "*DEL";
+        if (trimmed.EndsWith("LHP"))
+        {
+            return "*LHP";
+        }
+
+        if (trimmed.EndsWith("DEL"))
+        {
+            return "*DEL";
+        }
+
         // LH1..LHn (n up to 2 digits)
         for (var digits = 2; digits >= 1; digits--)
         {
@@ -1072,7 +1126,9 @@ public class RouteViewerRunService(
             {
                 var tail = trimmed[^(2 + digits)..];
                 if (tail.StartsWith("LH") && int.TryParse(tail[2..], out _))
+                {
                     return "*" + tail;
+                }
             }
         }
         return jobNumber;

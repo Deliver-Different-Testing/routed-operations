@@ -31,7 +31,7 @@ public class HistoricArchiveParseExcelTests
             null => "",
             string s => $"<c r=\"{r}\" t=\"inlineStr\"><is><t>{SecurityElement.Escape(s)}</t></is></c>",
             double d => $"<c r=\"{r}\"><v>{d.ToString(System.Globalization.CultureInfo.InvariantCulture)}</v></c>",
-            _ => throw new ArgumentException("cell type"),
+            _ => throw new ArgumentException("cell type")
         };
     }
 

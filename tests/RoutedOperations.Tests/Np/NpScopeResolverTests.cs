@@ -86,8 +86,16 @@ public class NpScopeResolverTests
     public async Task ResolveAsync_NonStaff_NotNp_ReturnsDenyScope(string? clientTypeId, string? internalClaim)
     {
         var claims = new List<Claim>();
-        if (clientTypeId != null) claims.Add(new Claim("ClientTypeId", clientTypeId));
-        if (internalClaim != null) claims.Add(new Claim("Internal", internalClaim));
+        if (clientTypeId != null)
+        {
+            claims.Add(new Claim("ClientTypeId", clientTypeId));
+        }
+
+        if (internalClaim != null)
+        {
+            claims.Add(new Claim("Internal", internalClaim));
+        }
+
         var accessor = AccessorWith([.. claims]);
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
         var sut = new NpScopeResolver(accessor, factory);
@@ -96,7 +104,7 @@ public class NpScopeResolverTests
 
         Assert.False(scope.IsAdmin);
         Assert.Null(scope.NpAgentId);
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -123,7 +131,7 @@ public class NpScopeResolverTests
 
         await using var ctx = NewContext();
         ctx.TucClients.Add(new TucClient { UcclId = 7, NpAgentId = 99 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var factory = FactoryFor(ctx);
         var sut = new NpScopeResolver(accessor, factory);
 
@@ -142,7 +150,7 @@ public class NpScopeResolverTests
 
         await using var ctx = NewContext();
         // No TucClient row for id 7.
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var factory = FactoryFor(ctx);
         var sut = new NpScopeResolver(accessor, factory);
 
@@ -161,7 +169,7 @@ public class NpScopeResolverTests
 
         await using var ctx = NewContext();
         ctx.TucClients.Add(new TucClient { UcclId = 7, NpAgentId = null });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var factory = FactoryFor(ctx);
         var sut = new NpScopeResolver(accessor, factory);
 
@@ -183,7 +191,7 @@ public class NpScopeResolverTests
         Assert.False(scope.IsAdmin);
         Assert.Null(scope.NpAgentId);
         // No DB call should have been made because ClientID claim was missing.
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -197,7 +205,7 @@ public class NpScopeResolverTests
 
         await using var ctx = NewContext();
         ctx.TucClients.Add(new TucClient { UcclId = 7, NpAgentId = 55 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var factory = FactoryFor(ctx);
         var sut = new NpScopeResolver(accessor, factory);
 
@@ -207,7 +215,7 @@ public class NpScopeResolverTests
         Assert.Equal(first, second);
         Assert.Equal(55, second.NpAgentId);
         // Only ONE DB context creation - the second call is cached.
-        await factory.Received(1).CreateDbContextAsync();
+        await factory.Received(1).CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -220,7 +228,7 @@ public class NpScopeResolverTests
         await sut.ResolveAsync();
         await sut.ResolveAsync();
 
-        await factory.DidNotReceive().CreateDbContextAsync();
+        await factory.DidNotReceive().CreateDbContextAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -233,7 +241,7 @@ public class NpScopeResolverTests
 
         await using var ctx = NewContext();
         ctx.TucClients.Add(new TucClient { UcclId = 7, NpAgentId = 77 });
-        await ctx.SaveChangesAsync();
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
         var factory = FactoryFor(ctx);
         var sut = new NpScopeResolver(accessor, factory);
 

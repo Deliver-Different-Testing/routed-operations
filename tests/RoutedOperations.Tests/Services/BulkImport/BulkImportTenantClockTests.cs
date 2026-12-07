@@ -20,12 +20,12 @@ public class BulkImportTenantClockTests
     {
         var svc = Svc(out var seed);
         seed.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "N1", UcjbStatus = 0 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True((await svc.DeleteTucJob(1, new IdRequest { Id = 10 })).Success);
 
-        await seed.Entry((await seed.TucJobs.FindAsync(10))!).ReloadAsync();
-        BulkImportTenantClock.AssertNoteNear((await seed.TucJobs.FindAsync(10))!.UcjbNotes);
+        await seed.Entry((await seed.TucJobs.FindAsync([10], TestContext.Current.CancellationToken))!).ReloadAsync(TestContext.Current.CancellationToken);
+        BulkImportTenantClock.AssertNoteNear((await seed.TucJobs.FindAsync([10], TestContext.Current.CancellationToken))!.UcjbNotes);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class BulkImportTenantClockTests
         seed.TucJobs.AddRange(
             new TucJob { UcjbId = 10, UcjbNumber = "N1", UcjbClientId = 5 },
             new TucJob { UcjbId = 11, UcjbNumber = "N1-1", UcjbClientId = 5, ParentId = 10 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.BulkCompleteJobs(1, new BulkJobCompleteRequest
         {
@@ -47,8 +47,8 @@ public class BulkImportTenantClockTests
         Assert.True(resp.Success);
         foreach (var id in new[] { 10, 11 })
         {
-            await seed.Entry((await seed.TucJobs.FindAsync(id))!).ReloadAsync();
-            var job = (await seed.TucJobs.FindAsync(id))!;
+            await seed.Entry((await seed.TucJobs.FindAsync([id], TestContext.Current.CancellationToken))!).ReloadAsync(TestContext.Current.CancellationToken);
+            var job = (await seed.TucJobs.FindAsync([id], TestContext.Current.CancellationToken))!;
             BulkImportTenantClock.AssertNear(job.UcjbComplTime);
             BulkImportTenantClock.AssertNoteNear(job.UcjbNotes);
         }
@@ -62,7 +62,7 @@ public class BulkImportTenantClockTests
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 3, UcjtName = "Standard" });
         seed.TucJobs.Add(new TucJob { UcjbId = 10, UcjbNumber = "OLDEST", UcjbClientId = 5, SourceId = 3, UcjbSpeed = 3, UcjbDate = tenantToday.AddDays(-30) });
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 20, JobNumber = "TODAY", ClientId = 5, SourceId = 3, BookDate = tenantToday, SpeedNavigation = seed.TucJobTypes.Local.First() });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await svc.GetBulkJobs(1, Guid.NewGuid());
 

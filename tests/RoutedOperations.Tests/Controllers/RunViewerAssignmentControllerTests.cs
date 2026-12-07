@@ -24,7 +24,7 @@ public class RunViewerAssignmentControllerTests
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(new NpScope(isAdmin, npAgentId));
         var guard = Substitute.For<INpScopeGuard>();
-        var svc = new RouteViewerAssignmentService(factory, resolver, guard, RoutedOperations.Tests.Branches.BranchTestDoubles.Unrestricted(),
+        var svc = new RouteViewerAssignmentService(factory, resolver, guard, Branches.BranchTestDoubles.Unrestricted(),
             NullLogger<RouteViewerAssignmentService>.Instance);
         var controller = new RunViewerAssignmentController(svc);
         ControllerTestHarness.AttachHttpContext(controller);

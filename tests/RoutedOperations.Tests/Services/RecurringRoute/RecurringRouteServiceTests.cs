@@ -20,7 +20,11 @@ public class RecurringRouteServiceTests
         seed = CockpitTestHarness.Context(opts);
         var accessor = Substitute.For<IHttpContextAccessor>();
         var claims = new List<Claim>();
-        if (email is not null) claims.Add(new Claim(ClaimTypes.Email, email));
+        if (email is not null)
+        {
+            claims.Add(new Claim(ClaimTypes.Email, email));
+        }
+
         var ctx = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(claims))
@@ -53,7 +57,7 @@ public class RecurringRouteServiceTests
             DefaultTargetType = 1, DefaultCourierId = 1,
             Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetAllAsync();
 
@@ -74,7 +78,7 @@ public class RecurringRouteServiceTests
             DefaultTargetType = 2, DefaultAgentId = 5,
             Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.GetAllAsync()).Single();
 
@@ -92,7 +96,7 @@ public class RecurringRouteServiceTests
             DefaultTargetType = null, Active = true,
             CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.GetAllAsync()).Single();
 
@@ -109,7 +113,7 @@ public class RecurringRouteServiceTests
             RouteId = 42, Name = "R", Area = "",
             Active = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = await svc.GetByIdAsync(42);
 
@@ -180,7 +184,7 @@ public class RecurringRouteServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.ZipPolygons.Add(new ZipPolygon { ZipPolygonId = 1, Zip = "94100" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var created = await svc.CreateAsync(new UpsertRouteRequest(
             "R", "", null, null,
@@ -210,7 +214,7 @@ public class RecurringRouteServiceTests
             RouteId = 1, Name = "Old", Area = "", Active = true,
             CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var updated = await svc.UpdateAsync(1, new UpsertRouteRequest(
             "New", "New Area", null, null,
@@ -241,7 +245,7 @@ public class RecurringRouteServiceTests
             RouteId = 1, Name = "Src", Area = "A", Active = true,
             CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var copy = await svc.CopyAsync(1, new CopyRouteRequest(
             "Copy", null, null, null, CopyZipcodes: false));
@@ -267,7 +271,7 @@ public class RecurringRouteServiceTests
             RouteId = 1, Name = "R", Area = "", Active = true,
             CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(await svc.SoftDeleteAsync(1));
     }
@@ -306,7 +310,7 @@ public class RecurringRouteServiceTests
                 DayOfWeek = 3, IsActive = true,
                 CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
             });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetRosterAsync(1);
 
@@ -354,7 +358,7 @@ public class RecurringRouteServiceTests
             RouteId = 1, Name = "R", Area = "", Active = true,
             CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             svc.AddRosterAsync(1, new UpsertRouteRosterRequest(
@@ -375,7 +379,7 @@ public class RecurringRouteServiceTests
             CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
         seed.TucCouriers.Add(new TucCourier { UccrId = 5, Code = "5", UccrName = "X", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = await svc.AddRosterAsync(1, new UpsertRouteRosterRequest(
             TargetType: 1, TargetId: 5, RosterDate: null, DayOfWeek: dow));
@@ -400,7 +404,7 @@ public class RecurringRouteServiceTests
             RosterDate = new DateTime(2026, 8, 20), IsActive = true,
             CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var newRow = await svc.AddRosterAsync(1, new UpsertRouteRosterRequest(
             TargetType: 1, TargetId: 5,
@@ -426,7 +430,7 @@ public class RecurringRouteServiceTests
             RouteRosterId = 1, RouteId = 1, TargetType = 1, CourierId = 5, IsActive = true,
             RosterDate = DateTime.Today, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(await svc.DeleteRosterAsync(1, 1));
     }
@@ -497,7 +501,7 @@ public class RecurringRouteServiceTests
             new ZipPolygon { ZipPolygonId = 1, Zip = "94100" },
             new ZipPolygon { ZipPolygonId = 2, Zip = "94200" },
             new ZipPolygon { ZipPolygonId = 3, Zip = "10000" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.SearchZipcodesAsync("941");
 
@@ -520,7 +524,7 @@ public class RecurringRouteServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.ZipPolygons.Add(new ZipPolygon { ZipPolygonId = 1, Zip = "941", Wkt = "POLYGON((0 0))" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetPolygonShapesAsync([1, 1]);
 
@@ -535,7 +539,7 @@ public class RecurringRouteServiceTests
         seed.TucAgents.AddRange(
             new TucAgent { UcagId = 2, UcagName = "Agent", IsNetworkPartner = false },
             new TucAgent { UcagId = 3, UcagName = "NP", IsNetworkPartner = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetAssignableTargetsAsync();
 
@@ -580,7 +584,7 @@ public class RecurringRouteServiceTests
         seed.TblBulkRunSchedules.AddRange(
             DayRow(5001, 949, 1, autoBook: true),
             DayRow(5002, 949, 3, autoBook: true));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var s = Assert.Single(await svc.GetSchedulesLookupAsync());
 
@@ -605,7 +609,7 @@ public class RecurringRouteServiceTests
             DayRow(12, 7, 1, startHour: 8),
             DayRow(11, 7, 3, startHour: 14),
             DayRow(13, 7, 5, startHour: 8));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var s = Assert.Single(await svc.GetSchedulesLookupAsync());
 
@@ -632,7 +636,7 @@ public class RecurringRouteServiceTests
             Header(3, "Paused", isActive: false));
         seed.TblBulkRunSchedules.AddRange(
             DayRow(101, 1, 1), DayRow(201, 2, 1), DayRow(301, 3, 1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = await svc.GetSchedulesLookupAsync();
 
@@ -659,7 +663,7 @@ public class RecurringRouteServiceTests
         seed.TblBulkRunSchedules.AddRange(
             DayRow(101, 1, 1, clientId: null),
             DayRow(201, 2, 1, clientId: 43));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var lookup = await svc.GetSchedulesLookupAsync();
 
@@ -685,7 +689,7 @@ public class RecurringRouteServiceTests
         };
         route.Schedules.Add(bound);
         seed.Routes.Add(route);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var s = Assert.Single((await svc.GetAllAsync()).Single().Schedules);
 
@@ -708,7 +712,7 @@ public class RecurringRouteServiceTests
             RouteId = 5
         };
         seed.TblBulkJobs.Add(job);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetMappedStopsAsync(5);
 
@@ -729,7 +733,7 @@ public class RecurringRouteServiceTests
             RouteId = 42,
             UcbkDays = "Mon"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBookingsAsync(42);
 
@@ -755,7 +759,7 @@ public class RecurringRouteServiceTests
         var svc = NewSvc(out var seed);
         seed.TucClients.Add(new TucClient { UcclId = 1 });
         seed.TucJobBookings.Add(RouteBooking(1, 42, active: true, done: true));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBookingsAsync(42);
 
@@ -770,7 +774,7 @@ public class RecurringRouteServiceTests
         seed.TucJobBookings.AddRange(
             RouteBooking(1, 42, active: true, done: false),
             RouteBooking(2, 42, active: false, done: false));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBookingsAsync(42);
 
@@ -795,7 +799,7 @@ public class RecurringRouteServiceTests
             RouteBooking(4, 42, active: null, done: false),
             // NULL Done is no longer filtered on: an active booking counts.
             RouteBooking(5, 42, active: true, done: null));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = Assert.Single(await svc.GetAllAsync());
 

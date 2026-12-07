@@ -9,7 +9,6 @@
 // Routed Operations only books, cancels and reads back.
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RoutedOperations.Infrastructure;
@@ -23,7 +22,7 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
     public bool Configured =>
@@ -34,7 +33,11 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
         var url = $"{settings.DfrntVoiceBaseUrl}/api/outbound/tenants/{Uri.EscapeDataString(tenantId)}{path}";
         var req = new HttpRequestMessage(method, url);
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.DfrntVoiceOutboundKey);
-        if (body != null) req.Content = JsonContent.Create(body, options: Json);
+        if (body != null)
+        {
+            req.Content = JsonContent.Create(body, options: Json);
+        }
+
         return req;
     }
 
@@ -42,11 +45,19 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
     /// is set up and the tenant has an outbound trunk). Any failure = false.</summary>
     public async Task<bool> IsEnabledAsync(string? tenantId)
     {
-        if (!Configured || string.IsNullOrEmpty(tenantId)) return false;
+        if (!Configured || string.IsNullOrEmpty(tenantId))
+        {
+            return false;
+        }
+
         try
         {
             using var res = await http.SendAsync(Request(HttpMethod.Get, tenantId, "/status"));
-            if (!res.IsSuccessStatusCode) return false;
+            if (!res.IsSuccessStatusCode)
+            {
+                return false;
+            }
+
             var body = await res.Content.ReadFromJsonAsync<VoiceStatus>(Json);
             return body?.Enabled == true;
         }
@@ -61,7 +72,11 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
     /// VoiceBookingException with DFRNT Voice's reason.</summary>
     public async Task<VoiceCall> BookAsync(string tenantId, VoiceBookingRequest booking)
     {
-        if (!Configured) throw new VoiceBookingException("DFRNT Voice is not connected to Routed Operations.");
+        if (!Configured)
+        {
+            throw new VoiceBookingException("DFRNT Voice is not connected to Routed Operations.");
+        }
+
         // Serialising the request happens before anything is sent, so a failure here means no call exists at
         // Voice and must not be reported as a call that may have been placed.
         try { JsonSerializer.Serialize(booking, Json); }
@@ -76,13 +91,19 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
             {
                 var booked = await res.Content.ReadFromJsonAsync<VoiceCall>(Json);
                 if (string.IsNullOrEmpty(booked?.Id))
+                {
                     throw new VoiceBookingException(MessageCentreRules.AmbiguousCallReason, null, ambiguous: true);
+                }
+
                 return booked;
             }
             // A 5xx (gateway timeout, bad gateway) can come back after Voice already booked the call, so it is
             // as uncertain as a timeout: a plain failure would count as an attempt and the retry would dial twice.
             if ((int)res.StatusCode >= 500)
+            {
                 throw new VoiceBookingException(MessageCentreRules.AmbiguousCallReason, null, ambiguous: true);
+            }
+
             var error = await ReadError(res);
             throw new VoiceBookingException(error ?? $"DFRNT Voice refused the call (HTTP {(int)res.StatusCode}).");
         }
@@ -96,12 +117,20 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
     /// <summary>Several bookings at once (no transcripts). Missing / failed = empty.</summary>
     public async Task<List<VoiceCall>> GetManyAsync(string tenantId, IReadOnlyCollection<string> ids)
     {
-        if (!Configured || ids.Count == 0) return new();
+        if (!Configured || ids.Count == 0)
+        {
+            return new();
+        }
+
         try
         {
             using var res = await http.SendAsync(
                 Request(HttpMethod.Get, tenantId, $"/calls?ids={Uri.EscapeDataString(string.Join(',', ids))}"));
-            if (!res.IsSuccessStatusCode) return new();
+            if (!res.IsSuccessStatusCode)
+            {
+                return new();
+            }
+
             var body = await res.Content.ReadFromJsonAsync<VoiceCallList>(Json);
             return body?.Rows ?? new();
         }
@@ -115,7 +144,11 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
     /// <summary>One booking with its call summary and transcript, or null.</summary>
     public async Task<VoiceCall?> GetAsync(string tenantId, string id)
     {
-        if (!Configured) return null;
+        if (!Configured)
+        {
+            return null;
+        }
+
         try
         {
             using var res = await http.SendAsync(Request(HttpMethod.Get, tenantId, $"/calls/{Uri.EscapeDataString(id)}"));
@@ -132,7 +165,11 @@ public class DfrntVoiceClient(HttpClient http, AppSettings settings)
     /// already ringing or done.</summary>
     public async Task<bool> CancelAsync(string tenantId, string id, string by)
     {
-        if (!Configured) return false;
+        if (!Configured)
+        {
+            return false;
+        }
+
         try
         {
             using var res = await http.SendAsync(

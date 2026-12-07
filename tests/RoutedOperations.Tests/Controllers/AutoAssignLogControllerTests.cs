@@ -48,7 +48,7 @@ public class AutoAssignLogControllerTests
             LogId = 1, CreatedAtUtc = DateTime.UtcNow.AddMinutes(-30),
             Outcome = "AssignedToRoute", TriggerSource = "test", Side = "Pickup"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.Get(new RouteAutoAssignLogQuery { PageSize = 10 });
 
@@ -75,7 +75,7 @@ public class AutoAssignLogControllerTests
                 LogId = 2, CreatedAtUtc = DateTime.UtcNow.AddMinutes(-5),
                 Outcome = "NoMatch", TriggerSource = "t", Side = "Pickup"
             });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.Get(new RouteAutoAssignLogQuery { Outcome = "NoMatch" });
 

@@ -118,7 +118,7 @@ public class ZoneZipPasteTests
         Assert.Equal(new[] { "64030" }, res.AlreadyInThisZone.ToArray());
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.Equal(1, await db.ZoneZips.CountAsync(z => z.ZoneNameId == 1 && z.Zip == "64030"));
+        Assert.Equal(1, await db.ZoneZips.CountAsync(z => z.ZoneNameId == 1 && z.Zip == "64030", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -131,8 +131,8 @@ public class ZoneZipPasteTests
         // On US a ZIP in one pricing zone plus any number of coverage zones is
         // the normal shape, and the rater matches lanes against the whole
         // list, so moving it would change what the tenant prices.
-        Assert.Equal(1, await db.ZoneZips.CountAsync(z => z.Zip == "65201" && z.ZoneNameId == 2));
-        Assert.Equal(1, await db.ZoneZips.CountAsync(z => z.Zip == "65201" && z.ZoneNameId == 1));
+        Assert.Equal(1, await db.ZoneZips.CountAsync(z => z.Zip == "65201" && z.ZoneNameId == 2, TestContext.Current.CancellationToken));
+        Assert.Equal(1, await db.ZoneZips.CountAsync(z => z.Zip == "65201" && z.ZoneNameId == 1, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public class ZoneZipPasteTests
         await Svc(opts).PasteZoneZipsAsync(1, Req("63501", number: 5));
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var added = await db.ZoneZips.SingleAsync(z => z.Zip == "63501");
+        var added = await db.ZoneZips.SingleAsync(z => z.Zip == "63501", TestContext.Current.CancellationToken);
         // The number is the key a tick resolves by; without it the row can
         // never be reached.
         Assert.Equal(5, added.ZoneNumber);
@@ -181,7 +181,7 @@ public class ZoneZipPasteTests
             () => Svc(opts).PasteZoneZipsAsync(1, Req("63501, 64429", number: 9)));
 
         await using var db = new DynamicDespatchDbContext(opts);
-        Assert.False(await db.ZoneZips.AnyAsync(z => z.Zip == "63501" || z.Zip == "64429"));
+        Assert.False(await db.ZoneZips.AnyAsync(z => z.Zip == "63501" || z.Zip == "64429", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public class ZoneZipPasteTests
             // would leave the same ZIP in different zones depending on how it
             // was typed, which is the one outcome worth stopping for.
             db.ZoneZips.Add(new ZoneZip { ZoneZipId = 9, Zip = "7030", ZoneNumber = 1, ZoneNameId = 2 });
-            await db.SaveChangesAsync();
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(

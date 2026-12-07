@@ -52,7 +52,7 @@ public class BulkImportUsRatingServiceTests
             Substitute.For<IBulkP2PItemInserter>())
     {
         public List<ExceleratorRateRow> ProcRows { get; set; } = [];
-        public int? Miles { get; set; } = 480;
+        private int? Miles { get; set; } = 480;
         public bool UseRealMiles { get; set; }
         public List<ExceleratorRateRequest> ProcCalls { get; } = [];
         public List<(string From, string To)> MilesCalls { get; } = [];
@@ -316,7 +316,7 @@ public class BulkImportUsRatingServiceTests
         seed.TucNoteTypes.Add(new TucNoteType { NoteTypeId = 3, NoteTypeName = "Delivery Notes" });
         var job = Row(); job.Notes = "Leave at door"; job.ImportId = 11;
         seed.TblBulkJobs.Add(job);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         svc.BookingStp = null;
 
         var m = typeof(BulkImportServiceV2).GetMethod("InsertBulkJobDeliveryNotes", BindingFlags.Instance | BindingFlags.NonPublic)!;

@@ -49,7 +49,7 @@ public class RecurringLinehaulJobsServiceTests
         seed.TblBulkJobs.AddRange(
             new TblBulkJob { BulkJobId = 1, JobNumber = "J1", LinehaulRunId = 42, Void = false, BookDate = DateTime.Today, BookTime = DateTime.Today },
             new TblBulkJob { BulkJobId = 2, JobNumber = "J2", LinehaulRunId = 42, Void = true, BookDate = DateTime.Today, BookTime = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -64,7 +64,7 @@ public class RecurringLinehaulJobsServiceTests
         seed.TblBulkJobs.AddRange(
             new TblBulkJob { BulkJobId = 1, JobNumber = "J1", LinehaulRunId = 42, BookDate = DateTime.Today, BookTime = DateTime.Today },
             new TblBulkJob { BulkJobId = 2, JobNumber = "J2", LinehaulRunId = 99, BookDate = DateTime.Today, BookTime = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -79,7 +79,7 @@ public class RecurringLinehaulJobsServiceTests
             new TblBulkJob { BulkJobId = 1, JobNumber = "Older", LinehaulRunId = 42, BookDate = new DateTime(2026, 1, 1), BookTime = new DateTime(2026, 1, 1, 8, 0, 0) },
             new TblBulkJob { BulkJobId = 2, JobNumber = "Newest", LinehaulRunId = 42, BookDate = new DateTime(2026, 2, 1), BookTime = new DateTime(2026, 2, 1, 8, 0, 0) },
             new TblBulkJob { BulkJobId = 3, JobNumber = "SameDayLater", LinehaulRunId = 42, BookDate = new DateTime(2026, 1, 1), BookTime = new DateTime(2026, 1, 1, 16, 0, 0) });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -97,7 +97,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", LinehaulRunId = 42, Speed = 10,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await Rows(svc, 42)).Single();
 
@@ -117,7 +117,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", LinehaulRunId = 42, Speed = 999,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await Rows(svc, 42)).Single();
 
@@ -137,7 +137,7 @@ public class RecurringLinehaulJobsServiceTests
             BookDate = new DateTime(2026, 8, 15),
             BookTime = new DateTime(2026, 8, 15, 14, 30, 0)
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await Rows(svc, 42)).Single();
 
@@ -155,7 +155,7 @@ public class RecurringLinehaulJobsServiceTests
             FromAddress = "42 Depot Rd", ToAddress = "13 Airport Way",
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await Rows(svc, 42)).Single();
 
@@ -173,7 +173,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", LinehaulRunId = 42, JobStatus = 2,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await Rows(svc, 42)).Single();
 
@@ -189,7 +189,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", LinehaulRunId = 42, JobStatus = 42,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await Rows(svc, 42)).Single();
 
@@ -219,7 +219,7 @@ public class RecurringLinehaulJobsServiceTests
             BookTime = new DateTime(2026, 8, 15, 8, 30, 0),
             Notes = "hello"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -241,7 +241,7 @@ public class RecurringLinehaulJobsServiceTests
             ToCompany = "Widgets", ToAddress = "13 Airport Way",
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -259,7 +259,7 @@ public class RecurringLinehaulJobsServiceTests
             FromCompany = null, FromAddress = "42 Depot Rd",
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -276,7 +276,7 @@ public class RecurringLinehaulJobsServiceTests
             FromCompany = "Acme", FromAddress = null,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -293,7 +293,7 @@ public class RecurringLinehaulJobsServiceTests
             FromCompany = null, FromAddress = null,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -305,7 +305,7 @@ public class RecurringLinehaulJobsServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J1", JobStatus = 0, BookDate = DateTime.Today, BookTime = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -317,7 +317,7 @@ public class RecurringLinehaulJobsServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J1", JobStatus = 2, BookDate = DateTime.Today, BookTime = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -329,7 +329,7 @@ public class RecurringLinehaulJobsServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J1", JobStatus = 3, BookDate = DateTime.Today, BookTime = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -346,7 +346,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", ClientId = 500,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -369,7 +369,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", LinehaulRunId = 42,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -386,7 +386,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", JobStatus = 1,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -404,7 +404,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", Speed = 20,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1);
 
@@ -436,7 +436,7 @@ public class RecurringLinehaulJobsServiceTests
             BulkJobId = 1, JobNumber = "J1", Speed = 10,
             BookDate = DateTime.Today, BookTime = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.UpdateSpeedAsync(1, 20);
 
@@ -464,7 +464,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed);
         seed.TucJobTypeGroupings.Add(new TucJobTypeGrouping { GroupingId = 1, GroupingName = "Overnight" });
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 10, UcjtName = "OS", ShortName = "os", GroupingId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = (await svc.GetGroupedSpeedsAsync()).Single();
 
@@ -486,7 +486,7 @@ public class RecurringLinehaulJobsServiceTests
             new TucJobType { UcjtId = 1, UcjtName = "OB", GroupingId = 1 },
             new TucJobType { UcjtId = 2, UcjtName = "OA", GroupingId = 1 },
             new TucJobType { UcjtId = 3, UcjtName = "FA", GroupingId = 2 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetGroupedSpeedsAsync();
 
@@ -499,7 +499,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed);
         // Speed with GroupingId that has no matching Grouping row -> DefaultIfEmpty branch.
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 10, UcjtName = "Orphan", ShortName = "OP", GroupingId = 999 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = (await svc.GetGroupedSpeedsAsync()).Single();
 
@@ -513,7 +513,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed);
         seed.TucJobTypeGroupings.Add(new TucJobTypeGrouping { GroupingId = 1, GroupingName = "G" });
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 10, UcjtName = "N", ShortName = null, GroupingId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = (await svc.GetGroupedSpeedsAsync()).Single();
 
@@ -554,7 +554,7 @@ public class RecurringLinehaulJobsServiceTests
             UcjbId = 2, UcjbNumber = "FromTuc", LinehaulRunId = 42,
             UcjbDate = new DateTime(2026, 2, 1), UcjbTime = new DateTime(2026, 2, 1, 9, 0, 0)
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -580,7 +580,7 @@ public class RecurringLinehaulJobsServiceTests
             UcjbId = 2, UcjbNumber = "TucNew", LinehaulRunId = 42,
             UcjbDate = new DateTime(2026, 6, 1), UcjbTime = new DateTime(2026, 6, 1, 8, 0, 0)
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -605,7 +605,7 @@ public class RecurringLinehaulJobsServiceTests
             UcjbId = 7, UcjbNumber = "TucSeven", LinehaulRunId = 42,
             UcjbDate = new DateTime(2026, 4, 1), UcjbTime = new DateTime(2026, 4, 1, 8, 0, 0)
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -631,7 +631,7 @@ public class RecurringLinehaulJobsServiceTests
         {
             UcjbId = 900, UcjbNumber = "PushedLeg", LinehaulRunId = 42, UcjbDate = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -656,7 +656,7 @@ public class RecurringLinehaulJobsServiceTests
         {
             UcjbId = 900, UcjbNumber = "WantedTuc", LinehaulRunId = 42, UcjbDate = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = Assert.Single(await Rows(svc, 42));
 
@@ -679,7 +679,7 @@ public class RecurringLinehaulJobsServiceTests
         {
             UcjbId = 900, UcjbNumber = "LiveTuc", LinehaulRunId = 42, UcjbDate = DateTime.Today
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = Assert.Single(await Rows(svc, 42));
 
@@ -694,7 +694,7 @@ public class RecurringLinehaulJobsServiceTests
         seed.TucJobs.AddRange(
             new TucJob { UcjbId = 1, UcjbNumber = "TucLive", LinehaulRunId = 42, UcjbVoid = false, UcjbDate = DateTime.Today },
             new TucJob { UcjbId = 2, UcjbNumber = "TucVoid", LinehaulRunId = 42, UcjbVoid = true, UcjbDate = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -707,7 +707,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed);
         seed.TucJobs.Add(new TucJob { UcjbId = 1, UcjbNumber = "Wanted", LinehaulRunId = 42, UcjbDate = DateTime.Today });
         seed.TucJobs.Add(new TucJob { UcjbId = 2, UcjbNumber = "OtherRun", LinehaulRunId = 99, UcjbDate = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await Rows(svc, 42);
 
@@ -724,7 +724,7 @@ public class RecurringLinehaulJobsServiceTests
             UcjbFromAddr = "42 Depot Rd", UcjbToAddr = "13 Airport Way",
             UcjbDate = new DateTime(2026, 8, 15), UcjbTime = null
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = Assert.Single(await Rows(svc, 42));
 
@@ -743,7 +743,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobNumber = "Bulk5", BookDate = DateTime.Today, BookTime = DateTime.Today });
         seed.TucJobs.Add(new TucJob { UcjbId = 5, UcjbNumber = "Tuc5", UcjbDate = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(5);
 
@@ -757,7 +757,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobNumber = "Bulk5", BookDate = DateTime.Today, BookTime = DateTime.Today });
         seed.TucJobs.Add(new TucJob { UcjbId = 5, UcjbNumber = "Tuc5", UcjbDate = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(5, "tuc");
 
@@ -774,7 +774,7 @@ public class RecurringLinehaulJobsServiceTests
         seed.TucJobs.AddRange(
             new TucJob { UcjbId = 1, UcjbNumber = "Open", UcjbStatus = 2, UcjbDate = DateTime.Today },
             new TucJob { UcjbId = 2, UcjbNumber = "PickedUp", UcjbStatus = 3, UcjbDate = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True((await svc.GetDetailAsync(1, "tuc"))!.SpeedEditable);
         Assert.False((await svc.GetDetailAsync(2, "tuc"))!.SpeedEditable);
@@ -793,7 +793,7 @@ public class RecurringLinehaulJobsServiceTests
             PickupAddressLine1 = "Acme", UcjbFromAddr = "42 Depot Rd",
             DeliveryAddressLine1 = "Widgets", UcjbToAddr = "13 Airport Way"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(1, "tuc");
 
@@ -806,7 +806,7 @@ public class RecurringLinehaulJobsServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobNumber = "Bulk5", BookDate = DateTime.Today, BookTime = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.GetDetailAsync(5, "nonsense");
 
@@ -822,7 +822,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed, out var opts);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobNumber = "Bulk5", Speed = 10, BookDate = DateTime.Today, BookTime = DateTime.Today });
         seed.TucJobs.Add(new TucJob { UcjbId = 5, UcjbNumber = "Tuc5", UcjbSpeed = 10, UcjbDate = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.UpdateSpeedAsync(5, 20, "tuc");
 
@@ -839,7 +839,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed, out var opts);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobNumber = "Bulk5", Speed = 10, BookDate = DateTime.Today, BookTime = DateTime.Today });
         seed.TucJobs.Add(new TucJob { UcjbId = 5, UcjbNumber = "Tuc5", UcjbSpeed = 10, UcjbDate = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.UpdateSpeedAsync(5, 20);
 
@@ -856,7 +856,7 @@ public class RecurringLinehaulJobsServiceTests
         var svc = NewSvc(out var seed, out var opts);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 5, JobNumber = "Bulk5", Speed = 10, BookDate = DateTime.Today, BookTime = DateTime.Today });
         seed.TucJobs.Add(new TucJob { UcjbId = 5, UcjbNumber = "Tuc5", UcjbSpeed = 10, UcjbDate = DateTime.Today });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.UpdateSpeedAsync(5, 20, "archive");
 

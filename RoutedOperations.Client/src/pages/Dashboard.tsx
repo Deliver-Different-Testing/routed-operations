@@ -1,6 +1,4 @@
 import { Link } from 'react-router';
-import { useMantineTheme } from '@mantine/core';
-import { heroBackground } from '../styles/heroBackground';
 import { useAuth } from '../context/AuthContext';
 import { useVisibleFeatures } from '../hooks/queries/useVisibleFeatures';
 import { useTodaySummary } from '../hooks/queries/useTodaySummary';
@@ -10,6 +8,9 @@ import { isPartnerDeniedPath } from '../lib/partnerAccess';
 import { postcodePluralLabel } from '../lib/tenantLabels';
 import { tenantHour, tenantLongDate } from '../lib/tenantDate';
 import { RoIcon, type RoIconName } from '../components/common/RoIcon';
+import classes from './Dashboard.module.css';
+
+const cx = (...names: (string | undefined)[]) => names.filter(Boolean).join(' ');
 
 // The Routed Operations home page: one card per page, grouped by what the
 // person is there to do, each with an icon and one plain line saying what
@@ -59,6 +60,7 @@ function buildGroups(isUs: boolean): HomeGroup[] {
         { to: '/route-viewer/scans', title: 'Scan Manager', blurb: 'See every scan, and what has not been scanned yet.', icon: 'scan', keys: ['ro-route-viewer', 'ro-scan-manager'] },
         { to: '/route-viewer/print', title: 'Print Manager', blurb: 'Print run sheets and labels for a run.', icon: 'print', keys: ['ro-route-viewer', 'ro-print-manager'] },
         { to: '/route-viewer/cs', title: 'Customer Services', blurb: 'Find a job fast when a customer calls.', icon: 'headset', keys: ['ro-route-viewer', 'ro-customer-services'] },
+        { to: '/route-viewer/messages', title: 'Message Centre', blurb: 'Text, email or ring receivers now or later, and see what they said.', icon: 'message', keys: ['ro-route-viewer', 'ro-message-centre'] },
       ],
     },
     {
@@ -95,26 +97,15 @@ function partOfDay(hour: number): 'morning' | 'afternoon' | 'evening' {
 }
 
 function LeadCard({ card }: { card: HomeCard }) {
-  // The one hero surface: the tenant's shell colour with the radial highlight (the brand's hero carve-out).
-  const { shell, scrim } = useMantineTheme().other;
   return (
-    <Link
-      to={card.to}
-      style={{ background: heroBackground(shell.appBar), color: scrim.text }}
-      className="flex items-start gap-3.5 rounded-2xl p-[22px] transition hover:-translate-y-0.5 hover:shadow-md min-[860px]:col-span-2"
-    >
-      <span style={{ background: scrim.fillStrong }} className="grid h-16 w-16 flex-none place-items-center rounded-[14px]">
+    <Link to={card.to} className={cx(classes.card, classes.leadCard)}>
+      <span className={cx(classes.tile, classes.leadTile)}>
         <RoIcon name={card.icon} />
       </span>
-      <span className="block">
-        <span className="mb-[3px] mt-0.5 block text-xl font-semibold">{card.title}</span>
-        <span style={{ color: scrim.bodyText }} className="block text-[14.5px] font-light">{card.blurb}</span>
-        <span
-          style={{ background: 'var(--mantine-primary-color-filled)', color: 'var(--mantine-primary-color-contrast)' }}
-          className="mt-3 inline-block rounded-lg px-3.5 py-2 text-sm font-semibold"
-        >
-          {card.lead?.cta}
-        </span>
+      <span style={{ display: 'block' }}>
+        <span className={classes.leadTitle}>{card.title}</span>
+        <span className={classes.leadBlurb}>{card.blurb}</span>
+        <span className={classes.cta}>{card.lead?.cta}</span>
       </span>
     </Link>
   );
@@ -122,20 +113,16 @@ function LeadCard({ card }: { card: HomeCard }) {
 
 function PageCard({ card }: { card: HomeCard }) {
   return (
-    <Link
-      to={card.to}
-      style={{ background: 'var(--dd-surface-container)', color: 'var(--mantine-color-text)' }}
-      className="group relative flex items-start gap-3.5 rounded-2xl px-[18px] pb-4 pt-[18px] transition hover:-translate-y-0.5 hover:shadow-md"
-    >
-      <span style={{ background: 'var(--mantine-primary-color-light)', color: 'var(--mantine-primary-color-light-color)' }} className="grid h-14 w-14 flex-none place-items-center rounded-[14px]">
+    <Link to={card.to} className={cx(classes.card, classes.pageCard)}>
+      <span className={cx(classes.tile, classes.pageTile)}>
         <RoIcon name={card.icon} />
       </span>
-      <span className="block">
-        <span className="mb-[3px] mt-0.5 block text-base font-semibold">{card.title}</span>
-        <span className="block text-[13.5px] font-light">{card.blurb}</span>
+      <span style={{ display: 'block' }}>
+        <span className={classes.cardTitle}>{card.title}</span>
+        <span className={classes.cardBlurb}>{card.blurb}</span>
       </span>
-      <span style={{ color: 'var(--mantine-primary-color-light-color)' }} className="absolute right-3.5 top-3.5 opacity-0 transition-opacity group-hover:opacity-100">
-        <RoIcon name="arrow" className="h-5 w-5" />
+      <span className={classes.arrow}>
+        <RoIcon name="arrow" />
       </span>
     </Link>
   );
@@ -144,11 +131,11 @@ function PageCard({ card }: { card: HomeCard }) {
 const ROUTE_VIEWER_KEYS: readonly RoFeatureKey[] = ['ro-route-viewer', 'ro-route-viewer-runs'];
 
 type Tone = 'plain' | 'good' | 'warn' | 'bad';
-const TONE: Record<Tone, string> = {
-  plain: 'var(--mantine-color-text)',
-  good: 'var(--mantine-color-green-text)',
-  warn: 'var(--mantine-color-orange-text)',
-  bad: 'var(--mantine-color-red-text)',
+const TONE: Record<Tone, string | undefined> = {
+  plain: undefined,
+  good: classes.good,
+  warn: classes.warn,
+  bad: classes.bad,
 };
 
 interface Count {
@@ -171,20 +158,16 @@ const COUNTS: readonly Count[] = [
  *  that is still loading or could not be loaded shows a dash, never a zero. */
 function TodayStrip({ summary }: { summary: TodaySummary | null }) {
   return (
-    <section aria-label="Today" style={{ background: 'var(--dd-surface-container)' }} className="mb-7 grid grid-cols-2 overflow-hidden rounded-2xl min-[860px]:grid-cols-5">
+    <section aria-label="Today" className={classes.strip}>
       {COUNTS.map((count) => {
         const value = summary ? count.pick(summary) : null;
-        const tone = value ? TONE[count.tone] : TONE.plain;
+        const tone = value ? TONE[count.tone] : undefined;
         return (
-          <Link
-            key={count.label}
-            to="/route-viewer"
-            style={{ borderColor: 'var(--dd-outline-variant)' }} className="flex items-center gap-3.5 border-t px-5 py-[18px] transition hover:bg-[var(--dd-surface)] min-[860px]:border-l min-[860px]:border-t-0 min-[860px]:first:border-l-0"
-          >
-            <span style={{ color: 'var(--mantine-primary-color-light-color)' }} className="flex-none"><RoIcon name={count.icon} /></span>
-            <span className="block">
-              <span style={{ color: tone }} className="block text-[26px] font-bold leading-[1.1]">{value ?? '-'}</span>
-              <span className="block text-[13px] font-light">{count.label}</span>
+          <Link key={count.label} to="/route-viewer" className={classes.count}>
+            <span className={classes.countIcon}><RoIcon name={count.icon} /></span>
+            <span style={{ display: 'block' }}>
+              <span className={cx(classes.countValue, tone)}>{value ?? '-'}</span>
+              <span className={classes.countLabel}>{count.label}</span>
             </span>
           </Link>
         );
@@ -218,29 +201,29 @@ export default function Dashboard() {
   const greeting = `Good ${partOfDay(tenantHour(now, tenantClock))}${firstName ? `, ${firstName}` : ''}`;
 
   return (
-    <div style={{ background: 'var(--mantine-color-body)', color: 'var(--mantine-color-text)' }} className="h-full overflow-auto px-7 pb-12 pt-7 text-sm">
-      <div className="max-w-[1240px]">
-        <h1 className="mb-1 text-[30px] font-bold leading-[1.15] tracking-[-0.01em]">{greeting}</h1>
-        <p className="mb-[22px] text-[15px] font-light">
+    <div className={classes.page}>
+      <div className={classes.inner}>
+        <h1 className={classes.title}>{greeting}</h1>
+        <p className={classes.subtitle}>
           <span>{tenantLongDate(now, tenantClock)}</span>. Here is where today stands.
         </p>
 
         {today.status !== 'off' && <TodayStrip summary={today.summary} />}
 
         {groups.length === 0 && (
-          <p style={{ background: 'var(--dd-surface-container)' }} className="rounded-2xl p-5 text-sm">
+          <p className={classes.empty}>
             None of the Routed Operations pages are switched on for you yet.
             Ask your administrator to switch on the pages you need in Access Control.
           </p>
         )}
 
         {groups.map((group) => (
-          <section key={group.title} className="mb-7">
-            <h2 className="mb-2.5 flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[0.08em]">
+          <section key={group.title} className={classes.group}>
+            <h2 className={classes.groupTitle}>
               {group.title}
-              <span className="text-[13px] font-light normal-case tracking-normal">{group.hint}</span>
+              <span className={classes.groupHint}>{group.hint}</span>
             </h2>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
+            <div className={classes.grid}>
               {group.cards.map((card) =>
                 card.lead ? <LeadCard key={card.to} card={card} /> : <PageCard key={card.to} card={card} />,
               )}

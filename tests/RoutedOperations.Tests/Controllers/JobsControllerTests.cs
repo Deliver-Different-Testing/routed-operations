@@ -115,7 +115,7 @@ public class JobsControllerTests
             BookDate = DateTime.Today, BookTime = DateTime.Today, JobStatus = 0,
             Speed = 1, FromAddress = "F", ToAddress = "T"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.GetDetail(100);
 

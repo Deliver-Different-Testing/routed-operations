@@ -40,18 +40,26 @@ public class HdJobSyncService(
         var tenantId = httpContextAccessor.HttpContext?.User.Claims
             .FirstOrDefault(x => x.Type == "CurrentTenantID")?.Value;
         if (string.IsNullOrEmpty(tenantId))
+        {
             throw new InvalidOperationException(
                 "HdJobSyncService called without CurrentTenantID - request is not authenticated to a tenant.");
+        }
 
         var cacheKey = TenantConnectionCache.Key(tenantId);
         var connectionString = await connectionStringManager.GetConnectionStringAsync(cacheKey);
         if (string.IsNullOrEmpty(connectionString))
             // Transitional: sessions seeded under the old shared key.
+        {
             connectionString = await connectionStringManager
                 .GetConnectionStringAsync(TenantConnectionCache.LegacyKey(tenantId));
+        }
+
         if (string.IsNullOrEmpty(connectionString))
+        {
             throw new InvalidOperationException(
                 $"HdJobSyncService could not resolve connection string for tenant {tenantId}.");
+        }
+
         return TenantConnectionCache.ApplyOwnCredentials(connectionString);
     }
 }

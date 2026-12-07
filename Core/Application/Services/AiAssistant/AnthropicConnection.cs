@@ -1,7 +1,3 @@
-using System;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
 using Anthropic;
 using Anthropic.Core;
 using Anthropic.Credentials;
@@ -33,7 +29,11 @@ public sealed class AnthropicConnection
     {
         get
         {
-            if (_client is not null || _connect is null) return _client;
+            if (_client is not null || _connect is null)
+            {
+                return _client;
+            }
+
             lock (_gate)
             {
                 if (_client is null && DateTime.UtcNow - _lastTryUtc >= RetryEvery)
@@ -57,8 +57,11 @@ public sealed class AnthropicConnection
         if (!federation.IsConnected)
         {
             if (!quiet)
+            {
                 Log.Warning("Claude isn't connected (no workload identity token at {TokenFile}, or AiAssistant:Anthropic:Federation " +
                             "is incomplete): the Auto-mate chat is hidden until it is", federation.IdentityTokenFile);
+            }
+
             return null;
         }
 

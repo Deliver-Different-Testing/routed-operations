@@ -18,7 +18,7 @@ public class QuoteControllerTests
         var svc = new QuoteService(ControllerTestHarness.Factory(opts));
         var pricing = new QuotePricingService(
             ControllerTestHarness.Factory(opts),
-            NSubstitute.Substitute.For<RoutedOperations.Core.Application.Services.BulkImport.IBulkClientScope>(),
+            Substitute.For<RoutedOperations.Core.Application.Services.BulkImport.IBulkClientScope>(),
             new QuotePriceQueue());
         var controller = new QuoteController(svc, pricing);
         ControllerTestHarness.AttachHttpContext(controller);
@@ -48,7 +48,7 @@ public class QuoteControllerTests
             new TblQuoteJob { QuoteSetCode = "S1", CreatedUtc = DateTime.UtcNow.AddMinutes(-10) },
             new TblQuoteJob { QuoteSetCode = "S1", CreatedUtc = DateTime.UtcNow.AddMinutes(-5) },
             new TblQuoteJob { QuoteSetCode = "S2", CreatedUtc = DateTime.UtcNow });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.GetSets();
 
@@ -139,7 +139,7 @@ public class QuoteControllerTests
         seed.TblQuoteJobs.AddRange(
             new TblQuoteJob { QuoteSetCode = "S1", CreatedUtc = DateTime.UtcNow },
             new TblQuoteJob { QuoteSetCode = "S1", CreatedUtc = DateTime.UtcNow });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await ctl.DeleteSet("S1");
 

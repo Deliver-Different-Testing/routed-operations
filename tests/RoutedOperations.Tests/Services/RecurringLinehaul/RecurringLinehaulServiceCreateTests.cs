@@ -168,7 +168,7 @@ public class RecurringLinehaulServiceCreateTests
         {
             Id = 1, RunName = "Existing", FromDepotId = 1, ToDepotId = 2, Mode = 1
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.CreateAsync(Valid("Existing"));
 
@@ -214,7 +214,7 @@ public class RecurringLinehaulServiceCreateTests
         SeedDepots(seed);
         seed.TucJobTypeGroupings.Add(new TucJobTypeGrouping { GroupingId = 1, GroupingName = "Overnight" });
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 10, UcjtName = "Overnight Speed", GroupingId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.Mode = 2; dto.SpeedId = 10;
 
         var res = await svc.CreateAsync(dto);
@@ -231,7 +231,7 @@ public class RecurringLinehaulServiceCreateTests
         SeedDepots(seed);
         seed.TucJobTypeGroupings.Add(new TucJobTypeGrouping { GroupingId = 2, GroupingName = "US Flight" });
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 20, UcjtName = "Priority Flight", GroupingId = 2 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.Mode = 2; dto.SpeedId = 20;
 
         var res = await svc.CreateAsync(dto);
@@ -272,7 +272,7 @@ public class RecurringLinehaulServiceCreateTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed);
         seed.TucCouriers.Add(new TucCourier { UccrId = 3, UccrName = "F", UccrSurname = "L", Code = "FL", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.DefaultTargetType = "Courier"; dto.DefaultTargetId = 3;
 
         await svc.CreateAsync(dto);
@@ -289,7 +289,7 @@ public class RecurringLinehaulServiceCreateTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed);
         seed.TucAgents.Add(new TucAgent { UcagId = 6, UcagName = "Ag6", Association = "" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.DefaultTargetType = "Agent"; dto.DefaultTargetId = 6;
 
         await svc.CreateAsync(dto);
@@ -306,7 +306,7 @@ public class RecurringLinehaulServiceCreateTests
         var svc = NewSvc(out var seed);
         SeedDepots(seed);
         seed.TucAgents.Add(new TucAgent { UcagId = 8, UcagName = "NP8", Association = "" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.DefaultTargetType = "NetworkPartner"; dto.DefaultTargetId = 8;
 
         await svc.CreateAsync(dto);
@@ -341,7 +341,7 @@ public class RecurringLinehaulServiceCreateTests
         {
             UcbkId = 100, UcbkJobNumber = "B1", UcbkActive = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid();
         dto.DefaultTargetType = "Courier"; dto.DefaultTargetId = 3;
         dto.MasterBookingId = 100;
@@ -364,7 +364,7 @@ public class RecurringLinehaulServiceCreateTests
         {
             UcbkId = 100, UcbkJobNumber = "B1", UcbkActive = true
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.CreateAsync(Valid("R"));
 
@@ -380,7 +380,7 @@ public class RecurringLinehaulServiceCreateTests
         SeedDepots(seed);
         seed.TucJobTypeGroupings.Add(new TucJobTypeGrouping { GroupingId = 2, GroupingName = "Flight" });
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 20, UcjtName = "F", GroupingId = 2 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         var dto = Valid(); dto.Mode = 2; dto.SpeedId = 20;
 
         await svc.CreateAsync(dto);

@@ -140,7 +140,7 @@ public class ClientsController(
     // returns up to 20 matches (contact-scoped for external users, cross-
     // client for internal staff).
     [HttpGet("search")]
-    public async Task<IActionResult> Search([FromQuery] string search)
+    public async Task<IActionResult> Search([FromQuery] string? search)
     {
         try
         {
@@ -185,7 +185,10 @@ public class ClientsController(
         {
             LogRequestStart(request.MessageId);
             if (!ModelState.IsValid)
+            {
                 return HandleBulkInvalidModelState(request.MessageId);
+            }
+
             return HandleBulkResponse(await clientService.GetSchedulesByBookDate(GetCurrentContactId(), request));
         }
         catch (Exception e)

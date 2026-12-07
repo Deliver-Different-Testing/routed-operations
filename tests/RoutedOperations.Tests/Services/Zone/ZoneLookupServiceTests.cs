@@ -15,9 +15,12 @@ public class ZoneLookupServiceTests
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext();
         if (countryCode is not null)
+        {
             ctx.User = new ClaimsPrincipal(new ClaimsIdentity([
                 new Claim("CountryCode", countryCode)
             ]));
+        }
+
         accessor.HttpContext.Returns(ctx);
         return new ZoneLookupService(factory, accessor);
     }
@@ -28,7 +31,7 @@ public class ZoneLookupServiceTests
         var svc = NewSvc(out var seed, null);
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 1, Name = "Auckland", Active = true });
         // Empty postcodes -> skipped ("continue" branch).
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.GetRatingZonesAsync();
 
@@ -40,7 +43,7 @@ public class ZoneLookupServiceTests
     {
         var svc = NewSvc(out var seed, "US");
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 1, Name = "LA", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.GetRatingZonesAsync();
 
@@ -57,7 +60,7 @@ public class ZoneLookupServiceTests
             new BulkZonePostcode { Id = 1, DepotId = 1, Zone = 1, PostCode = 1010, Name = "n1", PostcodeGroupId = 10 },
             new BulkZonePostcode { Id = 2, DepotId = 1, Zone = 1, PostCode = 42, Name = "n2", PostcodeGroupId = 10 },
             new BulkZonePostcode { Id = 3, DepotId = 1, Zone = 2, PostCode = 2000, Name = "n3", PostcodeGroupId = null });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.GetRatingZonesAsync();
 
@@ -86,7 +89,7 @@ public class ZoneLookupServiceTests
         {
             Id = 1, DepotId = 1, Zone = 3, PostCode = 6011, Name = "n", PostcodeGroupId = 999
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.GetRatingZonesAsync();
 
@@ -107,7 +110,7 @@ public class ZoneLookupServiceTests
             new ZoneZip { ZoneZipId = 2, ZoneNameId = 1, ZoneNumber = 1, Zip = "94101", ZoneZipGroupId = 5 },
             new ZoneZip { ZoneZipId = 3, ZoneNameId = 2, ZoneNumber = 2, Zip = "94200", ZoneZipGroupId = null },
             new ZoneZip { ZoneZipId = 4, ZoneNameId = 2, ZoneNumber = 2, Zip = "", ZoneZipGroupId = null }); // empty zip filtered
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.GetRatingZonesAsync();
 
@@ -130,7 +133,7 @@ public class ZoneLookupServiceTests
     {
         var svc = NewSvc(out var seed, "US");
         seed.TblBulkRegions.Add(new TblBulkRegion { BulkRegionId = 1, Name = "Empty", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await svc.GetRatingZonesAsync();
 

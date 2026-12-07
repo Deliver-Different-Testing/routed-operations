@@ -69,7 +69,7 @@ public class JobServiceTests
             NewJob(1, date),
             NewJob(2, date, done: true),
             NewJob(3, date, @void: true));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, null, null);
 
@@ -87,7 +87,7 @@ public class JobServiceTests
         seed.TblBulkJobs.AddRange(
             NewJob(1, date),
             NewJob(2, date, parentId: 1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, null, null);
 
@@ -105,7 +105,7 @@ public class JobServiceTests
         linehaulSib.JobRelationshipTypeId = 19;
         var normal = NewJob(2, date);
         seed.TblBulkJobs.AddRange(linehaulSib, normal);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, null, null);
 
@@ -126,7 +126,7 @@ public class JobServiceTests
         var lh = NewJob(1, date, scheduleId: 55, jobNumber: "LH-");
         var normal = NewJob(2, date);
         seed.TblBulkJobs.AddRange(lh, normal);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, null, null);
 
@@ -142,7 +142,7 @@ public class JobServiceTests
         seed.TblBulkJobs.AddRange(
             NewJob(1, new DateTime(2026, 8, 13)),
             NewJob(2, new DateTime(2026, 8, 14)));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(new DateTime(2026, 8, 13), null, null, null, null);
 
@@ -161,7 +161,7 @@ public class JobServiceTests
         seed.TblBulkJobs.AddRange(
             NewJob(1, date, clientId: 1),
             NewJob(2, date, clientId: 2));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, "2", null, null, null);
 
@@ -178,7 +178,7 @@ public class JobServiceTests
         var a = NewJob(1, date); a.OurRef = "A";
         var b = NewJob(2, date); b.OurRef = "B";
         seed.TblBulkJobs.AddRange(a, b);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, "A", null);
 
@@ -195,7 +195,7 @@ public class JobServiceTests
         seed.TblBulkJobs.AddRange(
             NewJob(1, date, speed: 1),
             NewJob(2, date, speed: 5));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, null, "5");
 
@@ -212,7 +212,7 @@ public class JobServiceTests
         seed.TucJobTypes.Add(new TucJobType { UcjtId = 5, UcjtName = "Express" });
         var j = NewJob(1, date, speed: 5); j.Amount = 100m;
         seed.TblBulkJobs.Add(j);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, null, null);
 
@@ -228,7 +228,7 @@ public class JobServiceTests
         var date = new DateTime(2026, 8, 13);
         seed.TucClients.Add(new TucClient { UcclId = 1, MaxJobsPerRun = null });
         seed.TblBulkJobs.Add(NewJob(1, date));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, null, null);
 
@@ -246,7 +246,7 @@ public class JobServiceTests
             new TblBulkJobItems { Id = 1, JobId = 1, Cubic = 2m, Items = 3 }, // 6
             new TblBulkJobItems { Id = 2, JobId = 1, Cubic = null, Items = 2,
                                   Length = 100d, Height = 100d, Depth = 100d }); // 100*100*100 = 1e6 mm3 / 1e6 = 1 m3 * 2 = 2
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var rows = await svc.GetBulkJobsAsync(null, null, null, null, null);
 
@@ -265,7 +265,7 @@ public class JobServiceTests
         {
             Id = 1, PostCode = "1010", RunName = "CBD-A", PostCodeMergeTo = "1011", RunSequence = 3
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.GetBulkJobsAsync(null, null, null, null, null)).Single();
 
@@ -282,7 +282,7 @@ public class JobServiceTests
         seed.TucClients.Add(new TucClient { UcclId = 1 });
         var j = NewJob(1, date); j.ToPostCode = 2020;
         seed.TblBulkJobs.Add(j);
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.GetBulkJobsAsync(null, null, null, null, null)).Single();
 
@@ -300,7 +300,7 @@ public class JobServiceTests
         var j = NewJob(1, date); j.RunOrder = 99;
         seed.TblBulkJobs.Add(j);
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, BulkJobId = 1, PickRunOrder = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var row = (await svc.GetBulkJobsAsync(null, null, null, null, null)).Single();
 
@@ -318,7 +318,7 @@ public class JobServiceTests
             ClientId = 1, Notes = "n", TrackingEmail = "e", TrackingMobile = "m",
             ProofOfDeliveryEmail = "pe", ProofOfDeliveryMobile = "pm"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var extras = await svc.GetJobDetailExtrasAsync(1);
 
@@ -350,7 +350,7 @@ public class JobServiceTests
                              ClientId = 2, ClientCode = "B", Done = false },
             new TblBulkJob { BulkJobId = 4, JobNumber = "J4", BookDate = DateTime.Today, BookTime = DateTime.Today,
                              ClientId = 3, ClientCode = "C", Done = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var filters = await svc.GetClientFiltersAsync();
 
@@ -367,7 +367,7 @@ public class JobServiceTests
             new TblBulkJob { BulkJobId = 2, JobNumber = "J", BookDate = d, BookTime = d, ClientId = 1, OurRef = "A" },
             new TblBulkJob { BulkJobId = 3, JobNumber = "J", BookDate = d, BookTime = d, ClientId = 1, OurRef = null },
             new TblBulkJob { BulkJobId = 4, JobNumber = "J", BookDate = d.AddDays(1), BookTime = d, ClientId = 1, OurRef = "X" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var refs = await svc.GetOurRefsAsync(d);
 
@@ -383,7 +383,7 @@ public class JobServiceTests
             new TblBulkJob { BulkJobId = 1, JobNumber = "J1", BookDate = d, BookTime = d, ClientId = 1, MultiboxParentId = 100 },
             new TblBulkJob { BulkJobId = 2, JobNumber = "J2", BookDate = d, BookTime = d, ClientId = 1, ParentId = 100 },
             new TblBulkJob { BulkJobId = 3, JobNumber = "J3", BookDate = d, BookTime = d, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var kids = await svc.GetMultiboxChildrenAsync(100);
 
@@ -397,7 +397,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J1", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = await svc.UpdateJobDetailAsync(1, "Amount", "199.50");
 
@@ -409,7 +409,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = await svc.UpdateJobDetailAsync(1, "Qty", "5");
 
@@ -421,7 +421,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = await svc.UpdateJobDetailAsync(1, "Speed", "3");
 
@@ -433,7 +433,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(await svc.UpdateJobDetailAsync(1, "OkToLeave", "true"));
         Assert.True(await svc.UpdateJobDetailAsync(1, "OkToLeave", "false"));
@@ -446,7 +446,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(await svc.UpdateJobDetailAsync(1, "BookDate", "13/08/2026"));
     }
@@ -456,7 +456,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(await svc.UpdateJobDetailAsync(1, "BookDate", "2026-08-13"));
     }
@@ -466,7 +466,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(await svc.UpdateJobDetailAsync(1, "BookTime", "14:30"));
         Assert.True(await svc.UpdateJobDetailAsync(1, "BookTime", "14:30:00"));
@@ -477,7 +477,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(await svc.UpdateJobDetailAsync(1, "BookTime", "2026-08-13T09:15:00"));
     }
@@ -487,7 +487,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.True(await svc.UpdateJobDetailAsync(1, "OurRef", "REFxyz"));
     }
@@ -507,7 +507,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAnyAsync<Exception>(() =>
             svc.UpdateJobDetailAsync(1, "Amount", "not-a-number"));
@@ -518,7 +518,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = await svc.UpdateGpsAsync(new UpdateGpsRequest
         {
@@ -533,7 +533,7 @@ public class JobServiceTests
     {
         var svc = NewSvc(out var seed);
         seed.TblBulkJobs.Add(new TblBulkJob { BulkJobId = 1, JobNumber = "J", BookDate = DateTime.Today, BookTime = DateTime.Today, ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var ok = await svc.UpdateGpsAsync(new UpdateGpsRequest
         {
@@ -560,7 +560,7 @@ public class JobServiceTests
         seed.TblBulkJobs.AddRange(
             new TblBulkJob { BulkJobId = 1, JobNumber = "J1", BookDate = new DateTime(2026, 8, 13), BookTime = new DateTime(2026, 8, 13), ClientId = 1 },
             new TblBulkJob { BulkJobId = 2, JobNumber = "J2", BookDate = new DateTime(2026, 8, 13), BookTime = new DateTime(2026, 8, 13), ClientId = 1 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.BulkUpdateRouteDateAsync(new BulkUpdateRouteDateRequest
         {

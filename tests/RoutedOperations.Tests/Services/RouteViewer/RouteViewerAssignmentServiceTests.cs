@@ -43,7 +43,7 @@ public class RouteViewerAssignmentServiceTests
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "A", UccrSurname = "B", Code = "C1", Active = true });
         seed.TucAgents.Add(new TucAgent { UcagId = 10, UcagName = "AgentX", IsNetworkPartner = false });
         seed.TucAgents.Add(new TucAgent { UcagId = 20, UcagName = "NpY", IsNetworkPartner = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var response = await sut.GetAssignableTargetsAsync(100);
 
@@ -60,7 +60,7 @@ public class RouteViewerAssignmentServiceTests
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "A", UccrSurname = "B", Code = "C1", Active = true, NpAgentId = 42 });
         seed.TucCouriers.Add(new TucCourier { UccrId = 2, UccrName = "X", UccrSurname = "Y", Code = "C2", Active = true, NpAgentId = 99 });
         seed.TucAgents.Add(new TucAgent { UcagId = 10, UcagName = "AgentX", IsNetworkPartner = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var response = await sut.GetAssignableTargetsAsync(1);
 
@@ -75,7 +75,7 @@ public class RouteViewerAssignmentServiceTests
     {
         var (sut, seed, _, _) = NewSvc(Admin());
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "Off", UccrSurname = "Line", Code = "C1", Active = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var response = await sut.GetAssignableTargetsAsync(1);
         Assert.Empty(response.Couriers);
@@ -87,7 +87,7 @@ public class RouteViewerAssignmentServiceTests
         var (sut, seed, _, _) = NewSvc(Admin());
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "Zeta", UccrSurname = "", Code = "Z", Active = true });
         seed.TucCouriers.Add(new TucCourier { UccrId = 2, UccrName = "Alpha", UccrSurname = "", Code = "A", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var response = await sut.GetAssignableTargetsAsync(1);
 
@@ -103,7 +103,7 @@ public class RouteViewerAssignmentServiceTests
         var (sut, seed, _, _) = NewSvc(Admin());
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "A", UccrSurname = "B", Code = "AB", Active = true });
         seed.TucCouriers.Add(new TucCourier { UccrId = 2, UccrName = "C", UccrSurname = "D", Code = "CD", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await sut.SearchCouriersAsync(1, null, 50);
 
@@ -116,7 +116,7 @@ public class RouteViewerAssignmentServiceTests
         var (sut, seed, _, _) = NewSvc(Admin());
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "A", UccrSurname = "B", Code = "AB", Active = true });
         seed.TucCouriers.Add(new TucCourier { UccrId = 2, UccrName = "C", UccrSurname = "D", Code = "CD", Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await sut.SearchCouriersAsync(1, null, 0);
         Assert.Single(result);
@@ -128,7 +128,7 @@ public class RouteViewerAssignmentServiceTests
         var (sut, seed, _, _) = NewSvc(Admin());
         for (var i = 1; i <= 5; i++)
             seed.TucCouriers.Add(new TucCourier { UccrId = i, UccrName = "N" + i, UccrSurname = "S", Code = "C" + i, Active = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await sut.SearchCouriersAsync(1, null, 9999);
         Assert.Equal(5, result.Count);
@@ -140,7 +140,7 @@ public class RouteViewerAssignmentServiceTests
         var (sut, seed, _, _) = NewSvc(Np(42));
         seed.TucCouriers.Add(new TucCourier { UccrId = 1, UccrName = "Mine", UccrSurname = "M", Code = "M", Active = true, NpAgentId = 42 });
         seed.TucCouriers.Add(new TucCourier { UccrId = 2, UccrName = "Other", UccrSurname = "O", Code = "O", Active = true, NpAgentId = 99 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await sut.SearchCouriersAsync(1, null, 50);
 
@@ -155,7 +155,7 @@ public class RouteViewerAssignmentServiceTests
     {
         var (sut, seed, _, _) = NewSvc(Np(42));
         seed.TucAgents.Add(new TucAgent { UcagId = 1, UcagName = "A", IsNetworkPartner = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var result = await sut.SearchAgentsAsync(1, null, false, 10);
         Assert.Empty(result);
@@ -167,7 +167,7 @@ public class RouteViewerAssignmentServiceTests
         var (sut, seed, _, _) = NewSvc(Admin());
         seed.TucAgents.Add(new TucAgent { UcagId = 1, UcagName = "NP", IsNetworkPartner = true });
         seed.TucAgents.Add(new TucAgent { UcagId = 2, UcagName = "PlainAgent", IsNetworkPartner = false });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var nps = await sut.SearchAgentsAsync(1, null, true, 10);
         var plainAgents = await sut.SearchAgentsAsync(1, null, false, 10);
@@ -233,7 +233,7 @@ public class RouteViewerAssignmentServiceTests
         // "agent is not NP" early return).
         var (sut, seed, _, _) = NewSvc(Admin());
         seed.TucAgents.Add(new TucAgent { UcagId = 55, UcagName = "NpAgent", IsNetworkPartner = true });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAnyAsync<Exception>(() => sut.AssignAsync(new BulkAssignRequest
         {

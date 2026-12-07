@@ -74,59 +74,74 @@ public class DriverSchedulingService(
             .Where(c => c.Active && !c.UccrInternal)
             .ToListAsync();
 
-        return schedules
-            .Select(s => s.Location)
-            .Distinct()
-            .OrderBy(l => l?.Name ?? "Unassigned")
-            .Select(l => new LocationSummaryDto
-            {
-                Location = l?.Name ?? "Unassigned",
-                TotalCouriers = couriers.Count(c => c.RegionId == l?.BulkRegionId),
-                TotalAvailable = couriers.Count(c => c.RegionId == l?.BulkRegionId
-                    && schedules.Any(s => s.LocationId == c.RegionId
-                        && s.CourierScheduleResponses.Any(r => r.CourierId == c.UccrId && r.StatusId == 1))),
-                ScheduleSummaries = schedules
-                    .Where(s => s.LocationId == l?.BulkRegionId)
-                    .Select(s => new ScheduleSummaryDto
-                    {
-                        Id = s.Id,
-                        Created = s.Created,
-                        BookDate = s.BookDate,
-                        Location = s.Location?.Name ?? "Unassigned",
-                        Name = s.Name,
-                        NotificationSent = s.NotificationSent,
-                        StartTime = s.StartTime.ToTimeSpan(),
-                        EndTime = s.EndTime.ToTimeSpan(),
-                        Wanted = s.Wanted,
-                        Available = s.CourierScheduleResponses.Count(r =>
-                            r.StatusId == 1 && couriers.Any(c => c.UccrId == r.CourierId)),
-                        VehicleSummaries = couriers
-                            .Where(c => c.RegionId == l?.BulkRegionId)
-                            .GroupBy(c => c.UccrVehicle)
-                            .Select(v => new VehicleSummaryDto
+        return
+        [
+            .. schedules
+                .Select(s => s.Location)
+                .Distinct()
+                .OrderBy(l => l?.Name ?? "Unassigned")
+                .Select(l => new LocationSummaryDto
+                {
+                    Location = l?.Name ?? "Unassigned",
+                    TotalCouriers = couriers.Count(c => c.RegionId == l?.BulkRegionId),
+                    TotalAvailable = couriers.Count(c => c.RegionId == l?.BulkRegionId
+                                                         && schedules.Any(s => s.LocationId == c.RegionId
+                                                                               && s.CourierScheduleResponses.Any(r =>
+                                                                                   r.CourierId == c.UccrId &&
+                                                                                   r.StatusId == 1))),
+                    ScheduleSummaries =
+                    [
+                        .. schedules
+                            .Where(s => s.LocationId == l?.BulkRegionId)
+                            .Select(s => new ScheduleSummaryDto
                             {
-                                Vehicle = v.Key ?? "Unassigned",
+                                Id = s.Id,
+                                Created = s.Created,
+                                BookDate = s.BookDate,
+                                Location = s.Location?.Name ?? "Unassigned",
+                                Name = s.Name,
+                                NotificationSent = s.NotificationSent,
+                                StartTime = s.StartTime.ToTimeSpan(),
+                                EndTime = s.EndTime.ToTimeSpan(),
+                                Wanted = s.Wanted,
                                 Available = s.CourierScheduleResponses.Count(r =>
-                                    r.StatusId == 1 && v.Any(x => x.UccrId == r.CourierId)),
-                                Total = v.Count()
-                            }).ToList()
-                    }).ToList(),
-                TimeSlots = timeSlots
-                    .Where(t => t.LocationId == l?.BulkRegionId)
-                    .OrderBy(t => t.BookDateTime)
-                    .Select(t => new TimeSlotVehicleDto
-                    {
-                        Id = t.Id,
-                        Location = t.Location?.Name ?? "Unassigned",
-                        BookDateTime = t.BookDateTime,
-                        Wanted = t.Wanted,
-                        VehicleTypes = t.CourierScheduleTimeSlotVehicleTypes
-                            .OrderBy(v => v.VehicleType.Name)
-                            .Select(v => v.VehicleType.Name)
-                            .ToList()
-                    }).ToList()
-            })
-            .ToList();
+                                    r.StatusId == 1 && couriers.Any(c => c.UccrId == r.CourierId)),
+                                VehicleSummaries =
+                                [
+                                    .. couriers
+                                        .Where(c => c.RegionId == l?.BulkRegionId)
+                                        .GroupBy(c => c.UccrVehicle)
+                                        .Select(v => new VehicleSummaryDto
+                                        {
+                                            Vehicle = v.Key ?? "Unassigned",
+                                            Available = s.CourierScheduleResponses.Count(r =>
+                                                r.StatusId == 1 && v.Any(x => x.UccrId == r.CourierId)),
+                                            Total = v.Count()
+                                        })
+                                ]
+                            })
+                    ],
+                    TimeSlots =
+                    [
+                        .. timeSlots
+                            .Where(t => t.LocationId == l?.BulkRegionId)
+                            .OrderBy(t => t.BookDateTime)
+                            .Select(t => new TimeSlotVehicleDto
+                            {
+                                Id = t.Id,
+                                Location = t.Location?.Name ?? "Unassigned",
+                                BookDateTime = t.BookDateTime,
+                                Wanted = t.Wanted,
+                                VehicleTypes =
+                                [
+                                    .. t.CourierScheduleTimeSlotVehicleTypes
+                                        .OrderBy(v => v.VehicleType.Name)
+                                        .Select(v => v.VehicleType.Name)
+                                ]
+                            })
+                    ]
+                })
+        ];
     }
 
     /// <summary>Couriers who could take the given schedule (in-region,
@@ -144,7 +159,10 @@ public class DriverSchedulingService(
             ?? throw new InvalidOperationException("Schedule not found.");
 
         // Not notified yet = no courier picker.
-        if (!schedule.NotificationSent.HasValue) return new List<CourierByScheduleDto>();
+        if (!schedule.NotificationSent.HasValue)
+        {
+            return [];
+        }
 
         var couriers = await (await Narrow(Context.TucCouriers.ExcludeClientDrivers(Context)   // M4d
             .Where(c => c.Active
@@ -152,30 +170,34 @@ public class DriverSchedulingService(
                 && c.RegionId == schedule.LocationId)))
             .ToListAsync();
 
-        return couriers
-            .Select(c => new CourierByScheduleDto
-            {
-                Courier = MapToCourierDto(c),
-                ScheduleResponse = schedule.CourierScheduleResponses
-                    .Where(r => r.CourierId == c.UccrId)
-                    .Select(r => new ScheduleResponseDto
-                    {
-                        Id = r.Id,
-                        Created = r.Created,
-                        Updated = r.Updated,
-                        StatusId = r.Status.Id,
-                        Status = r.Status.Name,
-                        TimeSlot = r.TimeSlot == null ? null : new TimeSlotDto
+        return
+        [
+            .. couriers
+                .Select(c => new CourierByScheduleDto
+                {
+                    Courier = MapToCourierDto(c),
+                    ScheduleResponse = schedule.CourierScheduleResponses
+                        .Where(r => r.CourierId == c.UccrId)
+                        .Select(r => new ScheduleResponseDto
                         {
-                            Id = r.TimeSlot.Id,
-                            Location = r.TimeSlot.Location?.Name ?? "Unassigned",
-                            BookDateTime = r.TimeSlot.BookDateTime,
-                            Wanted = r.TimeSlot.Wanted
-                        }
-                    })
-                    .FirstOrDefault()
-            })
-            .ToList();
+                            Id = r.Id,
+                            Created = r.Created,
+                            Updated = r.Updated,
+                            StatusId = r.Status.Id,
+                            Status = r.Status.Name,
+                            TimeSlot = r.TimeSlot == null
+                                ? null
+                                : new TimeSlotDto
+                                {
+                                    Id = r.TimeSlot.Id,
+                                    Location = r.TimeSlot.Location?.Name ?? "Unassigned",
+                                    BookDateTime = r.TimeSlot.BookDateTime,
+                                    Wanted = r.TimeSlot.Wanted
+                                }
+                        })
+                        .FirstOrDefault()
+                })
+        ];
     }
 
     /// <summary>Schedules from today onwards that have not been
@@ -188,11 +210,13 @@ public class DriverSchedulingService(
             .Where(s => s.BookDate >= tenantTime.Date)
             .ToListAsync();
 
-        return schedules
-            .Where(s => !s.NotificationSent.HasValue
-                && !DriverSchedulingUtility.HasStarted(s, tenantTime))
-            .Select(MapScheduleDto)
-            .ToList();
+        return
+        [
+            .. schedules
+                .Where(s => !s.NotificationSent.HasValue
+                            && !DriverSchedulingUtility.HasStarted(s, tenantTime))
+                .Select(MapScheduleDto)
+        ];
     }
 
     /// <summary>Couriers filtered by response status across every
@@ -215,13 +239,15 @@ public class DriverSchedulingService(
                 .Where(c => c.Active && !c.UccrInternal)))
                 .ToListAsync();
 
-            return couriers
-                .Where(c => schedules.Any(s => s.NotificationSent.HasValue
-                    && s.LocationId == c.RegionId
-                    && s.CourierScheduleResponses.All(r => r.CourierId != c.UccrId)
-                    && !DriverSchedulingUtility.HasStarted(s, tenantTime)))
-                .Select(MapToCourierDto)
-                .ToList();
+            return
+            [
+                .. couriers
+                    .Where(c => schedules.Any(s => s.NotificationSent.HasValue
+                                                   && s.LocationId == c.RegionId
+                                                   && s.CourierScheduleResponses.All(r => r.CourierId != c.UccrId)
+                                                   && !DriverSchedulingUtility.HasStarted(s, tenantTime)))
+                    .Select(MapToCourierDto)
+            ];
         }
 
         var responded = schedules
@@ -235,9 +261,11 @@ public class DriverSchedulingService(
 
         // Branches B2c: branch-limited staff see only couriers in their branches.
         if (branchGuard is { IsRestricted: true })
+        {
             responded = await branchGuard.FilterCourierRowsAsync(responded, c => c.UccrId);
+        }
 
-        return responded.Select(MapToCourierDto).ToList();
+        return [.. responded.Select(MapToCourierDto)];
     }
 
     /// <summary>Lookup: active bulk regions the operator can pick when
@@ -272,7 +300,10 @@ public class DriverSchedulingService(
     /// an unknown location.</summary>
     public async Task<List<ScheduleDto>> CreateAsync(SchedulesCreateRequest request)
     {
-        if (request.Schedules.Count == 0) return new List<ScheduleDto>();
+        if (request.Schedules.Count == 0)
+        {
+            return [];
+        }
 
         // Defensive server-side validation. Frontend NewScheduleModal
         // catches these before submit, but API callers (or a bad-actor
@@ -280,9 +311,14 @@ public class DriverSchedulingService(
         // accepted wanted=-5 and startTime>=endTime silently, producing
         // schedules that no time slot could fit.
         if (request.Schedules.Any(s => s.Wanted < 1))
+        {
             throw new InvalidOperationException("Wanted (target headcount) must be at least 1.");
+        }
+
         if (request.Schedules.Any(s => s.StartTime >= s.EndTime))
+        {
             throw new InvalidOperationException("Start time must be before end time.");
+        }
 
         var bookDates = request.Schedules.Select(x => x.BookDate.Date).ToList();
         var existing = await Context.CourierSchedules
@@ -305,7 +341,9 @@ public class DriverSchedulingService(
             .ToListAsync();
 
         if (locationNames.Count != locations.Count)
+        {
             throw new InvalidOperationException("Unknown location.");
+        }
 
         var tenantTime = TenantNow();
         var schedules = request.Schedules
@@ -324,7 +362,7 @@ public class DriverSchedulingService(
         Context.CourierSchedules.AddRange(schedules);
         await Context.SaveChangesAsync();
 
-        return schedules.Select(MapScheduleDto).ToList();
+        return [.. schedules.Select(MapScheduleDto)];
     }
 
     /// <summary>Delete a schedule. Blocked once NotificationSent is
@@ -336,8 +374,10 @@ public class DriverSchedulingService(
             ?? throw new InvalidOperationException("Schedule not found.");
 
         if (schedule.NotificationSent.HasValue)
+        {
             throw new InvalidOperationException(
                 "Deleting a schedule when notification has been sent is not permitted.");
+        }
 
         Context.CourierSchedules.Remove(schedule);
         await Context.SaveChangesAsync();
@@ -360,13 +400,19 @@ public class DriverSchedulingService(
                 && request.Ids.Contains(s.Id))
             .ToList();
 
-        if (newSchedules.Count == 0) return;
+        if (newSchedules.Count == 0)
+        {
+            return;
+        }
 
         var locationIds = new HashSet<int>();
         foreach (var s in newSchedules)
         {
             s.NotificationSent = tenantTime;
-            if (s.LocationId.HasValue) locationIds.Add(s.LocationId.Value);
+            if (s.LocationId.HasValue)
+            {
+                locationIds.Add(s.LocationId.Value);
+            }
         }
 
         var courierMobiles = await Context.TucCouriers.ExcludeClientDrivers(Context)   // M4d: no tenant shift SMS to Client Drivers
@@ -394,7 +440,10 @@ public class DriverSchedulingService(
             })
             .ToList();
 
-        if (messages.Count > 0) Context.TucManualMessages.AddRange(messages);
+        if (messages.Count > 0)
+        {
+            Context.TucManualMessages.AddRange(messages);
+        }
 
         await Context.SaveChangesAsync();
     }
@@ -413,11 +462,15 @@ public class DriverSchedulingService(
             ?? throw new InvalidOperationException("Schedule not found.");
 
         if (!schedule.NotificationSent.HasValue)
+        {
             throw new InvalidOperationException("Schedule is inactive.");
+        }
 
         var tenantTime = TenantNow();
         if (DriverSchedulingUtility.HasStarted(schedule, tenantTime))
+        {
             throw new InvalidOperationException("Schedule has started or is in the past.");
+        }
 
         var hubUrl = hubUrlProvider.GetHubUrl();
         var hubTail = string.IsNullOrWhiteSpace(hubUrl) ? "" : $"  {hubUrl}";
@@ -440,7 +493,11 @@ public class DriverSchedulingService(
             })
             .ToList();
 
-        if (messages.Count == 0) return;
+        if (messages.Count == 0)
+        {
+            return;
+        }
+
         Context.TucManualMessages.AddRange(messages);
         await Context.SaveChangesAsync();
     }
@@ -467,7 +524,9 @@ public class DriverSchedulingService(
             .ToListAsync();
 
         if (request.Locations.Any(l => schedules.All(s => s.Location?.Name != l)))
+        {
             throw new InvalidOperationException("Invalid scheduled location(s).");
+        }
 
         var conflictNames = schedules.Select(s => s.Name).ToList();
         if (await Context.CourierSchedules.AnyAsync(s =>
@@ -498,13 +557,15 @@ public class DriverSchedulingService(
                 SiteId = t.SiteId,
                 BookDateTime = destinationDate.AddTicks(t.BookDateTime.TimeOfDay.Ticks),
                 Wanted = t.Wanted,
-                CourierScheduleTimeSlotVehicleTypes = t.CourierScheduleTimeSlotVehicleTypes
-                    .Select(v => new CourierScheduleTimeSlotVehicleType
-                    {
-                        Created = tenantTime,
-                        VehicleTypeId = v.VehicleTypeId
-                    })
-                    .ToList()
+                CourierScheduleTimeSlotVehicleTypes =
+                [
+                    .. t.CourierScheduleTimeSlotVehicleTypes
+                        .Select(v => new CourierScheduleTimeSlotVehicleType
+                        {
+                            Created = tenantTime,
+                            VehicleTypeId = v.VehicleTypeId
+                        })
+                ]
             }));
         }
 
@@ -532,13 +593,15 @@ public class DriverSchedulingService(
 
         if (!schedules.Any(s => s.StartTime.ToTimeSpan() <= bookDateTime.TimeOfDay
             && s.EndTime.ToTimeSpan() > bookDateTime.TimeOfDay))
+        {
             throw new InvalidOperationException("No schedules found at this time slot.");
+        }
 
         if (await Context.CourierScheduleTimeSlots.AnyAsync(t =>
-            t.BookDateTime == bookDateTime
-            && (!request.VehicleTypes.Any()
-                || !t.CourierScheduleTimeSlotVehicleTypes.Any()
-                || t.CourierScheduleTimeSlotVehicleTypes.Any(v => request.VehicleTypes.Contains(v.VehicleType.Name)))))
+                t.BookDateTime == bookDateTime
+                && (!request.VehicleTypes.Any()
+                    || !t.CourierScheduleTimeSlotVehicleTypes.Any()
+                    || t.CourierScheduleTimeSlotVehicleTypes.Any(v => request.VehicleTypes.Contains(v.VehicleType.Name)))))
         {
             throw new InvalidOperationException("Conflicting time slot.");
         }
@@ -548,7 +611,9 @@ public class DriverSchedulingService(
             .ToListAsync();
 
         if (request.VehicleTypes.Count != vehicleTypes.Count)
+        {
             throw new InvalidOperationException("Invalid vehicle types.");
+        }
 
         var tenantTime = TenantNow();
         var timeSlot = new CourierScheduleTimeSlot
@@ -557,9 +622,11 @@ public class DriverSchedulingService(
             Location = schedules.First().Location,
             BookDateTime = bookDateTime,
             Wanted = request.Wanted,
-            CourierScheduleTimeSlotVehicleTypes = vehicleTypes
-                .Select(v => new CourierScheduleTimeSlotVehicleType { Created = tenantTime, VehicleType = v })
-                .ToList()
+            CourierScheduleTimeSlotVehicleTypes =
+            [
+                .. vehicleTypes
+                    .Select(v => new CourierScheduleTimeSlotVehicleType { Created = tenantTime, VehicleType = v })
+            ]
         };
 
         Context.CourierScheduleTimeSlots.Add(timeSlot);
@@ -571,10 +638,12 @@ public class DriverSchedulingService(
             Location = schedules.First().Location.Name,
             BookDateTime = timeSlot.BookDateTime,
             Wanted = timeSlot.Wanted,
-            VehicleTypes = timeSlot.CourierScheduleTimeSlotVehicleTypes
-                .OrderBy(v => v.VehicleType.Name)
-                .Select(v => v.VehicleType.Name)
-                .ToList()
+            VehicleTypes =
+            [
+                .. timeSlot.CourierScheduleTimeSlotVehicleTypes
+                    .OrderBy(v => v.VehicleType.Name)
+                    .Select(v => v.VehicleType.Name)
+            ]
         };
     }
 
@@ -600,7 +669,9 @@ public class DriverSchedulingService(
 
         var tenantTime = TenantNow();
         if (timeSlot.BookDateTime <= tenantTime)
+        {
             throw new InvalidOperationException("Time Slot is in the past.");
+        }
 
         if (timeSlot.BookDateTime == bookDateTime)
         {
@@ -653,7 +724,10 @@ public class DriverSchedulingService(
             })
             .ToList();
 
-        if (messages.Count > 0) Context.TucManualMessages.AddRange(messages);
+        if (messages.Count > 0)
+        {
+            Context.TucManualMessages.AddRange(messages);
+        }
 
         timeSlot.BookDateTime = bookDateTime;
         // Frontend Edit Time Slot modal exposes Wanted; port had the
@@ -677,10 +751,14 @@ public class DriverSchedulingService(
             ?? throw new InvalidOperationException("Time Slot not found.");
 
         if (timeSlot.BookDateTime <= TenantNow())
+        {
             throw new InvalidOperationException("Time Slot is in the past.");
+        }
 
-        if (timeSlot.CourierScheduleTimeSlotVehicleTypes.Any())
+        if (timeSlot.CourierScheduleTimeSlotVehicleTypes.Count != 0)
+        {
             Context.CourierScheduleTimeSlotVehicleTypes.RemoveRange(timeSlot.CourierScheduleTimeSlotVehicleTypes);
+        }
 
         // Deleting a time slot puts any couriers assigned to it back
         // on reserve automatically - the FK on CourierScheduleResponse
@@ -714,14 +792,21 @@ public class DriverSchedulingService(
             .FirstOrDefaultAsync(r => r.Id == request.Id)
             ?? throw new InvalidOperationException("Schedule response not found.");
 
-        if (scheduleResponse.TimeSlotId == request.TimeSlotId) return;
+        if (scheduleResponse.TimeSlotId == request.TimeSlotId)
+        {
+            return;
+        }
 
         if (!scheduleResponse.Courier.Active)
+        {
             throw new InvalidOperationException("Courier is inactive.");
+        }
 
         if (scheduleResponse.StatusId != 1)
+        {
             throw new InvalidOperationException(
                 $"Time slot assignment for a schedule response with a status of '{scheduleResponse.Status.Name}' is not permitted.");
+        }
 
         CourierScheduleTimeSlot? timeSlot = null;
         if (request.TimeSlotId.HasValue)
@@ -735,18 +820,20 @@ public class DriverSchedulingService(
 
         var tenantTime = TenantNow();
         if (timeSlot != null && timeSlot.BookDateTime <= tenantTime)
+        {
             throw new InvalidOperationException("Time slot must not be in the past.");
+        }
 
         if (timeSlot != null && (
-            timeSlot.BookDateTime.Date != scheduleResponse.Schedule.BookDate.Date
-            || timeSlot.BookDateTime.TimeOfDay < scheduleResponse.Schedule.StartTime.ToTimeSpan()
-            || timeSlot.BookDateTime.TimeOfDay >= scheduleResponse.Schedule.EndTime.ToTimeSpan()))
+                timeSlot.BookDateTime.Date != scheduleResponse.Schedule.BookDate.Date
+                || timeSlot.BookDateTime.TimeOfDay < scheduleResponse.Schedule.StartTime.ToTimeSpan()
+                || timeSlot.BookDateTime.TimeOfDay >= scheduleResponse.Schedule.EndTime.ToTimeSpan()))
         {
             throw new InvalidOperationException("Invalid time slot for schedule.");
         }
 
         if (timeSlot != null
-            && timeSlot.CourierScheduleTimeSlotVehicleTypes.Any()
+            && timeSlot.CourierScheduleTimeSlotVehicleTypes.Count != 0
             && timeSlot.CourierScheduleTimeSlotVehicleTypes.All(v =>
                 v.VehicleType.Name.Trim().ToLower() != scheduleResponse.Courier.UccrVehicle?.Trim().ToLower()))
         {
@@ -802,7 +889,9 @@ public class DriverSchedulingService(
             .ToListAsync();
 
         if (request.Ids.Count != scheduleResponsesToUpdate.Count)
+        {
             throw new InvalidOperationException("Schedule response(s) not found.");
+        }
 
         var dates = scheduleResponsesToUpdate.Select(r => r.Schedule.BookDate.Date).Distinct().ToList();
 
@@ -833,7 +922,7 @@ public class DriverSchedulingService(
                 {
                     var existingAvailable = schedules.Where(s => s.NotificationSent.HasValue
                         && s.CourierScheduleResponses.Any(x => x.CourierId == r.CourierId && x.StatusId == 1));
-                    var batchPeers = (batchByCourier.TryGetValue(r.CourierId, out var peers) ? peers : new List<CourierSchedule>())
+                    var batchPeers = (batchByCourier.TryGetValue(r.CourierId, out var peers) ? peers : [])
                         .Where(s => s.Id != r.Schedule.Id);
                     return DriverSchedulingUtility.HasConflictingSchedule(
                         r.Schedule,
@@ -842,10 +931,15 @@ public class DriverSchedulingService(
                 .ToList();
 
             if (conflicting.Count > 0)
+            {
                 throw new InvalidOperationException("Conflicting schedule(s) found.");
+            }
         }
 
-        if (scheduleResponsesToUpdate.Count == 0) return;
+        if (scheduleResponsesToUpdate.Count == 0)
+        {
+            return;
+        }
 
         var tenantTime = TenantNow();
         var hubUrl = hubUrlProvider.GetHubUrl();
@@ -853,12 +947,18 @@ public class DriverSchedulingService(
 
         foreach (var r in scheduleResponsesToUpdate)
         {
-            if (r.StatusId == request.StatusId) continue;
+            if (r.StatusId == request.StatusId)
+            {
+                continue;
+            }
 
             r.Updated = tenantTime;
             r.StatusId = request.StatusId;
 
-            if (r.StatusId != 3) continue;
+            if (r.StatusId != 3)
+            {
+                continue;
+            }
 
             r.TimeSlotId = null;
 
@@ -867,9 +967,16 @@ public class DriverSchedulingService(
             var stillFuture = r.Schedule.BookDate.Date > tenantTime.Date
                 || (r.Schedule.BookDate.Date == tenantTime.Date
                     && r.Schedule.EndTime.ToTimeSpan() > tenantTime.TimeOfDay);
-            if (!stillFuture || !r.Courier.Active) continue;
+            if (!stillFuture || !r.Courier.Active)
+            {
+                continue;
+            }
+
             if (string.IsNullOrWhiteSpace(r.Courier.PersonalMobile)
-                && string.IsNullOrWhiteSpace(r.Courier.UccrMobile)) continue;
+                && string.IsNullOrWhiteSpace(r.Courier.UccrMobile))
+            {
+                continue;
+            }
 
             var mobile = string.IsNullOrWhiteSpace(r.Courier.PersonalMobile)
                 ? r.Courier.UccrMobile
@@ -898,9 +1005,17 @@ public class DriverSchedulingService(
     private static bool IsTimeSlotFilledError(DbUpdateException e)
     {
         const string marker = "Time Slot has already been filled.";
-        if (string.Equals(e.Message, marker, StringComparison.Ordinal)) return true;
+        if (string.Equals(e.Message, marker, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
         if (e.InnerException is SqlException sql
-            && sql.Message.Contains(marker, StringComparison.Ordinal)) return true;
+            && sql.Message.Contains(marker, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
         return e.InnerException?.Message?.Contains(marker, StringComparison.Ordinal) == true;
     }
 
@@ -923,10 +1038,12 @@ public class DriverSchedulingService(
         Location = t.Location?.Name ?? "Unassigned",
         BookDateTime = t.BookDateTime,
         Wanted = t.Wanted,
-        VehicleTypes = t.CourierScheduleTimeSlotVehicleTypes
-            .OrderBy(v => v.VehicleType.Name)
-            .Select(v => v.VehicleType.Name)
-            .ToList()
+        VehicleTypes =
+        [
+            .. t.CourierScheduleTimeSlotVehicleTypes
+                .OrderBy(v => v.VehicleType.Name)
+                .Select(v => v.VehicleType.Name)
+        ]
     };
 
     private static CourierDetailsDto MapToCourierDto(TucCourier c) => new()

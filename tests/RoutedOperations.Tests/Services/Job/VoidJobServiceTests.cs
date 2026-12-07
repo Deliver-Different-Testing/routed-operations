@@ -35,7 +35,7 @@ public class VoidJobServiceTests
     {
         var (svc, seed, conn, opts) = NewSvc();
         seed.TblBulkJobs.AddRange(NewJob(1), NewJob(2));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
@@ -59,7 +59,7 @@ public class VoidJobServiceTests
     {
         var (svc, seed, conn, _) = NewSvc();
         seed.TblBulkJobs.Add(NewJob(1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
@@ -84,7 +84,7 @@ public class VoidJobServiceTests
             DespatchDateTime = new DateTime(2026, 8, 13)
         });
         seed.TblBulkJobs.Add(NewJob(1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
@@ -109,7 +109,7 @@ public class VoidJobServiceTests
             DespatchDateTime = new DateTime(2026, 8, 13)
         });
         seed.TblBulkJobs.Add(NewJob(1));
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await svc.VoidAsync(new VoidJobsRequest
         {
@@ -131,7 +131,7 @@ public class VoidJobServiceTests
         var (svc, seed, conn, _) = NewSvc();
         seed.TblBulkJobs.Add(NewJob(1));
         seed.TblBulkJobRuns.Add(new TblBulkJobRun { Id = 1, BulkJobId = 1, RunId = 99, PickRunOrder = 5 });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
@@ -157,7 +157,7 @@ public class VoidJobServiceTests
             Id = 99, Name = "Void Jobs", Status = 1, IsVoidRun = true,
             DespatchDateTime = new DateTime(2026, 8, 13)
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.VoidAsync(new VoidJobsRequest
         {
@@ -189,7 +189,7 @@ public class VoidJobServiceTests
             Id = 99, Name = "Void Jobs", Status = 1, IsVoidRun = true,
             DespatchDateTime = new DateTime(2026, 8, 13)
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var res = await svc.VoidAsync(new VoidJobsRequest
         {

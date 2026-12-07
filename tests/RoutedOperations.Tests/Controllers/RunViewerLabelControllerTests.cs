@@ -48,7 +48,7 @@ public class RunViewerLabelControllerTests
     public async Task BulkJobs_Pdf_ReturnsFile()
     {
         var alert = Substitute.For<IAlertLabelService>();
-        alert.GeneratePdfAsync(Arg.Any<AlertLabelRequest>()).Returns(new byte[] { 37, 80, 68, 70 });
+        alert.GeneratePdfAsync(Arg.Any<AlertLabelRequest>()).Returns([37, 80, 68, 70]);
 
         var result = await NewCtl(alert).GetBulkLabels(new LabelRequest { BookDate = new DateTime(2026, 11, 4) });
 

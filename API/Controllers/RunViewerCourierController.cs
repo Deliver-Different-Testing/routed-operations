@@ -78,7 +78,9 @@ public class RunViewerCourierController(
         [FromQuery] DateTime end)
     {
         if (string.IsNullOrWhiteSpace(code))
+        {
             return BadRequest(new { message = "Courier code is required." });
+        }
 
         var rows = await courierService.GetCourierRouteAsync(code, start, end);
         return Ok(new { response = rows });

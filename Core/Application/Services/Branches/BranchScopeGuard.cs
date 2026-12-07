@@ -26,8 +26,16 @@ public class BranchScopeGuard(
     {
         get
         {
-            if (!IsRestricted) return false;
-            if (_defaultInScope is { } known) return known;
+            if (!IsRestricted)
+            {
+                return false;
+            }
+
+            if (_defaultInScope is { } known)
+            {
+                return known;
+            }
+
             var ids = BranchIds;
             using var context = contextFactory.CreateDbContext();
             return (_defaultInScope = ids.Length > 0 && context.TblBranches.Any(b => b.IsDefault && ids.Contains(b.BranchId))).Value;
@@ -43,10 +51,16 @@ public class BranchScopeGuard(
 
     private async Task<BranchContext> BranchContextAsync(DynamicDespatchDbContext context)
     {
-        if (_branch is not null) return _branch;
+        if (_branch is not null)
+        {
+            return _branch;
+        }
 
         var ids = resolver.Resolve().BranchIds.ToArray();
-        if (ids.Length == 0) return _branch = new BranchContext(ids, false, [], null);
+        if (ids.Length == 0)
+        {
+            return _branch = new BranchContext(ids, false, [], null);
+        }
 
         var rows = await context.TblBranches
             .Where(b => b.IsDefault || ids.Contains(b.BranchId))
@@ -66,7 +80,11 @@ public class BranchScopeGuard(
     private static async Task<HashSet<int>> ClientsAsync(DynamicDespatchDbContext context, BranchContext b, IEnumerable<int> ids)
     {
         var wanted = ids.Distinct().ToList();
-        if (wanted.Count == 0) return [];
+        if (wanted.Count == 0)
+        {
+            return [];
+        }
+
         var branchIds = b.BranchIds;
         var defaultInScope = b.DefaultInScope;
         return [.. await context.TucClients
@@ -82,7 +100,11 @@ public class BranchScopeGuard(
     private static async Task<HashSet<int>> CouriersAsync(DynamicDespatchDbContext context, BranchContext b, IEnumerable<int> ids, bool forJobs = false)
     {
         var wanted = ids.Where(i => !(forJobs && i == b.ParentJobCourierId)).Distinct().ToList();
-        if (wanted.Count == 0) return [];
+        if (wanted.Count == 0)
+        {
+            return [];
+        }
+
         var branchIds = b.BranchIds;
         var defaultInScope = b.DefaultInScope;
         return [.. await context.TucCouriers
@@ -96,7 +118,11 @@ public class BranchScopeGuard(
     private static async Task<HashSet<int>> SuburbsOnTheirSitesAsync(DynamicDespatchDbContext context, BranchContext b, IEnumerable<int> ids)
     {
         var wanted = ids.Distinct().ToList();
-        if (wanted.Count == 0 || b.SiteIds.Length == 0) return [];
+        if (wanted.Count == 0 || b.SiteIds.Length == 0)
+        {
+            return [];
+        }
+
         var sites = b.SiteIds;
         return [.. await context.TucSuburbs
             .Where(s => wanted.Contains(s.UcsuId) && s.SiteId != null && sites.Contains(s.SiteId.Value))
@@ -113,7 +139,10 @@ public class BranchScopeGuard(
     private async Task<HashSet<int>> VisibleJobIdsCoreAsync(DynamicDespatchDbContext context, BranchContext b, IReadOnlyCollection<int> jobIds)
     {
         var wanted = jobIds.Where(i => i > 0).Distinct().ToList();
-        if (wanted.Count == 0) return [];
+        if (wanted.Count == 0)
+        {
+            return [];
+        }
 
         // 1. The family root of each requested job.
         var starts = await context.TucJobs
@@ -122,7 +151,10 @@ public class BranchScopeGuard(
             .ToListAsync();
         var rootOf = starts.ToDictionary(s => s.UcjbId, s => FamilyRoot(s.UcjbId, s.ParentId, s.RootParentId));
         var roots = rootOf.Values.Distinct().ToList();
-        if (roots.Count == 0) return [];
+        if (roots.Count == 0)
+        {
+            return [];
+        }
 
         // 2. Every leg of those families: the root itself and any job pointing at it.
         var legs = await context.TucJobs
@@ -156,16 +188,27 @@ public class BranchScopeGuard(
 
     public async Task<IReadOnlySet<int>> VisibleJobIdsAsync(IReadOnlyCollection<int> jobIds)
     {
-        if (!IsRestricted) return jobIds.ToHashSet();
+        if (!IsRestricted)
+        {
+            return jobIds.ToHashSet();
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         return await VisibleJobIdsCoreAsync(context, await BranchContextAsync(context), jobIds);
     }
 
     public async Task<IReadOnlySet<int>> VisibleBulkJobIdsAsync(IReadOnlyCollection<int> bulkJobIds)
     {
-        if (!IsRestricted) return bulkJobIds.ToHashSet();
+        if (!IsRestricted)
+        {
+            return bulkJobIds.ToHashSet();
+        }
+
         var wanted = bulkJobIds.Where(i => i > 0).Distinct().ToList();
-        if (wanted.Count == 0) return new HashSet<int>();
+        if (wanted.Count == 0)
+        {
+            return new HashSet<int>();
+        }
 
         await using var context = await contextFactory.CreateDbContextAsync();
         var b = await BranchContextAsync(context);
@@ -174,7 +217,8 @@ public class BranchScopeGuard(
             .Select(x => new { x.BulkJobId, x.JobId, x.ClientId, x.CourierId })
             .ToListAsync();
 
-        var jobs = await VisibleJobIdsCoreAsync(context, b, rows.Where(r => r.JobId != null).Select(r => r.JobId!.Value).ToList());
+        var jobs = await VisibleJobIdsCoreAsync(context, b,
+            [.. rows.Where(r => r.JobId != null).Select(r => r.JobId!.Value)]);
         var clients = await ClientsAsync(context, b, rows.Where(r => r.JobId == null).Select(r => r.ClientId));
         var couriers = await CouriersAsync(context, b, rows.Where(r => r.JobId == null && r.CourierId != null).Select(r => r.CourierId!.Value), forJobs: true);
 
@@ -186,17 +230,27 @@ public class BranchScopeGuard(
 
     public async Task<IReadOnlySet<int>> ActionableBulkJobIdsAsync(IReadOnlyCollection<int> bulkJobIds)
     {
-        if (!IsRestricted) return bulkJobIds.ToHashSet();
+        if (!IsRestricted)
+        {
+            return bulkJobIds.ToHashSet();
+        }
+
         var actionable = (await VisibleBulkJobIdsAsync(bulkJobIds)).ToHashSet();
         var rest = bulkJobIds.Where(i => i > 0 && !actionable.Contains(i)).Distinct().ToList();
-        if (rest.Count == 0) return actionable;
+        if (rest.Count == 0)
+        {
+            return actionable;
+        }
 
         // One batch for every job and run involved (not a query set per run). A run that no longer exists (a stale pointer on the job)
         // counts for nothing: the job stands or falls on its own visibility, decided above.
         await using var context = await contextFactory.CreateDbContextAsync();
         var onRuns = await RunsOfJobsAsync(context, rest);
         var runIds = onRuns.Select(x => x.RunId).Distinct().ToList();
-        if (runIds.Count == 0) return actionable;
+        if (runIds.Count == 0)
+        {
+            return actionable;
+        }
 
         var ours = await RunsWithOwnCourierAsync(context, await BranchContextAsync(context), runIds);
         foreach (var j in onRuns.Where(x => ours.Contains(x.RunId))) actionable.Add(j.JobId);
@@ -228,7 +282,11 @@ public class BranchScopeGuard(
     private static async Task<HashSet<int>> RunsWithOwnCourierAsync(DynamicDespatchDbContext context, BranchContext b, IReadOnlyCollection<int> runIds)
     {
         var real = runIds.Where(i => i > 0).Distinct().ToList();
-        if (real.Count == 0) return [];
+        if (real.Count == 0)
+        {
+            return [];
+        }
+
         var runs = await context.TblBulkRuns.Where(r => real.Contains(r.Id)).Select(r => new { r.Id, r.CourierId }).ToListAsync();
         var couriers = await CouriersAsync(context, b, runs.Where(r => r.CourierId != null).Select(r => r.CourierId!.Value));
         return [.. runs.Where(r => r.CourierId is { } c && couriers.Contains(c)).Select(r => r.Id)];
@@ -236,14 +294,22 @@ public class BranchScopeGuard(
 
     public async Task<IReadOnlySet<int>> VisibleClientIdsAsync(IReadOnlyCollection<int> clientIds)
     {
-        if (!IsRestricted) return clientIds.ToHashSet();
+        if (!IsRestricted)
+        {
+            return clientIds.ToHashSet();
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         return await ClientsAsync(context, await BranchContextAsync(context), clientIds);
     }
 
     public async Task<IQueryable<TucClient>> WhereClientVisibleAsync(IQueryable<TucClient> query)
     {
-        if (!IsRestricted) return query;
+        if (!IsRestricted)
+        {
+            return query;
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         var b = await BranchContextAsync(context);
         var branchIds = b.BranchIds;
@@ -255,7 +321,11 @@ public class BranchScopeGuard(
 
     public async Task<IQueryable<TucCourier>> WhereCourierVisibleAsync(IQueryable<TucCourier> query)
     {
-        if (!IsRestricted) return query;
+        if (!IsRestricted)
+        {
+            return query;
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         var b = await BranchContextAsync(context);
         var branchIds = b.BranchIds;
@@ -265,14 +335,22 @@ public class BranchScopeGuard(
 
     public async Task<IReadOnlySet<int>> VisibleCourierIdsAsync(IReadOnlyCollection<int> courierIds)
     {
-        if (!IsRestricted) return courierIds.ToHashSet();
+        if (!IsRestricted)
+        {
+            return courierIds.ToHashSet();
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         return await CouriersAsync(context, await BranchContextAsync(context), courierIds);
     }
 
     public async Task<IReadOnlySet<int>> VisibleJobCourierIdsAsync(IReadOnlyCollection<int> courierIds)
     {
-        if (!IsRestricted) return courierIds.ToHashSet();
+        if (!IsRestricted)
+        {
+            return courierIds.ToHashSet();
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         return await CouriersAsync(context, await BranchContextAsync(context), courierIds, forJobs: true);
     }
@@ -281,52 +359,82 @@ public class BranchScopeGuard(
 
     public async Task EnsureTucJobInScopeAsync(int jobId)
     {
-        if (!IsRestricted) return;
+        if (!IsRestricted)
+        {
+            return;
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         var visible = await VisibleJobIdsCoreAsync(context, await BranchContextAsync(context), [jobId]);
         if (!visible.Contains(jobId))
+        {
             throw new BranchScopeException($"tucJob {jobId} is outside your branches.");
+        }
     }
 
     public async Task EnsureBulkJobInScopeAsync(int bulkJobId)
     {
-        if (!IsRestricted) return;
+        if (!IsRestricted)
+        {
+            return;
+        }
 
         // One rule for reading and acting on a bulk job: it is visible, or it sits on a run whose courier is the caller's (the run
         // list shows every job on such a run, so opening or acting on one must work). A missing row is a denial.
         if (!(await ActionableBulkJobIdsAsync([bulkJobId])).Contains(bulkJobId))
+        {
             throw new BranchScopeException($"tblBulkJob {bulkJobId} is outside your branches.");
+        }
     }
 
     public async Task EnsureTucJobByNumberInScopeAsync(string jobNumber)
     {
-        if (!IsRestricted) return;
+        if (!IsRestricted)
+        {
+            return;
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         var ids = await context.TucJobs.Where(j => j.UcjbNumber == jobNumber).Select(j => j.UcjbId).ToListAsync();
 
         // Every row carrying the number must be visible, and at least one must exist.
         var visible = ids.Count == 0 ? [] : await VisibleJobIdsCoreAsync(context, await BranchContextAsync(context), ids);
         if (ids.Count == 0 || ids.Any(i => !visible.Contains(i)))
+        {
             throw new BranchScopeException($"Job number '{jobNumber}' is outside your branches.");
+        }
     }
 
     // ---- routes and runs ----
 
     public async Task EnsureRouteInScopeAsync(int routeId)
     {
-        if (!IsRestricted) return;
+        if (!IsRestricted)
+        {
+            return;
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         if (!await RouteFullyVisibleAsync(context, await BranchContextAsync(context), routeId))
+        {
             throw new BranchScopeException($"Route {routeId} is outside your branches.");
+        }
     }
 
     private async Task<bool> RouteFullyVisibleAsync(DynamicDespatchDbContext context, BranchContext b, int routeId)
     {
         var courierId = await context.Routes.Where(r => r.RouteId == routeId).Select(r => r.DefaultCourierId).FirstOrDefaultAsync();
-        if (courierId is { } c && (await CouriersAsync(context, b, [c])).Count > 0) return true;
+        if (courierId is { } c && (await CouriersAsync(context, b, [c])).Count > 0)
+        {
+            return true;
+        }
 
         var jobIds = await context.TucJobs.Where(j => j.RouteId == routeId && !j.UcjbVoid).Select(j => j.UcjbId).ToListAsync();
-        if (jobIds.Count == 0) return false;
+        if (jobIds.Count == 0)
+        {
+            return false;
+        }
+
         var visible = await VisibleJobIdsCoreAsync(context, b, jobIds);
         return jobIds.All(visible.Contains);
     }
@@ -356,8 +464,14 @@ public class BranchScopeGuard(
                 .ToListAsync();
             foreach (var l in links.Concat(direct).DistinctBy(x => (x.RunId, x.BulkJobId)))
             {
-                if (l.JobId is { } j) result[l.RunId].JobIds.Add(j);
-                else result[l.RunId].Unlinked.Add((l.ClientId, l.CourierId));
+                if (l.JobId is { } j)
+                {
+                    result[l.RunId].JobIds.Add(j);
+                }
+                else
+                {
+                    result[l.RunId].Unlinked.Add((l.ClientId, l.CourierId));
+                }
             }
         }
 
@@ -382,14 +496,18 @@ public class BranchScopeGuard(
     {
         var couriers = await CouriersAsync(context, b, runs.Values.SelectMany(r => new[] { r.Courier }.Concat(r.Unlinked.Select(u => u.CourierId))).Where(c => c != null).Select(c => c!.Value));
         var jobCouriers = couriers.Where(c => c != b.ParentJobCourierId).ToHashSet();
-        var jobs = await VisibleJobIdsCoreAsync(context, b, runs.Values.SelectMany(r => r.JobIds).ToList());
+        var jobs = await VisibleJobIdsCoreAsync(context, b, [.. runs.Values.SelectMany(r => r.JobIds)]);
         var clients = await ClientsAsync(context, b, runs.Values.SelectMany(r => r.Unlinked.Select(u => u.ClientId)));
         return (couriers, jobCouriers, jobs, clients);
     }
 
     public async Task<IReadOnlySet<int>> VisibleRunIdsAsync(IReadOnlyCollection<int> runIds)
     {
-        if (!IsRestricted) return runIds.ToHashSet();
+        if (!IsRestricted)
+        {
+            return runIds.ToHashSet();
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         var b = await BranchContextAsync(context);
         var runs = await RunJobsAsync(context, runIds);
@@ -404,23 +522,41 @@ public class BranchScopeGuard(
 
     public async Task<bool> IsRunFullyVisibleAsync(int runId)
     {
-        if (!IsRestricted) return true;
+        if (!IsRestricted)
+        {
+            return true;
+        }
+
         await using var context = await contextFactory.CreateDbContextAsync();
         var b = await BranchContextAsync(context);
         var runs = await RunJobsAsync(context, [runId]);
         var (couriers, jobCouriers, jobs, clients) = await RunLookupsAsync(context, b, runs);
         var run = runs[runId];
 
-        if (run.Courier is { } c && couriers.Contains(c)) return true;
-        if (run.JobIds.Count == 0 && run.Unlinked.Count == 0) return false;
+        if (run.Courier is { } c && couriers.Contains(c))
+        {
+            return true;
+        }
+
+        if (run.JobIds.Count == 0 && run.Unlinked.Count == 0)
+        {
+            return false;
+        }
+
         return run.JobIds.All(jobs.Contains)
                && run.Unlinked.All(u => clients.Contains(u.ClientId) || (u.CourierId is { } uc && jobCouriers.Contains(uc)));
     }
 
     public async Task EnsureRunInScopeAsync(int runId)
     {
-        if (!IsRestricted) return;
+        if (!IsRestricted)
+        {
+            return;
+        }
+
         if (!await IsRunFullyVisibleAsync(runId))
+        {
             throw new BranchScopeException($"Run {runId} is outside your branches.");
+        }
     }
 }

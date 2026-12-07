@@ -1143,7 +1143,7 @@ public class ScheduleServiceTests : IDisposable
                 UPDATE tblBulkRunScheduleDay
                    SET AutoBookScanAhead = 14, IsRecurringSchedule = 1
                  WHERE ScheduleId = {source.ScheduleId}
-                """);
+                """, TestContext.Current.CancellationToken);
 
             var copy = await svc.CopyAsync(new ScheduleCopyRequest
             {
@@ -1186,7 +1186,7 @@ public class ScheduleServiceTests : IDisposable
                 CreatedUtc = DateTime.UtcNow,
                 CreatedBy = "test"
             });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             // Stand-in for uspScheduleConvert: collapse the copy onto a detail
             // row seeded the way the procedure seeds it.
@@ -1292,7 +1292,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var created = await svc.UpsertAsync(SpecificRequest("Specific", true));
             Assert.True(created.BlockDefaults);
@@ -1319,7 +1319,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var asDefault = ValidRequest();
             asDefault.BlockDefaults = true;
@@ -1343,7 +1343,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var blocking = await svc.UpsertAsync(SpecificRequest("Blocking", true));
             var plain = await svc.UpsertAsync(SpecificRequest("Plain", false));
@@ -1363,7 +1363,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var source = await svc.UpsertAsync(SpecificRequest("Blocking", true));
 
@@ -1553,7 +1553,7 @@ public class ScheduleServiceTests : IDisposable
             CreatedUtc = DateTime.UtcNow,
             CreatedBy = "seed"
         });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var summaries = await svc.ListSummaryAsync(
             clientId: null, includeClientSpecific: false, includeAllLive: true);
@@ -2062,7 +2062,7 @@ public class ScheduleServiceTests : IDisposable
             {
                 ScheduleId = tuesday.BulkRunScheduleId, Zone = 9, Active = true
             });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var drop = ValidRequest();
             drop.ScheduleId = created.ScheduleId;
@@ -2336,7 +2336,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var create = ValidRequest();
             create.IsDefault = false;
@@ -2361,7 +2361,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var created = await svc.UpsertAsync(ValidRequest());   // IsDefault unset
             Assert.True(created.IsDefault);
@@ -2397,7 +2397,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var create = ValidRequest();
             create.IsDefault = false;
@@ -2432,7 +2432,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var create = ValidRequest();
             create.ClientCodes = ["AAA"];   // default WITH a client
@@ -2477,7 +2477,7 @@ public class ScheduleServiceTests : IDisposable
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
             seed.TucClients.Add(new TucClient { UcclId = 42, UcclCode = "BBB", UcclName = "Client B" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var create = ValidRequest();
             create.IsDefault = false;
@@ -2508,7 +2508,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var create = ValidRequest();
             create.ClientCodes = ["AAA"];   // default WITH a client
@@ -2529,7 +2529,7 @@ public class ScheduleServiceTests : IDisposable
         await using (seed)
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var create = ValidRequest();
             create.IsDefault = false;
@@ -2605,7 +2605,7 @@ public class ScheduleServiceTests : IDisposable
             var tuesdayId = created.DayWindows.Single(d => d.DayOfWeek == 2).Id!.Value;
             seed.BulkZoneSchedules.RemoveRange(
                 seed.BulkZoneSchedules.Where(z => z.ScheduleId == tuesdayId && z.Zone == 2));
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var dto = await svc.GetDetailAsync(created.ScheduleId);
 
@@ -2670,7 +2670,7 @@ public class ScheduleServiceTests : IDisposable
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A", UcclActive = true });
             seed.TucClients.Add(new TucClient { UcclId = 42, UcclCode = "BBB", UcclName = "Client B", UcclActive = false });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var hits = await svc.SearchClientsAsync(null, 50);
 
@@ -2689,7 +2689,7 @@ public class ScheduleServiceTests : IDisposable
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "AAA", UcclName = "Client A", UcclActive = true });
             seed.TucClients.Add(new TucClient { UcclId = 42, UcclCode = "BBB", UcclName = "Client B", UcclActive = false });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var hits = await svc.SearchClientsAsync(null, 50, includeInactive: true);
 
@@ -2711,7 +2711,7 @@ public class ScheduleServiceTests : IDisposable
         {
             seed.TucClients.Add(new TucClient { UcclId = 41, UcclCode = "ACME", UcclName = "Acme Ltd" });
             seed.TucClients.Add(new TucClient { UcclId = 42, UcclCode = "BOLT", UcclName = "Bolt Co" });
-            await seed.SaveChangesAsync();
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             var create = ValidRequest();
             create.IsDefault = false;
@@ -2755,12 +2755,12 @@ public class ScheduleServiceTests : IDisposable
             seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader
             {
                 ScheduleId = 2746, Name = "Other client's schedule", IsDefault = false, IsActive = true,
-                CreatedUtc = DateTime.UtcNow, CreatedBy = "seed",
+                CreatedUtc = DateTime.UtcNow, CreatedBy = "seed"
             });
             seed.BulkRunScheduleHeaders.Add(new BulkRunScheduleHeader
             {
                 ScheduleId = 2747, Name = "Retired", IsDefault = false, IsActive = false,
-                CreatedUtc = DateTime.UtcNow, CreatedBy = "seed", RetiredUtc = DateTime.UtcNow,
+                CreatedUtc = DateTime.UtcNow, CreatedBy = "seed", RetiredUtc = DateTime.UtcNow
             });
             seed.TblBulkRunScheduleDays.Add(new TblBulkRunScheduleDay { BulkRunScheduleId = 2746, ScheduleId = 233, DayOfWeek = 1 });
             seed.TblBulkRunScheduleDays.Add(new TblBulkRunScheduleDay { BulkRunScheduleId = 2747, ScheduleId = 321, DayOfWeek = 2 });

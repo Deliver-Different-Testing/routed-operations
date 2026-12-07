@@ -18,7 +18,7 @@ namespace RoutedOperations.Tests.Services.BulkImport;
 // no-match and HTTP-failure placeholders, ordering).
 public class AddressServiceGeocodeViaHereTests
 {
-    private static string Hit(double lat, double lng, string postalCode = null) =>
+    private static string Hit(double lat, double lng, string? postalCode = null) =>
         "{\"items\":[{\"position\":{\"lat\":" + lat.ToString(CultureInfo.InvariantCulture)
         + ",\"lng\":" + lng.ToString(CultureInfo.InvariantCulture)
         + "},\"address\":{\"label\":\"x\",\"city\":\"c\""
@@ -114,7 +114,7 @@ public class AddressServiceGeocodeViaHereTests
             new TucSuburb { UcsuId = 1, UcsuName = "  Lower Hutt ", GoogleSuburbAlias = " Hutt City ", PostCode = "5010" },
             // Alias column blank: filtered out, so this suburb is looked up as typed.
             new TucSuburb { UcsuId = 2, UcsuName = "Petone", GoogleSuburbAlias = "  ", PostCode = "5012" });
-        await seed.SaveChangesAsync();
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var resp = await Run(svc,
             new AddressDto { Address = "9 High St", Suburb = "lower hutt", PostCode = "5010" },

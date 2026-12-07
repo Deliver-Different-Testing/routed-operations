@@ -12,5 +12,5 @@ public class StaffImportRequest : BaseRequest
     /// Raw job data from the spreadsheet - each dictionary represents a row with column names as keys.
     /// Each job must contain a ClientID or ClientCode field to identify the client for that job.
     /// </summary>
-    public IEnumerable<Dictionary<string, object>> Jobs { get; set; }
+    public IEnumerable<Dictionary<string, object>>? Jobs { get; set; }
 }
