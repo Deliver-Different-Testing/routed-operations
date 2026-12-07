@@ -104,6 +104,11 @@ export async function request<T>(url: string, options?: RequestInit): Promise<T>
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
+    // Expired session: the host answers 401 with the hub login URL (a fetch cannot follow its
+    // cross-origin redirect), so send the person there instead of showing "HTTP 401".
+    if (res.status === 401 && typeof err?.loginUrl === 'string') {
+      window.location.assign(err.loginUrl || '/');
+    }
     // The endpoint path (without query) - useful in operator-facing error
     // strips when the server responds with no body (unhandled 500).
     const path = `${BASE_URL}${url}`.split('?')[0];
