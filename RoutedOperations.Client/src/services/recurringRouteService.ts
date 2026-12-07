@@ -328,8 +328,9 @@ export const recurringRouteService = {
     request<{ response: RecurringRoute }>('/recurring-routes', {
       method: 'POST', body: JSON.stringify(body),
     }),
+  /** jobsUpdated / jobsPending are present only when the default target or Active changed. */
   update: (id: number, body: UpsertRouteBody) =>
-    request<{ response: RecurringRoute }>(`/recurring-routes/${id}`, {
+    request<{ response: RecurringRoute; jobsUpdated?: number | null; jobsPending?: number | null }>(`/recurring-routes/${id}`, {
       method: 'PUT', body: JSON.stringify(body),
     }),
   copy: (sourceId: number, body: CopyRouteBody) =>
@@ -358,11 +359,11 @@ export const recurringRouteService = {
   getRoster: (routeId: number) =>
     request<{ response: RouteRosterEntry[] }>(`/recurring-routes/${routeId}/roster`),
   addRoster: (routeId: number, body: UpsertRosterBody) =>
-    request<{ response: RouteRosterEntry }>(`/recurring-routes/${routeId}/roster`, {
+    request<{ response: RouteRosterEntry; jobsUpdated?: number | null; jobsPending?: number | null }>(`/recurring-routes/${routeId}/roster`, {
       method: 'POST', body: JSON.stringify(body),
     }),
   removeRoster: (routeId: number, rosterId: number) =>
-    request<{ response: string }>(`/recurring-routes/${routeId}/roster/${rosterId}`, {
+    request<{ response: string; jobsUpdated?: number | null; jobsPending?: number | null }>(`/recurring-routes/${routeId}/roster/${rosterId}`, {
       method: 'DELETE',
     }),
 
