@@ -153,18 +153,22 @@ public class PricingServiceTests
     }
 
     [Fact]
-    public async Task Writing_a_price_stamps_the_group_so_the_depot_fallback_stops_mattering()
+    public async Task Writing_a_price_adds_a_group_row_and_leaves_the_depot_wide_row_for_the_other_groups()
     {
-        // This is what fills PostcodeGroupId without a second backfill.
+        // UC #1152 reversed the old rule here. Re-stamping depot-wide row 1
+        // with group 62 took it away from every other group on depot 8 and
+        // repriced them. The group gets its own row; row 1 is untouched.
         var opts = Seed();
         await Svc(opts).UpsertZoneRateAsync(new ZoneRateUpsertRequest
         { PostcodeGroupId = 62, Zone = 1, SpeedId = 112, Amount = 13.00m });
 
         await using var db = new DynamicDespatchDbContext(opts);
-        var row = await db.BulkZoneRates.SingleAsync(r => r.Id == 1, TestContext.Current.CancellationToken);
-        Assert.Equal(13.00m, row.Amount);
-        Assert.Equal(62, row.PostcodeGroupId);
-        Assert.Equal(8, row.DepotId);
+        var depotWide = await db.BulkZoneRates.SingleAsync(r => r.Id == 1, TestContext.Current.CancellationToken);
+        Assert.Equal(12.50m, depotWide.Amount);
+        Assert.Null(depotWide.PostcodeGroupId);
+        var own = await db.BulkZoneRates.SingleAsync(r => r.PostcodeGroupId == 62, TestContext.Current.CancellationToken);
+        Assert.Equal(13.00m, own.Amount);
+        Assert.Equal(8, own.DepotId);
     }
 
     [Fact]

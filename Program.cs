@@ -460,6 +460,7 @@ builder.Services.AddScoped<RoutedOperations.Core.Application.Services.DriverSche
                            RoutedOperations.Core.Application.Services.DriverScheduling.HubUrlProvider>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.DriverScheduling.DriverSchedulingService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Territory.TerritoryService>();
+builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Territory.ZoneGroupHealthService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Territory.PolygonBindingService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Linehaul.LinehaulRateService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Pricing.PricingService>();
