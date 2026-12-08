@@ -2,8 +2,11 @@
 
 **For:** Kevin
 **Date:** 9 December 2026
+**Revision 2, 9 December:** Marcus has answered D1 to D5. Two of those answers reverse what revision 1
+recommended, so Part A and Part C are rewritten rather than annotated. Read A2, A3, A4, B2 and Part C
+again even if you read revision 1 this morning. The answers themselves are at the bottom, in his words.
 **Source:** Marcus's recorded review of the Schedules NEW linehaul mock, 9 Dec 9:32am NZT
-(Wispr Flow, 16 minutes, Marcus and Steve)
+(Wispr Flow, 16 minutes, Marcus and Steve), plus his written answers to D1-D5 the same day.
 **Mock (approved by Marcus, click-through, placeholder data):**
 https://deliver-different-testing.github.io/schedules-drawer-mock/#/linehaul
 **Baselines read for this spec:** routed-operations `gitlab/develop` 4b7192e, `gitlab/master`
@@ -16,8 +19,8 @@ Claude thinks that this is working. We can't work out how to work it, so we need
 page tidied up."
 
 Three parts, in his priority order: the Linehaul tab (A), zone groups off depots (B), the collection
-window on a schedule (C). A and B are independent and can run in parallel. C is small but carries the
-one decision that has to be answered before any code (D1).
+window on a schedule (C). A and B are independent and can run in parallel. C is now the smallest of
+the three: his D1 answer removed the migration and the read-side change it used to need.
 
 ---
 
@@ -51,59 +54,95 @@ With no existing row it returns an empty DTO and writes nothing; with one, it se
 (`LinehaulTab.tsx:154`, "Speed column added, seeded from the any-speed price") and ignores the
 returned DTO.
 
-**Done when:** adding a speed to a run with no any-speed price produces a visible, empty, typeable
-column, and no success message is shown for an action that wrote nothing.
+A2 removes the cause of this, because after A2 a run always has a default price to seed from. Fix the
+honesty problem anyway: an action that wrote nothing must not report success, and the client must read
+the returned DTO instead of assuming.
 
-### A2. The speed columns are the speeds linked to the run
+**Done when:** adding a speed produces a visible, typeable column, and no success message is shown for
+an action that wrote nothing.
 
-This is Marcus's model and it also removes the cause of A1. He said it twice:
+### A2. One default price per run, not a grid of speeds
 
-> "any speeds which are linked to it, which at the moment there will only be regional leg, so we
-> won't have these other columns. But any speeds which are linked to that run somewhere would be
-> displayed with the default price."
+Marcus, answering D2 on 9 Dec: "I don't think we need [line]haul speeds. We would just have a default
+line[haul] schedule for the regional line[haul] speed, which is the only speed that's used for linehaul
+at the moment. We don't need an override for all speeds."
 
-Today a speed gets a column only if some rate row already exists for it, which is backwards: the
-column has to exist before anybody can type the first price into it.
+So the tab is not a run-by-speed matrix. Each run carries one **Default price**. That is the row already
+stored with no `SpeedId` - the one the tab calls "Any speed". The storage does not change; the
+presentation does.
 
-Build the column set from the legs instead: the distinct `tblBulkScheduleLinehaul.SpeedId` on active
-legs whose `LinehaulRunId` is this run (NULL means the leg inherits, so it contributes no column),
-unioned with any speed that already carries a `BulkLinehaulRate` row. On Urgent today that is Regional
-Link, so the tab shows one speed column, as Marcus expects. `+ Speed` stays, for pricing a speed
-before a leg uses it, and simply adds the column to the view.
+- The all-client `SpeedId IS NULL` row becomes the run's first and usually only column, headed
+  **Default price**.
+- A named speed column appears only for a speed that the run's legs actually use *and* that carries its
+  own `BulkLinehaulRate` row - a deliberate override somebody typed, not a placeholder. Build the
+  candidate set from the legs (distinct `tblBulkScheduleLinehaul.SpeedId` on active legs whose
+  `LinehaulRunId` is this run; NULL means the leg inherits and contributes nothing), then show only the
+  ones that are priced. On Urgent today every linehaul leg is Regional Link and nothing is priced per
+  speed, so the tab shows Default price and nothing else, which is what Marcus is describing.
+- `+ Speed` stays. It is how you create one of those deliberate overrides, and it now always has a
+  figure to seed from.
+- The resolution order is unchanged: client override on the schedule, then client price on run+speed,
+  then the all-client speed price, then the run default.
 
-**Done when:** a run whose legs are all Regional Link shows exactly one speed column, and the cell is
-typeable with no price in it.
+One behaviour note, because it is a pricing change if handled carelessly. Today a leg at a speed with no
+rate row is billed the Amount typed on the leg itself (`RUN_PRICE_SENTENCE`, `LinehaulTab.tsx:377-381`).
+That stays true for any run that has no default price row. **Do not create default rows in bulk to make
+the column look populated** - a run with no default price shows an empty Default price cell and keeps
+billing off the leg until somebody types one. D5 says where the figures come from.
 
-### A3. "Any speed" is read as a mistake
+**Done when:** a run whose legs are all Regional Link shows exactly one column, headed Default price,
+with the run's figure in it and typeable; a second column appears only after a speed is priced
+separately.
 
-Marcus: "Says any speed, which is confusing."
+### A3. "Any speed" stops being a speed column
 
-Do not delete it. It is the fallback that applies when no per-speed row matches, and the tab's own
-empty-state text already says what happens without it: a leg at an unpriced speed "is billed the price
-on its own leg in the schedule editor" (`RUN_PRICE_SENTENCE`, `LinehaulTab.tsx:377-381`). Rename it
-**All speeds**, put it to the right of the named speed columns rather than before them, and keep the
-footer sentence that explains the order. See D2 if Marcus wants it gone anyway.
+Revision 1 recommended keeping it under the name "All speeds". Marcus's D2 answer overrides that: "We
+don't need an override for all speeds."
 
-**Done when:** the column reads "All speeds", sits after the named speeds, and the footer says in one
-sentence when it is used.
+Nothing is deleted from the database. The `SpeedId IS NULL` row is the Default price column in A2 - the
+same row doing the same job under an honest name. What goes is the presentation of it as one speed among
+several, and the header that reads "Any speed" (`LinehaulTab.tsx:214`).
 
-### A4. Pick a client, see that client's schedules
+Rewrite the footer sentence to match: a speed with no column of its own is charged the run's default
+price, and a leg that carries its own Amount is charged that instead.
 
-Marcus: "if you put a client in, you'd want to only see schedules that are available to that client.
-And then if they've got their own price on one of these schedules or one of the linehauls, their price
-override shows like that."
+**Done when:** the words "Any speed" and "All speeds" appear nowhere on the tab, and the footer explains
+the order in one sentence that is true.
 
-Today `GetScheduleRatesAsync(runId, clientId)` returns the rows that are **priced**, client rows and
-defaults together, which is why Marcus saw a list where the Client column says "Default" on nearly
-every line: "they're all listed as default because every schedule has one price."
+### A4. Pick a client, see the schedules that client could book
 
-With a client selected the drill-down should list every schedule on this run that the client can book,
-priced or not: their own price where they have one, the inherited figure where they do not, marked as
-inherited, and nothing for schedules they cannot book. With no client selected it lists the all-client
-schedules, as now. The mock shows both states.
+Marcus, answering D3 on 9 Dec: "Schedules available to that client means schedules that that client
+would be able to book with on the booking page: defaults that they have available due to their available
+speeds or custom schedules that they have. We should apply the same rules where we don't show the default
+if they have a custom, just like we would on the booking page."
 
-**Done when:** picking a client on a run with 20 schedules shows only the schedules that client can
-book, and a client with no price of their own still appears, showing the figure they are charged.
+That is the booking rule, not the schedule-to-client links that revision 1 recommended. Three rules, in
+his order:
+
+1. an all-client (default) schedule is listed if the client has that schedule's speed in their available
+   speeds;
+2. the client's own custom schedules are always listed;
+3. where a custom schedule replaces a default, the default is not listed.
+
+Rule 3 is the one to lift rather than rewrite. `UTL_fncJob_GetClientAvailableBulkRunScheduleAt` already
+does custom-beats-default for the booking page; take its predicate so the two screens cannot drift.
+**What not to lift:** that function also narrows by operating day, cut-off and the booking instant. This
+tab is a maintenance screen and has to list every schedule the client could book in principle, not only
+the ones bookable at this minute. So take the speed-availability and custom-beats-default parts and
+leave the time parts out. That reading is an assumption on top of Marcus's answer - if he means the full
+booking filter including days and cut-offs, it is a one-line change to this milestone.
+
+Today `GetScheduleRatesAsync(runId, clientId)` returns only the rows that are **priced**, client rows and
+defaults together, which is why Marcus saw a list where the Client column said "Default" on nearly every
+line: "they're all listed as default because every schedule has one price."
+
+With a client selected, each listed schedule shows their own price where they have one and the inherited
+figure where they do not, marked as inherited. With no client selected the drill-down lists the
+all-client schedules, as now. The mock shows both states.
+
+**Done when:** picking a client on a run with 20 schedules lists only the schedules that client could
+book, a default that the client's own custom schedule replaces is not in the list, and a client with no
+price of their own still appears showing the figure they are charged.
 
 ### A5. The schedule id under the schedule name
 
@@ -113,8 +152,9 @@ then we can just go over all of those schedules and squash them."
 
 Show `BulkRunScheduleId` under the schedule name in the drill-down, small and grey, and mark the rows
 whose name is shared with another row on the same run. That is the whole point of the column: finding
-the copies that exist only because the price used to live on the schedule. The mock does this (commit
-8200c1d).
+the copies that exist only because the price used to live on the schedule. His D5 answer makes this
+load-bearing - nothing squashes those duplicates automatically, he does it by hand off these ids. The
+mock does this (commit 8200c1d).
 
 **Done when:** every drill-down row shows its id, and two schedules on one run with the same name are
 visibly flagged as such.
@@ -180,16 +220,36 @@ correct fix is the attribute: `<div hidden={zoneGroupsView !== v}>`, which `base
 **Done when:** each of the three pages shows exactly one tab or sub-view at a time, with a test that
 fails on the class form.
 
-### B2. Take the Depots sub-view out of Zone groups
+### B2. Take the Depots sub-view out, and the per-client depot limits with it
 
-Marcus: "I think we could take depots out entirely. They're managed in settings."
+Marcus: "I think we could take depots out entirely. They're managed in settings." And answering D4 on
+9 Dec: "I'm not sure what a per-client depot limit is. I don't think we need them."
 
-Remove it from the Zone groups sub-views in `SchedulesNew.tsx` and from `Schedules.tsx`. Note before
-deleting anything: `DepotsTab.tsx` is not only a depot list, it is also the per-client depot limit
-editor over `tblBulkRegion_ClientLimit`, and that editor has no other home today. See D4.
+Revision 1 said to rehome that editor. His answer makes it a delete instead. What goes:
 
-**Done when:** Zone groups has two sub-views, and per-client depot limits are still reachable from
-wherever D4 puts them.
+- the Depots sub-view from `SchedulesNew.tsx` and from `Schedules.tsx`;
+- `DepotsTab.tsx`, including the per-client editor over `tblBulkRegion_ClientLimit` (a row there means
+  "this depot is switched off for this client");
+- `TerritoryService.GetDepotClientLimitsAsync` / `SetDepotClientLimitAsync`
+  (`Core/Application/Services/Territory/TerritoryService.cs:87-145`), their controller actions, and
+  `tests/RoutedOperations.Tests/Services/Territory/DepotClientLimitTests.cs`.
+
+Two checks before deleting, because removing an editor does not remove its data:
+
+1. `SELECT COUNT(*) FROM tblBulkRegion_ClientLimit` on each live tenant. If there are rows, something is
+   being excluded by them today and Marcus should see that list before it stops being editable.
+2. Confirm nothing reads the table. Inside routed-operations and dbmigrationsv2 nothing does: at
+   baseline 4b7192e the only hits are the entity, `DespatchContext`, the service methods above,
+   `DepotsTab.tsx` and that one test, plus two GRANT migrations
+   (`20261102093000_BulkPricingTables_GrantInternetUser.sql`,
+   `20261102153000_tblBulkRegion_GrantUpdateInternetUser.sql`). The legacy despatch app is in neither
+   repo, so that side is Kevin's to confirm.
+
+If both come back clean, drop the editor and leave the table in place. No migration, nothing dropped in
+the database.
+
+**Done when:** Zone groups has two sub-views, the depot limit editor and its endpoints are gone, and the
+row count from check 1 is written on the ticket.
 
 ### B3. Keep the postcode lookup
 
@@ -234,7 +294,7 @@ Most of the model is already there and half-finished:
   equality, with no NULL arm, is the collection-leg form of the same coupling: a group whose postcodes
   were saved under a different depot prices nothing at all.
 - Schedule offer side: `UTL_fncJob_GetClientAvailableBulkRunScheduleAt`, the other half of UC #1152 /
-  #1153.
+  #1153. A4 reads from the same function, so do A4 first or expect a merge.
 
 **Order this after UC #1152 / #1153.** Those two are the same coupling showing up as a live pricing
 failure and already have a spec (`docs/KEVIN-KERRAN-ZONE-GROUP-DEPOT-MISMATCH-1152-1153-2026-12-04.md`,
@@ -266,37 +326,62 @@ Retiring Client Manager's zone screens is a separate piece of work and is not in
 
 UC #1149. Marcus: "We were asking for a specific collection time or collection window."
 
-### C1. Today's labels say something that is not true
+His D1 answer shrank this part. There is no migration of existing times, no read-side switch and no
+second meaning for any field. One new column, one new mode column, and three labels.
 
-The day grid labels `StartTime` "Collection" and `EndTime` "Delivery"
-(`ScheduleDetailModal.tsx:2797-2812`, comment "M12 / R1"). Marcus, looking at a 6 to 8 schedule: "That's
-actually the delivery window from six to eight, but instead it says collection six, delivery eight."
+### C1. Collect from is the job start time, and StartTime keeps doing it
 
-Relabel that pair as one window: **Delivery window**, from and to.
+Marcus, answering D1 on 9 Dec: "The 'collect from' start time should be the job start time and the job
+speed controls the time on the job from there just like a delivery job. We would generally set the
+schedule window to match the job time."
 
-### C2. Add the collection window to the base schedule
+That settles it the opposite way to revision 1's recommendation, and it is the cheaper answer.
+`StartTime` is already the job start: `ScheduleAvailabilityService` reads it as `PickupWindowStart`
+(line 216), returns `NextCollectionAt = day + StartTime` (line 171) and measures the cut-off back from
+it (line 255). Marcus is saying that behaviour is correct and should stay. So:
 
-Marcus: "collect from, collect by. So there's a window. The job would go live at 8 AM, which is the
-collect from time, and it would be expected to be picked up by 12 PM, which is the collect by time. And
-then the delivery is set for [the delivery window]."
+- **No read-side change and no migration of `StartTime`.** The "collection window read side" milestone
+  from revision 1 is dropped.
+- `StartTime` is relabelled **Collect from** on the day grid, replacing "Collection"
+  (`ScheduleDetailModal.tsx:2797-2812`, comment "M12 / R1"). It is the one collection instant and
+  nothing duplicates it.
+- The delivery time is not a second thing to store on the schedule. The job's speed sets it from the
+  collect-from time, exactly as it would on a delivery job. That is the whole of "the job speed controls
+  the time on the job from there".
 
-The shape already exists one level up. `BulkRunScheduleOverride` carries `PickupTimeMode`
-("window" / "fixed" / "on_demand"), `PickupWindowStart` and `PickupWindowEnd`, and they are editable per
-client in the override panel today (`ScheduleDetailModal.tsx:2323-2356`). `ScheduleService` even notes
-the gap: "Base has no PickupTimeMode column so any override value is itself a delta from the implicit
-default" (`ScheduleService.cs:4632`).
+### C2. Add Collect by
 
-So: add the same three columns to the schedule day row in dbmigrationsv2, put them on the base day in
-the detail modal with the same words the override panel uses, and let the client override keep
-overriding them.
+His example from the recording: "collect from, collect by. So there's a window. The job would go live at
+8 AM, which is the collect from time, and it would be expected to be picked up by 12 PM, which is the
+collect by time."
 
-### C3. Which field the booking path reads (D1 gates this)
+Two new nullable columns on the schedule day row in dbmigrationsv2:
 
-`ScheduleAvailabilityService` reads `StartTime` as `PickupWindowStart` (line 216) and returns
-`NextCollectionAt = day + StartTime` (line 171); the cut-off is measured back from it (line 255).
-`EndTime` is the deliver-by in `WS_stpBulkScheduleJob_Insert` (UC #1016). Once Collect from exists,
-either it takes over as the collection instant or there are four times on the day and two of them mean
-two things at once. See **D1**: this is the decision to settle before writing the migration.
+- `PickupWindowEnd` - Collect by.
+- `PickupTimeMode` - window / fixed / on_demand, so the base row says which shape it is.
+
+**Not** `PickupWindowStart`. `StartTime` is the collect-from time (C1), and adding a second column for
+it would recreate the exact fault this part is fixing.
+
+Both names already exist on `BulkRunScheduleOverride` with those meanings and are editable per client
+today (`ScheduleDetailModal.tsx:2323-2356`). Use the same names on the day row and the same words in the
+UI, and keep the override overriding: a per-client `PickupWindowStart` overrides the base `StartTime`,
+and `PickupWindowEnd` overrides the new base column. `ScheduleService.cs:4632`'s comment ("Base has no
+PickupTimeMode column so any override value is itself a delta from the implicit default") stops being
+true - update it in the same change.
+
+Backfill nothing. A day row with a NULL `PickupWindowEnd` behaves exactly as it does today, so nothing
+changes on deploy.
+
+### C3. What EndTime is called (D6, a confirm, not a blocker)
+
+`EndTime` is the deliver-by that `WS_stpBulkScheduleJob_Insert` stamps on the job (UC #1016), and on
+9 Dec Marcus read a 6-to-8 schedule as "actually the delivery window from six to eight". With C1
+settled, the honest set on the day grid is **Collect from** (`StartTime`), **Collect by** (new), and
+**Deliver by** (`EndTime`).
+
+This spec assumes `EndTime` keeps its current job behaviour and is relabelled only - no read side
+changes for it. See D6.
 
 ### C4. Nothing else on the day grid changes
 
@@ -304,8 +389,8 @@ Marcus was explicit: "I don't think we need to change the way everything else lo
 need to have those fields in there so that we can set them... I think just getting this bit in will be
 enough." Operating days, the layout, the colours and the fonts stay exactly as they are.
 
-**Done when:** a schedule can be set to collect from 08:00, collect by 12:00 and deliver 13:00 to
-17:00, the booking path reads the field D1 names, and no existing schedule changes behaviour on
+**Done when:** a schedule can be set to collect from 08:00 and collect by 12:00, its existing deliver-by
+is unchanged, the per-client override still overrides, and no existing schedule changes behaviour on
 deploy.
 
 ---
@@ -314,14 +399,14 @@ deploy.
 
 | # | Milestone | Done when |
 |---|---|---|
-| M0 | Decisions answered | D1 to D5 each have a written answer in UC #1123 / #1149; nothing below starts without D1 (Part C) or D3 (A4) |
+| M0 | Decisions answered | Done 9 Dec. D1 to D5 answered by Marcus, recorded below in his words; D6 is a confirm and blocks nothing |
 | M1 | Sub-view switching fixed | `SchedulesNew.tsx:150`, `Schedules.tsx:42` and `RecurringRoutes.tsx:45` hide with the `hidden` attribute, one view visible at a time, with a test |
-| M2 | Linehaul columns honest | Speed columns come from the run's legs (A2), "+ Speed" adds a typeable empty column (A1), "Any speed" renamed "All speeds" and moved right (A3) |
-| M3 | Linehaul client view | Picking a client lists every schedule that client can book with their price or the inherited one (A4), schedule ids and same-name flags shown (A5) |
+| M2 | Linehaul grid honest | A run shows one column headed Default price (A2), the words "Any speed" are gone (A3), a named speed column appears only where a speed is priced separately, and "+ Speed" adds a typeable column without reporting success for a write that did not happen (A1) |
+| M3 | Linehaul client view | Picking a client lists the schedules that client could book on the booking page - speed-available defaults plus their own customs, with the default suppressed where a custom replaces it (A4, D3) - and every row shows its schedule id with same-name rows flagged (A5) |
 | M4 | Leg links to the tab | The locked leg Amount links through to `?tab=linehaul&run=&client=` with the run open (A6) |
-| M5 | Zone groups tidied | Depots sub-view gone with per-client limits rehomed per D4 (B2), postcode lookup confirmed working (B3) |
-| M6 | Collection window stored and editable | Day row carries PickupTimeMode / PickupWindowStart / PickupWindowEnd, editable on the base schedule, delivery pair relabelled (C1, C2), migration copies today's values so nothing changes behaviour |
-| M7 | Collection window read side | Booking and cut-off read the field D1 names, with the before-and-after on one real schedule per tenant (C3) |
+| M5 | Depots out of Zone groups | Depots sub-view, the per-client depot limit editor, its endpoints and its test deleted after both checks in B2, with the live row count written on the ticket (D4) |
+| M6 | Collect by on the base schedule | Day row carries `PickupWindowEnd` and `PickupTimeMode`, editable on the base day, `StartTime` relabelled Collect from and `EndTime` Deliver by, columns nullable so nothing changes on deploy (C1, C2) |
+| M7 | Old prices land as defaults | The existing per-schedule linehaul prices show as those schedules' default price with no transformation (D5), and Marcus can squash the duplicates by hand from the ids in A5 |
 | M8 | Zone groups off depots | `BulkZoneRate.PostcodeGroupId` backfilled, depot arm removed from `PricingService` and from both lookups in `fncT_BulkZoneRate_WithLinehaul`, after #1152 / #1153 (B4) |
 | M9 | Marcus signs off | Marcus sets and clears a client price on a run without opening a schedule, and agrees the tab reads correctly (A8) |
 
@@ -329,32 +414,61 @@ deploy.
 
 ## Decisions
 
-**D1 (Steve / Marcus, blocks M6 and M7). What does Collect from do to StartTime?**
-Recommendation: Collect from becomes the collection instant, so `NextCollectionAt` and the cut-off are
-measured from it, and `StartTime` / `EndTime` become the delivery window outright. The migration copies
-each day row's `StartTime` into `PickupWindowStart` so every schedule behaves identically on deploy, and
-the read side switches in a second step. The alternative, leaving `StartTime` as the collection instant
-and adding Collect by alone, is less work and leaves the day carrying two meanings for one field, which
-is what produced Marcus's complaint in the first place.
+D1 to D5 were answered by Marcus in writing on 9 December. His words are quoted; the line under each is
+what it means in the code.
 
-**D2 (Marcus). Does "All speeds" stay?**
-Recommendation: yes, renamed. It is the only thing stopping a leg at an unpriced speed from falling back
-to the price typed on the leg itself. Deleting it is a pricing change, not a screen change.
+**D1 ANSWERED. Collect from is the job start time.**
+> "The 'collect from' start time should be the job start time and the job speed controls the time on the
+> job from there just like a delivery job we would generally set the schedule window to match the job
+> time."
 
-**D3 (Marcus / Kevin, blocks M3). What does "schedules available to that client" mean on the tab?**
-Either the schedule-to-client links that Schedules NEW already reads, or
-`UTL_fncJob_GetClientAvailableBulkRunScheduleAt`, which is the booking rule and also applies days,
-cut-offs and depots. Recommendation: the client links. The tab is a maintenance screen, and a schedule
-that is linked but not bookable today still needs its price visible.
+`StartTime` is the collect-from time and keeps every job it has today. No migration, no read-side
+switch, no `PickupWindowStart` on the base row. Part C is one new column, one mode column and three
+labels. Revision 1's recommendation (make Collect from a new column and turn `StartTime` / `EndTime`
+into a delivery window) is dropped.
 
-**D4 (Marcus / Steve, blocks M5). Where do per-client depot limits live once the Depots sub-view goes?**
-`tblBulkRegion_ClientLimit` is edited only in `DepotsTab.tsx` today. Recommendation: move the editor to
-Settings beside depots, since that is where Marcus says depots are managed.
+**D2 ANSWERED. No speed grid. One default price per run.**
+> "I don't think we need [line]haul speeds. We would just have a default line[haul] schedule for the
+> regional line[haul] speed, which is the only speed that's used for linehaul at the moment. We don't
+> need an override for all speeds."
 
-**D5 (Marcus, affects M8). What happens to the 1,400-odd per-schedule linehaul prices?**
-Carried over from the 27 Nov spec and still open. The suggestion on the table is that the most common
-price for each run and speed becomes the run default and the rest come across as flagged overrides to
-be tidied. Until this is answered, Part A changes the screen and not the data.
+The `SpeedId IS NULL` row becomes the run's Default price column; named speed columns appear only where
+a speed is priced separately. Nothing is deleted in the database and the resolution order does not
+change. Runs with no default price row today keep billing off the leg Amount - do not create default
+rows in bulk to populate the column.
+
+**D3 ANSWERED. The client filter is booking-page eligibility.**
+> "Schedules available to that client means schedules that that client would be able to book with on the
+> booking page: defaults that they have available due to their available speeds or custom schedules that
+> they have. We should apply the same rules where we don't show the default if they have a custom, just
+> like we would on the booking page."
+
+Lift the speed-availability and custom-beats-default rules from
+`UTL_fncJob_GetClientAvailableBulkRunScheduleAt` so the tab and the booking page cannot drift. Revision
+1's recommendation (the schedule-to-client links) is dropped. Assumption on top of his answer: the day,
+cut-off and booking-instant filters in that function are **not** applied, because the tab has to show
+what the client could book in principle. Say so if that is wrong.
+
+**D4 ANSWERED. Per-client depot limits are not needed.**
+> "I'm not sure what a per-client depot limit is. I don't think we need them."
+
+The table is `tblBulkRegion_ClientLimit`; a row there switches one depot off for one client, and
+`DepotsTab.tsx` is the only place it can be edited. Delete the editor, the two service methods, the
+endpoints and the test, after the two checks in B2. Leave the table in the database. Revision 1's
+recommendation (move the editor to Settings) is dropped.
+
+**D5 ANSWERED. Old per-schedule prices come through as those schedules' default price.**
+> "The old per-schedule line-haul prices will come through as the default price for those schedules."
+
+No transformation at migration time: each schedule's existing linehaul price stays on that schedule and
+reads as its default. The idea carried over from the 27 Nov spec - most common price per run and speed
+becomes the run default, the rest flagged as overrides - is superseded. Squashing the duplicates is
+Marcus's manual job off the schedule ids in A5, which is why A5 is not cosmetic.
+
+**D6 OPEN (Marcus, blocks nothing). Is `EndTime` "Deliver by"?**
+With D1 settled, the day grid reads Collect from, Collect by, Deliver by. `EndTime` already stamps the
+job's deliver-by (UC #1016), so this spec relabels it and changes no behaviour. One line from Marcus
+confirms the wording; M6 does not wait on it.
 
 ---
 
@@ -368,4 +482,4 @@ be tidied. Until this is answered, Part A changes the screen and not the data.
 - **UC #1152 / #1153**, which have their own spec and must land before M8.
 - The linehaul pricing model itself: the resolution order, the four leg ticks and the zone percentage
   are settled in Marcus's "Linehaul Pricing Tab - Spec and Build Plan" (27 Nov) and are not reopened
-  here. Part A is the screen only.
+  here, except where D5 supersedes its migration suggestion. Part A is the screen only.
