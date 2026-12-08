@@ -6,6 +6,7 @@ import { server } from '@/test/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { SharedTargetsProvider } from './SharedTargetsContext';
 import { RouteRosterTab } from './RouteRosterTab';
+import { localIsoDate } from '@/lib/rosterOverrides';
 
 const emptyTargets = { couriers: [], agents: [], nps: [] };
 
@@ -233,7 +234,8 @@ describe('RouteRosterTab', () => {
   // the remove-override flow.
 
   it('shows the "override" badge in the 14-day preview when a date override matches', async () => {
-    const isoToday = new Date().toISOString().slice(0, 10);
+    // #1168: the preview keys on the LOCAL date; toISOString() is the UTC date, which in NZ is the day before until 13:00.
+    const isoToday = localIsoDate();
     server.use(
       stubTargets(),
       stubRoutes([route()]),

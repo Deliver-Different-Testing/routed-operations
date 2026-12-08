@@ -2109,7 +2109,8 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
 
   const load = async () => {
     try {
-      const res = await recurringRouteService.getRoster(route.routeId);
+      // Inactive rows too: this modal has its own "show inactive" switch.
+      const res = await recurringRouteService.getRoster(route.routeId, true);
       setEntries(res.response ?? []);
     } catch (e) { toast.show((e as Error).message, 'error'); }
   };

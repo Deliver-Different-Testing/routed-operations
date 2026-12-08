@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.RecurringRoute;
 using RoutedOperations.Core.Application.Services.RecurringRoute;
 using RoutedOperations.Core.Domain.Despatch;
@@ -481,6 +482,73 @@ public class RecurringRouteServiceTests
         using var reader = new System.Data.DataTableReader(counts);
 
         Assert.Equal(new RosterApplyResult(5, 0), await RecurringRouteService.ReadApplyResultAsync(reader));
+    }
+
+    // #1168: a removed (inactive) roster row must not come back to the Route
+    // Roster tab, or the operator sees an entry they already removed.
+    [Fact]
+    public async Task GetRosterAsync_DefaultHidesInactiveRows()
+    {
+        var svc = NewSvc(out var seed);
+        SeedTwoRosterRows(seed);
+        await seed.SaveChangesAsync();
+
+        var rows = await svc.GetRosterAsync(1);
+
+        var only = Assert.Single(rows);
+        Assert.Equal(1, only.RouteRosterId);
+        Assert.True(only.IsActive);
+    }
+
+    // The Routes tab roster modal's "show inactive" switch still needs them.
+    [Fact]
+    public async Task GetRosterAsync_IncludeInactiveReturnsBoth()
+    {
+        var svc = NewSvc(out var seed);
+        SeedTwoRosterRows(seed);
+        await seed.SaveChangesAsync();
+
+        var rows = await svc.GetRosterAsync(1, includeInactive: true);
+
+        Assert.Equal([1, 2], rows.Select(r => r.RouteRosterId).OrderBy(i => i));
+    }
+
+    // #1168 regression guard: a second Remove of the same row (double click,
+    // retry after a silent failure) stays a success. Develop already returned
+    // true here, so this does NOT prove the fix or explain the reported 500;
+    // it stops the new early return from turning a repeat Remove into a 404.
+    [Fact]
+    public async Task DeleteRosterAsync_AlreadyInactive_RegressionGuard_StillReturnsTrue()
+    {
+        var svc = NewSvc(out var seed);
+        SeedTwoRosterRows(seed);
+        await seed.SaveChangesAsync();
+
+        Assert.True(await svc.DeleteRosterAsync(1, 2));
+
+        var row = await seed.DispatchRouteRosters.AsNoTracking().SingleAsync(r => r.RouteRosterId == 2);
+        Assert.False(row.IsActive);
+    }
+
+    private static void SeedTwoRosterRows(Core.Domain.DynamicDespatchDbContext seed)
+    {
+        seed.Routes.Add(new RouteEntity
+        {
+            RouteId = 1, Name = "R", Area = "", Active = true,
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
+        });
+        seed.TucCouriers.Add(new TucCourier { UccrId = 5, Code = "5", UccrName = "C5", Active = true });
+        seed.DispatchRouteRosters.AddRange(
+            new DispatchRouteRoster
+            {
+                RouteRosterId = 1, RouteId = 1, TargetType = 1, CourierId = 5, DayOfWeek = 1,
+                IsActive = true, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
+            },
+            new DispatchRouteRoster
+            {
+                RouteRosterId = 2, RouteId = 1, TargetType = 1, CourierId = 5, RosterDate = new DateTime(2026, 12, 31),
+                IsActive = false, CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
+            });
     }
 
     [Fact]

@@ -21,7 +21,7 @@ public class RouteViewerEventServiceTests
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(scope);
         var sut = new RouteViewerEventService(factory, resolver, Branches.BranchTestDoubles.Unrestricted(),
-            NullLogger<RouteViewerEventService>.Instance);
+            new SqlTimeZoneNormalizer(factory), Substitute.For<Microsoft.AspNetCore.Http.IHttpContextAccessor>(), NullLogger<RouteViewerEventService>.Instance);
         return (sut, seed);
     }
 

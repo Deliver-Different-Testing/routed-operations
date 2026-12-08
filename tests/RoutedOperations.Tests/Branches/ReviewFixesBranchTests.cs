@@ -397,7 +397,8 @@ public class ReviewFixesBranchTests
     // ---- 5. Events ----
 
     private RouteViewerEventService Events() =>
-        new(Factory(), AdminScope(), MelbourneGuard(), NullLogger<RouteViewerEventService>.Instance);
+        new(Factory(), AdminScope(), MelbourneGuard(), new SqlTimeZoneNormalizer(Factory()),
+            Substitute.For<Microsoft.AspNetCore.Http.IHttpContextAccessor>(), NullLogger<RouteViewerEventService>.Instance);
 
     [Fact]
     public async Task EventWrites_OnAnotherBranchsEvent_AreRefused_AndNothingChanges()
