@@ -528,7 +528,47 @@ public class TruckRowCalculatorTests
     public void Status_follows_the_truck_proc_order(int? courier, double? afterHours, bool completed, bool onHold, int expected) =>
         Assert.Equal(expected, TruckRowCalculator.ResolveStatus(courier, (decimal?)afterHours, null, completed, onHold));
 
+    // inputCourier, ruleCourier, autoCourier, rosterApplied, expected
+    [Theory]
+    [InlineData(null, 3, 4, false, 3)]     // rule courier beats auto-despatch (unchanged)
+    [InlineData(null, null, 4, false, 4)]  // no rule courier: auto-despatch (unchanged)
+    [InlineData(7, 3, 4, false, 7)]        // an import-supplied courier always wins
+    [InlineData(null, 11, 4, true, 11)]    // roster primary
+    [InlineData(null, null, 4, true, null)] // nobody rostered: stays NULL, auto-despatch does not take it
+    [InlineData(7, 11, 4, true, 7)]        // import-supplied courier still wins
+    public void Courier_follows_the_roster_when_it_applied(int? input, int? rule, int? auto, bool rosterApplied, int? expected) =>
+        Assert.Equal(expected, TruckRowCalculator.ResolveCourier(input,
+            new TruckPreflightRow { AfterHoursCourierId = rule, AutoDespatchCourierId = auto, AfterHoursRosterApplied = rosterApplied }));
+
+    [Fact]
+    public void The_roster_decides_only_after_hours_rows_that_are_not_baggage_and_have_no_import_courier()
+    {
+        TruckRowInput In(int rowNo, int clientId, int? courier = null) =>
+            new() { Job = Row(), RowNo = rowNo, ClientId = clientId, SpeedId = 52, BookDateTime = Book, CourierId = courier };
+        var inputs = new[] { In(1, 5), In(2, 5), In(3, 6), In(4, 5, courier: 9), In(5, 5) }.ToDictionary(i => i.RowNo);
+        var clients = new Dictionary<int, TruckClientFacts>
+        {
+            [5] = Client,
+            [6] = new TruckClientFacts(6, "BAG", null, true, false, null, false, null),
+        };
+        var rows = new[]
+        {
+            new TruckPreflightRow { RowNo = 1, AfterHoursAmount = 5m },   // roster decides
+            new TruckPreflightRow { RowNo = 2, AfterHoursAmount = 0m },   // no after-hours charge
+            new TruckPreflightRow { RowNo = 3, AfterHoursAmount = 5m },   // baggage client
+            new TruckPreflightRow { RowNo = 4, AfterHoursAmount = 5m },   // import supplied a courier
+            new TruckPreflightRow { RowNo = 5, AfterHoursAmount = null }, // no charge at all
+        };
+
+        Assert.Equal([1], BulkTruckPreflight.RowsForRoster(rows, inputs, clients).Select(r => r.RowNo));
+    }
+
+    [Fact]
+    public void A_roster_job_with_no_courier_is_still_booked_as_after_hours() =>
+        Assert.Equal(75, TruckRowCalculator.ResolveStatus(null, 5m, null, false, false));
+
     // ---- SQL text --------------------------------------------------------------
+
 
     [Fact]
     public void Every_job_and_item_column_has_a_json_property_of_the_same_name()

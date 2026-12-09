@@ -126,6 +126,8 @@ public sealed class TruckPreflightRow
     public string? OutOfHoursMessage { get; set; }
     public decimal? AfterHoursAmount { get; set; }
     public int? AfterHoursCourierId { get; set; }
+    /// <summary>True when the after-hours roster chose AfterHoursCourierId (it may be NULL: nobody rostered).</summary>
+    public bool AfterHoursRosterApplied { get; set; }
     public int? AutoDespatchCourierId { get; set; }
     public decimal? Rate { get; set; }
     public decimal? Fuel { get; set; }
@@ -644,7 +646,7 @@ public static class TruckRowCalculator
             return Fail($"To address is over {MaxAddressLength} characters with the company name.");
         }
 
-        var courierId = input.CourierId ?? pre.AfterHoursCourierId ?? pre.AutoDespatchCourierId;
+        var courierId = ResolveCourier(input.CourierId, pre);
         // The contact's own staff id, or NULL. Used to fall back to 126, an
         // Urgent staff id that means nothing (or someone else) on another
         // tenant. tucJob.ucjbOpID is nullable and the tucJob triggers only
@@ -797,6 +799,15 @@ public static class TruckRowCalculator
         }
         return lines;
     }
+
+    /// <summary>
+    /// The row's courier. An import-supplied courier wins. When the after-hours roster applied, its primary is the
+    /// answer even if that is NULL (nobody rostered), so the auto-despatch courier does not take the job. Otherwise
+    /// the rule's courier, then auto-despatch.
+    /// </summary>
+    public static int? ResolveCourier(int? inputCourierId, TruckPreflightRow pre) =>
+        inputCourierId
+        ?? (pre.AfterHoursRosterApplied ? pre.AfterHoursCourierId : pre.AfterHoursCourierId ?? pre.AutoDespatchCourierId);
 
     public static int ResolveStatus(int? courierId, decimal? afterHoursAmount, int? afterHoursStatusId, bool completed, bool onHold)
     {
