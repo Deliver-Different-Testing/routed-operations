@@ -90,7 +90,7 @@ Check where polygon zone resolution happens today, in `UTL_fncJob_GetClientAvail
 
 ## 4. Data check first (M0, read-only, Urgent prod)
 
-Before coding, confirm whether Marcus's two shapes only touch or also overlap a little at the Tirau junction. If they overlap by more than the thresholds, he needs to reshape (snap the corridor end to the other corridor's edge) as well as wait for this fix.
+**Marcus's corridors: done.** Steve checked the two shapes on 9 Dec. They touch at Tirau and do not overlap, so nothing needs reshaping and the fix alone unblocks Marcus. You don't need to run the query below for these two; it is kept as the template for the wider check.
 
 ```sql
 SELECT a.PolygonId, a.Name, b.PolygonId, b.Name,
@@ -103,7 +103,7 @@ JOIN dbo.tblBulkRunPolygon b ON b.PolygonId <> a.PolygonId
 WHERE a.Name LIKE 'Tir%Putaruru%' AND b.Name = 'Cambridge to Tirau Corridor';
 ```
 
-Also run it across all active zone-group polygons on Urgent and Crisis. List every pair in different zones of one group where `Intersects = 1`, along with its `OverlapM2`. These pairs show how many placements the old check would refuse today, and the area values confirm that 500 m² / 0.5% are sensible limits.
+Still to do in M0: run it across all active zone-group polygons on Urgent and Crisis. List every pair in different zones of one group where `Intersects = 1`, along with its `OverlapM2`. These pairs show how many placements the old check would refuse today, and the area values confirm that 500 m² / 0.5% are sensible limits.
 
 ## 5. Tests
 
@@ -128,7 +128,7 @@ Vitest: a list row with a 40-character name renders on two lines and shows the f
 
 | M | Title | Done when |
 |---|---|---|
-| M0 | Data check + resolution check | The section 4 query results on Urgent prod (and the Urgent + Crisis pair list) are posted. Where the "one zone per group per end" guarantee lives (3.2) is confirmed or found missing. |
+| M0 | Data check + resolution check | The Urgent + Crisis pair list from section 4 is posted (Marcus's two corridors already confirmed by Steve: touching, no overlap). Where the "one zone per group per end" guarantee lives (3.2) is confirmed or found missing. |
 | M1 | Overlap = shared area | `FindZoneOverlapAsync` uses the area test and thresholds, the new message is live in the API and both client wordings, and section 5 tests 1-6 pass |
 | M2 | Bigger, wrapping names | The list name is sm and weight 600, wraps to two lines, and keeps its tooltip. The vitest passes. |
 | M3 | Border tie-break (only if M0 finds it missing) | Lower zone wins for a point on a shared border, in the next availability re-emit |
