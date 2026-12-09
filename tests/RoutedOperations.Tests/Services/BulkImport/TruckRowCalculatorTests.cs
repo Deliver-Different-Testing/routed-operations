@@ -528,7 +528,36 @@ public class TruckRowCalculatorTests
     public void Status_follows_the_truck_proc_order(int? courier, double? afterHours, bool completed, bool onHold, int expected) =>
         Assert.Equal(expected, TruckRowCalculator.ResolveStatus(courier, (decimal?)afterHours, null, completed, onHold));
 
+    // inputCourier, ruleCourier, autoCourier, rosterApplied, expected
+    [Theory]
+    [InlineData(null, 3, 4, false, 3)]     // rule courier beats auto-despatch (unchanged)
+    [InlineData(null, null, 4, false, 4)]  // no rule courier: auto-despatch (unchanged)
+    [InlineData(7, 3, 4, false, 7)]        // an import-supplied courier always wins
+    [InlineData(null, 11, 4, true, 11)]    // roster primary
+    [InlineData(null, null, 4, true, null)] // nobody rostered: stays NULL, auto-despatch does not take it
+    [InlineData(7, 11, 4, true, 7)]        // import-supplied courier still wins
+    public void Courier_follows_the_roster_when_it_applied(int? input, int? rule, int? auto, bool rosterApplied, int? expected) =>
+        Assert.Equal(expected, TruckRowCalculator.ResolveCourier(input,
+            new TruckPreflightRow { AfterHoursCourierId = rule, AutoDespatchCourierId = auto, AfterHoursRosterApplied = rosterApplied }));
+
+    [Fact]
+    public void A_roster_job_with_no_courier_is_still_booked_as_after_hours() =>
+        Assert.Equal(75, TruckRowCalculator.ResolveStatus(null, 5m, null, false, false));
+
     // ---- SQL text --------------------------------------------------------------
+
+    [Fact]
+    public void The_preflight_roster_lookup_keeps_the_conditions_the_booking_procs_use()
+    {
+        // The roster block is SQL, so a rename or a dropped condition would pass every C# test above.
+        var sql = BulkTruckPreflight.RowsSql;
+        Assert.Contains("AfterHoursRosterApplied", sql);
+        Assert.Contains("AfterHoursRoster.Enabled", sql);
+        Assert.Contains("dbo.fnAfterHoursRosterAt(dbo.fnJobDispatchBranch(r.FromId, r.ClientId)", sql);
+        Assert.Contains("f.Position = 1 AND f.Mode = 1", sql);
+        Assert.Contains("ISNULL(hol.Amount, ah.Amount) > 0", sql);
+        Assert.Contains("tucBaggageAirline", sql);
+    }
 
     [Fact]
     public void Every_job_and_item_column_has_a_json_property_of_the_same_name()
