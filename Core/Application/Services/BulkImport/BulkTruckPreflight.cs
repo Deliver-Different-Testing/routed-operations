@@ -286,28 +286,24 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
     /// </summary>
     private async Task ApplyAfterHoursRosterAsync(IReadOnlyList<TruckRowPlan> plans, IReadOnlyList<TruckPreflightRow> rows)
     {
-        var afterHours = rows.Where(r => r.AfterHoursAmount is > 0).ToList();
-        if (afterHours.Count == 0 || !await Context.AfterHoursRosterEnabledAsync())
+        var inputs = plans.ToDictionary(p => p.Input.RowNo, p => p.Input);
+        var candidates = rows.Where(r => r.AfterHoursAmount is > 0 && inputs[r.RowNo].CourierId is null).ToList();
+        if (candidates.Count == 0 || !await Context.AfterHoursRosterEnabledAsync())
         {
             return;
         }
 
-        var inputs = plans.ToDictionary(p => p.Input.RowNo, p => p.Input);
-        var baggage = await LoadClientsAsync([.. afterHours.Select(r => inputs[r.RowNo].ClientId).Distinct()]);
+        var clients = await LoadClientsAsync([.. candidates.Select(r => inputs[r.RowNo].ClientId).Distinct()]);
         var found = new Dictionary<(int FromSuburbId, int ClientId, DateTime BookDate), int?>();
-        foreach (var row in afterHours)
+        foreach (var row in RowsForRoster(candidates, inputs, clients))
         {
             var input = inputs[row.RowNo];
-            if (baggage.TryGetValue(input.ClientId, out var client) && client.IsBaggage)
-            {
-                continue;
-            }
-
             var key = (row.FromSuburbId, input.ClientId, input.BookDateTime);
             if (!found.TryGetValue(key, out var courierId))
             {
                 courierId = await Context.AfterHoursRosterForJob(key.FromSuburbId, key.ClientId, key.BookDateTime)
                     .Where(f => f.Position == 1 && f.Mode == 1)
+                    .OrderBy(f => f.SlotId)
                     .Select(f => f.CourierId)
                     .FirstOrDefaultAsync();
                 found[key] = courierId;
@@ -317,6 +313,20 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
             row.AfterHoursCourierId = courierId;
         }
     }
+
+    /// <summary>
+    /// Of the after-hours rows, the ones the roster decides: not a baggage client, and no courier supplied by the
+    /// import (an import-supplied courier always wins, so there is nothing to look up).
+    /// </summary>
+    public static IReadOnlyList<TruckPreflightRow> RowsForRoster(
+        IEnumerable<TruckPreflightRow> afterHoursRows,
+        IReadOnlyDictionary<int, TruckRowInput> inputs,
+        IReadOnlyDictionary<int, TruckClientFacts> clients) =>
+        afterHoursRows
+            .Where(r => r.AfterHoursAmount is > 0
+                && inputs[r.RowNo].CourierId is null
+                && !(clients.TryGetValue(inputs[r.RowNo].ClientId, out var client) && client.IsBaggage))
+            .ToList();
 
     public async Task<IReadOnlyDictionary<int, string?>> PublicDescriptionsAsync(IReadOnlyList<TruckPublicRateRow> rows)
     {
