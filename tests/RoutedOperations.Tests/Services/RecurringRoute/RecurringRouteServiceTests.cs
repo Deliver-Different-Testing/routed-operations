@@ -618,6 +618,53 @@ public class RecurringRouteServiceTests
         Assert.Equal("NP", res.Nps[0].Name);
     }
 
+    // M8: the nightly roster apply now runs AssignAgent for agent / partner
+    // days, and AssignAgent refuses an inactive agent on every job, so a
+    // roster entry naming one leaves the route's jobs unassigned with no UI
+    // signal. The picker hides inactive agents and NPs, the same rule as the
+    // Route Viewer pickers and the proc (NULL IsActive = active).
+    [Fact]
+    public async Task GetAssignableTargetsAsync_HidesInactiveAgentsAndNps()
+    {
+        var svc = NewSvc(out var seed);
+        seed.TucAgents.AddRange(
+            new TucAgent { UcagId = 2, UcagName = "Agent", IsNetworkPartner = false, IsActive = true },
+            new TucAgent { UcagId = 3, UcagName = "NP", IsNetworkPartner = true, IsActive = null },
+            new TucAgent { UcagId = 4, UcagName = "Old Agent", IsNetworkPartner = false, IsActive = false },
+            new TucAgent { UcagId = 5, UcagName = "Old NP", IsNetworkPartner = true, IsActive = false });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var res = await svc.GetAssignableTargetsAsync();
+
+        Assert.Equal(new[] { 2 }, res.Agents.Select(a => a.Id));
+        Assert.Equal(new[] { 3 }, res.Nps.Select(a => a.Id));
+    }
+
+    // A roster row written before the agent was made inactive must still show
+    // the agent's name on the roster tab; only the picker hides it.
+    [Fact]
+    public async Task GetRosterAsync_StillNamesAnInactiveAgent()
+    {
+        var svc = NewSvc(out var seed);
+        seed.Routes.Add(new RouteEntity
+        {
+            RouteId = 1, Name = "R", Area = "", Active = true,
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
+        });
+        seed.TucAgents.Add(new TucAgent { UcagId = 8, UcagName = "Old NP", IsNetworkPartner = true, IsActive = false });
+        seed.DispatchRouteRosters.Add(new DispatchRouteRoster
+        {
+            RouteRosterId = 1, RouteId = 1, TargetType = 3, AgentId = 8,
+            DayOfWeek = 3, IsActive = true,
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
+        });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var rows = await svc.GetRosterAsync(1);
+
+        Assert.Equal("Old NP", Assert.Single(rows).TargetName);
+    }
+
     // ─── Schedule picker (M1: B1 + D1, 2026-11-10) ───
     //
     // The picker used to group day rows by (Name, Start, End, ClientId,

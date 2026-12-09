@@ -1133,8 +1133,12 @@ public class RecurringRouteService(
             .Select(c => new AssignableTargetDto(c.UccrId, $"{c.Code} {c.UccrName}".Trim(), c.Code ?? string.Empty))
             .ToListAsync();
 
+        // M8: active agents / NPs only (NULL = active, as UTL_stpJob_AssignAgent
+        // reads it), the same filter as the Route Viewer pickers. The roster
+        // name lookups stay unfiltered so an existing row still shows its name.
         var agentsRaw = await Context.TucAgents
             .AsNoTracking()
+            .Where(a => a.IsActive != false)
             .OrderBy(a => a.UcagName)
             .Select(a => new { a.UcagId, a.UcagName, a.IsNetworkPartner })
             .ToListAsync();

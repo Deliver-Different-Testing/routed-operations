@@ -180,12 +180,15 @@ export function RouteRosterTab() {
           <Card title="14-Day Preview" subtitle="Who's rostered for this route over the next 14 days. Date overrides > weekly pattern > default.">
             <FourteenDayPreview route={route} entries={active} />
           </Card>
-          <Box mt="md" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p="md" className={styles.s8}>
+          <Box mt="md" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p="md" className={styles.s8} data-testid="roster-downstream-note">
             <Box fw={600} mb={4}>How this is used downstream</Box>
             The same precedence logic (date override, then DOW pattern, then default) runs in <code className={styles.s9}>uspPrebookSet</code> each night.
-            For <strong>Courier</strong> assignments the picked courier is written to <code className={styles.s9}>tucJob.ucjbCourierID</code> for every materialised recurring job, and RunViewer displays each day's run with that courier.
+            For a <strong>Courier</strong> the picked courier is written to <code className={styles.s9}>tucJob.ucjbCourierID</code>.
+            {/* TODO(D3F): Steve to confirm a future partner job is stamped now and set to 105 on its own day (UTL_fnRosterAgentStampOnly); reword if D3F is switched off. */}
+            For an <strong>Agent</strong> or <strong>Network Partner</strong> it is written to <code className={styles.s9}>tucJob.AgentID</code> (and <code className={styles.s9}>NpAgentId</code> for a Network Partner), with no courier, on this route's leg only; status 105 (Ground Agent Assigned) is set on the job's own day.
+            RunViewer displays each day's run with whoever is rostered.
             <Box mt={8} className={styles.s10}>
-              <strong>Agent / NP</strong> assignments are recorded here for configuration, but are <strong>not yet materialised into jobs</strong> - prebook still resolves a courier only. Use a Courier target for any day that must dispatch today.
+              Jobs assigned by hand, and jobs already picked up or done, are kept as they are: the roster never moves them.
             </Box>
           </Box>
         </div>
