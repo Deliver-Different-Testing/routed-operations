@@ -546,18 +546,6 @@ public class TruckRowCalculatorTests
 
     // ---- SQL text --------------------------------------------------------------
 
-    [Fact]
-    public void The_preflight_roster_lookup_keeps_the_conditions_the_booking_procs_use()
-    {
-        // The roster block is SQL, so a rename or a dropped condition would pass every C# test above.
-        var sql = BulkTruckPreflight.RowsSql;
-        Assert.Contains("AfterHoursRosterApplied", sql);
-        Assert.Contains("AfterHoursRoster.Enabled", sql);
-        Assert.Contains("dbo.fnAfterHoursRosterAt(dbo.fnJobDispatchBranch(r.FromId, r.ClientId)", sql);
-        Assert.Contains("f.Position = 1 AND f.Mode = 1", sql);
-        Assert.Contains("ISNULL(hol.Amount, ah.Amount) > 0", sql);
-        Assert.Contains("tucBaggageAirline", sql);
-    }
 
     [Fact]
     public void Every_job_and_item_column_has_a_json_property_of_the_same_name()

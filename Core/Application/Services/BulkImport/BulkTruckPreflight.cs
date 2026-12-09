@@ -65,8 +65,6 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
         DECLARE @UnknownSuburbID int = (SELECT TOP 1 SuburbID FROM dbo.tblSuburb WHERE [Name] = N'Unknown');
         DECLARE @RelationshipSingle int = (SELECT TOP 1 JobRelationshipTypeID FROM dbo.tblJobRelationshipType WHERE SystemName = N'Single');
         DECLARE @AfterHoursStatus int = (SELECT TOP 1 ucjsID FROM dbo.tucJobStatus WHERE ucjsName = 'After Hours');
-        -- After-hours roster switch, the same test the booking procs use (M3).
-        DECLARE @AHRosterOn bit = CASE WHEN EXISTS (SELECT 1 FROM dbo.TenantSettings WHERE SettingKey = N'AfterHoursRoster.Enabled' AND SettingValue IN (N'1', N'true', N'True')) THEN 1 ELSE 0 END;
         DECLARE @BookingStaff int = (SELECT TOP 1 ucstID FROM dbo.tucStaff WHERE ucstFirstName = 'Booking' AND ucstLastName = 'STP');
         DECLARE @DeliveryNoteType int = (SELECT TOP 1 NoteTypeId FROM dbo.tucNoteType WHERE NoteTypeName = 'Delivery Notes');
         DECLARE @PickupNoteType int = (SELECT TOP 1 NoteTypeId FROM dbo.tucNoteType WHERE NoteTypeName = 'Pickup Notes');
@@ -151,8 +149,7 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
             CAST(CASE WHEN ah.CanBook = 0 OR hol.CanBook = 0 THEN 0 ELSE 1 END AS bit) AS CanBook,
             CASE WHEN ah.CanBook = 0 THEN ah.[Message] WHEN hol.CanBook = 0 THEN hol.[Message] END AS OutOfHoursMessage,
             CONVERT(decimal(19,4), ISNULL(hol.Amount, ah.Amount)) AS AfterHoursAmount,
-            CASE WHEN ros.Applied = 1 THEN ros.CourierId ELSE ISNULL(hol.CourierID, ah.CourierID) END AS AfterHoursCourierId,
-            CAST(ISNULL(ros.Applied, 0) AS bit) AS AfterHoursRosterApplied,
+            ISNULL(hol.CourierID, ah.CourierID) AS AfterHoursCourierId,
             auto.CourierID AS AutoDespatchCourierId,
             CONVERT(decimal(19,4), CONVERT(money, rate.Rate)) AS Rate,
             CONVERT(decimal(19,4), dbo.UTL_fncFuelSurcharge_ExclusiveAmount(r.ClientId, CONVERT(date, r.BookDate), 4, CONVERT(money, rate.Rate), r.FromId, r.ToId, r.EffectiveSpeed)) AS Fuel,
@@ -197,18 +194,6 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
               AND CONVERT(nvarchar(50), r.BookDate, 108) BETWEEN CONVERT(nvarchar(50), h.StartTime, 108) AND CONVERT(nvarchar(50), h.EndTime, 108)
               AND h.JobEntryType = 'Local'
             ORDER BY h.CanBook DESC) hol
-        OUTER APPLY (
-            -- After-hours roster (M3), as UTL_stpJobBooking_InsertJob: switch on, a charge above 0 and not a
-            -- baggage client. The courier is the roster primary at the pickup's dispatch branch, and NULL when
-            -- nobody is rostered or the branch rings everyone at once. NULL is kept, not replaced by the rule's
-            -- courier. Applied = 1 tells the calculator not to fall back to the auto-despatch courier.
-            SELECT CAST(1 AS bit) AS Applied,
-                   (SELECT TOP 1 f.CourierId
-                    FROM dbo.fnAfterHoursRosterAt(dbo.fnJobDispatchBranch(r.FromId, r.ClientId), CAST(r.BookDate AS datetime2(0))) f
-                    WHERE f.Position = 1 AND f.Mode = 1) AS CourierId
-            WHERE @AHRosterOn = 1
-              AND ISNULL(hol.Amount, ah.Amount) > 0
-              AND NOT EXISTS (SELECT 1 FROM dbo.tucBaggageAirline b WHERE b.parentid = c.ucclGroupID)) ros
         OUTER APPLY (
             -- UTL_stpJob_Modification: same site only, unknown suburbs excluded.
             SELECT TOP 1 d.CourierID
@@ -287,7 +272,50 @@ public sealed class BulkTruckPreflight(IDbContextFactory<DynamicDespatchDbContex
 
         var rows = await Context.Database.GetDbConnection().QueryAsync<TruckPreflightRow>(
             RowsSql, new { rows = BuildRowsJson(plans) }, commandTimeout: CommandTimeoutSeconds);
-        return rows.ToList();
+        var list = rows.ToList();
+        await ApplyAfterHoursRosterAsync(plans, list);
+        return list;
+    }
+
+    /// <summary>
+    /// After-hours roster (M3), as UTL_stpJobBooking_InsertJob: with the tenant switch on, a row that carries an
+    /// after-hours charge and is not a baggage client gets the roster primary at the pickup's dispatch branch,
+    /// at the row's book date. NULL (nobody rostered, or the branch rings everyone at once) is kept, not replaced by
+    /// the rule's courier, and AfterHoursRosterApplied tells the calculator not to fall back to auto-despatch.
+    /// An EF Core query: one lookup per distinct pickup suburb, client and book date among the after-hours rows only.
+    /// </summary>
+    private async Task ApplyAfterHoursRosterAsync(IReadOnlyList<TruckRowPlan> plans, IReadOnlyList<TruckPreflightRow> rows)
+    {
+        var afterHours = rows.Where(r => r.AfterHoursAmount is > 0).ToList();
+        if (afterHours.Count == 0 || !await Context.AfterHoursRosterEnabledAsync())
+        {
+            return;
+        }
+
+        var inputs = plans.ToDictionary(p => p.Input.RowNo, p => p.Input);
+        var baggage = await LoadClientsAsync([.. afterHours.Select(r => inputs[r.RowNo].ClientId).Distinct()]);
+        var found = new Dictionary<(int FromSuburbId, int ClientId, DateTime BookDate), int?>();
+        foreach (var row in afterHours)
+        {
+            var input = inputs[row.RowNo];
+            if (baggage.TryGetValue(input.ClientId, out var client) && client.IsBaggage)
+            {
+                continue;
+            }
+
+            var key = (row.FromSuburbId, input.ClientId, input.BookDateTime);
+            if (!found.TryGetValue(key, out var courierId))
+            {
+                courierId = await Context.AfterHoursRosterForJob(key.FromSuburbId, key.ClientId, key.BookDateTime)
+                    .Where(f => f.Position == 1 && f.Mode == 1)
+                    .Select(f => f.CourierId)
+                    .FirstOrDefaultAsync();
+                found[key] = courierId;
+            }
+
+            row.AfterHoursRosterApplied = true;
+            row.AfterHoursCourierId = courierId;
+        }
     }
 
     public async Task<IReadOnlyDictionary<int, string?>> PublicDescriptionsAsync(IReadOnlyList<TruckPublicRateRow> rows)
