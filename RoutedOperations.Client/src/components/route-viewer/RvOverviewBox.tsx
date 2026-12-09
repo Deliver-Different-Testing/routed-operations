@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Table } from '@mantine/core';
 import { routeViewerService } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
@@ -43,25 +43,36 @@ interface Props {
 }
 
 export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, speedIds }: Props) {
+  // #1042: the box IS the region picker, so it never narrows itself by
+  // region; otherwise picking a row hides every other row. The picked
+  // region is highlighted instead. Region slot stays '' so this still
+  // shares one request with RvSummaryStrip when no region is picked.
+  const pickedRegionId = regionIds?.[0];
   const query = useQuery({
     // Filter values live in the key so a filter toggle refetches
     // instead of serving cached tenant-wide totals.
     queryKey: [
       'rv-overview', runDate,
       (clientIds ?? []).join(','),
-      (regionIds ?? []).join(','),
+      '',
       (speedIds ?? []).join(','),
     ],
-    queryFn: () => routeViewerService.getRegionOverview(runDate, { clientIds, regionIds, speedIds }),
+    queryFn: () => routeViewerService.getRegionOverview(runDate, { clientIds, speedIds }),
     enabled: !!runDate,
     staleTime: 5_000,
+    placeholderData: keepPreviousData, // no empty flash while a client/speed change refetches
   });
 
   const rows = (query.data ?? []) as OverviewRow[];
 
   return (
     <RvBox title="Overview">
-      <Table className={classes.c1}>
+      {/* Previous rows shown while a new date / client / speed loads: flag them
+          as stale so they do not read as the new selection's totals. */}
+      <Table
+        className={`${classes.c1} ${query.isPlaceholderData ? classes.stale : ''}`}
+        aria-busy={query.isPlaceholderData || undefined}
+      >
         <Table.Thead className={classes.c2}>
           <Table.Tr className={classes.c3}>
             <Table.Th className={classes.c4}>Region</Table.Th>
@@ -85,9 +96,10 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
             return (
               <Table.Tr
                 key={r.regionId}
+                aria-selected={r.regionId === pickedRegionId}
                 className={`${classes.c7} ${
                   onRegionPick ? classes.c6 : ''
-                }`}
+                } ${r.regionId === pickedRegionId ? classes.picked : ''}`}
                 onClick={onRegionPick ? () => onRegionPick(r.regionId) : undefined}
               >
                 <Table.Td className={classes.c8}>

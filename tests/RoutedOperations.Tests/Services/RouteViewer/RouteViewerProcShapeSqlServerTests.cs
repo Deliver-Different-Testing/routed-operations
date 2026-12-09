@@ -147,4 +147,58 @@ public class RouteViewerProcShapeSqlServerTests
             finally { await tx.RollbackAsync(TestContext.Current.CancellationToken); }
         }
     }
+
+    /// <summary>A bulk job that was never booked into tucJob has
+    /// tblBulkJob.JobID NULL, and RVW_stpBulkJob returns that NULL as JobID.
+    /// Reading it into a non-nullable int threw SqlNullValueException, so the
+    /// CS job search and GET /api/runviewer/jobs/{id} both answered 500 for
+    /// such a job. The row now reads JobID as int? and maps it to 0, the
+    /// "no tucJob" value the frontend already checks (jobId &gt; 0). Uses a
+    /// job already in the local DB; skips if there is none.</summary>
+    [Theory]
+    [MemberData(nameof(Tenants))]
+    public async Task Bulk_job_without_tucJob_reads_as_job_id_zero(string envVar)
+    {
+        var (c, tx) = await OpenLocalAsync(envVar);
+        await using (c)
+        {
+            try
+            {
+                int bulkJobId;
+                string jobNumber;
+                await using (var cmd = new SqlCommand(
+                    @"SELECT TOP 1 b.BulkJobID, b.JobNumber FROM dbo.tblBulkJob b
+                      WHERE b.JobID IS NULL AND ISNULL(b.JobNumber, '') <> ''
+                        AND b.BookDate >= DATEADD(m, -3, GETDATE())
+                        AND NOT EXISTS (SELECT 1 FROM dbo.tblBulkJob o
+                                        WHERE o.JobNumber = b.JobNumber
+                                          AND o.BulkJobID <> b.BulkJobID)
+                      ORDER BY b.BookDate DESC, b.BulkJobID DESC", c, tx))
+                await using (var rd = await cmd.ExecuteReaderAsync(TestContext.Current.CancellationToken))
+                {
+                    if (!await rd.ReadAsync(TestContext.Current.CancellationToken))
+                    {
+                        Assert.Skip("No recent tblBulkJob row with a NULL JobID in this local DB.");
+                    }
+
+                    bulkJobId = rd.GetInt32(0);
+                    jobNumber = rd.GetString(1);
+                }
+
+                var svc = Service(c, tx);
+
+                var detail = await svc.GetBulkJobAsync(bulkJobId);
+                Assert.NotNull(detail);
+                Assert.Equal(0, detail.JobId);
+                Assert.Equal(bulkJobId, detail.BulkJobId);
+
+                var hit = await svc.SearchByJobNumberAsync(jobNumber);
+                Assert.NotNull(hit);
+                Assert.Equal(bulkJobId, hit.BulkJobId);
+                Assert.Equal(0, hit.JobId);
+                Assert.Equal(jobNumber, hit.JobNumber);
+            }
+            finally { await tx.RollbackAsync(TestContext.Current.CancellationToken); }
+        }
+    }
 }

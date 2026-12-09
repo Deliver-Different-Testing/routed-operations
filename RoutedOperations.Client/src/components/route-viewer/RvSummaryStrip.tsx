@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Box, Text } from '@mantine/core';
 import { routeViewerService, type BulkRun } from '../../services/routeViewerService';
+import { summariseToday } from '../../lib/todaySummary';
 import classes from './RvSummaryStrip.module.css';
 
 // "What needs my attention" strip above the cockpit. Reads the same
@@ -43,7 +44,7 @@ export function RvSummaryStrip({ runDate, runs, clientIds, regionIds, speedIds }
     { label: 'Jobs', value: loaded ? sum((r) => r.total) : null, tone: 'plain' },
     { label: 'Picked up', value: loaded ? sum((r) => r.pickedUp) : null, tone: 'good' },
     { label: 'To do', value: loaded ? sum((r) => r.toDo) : null, tone: 'plain' },
-    { label: 'Runs with nobody assigned', value: runs.filter((r) => !r.courierCode).length, tone: 'warn' },
+    { label: 'Runs with nobody assigned', value: summariseToday(runs, []).unassignedRuns, tone: 'warn' },
     { label: 'Regions behind', value: loaded ? rows.filter((r) => r.class === 'red').length : null, tone: 'bad' },
   ];
 

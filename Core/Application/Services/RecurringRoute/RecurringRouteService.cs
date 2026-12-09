@@ -781,11 +781,13 @@ public class RecurringRouteService(
 
     // ─── ROSTER ────────────────────────────────────────────────────────────
 
-    public async Task<List<RouteRosterEntryDto>> GetRosterAsync(int routeId)
+    // #1168: removed rows are soft-deleted (IsActive = false). Only the Routes
+    // tab roster modal ("show inactive") asks for them.
+    public async Task<List<RouteRosterEntryDto>> GetRosterAsync(int routeId, bool includeInactive = false)
     {
         var rows = await Context.DispatchRouteRosters
             .AsNoTracking()
-            .Where(rr => rr.RouteId == routeId)
+            .Where(rr => rr.RouteId == routeId && (includeInactive || rr.IsActive))
             .OrderBy(rr => rr.IsActive ? 0 : 1)
             .ThenBy(rr => rr.DayOfWeek)
             .ThenBy(rr => rr.RosterDate)
@@ -897,8 +899,22 @@ public class RecurringRouteService(
             return false;
         }
 
+        // #1168: removing an already-removed row is a success (repeat click, retry).
+        if (!row.IsActive)
+        {
+            return true;
+        }
+
         row.IsActive = false;
-        await Context.SaveChangesAsync();
+        try
+        {
+            await Context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            Log.Error(ex, "Roster {Id} soft-delete failed on route {RouteId}", rosterId, routeId);
+            throw;
+        }
         Log.Information("Roster {Id} soft-deleted from route {RouteId}",
             rosterId, routeId);
         return true;
@@ -1117,8 +1133,12 @@ public class RecurringRouteService(
             .Select(c => new AssignableTargetDto(c.UccrId, $"{c.Code} {c.UccrName}".Trim(), c.Code ?? string.Empty))
             .ToListAsync();
 
+        // M8: active agents / NPs only (NULL = active, as UTL_stpJob_AssignAgent
+        // reads it), the same filter as the Route Viewer pickers. The roster
+        // name lookups stay unfiltered so an existing row still shows its name.
         var agentsRaw = await Context.TucAgents
             .AsNoTracking()
+            .Where(a => a.IsActive != false)
             .OrderBy(a => a.UcagName)
             .Select(a => new { a.UcagId, a.UcagName, a.IsNetworkPartner })
             .ToListAsync();

@@ -3,6 +3,7 @@ import {
   tenantDate,
   tenantDateFromSpString,
   tenantDateTime,
+  tenantWallClockDateTime,
   tenantTime,
   tenantTimeFromSpString,
   tenantTodayYmd,
@@ -240,5 +241,31 @@ describe('tenantTodayYmd', () => {
   it('accepts a null timeZone', () => {
     const out = tenantTodayYmd({ isUsTenant: false, timeZone: null });
     expect(out).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+// #1169: event times are stored as the tenant's wall clock with no offset.
+// They must render as stored, whatever zone the browser (or test runner) is in.
+describe('tenantWallClockDateTime', () => {
+  it('shows the stored digits for a US tenant', () => {
+    expect(tenantWallClockDateTime('2026-12-03T14:23:00', { isUsTenant: true, timeZone: 'America/Los_Angeles' }))
+      .toBe('12/03/2026, 02:23 PM');
+  });
+
+  it('shows the stored digits in 24h for an NZ tenant', () => {
+    expect(tenantWallClockDateTime('2026-12-03T14:23:00', { isUsTenant: false, timeZone: 'Pacific/Auckland' }))
+      .toBe('03/12/2026, 14:23');
+  });
+
+  it('keeps an explicit offset as UTC digits', () => {
+    expect(tenantWallClockDateTime('2026-12-03T14:23:00Z', { isUsTenant: false, timeZone: 'Pacific/Auckland' }))
+      .toBe('03/12/2026, 14:23');
+  });
+
+  it('returns empty string for null, undefined and junk', () => {
+    const o = { isUsTenant: false, timeZone: 'UTC' };
+    expect(tenantWallClockDateTime(null, o)).toBe('');
+    expect(tenantWallClockDateTime(undefined, o)).toBe('');
+    expect(tenantWallClockDateTime('not a date', o)).toBe('');
   });
 });
