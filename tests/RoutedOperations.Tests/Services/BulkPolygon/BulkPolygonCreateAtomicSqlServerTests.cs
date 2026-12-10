@@ -22,6 +22,7 @@ namespace RoutedOperations.Tests.Services.BulkPolygon;
 /// Opt-in and skipped by default (CI has no SQL Server). LOCAL databases only:
 ///   RO_SQLSERVER_TEST_CONN  e.g. Server=localhost\MSSQL;Database=Despatch_Urgent_Staging;Trusted_Connection=True;TrustServerCertificate=True
 /// </summary>
+[Collection(LocalSqlServerZoneTests.CollectionName)]
 public class BulkPolygonCreateAtomicSqlServerTests
 {
     private const string CountsSql =

@@ -25,7 +25,10 @@
 // straight line when there is no connected path or the path is more than
 // `maxDetour` (3x) the straight distance.
 
-import { type LatLng, type RingPosition, boundaryArc, chainLengthMetres, closingArc, signedRingArea } from './polygonOps';
+import {
+  type LatLng, type RingPosition, boundaryArc, chainLengthMetres, closestPointOnGreatCircle, closingArc,
+  pointOnGreatCircle, signedRingArea,
+} from './polygonOps';
 
 /** One snappable ring: same `key` and `path` reference that snapTo puts on
  *  the SnapRing it returns. */
@@ -61,6 +64,7 @@ export interface BoundaryNetwork {
 
 const METRES_PER_DEG_LAT = 111_320;
 const T_EPS = 1e-9;
+const EARTH_RADIUS_M = 6_371_000;
 
 function ringPoints(path: LatLng[]): number {
   const n = path.length;
@@ -148,7 +152,10 @@ export function buildBoundaryNetwork(rings: BoundaryRing[], toleranceMetres = 1)
   // Edge grid with a coarser cell. Each edge is sampled every half cell and
   // registered in the sampled cells; a node within `tol` of the edge is then
   // always in the 3x3 block around one of those cells, because samples are
-  // at most cell/4 from any point of the edge and tol < cell/4.
+  // at most cell/4 from any point of the edge and tol < cell/4. Samples are
+  // taken on the great-circle arc, where SQL Server draws the edge and where
+  // the snap puts a point (review C3): on a long edge the arc runs tens of
+  // metres off the straight line, more than a cell when edges are short.
   const lens: number[] = [];
   for (const nr of ringList) for (let i = 0; i < nr.m; i++) lens.push(nr.edgeLen[i]);
   lens.sort((a, b) => a - b);
@@ -165,8 +172,8 @@ export function buildBoundaryNetwork(rings: BoundaryRing[], toleranceMetres = 1)
       const steps = Math.max(1, Math.ceil(len / (cellSize / 2)));
       let lastKey = '';
       for (let s = 0; s <= steps; s++) {
-        const f = s / steps;
-        const key = `${Math.floor((xs[a] + (xs[b] - xs[a]) * f) / cellSize)},${Math.floor((ys[a] + (ys[b] - ys[a]) * f) / cellSize)}`;
+        const q = pointOnGreatCircle(pos[a], pos[b], s / steps);
+        const key = `${Math.floor((q.lng * kx) / cellSize)},${Math.floor((q.lat * ky) / cellSize)}`;
         if (key === lastKey) continue;
         lastKey = key;
         const cell = edgeGrid.get(key);
@@ -182,6 +189,7 @@ export function buildBoundaryNetwork(rings: BoundaryRing[], toleranceMetres = 1)
     }
   }
   const tolSq = tol * tol;
+  const bowFactor = 1 + Math.abs(Math.tan((refLat * Math.PI) / 180));
   for (let id = 0; id < nodeCount; id++) {
     const px = xs[id];
     const py = ys[id];
@@ -209,7 +217,17 @@ export function buildBoundaryNetwork(rings: BoundaryRing[], toleranceMetres = 1)
           if (t <= T_EPS || t >= 1 - T_EPS) continue;
           const fx = xs[a] + t * ex - px;
           const fy = ys[a] + t * ey - py;
-          if (fx * fx + fy * fy > tolSq) continue;
+          // Cheap gate on the straight line first, widened by how far the
+          // arc can bow off it (about length^2 / 8R times tan(lat), so
+          // (1 + |tan|) is a safe bound), then the real test against the arc
+          // (review C3). `t` stays the straight-line fraction: it only orders
+          // the stops on the edge.
+          const slack = tol + (lenSq / (8 * EARTH_RADIUS_M)) * bowFactor;
+          if (fx * fx + fy * fy > slack * slack) continue;
+          const foot = closestPointOnGreatCircle(pos[id], pos[a], pos[b]);
+          const gx = foot.lng * kx - px;
+          const gy = foot.lat * ky - py;
+          if (gx * gx + gy * gy > tolSq) continue;
           const list = nr.stops[i];
           if (list.some((s) => s.node === id)) continue;
           list.push({ t, node: id });

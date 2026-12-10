@@ -24,7 +24,10 @@ import { PolygonFilterBar } from '../components/polygon/PolygonFilterBar';
 import { confirmPerimeterChange } from '../components/polygon/PolygonUsedBy';
 import { PolygonMapLegend } from '../components/polygon/PolygonBulkHeader';
 import { zoneService, type RatingZoneDepot } from '../services/zoneService';
-import { unionShapes, addRegion, cutRegion, keepRegion, splitByLine, snapToNearestEdge } from '../lib/polygonOps';
+import {
+  unionShapes, addRegion, cutRegion, keepRegion, splitByLine, snapToNearestEdge, closestPointOnGreatCircle,
+  edgeMidpoint,
+} from '../lib/polygonOps';
 import { BoundaryNetworkCache, followBoundary, closingPath, type BoundaryRing } from '../lib/boundaryNetwork';
 import { layerNames, polygonColour } from '../lib/polygonLayers';
 import {
@@ -540,8 +543,9 @@ export default function PolygonBuilder() {
   // ── PERF: prefetch View Zones data in the background so the drawer
   // opens instantly when the operator clicks View Zones. Fires 800ms
   // after mount to yield the critical path to the map load + centroid
-  // fetch + polygon list. Ref guard prevents duplicate fetches under
-  // React StrictMode double-mount in dev.
+  // fetch + polygon list. The ref stops a second start while the timer is
+  // pending; the cleanup clears it again so a StrictMode remount in dev
+  // can restart the prefetch the first cleanup cancelled.
   useEffect(() => {
     if (zonesPrefetchStartedRef.current) return;
     zonesPrefetchStartedRef.current = true;
@@ -556,7 +560,10 @@ export default function PolygonBuilder() {
         }
       })();
     }, 800);
-    return () => clearTimeout(t);
+    // Reset the guard with the timer: under StrictMode the first mount's
+    // cleanup cancels the timer, and the remount must be free to start it
+    // again or the zone picker never gets its list in dev.
+    return () => { clearTimeout(t); zonesPrefetchStartedRef.current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -720,6 +727,7 @@ export default function PolygonBuilder() {
       if (!poly) {
         poly = new g.maps.Polygon({
           paths: path,
+          geodesic: true,
           strokeColor: '#00A3FF', strokeOpacity: 0.9, strokeWeight: 1.5,
           fillColor: '#00A3FF', fillOpacity: 0.15,
           map: mapRef.current, clickable: mode === 'view',
@@ -823,8 +831,11 @@ export default function PolygonBuilder() {
       const clickable = mode === 'view' && matches;
       let poly = polygonOverlaysRef.current.get(p.polygonId);
       if (!poly) {
+        // geodesic: SQL geography stores every edge as a great circle, so the
+        // map must draw it that way too or a long edge sits up to ~24 m off
+        // the real border (and off a vertex snapped onto it, review N-3).
         poly = new g.maps.Polygon({
-          paths: rings, map: mapRef.current, clickable,
+          paths: rings, map: mapRef.current, clickable, geodesic: true,
         });
         // Clicking a shape only opens its card (review C6). Selection is
         // left to the list checkboxes (Kevin 2026-11-24). The overlay is only
@@ -883,6 +894,7 @@ export default function PolygonBuilder() {
           path: [...ring, ring[0]],
           map: mapRef.current,
           clickable: false,
+          geodesic: true,
           strokeOpacity: 0,
           icons: [{
             icon: {
@@ -1765,10 +1777,11 @@ export default function PolygonBuilder() {
         const proj = projectPointOnSegment(clickPx, aPx, bPx);
         const d = Math.hypot(clickPx.x - proj.x, clickPx.y - proj.y);
         if (d < SNAP_PIXELS && (!best || d < best.dist)) {
+          // Pixels pick the edge; the point goes on its great-circle arc,
+          // where SQL Server draws it (review C3). `t` only places it in
+          // the ring.
           const t = segmentT(aPx, bPx, proj);
-          const lat = a.lat + (b.lat - a.lat) * t;
-          const lng = a.lng + (b.lng - a.lng) * t;
-          best = { point: { lat, lng }, dist: d, ring: ringAt(s, i + t) };
+          best = { point: closestPointOnGreatCircle(raw, a, b), dist: d, ring: ringAt(s, i + t) };
         }
       }
     }
@@ -2209,7 +2222,7 @@ export default function PolygonBuilder() {
 
     if (drawingVertices.length >= 2) {
       drawPreviewPolyRef.current = new g.maps.Polyline({
-        path: drawingVertices, map: mapRef.current,
+        path: drawingVertices, map: mapRef.current, geodesic: true,
         // Not clickable: a clickable preview line swallowed clicks on itself,
         // so a click on any drawn point (the first one, to close) never
         // reached the map's click listener (Kevin review 2026-11-18).
@@ -2433,7 +2446,7 @@ export default function PolygonBuilder() {
     const currentPaths = (): LatLng[][] => workingRings;
 
     pendingPolyRef.current = new g.maps.Polygon({
-      paths: currentPaths(), map,
+      paths: currentPaths(), map, geodesic: true,
       strokeColor: color, strokeOpacity: 1, strokeWeight: 2,
       fillColor: color, fillOpacity: 0.25,
       clickable: false,
@@ -2523,7 +2536,7 @@ export default function PolygonBuilder() {
       workingRings.forEach((ring, ri) => {
         ring.forEach((a, vi) => {
           const b = ring[(vi + 1) % ring.length];
-          const mid = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
+          const mid = edgeMidpoint(a, b);
           const marker = new g.maps.Marker({
             position: mid, map,
             icon: {
@@ -2642,7 +2655,7 @@ export default function PolygonBuilder() {
     };
 
     editPolyRef.current = new g.maps.Polygon({
-      paths: currentPaths(), map: mapRef.current,
+      paths: currentPaths(), map: mapRef.current, geodesic: true,
       strokeColor: color, strokeOpacity: 1, strokeWeight: 2,
       fillColor: color, fillOpacity: 0.3,
       clickable: false,
@@ -2753,7 +2766,7 @@ export default function PolygonBuilder() {
       workingRings.forEach((ring, ri) => {
         ring.forEach((a, vi) => {
           const b = ring[(vi + 1) % ring.length];
-          const mid = { lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 };
+          const mid = edgeMidpoint(a, b);
           const marker = new g.maps.Marker({
             position: mid, map: mapRef.current,
             icon: {

@@ -1,7 +1,9 @@
 /*
  * Chip / filled button chrome, ported from despatchweb ActionButton. Pseudo-state
  * rules cannot go through the Mantine styles prop (inline), so they live here.
- * This file is unlayered and Mantine ships in the mantine layer, so these win.
+ * Neither this file nor Mantine is in a cascade layer (index.tsx imports the
+ * unlayered @mantine/core/styles.css), so these rules win over Mantine's only
+ * by specificity or, when that is equal, by loading after styles.css.
  */
 .root {
   border-radius: 9999px;

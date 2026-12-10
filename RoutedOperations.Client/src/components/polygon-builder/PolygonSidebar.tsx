@@ -244,8 +244,8 @@ export function PolygonSidebar({
                             }}
                             data-pb-row-name={p.polygonId}
                             className={classes.c25}
-                            title="Click to select this polygon, zoom the map to it and open its card"
-                          >{p.name}</Button>
+                            title={`${p.name}\nClick to select this polygon, zoom the map to it and open its card`}
+                          ><span className={classes.c25Name}>{p.name}</span></Button>
                           {zone && (
                             <Text component="span" display="block" truncate className={classes.c6} title={zone}>{zone}</Text>
                           )}
@@ -385,9 +385,10 @@ export function PolygonSidebar({
                                 setZonePlacing(null);
                                 await reloadPolygons();
                               } catch (err) {
-                                // The server refuses an overlap with a shape in
-                                // a different zone of the same group and names
-                                // it (spec 3.6). Surface that verbatim.
+                                // The server refuses a shape that shares area
+                                // with one in a different zone of the same group
+                                // (touching is fine), naming it, its zone and the
+                                // overlap size (spec 3.6). Surface that verbatim.
                                 setZonePlaceError(err instanceof Error ? err.message : 'Couldn’t add to zone.');
                               }
                             }}

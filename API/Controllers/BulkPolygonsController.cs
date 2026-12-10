@@ -142,10 +142,14 @@ public class BulkPolygonsController(BulkPolygonService svc) : BaseController
     /// POST /api/bulk-polygons/{polygonId}/zones - place this shape in a zone
     /// of a zone group (custom-polygons spec 3.1 / 3.2).
     ///
-    /// Refused with 400 and the clashing shape named when it would overlap a
-    /// polygon already in a different zone of the same group (spec 3.6).
-    /// Overlap is prevented at authoring time because two zones for one point
-    /// is a pricing question that cannot be answered later.
+    /// Shapes in different zones of the same group may touch (share an edge,
+    /// a corner, or a snapped T-junction). Refused with 400, naming the
+    /// clashing shape, its zone and the shared area, only when the shared
+    /// AREA with a shape already in a different zone of the same group is
+    /// above both limits: 500 m² and 0.5% of the smaller shape (shared-border
+    /// spec 3.1). A point on a shared line, or in a sliver under the limits,
+    /// resolves to one zone per group, the lower zone when both shapes claim
+    /// it (spec 3.2).
     /// </summary>
     [HttpPost("{polygonId:int}/zones")]
     [Authorize(Policy = "RouteBuilder.Admin")]
