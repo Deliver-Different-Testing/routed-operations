@@ -25,7 +25,13 @@
 
 .c4 {
   flex: 1 1 0%;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0;
+  /* Two lines, then clamp, like the list name; the full name is in title. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
   font-weight: 700;
   font-size: 0.875rem; line-height: 1.25rem;
 }
@@ -43,5 +49,26 @@
 .c7 {
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
+}
+
+/* Layer / Zone grid cell: lets the cell shrink to its column. */
+.c8 {
+  min-width: 0;
+}
+
+/* Layer / Zone value: wraps inside the card, even a long unbroken word. */
+.c9 {
+  overflow-wrap: anywhere;
+}
+
+/* Edit shape / Zoom never shrink or clip. */
+.c10 {
+  flex-shrink: 0;
+}
+
+/* Updated text takes what is left of the footer row and wraps. */
+.c11 {
+  min-width: 0;
+  text-align: right;
 }
 

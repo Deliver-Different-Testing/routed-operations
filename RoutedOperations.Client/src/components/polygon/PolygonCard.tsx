@@ -53,13 +53,13 @@ export function PolygonCard({
         <ActionIcon variant="subtle" color="gray" size="sm" aria-label="Close polygon card" onClick={onClose}>&times;</ActionIcon>
       </Group>
       <SimpleGrid cols={2} spacing={8}>
-        <div data-testid="pb-polygon-card-layer">
+        <div data-testid="pb-polygon-card-layer" className={classes.c8}>
           <Text component="span" display="block" tt="uppercase" className={classes.c5}>Layer</Text>
-          {p.layer ? <Text component="span" truncate>{p.layer}</Text> : <i className={classes.c6}>No layer</i>}
+          {p.layer ? <Text component="span" display="block" className={classes.c9}>{p.layer}</Text> : <i className={classes.c6}>No layer</i>}
         </div>
-        <div data-testid="pb-polygon-card-zone">
+        <div data-testid="pb-polygon-card-zone" className={classes.c8}>
           <Text component="span" display="block" tt="uppercase" className={classes.c5}>Zone</Text>
-          {zone ? <Text component="span" truncate title={zone}>{zone}</Text> : <i className={classes.c6}>not in a zone</i>}
+          {zone ? <Text component="span" display="block" className={classes.c9} title={zone}>{zone}</Text> : <i className={classes.c6}>not in a zone</i>}
         </div>
       </SimpleGrid>
       <PolygonUsedByToggles
@@ -72,15 +72,15 @@ export function PolygonCard({
       />
       <Box className={classes.c7}>{POLYGON_CARD_HINT}</Box>
       <Group gap={8} wrap="nowrap">
-        <Button type="button" variant="outline" color="grape" size="compact-xs" onClick={onEditShape} disabled={editDisabledReason != null}
+        <Button type="button" variant="outline" color="grape" size="compact-xs" className={classes.c10} onClick={onEditShape} disabled={editDisabledReason != null}
           title={editDisabledReason}>
           Edit shape
         </Button>
-        <Button type="button" variant="default" size="compact-xs" onClick={onZoom}>
+        <Button type="button" variant="default" size="compact-xs" className={classes.c10} onClick={onZoom}>
           Zoom
         </Button>
         <Text component="span" flex={1} />
-        <Text component="span" className={classes.c7} title={updatedTitle}
+        <Text component="span" className={`${classes.c7} ${classes.c11}`} title={updatedTitle}
           data-testid="pb-polygon-card-updated">{updatedText}</Text>
       </Group>
     </Box>
