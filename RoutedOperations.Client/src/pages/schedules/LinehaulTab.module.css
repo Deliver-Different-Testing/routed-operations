@@ -159,3 +159,19 @@
   padding-bottom:4px;
   text-align:right;
 }
+.tag {
+  font-size:10px;
+  padding:0 4px;
+  border:1px solid var(--dd-outline-variant);
+  border-radius:4px;
+  color:var(--mantine-color-dimmed);
+}
+.ids {
+  font-size:10px;
+  color:var(--mantine-color-dimmed);
+  font-variant-numeric:tabular-nums;
+}
+.dup {
+  font-size:10px;
+  color:var(--mantine-color-orange-text);
+}

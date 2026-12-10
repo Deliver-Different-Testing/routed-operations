@@ -46,6 +46,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { messageWithRef } from '../../services/api';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
+import { collectByError, PICKUP_TIME_MODES } from '../../lib/collectWindow';
 import { clientsService, type ClientGeocodeResult } from '../../services/clientsService';
 import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
 import { Button } from '../common/Button';
@@ -96,6 +97,10 @@ interface DayForm {
   /** F11 Phase C (2026-09-24). Absolute cutoff wall-clock time as
    *  "HH:mm". */
   cutoffTime: string | null;
+  /** Spec 2026-12-09 M6. "Collect by"; null = not set. */
+  pickupWindowEnd: string | null;
+  /** Spec 2026-12-09 M6. window / fixed / on_demand; null = not set. */
+  pickupTimeMode: string | null;
 }
 
 // F11 Phase C default: same-day 06:00 cutoff. cutoffDay stays null in
@@ -107,6 +112,8 @@ const EMPTY_DAY: Omit<DayForm, 'enabled'> = {
   endTime: '17:00',
   cutoffDay: null,
   cutoffTime: '06:00',
+  pickupWindowEnd: null,
+  pickupTimeMode: null,
 };
 
 function seedDaysFromDto(dtoDays: ScheduleGroup['dayWindows']): DayForm[] {
@@ -124,6 +131,8 @@ function seedDaysFromDto(dtoDays: ScheduleGroup['dayWindows']): DayForm[] {
           // fallback the backend derives on write.
           cutoffDay: d.cutoffDay,
           cutoffTime: d.cutoffTime,
+          pickupWindowEnd: d.pickupWindowEnd ?? null,
+          pickupTimeMode: d.pickupTimeMode ?? null,
         }
       : { ...EMPTY_DAY, enabled: false };
   });
@@ -1160,6 +1169,7 @@ export function ScheduleDetailModal({
           id: d.id, dayOfWeek: i + 1,
           startTime: d.startTime, endTime: d.endTime,
           cutoffDay: d.cutoffDay, cutoffTime: d.cutoffTime,
+          pickupWindowEnd: d.pickupWindowEnd, pickupTimeMode: d.pickupTimeMode,
         }))
         .filter((_d, i) => formDays[i].enabled),
       // F7 (Steve 2026-09-20): send null when the operator did not
@@ -1215,9 +1225,16 @@ export function ScheduleDetailModal({
       : null;
   })();
 
+  // Spec 2026-12-09 M6: a ticked day whose Collect by is not after its
+  // Collect from blocks the save; the day card says why.
+  const collectByBlock = formDays.flatMap((d, i) =>
+    d.enabled && collectByError(d.startTime, d.pickupWindowEnd) ? [DAY_NAMES[i + 1]] : []);
+  const collectByBlockReason = collectByBlock.length > 0
+    ? `Collect by must be after Collect from on ${collectByBlock.join(', ')}.`
+    : null;
   const saveDisabled = isOverride
     ? !data || ovSaveMut.isPending || !ovSeeded || ovOccurrencesError != null
-    : !data || saveMut.isPending || !isDirty || occurrencesAheadError != null;
+    : !data || saveMut.isPending || !isDirty || occurrencesAheadError != null || collectByBlockReason != null;
   const saveTitle = isOverride
     ? !data
       ? 'Loading schedule...'
@@ -1228,7 +1245,9 @@ export function ScheduleDetailModal({
       ? 'Loading schedule...'
       : occurrencesAheadError != null
         ? occurrencesAheadError
-        : !isDirty
+        : collectByBlockReason != null
+          ? collectByBlockReason
+          : !isDirty
           ? 'No changes to save.'
           : 'Save changes.';
 
@@ -2792,24 +2811,52 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                   {/* M12 / R1: the day reads in the order things happen:
                       cut-off, collection, delivery. StartTime is the
                       collection instant (ScheduleAvailabilityService's
-                      NextCollectionAt is the day at StartTime); EndTime
-                      closes the window. */}
-                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Collection</Text>
+                      NextCollectionAt is the day at StartTime).
+                      Spec 2026-12-09 M6: Collect by (PickupWindowEnd) is
+                      optional and closes the collection window; EndTime is
+                      Deliver by. A client override's window and mode still
+                      win over these. */}
+                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Collect from</Text>
                   <TextInput
                     type="time"
                     value={d.startTime}
                     onChange={(e) => patch(i, { startTime: e.target.value })}
                     disabled={readOnly} size="xs"
-                    title="Collection time"
+                    title="Collect from"
+                    data-testid={`days-tab-collect-from-${n}`}
                   />
-                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Delivery</Text>
+                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Collect by</Text>
+                  <TextInput
+                    type="time"
+                    value={d.pickupWindowEnd ?? ''}
+                    onChange={(e) => patch(i, { pickupWindowEnd: e.target.value === '' ? null : e.target.value })}
+                    disabled={readOnly} size="xs"
+                    title="Collect by (optional)"
+                    error={readOnly ? undefined : collectByError(d.startTime, d.pickupWindowEnd) ?? undefined}
+                    data-testid={`days-tab-collect-by-${n}`}
+                  />
+                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Deliver by</Text>
                   <TextInput
                     type="time"
                     value={d.endTime}
                     onChange={(e) => patch(i, { endTime: e.target.value })}
                     disabled={readOnly} size="xs"
-                    title="Delivery time"
+                    title="Deliver by"
+                    data-testid={`days-tab-deliver-by-${n}`}
                   />
+                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Pickup time</Text>
+                  <NativeSelect
+                    value={d.pickupTimeMode ?? ''}
+                    onChange={(e) => patch(i, { pickupTimeMode: e.target.value === '' ? null : e.target.value })}
+                    disabled={readOnly} size="xs"
+                    title="Pickup time mode"
+                    data-testid={`days-tab-pickup-time-mode-${n}`}
+                  >
+                    <option value="">- not set -</option>
+                    {PICKUP_TIME_MODES.map((m) => (
+                      <option key={m.value} value={m.value}>{m.label}</option>
+                    ))}
+                  </NativeSelect>
                 </Box>
               )}
             </div>

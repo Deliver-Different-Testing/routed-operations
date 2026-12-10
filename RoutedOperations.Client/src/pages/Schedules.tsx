@@ -2,36 +2,34 @@ import { useMemo, useState } from 'react';
 import { Text, Box } from '@mantine/core';
 import { useAuth } from '../context/AuthContext';
 import { TabStrip } from '../components/common/TabStrip';
-import { depotLabel, postcodeGroupLabel } from '../lib/tenantLabels';
+import { postcodeGroupLabel } from '../lib/tenantLabels';
 import { SchedulesTab } from './schedules/SchedulesTab';
 import { ZonesTab } from './schedules/ZonesTab';
 import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
-import { DepotsTab } from './schedules/DepotsTab';
 import styles from './Schedules.module.css';
 
 // Schedules module. Nightly booking template surface (tblBulkRunSchedule)
 // plus the territory data the templates reference (postcode groups, zones,
-// zone groups, depots). Distinct from Recurring Routes (which lives on
+// zone groups). Distinct from Recurring Routes (which lives on
 // the Configurator Route entity) - the two are sibling top-level nav
 // entries.
 
-type Tab = 'schedules' | 'zones' | 'postcode-groups' | 'depots';
+type Tab = 'schedules' | 'zones' | 'postcode-groups';
 
 export default function Schedules() {
   const user = useAuth();
   const isUs = user.isUsTenant;
   // Tab labels adapt per tenant. NZ operators call BulkZonePostcodeGroup
-  // "Postcode Groups" and TblBulkRegion "Depots"; US operators say
-  // "Zip Groups" + "Locations" for the same rows.
+  // "Postcode Groups"; US operators say "Zip Groups" for the same rows.
+  // The Depots tab went in spec 2026-12-09 B2.
   const TABS: { key: Tab; label: string }[] = [
     { key: 'schedules', label: 'Schedules' },
     { key: 'zones', label: 'Zones' },
     { key: 'postcode-groups', label: postcodeGroupLabel(isUs, true) },
-    { key: 'depots', label: depotLabel(isUs, true) },
   ];
   const [activeTab, setActiveTab] = useState<Tab>('schedules');
   // Keep-alive pattern (matches RecurringRoutes.tsx): once a tab has been
-  // visited, keep its subtree mounted (hidden via CSS) so switching back is
+  // visited, keep its subtree mounted (hidden via [hidden]) so switching back is
   // instant instead of re-fetching. Un-visited tabs are un-mounted on first
   // paint so we do not fire N parallel bootstraps.
   const [mounted, setMounted] = useState<Set<Tab>>(() => new Set(['schedules']));
@@ -39,7 +37,10 @@ export default function Schedules() {
     setActiveTab(t);
     setMounted((prev) => (prev.has(t) ? prev : new Set(prev).add(t)));
   };
-  const tabHidden = (t: Tab) => (activeTab === t ? '' : 'hidden');
+  // Hide with the [hidden] attribute, not a 'hidden' class: there is no .hidden
+  // rule since Tailwind went (styles/base.css only styles [hidden]), so a class
+  // left every visited tab on screen, stacked (spec 2026-12-09 M1).
+  const tabHidden = (t: Tab) => activeTab !== t;
   const shouldRender = useMemo(() => mounted, [mounted]);
 
   return (
@@ -56,16 +57,13 @@ export default function Schedules() {
       <TabStrip tabs={TABS} active={activeTab} onChange={activate} />
 
       {shouldRender.has('schedules') && (
-        <div className={tabHidden('schedules')}><SchedulesTab /></div>
+        <div hidden={tabHidden('schedules')}><SchedulesTab /></div>
       )}
       {shouldRender.has('zones') && (
-        <div className={tabHidden('zones')}><ZonesTab /></div>
+        <div hidden={tabHidden('zones')}><ZonesTab /></div>
       )}
       {shouldRender.has('postcode-groups') && (
-        <div className={tabHidden('postcode-groups')}><ZoneGroupsTab /></div>
-      )}
-      {shouldRender.has('depots') && (
-        <div className={tabHidden('depots')}><DepotsTab /></div>
+        <div hidden={tabHidden('postcode-groups')}><ZoneGroupsTab /></div>
       )}
     </Box>
   );

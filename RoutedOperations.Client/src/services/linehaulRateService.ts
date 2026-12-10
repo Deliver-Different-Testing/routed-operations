@@ -1,6 +1,6 @@
 import { request, buildQuery } from './api';
 
-/** A priced speed column on a run. `speedId` null is the any-speed column. */
+/** A priced speed column on a run. `speedId` null is the Default price column. */
 export interface LinehaulSpeedCell {
   speedId: number | null;
   speedName: string;
@@ -26,6 +26,31 @@ export interface LinehaulRunRate {
   scheduleMinAmount: number | null;
   scheduleMaxAmount: number | null;
   usedBySchedules: string[];
+  /** Speeds this run's schedules book at (the speed a rate row is matched on). */
+  runSpeeds: LinehaulSpeedOption[];
+}
+
+/** Where an inherited figure comes from, most specific first (LinehaulLegPricing.PickRunRate). */
+export type LinehaulInheritedFrom = 'schedule' | 'clientRun' | 'runSpeed' | 'runDefault' | 'leg' | 'varies' | 'none';
+
+/** One schedule in an opened run (GET /linehaul-rates/runs/{runId}/schedule-list). */
+export interface LinehaulRunSchedule {
+  scheduleId: number;
+  scheduleName: string;
+  bulkRunScheduleIds: number[];
+  isDefault: boolean;
+  isRetired: boolean;
+  isActive: boolean;
+  speedId: number | null;
+  speedName: string;
+  /** The viewed client's (or, with no client, the all-client) price on this schedule. */
+  ownRateId: number | null;
+  ownAmount: number | null;
+  ownAmountPercentage: number | null;
+  /** What is charged when there is no own price. */
+  inheritedAmount: number | null;
+  inheritedAmountPercentage: number | null;
+  inheritedFrom: LinehaulInheritedFrom;
 }
 
 export interface LinehaulScheduleRate {
@@ -74,6 +99,10 @@ export const linehaulRateService = {
   scheduleRates: (runId: number, clientId?: number | null) =>
     request<{ response: LinehaulScheduleRate[] }>(
       `/linehaul-rates/runs/${runId}/schedules${buildQuery({ clientId: clientId ?? undefined })}`),
+
+  runSchedules: (runId: number, clientId?: number | null) =>
+    request<{ response: LinehaulRunSchedule[] }>(
+      `/linehaul-rates/runs/${runId}/schedule-list${buildQuery({ clientId: clientId ?? undefined })}`),
 
   upsert: (body: LinehaulRateUpsertBody) =>
     request<{ response: LinehaulSpeedCell }>('/linehaul-rates', {

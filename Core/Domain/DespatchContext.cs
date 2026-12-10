@@ -400,6 +400,8 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         {
             entity.HasKey(e => e.BulkRunScheduleId);
             entity.ToTable("tblBulkRunScheduleDay");
+            entity.Property(e => e.PickupWindowEnd).HasColumnType("time(0)");
+            entity.Property(e => e.PickupTimeMode).HasMaxLength(10).IsUnicode(false);
             entity.HasOne(e => e.Header)
                   .WithMany()
                   .HasForeignKey(e => e.ScheduleId)

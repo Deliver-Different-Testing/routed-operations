@@ -20,7 +20,7 @@
 // half of rule 3 is pinned in ScheduleServiceTests.
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -242,16 +242,33 @@ describe('Schedule detail modal - operating days (M12)', () => {
     ],
   };
 
-  it('labels each day cut-off, then collection, then delivery', async () => {
+  // Spec 2026-12-09 M6: collection is now Collect from + an optional Collect
+  // by, and delivery reads Deliver by.
+  it('labels each day cut-off, then collect from / by, then deliver by', async () => {
     installHandlers(detail(twoDays));
     const user = userEvent.setup();
     renderModal();
     await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
 
-    const titles = screen.getAllByTitle(/^(Cut-off day|Cut-off time|Collection time|Delivery time)$/)
-      .slice(0, 4)
+    const titles = screen.getAllByTitle(/^(Cut-off day|Cut-off time|Collect from|Collect by \(optional\)|Deliver by)$/)
+      .slice(0, 5)
       .map((el) => el.getAttribute('title'));
-    expect(titles).toEqual(['Cut-off day', 'Cut-off time', 'Collection time', 'Delivery time']);
+    expect(titles).toEqual(['Cut-off day', 'Cut-off time', 'Collect from', 'Collect by (optional)', 'Deliver by']);
+  });
+
+  // Spec 2026-12-09 M6: a Collect by at or before Collect from is a window
+  // that closes before it opens; the day says so and Save stays off.
+  it('a Collect by before Collect from shows the error and blocks save', async () => {
+    installHandlers(detail(twoDays));
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
+
+    const collectBy = screen.getByTestId('days-tab-collect-by-1');
+    fireEvent.change(collectBy, { target: { value: '12:00' } });
+
+    expect(await screen.findByText('Collect by must be after Collect from (13:00).')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
   });
 
   it('copies Monday onto Wednesday, shifting the cut-off day, and saves it', async () => {

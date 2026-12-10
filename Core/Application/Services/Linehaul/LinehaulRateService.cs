@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.Linehaul;
+using RoutedOperations.Core.Application.Services.Pricing;
+using RoutedOperations.Core.Application.Services.Schedule;
 using RoutedOperations.Core.Domain;
+using RoutedOperations.Core.Domain.Despatch;
 using Serilog;
 
 namespace RoutedOperations.Core.Application.Services.Linehaul;
@@ -26,7 +29,9 @@ namespace RoutedOperations.Core.Application.Services.Linehaul;
 public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> contextFactory)
     : BaseService(contextFactory)
 {
-    private const string AnySpeedLabel = "Any speed";
+    // Spec A3. The SpeedId NULL row is charged for every speed that has no
+    // row of its own, so "Any speed" overstated it once a speed is priced.
+    private const string AnySpeedLabel = "Default price";
 
     /// <summary>Depot pairs that actually carry a run, plus the speeds that
     /// can become a column.</summary>
@@ -125,6 +130,27 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
         var byRun = rates.GroupBy(x => x.LinehaulRunId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
+        // Speeds each run's schedules book at. A rate row is matched on the
+        // job's speed, which is the schedule day row's SpeedId, never the
+        // leg's own SpeedId (fncT_BulkZoneRate_WithLinehaul @SpeedId,
+        // LinehaulLegPricing.FindRunRate called with job.Speed).
+        var runSpeeds = (await (
+                from l in Context.TblBulkScheduleLinehauls.AsNoTracking()
+                join s in Context.TblBulkRunSchedules.AsNoTracking()
+                    on l.BulkRunScheduleId equals (int?)s.BulkRunScheduleId
+                where l.Active == true && l.LinehaulRunId != null
+                      && runIds.Contains(l.LinehaulRunId.Value) && s.SpeedId != null
+                select new { RunId = l.LinehaulRunId.Value, SpeedId = s.SpeedId.Value })
+            .Distinct()
+            .ToListAsync())
+            .GroupBy(x => x.RunId)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(x => new LinehaulSpeedOptionDto(
+                        x.SpeedId, speedNames.TryGetValue(x.SpeedId, out var n) ? n : $"#{x.SpeedId}"))
+                    .OrderBy(x => x.Name)
+                    .ToList());
+
         var result = new List<LinehaulRunRateDto>(runs.Count);
         foreach (var run in runs)
         {
@@ -165,7 +191,8 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                         .Distinct()
                         .OrderBy(n => n)
                         .Take(4)
-                ]));
+                ],
+                runSpeeds.TryGetValue(run.Id, out var rs) ? rs : []));
             continue;
 
             // Client beats default at the same speed. Picked here rather than
@@ -353,30 +380,429 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
     }
 
     /// <summary>
-    /// Add a priced speed column to a run, seeded from its any-speed price so
-    /// the new column starts where the operator expects rather than empty.
+    /// Add a priced speed column to a run, seeded from the run-level figure
+    /// this client (or the default sheet) is charged at that speed today, so
+    /// the new column starts at the price already being billed.
     /// This is the control Marcus found missing on 15 Oct.
+    ///
+    /// Spec A1. Nothing to seed from writes nothing and returns RateId null;
+    /// the caller shows an empty box and nothing is saved until a figure is
+    /// typed. It never sends an upsert with neither figure, because that is a
+    /// clear and used to switch off a price this speed already had.
     /// </summary>
     public async Task<LinehaulSpeedCellDto> AddSpeedColumnAsync(
         int runId, int speedId, int? clientId = null)
     {
-        var anySpeed = await Context.BulkLinehaulRates.AsNoTracking()
+        var runLevel = await Context.BulkLinehaulRates.AsNoTracking()
             .Where(x => x.Active && x.LinehaulRunId == runId && x.ScheduleId == null
-                        && x.SpeedId == null && x.ClientId == clientId)
-            .Select(x => new { x.Amount, x.AmountPercentage })
-            .FirstOrDefaultAsync();
+                        && (x.ClientId == null || x.ClientId == clientId))
+            .ToListAsync();
+        var speedName = await Context.TucJobTypes.AsNoTracking()
+            .Where(t => t.UcjtId == speedId)
+            .Select(t => t.UcjtName)
+            .FirstOrDefaultAsync() ?? $"#{speedId}";
 
-        return await UpsertAsync(new LinehaulRateUpsertRequest
+        var seed = LinehaulLegPricing.PickRunRate(runLevel, null, clientId, speedId);
+        if (seed == null)
+        {
+            return new LinehaulSpeedCellDto(speedId, speedName, null, null, null);
+        }
+
+        // The column already exists for this client: hand it back untouched.
+        if (seed.SpeedId == speedId && seed.ClientId == clientId)
+        {
+            return new LinehaulSpeedCellDto(speedId, speedName, seed.Id, seed.Amount, seed.AmountPercentage);
+        }
+
+        var cell = await UpsertAsync(new LinehaulRateUpsertRequest
         {
             LinehaulRunId = runId,
             ScheduleId = null,
             SpeedId = speedId,
             ClientId = clientId,
-            // Seeded, not copied blindly: with no any-speed price the column
-            // starts empty rather than at zero, which would be a real price.
-            Amount = anySpeed?.Amount,
-            AmountPercentage = anySpeed?.AmountPercentage
+            Amount = seed.Amount,
+            AmountPercentage = seed.AmountPercentage
         });
+        return cell with { SpeedName = speedName };
+    }
+
+    /// <summary>
+    /// The schedules in an opened run (spec A4, A5, D5).
+    ///
+    /// No client: every schedule with an active leg on the run, plus any
+    /// schedule still holding an all-client price on it (retired or switched
+    /// off ones included and flagged), so no existing price drops out of
+    /// sight.
+    ///
+    /// A client: the schedules that client could book, as
+    /// UTL_fncJob_GetClientAvailableBulkRunScheduleAt decides it (latest body
+    /// dbmigrationsv2 20261210120100), lifted without its time parts: no
+    /// operating day, cut-off, booking instant, occurrence or daily-limit
+    /// filter. This tab maintains prices for schedules a client could book
+    /// in principle, not the ones open this minute (spec A4).
+    /// </summary>
+    public async Task<List<LinehaulRunScheduleDto>> GetRunSchedulesAsync(int runId, int? clientId = null)
+    {
+        // Day rows behind an active leg on this run, with the leg's own
+        // figure (billed only when no rate row matches).
+        var runRows = await (
+                from l in Context.TblBulkScheduleLinehauls.AsNoTracking()
+                join s in Context.TblBulkRunSchedules.AsNoTracking()
+                    on l.BulkRunScheduleId equals (int?)s.BulkRunScheduleId
+                where l.Active == true && l.LinehaulRunId == runId
+                select new DayRow(
+                    s.BulkRunScheduleId, s.ScheduleId, s.SpeedId, s.Region, s.PostcodeGroupId,
+                    s.PickupDepotId, s.PickupPostcodeGroupId, l.Amount, l.AmountPercentage))
+            .ToListAsync();
+
+        var rates = await Context.BulkLinehaulRates.AsNoTracking()
+            .Where(x => x.Active && x.LinehaulRunId == runId
+                        && (x.ClientId == null || x.ClientId == clientId))
+            .ToListAsync();
+
+        List<DayRow> listed;
+        if (clientId.HasValue)
+        {
+            listed = await BookableByClientAsync(runRows, clientId.Value);
+        }
+        else
+        {
+            var pricedElsewhere = rates
+                .Where(x => x.ScheduleId != null && x.ClientId == null)
+                .Select(x => x.ScheduleId!.Value)
+                .Except(runRows.Select(r => r.ScheduleId))
+                .Distinct()
+                .ToList();
+            // A priced schedule with no leg on the run still shows its day
+            // rows, for the ids and the speed; it has no leg figure.
+            var extra = pricedElsewhere.Count == 0
+                ? []
+                : await Context.TblBulkRunSchedules.AsNoTracking()
+                    .Where(s => pricedElsewhere.Contains(s.ScheduleId))
+                    .Select(s => new DayRow(
+                        s.BulkRunScheduleId, s.ScheduleId, s.SpeedId, s.Region, s.PostcodeGroupId,
+                        s.PickupDepotId, s.PickupPostcodeGroupId, null, null))
+                    .ToListAsync();
+            var extraIds = extra.Select(r => r.ScheduleId).ToHashSet();
+            listed =
+            [
+                .. runRows,
+                .. extra,
+                // Priced with no day row at all: still listed by its id.
+                .. pricedElsewhere.Where(id => !extraIds.Contains(id))
+                    .Select(id => new DayRow(0, id, null, null, null, null, null, null, null))
+            ];
+        }
+
+        if (listed.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = listed.Select(r => r.ScheduleId).Distinct().ToList();
+        var headers = await Context.BulkRunScheduleHeaders.AsNoTracking()
+            .Where(h => ids.Contains(h.ScheduleId))
+            .ToDictionaryAsync(h => h.ScheduleId);
+        var speedNames = await Context.TucJobTypes.AsNoTracking()
+            .ToDictionaryAsync(t => t.UcjtId, t => t.UcjtName);
+
+        return
+        [
+            .. listed.GroupBy(r => r.ScheduleId).Select(g =>
+                {
+                    headers.TryGetValue(g.Key, out var h);
+                    var speeds = g.Select(r => r.SpeedId).Where(s => s != null).Distinct().ToList();
+                    var own = rates.FirstOrDefault(x =>
+                        x.ScheduleId == g.Key && x.ClientId == clientId && x.SpeedId == null);
+                    var (amount, pct, from) = Inherited(g.Key, g.ToList(), speeds, own);
+                    return new LinehaulRunScheduleDto(
+                        g.Key,
+                        string.IsNullOrWhiteSpace(h?.Name) ? $"Schedule #{g.Key}" : h.Name,
+                        [.. g.Select(r => r.BulkRunScheduleId).Where(id => id != 0).Distinct().Order()],
+                        h?.IsDefault ?? false,
+                        h?.RetiredUtc != null,
+                        h?.IsActive ?? false,
+                        speeds.Count == 1 ? speeds[0] : null,
+                        speeds.Count switch
+                        {
+                            0 => "No speed",
+                            1 => speedNames.TryGetValue(speeds[0]!.Value, out var n) ? n : $"#{speeds[0]}",
+                            _ => "Varies by day"
+                        },
+                        own?.Id, own?.Amount, own?.AmountPercentage,
+                        amount, pct, from);
+                })
+                .OrderBy(x => x.ScheduleName).ThenBy(x => x.ScheduleId)
+        ];
+
+        // What is charged when this schedule has no own price for the client
+        // being viewed, in the rating's order, per speed the schedule books
+        // at. The leg's figure applies only when no rate row matches.
+        (decimal? Amount, decimal? Pct, string From) Inherited(
+            int scheduleId, List<DayRow> rows, List<int?> speeds, BulkLinehaulRate own)
+        {
+            var others = own == null ? rates : rates.Where(x => x.Id != own.Id).ToList();
+            var results = (speeds.Count == 0 ? [null] : speeds)
+                .SelectMany(speed =>
+                {
+                    var pick = LinehaulLegPricing.PickRunRate(others, scheduleId, clientId, speed);
+                    if (pick != null)
+                    {
+                        var from = pick.ScheduleId != null ? "schedule"
+                            : pick.ClientId != null ? "clientRun"
+                            : pick.SpeedId != null ? "runSpeed"
+                            : "runDefault";
+                        return new[] { (pick.Amount, pick.AmountPercentage, From: from) };
+                    }
+
+                    var legs = rows
+                        .Where(r => r.SpeedId == speed && r.BulkRunScheduleId != 0
+                                    && (r.LegAmount != null || r.LegPct != null))
+                        .Select(r => (r.LegAmount, r.LegPct, From: "leg"))
+                        .ToArray();
+                    return legs.Length == 0 ? [((decimal?)null, (decimal?)null, From: "none")] : legs;
+                })
+                .Distinct()
+                .ToList();
+            return results.Count == 1 ? results[0] : (null, null, "varies");
+        }
+    }
+
+    private sealed record DayRow(
+        int BulkRunScheduleId, int ScheduleId, int? SpeedId, int? Region, int? PostcodeGroupId,
+        int? PickupDepotId, int? PickupPostcodeGroupId, decimal? LegAmount, decimal? LegPct);
+
+    /// <summary>
+    /// The run's day rows a client could book, lifted from
+    /// UTL_fncJob_GetClientAvailableBulkRunScheduleAt (dbmigrationsv2
+    /// 20261210120100). Line numbers are that file's.
+    /// </summary>
+    private async Task<List<DayRow>> BookableByClientAsync(List<DayRow> runRows, int clientId)
+    {
+        var linked = (await Context.ScheduleClients.AsNoTracking()
+                .Where(sc => sc.ClientId == clientId)
+                .Select(sc => sc.ScheduleId)
+                .ToListAsync())
+            .ToHashSet();
+
+        // Lines 366-373: a whole-week schedule override switched off for this
+        // client hides the schedule.
+        var switchedOff = (await Context.BulkRunScheduleOverrides.AsNoTracking()
+                .Where(o => o.ClientId == clientId
+                            && o.Scope == BulkRunScheduleOverride.ScopeSchedule
+                            && o.LegOrdinal == 0 && o.DayOfWeek == 0 && o.IsActive == false)
+                .Select(o => o.ScheduleId)
+                .ToListAsync())
+            .ToHashSet();
+
+        var speeds = await ScheduleSpeedsForClientAsync(clientId);
+
+        // The client's linked schedules' day rows on ANY run: a custom on the
+        // same lane replaces a default whichever run its leg uses.
+        var linkedIds = linked.ToList();
+        var linkedRows = linkedIds.Count == 0
+            ? []
+            : await Context.TblBulkRunSchedules.AsNoTracking()
+                .Where(s => linkedIds.Contains(s.ScheduleId))
+                .Select(s => new DayRow(
+                    s.BulkRunScheduleId, s.ScheduleId, s.SpeedId, s.Region, s.PostcodeGroupId,
+                    s.PickupDepotId, s.PickupPostcodeGroupId, null, null))
+                .ToListAsync();
+
+        var headerIds = runRows.Select(r => r.ScheduleId).Concat(linkedIds).Distinct().ToList();
+        var headers = await Context.BulkRunScheduleHeaders.AsNoTracking()
+            .Where(h => headerIds.Contains(h.ScheduleId))
+            .ToDictionaryAsync(h => h.ScheduleId);
+
+        // Lines 520-535, the zone gate: a zone-rated speed is offered only
+        // through @ZoneActiveSchedules, i.e. an active BulkZoneSchedule row
+        // on the day row (277-284) or a tblSchedulePostcode row on the
+        // header (296-305). A zone-rated row with neither is refused for
+        // every postcode, so it is refused here. A speed that is not zone
+        // rated passes for some postcode (unlimited or a zone), so no test.
+        var zoneRatedSpeeds = (await Context.TucJobTypes.AsNoTracking()
+                .Where(t => t.ZoneRated == true)
+                .Select(t => t.UcjtId)
+                .ToListAsync())
+            .ToHashSet();
+        // The keeper below also needs each row's zones and bound postcodes,
+        // whatever its speed, so both are read for every row in play.
+        var allRowIds = runRows.Concat(linkedRows).Select(r => r.BulkRunScheduleId).Distinct().ToList();
+        var activeZones = (await Context.BulkZoneSchedules.AsNoTracking()
+                .Where(z => z.Active == true && z.ScheduleId != null && allRowIds.Contains(z.ScheduleId.Value))
+                .Select(z => new { RowId = z.ScheduleId!.Value, z.Zone })
+                .ToListAsync())
+            .GroupBy(z => z.RowId)
+            .ToDictionary(g => g.Key, g => g.Select(z => z.Zone).ToHashSet());
+        var boundPostcodes = (await Context.SchedulePostcodes.AsNoTracking()
+                .Where(p => p.ScheduleId != null && headerIds.Contains(p.ScheduleId.Value))
+                .Select(p => new { ScheduleId = p.ScheduleId!.Value, p.PostCode })
+                .ToListAsync())
+            .GroupBy(p => p.ScheduleId)
+            .ToDictionary(g => g.Key, g => g.Select(p => p.PostCode).ToHashSet());
+        var withActiveZone = activeZones.Keys.ToHashSet();
+        var withBoundPostcode = boundPostcodes.Keys.ToHashSet();
+
+        // The function offers a day row when its cross-region arm (350-441)
+        // OR its standard arm (447-540) takes it. The standard arm's second
+        // branch (495-518) has the cross arm's lane joins without
+        // fr.DepotId <> tr.DepotId (386), s.PickupDepotId IS NOT NULL (402)
+        // or s.BookPickup = 1 (414), so with no postcode and no booking
+        // instant the union is the standard arm. What is left once the
+        // postcodes, the day, the cut-off and the instant are taken out:
+        //   362-373  live, active, not switched off for this client
+        //   374-375  the day row's speed is one the client books with
+        //            schedules (also drops a NULL speed)
+        //   376      a delivery depot (INNER JOIN tblBulkRegion on Region)
+        //   458-462  the client is linked or the schedule is a default
+        //   484-509  an origin resolves (Origin below)
+        //   520-535  the zone gate (above)
+        bool Candidate(DayRow r, out BulkRunScheduleHeader h) =>
+            headers.TryGetValue(r.ScheduleId, out h)
+            && h.RetiredUtc == null && h.IsActive && !switchedOff.Contains(h.ScheduleId)
+            && r.SpeedId is { } sp && speeds.Contains(sp)
+            && r.Region != null
+            && (linked.Contains(h.ScheduleId) || h.IsDefault)
+            && Origin(h, r) != null
+            && (!zoneRatedSpeeds.Contains(sp)
+                || withActiveZone.Contains(r.BulkRunScheduleId)
+                || withBoundPostcode.Contains(r.ScheduleId));
+
+        // Lines 612-644, the keeper: an unlinked default survives only where
+        // no linked non-default candidate has the same speed in the same
+        // candidate set. The function's candidate set is one booking lane
+        // (the delivery and pickup postcodes); with no postcode here, the
+        // lane is the day row's delivery depot + zone group and its origin
+        // depot + pickup zone group, the same pairs @ToRegions / @FromRegions
+        // match on (lines 378-386).
+        //
+        // The candidate set is also per To postcode, and the zone gate
+        // (520-535) admits a row for a postcode only through its zones:
+        //   unlimited (328-337): no active zone and no bound postcode, and
+        //     a speed that is not zone rated -> every postcode on the lane
+        //   otherwise -> postcodes in one of its active zones (277-284) or
+        //     bound to its header (301-306)
+        // So a default is replaced only when the customs on its lane and
+        // speed together cover every postcode it can serve. A same-lane
+        // postcode resolves to the same zone for both (same depot and zone
+        // group), so zone sets compare directly. Where this cannot be told
+        // without a postcode (a default's zone no postcode resolves to, a
+        // default-bound postcode a custom covers by zone) the default stays
+        // listed: listing a price the booking page may not show beats
+        // hiding one it charges.
+        var replacedBy = linkedRows
+            .Where(r => Candidate(r, out var h) && !h.IsDefault)
+            .GroupBy(r => (Lane(headers[r.ScheduleId], r), r.SpeedId))
+            .ToDictionary(g => g.Key, g => g.Select(Coverage).ToList());
+
+        bool Replaced(BulkRunScheduleHeader h, DayRow d)
+        {
+            if (!replacedBy.TryGetValue((Lane(h, d), d.SpeedId), out var customs))
+            {
+                return false;
+            }
+
+            if (customs.Any(c => c.Unlimited))
+            {
+                return true;
+            }
+
+            var mine = Coverage(d);
+            return !mine.Unlimited
+                   && mine.Zones.All(z => customs.Any(c => c.Zones.Contains(z)))
+                   && mine.Postcodes.All(p => customs.Any(c => c.Postcodes.Contains(p)));
+        }
+
+        (bool Unlimited, HashSet<int> Zones, HashSet<int> Postcodes) Coverage(DayRow r)
+        {
+            var zones = activeZones.GetValueOrDefault(r.BulkRunScheduleId) ?? [];
+            var postcodes = boundPostcodes.GetValueOrDefault(r.ScheduleId) ?? [];
+            var zoneRated = r.SpeedId is { } s && zoneRatedSpeeds.Contains(s);
+            return (!zoneRated && zones.Count == 0 && postcodes.Count == 0, zones, postcodes);
+        }
+
+        // Lines 571-610, BlockDefaults: lanes come from every day row of an
+        // active linked non-default schedule with BlockDefaults, with no
+        // speed-availability test, and hide unlinked defaults on them. The
+        // lane has no postcode or zone term (597-610), so no coverage test.
+        var blocked = linkedRows
+            .Where(r => headers.TryGetValue(r.ScheduleId, out var h)
+                        && h is { IsDefault: false, RetiredUtc: null, IsActive: true, BlockDefaults: true }
+                        && !switchedOff.Contains(h.ScheduleId))
+            .Select(r => ScheduleClientResolver.BlockedLaneKey(
+                headers[r.ScheduleId], r.Region, r.PickupDepotId, r.SpeedId))
+            .ToHashSet();
+
+        return
+        [
+            .. runRows.Where(r =>
+            {
+                if (!Candidate(r, out var h))
+                {
+                    return false;
+                }
+
+                if (linked.Contains(h.ScheduleId))
+                {
+                    return true;
+                }
+
+                return !Replaced(h, r)
+                       && !blocked.Contains(ScheduleClientResolver.BlockedLaneKey(
+                           h, r.Region, r.PickupDepotId, r.SpeedId));
+            })
+        ];
+
+        // Lines 484-509: the depot a booking's From end is matched on.
+        //   depot, PickupDepotId 0 / NULL -> Region (486-492, same region)
+        //   client                        -> OriginRegionId (499-500; NULL matches nothing)
+        //   direct                        -> Region (507-508)
+        //   anything else                 -> PickupDepotId (509)
+        // OriginType is char(6): 'depot' reads back as "depot ". SQL '='
+        // ignores trailing blanks, so trim before comparing.
+        static string Type(BulkRunScheduleHeader h) => (h.OriginType ?? "depot").TrimEnd();
+
+        static int? Origin(BulkRunScheduleHeader h, DayRow r) =>
+            Type(h) switch
+            {
+                "client" => h.OriginRegionId,
+                "direct" => r.Region,
+                "depot" when r.PickupDepotId is null or 0 => r.Region,
+                _ => r.PickupDepotId is null or 0 ? null : r.PickupDepotId
+            };
+
+        static (int?, int, int?, int) Lane(BulkRunScheduleHeader h, DayRow r) =>
+        (
+            r.Region, r.PostcodeGroupId ?? 0, Origin(h, r),
+            // Line 386: the pickup zone group counts for depot origin only.
+            Type(h) == "client" ? 0 : r.PickupPostcodeGroupId ?? 0
+        );
+    }
+
+    /// <summary>
+    /// Speeds a client books with schedules, from
+    /// UTL_fncJob_GetClientAvailableSpeed: the client's own active
+    /// tblClientAvailableSpeed rows when it has any, else the
+    /// 'API - Web Integration' template; UseSchedules set (the join at
+    /// 20261210120100 line 374). The per-login visibility and the time of
+    /// day window are booking-instant filters and are left out (spec A4).
+    /// </summary>
+    private async Task<HashSet<int>> ScheduleSpeedsForClientAsync(int clientId)
+    {
+        var own = await Context.TblClientAvailableSpeeds.AsNoTracking()
+            .Where(x => x.ClientId == clientId && x.Active)
+            .Select(x => new { x.SpeedId, x.UseSchedules })
+            .ToListAsync();
+        if (own.Count > 0)
+        {
+            return own.Where(x => x.UseSchedules == true).Select(x => x.SpeedId).ToHashSet();
+        }
+
+        return (await Context.TblClientDefaultAvailableSpeeds.AsNoTracking()
+                .Where(x => x.Name == "API - Web Integration" && x.Active && x.UseSchedules == true)
+                .Select(x => x.SpeedId)
+                .ToListAsync())
+            .ToHashSet();
     }
 
     private static string Hhmm(TimeOnly? t) =>

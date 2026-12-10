@@ -13,7 +13,6 @@ public record DepotDto(int Id, string Name, bool Active);
 /// <paramref name="Active"/> is the global on/off; <paramref name="OffForClient"/>
 /// is the separate per-client one, and a depot that is globally inactive is
 /// unavailable to every client regardless.</summary>
-public record DepotClientLimitDto(int Id, string Name, bool Active, bool OffForClient);
 
 /// <summary>One postcode outline for the zone-group map, with the zone it is
 /// in so the map can shade by zone. Wkt is the stored boundary; Latitude and

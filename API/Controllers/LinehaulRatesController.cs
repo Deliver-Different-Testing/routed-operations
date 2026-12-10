@@ -38,14 +38,22 @@ public class LinehaulRatesController(LinehaulRateService svc) : BaseController
         int runId, [FromQuery] int? clientId = null) =>
         await Wrap(() => svc.GetScheduleRatesAsync(runId, clientId));
 
+    /// <summary>The schedules in an opened run with their own and inherited
+    /// figures; with a client, only the ones that client could book.</summary>
+    [HttpGet("runs/{runId:int}/schedule-list")]
+    public async Task<IActionResult> GetRunSchedules(
+        int runId, [FromQuery] int? clientId = null) =>
+        await Wrap(() => svc.GetRunSchedulesAsync(runId, clientId));
+
     /// <summary>Set one price. Sending neither figure clears it.</summary>
     [HttpPut]
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> Upsert([FromBody] LinehaulRateUpsertRequest req) =>
         await Wrap(() => svc.UpsertAsync(req));
 
-    /// <summary>Add a priced speed column to a run, seeded from its any-speed
-    /// price.</summary>
+    /// <summary>Add a priced speed column to a run, seeded from the run-level
+    /// figure charged at that speed today. Nothing to seed writes nothing
+    /// (RateId null).</summary>
     [HttpPost("runs/{runId:int}/speeds/{speedId:int}")]
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> AddSpeedColumn(

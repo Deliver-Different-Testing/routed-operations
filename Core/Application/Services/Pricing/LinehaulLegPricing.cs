@@ -169,6 +169,26 @@ public static class LinehaulLegPricing
     }
 
     /// <summary>
+    /// <see cref="FindRunRate"/> over rows already read, for a screen that
+    /// resolves many schedules on one run from a single read (the Linehaul
+    /// tab drill-down). Same filter and order; pass only the run's rows.
+    /// LINQ to Objects sorts null below any value, so DESC puts NULL last as
+    /// SQL does.
+    /// </summary>
+    public static BulkLinehaulRate? PickRunRate(
+        IEnumerable<BulkLinehaulRate> runRates, int? scheduleId, int? clientId, int? speedId) =>
+        runRates
+            .Where(r => r.Active
+                        && (r.ScheduleId == scheduleId || r.ScheduleId == null)
+                        && (r.ClientId == clientId || r.ClientId == null)
+                        && (r.SpeedId == speedId || r.SpeedId == null))
+            .OrderByDescending(r => r.ScheduleId)
+            .ThenByDescending(r => r.ClientId)
+            .ThenByDescending(r => r.SpeedId)
+            .ThenBy(r => r.Id)
+            .FirstOrDefault();
+
+    /// <summary>
     /// Additional item percentage for ONE booking's client and speed, with the same
     /// precedence as the SQL that charges a linehaul leg (fncT 20261126200000 lines 116
     /// and 209-214, WS_ 20261126200100 lines 1655-1666): this client + this speed row

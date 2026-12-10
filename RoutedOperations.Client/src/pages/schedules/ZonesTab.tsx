@@ -18,6 +18,7 @@ import { depotLabel, postcodeLabel, postcodeGroupLabel } from '../../lib/tenantL
 import { depotFilterOptions, depotOptions, hasInactiveDepot, INACTIVE_DEPOT_MESSAGE } from '../../lib/depotOptions';
 import { Checkbox, NativeSelect, TextInput, Group, Text, SimpleGrid, Box } from '@mantine/core';
 import styles from './ZonesTab.module.css';
+import { postcodeMatches } from './postcodeSearch';
 
 // Tenant-switched Zones tab. NZ path edits BulkZonePostcode rows; US path
 // edits ZoneZip rows. The two sub-grids share the same shell (search,
@@ -58,7 +59,7 @@ export function ZonesTab() {
     const needle = q.trim();
     return bootstrap.nzPostcodes.filter((p) => {
       if (depotFilter !== 'all' && p.depotId !== depotFilter) return false;
-      if (needle && !String(p.postCode).includes(needle)) return false;
+      if (!postcodeMatches(p.postCode, needle)) return false;
       return true;
     });
   }, [bootstrap, depotFilter, q]);
