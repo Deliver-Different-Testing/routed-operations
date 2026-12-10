@@ -22,6 +22,10 @@ public partial class TucAgent
     /// <summary>true when this agent participates as a Network Partner; Route target type 3.</summary>
     public bool IsNetworkPartner { get; set; }
 
+    /// <summary>tucAgents.IsActive (dbmigrationsv2 20261207100000, NOT NULL default 1). Nullable here so a
+    /// NULL never reads as inactive, the same rule as UTL_stpJob_AssignAgent ISNULL(IsActive, 1).</summary>
+    public bool? IsActive { get; set; }
+
     /// <summary>'Agent' or 'ClientDriver' (dbmigrationsv2 !524, NOT NULL default 'Agent'). See AgentKinds.</summary>
     [Required]
     [MaxLength(20)]

@@ -112,27 +112,21 @@ describe('Sidebar', () => {
     expect(screen.queryByText(/Stage 1/)).not.toBeInTheDocument();
   });
 
-  it('opens the section that holds the current page and leaves the others closed', () => {
+  it('starts with every section open', () => {
     renderWithProviders(<Sidebar />, { initialRoute: '/route-viewer/scans' });
     expect(section('Run the day')).toHaveAttribute('aria-expanded', 'true');
-    expect(section('Plan')).toHaveAttribute('aria-expanded', 'false');
-    expect(section('Tools')).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('opens Plan for a planning page', () => {
-    renderWithProviders(<Sidebar />, { initialRoute: '/schedules-new' });
     expect(section('Plan')).toHaveAttribute('aria-expanded', 'true');
-    expect(section('Run the day')).toHaveAttribute('aria-expanded', 'false');
+    expect(section('Tools')).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('starts with every section closed on the Dashboard, and opens one on click', () => {
+  it('starts with every section open on the Dashboard, and closes one on click', () => {
     renderWithProviders(<Sidebar />, { initialRoute: '/dashboard' });
     const plan = section('Plan');
-    expect(plan).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(plan);
     expect(plan).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(plan);
     expect(plan).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(plan);
+    expect(plan).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('marks the current page, and only that page', () => {

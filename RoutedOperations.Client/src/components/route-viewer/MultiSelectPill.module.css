@@ -1,6 +1,9 @@
 .c1 {
   position: relative;
   display: inline-block;
+  /* Without this the nowrap summary sets the width and a long label runs
+     out of the container instead of ending in an ellipsis. */
+  max-width: 100%;
 }
 
 .c2 {
@@ -10,6 +13,8 @@
   align-items: center;
   gap: 0.25rem;
   min-width: 8rem;
+  /* A button sizes to its content, so cap it at the wrapper too. */
+  max-width: 100%;
 }
 
 .c3 {

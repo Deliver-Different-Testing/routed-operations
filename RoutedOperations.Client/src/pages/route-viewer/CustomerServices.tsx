@@ -11,7 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAutoPoll } from '../../hooks/useAutoPoll';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
 import { request } from '../../services/api';
-import { tenantDate, tenantDateTime, tenantTodayYmd } from '../../lib/tenantDate';
+import { tenantDate, tenantTodayYmd, tenantWallClockDateTime } from '../../lib/tenantDate';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
 import { RvBox } from '../../components/route-viewer/RvBox';
@@ -469,7 +469,7 @@ export default function CustomerServices() {
                         active ? classes.c17 : classes.c18
                       }`}
                     >
-                      <Table.Td className={classes.c20}>{tenantDateTime(r.created, tzOpts)}</Table.Td>
+                      <Table.Td className={classes.c20}>{tenantWallClockDateTime(r.created, tzOpts)}</Table.Td>
                       <Table.Td className={classes.c20}>{r.bulkEventId}</Table.Td>
                       <Table.Td className={classes.c20}>{r.jobNumber ?? '-'}</Table.Td>
                       <Table.Td className={classes.c21}>{r.courierCode ?? '-'}</Table.Td>
@@ -492,7 +492,7 @@ export default function CustomerServices() {
                         </Table.Td>
                       )}
                       <Table.Td className={classes.c26}>
-                        {r.closedDate ? `${tenantDateTime(r.closedDate, tzOpts)} (${r.closedByName ?? '?'})` : '-'}
+                        {r.closedDate ? `${tenantWallClockDateTime(r.closedDate, tzOpts)} (${r.closedByName ?? '?'})` : '-'}
                       </Table.Td>
                       <Table.Td className={classes.c27} title={r.notes ?? undefined}>
                         {r.notes ?? '-'}

@@ -437,3 +437,18 @@ describe('PolygonBuilder - later saves in one edit session use the shape the ser
     await waitFor(() => expect(shapePuts).toBe(2));
   });
 });
+
+// Review N-3: SQL geography stores every edge as a great circle, so every shape
+// the builder puts on the map (saved overlay, its dashed outline, the edit and
+// pending shapes) must be drawn geodesic or a long edge sits off the real border.
+describe('PolygonBuilder - shapes are drawn geodesic (review N-3)', () => {
+  it('every shape created while viewing and editing is geodesic', async () => {
+    serve([]);
+    await enterEdit();
+    const g = (window as any).google;
+    const polyOpts = g.maps.Polygon.mock.calls.map((c: any[]) => c[0]);
+    const lineOpts = g.maps.Polyline.mock.calls.map((c: any[]) => c[0]);
+    expect(polyOpts.length).toBeGreaterThanOrEqual(2);
+    for (const o of [...polyOpts, ...lineOpts]) expect(o.geodesic).toBe(true);
+  });
+});

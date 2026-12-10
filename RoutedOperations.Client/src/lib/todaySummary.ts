@@ -47,8 +47,9 @@ function isException(run: SummaryRun): boolean {
   return run.isMissing || run.status === 'V';
 }
 
-/** A row whose open jobs nobody has: no driver, no partner by flag or name. */
-function isUnassignedWork(run: SummaryRun): boolean {
+/** A row whose open jobs nobody has: no driver, no partner by flag or name.
+ *  Also the Route Viewer summary strip's "Runs with nobody assigned" rule. */
+export function isUnassignedWork(run: Pick<SummaryRun, 'incompleteJobs' | 'courierId' | 'isNpAgent' | 'agentName'>): boolean {
   return run.incompleteJobs > 0
     && run.courierId == null
     && !run.isNpAgent

@@ -5,7 +5,7 @@ import {
 import { Link, useLocation } from 'react-router';
 import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { Icon } from '../../common/icon/Icon';
-import { activeLeafId, flattenItems, isGroup, locateLeaf, navTrail, type NavItem, type NavSection } from './navTree';
+import { activeLeafId, allExpandableIds, flattenItems, isGroup, locateLeaf, navTrail, type NavItem, type NavSection } from './navTree';
 import { type sideMenuColors } from '../../../styles/mantineTheme';
 import classes from './Sidebar.module.css';
 
@@ -83,11 +83,31 @@ export default function Sidebar({
     groups: [...groupIds, ...activeLocation.groupIds.filter((id) => !groupIds.includes(id))],
   });
 
-  const [open, setOpen] = useState(() => withActive([], []));
+  const [open, setOpen] = useState(() => {
+    const all = allExpandableIds(sections);
+    return withActive(all.sections, all.groups);
+  });
   const [seenPath, setSeenPath] = useState(location.pathname);
   if (seenPath !== location.pathname) {
     setSeenPath(location.pathname);
     setOpen(withActive(open.sections, open.groups));
+  }
+  // Sections and groups start open. Ones that first appear after mount (a tree that loads late) open once too.
+  const [knownIds, setKnownIds] = useState(() => {
+    const all = allExpandableIds(sections);
+    return [...all.sections, ...all.groups];
+  });
+  const allIds = allExpandableIds(sections);
+  const fresh = {
+    sections: allIds.sections.filter((id) => !knownIds.includes(id)),
+    groups: allIds.groups.filter((id) => !knownIds.includes(id)),
+  };
+  if (fresh.sections.length > 0 || fresh.groups.length > 0) {
+    setKnownIds([...knownIds, ...fresh.sections, ...fresh.groups]);
+    setOpen((prev) => ({
+      sections: [...prev.sections, ...fresh.sections.filter((id) => !prev.sections.includes(id))],
+      groups: [...prev.groups, ...fresh.groups.filter((id) => !prev.groups.includes(id))],
+    }));
   }
   const { sections: openSections, groups: openGroups } = open;
 

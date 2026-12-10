@@ -191,9 +191,9 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
     [HttpGet("{routeId:int}/roster")]
     // Also the Roster tab of the Schedules (NEW) detail modal, which Client Overrides also opens.
     [RequireFeature("ro-recurring-routes", "ro-schedules-new", "ro-client-overrides")]
-    public async Task<IActionResult> GetRoster(int routeId)
+    public async Task<IActionResult> GetRoster(int routeId, [FromQuery] bool includeInactive = false)
     {
-        var list = await routes.GetRosterAsync(routeId);
+        var list = await routes.GetRosterAsync(routeId, includeInactive);
         return Ok(new { response = list });
     }
 

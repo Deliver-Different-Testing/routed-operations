@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.Branches;
+using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Core.Application.Services.RouteViewer;
@@ -16,6 +17,8 @@ public class RouteViewerEventService(
     IDbContextFactory<DynamicDespatchDbContext> contextFactory,
     INpScopeResolver scopeResolver,
     IBranchScopeGuard branchGuard,
+    SqlTimeZoneNormalizer tzNormalizer,
+    IHttpContextAccessor httpContextAccessor,
     ILogger<RouteViewerEventService> logger) : BaseService(contextFactory)
 {
     // NOTE: S3PhotoReader was injected here initially - dropped because
@@ -284,6 +287,13 @@ public class RouteViewerEventService(
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@ClientCreated", request.ClientCreated));
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@ClientFollowup", request.ClientFollowup));
         cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@EventDate", request.EventDate.Date));
+        // #1169: stamp Created in the tenant's wall clock, not the SQL host's.
+        // No TimeZone claim -> NULL -> the proc keeps GETDATE() (legacy behaviour).
+        var tenantTz = httpContextAccessor.HttpContext?.User.Claims
+            .FirstOrDefault(x => x.Type == "TimeZone")?.Value;
+        var normalizedTz = await tzNormalizer.NormalizeAsync(tenantTz);
+        cmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@TenantTimeZone",
+            (object?)normalizedTz ?? DBNull.Value));
         var outParam = new Microsoft.Data.SqlClient.SqlParameter("@BulkEventID", System.Data.SqlDbType.Int)
         {
             Direction = System.Data.ParameterDirection.Output
@@ -363,7 +373,7 @@ public class RouteViewerEventService(
         var updated = await Context.TblBulkEvents
             .Where(e => e.BulkEventId == eventId)
             .ExecuteUpdateAsync(setters => setters
-                .SetProperty(e => e.ClosedDate, DateTime.Now)
+                .SetProperty(e => e.ClosedDate, TimeZoneUtility.GetTenantNow(httpContextAccessor)) // #1169
                 .SetProperty(e => e.ClosedByName, closedBy));
         return updated > 0;
     }
@@ -396,7 +406,7 @@ public class RouteViewerEventService(
             return false;
         }
 
-        var stamped = $"{note} - {DateTime.Now:dd/MM/yy HH:mm} via RunViewer user {userName}\n";
+        var stamped = $"{note} - {TimeZoneUtility.GetTenantNow(httpContextAccessor):dd/MM/yy HH:mm} via RunViewer user {userName}\n";
         var next = stamped + current;
         var updated = await Context.TblBulkEvents
             .Where(e => e.BulkEventId == eventId)

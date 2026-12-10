@@ -342,10 +342,10 @@ export function RvRunContextMenu({
           jobIds={assignJobIds}
           runLabel={multi ? `${menuRows.length} runs` : `run #${runId}`}
           onClose={() => { setAssignJobIds(null); onClose(); }}
-          onSuccess={(summary) => {
+          onSuccess={(summary, kind) => {
             setAssignJobIds(null);
             onClose();
-            toast.show(summary);
+            toast.show(summary, kind);
             onDone();
           }}
         />

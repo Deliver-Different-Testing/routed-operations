@@ -5,8 +5,9 @@
 // Assign paths:
 //   Courier -> uspRestoreJob when the job is on another courier (Cheetah R1),
 //              then DES_stpJob_AutoDespatchSelectedJobs + DES_stpJob_AutoDespatchChildJobs.
-//   Agent   -> EF ExecuteUpdateAsync (AgentId + status=105 + dispatch timestamps).
-//   NP      -> EF ExecuteUpdateAsync (AgentId + NpAgentId + status=105 + timestamps).
+//   Agent   -> dbo.UTL_stpJob_AssignAgent per job (AgentId, courier cleared,
+//              status=105, tenant-time dispatch stamps), then the 'Hand' marker (M8).
+//   NP      -> same with @IsNetworkPartner = 1 (AgentId + NpAgentId).
 //
 // Unassign paths:
 //   Courier -> uspRestoreJob per-job.
@@ -34,7 +35,6 @@ public class RouteViewerAssignmentService(
     ILogger<RouteViewerAssignmentService> logger) : BaseService(contextFactory)
 {
     private const int StatusUnassigned = 0;
-    private const int StatusGroundAgentAssigned = 105;
 
     /// <summary>GET /api/runviewer/jobs/{jobId}/assignable-targets -
     /// initial 3-bucket picker load (Take 200 per bucket).</summary>
@@ -65,8 +65,11 @@ public class RouteViewerAssignmentService(
             return response;
         }
 
+        // Inactive agents are hidden like inactive couriers (c.Active above):
+        // UTL_stpJob_AssignAgent refuses them for every job. NULL counts as
+        // active, as in the proc's ISNULL(IsActive, 1).
         response.Agents = await Context.TucAgents
-            .Where(a => !a.IsNetworkPartner)
+            .Where(a => !a.IsNetworkPartner && a.IsActive != false)
             .OrderBy(a => a.UcagName)
             .Take(200)
             .Select(a => new AssignableTargetDto
@@ -78,7 +81,7 @@ public class RouteViewerAssignmentService(
             .ToListAsync();
 
         response.Nps = await Context.TucAgents
-            .Where(a => a.IsNetworkPartner)
+            .Where(a => a.IsNetworkPartner && a.IsActive != false)
             .OrderBy(a => a.UcagName)
             .Take(200)
             .Select(a => new AssignableTargetDto
@@ -139,7 +142,8 @@ public class RouteViewerAssignmentService(
             return [];
         }
 
-        var query = Context.TucAgents.Where(a => a.IsNetworkPartner == isNetworkPartner);
+        // Active only, same rule as GetAssignableTargetsAsync.
+        var query = Context.TucAgents.Where(a => a.IsNetworkPartner == isNetworkPartner && a.IsActive != false);
         if (!string.IsNullOrWhiteSpace(q))
         {
             var like = $"%{q}%";
@@ -181,19 +185,7 @@ public class RouteViewerAssignmentService(
                 break;
 
             case "Agent":
-                // EF bulk update: AgentId + status=105 + dispatch stamps.
-                // Include 1-level child jobs; deeper family reach is a
-                // Section Z stakeholder call (Section 4.3 gap).
-                var now = DateTime.UtcNow;
-                var updatedAgent = await Context.TucJobs
-                    .Where(j => request.JobIds.Contains(j.UcjbId)
-                        || (j.ParentId != null && request.JobIds.Contains(j.ParentId.Value)))
-                    .ExecuteUpdateAsync(u => u
-                        .SetProperty(j => j.AgentId, request.TargetId)
-                        .SetProperty(j => j.UcjbStatus, StatusGroundAgentAssigned)
-                        .SetProperty(j => j.UcjbDispDate, (DateTime?)now.Date)
-                        .SetProperty(j => j.UcjbDispTime, (DateTime?)now));
-                result.Succeeded = updatedAgent;
+                await AssignJobsToAgentAsync(request.JobIds, request.TargetId, isNetworkPartner: false, result);
                 break;
 
             case "NetworkPartner":
@@ -205,17 +197,7 @@ public class RouteViewerAssignmentService(
                     result.Failed = request.JobIds.Count;
                     break;
                 }
-                var nowNp = DateTime.UtcNow;
-                var updatedNp = await Context.TucJobs
-                    .Where(j => request.JobIds.Contains(j.UcjbId)
-                        || (j.ParentId != null && request.JobIds.Contains(j.ParentId.Value)))
-                    .ExecuteUpdateAsync(u => u
-                        .SetProperty(j => j.AgentId, (int?)request.TargetId)
-                        .SetProperty(j => j.NpAgentId, (int?)request.TargetId)
-                        .SetProperty(j => j.UcjbStatus, StatusGroundAgentAssigned)
-                        .SetProperty(j => j.UcjbDispDate, (DateTime?)nowNp.Date)
-                        .SetProperty(j => j.UcjbDispTime, (DateTime?)nowNp));
-                result.Succeeded = updatedNp;
+                await AssignJobsToAgentAsync(request.JobIds, request.TargetId, isNetworkPartner: true, result);
                 break;
 
             default:
@@ -309,6 +291,7 @@ public class RouteViewerAssignmentService(
             }
             catch (Exception ex)
             {
+                logger.LogWarning(ex, "Courier assign failed for job {JobId}", jobId);
                 result.Failed++;
                 result.Errors.Add($"Job {job.UcjbNumber ?? jobId.ToString()}: {ex.Message}");
                 // No transaction spans restore + despatch (review F3/S2): a job
@@ -376,6 +359,155 @@ public class RouteViewerAssignmentService(
         }
     }
 
+    /// <summary>M8 (2026-12-09): why UTL_stpJob_AssignAgent left a job alone,
+    /// worded for the toast. {0} = the agent's name. Any outcome not listed
+    /// here (and not 'Assigned') is reported as a failure.</summary>
+    private static readonly Dictionary<string, string> AgentRefusalReasons = new()
+    {
+        ["NotFound"] = "Job not found (it may have been archived).",
+        ["SkippedVoid"] = "Job is void.",
+        // SkippedDone is worded per job from its real status, see SkippedDoneReason.
+        ["SkippedPickedUp"] = "Job is already picked up.",
+        ["RefusedInactiveAgent"] = "{0} is inactive.",
+        ["RefusedNotNetworkPartner"] = "{0} is not a Network Partner.",
+    };
+
+    /// <summary>The proc's SkippedDone: ucjbJobDone = 1, status 18, or any
+    /// status >= 5 except 105. Names the job's real status when the status is
+    /// one the proc refuses and tucJobStatus has a name for it; otherwise
+    /// (done flag on an allowed status, or no name) a neutral text.
+    /// TODO(hand-assign-status-gate): behaviour change vs 499ec4d for Steve. Every
+    /// status >= 5 except 105, plus 18, is refused (e.g. 7 Warning, 15 Ready to
+    /// Pickup, 16 Awaiting Processing, 75 After Hours, 100 On Hold, 103 / 104,
+    /// 1002 Enroute to Pickup); 499ec4d had no status guard at all.</summary>
+    private static string SkippedDoneReason(int? status, string? statusName, bool isNetworkPartner)
+    {
+        var target = isNetworkPartner ? "a partner" : "an agent";
+        var s = status ?? 0;
+        var refusedStatus = s == 18 || (s >= 5 && s != 105);
+        return refusedStatus && !string.IsNullOrWhiteSpace(statusName)
+            ? $"Job status is {statusName.Trim()}, so it cannot be handed to {target}."
+            : $"Job's status does not allow it to be handed to {target}.";
+    }
+
+    /// <summary>M8 (2026-12-09): hand assign to an Agent or Network Partner.
+    /// Same job set as the EF bulk update it replaces: the picked jobs plus
+    /// their one-level child jobs (deeper family reach is still a Section Z
+    /// call). One dbo.UTL_stpJob_AssignAgent per job, because tucJob triggers
+    /// are not multi-row safe; the proc sets AgentID (+ NpAgentId for a
+    /// partner), clears the courier, sets status 105 and stamps the dispatch
+    /// date/time in tenant local time. Each Outcome lands on the result: a job
+    /// it refused is listed with the reason, never counted as assigned. Each
+    /// assigned job then gets the 'Hand' marker so the roster apply never
+    /// moves it back (Steve D1).</summary>
+    private async Task AssignJobsToAgentAsync(IReadOnlyList<int> jobIds, int agentId, bool isNetworkPartner, BulkAssignmentResult result)
+    {
+        var picked = jobIds.Distinct().ToList();
+        var family = await Context.TucJobs
+            .Where(j => picked.Contains(j.UcjbId) || (j.ParentId != null && picked.Contains(j.ParentId.Value)))
+            .Select(j => new { j.UcjbId, j.UcjbNumber, j.ParentId, j.UcjbStatus })
+            .ToListAsync();
+        var numbers = family.ToDictionary(j => j.UcjbId, j => j.UcjbNumber);
+        var statuses = family.ToDictionary(j => j.UcjbId, j => j.UcjbStatus);
+        var statusIds = family.Where(j => j.UcjbStatus != null).Select(j => j.UcjbStatus!.Value).Distinct().ToList();
+        var statusNames = await Context.TucJobStatuses
+            .Where(s => statusIds.Contains(s.UcjsId))
+            .ToDictionaryAsync(s => s.UcjsId, s => s.UcjsName);
+        // Each picked job, then its children. A child also picked runs once.
+        var ordered = picked
+            .SelectMany(id => family.Where(j => j.ParentId == id && !picked.Contains(j.UcjbId))
+                .OrderBy(j => j.UcjbId).Select(j => j.UcjbId).Prepend(id))
+            .Distinct()
+            .ToList();
+        var agentName = await Context.TucAgents.Where(a => a.UcagId == agentId).Select(a => a.UcagName).FirstOrDefaultAsync();
+        agentName = string.IsNullOrWhiteSpace(agentName) ? $"Agent {agentId}" : agentName.Trim();
+
+        foreach (var jobId in ordered)
+        {
+            var jobNumber = numbers.GetValueOrDefault(jobId);
+            string outcome;
+            try
+            {
+                outcome = await AssignAgentToJobAsync(jobId, agentId, isNetworkPartner);
+            }
+            catch (Exception ex)
+            {
+                // The proc runs in one transaction, so a failure leaves the job as it was.
+                logger.LogWarning(ex, "AssignAgent failed for job {JobId}", jobId);
+                result.Failed++;
+                result.Errors.Add($"Job {jobNumber ?? jobId.ToString()}: {ex.Message}");
+                result.FailedJobs.Add(new FailedJobDto { JobId = jobId, JobNumber = jobNumber, NowUnassigned = false });
+                continue;
+            }
+
+            if (outcome == "Assigned")
+            {
+                result.Succeeded++;
+                await TryMarkAgentHandAssignedAsync(jobId, agentId, isNetworkPartner ? agentId : null);
+            }
+            else if (outcome == "SkippedDone")
+            {
+                var status = statuses.GetValueOrDefault(jobId);
+                var statusName = status is int sid ? statusNames.GetValueOrDefault(sid) : null;
+                result.Rejected.Add(new RejectedJobDto { JobId = jobId, JobNumber = jobNumber, Reason = SkippedDoneReason(status, statusName, isNetworkPartner) });
+            }
+            else if (AgentRefusalReasons.TryGetValue(outcome, out var reason))
+            {
+                result.Rejected.Add(new RejectedJobDto { JobId = jobId, JobNumber = jobNumber, Reason = string.Format(reason, agentName) });
+            }
+            else
+            {
+                result.Failed++;
+                result.Errors.Add($"Job {jobNumber ?? jobId.ToString()}: unexpected outcome '{outcome}'.");
+                result.FailedJobs.Add(new FailedJobDto { JobId = jobId, JobNumber = jobNumber, NowUnassigned = false });
+            }
+        }
+    }
+
+    /// <summary>EXEC dbo.UTL_stpJob_AssignAgent for one job; returns its
+    /// Outcome. Virtual so tests can script outcomes.</summary>
+    protected virtual async Task<string> AssignAgentToJobAsync(int jobId, int agentId, bool isNetworkPartner)
+    {
+        // TODO(D3F-hand-assign): open for Steve. A hand assign never passes @StampOnly, so a
+        // future-dated job goes to 105 now (the roster only stamps it and sets 105 on the day,
+        // UTL_fnRosterAgentStampOnly), and a family parent pick puts the partner on every leg
+        // (D2 governs the roster only). Same as before M8; no change until Steve rules.
+        var rows = await Context.Database.SqlQueryRaw<AssignAgentOutcomeRow>(
+                "EXEC dbo.UTL_stpJob_AssignAgent @JobID, @AgentId, @IsNetworkPartner",
+                SpParam.Of("@JobID", jobId),
+                SpParam.Of("@AgentId", agentId),
+                SpParam.Of("@IsNetworkPartner", isNetworkPartner))
+            .ToListAsync();
+        return rows.Count == 1 ? rows[0].Outcome : $"{rows.Count} result rows";
+    }
+
+    /// <summary>The 'Hand' RouteAutoAssignLog row for an agent hand assign
+    /// (no courier; NpAgentId only for a Network Partner). The proc only
+    /// writes for route jobs, so a non-route job is a no-op. Named
+    /// parameters: the two agent ids were appended to the proc in M8.
+    /// Virtual so tests can record the call.</summary>
+    protected virtual Task MarkAgentHandAssignedAsync(int jobId, int agentId, int? npAgentId) =>
+        Context.Database.ExecuteSqlRawAsync(
+            "EXEC dbo.UTL_stpRouteRoster_MarkHandAssigned @JobID = @JobID, @CourierID = NULL, @AgentId = @AgentId, @NpAgentId = @NpAgentId",
+            SpParam.Of("@JobID", jobId),
+            SpParam.Of("@AgentId", agentId),
+            SpParam.Of("@NpAgentId", npAgentId));
+
+    /// <summary>Same rule as the courier marker: the job already carries the
+    /// agent when this runs, so a marker failure is logged and the assign
+    /// still counts.</summary>
+    private async Task TryMarkAgentHandAssignedAsync(int jobId, int agentId, int? npAgentId)
+    {
+        try
+        {
+            await MarkAgentHandAssignedAsync(jobId, agentId, npAgentId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Hand-assign marker not written for job {JobId} (agent {AgentId}, NP {NpAgentId})", jobId, agentId, npAgentId);
+        }
+    }
+
     /// <summary>POST /api/runviewer/jobs/unassign - per-target-type
     /// unassign. Courier via uspRestoreJob SP; Agent + NP via EF bulk
     /// update to status=0 + null dispatch dates.</summary>
@@ -404,6 +536,9 @@ public class RouteViewerAssignmentService(
                 }
                 break;
 
+            // TODO(hand-unassign-hand-row): open for Steve. A hand Unassign of an Agent / NP writes
+            // no 'Hand' RouteAutoAssignLog row, so the roster apply refills the job with the
+            // rostered partner. Unchanged in M8.
             case "Agent":
                 var updatedAgent = await Context.TucJobs
                     .Where(j => request.JobIds.Contains(j.UcjbId))

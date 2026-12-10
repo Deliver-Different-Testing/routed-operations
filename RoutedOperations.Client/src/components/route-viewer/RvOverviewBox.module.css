@@ -94,3 +94,13 @@
   background-color: transparent;
 }
 
+/* Rows from the previous date / filter while the new ones load */
+.stale {
+  opacity: 0.5;
+}
+
+/* #1042: the region picked from this box */
+.picked {
+  background-color: color-mix(in srgb,var(--mantine-primary-color-filled) 12%,transparent);
+  font-weight: 600;
+}

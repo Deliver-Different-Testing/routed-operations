@@ -32,7 +32,8 @@ async function mockApi(page: Page, entry: object, jobsUpdated: number | null, jo
   await page.route('**/api/recurring-routes/assignable-targets', (r: Route) =>
     r.fulfill({ json: { response: { couriers: [], agents: [], nps: [] } } }));
   await page.route('**/api/recurring-routes', (r: Route) => r.fulfill({ json: { response: ROUTES } }));
-  await page.route('**/api/recurring-routes/2/roster', (r: Route) => r.fulfill({ json: { response: [entry] } }));
+  // Regex, not glob: the Routes tab modal asks for ?includeInactive=true (#1168).
+  await page.route(/\/api\/recurring-routes\/2\/roster(\?.*)?$/, (r: Route) => r.fulfill({ json: { response: [entry] } }));
   await page.route('**/api/recurring-routes/2/roster/77', (r: Route) =>
     r.request().method() === 'DELETE'
       ? r.fulfill({ json: { response: 'Deactivated', jobsUpdated, jobsPending } })

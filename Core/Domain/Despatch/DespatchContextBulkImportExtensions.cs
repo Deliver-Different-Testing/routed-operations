@@ -28,6 +28,7 @@ public partial class DespatchContext
         modelBuilder.Entity<UrgentRate>().HasNoKey();
         modelBuilder.Entity<ZoneLinehaulRate>().HasNoKey();
         modelBuilder.Entity<SuburbIDResult>().HasNoKey();
+        ConfigureAfterHoursRoster(modelBuilder);
     }
 
     /// <summary>

@@ -98,3 +98,14 @@ export function navTrail(
     leafLabel: leaf.label,
   };
 }
+
+/**
+ * Every expandable section (not a direct link) and every group, so the sidebar
+ * can start fully open. Direct-link sections have no chevron and are excluded.
+ */
+export const allExpandableIds = (sections: NavSection[]): { sections: string[]; groups: string[] } => ({
+  sections: sections
+    .filter((s) => !(s.items.length === 1 && s.items.every((i) => !isGroup(i))))
+    .map((s) => s.id),
+  groups: sections.flatMap((s) => s.items.filter(isGroup).map((i) => i.id)),
+});
