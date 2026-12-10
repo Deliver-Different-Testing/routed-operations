@@ -90,36 +90,6 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
     public async Task<IActionResult> GetPostcodesForSchedule([FromBody] PostcodesForScheduleRequest req) =>
         await Wrap(() => svc.GetPostcodesForScheduleAsync(req));
 
-    // ─── DEPOT ACTIVATE / DEACTIVATE ─────────────────────────────────────
-    // Full depot maintenance (address, GPS, audit) stays in AdminManager.
-    // Schedules module only exposes the on/off toggle operators use to
-    // hide a retired depot from the schedule / linehaul / postcode-group
-    // dropdowns without switching apps.
-
-    [HttpPost("depots/{id:int}/deactivate")]
-    [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> DeactivateDepot(int id) =>
-        await Wrap(() => svc.SetDepotActiveAsync(id, false));
-
-    [HttpPost("depots/{id:int}/reactivate")]
-    [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> ReactivateDepot(int id) =>
-        await Wrap(() => svc.SetDepotActiveAsync(id, true));
-
-    /// <summary>Every depot with whether it is switched off for this client.
-    /// Separate from GET depots?clientId, which filters to the depots the
-    /// client can already reach.</summary>
-    [HttpGet("depots/client-limits")]
-    public async Task<IActionResult> GetDepotClientLimits([FromQuery] int clientId) =>
-        await Wrap(() => svc.GetDepotClientLimitsAsync(clientId));
-
-    /// <summary>Switch one depot off for one client, or back on.</summary>
-    [HttpPost("depots/{id:int}/client-limit")]
-    [Authorize(Policy = "RouteBuilder.Admin")]
-    public async Task<IActionResult> SetDepotClientLimit(
-        int id, [FromBody] DepotClientLimitRequest req) =>
-        await Wrap(() => svc.SetDepotClientLimitAsync(id, req.ClientId, req.Off));
-
     /// <summary>
     /// Postcode groups. Filter by client CODE (preferred) or ID.
     /// If both are set, clientCode wins. Matches the legacy

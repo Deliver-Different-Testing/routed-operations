@@ -35,7 +35,11 @@ public record LinehaulRunRateDto(
     decimal? ScheduleMaxAmount,
     /// <summary>A few schedule names so the row says who uses it without
     /// being expanded. Not the whole list; ScheduleRateCount is.</summary>
-    List<string> UsedBySchedules);
+    List<string> UsedBySchedules,
+    /// <summary>Speeds this run's schedules are booked at (the day rows'
+    /// SpeedId behind an active leg on the run). That is the speed a rate row
+    /// is matched on, so these are the only speeds worth a column.</summary>
+    List<LinehaulSpeedOptionDto> RunSpeeds = null);
 
 /// <summary>One schedule's own price on a run.</summary>
 public record LinehaulScheduleRateDto(
@@ -49,6 +53,31 @@ public record LinehaulScheduleRateDto(
     decimal? Amount,
     decimal? AmountPercentage,
     bool Active);
+
+/// <summary>
+/// One schedule in an opened run (spec A4 / A5). With no client picked these
+/// are the schedules on the run; with a client, the ones that client could
+/// book. Own* is the price set for exactly this schedule and the client being
+/// viewed (all-client when none). Inherited* is what is charged when Own* is
+/// empty, resolved in the same order as the rating
+/// (<c>LinehaulLegPricing.PickRunRate</c>), and InheritedFrom says where it
+/// came from: schedule, clientRun, runSpeed, runDefault, leg, varies or none.
+/// </summary>
+public record LinehaulRunScheduleDto(
+    int ScheduleId,
+    string ScheduleName,
+    List<int> BulkRunScheduleIds,
+    bool IsDefault,
+    bool IsRetired,
+    bool IsActive,
+    int? SpeedId,
+    string SpeedName,
+    int? OwnRateId,
+    decimal? OwnAmount,
+    decimal? OwnAmountPercentage,
+    decimal? InheritedAmount,
+    decimal? InheritedAmountPercentage,
+    string InheritedFrom);
 
 /// <summary>The speeds offered as columns, so the "+ Speed" picker shows real
 /// names rather than ids.</summary>

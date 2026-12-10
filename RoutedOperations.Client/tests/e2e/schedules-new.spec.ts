@@ -448,6 +448,50 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await page.keyboard.press('Escape');
   });
 
+  // Spec 2026-12-09 M6: the base day carries its own collection window.
+  // Collect from 08:00 / Collect by 12:00 / Deliver by 17:00 with a fixed
+  // pickup time is saved on the schedule, with no client override needed.
+  test('Operating days: Collect from 08:00, Collect by 12:00 and pickup mode save on the day', async ({ page }) => {
+    let putBody: any = null;
+    await stubApis(page);
+    await page.route('**/api/v2/schedules/1042', async (route) => {
+      if (route.request().method() === 'PUT') {
+        putBody = await route.request().postDataJSON();
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ response: V2_DETAIL }),
+        });
+      }
+      return route.fallback();
+    });
+    await page.goto('/schedules-new');
+    await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
+    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+
+    await page.getByTestId('days-tab-collect-from-1').fill('08:00');
+    const collectBy = page.getByTestId('days-tab-collect-by-1');
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+
+    // A Collect by before Collect from is refused on the day.
+    await collectBy.fill('07:30');
+    await expect(page.getByText('Collect by must be after Collect from (08:00).')).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    await collectBy.fill('12:00');
+    await page.getByTestId('days-tab-deliver-by-1').fill('17:00');
+    await page.getByTestId('days-tab-pickup-time-mode-1').selectOption('fixed');
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect.poll(() => putBody).not.toBeNull();
+
+    const mon = (putBody.dayWindows as Array<Record<string, unknown>>).find((d) => d.dayOfWeek === 1);
+    expect(mon).toMatchObject({ startTime: '08:00', pickupWindowEnd: '12:00', endTime: '17:00', pickupTimeMode: 'fixed' });
+    // Tuesday was not touched, so it goes out with no Collect by and no mode.
+    const tue = (putBody.dayWindows as Array<Record<string, unknown>>).find((d) => d.dayOfWeek === 2);
+    expect(tue).toMatchObject({ pickupWindowEnd: null, pickupTimeMode: null });
+  });
+
   test('Recurring Routes tab renders routes with schedule chip + type filter', async ({ page }) => {
     await stubApis(page);
     await page.goto('/schedules-new');

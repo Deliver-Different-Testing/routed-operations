@@ -30,17 +30,16 @@ import { NewScheduleModal } from '../components/schedules-new/NewScheduleModal';
 import { CopyScheduleModal } from '../components/schedules-new/CopyScheduleModal';
 import { Modal } from '../components/common/Modal';
 import { BundleModal } from '../components/schedules-new/BundleModal';
-import { depotLabel, postcodeGroupLabel, postcodePluralLabel } from '../lib/tenantLabels';
+import { postcodeGroupLabel, postcodePluralLabel } from '../lib/tenantLabels';
 // Territory maintenance, reused verbatim from the legacy /schedules page.
-// Those three tabs are the ONLY surface that maintains the zone / zip /
-// zone-group / depot rows themselves (BulkZonePostcode, ZoneZip, ZoneName,
-// ZoneGroup, tblBulkRegion), and they lived on a page scheduled for
+// Those two tabs are the ONLY surface that maintains the zone / zip /
+// zone-group rows themselves (BulkZonePostcode, ZoneZip, ZoneName,
+// ZoneGroup), and they lived on a page scheduled for
 // retirement once ops sign off on this one. Picking a schedule's active
 // zones is a different thing and already lives in the detail modal's
 // Coverage tab; this is the data those ticks choose from.
 import { ZonesTab } from './schedules/ZonesTab';
 import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
-import { DepotsTab } from './schedules/DepotsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
 import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch, Table } from '@mantine/core';
@@ -76,14 +75,15 @@ function isTab(v: string | null): v is Tab {
   return v != null && (TABS as string[]).includes(v);
 }
 
-/** Sub-views inside the Zone groups tab (pricing spec 3.2: ZoneGroupsTab,
- *  ZonesTab and DepotsTab are re-homed as sub-views, not as sibling tabs). */
-type ZoneGroupsView = 'groups' | 'zones' | 'depots';
+/** Sub-views inside the Zone groups tab (pricing spec 3.2: ZoneGroupsTab
+ *  and ZonesTab are re-homed as sub-views, not as sibling tabs). The Depots
+ *  sub-view went in spec 2026-12-09 B2: its only job beyond a read-only list
+ *  was the per-client depot limit, whose table held no rows on any tenant. */
+type ZoneGroupsView = 'groups' | 'zones';
 
-const ZONE_GROUP_VIEWS: ZoneGroupsView[] = ['groups', 'zones', 'depots'];
+const ZONE_GROUP_VIEWS: ZoneGroupsView[] = ['groups', 'zones'];
 
-/** Sub-view labels. Depots are the same DB entity on both tenants under
- *  different operator words, so that one reads from tenantLabels.
+/** Sub-view labels.
  *  ZG5 / D3 (Marcus 11 Nov): on NZ the "zones" view is a list of every
  *  postcode with its group and zone, so it reads "Postcodes" there. US
  *  keeps "Zones": its grid is ZoneZip rows under zone names, and nobody
@@ -97,7 +97,6 @@ const ZONE_GROUP_VIEWS: ZoneGroupsView[] = ['groups', 'zones', 'depots'];
  *  shows, so it reads "Zone Groups" on US. */
 function zoneGroupsViewLabel(v: ZoneGroupsView, isUs: boolean): string {
   if (v === 'groups') return isUs ? 'Zone Groups' : postcodeGroupLabel(false, true);
-  if (v === 'depots') return depotLabel(isUs, true);
   return isUs ? 'Zones' : postcodePluralLabel(false);
 }
 
@@ -129,6 +128,8 @@ export default function SchedulesNew() {
         const nextParams = next === 'schedules' ? new URLSearchParams(prev) : writeFilters(prev, EMPTY_FILTERS);
         if (next === 'schedules') nextParams.delete('tab');
         else nextParams.set('tab', next);
+        // Spec A6: run= and client= open a run on the Linehaul tab; they mean nothing elsewhere.
+        if (next !== 'linehaul') { nextParams.delete('run'); nextParams.delete('client'); }
         return nextParams;
       },
       { replace: true },
@@ -147,7 +148,10 @@ export default function SchedulesNew() {
     setZoneGroupsView(next);
     setMountedViews((prev) => (prev.has(next) ? prev : new Set(prev).add(next)));
   };
-  const viewHidden = (v: ZoneGroupsView) => (zoneGroupsView === v ? '' : 'hidden');
+  // Hide with the [hidden] attribute, not a 'hidden' class: there is no .hidden
+  // rule since Tailwind went (styles/base.css only styles [hidden]), so a class
+  // left every visited sub-view on screen, stacked (spec 2026-12-09 M1).
+  const viewHidden = (v: ZoneGroupsView) => zoneGroupsView !== v;
   // Sync openScheduleId with the ?edit=<id> query param so schedule
   // detail modals get sharable URLs and survive page reload.
   const openScheduleId = useMemo(() => {
@@ -218,8 +222,8 @@ export default function SchedulesNew() {
             are attached to it, overrides stay linked to their base, and the
             recurring routes and linehaul runs that deliver it sit alongside
             instead of on a separate page. Zone groups maintains the{' '}
-            {postcodeGroupLabel(isUs, true).toLowerCase()}, zones and{' '}
-            {depotLabel(isUs, true).toLowerCase()} that schedules point at.
+            {postcodeGroupLabel(isUs, true).toLowerCase()} and zones that
+            schedules point at.
           </Text>
         </Box>
         {/* New Schedule belongs to the schedule tabs only. Under Zone groups
@@ -268,7 +272,7 @@ export default function SchedulesNew() {
         <Box className={classes.box4}>
           {/* Sub-view switcher. Deliberately a different control from the
               tab bar above (pills, not underlined tabs) so the nesting is
-              visible: these three sit INSIDE Zone groups. */}
+              visible: these two sit INSIDE Zone groups. */}
           <Radio.Group
             value={zoneGroupsView}
             onChange={(v) => selectZoneGroupsView(v as ZoneGroupsView)}
@@ -282,13 +286,10 @@ export default function SchedulesNew() {
           </Radio.Group>
 
           {mountedViews.has('groups') && (
-            <div className={viewHidden('groups')}><ZoneGroupsTab onOpenSchedule={openBase} /></div>
+            <div hidden={viewHidden('groups')}><ZoneGroupsTab onOpenSchedule={openBase} /></div>
           )}
           {mountedViews.has('zones') && (
-            <div className={viewHidden('zones')}><ZonesTab /></div>
-          )}
-          {mountedViews.has('depots') && (
-            <div className={viewHidden('depots')}><DepotsTab /></div>
+            <div hidden={viewHidden('zones')}><ZonesTab /></div>
           )}
         </Box>
       )}

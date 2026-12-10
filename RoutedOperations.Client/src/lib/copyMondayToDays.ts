@@ -19,6 +19,10 @@ export interface CopyableDay {
   endTime: string;
   cutoffDay: number | null;
   cutoffTime: string | null;
+  /** Spec 2026-12-09 M6: Collect by and pickup time mode, copied with the
+   *  rest of Monday's window. Optional so callers without them still fit. */
+  pickupWindowEnd?: string | null;
+  pickupTimeMode?: string | null;
 }
 
 /** Index 0 = Monday, 6 = Sunday, the order the editor keeps its days in. */
@@ -31,6 +35,8 @@ export function copyMondayToOtherDays<T extends CopyableDay>(days: T[]): T[] {
       ...d,
       startTime: monday.startTime,
       endTime: monday.endTime,
+      pickupWindowEnd: monday.pickupWindowEnd,
+      pickupTimeMode: monday.pickupTimeMode,
       cutoffTime: monday.cutoffTime,
       cutoffDay: monday.cutoffDay == null ? null : ((monday.cutoffDay - 1 + i) % 7) + 1,
     };

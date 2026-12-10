@@ -396,6 +396,10 @@ export function NewScheduleModal({ open, onClose }: Props) {
         endTime: d.endTime,
         cutoffDay: d.cutoffDay,
         cutoffTime: d.cutoffTime,
+        // Spec 2026-12-09 M6: Collect by and pickup time mode are set in
+        // the schedule editor after create, not on this form.
+        pickupWindowEnd: null,
+        pickupTimeMode: null,
       })).filter((_d, i) => days[i].enabled),
       // F7 (Steve 2026-09-20): send null when the operator did not
       // populate zones/linehauls, so the backend's null-guard preserves

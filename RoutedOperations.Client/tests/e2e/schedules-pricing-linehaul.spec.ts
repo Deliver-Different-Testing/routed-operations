@@ -2,8 +2,9 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 
 /**
  * E2E for the three surfaces added to Schedules NEW on 2026-11-02:
- * the Pricing tab (spec 3.3), the Linehaul tab (spec 12.2), the per-client
- * depot limits on the Depots sub-view, and the zone-group map panel (11.8).
+ * the Pricing tab (spec 3.3), the Linehaul tab (spec 12.2) and the zone-group
+ * map panel (11.8). The per-client depot limits went with the Depots sub-view
+ * in spec 2026-12-09 B2.
  *
  * Every /api/* call is stubbed, so no database is needed. What these cover is
  * the half the service tests cannot see: whether the SCREEN says the right
@@ -73,44 +74,43 @@ const RUNS = [
     fromDepotId: 8, fromDepotName: 'Auckland',
     toDepotId: 4, toDepotName: 'Hamilton',
     startTime: '05:00', despatchTime: '07:30',
-    anySpeed: { speedId: null, speedName: 'Any speed', rateId: 10, amount: 18, amountPercentage: null },
+    anySpeed: { speedId: null, speedName: 'Default price', rateId: 10, amount: 18, amountPercentage: null },
     speedCells: [],
     scheduleRateCount: 223,
     scheduleMinAmount: 0,
     scheduleMaxAmount: 41.2,
     usedBySchedules: ['1 hr. 5am run Auckland > Hamilton', 'BOP Regional Home Delivery 11am'],
+    runSpeeds: [{ speedId: 112, name: 'Overnight' }],
   },
   {
     runId: 2, runName: 'AKL to TNG 6am - 286',
     fromDepotId: 8, fromDepotName: 'Auckland',
     toDepotId: 3, toDepotName: 'Tauranga',
     startTime: '06:00', despatchTime: null,
-    anySpeed: { speedId: null, speedName: 'Any speed', rateId: null, amount: null, amountPercentage: null },
+    anySpeed: { speedId: null, speedName: 'Default price', rateId: null, amount: null, amountPercentage: null },
     speedCells: [],
     scheduleRateCount: 0,
     scheduleMinAmount: null,
     scheduleMaxAmount: null,
     usedBySchedules: [],
+    runSpeeds: [{ speedId: 112, name: 'Overnight' }],
   },
 ];
 
-const SCHEDULE_RATES = [
+/** GET /linehaul-rates/runs/{runId}/schedule-list: every schedule on the run (spec A4, A5). */
+const RUN_SCHEDULES = [
   {
-    rateId: 101, scheduleId: 694, scheduleName: 'BOP Regional Home Delivery 11am',
-    speedId: null, speedName: 'Any speed', clientId: null, clientCode: null,
-    amount: 37.7044, amountPercentage: null, active: true,
+    scheduleId: 694, scheduleName: 'BOP Regional Home Delivery 11am', bulkRunScheduleIds: [5001, 5002],
+    isDefault: true, isRetired: false, isActive: true, speedId: 112, speedName: 'Overnight',
+    ownRateId: 101, ownAmount: 37.7044, ownAmountPercentage: null,
+    inheritedAmount: 18, inheritedAmountPercentage: null, inheritedFrom: 'runDefault',
   },
   {
-    rateId: 102, scheduleId: 697, scheduleName: 'BOP Regional Home Delivery 5am',
-    speedId: null, speedName: 'Any speed', clientId: null, clientCode: null,
-    amount: 17.0201, amountPercentage: null, active: true,
+    scheduleId: 697, scheduleName: 'BOP Regional Home Delivery 5am', bulkRunScheduleIds: [5003],
+    isDefault: true, isRetired: false, isActive: true, speedId: 112, speedName: 'Overnight',
+    ownRateId: 102, ownAmount: 17.0201, ownAmountPercentage: null,
+    inheritedAmount: 18, inheritedAmountPercentage: null, inheritedFrom: 'runDefault',
   },
-];
-
-const DEPOT_LIMITS = [
-  { id: 8, name: 'Auckland', active: true, offForClient: false },
-  { id: 4, name: 'Hamilton', active: true, offForClient: true },
-  { id: 3, name: 'Tauranga', active: false, offForClient: false },
 ];
 
 /** Two of the group's four codes have a boundary; the other two do not. */
@@ -382,7 +382,7 @@ test.describe('Linehaul tab', () => {
         toDepots: [{ depotId: 4, name: 'Hamilton' }, { depotId: 3, name: 'Tauranga' }],
         speeds: SPEEDS,
       }));
-    await page.route('**/api/linehaul-rates/runs/*/schedules**', (r) => json(r, SCHEDULE_RATES));
+    await page.route('**/api/linehaul-rates/runs/*/schedule-list**', (r) => json(r, RUN_SCHEDULES));
     await page.route('**/api/linehaul-rates?**', (route: Route) => {
       const to = new URL(route.request().url()).searchParams.get('toDepotId');
       return json(route, to ? RUNS.filter((x) => String(x.toDepotId) === to) : RUNS);
@@ -411,7 +411,7 @@ test.describe('Linehaul tab', () => {
     await expect(page.getByText('none').first()).toBeVisible();
   });
 
-  test('expanding a run lists the schedules that price it', async ({ page }) => {
+  test('expanding a run lists its schedules with their own prices', async ({ page }) => {
     await stubLinehaul(page);
     await page.goto('/schedules-new?tab=linehaul');
 
@@ -419,29 +419,17 @@ test.describe('Linehaul tab', () => {
     const table = page.getByTestId('lh-schedules-1');
     await expect(table).toBeVisible();
     await expect(table.getByText('BOP Regional Home Delivery 11am')).toBeVisible();
-    await expect(page.getByTestId('lh-schedule-cell-101')).toHaveValue('37.70');
-    await expect(page.getByTestId('lh-schedule-cell-102')).toHaveValue('17.02');
+    await expect(page.getByTestId('lh-sched-cell-694')).toHaveValue('37.70');
+    await expect(page.getByTestId('lh-sched-cell-697')).toHaveValue('17.02');
   });
 
-  test('a run with no schedule prices says the run price applies when the run has one', async ({ page }) => {
+  test('a run no schedule uses says so', async ({ page }) => {
     await stubLinehaul(page);
-    await page.route('**/api/linehaul-rates/runs/*/schedules**', (r) => json(r, []));
-    await page.goto('/schedules-new?tab=linehaul');
-
-    await page.getByTestId('lh-run-toggle-1').click();
-    await expect(page.getByText(/every schedule using it pays the run price above/)).toBeVisible();
-  });
-
-  test('a run with no price at all says each schedule is billed the price on its own leg', async ({ page }) => {
-    // Billing falls back to the leg's Amount when no rate row matches, so
-    // "pays the run price above" would point at an empty cell.
-    await stubLinehaul(page);
-    await page.route('**/api/linehaul-rates/runs/*/schedules**', (r) => json(r, []));
+    await page.route('**/api/linehaul-rates/runs/*/schedule-list**', (r) => json(r, []));
     await page.goto('/schedules-new?tab=linehaul');
 
     await page.getByTestId('lh-run-toggle-2').click();
-    await expect(page.getByText(/billed the price on its own leg in the schedule editor/)).toBeVisible();
-    await expect(page.getByText(/pays the run price above/)).toHaveCount(0);
+    await expect(page.getByText('No schedule uses this run.')).toBeVisible();
   });
 
   test('a schedule price the server refuses goes back to the saved figure', async ({ page }) => {
@@ -455,43 +443,11 @@ test.describe('Linehaul tab', () => {
     await page.goto('/schedules-new?tab=linehaul');
 
     await page.getByTestId('lh-run-toggle-1').click();
-    const cell = page.getByTestId('lh-schedule-cell-101');
+    const cell = page.getByTestId('lh-sched-cell-694');
     await expect(cell).toHaveValue('37.70');
     await cell.fill('');
     await cell.blur();
     await expect(cell).toHaveValue('37.70');
-  });
-
-  test('a run priced only for one speed says the other speeds bill the leg', async ({ page }) => {
-    // Review round 2, F4: a speed-only price used to read as "the run price
-    // applies", but a job at any other speed is billed its leg.
-    await stubLinehaul(page);
-    const speedOnly = {
-      ...RUNS[1],
-      speedCells: [{ speedId: 5, speedName: 'Overnight', rateId: 12, amount: 9, amountPercentage: null }],
-    };
-    await page.route('**/api/linehaul-rates?**', (r) => json(r, [RUNS[0], speedOnly]));
-    await page.route('**/api/linehaul-rates', (route: Route) =>
-      route.request().method() === 'GET' ? json(route, [RUNS[0], speedOnly]) : route.fallback());
-    await page.route('**/api/linehaul-rates/runs/*/schedules**', (r) => json(r, []));
-    await page.goto('/schedules-new?tab=linehaul');
-
-    await page.getByTestId('lh-run-toggle-2').click();
-    await expect(page.getByText(/only for some speeds/)).toBeVisible();
-    await expect(page.getByText(/pays the run price above/)).toHaveCount(0);
-  });
-
-  test('a run whose schedule prices were all cleared says no schedule carries its own price', async ({ page }) => {
-    // Review round 2, F4: cleared (inactive) rows used to fill the table with
-    // blank boxes instead of the sentence.
-    await stubLinehaul(page);
-    await page.route('**/api/linehaul-rates/runs/*/schedules**', (r) =>
-      json(r, SCHEDULE_RATES.map((s) => ({ ...s, amount: null, active: false }))));
-    await page.goto('/schedules-new?tab=linehaul');
-
-    await page.getByTestId('lh-run-toggle-1').click();
-    await expect(page.getByText(/every schedule using it pays the run price above/)).toBeVisible();
-    await expect(page.getByTestId('lh-schedules-1')).toHaveCount(0);
   });
 
   test('a saved schedule price stays on screen when only the refresh afterwards fails', async ({ page }) => {
@@ -499,18 +455,18 @@ test.describe('Linehaul tab', () => {
     // failed refresh put the old figure back although the new one was saved.
     await stubLinehaul(page);
     let scheduleGets = 0;
-    await page.route('**/api/linehaul-rates/runs/*/schedules**', (r) =>
+    await page.route('**/api/linehaul-rates/runs/*/schedule-list**', (r) =>
       ++scheduleGets === 1
-        ? json(r, SCHEDULE_RATES)
+        ? json(r, RUN_SCHEDULES)
         : r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"refresh failed"}' }));
     await page.route('**/api/linehaul-rates', (route: Route) =>
       route.request().method() === 'PUT'
-        ? json(route, { speedId: null, speedName: 'Any speed', rateId: 101, amount: 40, amountPercentage: null })
+        ? json(route, { speedId: null, speedName: 'Default price', rateId: 101, amount: 40, amountPercentage: null })
         : route.fallback());
     await page.goto('/schedules-new?tab=linehaul');
 
     await page.getByTestId('lh-run-toggle-1').click();
-    const cell = page.getByTestId('lh-schedule-cell-101');
+    const cell = page.getByTestId('lh-sched-cell-694');
     await expect(cell).toHaveValue('37.70');
     await cell.fill('40');
     await cell.blur();
@@ -550,7 +506,7 @@ test.describe('Linehaul tab', () => {
     await page.route('**/api/linehaul-rates', (route: Route) => {
       if (route.request().method() !== 'PUT') return route.fallback();
       body = route.request().postDataJSON();
-      return json(route, { speedId: null, speedName: 'Any speed', rateId: 10, amount: 19.75, amountPercentage: null });
+      return json(route, { speedId: null, speedName: 'Default price', rateId: 10, amount: 19.75, amountPercentage: null });
     });
 
     await page.goto('/schedules-new?tab=linehaul');
@@ -560,84 +516,6 @@ test.describe('Linehaul tab', () => {
 
     await expect.poll(() => body).not.toBeNull();
     expect(body).toMatchObject({ linehaulRunId: 1, scheduleId: null, speedId: null, amount: 19.75 });
-  });
-});
-
-// ─── DEPOT LIMITS ──────────────────────────────────────────────────────────
-
-test.describe('Per-client depot limits', () => {
-  async function stubDepots(page: Page) {
-    await stubCommon(page);
-    await page.route('**/api/territory/bootstrap', (r) =>
-      json(r, {
-        countryCode: 'NZ',
-        depots: DEPOT_LIMITS.map((d) => ({ id: d.id, name: d.name, active: d.active })),
-        postcodeGroups: [], nzPostcodes: [], usZipZones: [], zoneNames: [], zoneGroups: [],
-      }));
-    await page.route('**/api/territory/depots', (r) =>
-      json(r, DEPOT_LIMITS.map((d) => ({ id: d.id, name: d.name, active: d.active }))));
-    await page.route('**/api/territory/depots/client-limits**', (r) => json(r, DEPOT_LIMITS));
-    await page.route('**/api/territory/postcode-groups?**', (r) => json(r, []));
-  }
-
-  test('picking a client switches the table into the limit editor', async ({ page }) => {
-    await stubDepots(page);
-    await page.goto('/schedules-new?tab=zonegroups');
-    await page.getByRole('radio', { name: 'Depots', exact: true }).click();
-
-    await pickClient(page, 'depot-client-picker', 'WOOP', 'WOOP Woop Ltd');
-
-    await expect(page.getByRole('columnheader', { name: /For WOOP Woop Ltd/ })).toBeVisible();
-    await expect(page.getByTestId('depot-client-toggle-8')).toBeChecked();
-    await expect(page.getByTestId('depot-client-toggle-4')).not.toBeChecked();
-  });
-
-  test('a depot that is off everywhere cannot be turned on for one client', async ({ page }) => {
-    // Two different switches, and the row has to say which one is holding it
-    // off or an operator ticks a box that cannot help.
-    await stubDepots(page);
-    await page.goto('/schedules-new?tab=zonegroups');
-    await page.getByRole('radio', { name: 'Depots', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Show inactive' }).check();
-
-    await pickClient(page, 'depot-client-picker', 'WOOP', 'WOOP Woop Ltd');
-
-    const inactive = page.getByTestId('depot-client-toggle-3');
-    await expect(inactive).toBeDisabled();
-    await expect(page.getByText('Off everywhere', { exact: true })).toBeVisible();
-  });
-
-  test('unticking a depot posts off for that client', async ({ page }) => {
-    await stubDepots(page);
-    let body: Record<string, unknown> | null = null;
-    await page.route('**/api/territory/depots/*/client-limit', (route: Route) => {
-      body = route.request().postDataJSON();
-      return json(route, { id: 8, name: 'Auckland', active: true, offForClient: true });
-    });
-
-    await page.goto('/schedules-new?tab=zonegroups');
-    await page.getByRole('radio', { name: 'Depots', exact: true }).click();
-    await pickClient(page, 'depot-client-picker', 'WOOP', 'WOOP Woop Ltd');
-    // click(), not uncheck(): the box is controlled and only flips once the
-    // POST resolves, so uncheck() reports the state as unchanged.
-    await page.getByTestId('depot-client-toggle-8').click();
-
-    await expect.poll(() => body).not.toBeNull();
-    expect(body).toMatchObject({ clientId: 16867, off: true });
-  });
-
-  test('the client picker searches, because the server caps the list', async ({ page }) => {
-    // A plain dropdown cannot reach a client past the server's 200-row cap,
-    // and nothing on screen would say why it is missing.
-    await stubDepots(page);
-    await page.goto('/schedules-new?tab=zonegroups');
-    await page.getByRole('radio', { name: 'Depots', exact: true }).click();
-
-    const search = page.getByTestId('depot-client-picker');
-    await expect(search).toBeVisible();
-    await search.fill('ASURE');
-    await expect(page.getByRole('option', { name: 'ASURE Asure Quality' }))
-      .toHaveText('ASURE Asure Quality');
   });
 });
 

@@ -1,19 +1,30 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { LoadingState } from '../../components/common/LoadingState';
 import { useToast } from '../../context/ToastContext';
 import {
   linehaulRateService,
   type LinehaulBootstrap,
   type LinehaulRunRate,
-  type LinehaulScheduleRate,
+  type LinehaulRunSchedule,
   type LinehaulSpeedCell,
 } from '../../services/linehaulRateService';
+import { formatZonePercent } from '../../lib/linehaulLegRules';
+import {
+  addableSpeeds, clientLabelFor, inheritedFromText, sameNameIds, speedCellEditable, speedColumns as columnsFor,
+  type PendingSpeed, type PickedClient,
+} from './linehaulTabRules';
 import { ClientPicker } from '../../components/common/ClientPicker';
 import { NativeSelect, TextInput, UnstyledButton, Group, Text, Box, Table } from '@mantine/core';
 import styles from './LinehaulTab.module.css';
 
 const money = (v: number | null | undefined) =>
   v == null ? '' : v.toFixed(2);
+
+const idParam = (v: string | null): number | null => {
+  const n = Number(v);
+  return v && Number.isInteger(n) && n > 0 ? n : null;
+};
 
 /** What the operator typed, parsed. Empty clears the price. `error` set means
  *  nothing was sent and the message is the one to show. */
@@ -43,22 +54,33 @@ function parseAmount(text: string): { value: number | null; error: string | null
 export function LinehaulTab() {
   const toast = useToast();
   const [boot, setBoot] = useState<LinehaulBootstrap | null>(null);
-  const [clientName, setClientName] = useState<string | null>(null);
+  const [pickedClient, setPickedClient] = useState<PickedClient | null>(null);
   const [fromDepotId, setFromDepotId] = useState<number | null>(null);
   const [toDepotId, setToDepotId] = useState<number | null>(null);
-  const [clientId, setClientId] = useState<number | null>(null);
+  // Spec A6. The open run and the client live in the URL (?run=&client=), so a
+  // link from a locked leg price lands here with that run open, and a later
+  // change to the URL is followed rather than ignored after the first render.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const clientId = idParam(searchParams.get('client'));
+  const expanded = idParam(searchParams.get('run'));
+  const setParam = useCallback((name: 'run' | 'client', value: number | null) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value == null) next.delete(name); else next.set(name, String(value));
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
   const [runs, setRuns] = useState<LinehaulRunRate[]>([]);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState('');
 
-  const [expanded, setExpanded] = useState<number | null>(null);
-  const [scheduleRates, setScheduleRates] = useState<LinehaulScheduleRate[]>([]);
-  // A cleared schedule price is kept as an inactive row (it bills nothing),
-  // so it is neither listed nor counted (review round 2, F4).
-  const activeScheduleRates = scheduleRates.filter((s) => s.active);
+  const [schedules, setSchedules] = useState<LinehaulRunSchedule[]>([]);
   const [scheduleLoading, setScheduleLoading] = useState(false);
 
   const [addingSpeedFor, setAddingSpeedFor] = useState<number | null>(null);
+  // Columns added with "+ Speed" that had nothing to seed from, so no row was
+  // written. Kept locally so the column is there to type into (spec A3).
+  const [pending, setPending] = useState<PendingSpeed[]>([]);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -81,8 +103,31 @@ export function LinehaulTab() {
 
   useEffect(() => { void load(); }, [load]);
 
-  // Collapse on filter change: the open run may not be in the new list.
-  useEffect(() => { setExpanded(null); setScheduleRates([]); }, [fromDepotId, toDepotId, clientId]);
+  const loadSchedules = useCallback(async (runId: number) => {
+    const res = await linehaulRateService.runSchedules(runId, clientId);
+    setSchedules(res.response ?? []);
+  }, [clientId]);
+
+  // The open run's schedules follow the run and the client in the URL.
+  useEffect(() => {
+    if (expanded == null) { setSchedules([]); return; }
+    let cancelled = false;
+    setScheduleLoading(true);
+    linehaulRateService.runSchedules(expanded, clientId)
+      .then((res) => { if (!cancelled) setSchedules(res.response ?? []); })
+      .catch((e) => { if (!cancelled) { toast.show((e as Error).message, 'error'); setSchedules([]); } })
+      .finally(() => { if (!cancelled) setScheduleLoading(false); });
+    return () => { cancelled = true; };
+  }, [expanded, clientId, toast]);
+
+  // Pending columns belong to the client they were added for.
+  useEffect(() => { setPending([]); }, [clientId]);
+
+  // A depot filter change closes the open run: it may not be in the new list.
+  const changeDepot = (set: (v: number | null) => void, v: number | null) => {
+    set(v);
+    setParam('run', null);
+  };
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -93,31 +138,13 @@ export function LinehaulTab() {
       || r.toDepotName.toLowerCase().includes(needle));
   }, [runs, q]);
 
-  /** Speed columns are the union across the visible runs, so a price added to
-   *  one run gives every run that column rather than a ragged table. */
-  const speedColumns = useMemo(() => {
-    const seen = new Map<number, string>();
-    for (const r of filtered) {
-      for (const c of r.speedCells) {
-        if (c.speedId != null && !seen.has(c.speedId)) seen.set(c.speedId, c.speedName);
-      }
-    }
-    return [...seen.entries()].map(([speedId, name]) => ({ speedId, name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [filtered]);
+  /** Speed columns are the union across the visible runs (see linehaulTabRules.speedColumns). */
+  const speedColumns = useMemo(() => columnsFor(filtered, pending), [filtered, pending]);
+  const sameName = useMemo(() => sameNameIds(schedules), [schedules]);
 
-  const clientLabel = clientName ?? 'Default';
+  const clientLabel = clientLabelFor(clientId, pickedClient);
 
-  const toggleRun = async (runId: number) => {
-    if (expanded === runId) { setExpanded(null); setScheduleRates([]); return; }
-    setExpanded(runId);
-    setScheduleLoading(true);
-    try {
-      const res = await linehaulRateService.scheduleRates(runId, clientId);
-      setScheduleRates(res.response ?? []);
-    } catch (e) { toast.show((e as Error).message, 'error'); setScheduleRates([]); }
-    finally { setScheduleLoading(false); }
-  };
+  const toggleRun = (runId: number) => setParam('run', expanded === runId ? null : runId);
 
   const commit = async (
     key: string,
@@ -136,22 +163,32 @@ export function LinehaulTab() {
     // in the box, since the new one is the price now (review round 2, F3).
     try {
       await load();
-      if (expanded != null && body.scheduleId != null) {
-        const res = await linehaulRateService.scheduleRates(expanded, clientId);
-        setScheduleRates(res.response ?? []);
-      }
+      // Any price on the run can change what an open schedule inherits.
+      if (expanded != null) await loadSchedules(expanded);
     } catch (e) { toast.show(`Saved, but the list did not refresh: ${(e as Error).message}`, 'error'); }
     finally { setBusyKey(null); }
     return true;
   };
 
-  const addSpeed = async (runId: number, speedId: number) => {
-    setBusyKey(`add-${runId}`);
+  // Spec A3. Reads what the server returns: a row id means a price was
+  // written (seeded from the run-level figure charged today); none means there
+  // was nothing to seed from and nothing was written, so it says that instead.
+  const addSpeed = async (run: LinehaulRunRate, speedId: number) => {
+    const name = run.runSpeeds.find((s) => s.speedId === speedId)?.name ?? `#${speedId}`;
+    setBusyKey(`add-${run.runId}`);
     try {
-      await linehaulRateService.addSpeedColumn(runId, speedId, clientId);
+      const res = await linehaulRateService.addSpeedColumn(run.runId, speedId, clientId);
+      const cell = res.response;
       setAddingSpeedFor(null);
-      await load();
-      toast.show('Speed column added, seeded from the any-speed price', 'success');
+      setPending((p) => [...p, { runId: run.runId, speedId, name }]);
+      if (cell?.rateId != null) {
+        await load();
+        const figure = cell.amount != null ? money(cell.amount)
+          : cell.amountPercentage != null ? formatZonePercent(cell.amountPercentage) : 'no figure';
+        toast.show(`${name} column added on ${run.runName} at ${figure}, the price jobs at this speed already paid.`, 'success');
+      } else {
+        toast.show(`${name} column added on ${run.runName} with no price. Nothing was saved: jobs at this speed pay what they paid before until you type a price.`, 'info');
+      }
     } catch (e) { toast.show((e as Error).message, 'error'); }
     finally { setBusyKey(null); }
   };
@@ -164,7 +201,7 @@ export function LinehaulTab() {
           <NativeSelect
             value={fromDepotId ?? ''}
             data-testid="lh-from-depot"
-            onChange={(e) => setFromDepotId(e.target.value ? Number(e.target.value) : null)}
+            onChange={(e) => changeDepot(setFromDepotId, e.target.value ? Number(e.target.value) : null)}
           >
             <option value="">any</option>
             {(boot?.fromDepots ?? []).map((d) => (
@@ -175,7 +212,7 @@ export function LinehaulTab() {
           <NativeSelect
             value={toDepotId ?? ''}
             data-testid="lh-to-depot"
-            onChange={(e) => setToDepotId(e.target.value ? Number(e.target.value) : null)}
+            onChange={(e) => changeDepot(setToDepotId, e.target.value ? Number(e.target.value) : null)}
           >
             <option value="">any</option>
             {(boot?.toDepots ?? []).map((d) => (
@@ -185,9 +222,9 @@ export function LinehaulTab() {
           <label className={styles.s1}>Client</label>
           <ClientPicker
             value={clientId}
-            defaultLabel="Default"
+            defaultLabel="All clients"
             testId="lh-client"
-            onChange={(id, label) => { setClientId(id); setClientName(label); }}
+            onChange={(id, label) => { setPickedClient(id == null ? null : { id, name: label }); setParam('client', id); }}
           />
         </Group>
         <TextInput w={192}
@@ -200,8 +237,8 @@ export function LinehaulTab() {
 
       <Text component="p" mb={8} className={styles.s2}>
         {loading ? 'Loading...' : `${filtered.length} run${filtered.length === 1 ? '' : 's'}`}
-        {' '}- prices shown for <Text component="span" fw={500}>{clientLabel}</Text>. A run also carries
-        per-schedule prices; open a run to see and edit them.
+        {' '}- prices shown for <Text component="span" fw={500}>{clientLabel}</Text>. Open a run to see
+        {clientId == null ? ' its schedules' : ' the schedules this client could book on it'} and their prices.
       </Text>
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s3}>
@@ -211,7 +248,7 @@ export function LinehaulTab() {
               <Table.Th className={styles.s7}>Run</Table.Th>
               <Table.Th className={styles.s7}>From</Table.Th>
               <Table.Th className={styles.s7}>To</Table.Th>
-              <Table.Th className={styles.s8}>Any speed</Table.Th>
+              <Table.Th className={styles.s8}>Default price</Table.Th>
               {speedColumns.map((c) => (
                 <Table.Th key={c.speedId} className={styles.s8}>{c.name}</Table.Th>
               ))}
@@ -258,8 +295,14 @@ export function LinehaulTab() {
                         ?? { speedId: c.speedId, speedName: c.name, rateId: null, amount: null, amountPercentage: null };
                       return (
                         <Table.Td key={c.speedId} className={styles.s16}>
-                          <RunCell run={r} cell={cell} clientId={clientId}
-                            busyKey={busyKey} onCommit={commit} />
+                          {speedCellEditable(r, c.speedId) ? (
+                            <RunCell run={r} cell={cell} clientId={clientId}
+                              busyKey={busyKey} onCommit={commit} />
+                          ) : (
+                            <Text component="span" className={styles.s1}
+                              title={`No schedule on ${r.runName} books at ${c.name}.`}
+                              data-testid={`lh-cell-${r.runId}-${c.speedId}-unused`}>-</Text>
+                          )}
                         </Table.Td>
                       );
                     })}
@@ -283,17 +326,17 @@ export function LinehaulTab() {
                       {r.scheduleRateCount > r.usedBySchedules.length && ' ...'}
                     </Table.Td>
                     <Table.Td className={styles.s16}>
-                      {addingSpeedFor === r.runId ? (
+                      {addableSpeeds(r, speedColumns).length === 0 ? null : addingSpeedFor === r.runId ? (
                         <NativeSelect
                           autoFocus
                           defaultValue=""
                           data-testid={`lh-add-speed-${r.runId}`}
                           disabled={busyKey === `add-${r.runId}`}
-                          onChange={(e) => e.target.value && void addSpeed(r.runId, Number(e.target.value))}
+                          onChange={(e) => e.target.value && void addSpeed(r, Number(e.target.value))}
                           onBlur={() => setAddingSpeedFor(null)}
                         >
                           <option value="">Speed...</option>
-                          {(boot?.speeds ?? []).map((s) => (
+                          {addableSpeeds(r, speedColumns).map((s) => (
                             <option key={s.speedId} value={s.speedId}>{s.name}</option>
                           ))}
                         </NativeSelect>
@@ -301,6 +344,7 @@ export function LinehaulTab() {
                         <UnstyledButton
                           type="button"
                           onClick={() => setAddingSpeedFor(r.runId)}
+                          data-testid={`lh-add-speed-open-${r.runId}`}
                           className={styles.s19}
                         >
                           + Speed
@@ -312,10 +356,12 @@ export function LinehaulTab() {
                     <Table.Tr className={styles.s20}>
                       <Table.Td colSpan={8 + speedColumns.length} className={styles.s21}>
                         {scheduleLoading ? (
-                          <LoadingState>Loading schedule prices...</LoadingState>
-                        ) : activeScheduleRates.length === 0 ? (
+                          <LoadingState>Loading schedules...</LoadingState>
+                        ) : schedules.length === 0 ? (
                           <Text component="p" fs="italic" className={styles.s2}>
-                            {RUN_PRICE_SENTENCE[runPriceKind(r)]}
+                            {clientId == null
+                              ? 'No schedule uses this run.'
+                              : 'This client could not book any schedule that uses this run.'}
                           </Text>
                         ) : (
                           <Table className={styles.s22} data-testid={`lh-schedules-${r.runId}`}>
@@ -323,17 +369,18 @@ export function LinehaulTab() {
                               <Table.Tr className={styles.s6}>
                                 <Table.Th className={styles.s23}>Schedule</Table.Th>
                                 <Table.Th className={styles.s23}>Speed</Table.Th>
-                                <Table.Th className={styles.s23}>Client</Table.Th>
-                                <Table.Th className={styles.s24}>Price</Table.Th>
+                                <Table.Th className={styles.s24}>Price for {clientLabel}</Table.Th>
+                                <Table.Th className={styles.s23}>Charged without it</Table.Th>
                               </Table.Tr>
                             </Table.Thead>
                             <Table.Tbody>
-                              {activeScheduleRates.map((s) => (
+                              {schedules.map((s) => (
                                 <ScheduleRow
-                                  key={s.rateId}
+                                  key={s.scheduleId}
                                   row={s}
                                   runId={r.runId}
                                   clientId={clientId}
+                                  sameNameAs={sameName.get(s.scheduleId) ?? []}
                                   busyKey={busyKey}
                                   onCommit={commit}
                                 />
@@ -352,9 +399,9 @@ export function LinehaulTab() {
       </Box>
 
       <Text component="p" mt={8} fs="italic" className={styles.s2}>
-        A price resolves most specific first: the schedule's own price, then the run's price for that
-        speed, then its any-speed price, and a client row beats the default at every level. Clearing a
-        box removes that price and lets the next one up apply.
+        A job is charged the first price that exists of: the schedule's own price (a client's beats the
+        all-client one), the client's price on the run, the run's price for the job's speed, the run's
+        Default price, and only when none of these exists, the Amount on the schedule's own leg.
       </Text>
     </div>
   );
@@ -365,21 +412,6 @@ export function LinehaulTab() {
  * component declared inside the render is a new type on every parent render,
  * so React unmounts and remounts it and the box loses focus mid-keystroke.
  */
-// Billing falls back to the leg's own Amount when no rate row matches, so
-// the empty-state line must not point at a run price that is not there, and
-// a price for some speeds only leaves every other speed on the leg (F4).
-type RunPriceKind = 'any' | 'someSpeeds' | 'none';
-function runPriceKind(run: LinehaulRunRate): RunPriceKind {
-  const priced = (c: LinehaulSpeedCell) => c.amount != null || c.amountPercentage != null;
-  if (priced(run.anySpeed)) return 'any';
-  return run.speedCells.some(priced) ? 'someSpeeds' : 'none';
-}
-const RUN_PRICE_SENTENCE: Record<RunPriceKind, string> = {
-  any: 'No schedule carries its own price on this run, so every schedule using it pays the run price above.',
-  someSpeeds: 'No schedule carries its own price on this run, and the run is priced only for some speeds: a job at one of those speeds pays that run price, any other speed is billed the price on its own leg in the schedule editor.',
-  none: 'No schedule carries its own price on this run and the run has no price yet, so each schedule is billed the price on its own leg in the schedule editor.',
-};
-
 function RunCell({ run, cell, clientId, busyKey, onCommit }: {
   run: LinehaulRunRate;
   cell: LinehaulSpeedCell;
@@ -414,10 +446,16 @@ function RunCell({ run, cell, clientId, busyKey, onCommit }: {
   );
 }
 
-function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
-  row: LinehaulScheduleRate;
+/**
+ * One schedule in an opened run (spec A4, A5). The box is the viewed client's
+ * own price on this schedule (all-client with no client picked); empty means
+ * none, and the figure charged instead is shown beside it as inherited.
+ */
+function ScheduleRow({ row, runId, clientId, sameNameAs, busyKey, onCommit }: {
+  row: LinehaulRunSchedule;
   runId: number;
   clientId: number | null;
+  sameNameAs: number[];
   busyKey: string | null;
   onCommit: (
     key: string,
@@ -425,37 +463,58 @@ function ScheduleRow({ row, runId, clientId, busyKey, onCommit }: {
     text: string,
   ) => Promise<boolean>;
 }) {
-  const key = `sched-${row.rateId}`;
-  const [draft, setDraft] = useState(money(row.amount));
-  useEffect(() => { setDraft(money(row.amount)); }, [row.amount]);
+  const key = `sched-${row.scheduleId}`;
+  const [draft, setDraft] = useState(money(row.ownAmount));
+  useEffect(() => { setDraft(money(row.ownAmount)); }, [row.ownAmount]);
+  const inheritedFigure = row.inheritedAmount != null ? money(row.inheritedAmount)
+    : row.inheritedAmountPercentage != null ? formatZonePercent(row.inheritedAmountPercentage) : null;
   return (
-    <Table.Tr className={styles.s25}>
-      <Table.Td className={styles.s26}>{row.scheduleName}</Table.Td>
-      <Table.Td className={styles.s27}>{row.speedName}</Table.Td>
-      <Table.Td className={styles.s27}>
-        {row.clientId == null
-          ? <Text component="span" className={styles.s1}>Default</Text>
-          : (row.clientCode ?? `#${row.clientId}`)}
+    <Table.Tr className={styles.s25} data-testid={`lh-sched-row-${row.scheduleId}`}>
+      <Table.Td className={styles.s26}>
+        {row.scheduleName}
+        {!row.isDefault && <Text component="span" ml={6} className={styles.tag}>custom</Text>}
+        {row.isRetired && <Text component="span" ml={6} className={styles.tag}>retired</Text>}
+        {!row.isRetired && !row.isActive && <Text component="span" ml={6} className={styles.tag}>off</Text>}
+        <Text component="div" className={styles.ids} data-testid={`lh-sched-ids-${row.scheduleId}`}>
+          Schedule ID {row.scheduleId}
+          {row.bulkRunScheduleIds.length > 0 && ` (day rows ${row.bulkRunScheduleIds.join(', ')})`}
+          {sameNameAs.length > 0 && (
+            <Text component="span" ml={6} className={styles.dup} data-testid={`lh-sched-dup-${row.scheduleId}`}>
+              same name as ID {sameNameAs.join(', ')}
+            </Text>
+          )}
+        </Text>
       </Table.Td>
+      <Table.Td className={styles.s27}>{row.speedName}</Table.Td>
       <Table.Td className={styles.s28}>
         <TextInput w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums' } }}
           type="text"
           value={draft}
           disabled={busyKey === key}
-          data-testid={`lh-schedule-cell-${row.rateId}`}
-          aria-label={`Price for ${row.scheduleName}`}
+          data-testid={`lh-sched-cell-${row.scheduleId}`}
+          aria-label={`Price for ${row.scheduleName} (ID ${row.scheduleId})`}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => {
-            if (draft === money(row.amount)) return;
+            if (draft === money(row.ownAmount)) return;
             void onCommit(key, {
               linehaulRunId: runId,
               scheduleId: row.scheduleId,
-              speedId: row.speedId,
-              clientId: row.clientId ?? clientId,
-            }, draft).then((saved) => { if (!saved) setDraft(money(row.amount)); });
+              speedId: null,
+              clientId,
+            }, draft).then((saved) => { if (!saved) setDraft(money(row.ownAmount)); });
           }}
           placeholder="-"
         />
+        {row.ownAmount == null && row.ownAmountPercentage != null && (
+          <Text component="div" className={styles.ids}>{formatZonePercent(row.ownAmountPercentage)}</Text>
+        )}
+      </Table.Td>
+      <Table.Td className={styles.s27} data-testid={`lh-sched-inherited-${row.scheduleId}`}>
+        {row.inheritedFrom === 'varies'
+          ? 'varies by day'
+          : inheritedFigure == null
+            ? 'no price'
+            : <>{inheritedFigure} <Text component="span" className={styles.ids}>inherited from {inheritedFromText(row.inheritedFrom, clientId != null)}</Text></>}
       </Table.Td>
     </Table.Tr>
   );

@@ -18,6 +18,7 @@ import {
   LINEHAUL_LABELS,
   formatZonePercent,
   formatLegAmount,
+  linehaulTabHref,
 } from './linehaulLegRules';
 
 // How Amount and the zone % combine differs today: the quote adds them, job
@@ -196,5 +197,14 @@ describe('legPricedFromLinehaulTab', () => {
 
   it('every client must have a row: one client priced from the leg keeps the fields', () => {
     expect(legPricedFromLinehaulTab(RUN, null, 160, [{ runs: [runCell(7)], scheduleRates: [] }, noRows])).toBe(false);
+  });
+});
+
+describe('linehaulTabHref (spec A6)', () => {
+  it('opens the Linehaul tab on the run, with the client only when the schedule has exactly one', () => {
+    expect(linehaulTabHref(126)).toBe('/schedules-new?tab=linehaul&run=126');
+    expect(linehaulTabHref(126, [169])).toBe('/schedules-new?tab=linehaul&run=126&client=169');
+    // Several clients cannot be shown at once, so it opens on the all-client sheet.
+    expect(linehaulTabHref(126, [169, 170])).toBe('/schedules-new?tab=linehaul&run=126');
   });
 });

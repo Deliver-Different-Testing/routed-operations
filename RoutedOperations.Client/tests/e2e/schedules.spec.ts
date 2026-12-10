@@ -198,17 +198,17 @@ async function stubApis(page: import('@playwright/test').Page, opts: {
 }
 
 test.describe('Schedules module - group-shaped model + junctions', () => {
-  test('renders four tabs with the Configurator visual style', async ({ page }) => {
+  test('renders three tabs with the Configurator visual style', async ({ page }) => {
     await stubApis(page);
     await page.goto('/schedules');
 
     // Default tenant in the dev index.html is NZ. Tab labels use the
-    // NZ vocabulary (Postcode Groups + Depots) - US tenant would show
-    // "Zip Groups" + "Locations" instead.
+    // NZ vocabulary (Postcode Groups) - US tenant would show "Zip Groups".
+    // The Depots tab went in spec 2026-12-09 B2.
     await expect(page.getByRole('tab', { name: 'Schedules', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Zones', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Postcode Groups', exact: true })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Depots', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Depots', exact: true })).toHaveCount(0);
 
     await page.screenshot({ path: 'test-results/schedules-tab-schedules.png', fullPage: true });
   });
@@ -359,22 +359,6 @@ test.describe('Schedules module - group-shaped model + junctions', () => {
     await page.getByRole('button', { name: 'Create Copy' }).click();
     // On success the modal closes + the copy opens in edit mode.
     await expect(page.getByRole('heading', { name: 'Edit "NZ Standard (copy)"' })).toBeVisible();
-  });
-
-  test('Depots tab lists depots read-only with show-inactive toggle', async ({ page }) => {
-    await stubApis(page, { tenant: 'NZ' });
-    await page.goto('/schedules');
-    await page.getByRole('tab', { name: 'Depots', exact: true }).click();
-    await expect(page.getByRole('cell', { name: 'Auckland' })).toBeVisible();
-    await expect(page.getByRole('cell', { name: 'Christchurch' })).not.toBeVisible();
-
-    await page.getByLabel('Show inactive').check();
-    await expect(page.getByRole('cell', { name: 'Christchurch' })).toBeVisible();
-    await expect(page.getByText('Inactive', { exact: true })).toBeVisible();
-
-    // Depots tab now inlines the on/off toggle; full CRUD still lives
-    // in AdminManager. Assertion matches the current footnote copy.
-    await expect(page.getByText(/stays in the AdminManager/i)).toBeVisible();
   });
 });
 

@@ -217,7 +217,14 @@ public record DayWindowDto(
     /// <summary>F11 Phase C (2026-09-24). Absolute cutoff wall-clock time
     /// as "HH:mm". NULL when the row still uses the legacy CutoffHours
     /// offset.</summary>
-    string CutoffTime);
+    string CutoffTime,
+    /// <summary>Spec 2026-12-09 M6. "Collect by" as "HH:mm"; null when the
+    /// day has none (the pickup window then ends at EndTime, as before).
+    /// StartTime is "Collect from", EndTime is "Deliver by".</summary>
+    string? PickupWindowEnd = null,
+    /// <summary>Spec 2026-12-09 M6. window / fixed / on_demand; null when
+    /// not set. A client override's PickupTimeMode still wins.</summary>
+    string? PickupTimeMode = null);
 
 public record ScheduleZoneDto(
     int Id,

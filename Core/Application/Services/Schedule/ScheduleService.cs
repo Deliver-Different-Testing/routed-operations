@@ -590,6 +590,25 @@ public class ScheduleService(
             .GroupBy(o => o.ScheduleId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
+        // Spec 2026-12-09 M6: the base day's Collect by and pickup time mode,
+        // for the override labels below. Only the day row each summary diffs
+        // against (the first one), and only on schedules that have an
+        // override, so most pages issue a query over a handful of ids.
+        var baseDayIds = rowBases
+            .Where(r => overrideRowsByScheduleId.ContainsKey(r.ScheduleId))
+            .GroupBy(r => r.ScheduleId)
+            .Select(g => g.First().BulkRunScheduleId)
+            .ToList();
+        var baseCollectWindows = new Dictionary<int, DayCollectWindow>();
+        if (baseDayIds.Count > 0)
+        {
+            await using var ctx = await contextFactory.CreateDbContextAsync();
+            baseCollectWindows = await ctx.TblBulkRunScheduleDays.AsNoTracking()
+                .Where(d => baseDayIds.Contains(d.BulkRunScheduleId))
+                .Select(d => new { d.BulkRunScheduleId, d.PickupWindowEnd, d.PickupTimeMode })
+                .ToDictionaryAsync(d => d.BulkRunScheduleId, d => new DayCollectWindow(d.PickupWindowEnd, d.PickupTimeMode));
+        }
+
         // Group day rows by ScheduleId (their header FK).
         // Each header emits one summary row.
         var summaries = rowBases
@@ -735,7 +754,9 @@ public class ScheduleService(
                             first.PickupRatingSpeed,
                             first.PickupPostcodeGroupId,
                             first.SpeedId,
-                            first.PostcodeGroupId),
+                            first.PostcodeGroupId,
+                            baseCollectWindows.GetValueOrDefault(first.BulkRunScheduleId)?.PickupWindowEnd,
+                            baseCollectWindows.GetValueOrDefault(first.BulkRunScheduleId)?.PickupTimeMode),
                         activeDays,
                         clientCodes, clientNames, speedNames, postcodeGroupNames, depotNames)
                     : [];
@@ -993,10 +1014,11 @@ public class ScheduleService(
         var detail = await Context.BulkRunScheduleDetails.AsNoTracking()
             .FirstOrDefaultAsync(d => d.ScheduleId == header.ScheduleId);
         var linehaulPrices = await LoadLinehaulPriceBookAsync([header.ScheduleId]);
+        var collectWindows = await LoadDayCollectWindowsAsync([header.ScheduleId]);
         return MapGroup(header, rows, detail, _lastConvert is { CanConvert: false } ? _lastConvert.Reasons : null,
             clientJunctions, postcodeJunctions, polygonJunctions,
             depotNames, speedNames, groupNames, dropOffNames, clientCodes, clientNames,
-            clientsWithoutGeocode, linehaulPrices);
+            clientsWithoutGeocode, linehaulPrices, collectWindows);
     }
 
     /// <summary>
@@ -1105,6 +1127,7 @@ public class ScheduleService(
             .Where(d => headerIdsOnPage.Contains(d.ScheduleId))
             .ToDictionaryAsync(d => d.ScheduleId);
         var linehaulPrices = await LoadLinehaulPriceBookAsync(headerIdsOnPage);
+        var collectWindows = await LoadDayCollectWindowsAsync(headerIdsOnPage);
 
         var groups = rows
             .GroupBy(r => r.ScheduleId)
@@ -1118,7 +1141,7 @@ public class ScheduleService(
                 return MapGroup(header, [.. g], detail, null,
                     scoped, postcodeJunctions, polygonJunctions,
                     depotNames, speedNames, groupNames, dropOffNames, clientCodes, clientNames,
-                    clientsWithoutGeocode, linehaulPrices);
+                    clientsWithoutGeocode, linehaulPrices, collectWindows);
             })
             .ToList();
 
@@ -2163,6 +2186,10 @@ public class ScheduleService(
             row.DayOfWeek = w.DayOfWeek;
             row.StartTime = ParseTime(w.StartTime);
             row.EndTime = ParseTime(w.EndTime);
+            // Spec 2026-12-09 M6: "Collect by" and pickup time mode on the
+            // base day. Both optional; null clears them.
+            row.PickupWindowEnd = ParseNullableTime(w.PickupWindowEnd);
+            row.PickupTimeMode = NormalisePickupTimeMode(w.PickupTimeMode);
             // F11 Phase C (Steve 2026-09-24): absolute cutoff pair is the
             // canonical shape. Legacy CutoffHours is still written so the
             // list-card summary + any tenant SP not yet on Phase B fall
@@ -2326,6 +2353,8 @@ public class ScheduleService(
     {
         row.StartTime = null;
         row.EndTime = null;
+        row.PickupWindowEnd = null;
+        row.PickupTimeMode = null;
         row.MaxJobs = 0;
         row.Region = null;
         row.SpeedId = null;
@@ -2710,6 +2739,9 @@ public class ScheduleService(
         }
 
         sourceRows = CollapseDuplicateWeekdayRowsForCopy(source.ScheduleId, sourceRows);
+        // Spec 2026-12-09 M6: Collect by and pickup time mode are not on the
+        // view, so read them from the day rows to carry onto the clones.
+        var sourceCollectWindows = await LoadDayCollectWindowsAsync([source.ScheduleId]);
 
         // M2 / B2 (2026-11-10): AutoBookScanAhead and IsRecurringSchedule are
         // not mapped on the view entity, and OccurrencesAhead exists only on
@@ -2839,6 +2871,8 @@ public class ScheduleService(
                     $"Day row {src.BulkRunScheduleId} has no DayOfWeek and cannot be copied."),
                 StartTime = src.StartTime,
                 EndTime = src.EndTime,
+                PickupWindowEnd = sourceCollectWindows.GetValueOrDefault(src.BulkRunScheduleId)?.PickupWindowEnd,
+                PickupTimeMode = sourceCollectWindows.GetValueOrDefault(src.BulkRunScheduleId)?.PickupTimeMode,
                 // F11 Phase C (2026-09-24): copy the absolute pair plus
                 // the legacy offset. Source's derived CutoffHours is still
                 // valid so we carry it verbatim rather than re-deriving.
@@ -3401,6 +3435,22 @@ public class ScheduleService(
             : runDefaults.GetValueOrDefault(run);
     }
 
+    /// <summary>
+    /// "Collect by" and pickup time mode per day row (spec 2026-12-09 M6),
+    /// keyed by BulkRunScheduleId. Read from tblBulkRunScheduleDay because the
+    /// tblBulkRunSchedule view does not carry them: re-emitting the view would
+    /// put two new columns in front of every legacy SELECT * reader for no
+    /// gain. A collapsed schedule's view rows are its day rows with the detail
+    /// payload laid over, so the ids still match.
+    /// </summary>
+    private async Task<Dictionary<int, DayCollectWindow>> LoadDayCollectWindowsAsync(List<int> scheduleIds) =>
+        await Context.TblBulkRunScheduleDays.AsNoTracking()
+            .Where(d => scheduleIds.Contains(d.ScheduleId))
+            .Select(d => new { d.BulkRunScheduleId, d.PickupWindowEnd, d.PickupTimeMode })
+            .ToDictionaryAsync(d => d.BulkRunScheduleId, d => new DayCollectWindow(d.PickupWindowEnd, d.PickupTimeMode));
+
+    private sealed record DayCollectWindow(TimeSpan? PickupWindowEnd, string? PickupTimeMode);
+
     private async Task<LinehaulPriceBook> LoadLinehaulPriceBookAsync(List<int> scheduleIds)
     {
         var rows = await Context.BulkLinehaulRates.AsNoTracking()
@@ -3447,7 +3497,10 @@ public class ScheduleService(
         HashSet<int> clientsWithoutGeocode,
         // The any-speed, any-client BulkLinehaulRate rows that bill these
         // legs. Null leaves the leg figures as stored.
-        LinehaulPriceBook? linehaulPrices = null)
+        LinehaulPriceBook? linehaulPrices = null,
+        // Collect by + pickup time mode per day row (spec 2026-12-09 M6).
+        // Not on the view; see LoadDayCollectWindowsAsync. Null = none known.
+        Dictionary<int, DayCollectWindow>? collectWindows = null)
     {
         var t = rows[0];
 
@@ -3492,7 +3545,9 @@ public class ScheduleService(
                 FormatTime(r.StartTime),
                 FormatTime(r.EndTime),
                 r.CutoffDay.HasValue ? (int?)r.CutoffDay.Value : null,
-                FormatTime(r.CutoffTime)))
+                FormatTime(r.CutoffTime),
+                FormatTime(collectWindows?.GetValueOrDefault(r.BulkRunScheduleId)?.PickupWindowEnd),
+                collectWindows?.GetValueOrDefault(r.BulkRunScheduleId)?.PickupTimeMode))
             .ToList();
 
         // M4 / B4: Zones below is one day's set. Report every live day's set
@@ -3675,7 +3730,53 @@ public class ScheduleService(
             {
                 throw new InvalidOperationException($"Day {w.DayOfWeek}: start + end time required.");
             }
+
+            // Spec 2026-12-09 M6. Collect by is optional; when given it has to
+            // be a time and come after Collect from (StartTime). It is not
+            // checked against Deliver by (EndTime): the spec only asks for the
+            // Collect from rule, and adding a second one would refuse saves
+            // nobody has said are wrong.
+            if (!string.IsNullOrWhiteSpace(w.PickupWindowEnd))
+            {
+                var collectBy = ParseNullableTime(w.PickupWindowEnd);
+                if (collectBy == null)
+                {
+                    throw new InvalidOperationException($"Day {w.DayOfWeek}: Collect by '{w.PickupWindowEnd}' is not a time.");
+                }
+
+                var collectFrom = ParseNullableTime(w.StartTime);
+                if (collectFrom.HasValue && collectBy <= collectFrom)
+                {
+                    throw new InvalidOperationException(
+                        $"Day {w.DayOfWeek}: Collect by ({FormatTime(collectBy)}) must be after Collect from ({FormatTime(collectFrom)}).");
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(w.PickupTimeMode) && NormalisePickupTimeMode(w.PickupTimeMode) == null)
+            {
+                throw new InvalidOperationException(
+                    $"Day {w.DayOfWeek}: pickup time mode must be one of {string.Join(", ", PickupTimeModes)} (got '{w.PickupTimeMode}').");
+            }
         }
+    }
+
+    /// <summary>
+    /// The pickup time modes a schedule day can carry. Same values the client
+    /// override's PickupTimeMode uses (ScheduleDetailModal's override section); the database has no
+    /// check constraint on either column, so this list is the only gate.
+    /// </summary>
+    private static readonly string[] PickupTimeModes = ["window", "fixed", "on_demand"];
+
+    /// <summary>Lower-cased known mode, or null for blank / unknown.</summary>
+    private static string? NormalisePickupTimeMode(string? mode)
+    {
+        if (string.IsNullOrWhiteSpace(mode))
+        {
+            return null;
+        }
+
+        var m = mode.Trim().ToLowerInvariant();
+        return PickupTimeModes.Contains(m) ? m : null;
     }
 
     private static string ValidateLinehauls(IEnumerable<ScheduleLinehaulUpsertRequest>? linehauls)
@@ -4464,7 +4565,10 @@ public class ScheduleService(
         int? PickupRatingSpeed,
         int? PickupPostcodeGroupId,
         int? DeliverySpeedId,
-        int? DeliveryPostcodeGroupId);
+        int? DeliveryPostcodeGroupId,
+        // Spec 2026-12-09 M6: the base day's Collect by and pickup time mode.
+        TimeSpan? PickupWindowEnd = null,
+        string? PickupTimeMode = null);
 
     private static readonly string[] DayNames = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -4503,7 +4607,10 @@ public class ScheduleService(
                             baseSpeedId: baseSnap.PickupRatingSpeed,
                             baseZoneGroupId: baseSnap.PickupPostcodeGroupId,
                             baseWindowStart: baseSnap.StartTime,
-                            baseWindowEnd: baseSnap.EndTime,
+                            // The base pickup window ends at Collect by when the
+                            // day has one, else at EndTime as before M6.
+                            baseWindowEnd: baseSnap.PickupWindowEnd ?? baseSnap.EndTime,
+                            baseTimeMode: baseSnap.PickupTimeMode,
                             legLabel: "Pickup",
                             speedNames: speedNames,
                             groupNames: postcodeGroupNames);
@@ -4514,6 +4621,7 @@ public class ScheduleService(
                             baseZoneGroupId: baseSnap.DeliveryPostcodeGroupId,
                             baseWindowStart: null,
                             baseWindowEnd: null,
+                            baseTimeMode: null,
                             legLabel: "Delivery",
                             speedNames: speedNames,
                             groupNames: postcodeGroupNames);
@@ -4611,6 +4719,7 @@ public class ScheduleService(
         int? baseZoneGroupId,
         TimeSpan? baseWindowStart,
         TimeSpan? baseWindowEnd,
+        string? baseTimeMode,
         string legLabel,
         IReadOnlyDictionary<int, string> speedNames,
         IReadOnlyDictionary<int, string> groupNames)
@@ -4627,11 +4736,13 @@ public class ScheduleService(
             var baseName = baseZoneGroupId.HasValue && groupNames.TryGetValue(baseZoneGroupId.Value, out var bn) ? bn : "-";
             labels.Add($"{legLabel} zone group {newName} (base {baseName})");
         }
-        if (!string.IsNullOrEmpty(row.PickupTimeMode))
+        // The base day has carried a PickupTimeMode since spec 2026-12-09 M6
+        // (migration 20261210180000). Label the override only when it differs
+        // from the base, and name the base value ("-" when the base has none).
+        if (!string.IsNullOrEmpty(row.PickupTimeMode)
+            && !string.Equals(row.PickupTimeMode, baseTimeMode, StringComparison.OrdinalIgnoreCase))
         {
-            // Base has no PickupTimeMode column so any override value is
-            // itself a delta from the implicit default.
-            labels.Add($"{legLabel} mode {row.PickupTimeMode} (base -)");
+            labels.Add($"{legLabel} mode {row.PickupTimeMode} (base {(string.IsNullOrEmpty(baseTimeMode) ? "-" : baseTimeMode)})");
         }
         if (row.PickupWindowStart.HasValue || row.PickupWindowEnd.HasValue)
         {

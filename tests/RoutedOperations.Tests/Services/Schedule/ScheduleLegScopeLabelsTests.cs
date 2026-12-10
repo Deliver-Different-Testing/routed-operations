@@ -19,12 +19,12 @@ public class ScheduleLegScopeLabelsTests
     private static TimeSpan T(string s) => TimeSpan.Parse(s);
 
     private static List<string> Run(BulkRunScheduleOverride row, int? baseSpeed = null, int? baseGroup = null,
-        TimeSpan? baseStart = null, TimeSpan? baseEnd = null, string leg = "Collection")
+        TimeSpan? baseStart = null, TimeSpan? baseEnd = null, string leg = "Collection", string? baseMode = null)
     {
         var labels = new List<string>();
         var m = typeof(ScheduleService).GetMethod("AddLegScopeLabels",
             BindingFlags.NonPublic | BindingFlags.Static)!;
-        m.Invoke(null, [labels, row, baseSpeed, baseGroup, baseStart, baseEnd, leg, Speeds, Groups]);
+        m.Invoke(null, [labels, row, baseSpeed, baseGroup, baseStart, baseEnd, baseMode, leg, Speeds, Groups]);
         return labels;
     }
 
@@ -70,10 +70,24 @@ public class ScheduleLegScopeLabelsTests
         => Assert.Equal(new[] { "Collection zone group North (base -)" },
             Run(new BulkRunScheduleOverride { ZoneGroupId = 10 }, baseGroup: 55));
 
+    // Spec 2026-12-09 M6: the base day has its own PickupTimeMode now, so an
+    // override's mode is only a difference when it is not the base's mode.
+    // Before M6 every override mode was labelled "(base -)", which told the
+    // operator the base had no mode even when it had the same one.
+
     [Fact]
-    public void Pickup_mode_always_a_delta()
+    public void Pickup_mode_with_no_base_mode_shows_dash()
         => Assert.Equal(new[] { "Delivery mode exact (base -)" },
             Run(new BulkRunScheduleOverride { PickupTimeMode = "exact" }, leg: "Delivery"));
+
+    [Fact]
+    public void Pickup_mode_differing_from_base_names_the_base_mode()
+        => Assert.Equal(new[] { "Pickup mode fixed (base window)" },
+            Run(new BulkRunScheduleOverride { PickupTimeMode = "fixed" }, leg: "Pickup", baseMode: "window"));
+
+    [Fact]
+    public void Pickup_mode_equal_to_base_is_suppressed()
+        => Assert.Empty(Run(new BulkRunScheduleOverride { PickupTimeMode = "window" }, leg: "Pickup", baseMode: "window"));
 
     [Fact]
     public void Empty_pickup_mode_is_ignored()

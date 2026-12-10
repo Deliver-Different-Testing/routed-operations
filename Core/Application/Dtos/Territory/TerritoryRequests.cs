@@ -141,15 +141,6 @@ public class PolygonBindRequest
     public int? ZoneNameId { get; set; }
 }
 
-/// <summary>Switch one depot off for one client, or back on. Off true writes
-/// the limit row, false removes it.</summary>
-public class DepotClientLimitRequest
-{
-    [Required]
-    public int ClientId { get; set; }
-    public bool Off { get; set; }
-}
-
 /// <summary>Resolve which ZipPolygon rows the Schedule editor map should
 /// render for the currently-edited schedule. Splits into two buckets so
 /// the map can paint bound (directly-junctioned) postcodes distinctly
