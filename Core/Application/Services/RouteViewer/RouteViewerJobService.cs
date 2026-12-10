@@ -75,7 +75,9 @@ public class RouteViewerJobService(
 
         return new BulkJobDto
         {
-            JobId = r.JobID,
+            // NULL JobID = a bulk job never booked into tucJob; 0 is the
+            // "no tucJob" value the other RVW row mappers and the frontend use.
+            JobId = r.JobID ?? 0,
             BulkJobId = r.BulkJobID ?? bulkJobId,
             JobNumber = r.JobNumber,
             ClientCode = r.ClientCode,
@@ -156,7 +158,8 @@ public class RouteViewerJobService(
         public double? toLng { get; set; }
         public string? JobStatus { get; set; }
         public byte? RunOrder { get; set; }
-        public int JobID { get; set; }
+        // tblBulkJob.JobID is NULL until the bulk job is booked into tucJob.
+        public int? JobID { get; set; }
         public string? PODName { get; set; }
         public DateTime? PODTime { get; set; }
         public string? CourierName { get; set; }

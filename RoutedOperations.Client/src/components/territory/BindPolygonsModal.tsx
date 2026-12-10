@@ -33,9 +33,10 @@ interface Props {
  *    picking a zone here never removes it from another group.
  *
  * The zone list is the group's own zones, matching how Polygon Builder places
- * a shape. The server refuses a zone that would overlap a shape already in a
- * different zone of the same group and names it, and that wording is shown
- * verbatim rather than being reworded here.
+ * a shape. The server refuses a zone when the shape shares area with a shape
+ * already in a different zone of the same group (touching is fine), naming
+ * it, its zone and the overlap size, and that wording is shown verbatim
+ * rather than being reworded here.
  *
  * Perimeter spec 4.5: the list is filtered by app. A zone group's zones are
  * the Schedules axis (SCHEDULES, Q3); a ZoneName is zone rating
@@ -148,7 +149,8 @@ export function BindPolygonsModal({ open, onClose, target }: Props) {
           <Text component="p" fz="xs" className={classes.c2}>
             Pick which zone of this group each shape belongs to. A shape can be in a
             different zone of another group at the same time, so choosing a zone here
-            does not take it out of anywhere else.
+            does not take it out of anywhere else. Shapes in different zones can touch
+            but not overlap.
           </Text>
         )}
         <TextInput type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search polygons..." data-testid="bind-polygon-search" size="xs" w="100%" />

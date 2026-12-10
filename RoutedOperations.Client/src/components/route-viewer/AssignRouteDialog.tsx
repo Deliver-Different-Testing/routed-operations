@@ -59,7 +59,9 @@ interface Props {
     onPick: (courierCode: string) => Promise<string>;
   };
   onClose: () => void;
-  onSuccess: (summary: string) => void;
+  /** `kind` is 'warning' when no job was assigned (every job skipped), so
+   *  the caller does not show it as a success. Undefined otherwise. */
+  onSuccess: (summary: string, kind?: 'warning') => void;
 }
 
 type Bucket = 'courier' | 'agent' | 'np';
@@ -186,13 +188,15 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
       // Cheetah R1: a courier assign that took jobs off another driver, or
       // skipped completed jobs, says so ("Moved 3 jobs from 22 to 2.").
       // F3: a job that failed after it came off the old driver is named.
-      const summary = bucket === 'courier' && ((result.moved ?? 0) > 0 || (result.rejected?.length ?? 0) > 0
-        || (result.failedJobs?.length ?? 0) > 0)
-        ? formatAssignmentToast(result)
+      // M8: an Agent / NP assign names the jobs the proc refused (picked up,
+      // done, void, inactive partner) the same way, with the partner's name.
+      const summary = (result.moved ?? 0) > 0 || (result.rejected?.length ?? 0) > 0
+        || (result.failedJobs?.length ?? 0) > 0
+        ? formatAssignmentToast(bucket === 'courier' ? result : { ...result, targetCode: result.targetCode ?? picked.label })
         : result.failed > 0
         ? `Assigned ${picked.label} as ${label} to ${result.succeeded} of ${jobIds.length} jobs on ${runLabel} (${result.failed} failed).`
         : `Assigned ${picked.label} as ${label} to ${runLabel} (${result.succeeded} jobs).`;
-      onSuccess(summary);
+      onSuccess(summary, result.succeeded === 0 ? 'warning' : undefined);
     } catch (e) {
       // F3: when every job failed the server answers 500 with the result in
       // the body; name the jobs now on nobody's phone instead of "HTTP 500".

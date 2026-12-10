@@ -19,6 +19,7 @@ namespace RoutedOperations.Tests.Services.RouteViewer;
 /// admin gate, bulk-row resolution, branch-scope gating (nothing is sent to the
 /// proc when refused), parameter mapping and the output-id handling.
 /// </summary>
+[Collection(SqlTimeZoneNormalizerStatic.CollectionName)]
 public class RouteViewerEventServiceCreateTests
 {
     private sealed class FakeConnection : DbConnection
@@ -68,21 +69,30 @@ public class RouteViewerEventServiceCreateTests
 
     private sealed class TestableService(
         IDbContextFactory<DynamicDespatchDbContext> factory, INpScopeResolver resolver, IBranchScopeGuard guard,
-        FakeConnection conn)
-        : RouteViewerEventService(factory, resolver, guard, NullLogger<RouteViewerEventService>.Instance)
+        FakeConnection conn, Microsoft.AspNetCore.Http.IHttpContextAccessor http)
+        : RouteViewerEventService(factory, resolver, guard, new SqlTimeZoneNormalizer(factory), http,
+            NullLogger<RouteViewerEventService>.Instance)
     {
         protected override DbConnection GetCommandConnection() => conn;
     }
 
     private static (TestableService Svc, FakeConnection Conn, DynamicDespatchDbContext Seed) New(
-        IBranchScopeGuard guard, bool admin = true)
+        IBranchScopeGuard guard, bool admin = true, string? tenantTimeZone = null)
     {
         var opts = RouteViewerTestHarness.NewOptions();
         var seed = RouteViewerTestHarness.Context(opts);
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(admin ? new NpScope(true, null) : new NpScope(false, 42));
         var conn = new FakeConnection();
-        return (new TestableService(RouteViewerTestHarness.Factory(opts), resolver, guard, conn), conn, seed);
+        var http = Substitute.For<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+        var ctx = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        if (tenantTimeZone is not null)
+        {
+            ctx.User = new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(
+                [new System.Security.Claims.Claim("TimeZone", tenantTimeZone)], "test"));
+        }
+        http.HttpContext.Returns(ctx);
+        return (new TestableService(RouteViewerTestHarness.Factory(opts), resolver, guard, conn, http), conn, seed);
     }
 
     private static IBranchScopeGuard Restricted(int[]? jobs = null, int[]? couriers = null, int[]? clients = null)
@@ -99,6 +109,37 @@ public class RouteViewerEventServiceCreateTests
     }
 
     private static readonly DateTime EventTime = new(2026, 11, 20, 14, 35, 12);
+
+    // The normaliser probes SERVERPROPERTY('HostPlatform') once per process,
+    // which InMemory cannot run. Pin it to a Windows SQL host (as on RDS).
+    private static void PinWindowsSqlHost() =>
+        typeof(SqlTimeZoneNormalizer)
+            .GetField("_isLinuxSqlHost", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .SetValue(null, (bool?)false);
+
+    // #1169: Kenneth (US) saw Created 21 h ahead because the proc stamped
+    // GETDATE() on the NZ-clock SQL host. The tenant zone now travels to the proc.
+    [Fact]
+    public async Task Create_SendsTheTenantTimeZoneSoCreatedIsTenantWallClock()
+    {
+        PinWindowsSqlHost();
+        var (svc, conn, _) = New(BranchTestDoubles(), tenantTimeZone: "America/Los_Angeles");
+
+        await svc.CreateEventAsync(new CreateEventRequest { EventDate = EventTime });
+
+        // Windows SQL host -> the IANA claim is mapped to the Windows id AT TIME ZONE needs.
+        Assert.Equal("Pacific Standard Time", Assert.Single(conn.Commands).Param("@TenantTimeZone"));
+    }
+
+    [Fact]
+    public async Task Create_NoTimeZoneClaim_SendsNullSoTheProcKeepsGetDate()
+    {
+        var (svc, conn, _) = New(BranchTestDoubles());
+
+        await svc.CreateEventAsync(new CreateEventRequest { EventDate = EventTime });
+
+        Assert.Equal(DBNull.Value, Assert.Single(conn.Commands).Param("@TenantTimeZone"));
+    }
 
     [Fact]
     public async Task Create_Admin_CallsTheProcWithEveryFieldMappedAndReturnsTheOutputId()

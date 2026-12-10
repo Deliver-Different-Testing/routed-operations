@@ -118,6 +118,15 @@ public class FailedJobDto
     public bool NowUnassigned { get; set; }
 }
 
+/// <summary>The one row dbo.UTL_stpJob_AssignAgent returns (M8, 2026-12-09).
+/// Outcome: Assigned, NotFound, SkippedVoid, SkippedDone, SkippedPickedUp,
+/// RefusedNotNetworkPartner or RefusedInactiveAgent.</summary>
+public class AssignAgentOutcomeRow
+{
+    public int JobID { get; set; }
+    public string Outcome { get; set; } = string.Empty;
+}
+
 /// <summary>One row of RVW_stpTransferRun's route-run result set
 /// (20261128100500). Outcome: Moved, Assigned, Skipped or Failed.</summary>
 public class RouteRunOutcomeRow

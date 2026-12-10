@@ -796,9 +796,9 @@ export default function Linehaul() {
           target={assignTarget}
           runDate={runDate}
           onClose={() => setAssignTarget(null)}
-          onSuccess={(summary) => {
+          onSuccess={(summary, kind) => {
             setAssignTarget(null);
-            toast.show(summary, 'success');
+            toast.show(summary, kind ?? 'success');
             // Force the run list + expanded jobs table to pick up the
             // new assignment on the next tick. React Query auto-poll
             // (25s) will refresh eventually, but a manual refetch here
@@ -844,7 +844,7 @@ function LinehaulAssignBridge({
   target: LinehaulCtxTarget;
   runDate: string;
   onClose: () => void;
-  onSuccess: (summary: string) => void;
+  onSuccess: (summary: string, kind?: 'warning') => void;
 }) {
   const toast = useToast();
   const queryClient = useQueryClient();

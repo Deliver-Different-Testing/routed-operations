@@ -17,6 +17,7 @@ namespace RoutedOperations.Tests.Services.BulkPolygon;
 /// tenant:
 ///   RO_SQLSERVER_TEST_CONN  e.g. Server=localhost\MSSQL;Database=Despatch_Urgent_Staging;Trusted_Connection=True;TrustServerCertificate=True
 /// </summary>
+[Collection(LocalSqlServerZoneTests.CollectionName)]
 public class PolygonAppAutoTagSqlServerTests
 {
     private static string Conn()
@@ -61,7 +62,9 @@ public class PolygonAppAutoTagSqlServerTests
         var (polygonId, groupId) = (polygons[0], groups[0]);
 
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
-        (await factory.CreateDbContextAsync(TestContext.Current.CancellationToken)).Returns(db);
+        factory.CreateDbContextAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult(db));
+        // BaseService.Context uses the synchronous CreateDbContext().
+        factory.CreateDbContext().Returns(db);
         var svc = new BulkPolygonService(factory, Substitute.For<IHttpContextAccessor>());
 
         await using var tx = await db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);

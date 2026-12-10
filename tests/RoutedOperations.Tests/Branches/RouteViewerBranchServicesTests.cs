@@ -135,7 +135,7 @@ public class RouteViewerBranchServicesTests
     public async Task DirectLink_IsDeclinedForAClientOutsideTheCallersBranches()
     {
         await World();
-        var svc = new RouteViewerEventService(Factory(), Admin(), Melbourne_Guard(), NullLogger<RouteViewerEventService>.Instance);
+        var svc = new RouteViewerEventService(Factory(), Admin(), Melbourne_Guard(), new SqlTimeZoneNormalizer(Factory()), Substitute.For<Microsoft.AspNetCore.Http.IHttpContextAccessor>(), NullLogger<RouteViewerEventService>.Instance);
 
         var response = await svc.GenerateDirectLinkAsync(5, 10);   // a Sydney client
 

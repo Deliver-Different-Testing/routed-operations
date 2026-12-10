@@ -52,7 +52,7 @@ public class RunViewerEventControllerTests : IDisposable
         var resolver = Substitute.For<INpScopeResolver>();
         resolver.ResolveAsync().Returns(new NpScope(isAdmin, npAgentId));
         var svc = new RouteViewerEventService(factory, resolver, Branches.BranchTestDoubles.Unrestricted(),
-            NullLogger<RouteViewerEventService>.Instance);
+            new SqlTimeZoneNormalizer(factory), Substitute.For<Microsoft.AspNetCore.Http.IHttpContextAccessor>(), NullLogger<RouteViewerEventService>.Instance);
         var controller = new RunViewerEventController(svc);
         ControllerTestHarness.AttachHttpContext(controller);
         return (controller, resolver);

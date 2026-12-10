@@ -300,7 +300,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
           }
           anchorJobId={primary.jobId}
           onClose={() => { setAssignOpen(false); onClose(); }}
-          onSuccess={(msg) => { setAssignOpen(false); onClose(); toast.show(msg, 'success'); onDone(); }}
+          onSuccess={(msg, kind) => { setAssignOpen(false); onClose(); toast.show(msg, kind ?? 'success'); onDone(); }}
         />
       )}
       {transferRouteOpen && (

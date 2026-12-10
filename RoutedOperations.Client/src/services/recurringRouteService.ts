@@ -356,8 +356,10 @@ export const recurringRouteService = {
     request<{ response: RouteLinkableBooking[] }>(
       `/recurring-routes/${routeId}/linkable-bookings?q=${encodeURIComponent(q)}`),
 
-  getRoster: (routeId: number) =>
-    request<{ response: RouteRosterEntry[] }>(`/recurring-routes/${routeId}/roster`),
+  // #1168: active rows only unless asked (the Routes tab modal's "show inactive").
+  getRoster: (routeId: number, includeInactive = false) =>
+    request<{ response: RouteRosterEntry[] }>(
+      `/recurring-routes/${routeId}/roster${includeInactive ? '?includeInactive=true' : ''}`),
   addRoster: (routeId: number, body: UpsertRosterBody) =>
     request<{ response: RouteRosterEntry; jobsUpdated?: number | null; jobsPending?: number | null }>(`/recurring-routes/${routeId}/roster`, {
       method: 'POST', body: JSON.stringify(body),

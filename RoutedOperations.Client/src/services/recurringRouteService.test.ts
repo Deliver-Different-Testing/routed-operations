@@ -100,6 +100,21 @@ describe('recurringRouteService', () => {
     await recurringRouteService.getRoster(1);
   });
 
+  // #1168: the Route Roster tab must get active rows only (server default);
+  // the Routes tab roster modal asks for inactive ones for its "show inactive" switch.
+  it('getRoster sends includeInactive only when asked', async () => {
+    const seen: string[] = [];
+    server.use(
+      http.get('/api/recurring-routes/:id/roster', ({ request }) => {
+        seen.push(new URL(request.url).search);
+        return HttpResponse.json({ response: [] });
+      }),
+    );
+    await recurringRouteService.getRoster(1);
+    await recurringRouteService.getRoster(1, true);
+    expect(seen).toEqual(['', '?includeInactive=true']);
+  });
+
   it('addRoster POSTs /recurring-routes/:id/roster', async () => {
     let seen: any;
     server.use(

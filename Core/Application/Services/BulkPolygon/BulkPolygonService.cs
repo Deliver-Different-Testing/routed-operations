@@ -378,6 +378,81 @@ public class BulkPolygonService(
         var updatedBy = CurrentUser();
         var wkt = BuildPolygonWkt(req.Points);
 
+        // Shape, zone-overlap check, points and overlay are one unit (fix round 4 R1): the
+        // check reads the NEW geography from the row (so it runs the very same SQL as
+        // AddToZone, after MakeValid / ReorientObject), and a refusal rolls the shape back,
+        // leaving the row, its points and its overlay exactly as they were. A caller's open
+        // transaction gets a savepoint instead, as in CreateAsync.
+        var outerTx = Context.Database.CurrentTransaction;
+        await using var ownTx = outerTx is null ? await Context.Database.BeginTransactionAsync() : null;
+        if (outerTx is not null)
+        {
+            await outerTx.CreateSavepointAsync(ReshapeSavepoint);
+        }
+
+        try
+        {
+            if (!await WriteShapeAsync(id, req, wkt, updatedBy))
+            {
+                // Not found or inactive: nothing was written, so the rollback is a no-op.
+                if (outerTx is not null)
+                {
+                    await outerTx.RollbackToSavepointAsync(ReshapeSavepoint);
+                }
+
+                return null;
+            }
+
+            await EnsureNoZoneOverlapAfterReshapeAsync(id);
+
+            // Replace the child points wholesale.
+            await Context.Database.ExecuteSqlRawAsync(
+                "DELETE FROM dbo.tblBulkRunPolygonPoint WHERE PolygonId = @id;",
+                new SqlParameter("@id", id));
+            await InsertPointsAsync(id, req.Points);
+            await RefreshPartiallyIncludedZipsAsync(id);
+
+            if (ownTx is not null)
+            {
+                await ownTx.CommitAsync();
+            }
+            else
+            {
+                await outerTx!.ReleaseSavepointAsync(ReshapeSavepoint);
+            }
+        }
+        catch (Exception ex)
+        {
+            // A deadlock (1205) means two neighbouring shapes were saved at the same moment:
+            // the reshape writes its own row, then reads its neighbours for the overlap check.
+            // SQL Server has already rolled the whole transaction back, so there is no
+            // savepoint left to return to. Report it as a 400 the operator can act on.
+            var deadlock = IsDeadlock(ex);
+
+            // Our own transaction rolls back when it is disposed uncommitted.
+            if (outerTx is not null && !deadlock)
+            {
+                await outerTx.RollbackToSavepointAsync(ReshapeSavepoint);
+            }
+
+            if (deadlock)
+            {
+                throw new InvalidOperationException(
+                    "Someone else saved a neighbouring shape at the same moment, so this shape was not saved. Try saving it again.",
+                    ex);
+            }
+
+            throw;
+        }
+
+        Log.Information("BulkRunPolygon {Id} shape updated ({PointCount} points)", id, req.Points.Count);
+        return await GetByIdAsync(id);
+    }
+
+    /// <summary>The geography UPDATE behind a reshape. False when no active polygon has
+    /// this id.</summary>
+    private async Task<bool> WriteShapeAsync(int id, UpdateBulkPolygonShapeRequest req, string wkt, string updatedBy)
+    {
         int rows;
         try
         {
@@ -405,22 +480,43 @@ public class BulkPolygonService(
             throw new InvalidOperationException(
                 $"Bulk polygon reshape rejected by SQL Server (likely an invalid geometry): {ex.Message}", ex);
         }
-        if (rows == 0)
+
+        return rows > 0;
+    }
+
+    /// <summary>
+    /// Reshape applies the same rule as "Add to zone": for every zone group the
+    /// polygon is in, its (already written) shape must not share more than the
+    /// allowed area with a shape in a different zone of that group. Throws the
+    /// AddToZone message on the first clash. A polygon in no zone group is not
+    /// checked.
+    /// </summary>
+    private async Task EnsureNoZoneOverlapAfterReshapeAsync(int polygonId)
+    {
+        var memberships = await (
+                from zp in Context.BulkZonePolygons.AsNoTracking()
+                join g in Context.BulkZonePostcodeGroups.AsNoTracking() on zp.PostcodeGroupId equals g.Id
+                where zp.Active && zp.PolygonId == polygonId
+                orderby g.Name, zp.Zone
+                select new { zp.PostcodeGroupId, zp.Zone, GroupName = g.Name })
+            .ToListAsync();
+        if (memberships.Count == 0)
         {
-            return null;
+            return;
         }
 
-        // Replace the child points wholesale. Two-statement swap so no
-        // stale rows survive; runs in a single implicit transaction on
-        // most connection defaults but is idempotent under retries.
-        await Context.Database.ExecuteSqlRawAsync(
-            "DELETE FROM dbo.tblBulkRunPolygonPoint WHERE PolygonId = @id;",
-            new SqlParameter("@id", id));
-        await InsertPointsAsync(id, req.Points);
-        await RefreshPartiallyIncludedZipsAsync(id);
-
-        Log.Information("BulkRunPolygon {Id} shape updated ({PointCount} points)", id, req.Points.Count);
-        return await GetByIdAsync(id);
+        var name = await Context.BulkRunPolygons.AsNoTracking()
+            .Where(p => p.PolygonId == polygonId)
+            .Select(p => p.Name)
+            .FirstAsync();
+        foreach (var m in memberships)
+        {
+            var clash = await FindZoneOverlapAsync(polygonId, m.PostcodeGroupId, m.Zone);
+            if (clash != null)
+            {
+                throw new InvalidOperationException(ZoneClashMessage(name, clash, m.GroupName));
+            }
+        }
     }
 
     public async Task<BulkPolygonDto?> UpdateMetaAsync(int id, UpdateBulkPolygonMetaRequest req)
@@ -523,6 +619,23 @@ public class BulkPolygonService(
 
     private const string CreateSavepoint = "BulkPolygonCreate";
 
+    private const string ReshapeSavepoint = "BulkPolygonReshape";
+
+    /// <summary>True when <paramref name="ex"/> or any inner exception is SQL Server
+    /// error 1205 (chosen as deadlock victim).</summary>
+    private static bool IsDeadlock(Exception? ex)
+    {
+        for (; ex is not null; ex = ex.InnerException)
+        {
+            if (ex is SqlException { Number: 1205 })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Stages app row inserts / deletes on the context (caller saves). Returns true when
     /// PERIMETER is among the changes.</summary>
     private bool ApplyApps(int polygonId, List<BulkRunPolygonApp> existing,
@@ -598,20 +711,13 @@ public class BulkPolygonService(
         }
     }
 
-    /// <summary>Overlay the polygon's stored geography against dbo.ZipPolygon
-    /// and persist the intersecting zip list into PartiallyIncludedZips.
-    /// Storage format: leading + trailing commas so
-    /// UTL_stpRouteAutoAssign_ResolveOneSide can match by
-    /// `LIKE '%,<zip>,%'` without prefix-collision (1234 vs 12345).
-    /// Called after Create + Reshape - runs one round-trip so the caller
-    /// pays for the overlay only when the geometry actually changed.
-    /// Silently no-ops when the shape overlaps zero ZipPolygon rows
-    /// (column left NULL).</summary>
     /// <summary>
     /// Place a polygon in a zone of a zone group (custom-polygons spec 3.1).
     ///
-    /// Refuses when the shape intersects another polygon that is already in a
-    /// DIFFERENT zone of the same group, naming it (spec 3.6). Overlap is
+    /// Refuses when the shape shares area with another polygon that is already
+    /// in a DIFFERENT zone of the same group, naming it, its zone and the
+    /// overlap size (spec 3.6, shared-border spec 3.1). Touching (a shared
+    /// edge, part of one, or a vertex) is not overlap and is allowed. Overlap is
     /// prevented where shapes are authored rather than resolved at booking
     /// time, because two different zones for one point is a pricing question
     /// nobody can answer after the fact. Same-zone overlap is allowed: it is
@@ -641,10 +747,7 @@ public class BulkPolygonService(
         var clash = await FindZoneOverlapAsync(polygonId, postcodeGroupId, zone);
         if (clash != null)
         {
-            throw new InvalidOperationException(
-                $"\"{polygon.Name}\" overlaps \"{clash}\", which is in a different zone of "
-                + $"{group.Name}. Adjust the shapes so they share a boundary, or put both in "
-                + "the same zone.");
+            throw new InvalidOperationException(ZoneClashMessage(polygon.Name, clash, group.Name));
         }
 
         if (existing != null)
@@ -691,18 +794,25 @@ public class BulkPolygonService(
     }
 
     /// <summary>
-    /// Name of a polygon in the same zone group but a different zone whose
-    /// shape intersects this one, or null when there is no clash. Geometry
-    /// lives in SQL so the test runs there; EF has no spatial translation
-    /// for this provider configuration.
+    /// The polygon in the same zone group but a different zone that shares the
+    /// most AREA with this one, or null when there is no clash. Touching shapes
+    /// (shared edge or vertex) intersect with zero area, and snapped edges leave
+    /// slivers of a few m2, so a clash needs the shared area to exceed BOTH
+    /// <see cref="ZoneOverlapMinM2"/> and <see cref="ZoneOverlapMinPct"/> of the
+    /// smaller shape (shared-border spec 3.1). STIntersects stays as the cheap
+    /// pre-filter, so STIntersection only runs on real neighbours. Geometry
+    /// lives in SQL; EF has no spatial translation for this provider.
     /// </summary>
-    private async Task<string> FindZoneOverlapAsync(int polygonId, int postcodeGroupId, int zone)
+    private async Task<ZoneOverlapRow?> FindZoneOverlapAsync(int polygonId, int postcodeGroupId, int zone)
     {
         const string sql = @"
-            SELECT TOP 1 other.Name
+            SELECT TOP 1 other.Name, bzp.Zone, ov.Area AS OverlapM2
             FROM dbo.BulkZonePolygon bzp
             JOIN dbo.tblBulkRunPolygon other ON other.PolygonId = bzp.PolygonId
             CROSS JOIN dbo.tblBulkRunPolygon me
+            CROSS APPLY (SELECT CASE WHEN me.GeographyData.STIntersects(other.GeographyData) = 1
+                                     THEN me.GeographyData.STIntersection(other.GeographyData).STArea()
+                                     ELSE 0 END AS Area) ov
             WHERE me.PolygonId = @polygonId
               AND bzp.PostcodeGroupId = @groupId
               AND bzp.Active = 1
@@ -711,14 +821,38 @@ public class BulkPolygonService(
               AND ISNULL(other.Active, 0) = 1
               AND me.GeographyData IS NOT NULL
               AND other.GeographyData IS NOT NULL
-              AND me.GeographyData.STIntersects(other.GeographyData) = 1";
-        var names = await Context.Database.SqlQueryRaw<string>(
+              AND me.GeographyData.STIntersects(other.GeographyData) = 1
+              AND ov.Area > @minM2
+              AND ov.Area > @minPct / 100.0 *
+                  CASE WHEN me.GeographyData.STArea() < other.GeographyData.STArea()
+                       THEN me.GeographyData.STArea() ELSE other.GeographyData.STArea() END
+            ORDER BY ov.Area DESC, bzp.Zone, other.PolygonId";
+        var rows = await Context.Database.SqlQueryRaw<ZoneOverlapRow>(
                 sql,
                 new SqlParameter("@polygonId", polygonId),
                 new SqlParameter("@groupId", postcodeGroupId),
-                new SqlParameter("@zone", zone))
+                new SqlParameter("@zone", zone),
+                new SqlParameter("@minM2", ZoneOverlapMinM2),
+                new SqlParameter("@minPct", ZoneOverlapMinPct))
             .ToListAsync();
-        return names.FirstOrDefault();
+        return rows.FirstOrDefault();
+    }
+
+    /// <summary>The refusal shared by "Add to zone" and reshape.</summary>
+    private static string ZoneClashMessage(string polygonName, ZoneOverlapRow clash, string groupName) =>
+        $"\"{polygonName}\" overlaps \"{clash.Name}\" (Zone {clash.Zone} of {groupName}) "
+        + $"by about {FormatOverlapArea(clash.OverlapM2)}. Shapes in different zones can "
+        + "touch but not overlap. Reshape one of them, or put both in the same zone.";
+
+    /// <summary>Overlap size for the zone-clash message: m² rounded to 10, or
+    /// hectares to one decimal (with a thousands separator) once that rounded
+    /// figure reaches 10,000 m², so nothing ever reads "10,000 m²".</summary>
+    public static string FormatOverlapArea(double m2)
+    {
+        var rounded = Math.Round(m2 / 10, MidpointRounding.AwayFromZero) * 10;
+        return rounded >= 10_000
+            ? (m2 / 10_000).ToString("#,0.#", CultureInfo.InvariantCulture) + " ha"
+            : rounded.ToString("#,0", CultureInfo.InvariantCulture) + " m²";
     }
 
     /// <summary>
@@ -762,6 +896,15 @@ public class BulkPolygonService(
         return ids.Count;
     }
 
+    /// <summary>Overlay the polygon's stored geography against dbo.ZipPolygon
+    /// and persist the intersecting zip list into PartiallyIncludedZips.
+    /// Storage format: leading + trailing commas so
+    /// UTL_stpRouteAutoAssign_ResolveOneSide can match by
+    /// `LIKE '%,<zip>,%'` without prefix-collision (1234 vs 12345).
+    /// Called after Create + Reshape - runs one round-trip so the caller
+    /// pays for the overlay only when the geometry actually changed.
+    /// Silently no-ops when the shape overlaps zero ZipPolygon rows
+    /// (column left NULL).</summary>
     protected virtual async Task RefreshPartiallyIncludedZipsAsync(int polygonId)
     {
         var overlaps = new List<ZipOverlapRow>();
@@ -916,6 +1059,24 @@ public class BulkPolygonService(
     /// zone rating (tolerates simplification noise vs strict STWithin). A
     /// postcode copy is rarely exactly 100%: 3000 came out 100, 2060 99.27.</summary>
     private const double FullZipMinOverlapPct = 99d;
+
+    /// <summary>"Add to zone" and reshape refuse a shape only when the area it shares with
+    /// a shape in a different zone of the same group exceeds this many m2 AND
+    /// <see cref="ZoneOverlapMinPct"/> of the smaller shape (shared-border spec
+    /// 3.1). A shared edge or vertex has area 0; snapped-edge slivers stay
+    /// well under both.</summary>
+    private const double ZoneOverlapMinM2 = 500d;
+
+    /// <summary>Percent (0.5 = half of one percent) of the smaller shape's area;
+    /// see <see cref="ZoneOverlapMinM2"/>.</summary>
+    private const double ZoneOverlapMinPct = 0.5d;
+
+    internal sealed class ZoneOverlapRow
+    {
+        public string Name { get; set; } = "";
+        public int Zone { get; set; }
+        public double OverlapM2 { get; set; }
+    }
 
     internal sealed class ZipOverlapRow
     {

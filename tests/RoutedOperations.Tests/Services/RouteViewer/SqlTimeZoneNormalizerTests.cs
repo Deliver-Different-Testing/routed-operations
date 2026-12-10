@@ -18,6 +18,7 @@ using RoutedOperations.Core.Domain;
 
 namespace RoutedOperations.Tests.Services.RouteViewer;
 
+[Collection(SqlTimeZoneNormalizerStatic.CollectionName)]
 public class SqlTimeZoneNormalizerTests
 {
     private static void SetCachedHost(bool? value)

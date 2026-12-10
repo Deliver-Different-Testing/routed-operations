@@ -106,23 +106,31 @@ export function RouteRosterTab() {
 
   const route = activeRoutes.find((r) => r.routeId === selectedRouteId) ?? activeRoutes[0];
 
-  const weekly = entries.filter((e) => e.rosterDate === null);
-  const overrides = entries.filter((e) => e.rosterDate !== null).sort((a, b) => (a.rosterDate ?? '').localeCompare(b.rosterDate ?? ''));
+  // #1168: removed rows are inactive; never show them here (the server already filters by default).
+  const active = entries.filter((e) => e.isActive);
+  const weekly = active.filter((e) => e.rosterDate === null);
+  const overrides = active.filter((e) => e.rosterDate !== null).sort((a, b) => (a.rosterDate ?? '').localeCompare(b.rosterDate ?? ''));
   const dowEntry: Record<number, RouteRosterEntry> = {};
   weekly.forEach((e) => { if (e.dayOfWeek != null) dowEntry[e.dayOfWeek] = e; });
 
   const setDow = async (dow: number, value: AssignTargetValue | null) => {
     const existing = weekly.find((e) => e.dayOfWeek === dow);
     let res: { jobsUpdated?: number | null; jobsPending?: number | null } | null = null;
-    if (value === null) {
-      if (existing) res = await recurringRouteService.removeRoster(route.routeId, existing.routeRosterId);
-    } else {
-      res = await recurringRouteService.addRoster(route.routeId, {
-        targetType: typeCode(value.type),
-        targetId: value.id,
-        rosterDate: null,
-        dayOfWeek: dow,
-      });
+    try {
+      if (value === null) {
+        if (existing) {
+          res = await recurringRouteService.removeRoster(route.routeId, existing.routeRosterId);
+        }
+      } else {
+        res = await recurringRouteService.addRoster(route.routeId, {
+          targetType: typeCode(value.type),
+          targetId: value.id,
+          rosterDate: null,
+          dayOfWeek: dow,
+        });
+      }
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
     }
     if (res) {
       const t = rosterJobsToast('Roster saved', res.jobsUpdated, res.jobsPending);
@@ -170,14 +178,17 @@ export function RouteRosterTab() {
 
         <div>
           <Card title="14-Day Preview" subtitle="Who's rostered for this route over the next 14 days. Date overrides > weekly pattern > default.">
-            <FourteenDayPreview route={route} entries={entries} />
+            <FourteenDayPreview route={route} entries={active} />
           </Card>
-          <Box mt="md" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p="md" className={styles.s8}>
+          <Box mt="md" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p="md" className={styles.s8} data-testid="roster-downstream-note">
             <Box fw={600} mb={4}>How this is used downstream</Box>
             The same precedence logic (date override, then DOW pattern, then default) runs in <code className={styles.s9}>uspPrebookSet</code> each night.
-            For <strong>Courier</strong> assignments the picked courier is written to <code className={styles.s9}>tucJob.ucjbCourierID</code> for every materialised recurring job, and RunViewer displays each day's run with that courier.
+            For a <strong>Courier</strong> the picked courier is written to <code className={styles.s9}>tucJob.ucjbCourierID</code>.
+            {/* TODO(D3F): Steve to confirm a future partner job is stamped now and set to 105 on its own day (UTL_fnRosterAgentStampOnly); reword if D3F is switched off. */}
+            For an <strong>Agent</strong> or <strong>Network Partner</strong> it is written to <code className={styles.s9}>tucJob.AgentID</code> (and <code className={styles.s9}>NpAgentId</code> for a Network Partner), with no courier, on this route's leg only; status 105 (Ground Agent Assigned) is set on the job's own day.
+            RunViewer displays each day's run with whoever is rostered.
             <Box mt={8} className={styles.s10}>
-              <strong>Agent / NP</strong> assignments are recorded here for configuration, but are <strong>not yet materialised into jobs</strong> - prebook still resolves a courier only. Use a Courier target for any day that must dispatch today.
+              Jobs assigned by hand, and jobs already picked up or done, are kept as they are: the roster never moves them.
             </Box>
           </Box>
         </div>
@@ -252,22 +263,31 @@ function DateOverrides({
 
   const add = async () => {
     if (!date || !target) return;
-    const res = await recurringRouteService.addRoster(route.routeId, {
-      targetType: typeCode(target.type),
-      targetId: target.id,
-      rosterDate: date,
-      dayOfWeek: null,
-    });
-    const t = rosterJobsToast('Override saved', res.jobsUpdated, res.jobsPending);
-    toast.show(t.message, t.kind);
+    try {
+      const res = await recurringRouteService.addRoster(route.routeId, {
+        targetType: typeCode(target.type),
+        targetId: target.id,
+        rosterDate: date,
+        dayOfWeek: null,
+      });
+      const t = rosterJobsToast('Override saved', res.jobsUpdated, res.jobsPending);
+      toast.show(t.message, t.kind);
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
+      return;
+    }
     setDate('');
     setTarget(null);
     onChanged();
   };
   const remove = async (id: number) => {
-    const res = await recurringRouteService.removeRoster(route.routeId, id);
-    const t = rosterJobsToast('Override removed', res.jobsUpdated, res.jobsPending);
-    toast.show(t.message, t.kind);
+    try {
+      const res = await recurringRouteService.removeRoster(route.routeId, id);
+      const t = rosterJobsToast('Override removed', res.jobsUpdated, res.jobsPending);
+      toast.show(t.message, t.kind);
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
+    }
     onChanged();
   };
   const { upcoming, past } = splitOverrides(overrides, localIsoDate());
@@ -338,7 +358,7 @@ function FourteenDayPreview({
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date(today); d.setDate(today.getDate() + i);
-    const iso = d.toISOString().slice(0, 10);
+    const iso = localIsoDate(d); // #1168: local calendar date, not the UTC date of local midnight
     const dow = d.getDay();
     const dateOverride = entries.find((e) => e.rosterDate?.slice(0, 10) === iso);
     const dowPattern = entries.find((e) => e.rosterDate === null && e.dayOfWeek === dow);

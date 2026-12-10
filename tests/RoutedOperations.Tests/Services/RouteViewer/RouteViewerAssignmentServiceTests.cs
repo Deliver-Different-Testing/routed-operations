@@ -81,6 +81,45 @@ public class RouteViewerAssignmentServiceTests
         Assert.Empty(response.Couriers);
     }
 
+    // ROSPEC F1: the courier pickers hide inactive couriers, and
+    // UTL_stpJob_AssignAgent refuses an inactive agent for every job, so the
+    // agent and partner pickers must not offer one. A NULL flag counts as
+    // active, as in the proc (ISNULL(IsActive, 1)).
+    [Fact]
+    public async Task GetAssignableTargetsAsync_HidesInactiveAgentsAndPartners()
+    {
+        var (sut, seed, _, _) = NewSvc(Admin());
+        seed.TucAgents.Add(new TucAgent { UcagId = 10, UcagName = "AgentOn", IsNetworkPartner = false, IsActive = true });
+        seed.TucAgents.Add(new TucAgent { UcagId = 11, UcagName = "AgentOff", IsNetworkPartner = false, IsActive = false });
+        seed.TucAgents.Add(new TucAgent { UcagId = 12, UcagName = "AgentNull", IsNetworkPartner = false, IsActive = null });
+        seed.TucAgents.Add(new TucAgent { UcagId = 20, UcagName = "NpOn", IsNetworkPartner = true, IsActive = true });
+        seed.TucAgents.Add(new TucAgent { UcagId = 21, UcagName = "NpOff", IsNetworkPartner = true, IsActive = false });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var response = await sut.GetAssignableTargetsAsync(1);
+
+        Assert.Equal(["AgentNull", "AgentOn"], response.Agents.Select(a => a.Name));
+        Assert.Equal(["NpOn"], response.Nps.Select(a => a.Name));
+    }
+
+    [Theory]
+    [InlineData(false, new[] { "AgentNull", "AgentOn" })]
+    [InlineData(true, new[] { "NpOn" })]
+    public async Task SearchAgentsAsync_HidesInactive(bool isNetworkPartner, string[] expected)
+    {
+        var (sut, seed, _, _) = NewSvc(Admin());
+        seed.TucAgents.Add(new TucAgent { UcagId = 10, UcagName = "AgentOn", IsNetworkPartner = false, IsActive = true });
+        seed.TucAgents.Add(new TucAgent { UcagId = 11, UcagName = "AgentOff", IsNetworkPartner = false, IsActive = false });
+        seed.TucAgents.Add(new TucAgent { UcagId = 12, UcagName = "AgentNull", IsNetworkPartner = false, IsActive = null });
+        seed.TucAgents.Add(new TucAgent { UcagId = 20, UcagName = "NpOn", IsNetworkPartner = true, IsActive = true });
+        seed.TucAgents.Add(new TucAgent { UcagId = 21, UcagName = "NpOff", IsNetworkPartner = true, IsActive = false });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var result = await sut.SearchAgentsAsync(1, null, isNetworkPartner, 50);
+
+        Assert.Equal(expected, result.Select(a => a.Name));
+    }
+
     [Fact]
     public async Task GetAssignableTargetsAsync_OrdersCouriersByName()
     {
@@ -196,22 +235,6 @@ public class RouteViewerAssignmentServiceTests
     }
 
     [Fact]
-    public async Task AssignAsync_Agent_HitsExecuteUpdate()
-    {
-        // EF InMemory does not translate ExecuteUpdateAsync; hitting the Agent
-        // branch throws. Coverage assertion: we reached the SP path (past
-        // scope guard) rather than short-circuiting.
-        var (sut, _, _, guard) = NewSvc(Admin());
-        await Assert.ThrowsAnyAsync<Exception>(() => sut.AssignAsync(new BulkAssignRequest
-        {
-            JobIds = [1],
-            TargetType = "Agent",
-            TargetId = 42
-        }));
-        await guard.Received(1).EnsureTucJobInScopeAsync(1);
-    }
-
-    [Fact]
     public async Task AssignAsync_NetworkPartner_MissingAgent_FailsAllJobs()
     {
         var (sut, _, _, _) = NewSvc(Admin());
@@ -226,35 +249,17 @@ public class RouteViewerAssignmentServiceTests
     }
 
     [Fact]
-    public async Task AssignAsync_NetworkPartner_ValidAgent_HitsExecuteUpdate()
-    {
-        // Agent lookup succeeds -> service proceeds to ExecuteUpdate which
-        // InMemory does not translate. Coverage: valid-NP branch (past the
-        // "agent is not NP" early return).
-        var (sut, seed, _, _) = NewSvc(Admin());
-        seed.TucAgents.Add(new TucAgent { UcagId = 55, UcagName = "NpAgent", IsNetworkPartner = true });
-        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        await Assert.ThrowsAnyAsync<Exception>(() => sut.AssignAsync(new BulkAssignRequest
-        {
-            JobIds = [10],
-            TargetType = "NetworkPartner",
-            TargetId = 55
-        }));
-    }
-
-    [Fact]
     public async Task AssignAsync_GuardsEveryJobInList()
     {
-        // Agent branch throws under InMemory; verify all 3 guard calls
-        // happened before the throw.
+        // Every job in the list is scope-checked before any write. The proc
+        // path itself is covered by RouteViewerAssignmentAgentTests.
         var (sut, _, _, guard) = NewSvc(Admin());
-        await Assert.ThrowsAnyAsync<Exception>(() => sut.AssignAsync(new BulkAssignRequest
+        await sut.AssignAsync(new BulkAssignRequest
         {
             JobIds = [1, 2, 3],
             TargetType = "Agent",
             TargetId = 5
-        }));
+        });
         await guard.Received(1).EnsureTucJobInScopeAsync(1);
         await guard.Received(1).EnsureTucJobInScopeAsync(2);
         await guard.Received(1).EnsureTucJobInScopeAsync(3);

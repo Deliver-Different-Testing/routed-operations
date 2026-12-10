@@ -226,6 +226,7 @@ export function splitByLine(
     }
   }
   if (outRings.length === 0) return { rings: target, wasSplit: false };
+  moveCutPointsOntoArcs(outRings, target, line);
 
   // Count original vs result outer pieces (CCW rings) to decide whether
   // the operation actually split anything. If the counts match, the line
@@ -264,13 +265,24 @@ export function totalVertexCount(rings: LatLng[][]): number {
 // Adjacent shapes in a zone group must share a boundary rather than overlap,
 // because two different zones claiming one point is a pricing question that
 // cannot be answered after the fact. Overlap is prevented where the shapes
-// are drawn; the save-time STIntersects check on the server is the backstop,
-// not the first line of defence.
+// are drawn; the server's "Add to zone" shared-area check (touching is fine,
+// real overlap is refused) is the backstop, not the first line of defence.
+//
+// Where a snapped point LANDS must follow the server's geometry, not the
+// map's straight lines. SQL Server geography draws every edge as a
+// great-circle arc, which bows towards the pole between its ends: about
+// 24 m on a 40 km east-west edge at lat -38, growing with the square of the
+// edge length. A point placed on the straight lng/lat line between two
+// vertices is off the real edge by that much, and a shape snapped along a
+// long neighbour edge overlaps it by a sliver the server can refuse (review
+// C3, 2026-12-10). So every point put on an existing edge goes through
+// closestPointOnGreatCircle. Which edge is nearest, and how far away, is
+// still measured in the flat local frame below: at the scale of a snap
+// (tens of metres) that error is far below the tolerance.
 
 /** Metres per degree of latitude. Close enough everywhere; longitude is
- *  scaled by cos(lat) at the point of interest. At the scale of a dragged
- *  vertex (tens of metres) the flat-earth error is far below the snap
- *  tolerance, so a full geodesic is not worth the cost here. */
+ *  scaled by cos(lat) at the point of interest. Used for distances only,
+ *  never to place a point on an edge. */
 const METRES_PER_DEG_LAT = 111_320;
 
 function metresBetween(a: LatLng, b: LatLng): number {
@@ -281,21 +293,129 @@ function metresBetween(a: LatLng, b: LatLng): number {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-/** Closest point to `p` on the segment `a`-`b`, in lat/lng. */
-function closestPointOnSegment(p: LatLng, a: LatLng, b: LatLng): LatLng {
-  // Work in a local metric frame so the projection does not skew the
-  // perpendicular foot at high latitudes.
-  const lngScale = Math.cos((p.lat * Math.PI) / 180);
-  const ax = a.lng * lngScale, ay = a.lat;
-  const bx = b.lng * lngScale, by = b.lat;
-  const px = p.lng * lngScale, py = p.lat;
-  const dx = bx - ax, dy = by - ay;
+type Vec3 = [number, number, number];
+const DEG = Math.PI / 180;
+
+function toVec(p: LatLng): Vec3 {
+  const cosLat = Math.cos(p.lat * DEG);
+  return [cosLat * Math.cos(p.lng * DEG), cosLat * Math.sin(p.lng * DEG), Math.sin(p.lat * DEG)];
+}
+
+function fromVec(v: Vec3): LatLng {
+  const len = Math.hypot(v[0], v[1], v[2]);
+  return { lat: Math.asin(v[2] / len) / DEG, lng: Math.atan2(v[1], v[0]) / DEG };
+}
+
+function cross(a: Vec3, b: Vec3): Vec3 {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+function dot(a: Vec3, b: Vec3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+/**
+ * Closest point to `p` on the great-circle arc `a`-`b` (the shorter one),
+ * which is the edge SQL Server geography draws between two vertices. The
+ * true spherical foot of the perpendicular, clamped to the arc: past
+ * either end it returns that end, exactly. A zero-length edge returns `a`.
+ *
+ * On a 1 km edge this differs from a straight-line foot by under 2 cm; on a
+ * 40 km edge by up to 24 m, which is why it exists (see the section note).
+ */
+export function closestPointOnGreatCircle(p: LatLng, a: LatLng, b: LatLng): LatLng {
+  const va = toVec(a);
+  const vb = toVec(b);
+  const n = cross(va, vb);
+  const nLen = Math.hypot(n[0], n[1], n[2]);
+  if (nLen < 1e-15) return { lat: a.lat, lng: a.lng };
+  const vp = toVec(p);
+  // Drop p onto the plane of the great circle; normalising puts it back on
+  // the sphere, on the circle, at the foot of the perpendicular.
+  const h = dot(vp, n) / (nLen * nLen);
+  const f: Vec3 = [vp[0] - h * n[0], vp[1] - h * n[1], vp[2] - h * n[2]];
+  if (Math.hypot(f[0], f[1], f[2]) < 1e-15) return { lat: a.lat, lng: a.lng };
+  // On the arc when a -> f and f -> b both turn the same way as a -> b. A
+  // foot within 1e-12 rad (about 6 micrometres) of an end is that end, so
+  // a point on a vertex comes back as the vertex itself, not a near copy.
+  const endEps = 1e-12 * nLen;
+  if (dot(cross(va, f), n) <= endEps || dot(cross(f, vb), n) <= endEps) {
+    return dot(vp, va) >= dot(vp, vb) ? { lat: a.lat, lng: a.lng } : { lat: b.lat, lng: b.lng };
+  }
+  return fromVec(f);
+}
+
+/** Flat-frame distance in metres from `p` to the straight lng/lat segment
+ *  `a`-`b`. Only for recognising a point polygon-splitter put on that
+ *  segment; never used to place a point. */
+function metresToStraightSegment(p: LatLng, a: LatLng, b: LatLng): number {
+  const k = Math.cos(p.lat * DEG);
+  const dx = (b.lng - a.lng) * k, dy = b.lat - a.lat;
   const lenSq = dx * dx + dy * dy;
-  if (lenSq === 0) return { lat: a.lat, lng: a.lng };
-  // Clamped so the foot never runs past either end of the segment.
-  let t = ((px - ax) * dx + (py - ay) * dy) / lenSq;
+  let t = lenSq === 0 ? 0 : (((p.lng - a.lng) * k) * dx + (p.lat - a.lat) * dy) / lenSq;
   t = Math.max(0, Math.min(1, t));
-  return { lat: ay + t * dy, lng: (ax + t * dx) / lngScale };
+  return metresBetween(p, { lat: a.lat + t * dy, lng: a.lng + (t * dx) / k });
+}
+
+/** A cut point closer than this to a target edge's straight line was put
+ *  there by polygon-splitter (its rounding is well under a millimetre). */
+const CUT_ON_EDGE_METRES = 0.05;
+
+/**
+ * polygon-splitter cuts in flat lng/lat, so where the line crosses one of
+ * the target's edges it adds a point on the straight line between that
+ * edge's vertices, off the great-circle edge SQL Server draws (up to 24 m on
+ * a 40 km edge, review C3). Moves each such point onto the arc, in place.
+ * Both pieces carry the same input point, so they get the same output point
+ * and stay joined. Points that are target or line vertices are untouched.
+ */
+function moveCutPointsOntoArcs(rings: LatLng[][], target: LatLng[][], line: LatLng[]): void {
+  const key = (p: LatLng) => `${p.lat},${p.lng}`;
+  const known = new Set<string>();
+  for (const r of target) for (const p of r) known.add(key(p));
+  for (const p of line) known.add(key(p));
+  for (const ring of rings) {
+    for (let k = 0; k < ring.length; k++) {
+      const p = ring[k];
+      if (known.has(key(p))) continue;
+      let best: LatLng | null = null;
+      let bestD = CUT_ON_EDGE_METRES;
+      for (const r of target) {
+        for (let i = 0; i < r.length; i++) {
+          const a = r[i];
+          const b = r[(i + 1) % r.length];
+          const d = metresToStraightSegment(p, a, b);
+          if (d < bestD) {
+            bestD = d;
+            best = closestPointOnGreatCircle(p, a, b);
+          }
+        }
+      }
+      if (best) ring[k] = best;
+    }
+  }
+}
+
+/** The point a fraction `f` (0..1) of the way along the great-circle arc
+ *  `a`-`b`. Used to sample a long edge where it really runs. */
+export function pointOnGreatCircle(a: LatLng, b: LatLng, f: number): LatLng {
+  if (f <= 0) return { lat: a.lat, lng: a.lng };
+  if (f >= 1) return { lat: b.lat, lng: b.lng };
+  const va = toVec(a);
+  const vb = toVec(b);
+  const omega = Math.acos(Math.max(-1, Math.min(1, dot(va, vb))));
+  if (omega < 1e-12) return { lat: a.lat, lng: a.lng };
+  const s = Math.sin(omega);
+  const k1 = Math.sin((1 - f) * omega) / s;
+  const k2 = Math.sin(f * omega) / s;
+  return fromVec([k1 * va[0] + k2 * vb[0], k1 * va[1] + k2 * vb[1], k1 * va[2] + k2 * vb[2]]);
+}
+
+/** Where "Click to insert a vertex here" puts the new vertex on edge `a`-`b`:
+ *  halfway along the great-circle arc, so a vertex added to an edge shared
+ *  with a neighbour stays on that neighbour's edge. */
+export function edgeMidpoint(a: LatLng, b: LatLng): LatLng {
+  return pointOnGreatCircle(a, b, 0.5);
 }
 
 // ─── Follow boundary (Polygon Builder, 2026-11-12) ──────────────────
@@ -451,7 +571,7 @@ export function snapToNearestEdge(
         // Rings are closed implicitly: the last vertex joins the first.
         const a = ring[i];
         const b = ring[(i + 1) % ring.length];
-        const candidate = closestPointOnSegment(point, a, b);
+        const candidate = closestPointOnGreatCircle(point, a, b);
         const d = metresBetween(point, candidate);
         if (d < bestDist) {
           bestDist = d;

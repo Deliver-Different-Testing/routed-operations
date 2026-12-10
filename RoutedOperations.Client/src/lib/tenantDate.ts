@@ -70,6 +70,31 @@ export function tenantDateTime(
   }).format(d);
 }
 
+/**
+ * Long date + time for a value that is ALREADY the tenant's wall clock
+ * (no offset on the wire, e.g. tblBulkEvent.Created / ClosedDate).
+ * #1169: tenantDateTime would read it as browser-local and shift it again.
+ * The digits are shown exactly as stored: parse as UTC, format as UTC.
+ */
+export function tenantWallClockDateTime(
+  value: string | null | undefined,
+  opts: TenantDateOptions, // timeZone is ignored on purpose: the value is already tenant time
+): string {
+  if (!value) return '';
+  const hasOffset = /(Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  const d = toDate(hasOffset ? value : `${value}Z`);
+  if (!d) return '';
+  return new Intl.DateTimeFormat(opts.isUsTenant ? 'en-US' : 'en-NZ', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: opts.isUsTenant,
+    timeZone: 'UTC',
+  }).format(d);
+}
+
 /** Time only, HH:mm. Used in the scanList box "Time" column. */
 export function tenantTime(
   value: Date | string | number | null | undefined,
