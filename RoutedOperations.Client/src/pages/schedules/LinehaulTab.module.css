@@ -1,4 +1,6 @@
 .s1 {
+  /* Mantine Text sets font-size md (16px) on its own root; inherit the cell's. */
+  font-size:inherit;
   color:var(--mantine-color-dimmed);
 }
 .s2 {
@@ -66,6 +68,8 @@
   padding-bottom:6px;
 }
 .s13 {
+  /* UnstyledButton sets font-size md (16px); the run name is table text. */
+  font-size:inherit;
   color:var(--mantine-color-text);
   &:hover {
     color:var(--mantine-primary-color-light-color);
@@ -104,10 +108,27 @@
   padding-top:6px;
   padding-bottom:6px;
   color:var(--mantine-color-dimmed);
-  max-width:18rem;
+  /* Client names plus counts (Nisa 11 Dec); the title carries the full list. */
+  max-width:28rem;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
+}
+/* Only the names shrink and take the ellipsis; +N and the counts never do (review R2). */
+.usedBy {
+  display:flex;
+  max-width:28rem;
+  min-width:0;
+}
+.usedByNames {
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.usedByCounts {
+  flex:none;
+  white-space:pre;
 }
 .s19 {
   font-size:var(--mantine-font-size-xs);

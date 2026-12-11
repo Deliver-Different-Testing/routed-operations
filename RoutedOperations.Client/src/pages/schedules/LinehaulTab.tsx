@@ -11,7 +11,8 @@ import {
 } from '../../services/linehaulRateService';
 import { formatZonePercent } from '../../lib/linehaulLegRules';
 import {
-  addableSpeeds, clientLabelFor, inheritedFromText, sameNameIds, speedCellEditable, speedColumns as columnsFor,
+  addableSpeeds, clientLabelFor, customClientsText, inheritedFromText, sameNameIds, speedCellEditable,
+  speedColumns as columnsFor, usedByText,
   type PendingSpeed, type PickedClient,
 } from './linehaulTabRules';
 import { ClientPicker } from '../../components/common/ClientPicker';
@@ -237,7 +238,7 @@ export function LinehaulTab() {
 
       <Text component="p" mb={8} className={styles.s2}>
         {loading ? 'Loading...' : `${filtered.length} run${filtered.length === 1 ? '' : 's'}`}
-        {' '}- prices shown for <Text component="span" fw={500}>{clientLabel}</Text>. Open a run to see
+        {' '}- prices shown for <Text component="span" fw={500} fz="inherit">{clientLabel}</Text>. Open a run to see
         {clientId == null ? ' its schedules' : ' the schedules this client could book on it'} and their prices.
       </Text>
 
@@ -265,6 +266,7 @@ export function LinehaulTab() {
             )}
             {filtered.map((r) => {
               const open = expanded === r.runId;
+              const used = usedByText(r);
               return (
                 <Fragment key={r.runId}>
                   <Table.Tr className={styles.s11}>
@@ -320,10 +322,11 @@ export function LinehaulTab() {
                         </>
                       )}
                     </Table.Td>
-                    <Table.Td className={styles.s18}
-                      title={r.usedBySchedules.join(', ')}>
-                      {r.usedBySchedules.length === 0 ? 'none' : r.usedBySchedules.join(', ')}
-                      {r.scheduleRateCount > r.usedBySchedules.length && ' ...'}
+                    <Table.Td className={styles.s18} title={used.title} data-testid={`lh-used-by-${r.runId}`}>
+                      <div className={styles.usedBy}>
+                        {used.names && <span className={styles.usedByNames} data-part="names">{used.names}</span>}
+                        {used.counts && <span className={styles.usedByCounts} data-part="counts">{used.counts}</span>}
+                      </div>
                     </Table.Td>
                     <Table.Td className={styles.s16}>
                       {addableSpeeds(r, speedColumns).length === 0 ? null : addingSpeedFor === r.runId ? (
@@ -468,11 +471,16 @@ function ScheduleRow({ row, runId, clientId, sameNameAs, busyKey, onCommit }: {
   useEffect(() => { setDraft(money(row.ownAmount)); }, [row.ownAmount]);
   const inheritedFigure = row.inheritedAmount != null ? money(row.inheritedAmount)
     : row.inheritedAmountPercentage != null ? formatZonePercent(row.inheritedAmountPercentage) : null;
+  // Nisa 11 Dec: whose a custom is. A default (all-client) row names nobody.
+  const owner = row.isDefault ? null : customClientsText((row.clients ?? []).map((c) => c.name));
   return (
     <Table.Tr className={styles.s25} data-testid={`lh-sched-row-${row.scheduleId}`}>
       <Table.Td className={styles.s26}>
         {row.scheduleName}
-        {!row.isDefault && <Text component="span" ml={6} className={styles.tag}>custom</Text>}
+        {owner && (
+          <Text component="span" ml={6} className={styles.tag} title={owner.title}
+            data-testid={`lh-sched-custom-${row.scheduleId}`}>{owner.text}</Text>
+        )}
         {row.isRetired && <Text component="span" ml={6} className={styles.tag}>retired</Text>}
         {!row.isRetired && !row.isActive && <Text component="span" ml={6} className={styles.tag}>off</Text>}
         <Text component="div" className={styles.ids} data-testid={`lh-sched-ids-${row.scheduleId}`}>

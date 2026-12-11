@@ -30,7 +30,7 @@ const RUN_1 = {
   anySpeed: cell(null, 'Default price', 10, 18),
   speedCells: [cell(112, 'Overnight', 12, 21.5)],
   scheduleRateCount: 1, scheduleMinAmount: 37.7, scheduleMaxAmount: 37.7,
-  usedBySchedules: ['BOP Regional'],
+  usedByClients: ['Dhall & Nash', 'Farro Fresh', 'Woop Ltd'], usedByAllClientCount: 2, usedByNoClientCount: 0,
   runSpeeds: [{ speedId: 112, name: 'Overnight' }, { speedId: 120, name: 'Same day' }],
 };
 
@@ -42,7 +42,7 @@ const RUN_2 = {
   anySpeed: cell(null, 'Default price', null, null),
   speedCells: [cell(95, 'Economy', 13, 9)],
   scheduleRateCount: 0, scheduleMinAmount: null, scheduleMaxAmount: null,
-  usedBySchedules: [],
+  usedByClients: [], usedByAllClientCount: 0, usedByNoClientCount: 0,
   runSpeeds: [{ speedId: 120, name: 'Same day' }],
 };
 
@@ -51,13 +51,22 @@ const sched = (over: Record<string, unknown>) => ({
   isDefault: true, isRetired: false, isActive: true, speedId: 112, speedName: 'Overnight',
   ownRateId: null, ownAmount: null, ownAmountPercentage: null,
   inheritedAmount: 21.5, inheritedAmountPercentage: null, inheritedFrom: 'runSpeed',
+  clients: [],
   ...over,
 });
 
 const SCHEDULES = [
   sched({ scheduleId: 694, ownRateId: 101, ownAmount: 37.7 }),
   sched({ scheduleId: 700, bulkRunScheduleIds: [5100] }),
-  sched({ scheduleId: 812, scheduleName: 'Hamilton Express', isDefault: false, inheritedAmount: 18, inheritedFrom: 'runDefault' }),
+  sched({
+    scheduleId: 812, scheduleName: 'Hamilton Express', isDefault: false, inheritedAmount: 18, inheritedFrom: 'runDefault',
+    clients: [{ clientId: 16867, name: 'WOOP Woop Ltd' }],
+  }),
+  sched({
+    scheduleId: 813, scheduleName: 'AKL > HAM Pre 10am Medical', isDefault: false,
+    clients: [{ clientId: 1, name: 'Acumed' }, { clientId: 2, name: 'Globus Medical' }, { clientId: 3, name: 'Paragon Care' }],
+  }),
+  sched({ scheduleId: 814, scheduleName: 'AKL > HAM Pre 8am Medical', isDefault: false, clients: [] }),
 ];
 
 // SchedulesNew fetches lookups on mount. Unstubbed, it reaches the running app
@@ -350,4 +359,130 @@ test('A6: the locked leg price in the schedule editor links to the run on the Li
   const price = tab.getByTestId('lh-cell-1-any');
   await expect(price).toHaveValue('18.00');
   await expect(price).toBeEditable();
+});
+
+// ─── Nisa's feedback, 11 Dec (L1 font size, L2 client on a custom, L3 Used by) ───
+
+const fontSize = (l: ReturnType<Page['locator']>) => l.evaluate((el) => getComputedStyle(el).fontSize);
+
+test.describe("Linehaul tab, Nisa's 11 Dec feedback", () => {
+  test('L1: every piece of a run row, the caption and the drill-down is the table size, not Mantine 16px', async ({ page }) => {
+    // Mantine's Text and UnstyledButton set their own font-size (md, 16px),
+    // so a span inside a 12px cell did not inherit 12px. From/To are plain
+    // cell text, which is why the rows looked uneven.
+    await stubCommon(page);
+    await stubLinehaul(page);
+    await page.goto('/schedules-new?tab=linehaul');
+
+    const row1 = page.getByRole('row').filter({ has: page.getByTestId('lh-run-toggle-1') });
+    const row2 = page.getByRole('row').filter({ has: page.getByTestId('lh-run-toggle-2') });
+    const from = row1.getByRole('cell', { name: 'Auckland', exact: true });
+    const table = await fontSize(from);
+    expect(table).toBe('12px');
+
+    const caption = page.locator('p').filter({ hasText: /prices shown for/ });
+    const captionSize = await fontSize(caption);
+    const sizes: Record<string, string> = {
+      runName: await fontSize(page.getByTestId('lh-run-toggle-1')),
+      plusMinus: await fontSize(page.getByTestId('lh-run-toggle-1').locator('span').first()),
+      range: await fontSize(row1.getByText('(37.70 to 37.70)')),
+      none: await fontSize(row2.getByText('none', { exact: true }).first()),
+      unusedDash: await fontSize(page.getByTestId('lh-cell-2-112-unused')),
+      captionClient: await fontSize(caption.locator('span').filter({ hasText: 'all clients' })),
+    };
+
+    await page.getByTestId('lh-run-toggle-1').click();
+    const drill = page.getByTestId('lh-sched-row-700');
+    await expect(drill).toBeVisible();
+    const cells = await drill.getByRole('cell').all();
+    for (const [i, td] of cells.entries()) sizes[`drillCell${i}`] = await fontSize(td);
+
+    expect(captionSize).toBe('12px');
+    expect(sizes).toEqual(Object.fromEntries(Object.keys(sizes).map((k) => [k, table])));
+  });
+
+  test('L2: a custom schedule names its client(s) beside the custom tag; a default names none', async ({ page }) => {
+    await stubCommon(page);
+    await stubLinehaul(page);
+    await page.goto('/schedules-new?tab=linehaul&run=1');
+    await expect(page.getByTestId('lh-schedules-1')).toBeVisible();
+
+    const one = page.getByTestId('lh-sched-custom-812');
+    await expect(one).toHaveText('custom · WOOP Woop Ltd');
+    await expect(one).toHaveAttribute('title', 'WOOP Woop Ltd');
+
+    const three = page.getByTestId('lh-sched-custom-813');
+    await expect(three).toHaveText('custom · Acumed, Globus Medical +1');
+    await expect(three).toHaveAttribute('title', 'Acumed, Globus Medical, Paragon Care');
+
+    await expect(page.getByTestId('lh-sched-custom-814')).toHaveText('custom · no client');
+
+    // Default (all-client) schedules: no tag, no client.
+    await expect(page.getByTestId('lh-sched-custom-694')).toHaveCount(0);
+    await expect(page.getByTestId('lh-sched-row-694')).not.toContainText('custom');
+  });
+
+  test('L3: Used by shows client names and the all-client count, full list in the tooltip', async ({ page }) => {
+    await stubCommon(page);
+    const runs = [
+      RUN_1,
+      RUN_2,
+      { ...RUN_2, runId: 3, runName: 'AKL to TNG 9am', usedByClients: [], usedByAllClientCount: 1, usedByNoClientCount: 0 },
+      { ...RUN_2, runId: 5, runName: 'AKL to TNG 1pm', usedByClients: ['Woop Ltd'], usedByAllClientCount: 0, usedByNoClientCount: 2 },
+    ];
+    await stubLinehaul(page, runs);
+    await page.goto('/schedules-new?tab=linehaul');
+
+    const used1 = page.getByTestId('lh-used-by-1');
+    await expect(used1).toHaveText('Dhall & Nash, Farro Fresh +1 · 2 all-client');
+    await expect(used1).toHaveAttribute('title', 'Dhall & Nash, Farro Fresh, Woop Ltd · 2 all-client · Live schedules only');
+    await expect(page.getByTestId('lh-used-by-2')).toHaveText('none');
+    await expect(page.getByTestId('lh-used-by-3')).toHaveText('1 all-client');
+    await expect(page.getByTestId('lh-used-by-5')).toHaveText('Woop Ltd · 2 custom, no client');
+    // The old cell listed schedule names; none of them may leak back in.
+    await expect(used1).not.toContainText('BOP Regional');
+  });
+
+  test('L3: with prod-length names only the names are cut off; +N and the all-client count stay visible', async ({ page }) => {
+    // Kevin 11 Dec (review R2). Urgent prod has client names up to 42
+    // characters and up to 113 clients on one run. One ellipsis over the
+    // whole text hid "+111 · 14 all-client", the part the spec asks for.
+    const longA = 'Aaaaaaaa Medical Devices New Zealand Limit';
+    const longB = 'Bbbbbbbb Orthopaedic Supplies Wholesale Lt';
+    const many = [longA, longB, ...Array.from({ length: 111 }, (_, i) => `Client ${i + 1}`)];
+    await stubCommon(page);
+    await stubLinehaul(page, [RUN_1, { ...RUN_2, usedByClients: many, usedByAllClientCount: 14, usedByNoClientCount: 0 }]);
+    await page.goto('/schedules-new?tab=linehaul');
+
+    const used = page.getByTestId('lh-used-by-2');
+    await expect(used).toHaveText(`${longA}, ${longB} +111 · 14 all-client`);
+    await expect.soft(used).toHaveAttribute('title', /^Aaaaaaaa .*Client 111 · 14 all-client · Live schedules only$/);
+
+    const m = await used.evaluate((td) => {
+      const names = td.querySelector<HTMLElement>('[data-part="names"]');
+      const counts = td.querySelector<HTMLElement>('[data-part="counts"]');
+      const box = td.getBoundingClientRect();
+      const c = counts?.getBoundingClientRect();
+      return {
+        hasParts: !!names && !!counts,
+        countsText: counts?.textContent ?? null,
+        countsFits: !!counts && counts.scrollWidth <= counts.clientWidth,
+        countsInsideCell: !!c && c.left >= box.left && c.right <= box.right + 0.5,
+        namesCut: !!names && names.scrollWidth > names.clientWidth,
+        namesEllipsis: names ? getComputedStyle(names).textOverflow : null,
+        cellWidth: box.width,
+      };
+    });
+    expect(m).toEqual({
+      hasParts: true,
+      countsText: ' +111 · 14 all-client',
+      countsFits: true,
+      countsInsideCell: true,
+      namesCut: true,
+      namesEllipsis: 'ellipsis',
+      cellWidth: m.cellWidth,
+    });
+    // Still the 28rem column, not a cell that grew to fit the names.
+    expect(m.cellWidth).toBeLessThanOrEqual(448 + 1);
+  });
 });

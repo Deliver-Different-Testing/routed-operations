@@ -146,9 +146,11 @@ public class LinehaulRateServiceTests
         Assert.Equal(2, run.ScheduleRateCount);
         Assert.Equal(17.0201m, run.ScheduleMinAmount);
         Assert.Equal(37.7044m, run.ScheduleMaxAmount);
-        Assert.Equal(
-            new[] { "BOP Regional Home Delivery 11am", "BOP Regional Home Delivery 5am" },
-            run.UsedBySchedules.ToArray());
+        // Both priced schedules are customs with no client linked (Nisa 11 Dec:
+        // Used by counts clients, not schedule names).
+        Assert.Empty(run.UsedByClients);
+        Assert.Equal(0, run.UsedByAllClientCount);
+        Assert.Equal(2, run.UsedByNoClientCount);
 
         var rows = await Svc(opts).GetScheduleRatesAsync(1);
         Assert.Equal(2, rows.Count);
@@ -886,5 +888,224 @@ public class LinehaulRateServiceTests
         Assert.Equal(new[] { "Auckland" }, boot.FromDepots.Select(d => d.Name).ToArray());
         Assert.Equal(new[] { "Hamilton", "Tauranga" }, boot.ToDepots.Select(d => d.Name).ToArray());
         Assert.Equal(2, boot.Speeds.Count);
+    }
+
+    // ─── Nisa 11 Dec: whose schedule is it (L2), who uses the run (L3) ───
+
+    /// <summary>
+    /// Run 1 carries: 900 default (with a stray client link), 901 custom for
+    /// Credit Card, 902 custom for three clients (one with a blank name, so its
+    /// code shows), 903 custom for a client with neither name nor code, 904
+    /// custom with no client, and 905 custom with no leg on the run but an
+    /// all-client price on it. 906 is a custom for Zeta with only a
+    /// client-specific price on run 1, which the no-client drill-down does not
+    /// list. Run 2 has one default schedule only.
+    /// </summary>
+    private static DbContextOptions<DespatchContext> SeedOwners()
+    {
+        var opts = Seed();
+        using var db = new DynamicDespatchDbContext(opts);
+        db.TucClients.AddRange(
+            new TucClient { UcclId = 501, UcclCode = "ZETA", UcclName = "Zeta Medical" },
+            new TucClient { UcclId = 502, UcclCode = "ALPHA", UcclName = "  " },
+            new TucClient { UcclId = 503 });
+        db.BulkRunScheduleHeaders.AddRange(
+            Header(900, "AKL > HAM all clients"),
+            Header(901, "AKL > HAM Pre 10am Medical", isDefault: false),
+            Header(902, "AKL > HAM Pre 10am Medical", isDefault: false),
+            Header(903, "AKL > HAM Pre 8am Medical", isDefault: false),
+            Header(904, "AKL > HAM orphan", isDefault: false),
+            Header(905, "AKL > HAM priced only", isDefault: false),
+            Header(906, "AKL > HAM Zeta price only", isDefault: false),
+            Header(910, "AKL > TNG all clients"));
+        db.TblBulkRunSchedules.AddRange(
+            Day(1900, 900, 112), Day(1901, 901, 112), Day(1902, 902, 112),
+            Day(1903, 903, 112), Day(1904, 904, 112), Day(1910, 910, 112, region: 3));
+        db.TblBulkScheduleLinehauls.AddRange(
+            Leg(90, 1900), Leg(91, 1901), Leg(92, 1902), Leg(93, 1903), Leg(94, 1904),
+            Leg(95, 1910, runId: 2));
+        db.ScheduleClients.AddRange(
+            Link(900, 501),
+            Link(901, 9196),
+            Link(902, 501), Link(902, 502), Link(902, 9196),
+            Link(903, 503),
+            Link(905, 501),
+            Link(906, 501));
+        db.BulkLinehaulRates.AddRange(
+            new BulkLinehaulRate { Id = 1, LinehaulRunId = 1, ScheduleId = 905, Amount = 20m, Active = true },
+            new BulkLinehaulRate { Id = 2, LinehaulRunId = 1, ScheduleId = 901, Amount = 30m, Active = true },
+            new BulkLinehaulRate
+            { Id = 3, LinehaulRunId = 1, ScheduleId = 906, ClientId = 501, Amount = 40m, Active = true });
+        db.SaveChanges();
+        return opts;
+    }
+
+    [Fact]
+    public async Task A_custom_schedule_in_an_opened_run_names_its_clients_and_a_default_names_none()
+    {
+        // Customs are named alike across clients on purpose ("AKL > CHCH Pre
+        // 10am Medical" for every medical client), so the name alone does not
+        // say whose it is. A default is everyone's, so it names nobody, even
+        // when a stray link row exists.
+        var opts = SeedOwners();
+        var list = (await Svc(opts).GetRunSchedulesAsync(1)).ToDictionary(x => x.ScheduleId);
+
+        Assert.Empty(list[900].Clients);
+        Assert.Equal(new[] { "Credit Card" }, list[901].Clients.Select(c => c.Name).ToArray());
+        Assert.Equal(9196, list[901].Clients[0].ClientId);
+        // Sorted by name; a blank name falls back to the code.
+        Assert.Equal(
+            new[] { "ALPHA", "Credit Card", "Zeta Medical" },
+            list[902].Clients.Select(c => c.Name).ToArray());
+        // Neither name nor code: the id, so the row is never blank.
+        Assert.Equal(new[] { "#503" }, list[903].Clients.Select(c => c.Name).ToArray());
+        Assert.Empty(list[904].Clients);
+    }
+
+    [Fact]
+    public async Task Used_by_lists_the_clients_of_the_customs_and_counts_the_defaults_on_the_run()
+    {
+        var opts = SeedOwners();
+        var runs = (await Svc(opts).GetRunsAsync()).ToDictionary(r => r.RunId);
+
+        // Zeta is on 902 and 905: named once. 906 is not on the run (only a
+        // client price), so it adds nothing. 900's stray link is ignored.
+        // #503 (no name, no code) sorts after every real name.
+        Assert.Equal(
+            new[] { "ALPHA", "Credit Card", "Zeta Medical", "#503" },
+            runs[1].UsedByClients.ToArray());
+        Assert.Equal(1, runs[1].UsedByAllClientCount);
+        Assert.Equal(1, runs[1].UsedByNoClientCount);
+
+        Assert.Empty(runs[2].UsedByClients);
+        Assert.Equal(1, runs[2].UsedByAllClientCount);
+        Assert.Equal(0, runs[2].UsedByNoClientCount);
+    }
+
+    [Fact]
+    public async Task Used_by_is_the_same_set_the_opened_run_lists_and_leaves_the_price_summary_alone()
+    {
+        // On live schedules the row and its drill-down must agree, whichever
+        // client is being viewed: Used by describes the run, not the viewed
+        // client's prices. (Retired / off ones: see the live-only test.)
+        var opts = SeedOwners();
+        var svc = Svc(opts);
+        var listed = await svc.GetRunSchedulesAsync(1);
+
+        foreach (var clientId in new int?[] { null, 9196 })
+        {
+            var run = (await svc.GetRunsAsync(clientId: clientId)).Single(r => r.RunId == 1);
+            Assert.Equal(
+                listed.Where(x => !x.IsDefault).SelectMany(x => x.Clients)
+                    .DistinctBy(c => c.ClientId)
+                    .OrderBy(c => c.Name == $"#{c.ClientId}")
+                    .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(c => c.Name).ToArray(),
+                run.UsedByClients.ToArray());
+            Assert.Equal(listed.Count(x => x.IsDefault), run.UsedByAllClientCount);
+            Assert.Equal(listed.Count(x => !x.IsDefault && x.Clients.Count == 0), run.UsedByNoClientCount);
+        }
+
+        // ScheduleRateCount and the range are still the schedule price rows
+        // for the viewed client, untouched by who uses the run.
+        var asDefault = (await svc.GetRunsAsync()).Single(r => r.RunId == 1);
+        Assert.Equal(2, asDefault.ScheduleRateCount);
+        Assert.Equal(20m, asDefault.ScheduleMinAmount);
+        Assert.Equal(30m, asDefault.ScheduleMaxAmount);
+        var asZeta = (await svc.GetRunsAsync(clientId: 501)).Single(r => r.RunId == 1);
+        Assert.Equal(3, asZeta.ScheduleRateCount);
+        Assert.Equal(40m, asZeta.ScheduleMaxAmount);
+    }
+
+    [Fact]
+    public async Task A_run_nothing_uses_has_no_clients_and_no_counts()
+    {
+        var opts = Seed();
+        var run = (await Svc(opts).GetRunsAsync()).Single(r => r.RunId == 2);
+        Assert.Empty(run.UsedByClients);
+        Assert.Equal(0, run.UsedByAllClientCount);
+        Assert.Equal(0, run.UsedByNoClientCount);
+    }
+
+    [Fact]
+    public async Task Used_by_counts_only_live_schedules_while_the_opened_run_still_lists_retired_and_off_ones()
+    {
+        // Kevin 11 Dec (review R1): Used by answers "who uses this run", so a
+        // client whose only schedule on the run is retired or switched off is
+        // not a user, and a retired default is not an all-client user. The
+        // drill-down keeps listing them, tagged retired / off, so existing
+        // prices stay in sight.
+        var opts = SeedOwners();
+        using (var db = new DynamicDespatchDbContext(opts))
+        {
+            db.TucClients.AddRange(
+                new TucClient { UcclId = 504, UcclCode = "GONE", UcclName = "Retired Only Client" },
+                new TucClient { UcclId = 505, UcclCode = "OFF", UcclName = "Switched Off Client" },
+                new TucClient { UcclId = 506, UcclCode = "NOHDR", UcclName = "Headerless Client" });
+            var retired = new DateTime(2026, 1, 1);
+            db.BulkRunScheduleHeaders.AddRange(
+                Header(920, "AKL > HAM retired custom", isDefault: false, retired: retired),
+                Header(921, "AKL > HAM off custom", isDefault: false, isActive: false),
+                Header(922, "AKL > HAM retired default", retired: retired),
+                Header(923, "AKL > HAM off default", isActive: false),
+                Header(924, "AKL > HAM retired custom, no client", isDefault: false, retired: retired));
+            // 925 has a day row and a leg but no header row at all.
+            db.TblBulkRunSchedules.AddRange(
+                Day(1920, 920, 112), Day(1921, 921, 112), Day(1922, 922, 112),
+                Day(1923, 923, 112), Day(1924, 924, 112), Day(1925, 925, 112));
+            db.TblBulkScheduleLinehauls.AddRange(
+                Leg(120, 1920), Leg(121, 1921), Leg(122, 1922), Leg(123, 1923), Leg(124, 1924), Leg(125, 1925));
+            db.ScheduleClients.AddRange(
+                Link(920, 504), Link(921, 505),
+                // Credit Card is also on live 901: still named through it.
+                Link(920, 9196),
+                Link(925, 506));
+            db.SaveChanges();
+        }
+
+        var run = (await Svc(opts).GetRunsAsync()).Single(r => r.RunId == 1);
+        // A schedule with no header row is not known to be retired or off,
+        // so it counts as a live custom, as before this change.
+        Assert.Equal(
+            new[] { "ALPHA", "Credit Card", "Headerless Client", "Zeta Medical", "#503" },
+            run.UsedByClients.ToArray());
+        Assert.Equal(1, run.UsedByAllClientCount);   // 900 only, not 922 / 923
+        Assert.Equal(1, run.UsedByNoClientCount);    // 904 only, not 924
+
+        // The drill-down is unchanged: it still lists and names them.
+        var list = (await Svc(opts).GetRunSchedulesAsync(1)).ToDictionary(x => x.ScheduleId);
+        Assert.True(list[920].IsRetired);
+        Assert.Equal(new[] { "Credit Card", "Retired Only Client" }, list[920].Clients.Select(c => c.Name).ToArray());
+        Assert.False(list[921].IsActive);
+        Assert.Equal(new[] { "Switched Off Client" }, list[921].Clients.Select(c => c.Name).ToArray());
+        Assert.True(list[922].IsRetired);
+        Assert.False(list[923].IsActive);
+        Assert.True(list[924].IsRetired);
+        Assert.Empty(list[924].Clients);
+    }
+
+    [Fact]
+    public async Task A_client_with_no_name_and_no_code_sorts_after_every_real_name()
+    {
+        // "#36834" sorts before "Acme" as plain text, which put an anonymous
+        // id first in Used by on local run 4. A code fallback is a real name.
+        var opts = SeedOwners();
+        using (var db = new DynamicDespatchDbContext(opts))
+        {
+            db.TucClients.Add(new TucClient { UcclId = 507, UcclCode = "ACM", UcclName = "Acme" });
+            db.BulkRunScheduleHeaders.Add(Header(913, "AKL > TNG Medical", isDefault: false));
+            db.TblBulkRunSchedules.Add(Day(1913, 913, 112, region: 3));
+            db.TblBulkScheduleLinehauls.Add(Leg(96, 1913, runId: 2));
+            // 99999 has no tucClient row at all; 503 has neither name nor code.
+            db.ScheduleClients.AddRange(
+                Link(913, 99999), Link(913, 503), Link(913, 507), Link(913, 502), Link(913, 9196));
+            db.SaveChanges();
+        }
+
+        var expected = new[] { "Acme", "ALPHA", "Credit Card", "#503", "#99999" };
+        var list = (await Svc(opts).GetRunSchedulesAsync(2)).Single(x => x.ScheduleId == 913);
+        Assert.Equal(expected, list.Clients.Select(c => c.Name).ToArray());
+        var run = (await Svc(opts).GetRunsAsync()).Single(r => r.RunId == 2);
+        Assert.Equal(expected, run.UsedByClients.ToArray());
     }
 }
