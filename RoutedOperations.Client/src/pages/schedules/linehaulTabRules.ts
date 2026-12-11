@@ -95,3 +95,49 @@ export function clientLabelFor(clientId: number | null, picked: PickedClient | n
   if (clientId == null) return 'all clients';
   return picked?.id === clientId && picked.name ? picked.name : `Client #${clientId}`;
 }
+
+/** The first `max` names, then `+N` for the rest. */
+const firstNames = (names: readonly string[], max = 2) =>
+  names.length <= max ? names.join(', ') : `${names.slice(0, max).join(', ')} +${names.length - max}`;
+
+/**
+ * Nisa 11 Dec (L2). Whose a custom schedule is: customs are named alike across
+ * clients on purpose, so the tag names the client(s). Names, not codes.
+ */
+export function customClientsText(names: readonly string[]): { text: string; title: string } {
+  if (names.length === 0) return { text: 'custom · no client', title: 'Custom schedule with no client linked' };
+  return { text: `custom · ${firstNames(names)}`, title: names.join(', ') };
+}
+
+/**
+ * Nisa 11 Dec (L3). The Used by cell: the clients of the custom schedules on
+ * the run, then how many all-client (default) schedules use it, then any
+ * custom with no client. Live schedules only (Kevin 11 Dec). The title carries
+ * the whole list.
+ *
+ * `text` = `names` + `counts`. Only `names` may be cut off by the ellipsis;
+ * `counts` carries the `+N` and every count, so they stay visible (review R2).
+ */
+export function usedByText(
+  run: Pick<LinehaulRunRate, 'usedByClients' | 'usedByAllClientCount' | 'usedByNoClientCount'>,
+): { text: string; names: string; counts: string; title: string } {
+  const live = ' · Live schedules only';
+  const counts = [
+    run.usedByAllClientCount > 0 ? `${run.usedByAllClientCount} all-client` : null,
+    run.usedByNoClientCount > 0 ? `${run.usedByNoClientCount} custom, no client` : null,
+  ].filter((x): x is string => x != null);
+  const all = run.usedByClients;
+  if (all.length === 0) {
+    return counts.length === 0
+      ? { text: 'none', names: '', counts: 'none', title: `No schedule uses this run${live}` }
+      : { text: counts.join(' · '), names: '', counts: counts.join(' · '), title: `${counts.join(' · ')}${live}` };
+  }
+  const names = all.slice(0, 2).join(', ');
+  const rest = (all.length > 2 ? ` +${all.length - 2}` : '') + counts.map((c) => ` · ${c}`).join('');
+  return {
+    text: names + rest,
+    names,
+    counts: rest,
+    title: [all.join(', '), ...counts].join(' · ') + live,
+  };
+}

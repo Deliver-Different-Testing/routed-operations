@@ -25,7 +25,13 @@ export interface LinehaulRunRate {
   scheduleRateCount: number;
   scheduleMinAmount: number | null;
   scheduleMaxAmount: number | null;
-  usedBySchedules: string[];
+  /** Names of the clients linked to the custom schedules on the run (the
+   *  schedules the opened run lists with no client picked), sorted, all of them. */
+  usedByClients: string[];
+  /** Default (all-client) schedules on the run. */
+  usedByAllClientCount: number;
+  /** Custom schedules on the run with no client linked. */
+  usedByNoClientCount: number;
   /** Speeds this run's schedules book at (the speed a rate row is matched on). */
   runSpeeds: LinehaulSpeedOption[];
 }
@@ -51,6 +57,14 @@ export interface LinehaulRunSchedule {
   inheritedAmount: number | null;
   inheritedAmountPercentage: number | null;
   inheritedFrom: LinehaulInheritedFrom;
+  /** Clients a custom schedule is linked to, sorted by name; empty for a default one. */
+  clients: LinehaulClientRef[];
+}
+
+/** A client by id and display name (name, else code, else #id). */
+export interface LinehaulClientRef {
+  clientId: number;
+  name: string;
 }
 
 export interface LinehaulScheduleRate {

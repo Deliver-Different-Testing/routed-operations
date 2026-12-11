@@ -115,34 +115,29 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
         var speedNames = await Context.TucJobTypes.AsNoTracking()
             .ToDictionaryAsync(t => t.UcjtId, t => t.UcjtName);
 
-        // Schedule names for the "used by" hint. Only the ones actually priced.
-        var pricedScheduleIds = rates
-            .Where(x => x.ScheduleId != null)
-            .Select(x => x.ScheduleId!.Value)
-            .Distinct()
-            .ToList();
-        var scheduleNames = pricedScheduleIds.Count == 0
-            ? new Dictionary<int, string>()
-            : await Context.BulkRunScheduleHeaders.AsNoTracking()
-                .Where(h => pricedScheduleIds.Contains(h.ScheduleId))
-                .ToDictionaryAsync(h => h.ScheduleId, h => h.Name);
-
         var byRun = rates.GroupBy(x => x.LinehaulRunId)
             .ToDictionary(g => g.Key, g => g.ToList());
+
+        // Day rows behind an active leg on each run: their schedules and the
+        // speeds they book at.
+        var legRows = await (
+                from l in Context.TblBulkScheduleLinehauls.AsNoTracking()
+                join s in Context.TblBulkRunSchedules.AsNoTracking()
+                    on l.BulkRunScheduleId equals (int?)s.BulkRunScheduleId
+                where l.Active == true && l.LinehaulRunId != null
+                      && runIds.Contains(l.LinehaulRunId.Value)
+                select new { RunId = l.LinehaulRunId.Value, s.ScheduleId, s.SpeedId })
+            .Distinct()
+            .ToListAsync();
 
         // Speeds each run's schedules book at. A rate row is matched on the
         // job's speed, which is the schedule day row's SpeedId, never the
         // leg's own SpeedId (fncT_BulkZoneRate_WithLinehaul @SpeedId,
         // LinehaulLegPricing.FindRunRate called with job.Speed).
-        var runSpeeds = (await (
-                from l in Context.TblBulkScheduleLinehauls.AsNoTracking()
-                join s in Context.TblBulkRunSchedules.AsNoTracking()
-                    on l.BulkRunScheduleId equals (int?)s.BulkRunScheduleId
-                where l.Active == true && l.LinehaulRunId != null
-                      && runIds.Contains(l.LinehaulRunId.Value) && s.SpeedId != null
-                select new { RunId = l.LinehaulRunId.Value, SpeedId = s.SpeedId.Value })
+        var runSpeeds = legRows
+            .Where(x => x.SpeedId != null)
+            .Select(x => new { x.RunId, SpeedId = x.SpeedId!.Value })
             .Distinct()
-            .ToListAsync())
             .GroupBy(x => x.RunId)
             .ToDictionary(
                 g => g.Key,
@@ -150,6 +145,35 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                         x.SpeedId, speedNames.TryGetValue(x.SpeedId, out var n) ? n : $"#{x.SpeedId}"))
                     .OrderBy(x => x.Name)
                     .ToList());
+
+        // Used by (Nisa, 11 Dec 2026): the schedules the opened run lists with
+        // no client picked (GetRunSchedulesAsync), i.e. those with an active
+        // leg on the run plus those holding an all-client price on it, then
+        // cut to the live ones below. Independent of the client viewed.
+        var schedulesOnRun = legRows
+            .Select(x => new { x.RunId, x.ScheduleId })
+            .Concat(rates
+                .Where(x => x.ScheduleId != null && x.ClientId == null)
+                .Select(x => new { RunId = x.LinehaulRunId, ScheduleId = x.ScheduleId!.Value }))
+            .Distinct()
+            .GroupBy(x => x.RunId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.ScheduleId).ToList());
+        var onRunIds = schedulesOnRun.Values.SelectMany(x => x).Distinct().ToList();
+        // Live schedules only (Kevin, 11 Dec 2026): a retired or switched-off
+        // schedule does not use the run, though the drill-down still lists it
+        // with its tag. Live is the same test the bookable list applies
+        // (Candidate below): RetiredUtc IS NULL AND IsActive. A schedule with
+        // no header row is not known to be either, so it stays, as a custom.
+        var headerFlags = await Context.BulkRunScheduleHeaders.AsNoTracking()
+            .Where(h => onRunIds.Contains(h.ScheduleId))
+            .Select(h => new { h.ScheduleId, h.IsDefault, Live = h.RetiredUtc == null && h.IsActive })
+            .ToListAsync();
+        var defaultIds = headerFlags.Where(h => h.IsDefault).Select(h => h.ScheduleId).ToHashSet();
+        var notLive = headerFlags.Where(h => !h.Live).Select(h => h.ScheduleId).ToHashSet();
+        schedulesOnRun = schedulesOnRun.ToDictionary(
+            kv => kv.Key, kv => kv.Value.Where(id => !notLive.Contains(id)).ToList());
+        onRunIds = [.. onRunIds.Where(id => !notLive.Contains(id))];
+        var owners = await ClientsByScheduleAsync([.. onRunIds.Where(id => !defaultIds.Contains(id))]);
 
         var result = new List<LinehaulRunRateDto>(runs.Count);
         foreach (var run in runs)
@@ -168,6 +192,9 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
 
             var scheduleRates = mine.Where(x => x.ScheduleId != null).ToList();
 
+            var onRun = schedulesOnRun.TryGetValue(run.Id, out var on) ? on : [];
+            var customs = onRun.Where(id => !defaultIds.Contains(id)).ToList();
+
             result.Add(new LinehaulRunRateDto(
                 run.Id,
                 run.RunName ?? $"Run {run.Id}",
@@ -183,15 +210,13 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 scheduleRates.Count == 0 ? null : scheduleRates.Min(x => x.Amount),
                 scheduleRates.Count == 0 ? null : scheduleRates.Max(x => x.Amount),
                 [
-                    .. scheduleRates
-                        .Select(x => scheduleNames.TryGetValue(x.ScheduleId!.Value, out var n)
-                            ? n
-                            : $"#{x.ScheduleId}")
-                        .Where(n => !string.IsNullOrWhiteSpace(n))
-                        .Distinct()
-                        .OrderBy(n => n)
-                        .Take(4)
+                    .. ByName(customs
+                            .SelectMany(id => owners.TryGetValue(id, out var cs) ? cs : [])
+                            .DistinctBy(c => c.ClientId))
+                        .Select(c => c.Name)
                 ],
+                onRun.Count - customs.Count,
+                customs.Count(id => !owners.ContainsKey(id)),
                 runSpeeds.TryGetValue(run.Id, out var rs) ? rs : []));
             continue;
 
@@ -505,12 +530,16 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             .ToDictionaryAsync(h => h.ScheduleId);
         var speedNames = await Context.TucJobTypes.AsNoTracking()
             .ToDictionaryAsync(t => t.UcjtId, t => t.UcjtName);
+        // Whose each custom is (Nisa, 11 Dec 2026). A default is everyone's.
+        var owners = await ClientsByScheduleAsync(
+            [.. ids.Where(id => !(headers.TryGetValue(id, out var hd) && hd.IsDefault))]);
 
         return
         [
             .. listed.GroupBy(r => r.ScheduleId).Select(g =>
                 {
                     headers.TryGetValue(g.Key, out var h);
+                    var isDefault = h?.IsDefault ?? false;
                     var speeds = g.Select(r => r.SpeedId).Where(s => s != null).Distinct().ToList();
                     var own = rates.FirstOrDefault(x =>
                         x.ScheduleId == g.Key && x.ClientId == clientId && x.SpeedId == null);
@@ -519,7 +548,7 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                         g.Key,
                         string.IsNullOrWhiteSpace(h?.Name) ? $"Schedule #{g.Key}" : h.Name,
                         [.. g.Select(r => r.BulkRunScheduleId).Where(id => id != 0).Distinct().Order()],
-                        h?.IsDefault ?? false,
+                        isDefault,
                         h?.RetiredUtc != null,
                         h?.IsActive ?? false,
                         speeds.Count == 1 ? speeds[0] : null,
@@ -530,7 +559,8 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                             _ => "Varies by day"
                         },
                         own?.Id, own?.Amount, own?.AmountPercentage,
-                        amount, pct, from);
+                        amount, pct, from,
+                        isDefault ? [] : owners.TryGetValue(g.Key, out var cs) ? cs : []);
                 })
                 .OrderBy(x => x.ScheduleName).ThenBy(x => x.ScheduleId)
         ];
@@ -567,6 +597,53 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             return results.Count == 1 ? results[0] : (null, null, "varies");
         }
     }
+
+    /// <summary>
+    /// The clients linked to each schedule (tblScheduleClient), by name, in
+    /// one read. Name is tucClient.ucclName, then the code, then #id, so a
+    /// row is never blank. A schedule with no link is absent from the map.
+    /// </summary>
+    private async Task<Dictionary<int, List<LinehaulClientRefDto>>> ClientsByScheduleAsync(
+        List<int> scheduleIds)
+    {
+        if (scheduleIds.Count == 0)
+        {
+            return [];
+        }
+
+        var links = await (
+                from sc in Context.ScheduleClients.AsNoTracking()
+                join c in Context.TucClients.AsNoTracking() on sc.ClientId equals c.UcclId into cj
+                from c in cj.DefaultIfEmpty()
+                where scheduleIds.Contains(sc.ScheduleId)
+                select new { sc.ScheduleId, sc.ClientId, Name = c.UcclName, Code = c.UcclCode })
+            .ToListAsync();
+
+        return links
+            .GroupBy(x => x.ScheduleId)
+            .ToDictionary(
+                g => g.Key,
+                g => ByName(g
+                    .DistinctBy(x => x.ClientId)
+                    .Select(x => new LinehaulClientRefDto(
+                        x.ClientId,
+                        !string.IsNullOrWhiteSpace(x.Name) ? x.Name.Trim()
+                        : !string.IsNullOrWhiteSpace(x.Code) ? x.Code.Trim()
+                        : $"#{x.ClientId}"))));
+    }
+
+    /// <summary>
+    /// Clients by name, ignoring case, with the #id fallbacks (no name and no
+    /// code) after every real name, then by id (Kevin, 11 Dec 2026). A code
+    /// fallback counts as a real name.
+    /// </summary>
+    private static List<LinehaulClientRefDto> ByName(IEnumerable<LinehaulClientRefDto> clients) =>
+    [
+        .. clients
+            .OrderBy(c => c.Name == $"#{c.ClientId}")
+            .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(c => c.ClientId)
+    ];
 
     private sealed record DayRow(
         int BulkRunScheduleId, int ScheduleId, int? SpeedId, int? Region, int? PostcodeGroupId,

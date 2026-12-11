@@ -33,9 +33,15 @@ public record LinehaulRunRateDto(
     int ScheduleRateCount,
     decimal? ScheduleMinAmount,
     decimal? ScheduleMaxAmount,
-    /// <summary>A few schedule names so the row says who uses it without
-    /// being expanded. Not the whole list; ScheduleRateCount is.</summary>
-    List<string> UsedBySchedules,
+    /// <summary>Who uses the run, over the schedules the opened run lists
+    /// with no client picked (GetRunSchedulesAsync): the names of the clients
+    /// linked to its custom schedules, distinct and sorted, the whole list.
+    /// Names, not codes (George, 11 Dec 2026).</summary>
+    List<string> UsedByClients,
+    /// <summary>Default (all-client) schedules on the run.</summary>
+    int UsedByAllClientCount,
+    /// <summary>Custom schedules on the run with no client linked.</summary>
+    int UsedByNoClientCount,
     /// <summary>Speeds this run's schedules are booked at (the day rows'
     /// SpeedId behind an active leg on the run). That is the speed a rate row
     /// is matched on, so these are the only speeds worth a column.</summary>
@@ -77,7 +83,14 @@ public record LinehaulRunScheduleDto(
     decimal? OwnAmountPercentage,
     decimal? InheritedAmount,
     decimal? InheritedAmountPercentage,
-    string InheritedFrom);
+    string InheritedFrom,
+    /// <summary>The clients a custom schedule is linked to, sorted by name.
+    /// Empty for a default (all-client) schedule.</summary>
+    List<LinehaulClientRefDto> Clients);
+
+/// <summary>A client by id and display name (tucClient.ucclName, falling
+/// back to the code, then #id).</summary>
+public record LinehaulClientRefDto(int ClientId, string Name);
 
 /// <summary>The speeds offered as columns, so the "+ Speed" picker shows real
 /// names rather than ids.</summary>

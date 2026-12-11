@@ -79,7 +79,7 @@ const RUNS = [
     scheduleRateCount: 223,
     scheduleMinAmount: 0,
     scheduleMaxAmount: 41.2,
-    usedBySchedules: ['1 hr. 5am run Auckland > Hamilton', 'BOP Regional Home Delivery 11am'],
+    usedByClients: ['Woop Ltd'], usedByAllClientCount: 2, usedByNoClientCount: 0,
     runSpeeds: [{ speedId: 112, name: 'Overnight' }],
   },
   {
@@ -92,7 +92,7 @@ const RUNS = [
     scheduleRateCount: 0,
     scheduleMinAmount: null,
     scheduleMaxAmount: null,
-    usedBySchedules: [],
+    usedByClients: [], usedByAllClientCount: 0, usedByNoClientCount: 0,
     runSpeeds: [{ speedId: 112, name: 'Overnight' }],
   },
 ];
