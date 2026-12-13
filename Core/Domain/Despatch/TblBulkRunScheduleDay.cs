@@ -64,6 +64,20 @@ public class TblBulkRunScheduleDay
 
     public TimeSpan? StartTime { get; set; }
     public TimeSpan? EndTime { get; set; }
+
+    /// <summary>
+    /// "Collect by" (spec 2026-12-09 M6, migration 20261210180000). StartTime is
+    /// "Collect from", EndTime is "Deliver by". NULL = not set, and readers then
+    /// treat EndTime as the end of the pickup window, as before. Not on the
+    /// tblBulkRunSchedule view: read from this table directly.
+    /// </summary>
+    public TimeSpan? PickupWindowEnd { get; set; }
+
+    /// <summary>
+    /// window / fixed / on_demand, the values tblBulkRunScheduleOverride uses.
+    /// NULL = not set. Same migration and view note as PickupWindowEnd.
+    /// </summary>
+    public string PickupTimeMode { get; set; }
     public int? MaxJobs { get; set; }
     public int? Region { get; set; }
     public int? SpeedId { get; set; }

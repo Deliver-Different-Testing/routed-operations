@@ -21,6 +21,12 @@ export interface DayWindow {
   /** F11 Phase C (2026-09-24). Absolute cutoff wall-clock time as
    *  "HH:mm". NULL leaves the row on the legacy CutoffHours offset. */
   cutoffTime: string | null;
+  /** Spec 2026-12-09 M6. "Collect by" as "HH:mm", null when not set.
+   *  startTime is "Collect from", endTime is "Deliver by". */
+  pickupWindowEnd?: string | null;
+  /** Spec 2026-12-09 M6. window / fixed / on_demand, null when not set. A
+   *  client override's mode still wins. */
+  pickupTimeMode?: string | null;
 }
 
 export interface ScheduleZone {
@@ -373,6 +379,9 @@ export interface ScheduleGroupUpsertBody {
     /** F11 Phase C (2026-09-24). Absolute cutoff pair. */
     cutoffDay: number | null;
     cutoffTime: string | null;
+    /** Spec 2026-12-09 M6. Collect by + pickup time mode; null clears. */
+    pickupWindowEnd: string | null;
+    pickupTimeMode: string | null;
   }>;
   /** Steve F7 (2026-09-20): null = "leave existing zone rows alone",
    *  [] = "clear all zones", [...] = "replace with this set". The

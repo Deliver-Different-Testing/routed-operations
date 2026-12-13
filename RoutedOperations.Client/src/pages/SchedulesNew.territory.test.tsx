@@ -2,9 +2,9 @@
 // "Zone groups" tab, with a shareable ?tab= link.
 //
 // WHY this test exists, and why it must not be deleted along with the thing
-// it guards: the zone / postcode-group / depot sub-views are the only surface
+// it guards: the zone / postcode-group sub-views are the only surface
 // in Routed Operations that maintains the territory ROWS themselves
-// (BulkZonePostcode, ZoneZip, ZoneName, ZoneGroup, tblBulkRegion). Until
+// (BulkZonePostcode, ZoneZip, ZoneName, ZoneGroup). Until
 // 2026-10-20 they lived only on the legacy /schedules page, which the pricing
 // spec deletes outright. Retiring that page would have silently removed the
 // whole surface, because nothing fails when it goes: schedules keep working,
@@ -12,8 +12,9 @@
 // data nobody can edit any more.
 //
 // Shape comes from PRICING-AND-ZONES-INTO-ROUTED-OPS-2026-10-09 sections 3.1
-// and 3.2: ONE tab called "Zone groups", with ZoneGroupsTab / ZonesTab /
-// DepotsTab re-homed as sub-views, not as sibling tabs. Acceptance item 6
+// and 3.2: ONE tab called "Zone groups", with ZoneGroupsTab / ZonesTab
+// re-homed as sub-views, not as sibling tabs (the Depots sub-view went in
+// spec 2026-12-09 B2). Acceptance item 6
 // adds the ?tab= deep link. These assertions are about reachability and that
 // shape, not about each sub-view's own behaviour (covered where it lives).
 
@@ -115,7 +116,7 @@ describe('Schedules NEW - Zone groups tab', () => {
     expect(screen.queryByRole('radio', { name: /^Depots$/ })).not.toBeInTheDocument();
   });
 
-  it('shows the three sub-views once Zone groups is open, groups first', async () => {
+  it('shows the two sub-views once Zone groups is open, groups first', async () => {
     installHandlers('NZ');
     const user = userEvent.setup();
     renderWithProviders(<SchedulesNew />);
@@ -126,7 +127,10 @@ describe('Schedules NEW - Zone groups tab', () => {
     expect(screen.getByRole('radio', { name: /^Postcodes$/ })).toBeInTheDocument();
     // ZG5 / D3 (Marcus 11 Nov): the NZ sub-view lists postcodes, so it says so.
     expect(screen.queryByRole('radio', { name: /^Zones$/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: /^Depots$/ })).toBeInTheDocument();
+    // B2 (spec 2026-12-09): the Depots sub-view and its per-client depot
+    // limits are gone. Exactly two pills remain.
+    expect(screen.queryByRole('radio', { name: /^Depots$/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
   });
 
   it('lists rating zones with Bind Polygons for a non-US tenant that has zone names', async () => {
@@ -178,7 +182,7 @@ describe('Schedules NEW - Zone groups tab', () => {
     // One for the groups sub-view (mounted on open), one for zones.
     await waitFor(() => expect(bootstrapCalls).toBe(2));
 
-    await user.click(screen.getByRole('radio', { name: /^Depots$/ }));
+    await user.click(screen.getByRole('radio', { name: /^Postcode Groups$/ }));
     await user.click(screen.getByRole('radio', { name: /^Postcodes$/ }));
     await screen.findByRole('button', { name: /^\+ Add Postcode$/ });
 
@@ -186,6 +190,28 @@ describe('Schedules NEW - Zone groups tab', () => {
     // a real tenant; refetching it on every sub-view switch is the reason the
     // keep-alive exists.
     expect(bootstrapCalls).toBe(2);
+  });
+
+  // M1 (spec 2026-12-09, Marcus): the sub-views did not switch. A visited
+  // sub-view stays mounted, and it was hidden with a 'hidden' CSS class that
+  // has had no rule since Tailwind went, so every visited view stayed on
+  // screen and they stacked. Only the selected one may be visible.
+  it('shows only the selected sub-view after switching', async () => {
+    installHandlers('NZ');
+    const user = userEvent.setup();
+    renderWithProviders(<SchedulesNew />);
+
+    await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
+    await user.click(await screen.findByRole('radio', { name: /^Postcodes$/ }));
+    const addPostcode = await screen.findByRole('button', { name: /^\+ Add Postcode$/ });
+    expect(addPostcode).toBeVisible();
+
+    await user.click(screen.getByRole('radio', { name: /^Postcode Groups$/ }));
+    // Still mounted (keep-alive) but no longer on screen.
+    expect(screen.getByRole('button', { name: /^\+ Add Postcode$/, hidden: true })).not.toBeVisible();
+
+    await user.click(screen.getByRole('radio', { name: /^Postcodes$/ }));
+    expect(screen.getByRole('button', { name: /^\+ Add Postcode$/ })).toBeVisible();
   });
 
   it('puts the tab in ?tab= so the link can be shared', async () => {
@@ -251,8 +277,10 @@ describe('Schedules NEW - Zone groups tab', () => {
     await user.click(await screen.findByRole('tab', { name: /^Zone groups$/ }));
 
     // Same DB entities, different operator-facing words. A US operator who
-    // sees "Postcode Groups" and "Depots" does not recognise their own data.
-    expect(screen.getByRole('radio', { name: /^Locations$/ })).toBeInTheDocument();
+    // sees "Postcode Groups" does not recognise their own data. No
+    // "Locations" pill since B2 removed the Depots sub-view.
+    expect(await screen.findByRole('radio', { name: /^Zone Groups$/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^Locations$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /^Postcode Groups$/ })).not.toBeInTheDocument();
 
     // NOT "Zip Groups". The postcode-group section is hidden on US (see

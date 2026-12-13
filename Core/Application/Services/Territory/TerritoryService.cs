@@ -79,73 +79,6 @@ public class TerritoryService(
     }
 
     /// <summary>
-    /// Every depot in the tenant with whether it is switched off for this
-    /// client. Deliberately NOT the filtered list GetDepotsAsync returns: the
-    /// editor has to show depots the client cannot currently reach, because
-    /// turning one back on is the whole point of it.
-    /// </summary>
-    public async Task<List<DepotClientLimitDto>> GetDepotClientLimitsAsync(int clientId)
-    {
-        await RequireClientAsync(clientId);
-
-        var off = await Context.TblBulkRegionClientLimits.AsNoTracking()
-            .Where(l => l.ClientId == clientId && l.BulkRegionId != null)
-            .Select(l => l.BulkRegionId!.Value)
-            .ToListAsync();
-        var offSet = off.ToHashSet();
-
-        return
-        [
-            .. (await Context.TblBulkRegions.AsNoTracking()
-                .OrderBy(r => r.Name)
-                .Select(r => new { r.BulkRegionId, r.Name, r.Active })
-                .ToListAsync())
-            .Select(r => new DepotClientLimitDto(
-                r.BulkRegionId, r.Name, r.Active ?? true, offSet.Contains(r.BulkRegionId)))
-        ];
-    }
-
-    /// <summary>
-    /// Switch a depot off for one client, or back on. Mirrors ClientManager:
-    /// off INSERTS a row, on DELETES it, so absence is the normal state and
-    /// nothing needs seeding. Idempotent in both directions.
-    /// </summary>
-    public async Task<DepotClientLimitDto> SetDepotClientLimitAsync(
-        int depotId, int clientId, bool off)
-    {
-        var depot = await Context.TblBulkRegions.AsNoTracking()
-            .FirstOrDefaultAsync(r => r.BulkRegionId == depotId)
-            ?? throw new InvalidOperationException(
-                $"{(IsUsTenant() ? "Location" : "Depot")} {depotId} not found.");
-        await RequireClientAsync(clientId);
-
-        // Every row for the pair, not one: nothing stops a duplicate being
-        // written by another surface, and leaving a second row behind would
-        // read as "off" forever once this one is deleted.
-        var rows = await Context.TblBulkRegionClientLimits
-            .Where(l => l.ClientId == clientId && l.BulkRegionId == depotId)
-            .ToListAsync();
-
-        if (off && rows.Count == 0)
-        {
-            Context.TblBulkRegionClientLimits.Add(new TblBulkRegionClientLimit
-            {
-                BulkRegionId = depotId,
-                ClientId = clientId,
-                Deactivated = true
-            });
-            await Context.SaveChangesAsync();
-        }
-        else if (!off && rows.Count > 0)
-        {
-            Context.TblBulkRegionClientLimits.RemoveRange(rows);
-            await Context.SaveChangesAsync();
-        }
-
-        return new DepotClientLimitDto(depot.BulkRegionId, depot.Name, depot.Active ?? true, off);
-    }
-
-    /// <summary>
     /// The map panel beside a zone group (spec 11.8): every member postcode's
     /// boundary, carrying the zone it sits in so the map can shade by zone,
     /// plus the depot's coordinates for the pin.
@@ -226,16 +159,6 @@ public class TerritoryService(
         return new ZoneMapDto(
             postcodeGroupId, group.Name, group.DepotId, depot?.Name,
             depot?.PickupLatitude, depot?.PickupLongitude, shapes, missing);
-    }
-
-    /// <summary>Reject an unknown client id loudly rather than silently
-    /// writing a limit row nothing will ever read.</summary>
-    private async Task RequireClientAsync(int clientId)
-    {
-        if (!await Context.TucClients.AsNoTracking().AnyAsync(c => c.UcclId == clientId))
-        {
-            throw new InvalidOperationException($"Client {clientId} not found.");
-        }
     }
 
     /// <summary>
@@ -2054,21 +1977,5 @@ public class TerritoryService(
         }
 
         return new PostcodesForScheduleResponse(bound, zoneDerived);
-    }
-
-    // ─── DEPOT ACTIVATE / DEACTIVATE ────────────────────────────────────
-    // Full depot CRUD (address, GPS, audit) stays in AdminManager - that's
-    // the shared surface across ClientManager + AdminManager + DespatchWeb.
-    // The Schedules module only exposes the on/off toggle operators use to
-    // hide a retired depot from the schedule / linehaul / postcode-group
-    // dropdowns without switching apps.
-    public async Task<DepotDto> SetDepotActiveAsync(int id, bool active)
-    {
-        var entity = await Context.TblBulkRegions.FirstOrDefaultAsync(x => x.BulkRegionId == id)
-            ?? throw new InvalidOperationException("Depot not found.");
-        entity.Active = active;
-        await Context.SaveChangesAsync();
-        Log.Information("Depot {Id} Active={Active}", id, active);
-        return new DepotDto(entity.BulkRegionId, entity.Name, entity.Active ?? true);
     }
 }
