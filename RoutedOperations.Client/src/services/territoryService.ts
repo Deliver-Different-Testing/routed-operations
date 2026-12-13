@@ -295,21 +295,6 @@ export interface PolygonBindBody {
   zoneNameId: number | null;
 }
 
-/** A depot as the per-client limit editor sees it. `active` is the global
- *  on/off; `offForClient` is the separate per-client one. A globally inactive
- *  depot is unavailable to every client whatever this says. */
-export interface DepotClientLimit {
-  id: number;
-  name: string;
-  active: boolean;
-  offForClient: boolean;
-}
-
-export interface DepotClientLimitBody {
-  clientId: number;
-  off: boolean;
-}
-
 /** One postcode outline for the zone-group map, carrying the zone it is in. */
 export interface ZoneMapShape {
   zone: number;
@@ -464,32 +449,11 @@ export const territoryService = {
   removeZoneGroup: (id: number) =>
     write<string, undefined>(`/territory/us/zone-groups/${id}`, 'DELETE'),
 
-  /** Depot activate / deactivate. Full depot maintenance (address /
-   *  GPS / audit) lives in AdminManager; here we only surface the on-off
-   *  toggle so operators can hide a retired depot from the schedule /
-   *  linehaul / postcode-group dropdowns without switching apps. */
-  /** Every depot plus whether it is switched off for this client. Not the
-   *  same as `depots(clientId)`, which filters to the depots the client can
-   *  already reach; the limit editor has to show the ones it cannot. */
   /** Boundaries for the map beside a group, shaded by zone, plus the depot
    *  pin. Boundaries come from ZipPolygon, which holds NZ postcodes as well
    *  as US zips. */
   zoneMap: (postcodeGroupId: number) =>
     request<{ response: ZoneMap }>(`/territory/postcode-groups/${postcodeGroupId}/map`),
-
-  depotClientLimits: (clientId: number) =>
-    request<{ response: DepotClientLimit[] }>(
-      `/territory/depots/client-limits${buildQuery({ clientId })}`),
-
-  /** Switch one depot off for a client, or back on. */
-  setDepotClientLimit: (depotId: number, body: DepotClientLimitBody) =>
-    write<DepotClientLimit, DepotClientLimitBody>(
-      `/territory/depots/${depotId}/client-limit`, 'POST', body),
-
-  deactivateDepot: (id: number) =>
-    write<Depot, undefined>(`/territory/depots/${id}/deactivate`, 'POST'),
-  reactivateDepot: (id: number) =>
-    write<Depot, undefined>(`/territory/depots/${id}/reactivate`, 'POST'),
 
   polygonsForZoneName: (zoneNameId: number) =>
     request<{ response: BoundPolygon[] }>(`/territory/us/zone-names/${zoneNameId}/polygons`),

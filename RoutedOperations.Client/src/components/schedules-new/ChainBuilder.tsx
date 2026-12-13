@@ -5,6 +5,7 @@ import type { DepotLookupItem, LookupItem } from '../../services/scheduleService
 import { depotOptions } from '../../lib/depotOptions';
 import { LINEHAUL_LABELS, ZONE_PERCENT_MAX, zonePercentError, bothChargedWarning, formatZonePercent, formatLegAmount } from '../../lib/linehaulLegRules';
 import { WithLinehaulTabPricing } from './WithLinehaulTabPricing';
+import { LinehaulTabLink } from './LinehaulTabLink';
 import { ActionIcon, Checkbox, NativeSelect, TextInput, UnstyledButton, Box, Stack, Text, Group, SimpleGrid } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './ChainBuilder.module.css';
@@ -971,7 +972,7 @@ function billedFigures(leg: LinehaulLeg): [number | null, number | null] {
     : [leg.amount, leg.amountPercentage];
 }
 
-function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPatch: (patch: Partial<Leg>) => void; fromTab: boolean }) {
+function LinehaulPriceFields({ leg, onPatch, fromTab, runName, clientIds }: { leg: LinehaulLeg; onPatch: (patch: Partial<Leg>) => void; fromTab: boolean; runName?: string | null; clientIds?: number[] }) {
   const showPercent = !fromTab || zonePercentError(leg.amountPercentage) != null;
   // A rate is an Amount or a percentage, never both (CK_BulkLinehaulRate_OneOf).
   const billedPercent = fromTab && (leg.billedAmountPercentage ?? 0) > 0 && !((leg.billedAmount ?? 0) > 0)
@@ -991,7 +992,7 @@ function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPa
           <Box component="span" display="block" mt={4} px={8} py={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.billedPercent} data-testid="linehaul-billed-percent">
             {formatZonePercent(billedPercent)}
           </Box>
-          <Text component="span" mt={2} display="block" className={classes.text5}>{LINEHAUL_LABELS.amountFromLinehaulTab}</Text>
+          <LinehaulTabLink label={LINEHAUL_LABELS.amountFromLinehaulTab} runId={leg.linehaulRunId} runName={runName} clientIds={clientIds} className={classes.text5} />
         </Box>
       ) : (
       <label className={classes.label5}>
@@ -1005,7 +1006,7 @@ function LinehaulPriceFields({ leg, onPatch, fromTab }: { leg: LinehaulLeg; onPa
           onChange={fromTab ? undefined : (e) => onPatch({ amount: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)} styles={fromTab ? { input: { background: 'var(--dd-surface)', color: 'var(--mantine-color-dimmed)' } } : undefined}
           placeholder="inherit"
         />
-        {fromTab && <Text component="span" mt={2} display="block" className={classes.text5}>{fromTabLabel}</Text>}
+        {fromTab && <LinehaulTabLink label={fromTabLabel} runId={leg.linehaulRunId} runName={runName} clientIds={clientIds} className={classes.text5} />}
       </label>
       )}
       {showPercent && (
@@ -1361,7 +1362,11 @@ function LegEditor({
             clientIds={pricing.clientIds}
             speedId={pricing.speedId}
           >
-            {(fromTab) => <LinehaulPriceFields leg={leg} onPatch={onPatch} fromTab={fromTab} />}
+            {(fromTab) => (
+              <LinehaulPriceFields leg={leg} onPatch={onPatch} fromTab={fromTab}
+                runName={lookups.linehaulRuns.find((r) => r.id === leg.linehaulRunId)?.runName ?? null}
+                clientIds={pricing.clientIds} />
+            )}
           </WithLinehaulTabPricing>
         ) : (
           <LinehaulPriceFields leg={leg} onPatch={onPatch} fromTab={false} />

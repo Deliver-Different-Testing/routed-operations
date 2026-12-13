@@ -42,7 +42,10 @@ export default function RecurringRoutes() {
     }, { replace: true });
     setMounted((prev) => (prev.has(t) ? prev : new Set(prev).add(t)));
   };
-  const tabHidden = (t: Tab) => (activeTab === t ? '' : 'hidden');
+  // Hide with the [hidden] attribute, not a 'hidden' class: there is no .hidden
+  // rule since Tailwind went (styles/base.css only styles [hidden]), so a class
+  // left every visited tab on screen, stacked (spec 2026-12-09 M1).
+  const tabHidden = (t: Tab) => activeTab !== t;
   // A back/forward or pasted link can change the tab without going through activate().
   const shouldRender = mounted.has(activeTab) ? mounted : new Set(mounted).add(activeTab);
 
@@ -88,21 +91,21 @@ export default function RecurringRoutes() {
 
       <TabStrip tabs={TABS} active={activeTab} onChange={activate} />
 
-      {/* Every visited tab stays mounted (CSS hidden when inactive) so
+      {/* Every visited tab stays mounted ([hidden] when inactive) so
           switching back doesn't re-fetch. Un-visited tabs stay un-mounted
           on first page load so the initial paint isn't blocked on
           four parallel fetches. */}
       {shouldRender.has('routes') && (
-        <div className={tabHidden('routes')}><ScheduledRoutes /></div>
+        <div hidden={tabHidden('routes')}><ScheduledRoutes /></div>
       )}
       {shouldRender.has('linehaul') && (
-        <div className={tabHidden('linehaul')}><LinehaulTab /></div>
+        <div hidden={tabHidden('linehaul')}><LinehaulTab /></div>
       )}
       {shouldRender.has('roster') && (
-        <div className={tabHidden('roster')}><RouteRosterTab /></div>
+        <div hidden={tabHidden('roster')}><RouteRosterTab /></div>
       )}
       {shouldRender.has('linehaul-roster') && (
-        <div className={tabHidden('linehaul-roster')}><LinehaulRosterTab /></div>
+        <div hidden={tabHidden('linehaul-roster')}><LinehaulRosterTab /></div>
       )}
     </Box>
     </SharedTargetsProvider>

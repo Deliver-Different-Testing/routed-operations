@@ -22,6 +22,7 @@ import { ClientMultiPicker } from './ClientMultiPicker';
 import { ScheduleCoverageMap } from './ScheduleCoverageMap';
 import { LinehaulRunModal } from './LinehaulRunModal';
 import { WithLinehaulTabPricing } from '../schedules-new/WithLinehaulTabPricing';
+import { LinehaulTabLink } from '../schedules-new/LinehaulTabLink';
 import type { LinehaulRunLookup } from '../../services/scheduleService';
 import { ActionIcon, Checkbox, NativeSelect, TextInput, Textarea, Group, Box, SimpleGrid, Text, Stack, Table } from '@mantine/core';
 import styles from './ScheduleEditModal.module.css';
@@ -158,6 +159,7 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
         dayWindows: [...f.dayWindows, {
           id: null, dayOfWeek, startTime: '08:00', endTime: '17:00',
           cutoffDay: null, cutoffTime: null,
+          pickupWindowEnd: null, pickupTimeMode: null,
         }].sort((a, b) => a.dayOfWeek - b.dayOfWeek),
       };
     });
@@ -562,7 +564,11 @@ export function ScheduleEditModal({ open, onClose, group, lookups, onSaved }: Pr
                     <Field label="Amount">
                       <TextInput type="number" value={l.amount ?? ''} readOnly={fromTab}
                         onChange={fromTab ? undefined : (e) => updateLinehaul(i, { amount: e.target.value ? Number(e.target.value) : null })} />
-                      {fromTab && <Box className={styles.s17}>{LINEHAUL_LABELS.amountFromLinehaulTab}</Box>}
+                      {fromTab && (
+                        <LinehaulTabLink label={LINEHAUL_LABELS.amountFromLinehaulTab} runId={l.linehaulRunId}
+                          runName={linehaulRuns.find((r) => r.id === l.linehaulRunId)?.runName ?? null}
+                          clientIds={group?.isDefault !== false ? [] : form.clientIds} className={styles.s17} />
+                      )}
                     </Field>
                     {/* Hidden when the Linehaul tab prices the leg, unless the stored value would fail the save. */}
                     {(!fromTab || zonePercentError(l.amountPercentage) != null) && (
@@ -820,6 +826,10 @@ function toForm(g: ScheduleGroup | null): ScheduleGroupUpsertBody {
       // not clobber them.
       id: w.id, dayOfWeek: w.dayOfWeek, startTime: w.startTime, endTime: w.endTime,
       cutoffDay: w.cutoffDay, cutoffTime: w.cutoffTime,
+      // Spec 2026-12-09 M6: same reason. This editor has no Collect by or
+      // pickup time mode field, and the server clears both when they are
+      // missing from the request.
+      pickupWindowEnd: w.pickupWindowEnd ?? null, pickupTimeMode: w.pickupTimeMode ?? null,
     })),
     zones: g.zones.map((z) => ({ zone: z.zone, active: z.active })),
     linehauls: g.linehauls.map((l) => ({

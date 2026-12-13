@@ -34,6 +34,18 @@ export const LINEHAUL_LABELS = {
   amountFromLinehaulTabNoFigure: 'Set on the Linehaul tab (by speed or client, or the run was just changed)',
 } as const;
 
+/**
+ * Spec A6. Where a locked leg price is set: the Linehaul tab with this run
+ * open, and the client when the schedule has exactly one (with several, the
+ * tab cannot show them all at once, so it opens on the default sheet).
+ * LinehaulTab reads `run` and `client`; SchedulesNew drops them on leaving.
+ */
+export function linehaulTabHref(runId: number, clientIds: ReadonlyArray<number> = []): string {
+  const q = new URLSearchParams({ tab: 'linehaul', run: String(runId) });
+  if (clientIds.length === 1) q.set('client', String(clientIds[0]));
+  return `/schedules-new?${q.toString()}`;
+}
+
 /** Highest accepted zone %: 1 = 100% of the delivery zone base rate. */
 export const ZONE_PERCENT_MAX = 1;
 

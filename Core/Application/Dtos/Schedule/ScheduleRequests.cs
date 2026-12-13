@@ -249,6 +249,11 @@ public class DayWindowUpsertRequest
     /// as "HH:mm". NULL leaves the row on the legacy CutoffHours
     /// offset.</summary>
     public string CutoffTime { get; set; }
+    /// <summary>Spec 2026-12-09 M6. "Collect by" as "HH:mm". Optional; when
+    /// set it must be after StartTime ("Collect from").</summary>
+    public string? PickupWindowEnd { get; set; }
+    /// <summary>Spec 2026-12-09 M6. window / fixed / on_demand, or null.</summary>
+    public string? PickupTimeMode { get; set; }
 }
 
 public class ScheduleZoneUpsertRequest

@@ -643,6 +643,118 @@ public class ScheduleServiceTests : IDisposable
         Assert.Contains("DayOfWeek must be 1-7", ex.Message);
     }
 
+    // ─── Spec 2026-12-09 M6: Collect from / Collect by / Deliver by ───
+    //
+    // The base day had only StartTime and EndTime, so a schedule could not
+    // say "collect 08:00-12:00, deliver by 17:00" without a client override.
+    // Collect by and the pickup time mode now live on tblBulkRunScheduleDay.
+
+    [Fact]
+    public async Task UpsertAsync_saves_collect_by_and_pickup_time_mode_and_reads_them_back()
+    {
+        var svc = NewSvcWithSeed(out var seed, out var opts, out _);
+        await using (seed)
+        {
+            var req = ValidRequest();
+            req.DayWindows[0].PickupWindowEnd = "12:00";
+            req.DayWindows[0].PickupTimeMode = "fixed";
+
+            var dto = await svc.UpsertAsync(req);
+
+            var mon = dto.DayWindows.Single(w => w.DayOfWeek == 1);
+            Assert.Equal(("08:00", "12:00", "17:00", "fixed"),
+                (mon.StartTime, mon.PickupWindowEnd, mon.EndTime, mon.PickupTimeMode));
+            // The day without one stays unset; it does not inherit Monday's.
+            var tue = dto.DayWindows.Single(w => w.DayOfWeek == 2);
+            Assert.Equal(((string?)null, (string?)null), (tue.PickupWindowEnd, tue.PickupTimeMode));
+
+            await using var read = CockpitTestHarness.Context(opts);
+            var row = read.TblBulkRunScheduleDays.Single(r => r.ScheduleId == dto.ScheduleId && r.DayOfWeek == 1);
+            Assert.Equal((new TimeSpan(12, 0, 0), "fixed"), (row.PickupWindowEnd!.Value, row.PickupTimeMode));
+        }
+    }
+
+    [Fact]
+    public async Task CopyAsync_carries_collect_by_and_pickup_time_mode()
+    {
+        // The copy clones day rows column by column; a column left off the
+        // list is silently dropped from every copy.
+        var svc = NewSvcWithSeed(out var seed, out _, out _);
+        await using (seed)
+        {
+            var req = ValidRequest();
+            req.DayWindows[0].PickupWindowEnd = "12:00";
+            req.DayWindows[0].PickupTimeMode = "on_demand";
+            var source = await svc.UpsertAsync(req);
+
+            var copy = await svc.CopyAsync(new ScheduleCopyRequest
+            {
+                SourceScheduleId = source.ScheduleId,
+                NewName = "Collect by copy"
+            });
+
+            var mon = copy.DayWindows.Single(w => w.DayOfWeek == 1);
+            Assert.Equal(("12:00", "on_demand"), (mon.PickupWindowEnd, mon.PickupTimeMode));
+        }
+    }
+
+    [Fact]
+    public async Task UpsertAsync_without_collect_by_clears_a_saved_one()
+    {
+        var svc = NewSvcWithSeed(out var seed, out var opts, out _);
+        await using (seed)
+        {
+            var req = ValidRequest();
+            req.DayWindows[0].PickupWindowEnd = "12:00";
+            req.DayWindows[0].PickupTimeMode = "window";
+            var created = await svc.UpsertAsync(req);
+
+            var again = ValidRequest();
+            again.ScheduleId = created.ScheduleId;
+            again.DayWindows[0].Id = created.DayWindows.Single(w => w.DayOfWeek == 1).Id;
+            again.DayWindows[1].Id = created.DayWindows.Single(w => w.DayOfWeek == 2).Id;
+            var dto = await svc.UpsertAsync(again);
+
+            var mon = dto.DayWindows.Single(w => w.DayOfWeek == 1);
+            Assert.Equal(((string?)null, (string?)null), (mon.PickupWindowEnd, mon.PickupTimeMode));
+        }
+    }
+
+    [Theory]
+    [InlineData("08:00")]
+    [InlineData("07:30")]
+    public async Task UpsertAsync_collect_by_not_after_collect_from_is_rejected(string collectBy)
+    {
+        var svc = NewSvc();
+        var req = ValidRequest();
+        req.DayWindows[0].PickupWindowEnd = collectBy;
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(req));
+        Assert.Contains("Collect by", ex.Message);
+        Assert.Contains("must be after Collect from (08:00)", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_collect_by_that_is_not_a_time_is_rejected()
+    {
+        var svc = NewSvc();
+        var req = ValidRequest();
+        req.DayWindows[0].PickupWindowEnd = "noon";
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(req));
+        Assert.Contains("is not a time", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_unknown_pickup_time_mode_is_rejected()
+    {
+        // The database has no check constraint on the column, so an unchecked
+        // value would be stored and then match nothing the override uses.
+        var svc = NewSvc();
+        var req = ValidRequest();
+        req.DayWindows[0].PickupTimeMode = "exact";
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(req));
+        Assert.Contains("pickup time mode must be one of window, fixed, on_demand", ex.Message);
+    }
+
     [Fact]
     public async Task UpsertAsync_linehaul_missing_name_is_rejected()
     {

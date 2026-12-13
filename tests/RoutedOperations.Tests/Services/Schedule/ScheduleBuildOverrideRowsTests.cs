@@ -33,11 +33,13 @@ internal static class OverrideRowsHarness
         int? depot = null, int? pickupSpeed = null, int? pickupGroup = null,
         int? deliverySpeed = null, int? deliveryGroup = null,
         int[]? activeDays = null,
-        IReadOnlyDictionary<int, string>? codes = null, IReadOnlyDictionary<int, string>? names = null)
+        IReadOnlyDictionary<int, string>? codes = null, IReadOnlyDictionary<int, string>? names = null,
+        // Spec 2026-12-09 M6: the base day's Collect by and pickup time mode.
+        TimeSpan? collectBy = null, string? baseMode = null)
     {
         var tSnap = typeof(ScheduleService).GetNestedType("OverrideBaseSnapshot", BindingFlags.NonPublic)!;
         var snap = Activator.CreateInstance(tSnap, cutoffDay, cutoffTime, start, end, depot, pickupSpeed,
-            pickupGroup, deliverySpeed, deliveryGroup)!;
+            pickupGroup, deliverySpeed, deliveryGroup, collectBy, baseMode)!;
         var m = typeof(ScheduleService).GetMethod("BuildOverrideRows", BindingFlags.NonPublic | BindingFlags.Static)!;
         return (List<ScheduleOverrideRowDto>)m.Invoke(null, [
             rows, header ?? Hdr(), snap, activeDays ?? [1, 2, 3, 4, 5],

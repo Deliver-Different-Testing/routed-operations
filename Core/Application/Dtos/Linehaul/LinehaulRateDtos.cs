@@ -33,9 +33,19 @@ public record LinehaulRunRateDto(
     int ScheduleRateCount,
     decimal? ScheduleMinAmount,
     decimal? ScheduleMaxAmount,
-    /// <summary>A few schedule names so the row says who uses it without
-    /// being expanded. Not the whole list; ScheduleRateCount is.</summary>
-    List<string> UsedBySchedules);
+    /// <summary>Who uses the run, over the schedules the opened run lists
+    /// with no client picked (GetRunSchedulesAsync): the names of the clients
+    /// linked to its custom schedules, distinct and sorted, the whole list.
+    /// Names, not codes (George, 11 Dec 2026).</summary>
+    List<string> UsedByClients,
+    /// <summary>Default (all-client) schedules on the run.</summary>
+    int UsedByAllClientCount,
+    /// <summary>Custom schedules on the run with no client linked.</summary>
+    int UsedByNoClientCount,
+    /// <summary>Speeds this run's schedules are booked at (the day rows'
+    /// SpeedId behind an active leg on the run). That is the speed a rate row
+    /// is matched on, so these are the only speeds worth a column.</summary>
+    List<LinehaulSpeedOptionDto> RunSpeeds = null);
 
 /// <summary>One schedule's own price on a run.</summary>
 public record LinehaulScheduleRateDto(
@@ -49,6 +59,38 @@ public record LinehaulScheduleRateDto(
     decimal? Amount,
     decimal? AmountPercentage,
     bool Active);
+
+/// <summary>
+/// One schedule in an opened run (spec A4 / A5). With no client picked these
+/// are the schedules on the run; with a client, the ones that client could
+/// book. Own* is the price set for exactly this schedule and the client being
+/// viewed (all-client when none). Inherited* is what is charged when Own* is
+/// empty, resolved in the same order as the rating
+/// (<c>LinehaulLegPricing.PickRunRate</c>), and InheritedFrom says where it
+/// came from: schedule, clientRun, runSpeed, runDefault, leg, varies or none.
+/// </summary>
+public record LinehaulRunScheduleDto(
+    int ScheduleId,
+    string ScheduleName,
+    List<int> BulkRunScheduleIds,
+    bool IsDefault,
+    bool IsRetired,
+    bool IsActive,
+    int? SpeedId,
+    string SpeedName,
+    int? OwnRateId,
+    decimal? OwnAmount,
+    decimal? OwnAmountPercentage,
+    decimal? InheritedAmount,
+    decimal? InheritedAmountPercentage,
+    string InheritedFrom,
+    /// <summary>The clients a custom schedule is linked to, sorted by name.
+    /// Empty for a default (all-client) schedule.</summary>
+    List<LinehaulClientRefDto> Clients);
+
+/// <summary>A client by id and display name (tucClient.ucclName, falling
+/// back to the code, then #id).</summary>
+public record LinehaulClientRefDto(int ClientId, string Name);
 
 /// <summary>The speeds offered as columns, so the "+ Speed" picker shows real
 /// names rather than ids.</summary>
