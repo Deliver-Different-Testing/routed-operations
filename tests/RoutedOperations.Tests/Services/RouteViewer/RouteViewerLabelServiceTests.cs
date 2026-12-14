@@ -102,7 +102,7 @@ public class RouteViewerLabelServiceTests
         await fx.Sut.GetSingleJobLabelAsync(17960);
 
         Assert.Equal(1, fx.Captured!.TemplateId);
-        Assert.Equal(1, fx.Captured.Mode);
+        Assert.Equal(7, fx.Captured.Mode);
         Assert.Equal(17960, fx.Captured.JobId);
     }
 
@@ -116,7 +116,7 @@ public class RouteViewerLabelServiceTests
         await fx.Sut.GetSingleJobLabelAsync(20857);
 
         Assert.Equal(1, fx.Captured!.TemplateId);
-        Assert.Equal(1, fx.Captured.Mode);
+        Assert.Equal(7, fx.Captured.Mode);
         Assert.Equal(20857, fx.Captured.JobId);
     }
 
@@ -287,7 +287,7 @@ public class RouteViewerLabelServiceTests
         await fx.Sut.GetLhpJobLabelAsync(1);
 
         Assert.Equal(20, fx.Captured!.TemplateId);
-        Assert.Equal(1, fx.Captured.Mode);
+        Assert.Equal(7, fx.Captured.Mode);
     }
 
     [Fact]
@@ -298,6 +298,63 @@ public class RouteViewerLabelServiceTests
         await fx.Sut.GetLhpJobLabelAsync(2);
 
         Assert.Equal(6, fx.Captured!.TemplateId);
+    }
+
+    // ── Single / LHP print mode (UC #871) ───────────────────────────────
+    //
+    // Mode 1 renders the parent row as one page with QR = the parent's bare
+    // number (E982WILL) and an empty item number ("/1"). The driver app only
+    // accepts the parent's tucJobItems barcodes (E982WILL-1..N), so pickup
+    // failed. Mode 7 joins ISNULL(ParentID, JobID) and prints one page per
+    // parent item with the item barcode as the QR.
+    //
+    // Mode 9 is not used: every Medical routed leg (DEL, LHP, LHn) is
+    // relationship type 20 with ParentID = the real parent tucJob, and Mode 9
+    // treats a type 20 job as its own parent. Legs have no items, so Mode 9
+    // would print one page with QR = E982WILLDEL. The family below is the
+    // Medical staging shape (14 Dec 2026): 29712 E982WILL is rel 19 with
+    // ParentID = itself, its legs are rel 20 pointing at 29712.
+
+    private const int RelParent = 19;
+    private const int RelLeg = 20;
+
+    private static Fixture MedicalFamilyFixture() => NewFixture([(1, TemplateTypeLabel)], seed: ctx =>
+    {
+        ctx.TucJobs.Add(new TucJob { UcjbId = 29712, UcjbNumber = "E982WILL", ParentId = 29712, JobRelationshipTypeId = RelParent, UcjbVoid = false });
+        ctx.TucJobs.Add(new TucJob { UcjbId = 29713, UcjbNumber = "E982WILLDEL", ParentId = 29712, JobRelationshipTypeId = RelLeg, UcjbVoid = false });
+        ctx.TucJobs.Add(new TucJob { UcjbId = 29707, UcjbNumber = "E982WILLLHP", ParentId = 29712, JobRelationshipTypeId = RelLeg, UcjbVoid = false });
+        ctx.TucJobs.Add(new TucJob { UcjbId = 29708, UcjbNumber = "E982WILLLH1", ParentId = 29712, JobRelationshipTypeId = RelLeg, UcjbVoid = false });
+        ctx.TucJobs.Add(new TucJob { UcjbId = 40001, UcjbNumber = "J900", UcjbVoid = false });
+    });
+
+    [Theory]
+    [InlineData(29712)] // parent
+    [InlineData(29713)] // DEL leg (rel 20)
+    [InlineData(29708)] // LHn leg (rel 20), printed through the job endpoint
+    [InlineData(40001)] // standalone job, no parent
+    public async Task SingleJob_AnyJobShape_UsesMode7_NeverLegMode9(int jobId)
+    {
+        var fx = MedicalFamilyFixture();
+
+        await fx.Sut.GetSingleJobLabelAsync(jobId);
+
+        Assert.Equal(7, fx.Captured!.Mode);
+        // Mode 9 makes a rel 20 leg its own parent; legs have no items, so it prints the leg number.
+        Assert.NotEqual(9, fx.Captured.Mode);
+        Assert.Equal(jobId, fx.Captured.JobId);
+    }
+
+    [Fact]
+    public async Task Lhp_Leg_UsesMode7_NeverLegMode9()
+    {
+        var fx = MedicalFamilyFixture();
+
+        await fx.Sut.GetLhpJobLabelAsync(29707);
+
+        Assert.Equal(7, fx.Captured!.Mode);
+        // Mode 9 makes a rel 20 leg its own parent; legs have no items, so it prints the leg number.
+        Assert.NotEqual(9, fx.Captured.Mode);
+        Assert.Equal(29707, fx.Captured.JobId);
     }
 
     [Fact]

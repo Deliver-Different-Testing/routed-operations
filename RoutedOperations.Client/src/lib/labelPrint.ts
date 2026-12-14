@@ -128,13 +128,13 @@ export function labelFailureText(prefix: string, message: string): string {
 }
 
 // #309: which label job detail Print produces for the job it was handed.
-//   LHP leg          -> /labels/lhp-jobs/{jobId} (bulk template, Mode 1)
+//   LHP leg          -> /labels/lhp-jobs/{jobId} (bulk template, Mode 7)
 //   LH1..LHn leg     -> LH_LEG_LABEL_KIND on the leg's own jobId
-//   any other job    -> /labels/jobs/{jobId} (Mode 1)
+//   any other job    -> /labels/jobs/{jobId} (Mode 7)
 //   no tucJob yet    -> /labels/bulk?bulkJobId= (Mode 2)
 
 /** Open for Steve (G): the label an LH leg tab prints. Default is the
- *  leg's own tucJob label (Mode 1); 'lhp' would use the LHP label. */
+ *  label for the leg's jobId (Mode 7, i.e. the parent's item labels); 'lhp' would use the LHP label. */
 export const LH_LEG_LABEL_KIND: 'job' | 'lhp' = 'job';
 
 export type JobLabelTarget =
