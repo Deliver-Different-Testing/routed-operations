@@ -92,6 +92,10 @@ public static class UsBulkRating
     public static decimal? PickRate(IEnumerable<ExceleratorRateRow> rows, int speedId) =>
         rows.FirstOrDefault(r => r.JobTypeID == speedId && r.Rate > 0)?.Rate;
 
+    /// <summary>The proc row for the job's own speed, whatever its Rate (driver pay can exist without a sell rate).</summary>
+    public static ExceleratorRateRow? PickRateRow(IEnumerable<ExceleratorRateRow> rows, int speedId) =>
+        rows.FirstOrDefault(r => r.JobTypeID == speedId);
+
     public static string NoRateMessage(string speedName, string zip) => $"No rate for {speedName} to {zip}";
 
     public static string NoDistanceMessage(string speedName, string zip) =>

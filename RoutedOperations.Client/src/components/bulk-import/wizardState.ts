@@ -1047,6 +1047,24 @@ export function urgentFieldsFor(
   // reads the same client fields on every render.
   const refAMsg = clientOverrides?.referenceAMessage;
   const refBMsg = clientOverrides?.referenceBMessage;
+  if (isAuTenant) {
+    // AU books the vehicle the file names (id or name); there is no size estimate to fall back on.
+    base.push({
+      key: 'vehicle',
+      label: 'Vehicle',
+      aliases: ['Vehicle', 'Vehicle Size', 'VehicleSize', 'Vehicle Type', 'Size'],
+      required: true,
+      showFor: 'both',
+    });
+    // Optional fixed price split: Base + Fuel is the price; Driver Pay overrides the rate's driver pay.
+    if (jobType === 'onDemand') {
+      base.push(
+        { key: 'base', label: 'Base', aliases: ['Base', 'BaseAmount', 'Base Amount'], showFor: 'both' },
+        { key: 'fuel', label: 'Fuel', aliases: ['Fuel', 'FuelAmount', 'Fuel Amount'], showFor: 'both' },
+        { key: 'driverPay', label: 'Driver Pay', aliases: ['DriverPay', 'Driver Pay'], showFor: 'both' },
+      );
+    }
+  }
   base.push({
     key: 'clientRefA',
     label: refAMsg ? `Ref A (${refAMsg})` : 'Ref A',
@@ -1423,4 +1441,13 @@ export function autoMatchColumn(field: UrgentField, allColumns: string[]): strin
   }
 
   return '';
+}
+
+/** A money cell as a number: drops a leading currency symbol, spaces and thousands commas. */
+export function parseMoney(v: string | null): number | null {
+  if (v == null) return null;
+  const text = v.replace(/[$\s,]/g, '');
+  if (text === '') return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
 }
