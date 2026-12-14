@@ -186,15 +186,14 @@ test:backend:unit:
     fallback_keys:
       - nuget-master
   script:
-    - dotnet test tests/RoutedOperations.Tests/RoutedOperations.Tests.csproj --configuration Release --nologo -v minimal --collect:"XPlat Code Coverage" --settings coverlet.runsettings --results-directory ./coverage-backend
-    - 'find ./coverage-backend -name "coverage.cobertura.xml" -exec cp {} ./coverage-backend/cobertura.xml \;'
-  coverage: '/Total\s*\|\s*(\d+(?:\.\d+)?)\s*%/'
+    # xUnit.v3 test projects are executables. `dotnet test` found no tests here
+    # (VSTest mode, "No test is available") and passed, so the suite is run
+    # directly. On an MR, scripts/ci/backend-test-args.sh narrows it to the
+    # feature namespaces that changed; develop and master run everything.
+    - TEST_ARGS=$(sh scripts/ci/backend-test-args.sh); echo "backend test selection:${TEST_ARGS:- all tests}"
+    - dotnet run --project tests/RoutedOperations.Tests/RoutedOperations.Tests.csproj --configuration Release -- $TEST_ARGS -junit junit-backend.xml
   artifacts:
     when: always
     expire_in: 1 week
-    paths:
-      - coverage-backend/
     reports:
-      coverage_report:
-        coverage_format: cobertura
-        path: coverage-backend/cobertura.xml
+      junit: junit-backend.xml
