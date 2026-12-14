@@ -64,7 +64,7 @@ public partial class BulkImportServiceV2
             var request = await BuildAuDriverRateRequestAsync(row);
             if (request == null)
             {
-                return new AuFixedPriceOutcome(null, null, "Could not work out the distance needed for the driver rate. Try again, or add a Driver Pay column.");
+                return new AuFixedPriceOutcome(null, null, "Couldn't find the distance for the driver rate. Try again, or add a Driver Pay column.");
             }
 
             var rates = await GetExceleratorRatesAsync(request);
@@ -78,7 +78,7 @@ public partial class BulkImportServiceV2
                         .Select(s => s.UcjtName)
                         .FirstOrDefaultAsync();
                     return new AuFixedPriceOutcome(null, null,
-                        $"No driver rate for {(string.IsNullOrWhiteSpace(speedName) ? $"speed {row.SpeedId}" : speedName)} (vehicle {row.VehicleSizeId}): add a Driver Pay column or set up the rate.");
+                        $"No driver rate for {(string.IsNullOrWhiteSpace(speedName) ? $"speed {row.SpeedId}" : speedName)} (vehicle {row.VehicleSizeId}). Add a Driver Pay column or set up the rate.");
                 }
 
                 driverPay = rateRow.DriverPay;
@@ -155,7 +155,7 @@ public partial class BulkImportServiceV2
         catch (Exception ex)
         {
             Log.Error(ex, "AU fixed price breakdown failed for job {JobNumber} (ID {JobId})", jobNumber, jobId);
-            return $"Job {jobNumber} was created but its price breakdown could not be saved, so its price, fuel and driver pay are not set: {ex.Message}";
+            return $"Job {jobNumber} was booked, but its price breakdown didn't save, so its price, fuel and driver pay may be wrong. Check the job before importing it again. ({ex.Message})";
         }
     }
 }

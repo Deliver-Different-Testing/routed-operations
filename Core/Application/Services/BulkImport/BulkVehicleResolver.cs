@@ -18,7 +18,7 @@ public static class BulkVehicleResolver
         var v = value?.Trim();
         if (string.IsNullOrEmpty(v))
         {
-            return new(null, "Vehicle is required: use a vehicle id or name from this tenant's vehicle sizes.");
+            return new(null, "Vehicle is required. Enter a vehicle name or id from your vehicle sizes.");
         }
 
         var match = int.TryParse(v, out var id)
@@ -26,7 +26,7 @@ public static class BulkVehicleResolver
             : sizes.FirstOrDefault(s => string.Equals(s.Name?.Trim(), v, StringComparison.OrdinalIgnoreCase));
 
         return match is null
-            ? new(null, $"Vehicle '{v}' is not one of this tenant's vehicle sizes.")
+            ? new(null, $"Vehicle '{v}' isn't in your vehicle sizes. Enter a vehicle name or id from the list.")
             : new(match.Id, null);
     }
 }

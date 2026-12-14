@@ -36,7 +36,7 @@ public static class FixedPriceBreakdown
         var total = b + f;
         if (amount is > 0 && amount.Value != total)
         {
-            return (null, $"Amount {Money(amount.Value)} does not equal Base {Money(b)} + Fuel {Money(f)} = {Money(total)}. Remove Amount or make them agree.");
+            return (null, $"Amount {Money(amount.Value)} does not equal Base {Money(b)} + Fuel {Money(f)} = {Money(total)}. Remove Amount or correct it.");
         }
 
         return total > 0 ? (new FixedPriceInput(total, b, f), null) : (null, null);
