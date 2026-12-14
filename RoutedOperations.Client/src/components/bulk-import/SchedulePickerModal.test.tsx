@@ -81,6 +81,26 @@ describe('SchedulePickerModal', () => {
     );
   });
 
+  it('names the client when an on-demand import has no bookable services', () => {
+    const base = withSettings({ client: { id: 110, code: 'GT', name: 'GILBERT & TOBIN', isUsTenant: false } });
+    const state = { ...base, importType: 'onDemand' as const, clientSettings: { ...base.clientSettings!, speeds: [] } };
+    renderWithProviders(
+      <SchedulePickerModal open state={state} dispatch={noop} onBack={noop} onNext={noop} onCancel={noop} />
+    );
+    expect(screen.getByTestId('sp-no-client-services')).toHaveTextContent(
+      'GILBERT & TOBIN has no web-visible services. Add one in Settings > Clients > Services'
+    );
+  });
+
+  it('does not show the no-services message when the client has services', () => {
+    const base = withSettings();
+    const state = { ...base, importType: 'onDemand' as const };
+    renderWithProviders(
+      <SchedulePickerModal open state={state} dispatch={noop} onBack={noop} onNext={noop} onCancel={noop} />
+    );
+    expect(screen.queryByTestId('sp-no-client-services')).not.toBeInTheDocument();
+  });
+
   it('does not show the no-schedules empty state when the client has a schedule', () => {
     renderWithProviders(
       <SchedulePickerModal open state={withSettings()} dispatch={noop} onBack={noop} onNext={noop} onCancel={noop} />

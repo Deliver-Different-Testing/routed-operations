@@ -436,6 +436,7 @@ public partial class BulkImportServiceV2
                         AddressUtility.FormatPostCode(j.ToPostCode.ToString()))?.ZoneNumber,
                 Cubic = j.Length * j.Width * j.Height,
                 SpeedId = j.Speed,
+                j.Size,
                 BulkRunScheduleId = scheduleId,
                 FromSuburbID = j.FromSuburb != null ? GetSuburbID_FromNameWithPostCode(Context, j.FromSuburb, j.FromPostCode) : 0,
                 ToSuburbID = j.ToSuburb != null ? GetSuburbID_FromNameWithPostCode(Context, j.ToSuburb, j.ToPostCode) : 0,
@@ -475,7 +476,9 @@ public partial class BulkImportServiceV2
                         var toState = stateMapping.GetValueOrDefault(firstJob.ToPostCode?.ToString());
                         var totalWeight = group.Sum(j => j.Weight ?? 0);
                         var quantity = group.Sum(j => j.Qty ?? 1);
-                        var vehicleSizeId = EstimateVehicleSize(firstJob.Length ?? 1, firstJob.Width ?? 1, firstJob.Height ?? 1, firstJob.Weight ?? 1);
+                        var vehicleSizeId = IsAuTenant() && firstJob.Size > 0
+                            ? (int)firstJob.Size
+                            : EstimateVehicleSize(firstJob.Length ?? 1, firstJob.Width ?? 1, firstJob.Height ?? 1, firstJob.Weight ?? 1);
 
                         decimal kms = 0;
                         if (!string.IsNullOrEmpty(firstJob.PickUpLatitude) && !string.IsNullOrEmpty(firstJob.PickUpLongitude) &&
