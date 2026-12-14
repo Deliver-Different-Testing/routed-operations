@@ -53,8 +53,17 @@ public class RouteViewerLabelService(
         Context.Database.IsRelational() ? Context.Database.GetConnectionString()! : string.Empty;
 
     // ─────────────────────────────────────────────────────────────────
-    // Label PDF endpoints (Mode 1, 2, 4/8, 5, 6). AlertLabel-backed.
+    // Label PDF endpoints (Mode 7, 2, 4/8, 5, 6). AlertLabel-backed.
     // ─────────────────────────────────────────────────────────────────
+
+    // UC #871: single and LHP prints use Mode 7, one page per parent item
+    // with QR = the item barcode (<parent>-n), the only labels the driver app
+    // accepts. Mode 1 printed the bare parent number with no item number.
+    // Mode 9 is not used: routed legs are relationship type 20 with ParentID
+    // = the real parent, Mode 9 treats a type 20 job as its own parent, and
+    // legs have no items, so it would print the leg number. The label date
+    // comes from the parent.
+    private const int SingleJobLabelMode = 7;
 
     public async Task<byte[]> GetSingleJobLabelAsync(int jobId)
     {
@@ -65,7 +74,7 @@ public class RouteViewerLabelService(
             ConnectionString = TenantConnectionString,
             TemplateId       = templateId,
             JobId            = jobId,
-            Mode             = 1
+            Mode             = SingleJobLabelMode
         });
     }
 
@@ -83,7 +92,7 @@ public class RouteViewerLabelService(
             ConnectionString = TenantConnectionString,
             TemplateId       = templateId,
             JobId            = jobId,
-            Mode             = 1
+            Mode             = SingleJobLabelMode
         });
     }
 
