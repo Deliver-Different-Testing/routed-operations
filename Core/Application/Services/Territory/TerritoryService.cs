@@ -332,10 +332,15 @@ public class TerritoryService(
         // Through the view, never the day table: a converted schedule's group
         // ids live on its detail row and its day rows hold NULL, and the view
         // also drops the days its weekday mask has switched off.
+        // UC #1208 (D6): retired or inactive schedules are left out here and in
+        // the counts. DeletePostcodeGroupAsync keeps its own check, which
+        // still counts them.
         var dayRows = await Context.TblBulkRunSchedules.AsNoTracking()
             .Where(d => d.PostcodeGroupId == id || d.PickupPostcodeGroupId == id)
-            .Select(d => new { d.ScheduleId, d.Name, d.PostcodeGroupId, d.PickupPostcodeGroupId })
+            .Select(d => new { d.ScheduleId, d.Name, d.PostcodeGroupId, d.PickupPostcodeGroupId, d.BookPickup })
             .ToListAsync();
+        var retired = await RetiredScheduleIdsAsync(dayRows.Select(d => d.ScheduleId));
+        dayRows = [.. dayRows.Where(d => !retired.Contains(d.ScheduleId))];
         var headerNames = await Context.BulkRunScheduleHeaders.AsNoTracking()
             .Where(h => dayRows.Select(d => d.ScheduleId).Contains(h.ScheduleId))
             .Select(h => new { h.ScheduleId, h.Name })
@@ -348,7 +353,10 @@ public class TerritoryService(
                     : grp.Select(x => x.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? $"#{grp.Key}",
                 grp.Any(x => x.PostcodeGroupId == id),
                 grp.Any(x => x.PickupPostcodeGroupId == id),
-                grp.Count()))
+                grp.Count(),
+                // UC #1208 (D5): with BookPickup off the pickup group books no
+                // collection; it only limits which sender postcodes are offered.
+                grp.Any(x => x.PickupPostcodeGroupId == id && x.BookPickup == true)))
             .OrderBy(s => s.Name)
             .ToList();
 
@@ -433,6 +441,8 @@ public class TerritoryService(
                      || (d.PickupPostcodeGroupId != null && ids.Contains(d.PickupPostcodeGroupId.Value)))
             .Select(d => new { d.ScheduleId, d.PostcodeGroupId, d.PickupPostcodeGroupId })
             .ToListAsync();
+        var retired = await RetiredScheduleIdsAsync(dayRows.Select(d => d.ScheduleId));
+        dayRows = [.. dayRows.Where(d => !retired.Contains(d.ScheduleId))];
 
         var memberByGroup = members.GroupBy(m => m.GroupId)
             .ToDictionary(g => g.Key, g => (Count: g.Count(), Zones: g.Select(x => x.Zone).Distinct().Count()));
@@ -457,6 +467,22 @@ public class TerritoryService(
                 delByGroup.TryGetValue(id, out var d) ? d : 0,
                 pickByGroup.TryGetValue(id, out var k) ? k : 0);
         });
+    }
+
+    /// <summary>UC #1208 (D6): which of these schedules are retired
+    /// (RetiredUtc set) or switched off (header IsActive = 0).</summary>
+    private async Task<HashSet<int>> RetiredScheduleIdsAsync(IEnumerable<int> scheduleIds)
+    {
+        var sids = scheduleIds.Distinct().ToList();
+        if (sids.Count == 0)
+        {
+            return [];
+        }
+
+        return [.. await Context.BulkRunScheduleHeaders.AsNoTracking()
+            .Where(h => sids.Contains(h.ScheduleId) && (h.RetiredUtc != null || !h.IsActive))
+            .Select(h => h.ScheduleId)
+            .ToListAsync()];
     }
 
     /// <summary>Resolve client code -> id server-side (operator-facing

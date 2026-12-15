@@ -67,6 +67,10 @@ export interface PostcodeGroupSchedule {
   usedForDelivery: boolean;
   usedForPickup: boolean;
   dayCount: number;
+  /** UC #1208: false when the pickup-side reference books no collection
+   *  (BookPickup off), so the group only limits which senders are offered
+   *  the schedule. Optional so an older server payload still renders. */
+  pickupBooksCollection?: boolean;
 }
 
 export interface PostcodeGroupDetail {

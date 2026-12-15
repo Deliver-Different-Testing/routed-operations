@@ -2296,6 +2296,7 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
             clientIds: isDefault ? [] : data.clientIds.length > 0 ? data.clientIds : (data.legacyClientId != null ? [data.legacyClientId] : []),
             scheduleId: data.scheduleId,
           } : undefined}
+          senderAreaGroupId={advanced.pickupPostcodeGroupId}
         />
       </div>
 
