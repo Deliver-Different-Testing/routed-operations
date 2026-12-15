@@ -5,6 +5,7 @@ import {
   includedDepotBuckets,
   initialWizardState,
   nextPendingDepotIndex,
+  parseMoney,
   urgentFieldsFor,
   wizardReducer,
   type DepotBucket,
@@ -424,6 +425,28 @@ describe('wizardReducer - km-rated flow', () => {
 });
 
 describe('urgentFieldsFor', () => {
+  it.each(['onDemand', 'routed'] as const)('AU %s asks for a required Vehicle column', (jobType) => {
+    const vehicle = urgentFieldsFor(false, jobType, false, false, undefined, false, false, true).find((f) => f.key === 'vehicle');
+    expect(vehicle?.required).toBe(true);
+  });
+
+  it('AU on-demand offers optional Base, Fuel and Driver Pay columns; routed, NZ and US do not', () => {
+    const keys = (fields: { key: string }[]) => fields.map((f) => f.key);
+    const au = urgentFieldsFor(false, 'onDemand', false, false, undefined, false, false, true);
+    for (const key of ['base', 'fuel', 'driverPay']) {
+      expect(au.find((f) => f.key === key)?.required).toBeFalsy();
+      expect(keys(au)).toContain(key);
+      expect(keys(urgentFieldsFor(false, 'routed', false, false, undefined, false, false, true))).not.toContain(key);
+      expect(keys(urgentFieldsFor(false, 'onDemand', false))).not.toContain(key);
+      expect(keys(urgentFieldsFor(true, 'onDemand', false))).not.toContain(key);
+    }
+  });
+
+  it('NZ and US have no Vehicle column', () => {
+    expect(urgentFieldsFor(false, 'onDemand', false).find((f) => f.key === 'vehicle')).toBeUndefined();
+    expect(urgentFieldsFor(true, 'onDemand', false).find((f) => f.key === 'vehicle')).toBeUndefined();
+  });
+
   it('NZ routed without autogen requires Job Number + To Address + To Contact + To Contact Phone', () => {
     const fields = urgentFieldsFor(false, 'routed', false);
     const requiredKeys = fields.filter((f) => f.required).map((f) => f.key);
@@ -766,5 +789,20 @@ describe('wizardReducer - stale #332 suggestions', () => {
     });
     expect(next.geocodeSuggestions['pc:0'].map).toBe('1063');
     expect(next.fixedPostCodes).toEqual({});
+  });
+});
+
+describe('parseMoney', () => {
+  it.each([
+    ['45', 45],
+    ['$45.00', 45],
+    ['1,250.50', 1250.5],
+    [' $ 1,200 ', 1200],
+  ])('reads %s as %d', (raw, expected) => {
+    expect(parseMoney(raw)).toBe(expected);
+  });
+
+  it.each([null, '', '   ', 'abc', '12kg'])('reads %s as no value', (raw) => {
+    expect(parseMoney(raw as string | null)).toBeNull();
   });
 });

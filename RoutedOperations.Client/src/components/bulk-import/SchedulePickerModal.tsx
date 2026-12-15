@@ -386,6 +386,8 @@ export function SchedulePickerModal({
   const dateFromFile = everyRowHas(fromFile.bookDate);
   const timeFromFile = everyRowHas(fromFile.bookTime);
   const speedFromFile = everyRowHas(fromFile.speed);
+  // Same for services on an on-demand import: say so by name, not an empty list.
+  const clientHasNoServices = isOnDemand && settings != null && allSpeeds.length === 0 && !speedFromFile;
   const dateCount = fromFile.bookDate.dates;
   const bookDateLabel = isOnDemand && fromFile.bookDate.mapped
     ? `Book Date: from file (${dateCount} date${dateCount === 1 ? '' : 's'})`
@@ -490,6 +492,8 @@ export function SchedulePickerModal({
             <option value="">
               {speedFromFile
                 ? 'From file'
+                : clientHasNoServices
+                ? 'No services for this client.'
                 : isRouted && speeds.length === 0
                 ? clientHasNoSchedules
                   ? 'No schedules for this client.'
@@ -529,6 +533,16 @@ export function SchedulePickerModal({
           {/* Name the reason a service is missing. A silently shorter
               dropdown is the thing that sent the operator into the server's
               "Schedule cutoff exceeded." rejection in the first place. */}
+          {clientHasNoServices && (
+            <Text
+              data-testid="sp-no-client-services"
+              role="alert"
+              component="p" mt={4} fz="xs" className={classes.text2}
+            >
+              {state.client?.name ?? 'This client'} has no web-visible services. Add one in
+              Settings &gt; Clients &gt; Services.
+            </Text>
+          )}
           {clientHasNoSchedules && !isCoverageOnly && (
             <Text
               data-testid="sp-no-client-schedules"

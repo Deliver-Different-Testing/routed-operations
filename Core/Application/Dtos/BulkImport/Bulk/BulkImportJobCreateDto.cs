@@ -65,6 +65,10 @@ public class BulkImportJobCreateDto
     // The stock size picked in Override Dimensions. It is the item line's name
     // on a P2P job, as a stock size is on the booking page. Null for typed sizes.
     public string? PackageName { get; set; }
+    // AU only: the vehicle's id or name from the file. Replaces the NZ size estimate.
+    public string? Vehicle { get; set; }
+    // Set by the server from Vehicle; never read from the request.
+    public int? VehicleSizeId { get; set; }
     public string? ClientRefA { get; set; }
     public string? ClientRefB { get; set; }
     public string? OurRef { get; set; }
@@ -74,6 +78,10 @@ public class BulkImportJobCreateDto
     public string? CourierCode { get; set; }
     public int? CourierId { get; set; }
     public decimal? Amount { get;set; }
+    // AU on-demand only. Optional split of a fixed price: Amount = Base + Fuel. DriverPay overrides the rate's driver pay.
+    public decimal? Base { get; set; }
+    public decimal? Fuel { get; set; }
+    public decimal? DriverPay { get; set; }
     public decimal? CourierPercentageOverride { get; set; }
 
     // NZ-specific on-demand job options

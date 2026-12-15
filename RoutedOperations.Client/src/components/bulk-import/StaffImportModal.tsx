@@ -12,6 +12,7 @@ import {
   type ParsedFile,
   type StaffImportResponse,
 } from '../../services/bulkImportService';
+import { hasSuburbStep } from './staffImportSteps';
 import { pickRowValue, refusedRowsNotice, STAFF_JOB_NUMBER_KEYS, staffReferenceRows } from './referenceCheck';
 import { RowErrorTable } from './RowErrorTable';
 import {
@@ -276,6 +277,7 @@ function friendlyError(msg: string | null | undefined): string {
 export function StaffImportModal({ open, onClose, onImported }: Props) {
   const toast = useToast();
   const auth = useAuth();
+  const suburbStep = hasSuburbStep(auth.countryCode);
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [suburbs, setSuburbs] = useState<SuburbDto[]>([]);
   const [suburbsLoading, setSuburbsLoading] = useState(false);
@@ -556,15 +558,12 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
   }
 
   // Step wizard mapping. `result` reuses the confirm step slot in the strip.
-  const stepLabels = ['Upload', 'Preview', 'Fix Suburbs', 'Fix Addresses', 'Confirm'];
-  const stepIndex: Record<Step, number> = {
-    upload: 1,
-    preview: 2,
-    fixSuburbs: 3,
-    fixAddresses: 4,
-    confirm: 5,
-    result: 5,
-  };
+  const stepLabels = suburbStep
+    ? ['Upload', 'Preview', 'Fix Suburbs', 'Fix Addresses', 'Confirm']
+    : ['Upload', 'Preview', 'Fix Addresses', 'Confirm'];
+  const stepIndex: Record<Step, number> = suburbStep
+    ? { upload: 1, preview: 2, fixSuburbs: 3, fixAddresses: 4, confirm: 5, result: 5 }
+    : { upload: 1, preview: 2, fixSuburbs: 2, fixAddresses: 3, confirm: 4, result: 4 };
 
   const previewHeaders = state.parsed?.headers ?? [];
   const previewRows = state.rows.slice(0, 50);
@@ -897,7 +896,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             <Button
               variant="primary"
               disabled={rowCount > 0 && importableCount <= 0}
-              onClick={() => dispatch({ type: 'SET_STEP', step: 'fixSuburbs' })}
+              onClick={() => dispatch({ type: 'SET_STEP', step: suburbStep ? 'fixSuburbs' : 'fixAddresses' })}
             >
               Next
             </Button>
@@ -938,7 +937,7 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
             Cancel
           </Button>
           <Group gap={8} align="stretch" wrap="nowrap">
-            <Button variant="neutral" onClick={() => dispatch({ type: 'SET_STEP', step: 'fixSuburbs' })}>
+            <Button variant="neutral" onClick={() => dispatch({ type: 'SET_STEP', step: suburbStep ? 'fixSuburbs' : 'preview' })}>
               Back
             </Button>
             <Button variant="primary" onClick={() => dispatch({ type: 'SET_STEP', step: 'confirm' })}>

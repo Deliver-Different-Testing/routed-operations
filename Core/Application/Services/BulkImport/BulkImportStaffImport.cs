@@ -73,6 +73,13 @@ public partial class BulkImportServiceV2
             var truckSpeedIds = isNz
                 ? await Context.TucJobTypes.Where(t => t.TruckJobEntry == true).Select(t => t.UcjtId).ToListAsync()
                 : [];
+            // An AU file names the vehicle; loaded once for the whole file. US keeps Flat Top.
+            var isAu = IsAuTenant();
+            var staffVehicles = isAu
+                ? await Context.VehicleSizes
+                    .Select(v => new BulkVehicle(v.VehicleSizeId, v.VehicleName))
+                    .ToListAsync()
+                : new List<BulkVehicle>();
             var truckInputs = new List<TruckRowInput>();
             var truckRowNumbers = new List<(int RowNumber, string JobNumber)>();
             var itemJobs = new List<P2PItemJob>();
@@ -166,6 +173,9 @@ public partial class BulkImportServiceV2
 
                     var contact = GetStringValue(jobData, "Contact", "FromContact", "contact", "ContactName");
                     var amount = GetDecimalValue(jobData, "Amount", "amount") ?? 0;
+                    var baseAmount = isAu ? GetDecimalValue(jobData, "Base", "BaseAmount", "Base Amount", "base") : null;
+                    var fuelAmount = isAu ? GetDecimalValue(jobData, "Fuel", "FuelAmount", "Fuel Amount", "fuel") : null;
+                    var driverPayCell = isAu ? GetDecimalValue(jobData, "DriverPay", "Driver Pay", "driverpay") : null;
                     var speedId = GetIntValue(jobData, "Speed", "SpeedId", "speed", "SpeedID");
 
                     var fromCompany = GetStringValue(jobData, "FromCompany", "From Company", "fromcompany");
@@ -485,6 +495,34 @@ public partial class BulkImportServiceV2
                         // Uses DD_stpJob_InsertExceleratorAsync (91-param variant); returns
                         // the JobID via output parameter (no post-lookup like NZ). Item
                         // inserts and delivery-note insert mirror the NZ path.
+                        var vehicleSizeId = 2;
+                        if (isAu)
+                        {
+                            var vehicle = BulkVehicleResolver.Resolve(
+                                staffVehicles, GetStringValue(jobData, "Vehicle", "vehicle", "VehicleSize", "Size", "size"));
+                            if (!vehicle.IsMatch)
+                            {
+                                throw new Exception(vehicle.Error);
+                            }
+
+                            vehicleSizeId = vehicle.VehicleSizeId!.Value;
+                        }
+
+                        var auPrice = NoFixedPrice;
+                        if (isAu && !scheduleBooking)
+                        {
+                            auPrice = await ResolveAuFixedPriceAsync(new AuFixedPriceRow(
+                                (int)client.Id, speedId.Value, vehicleSizeId, amount, baseAmount, fuelAmount, driverPayCell,
+                                pickUpLatitude, pickUpLongitude, fromState, fromZipCode ?? fromPostCode,
+                                deliveryLatitude, deliveryLongitude, toState, toZipCode ?? toPostCode,
+                                qty ?? 1, itemWeight, itemLength, itemWidth, itemHeight,
+                                bookTime ?? TimeZoneUtility.GetTenantNow(_httpContextAccessor)));
+                            if (auPrice.Error != null)
+                            {
+                                throw new Exception(auPrice.Error);
+                            }
+                        }
+
                         var jobIdParam = new OutputParameter<int?>();
                         var messageParam = new OutputParameter<string>();
 
@@ -519,7 +557,7 @@ public partial class BulkImportServiceV2
                             toAddressType: null,
                             referenceA: clientRefA ?? string.Empty,
                             referenceB: clientRefB ?? string.Empty,
-                            vehicleSizeID: 2,
+                            vehicleSizeID: vehicleSizeId,
                             totalWeight: scheduleBooking ? (weight ?? 0).ToString() : rowWeight.Total.ToString(System.Globalization.CultureInfo.InvariantCulture),
                             totalDistance: "0",
                             @return: "0",
@@ -545,7 +583,7 @@ public partial class BulkImportServiceV2
                             // matches legacy WS_stpJob_Insert semantics.
                             time: scheduleBooking ? bookTime : p2pBookTime,
                             hold: onHold ?? false,
-                            fixedAmount: amount > 0 ? amount : (decimal?)null,
+                            fixedAmount: auPrice.Price?.Total ?? (amount > 0 ? amount : (decimal?)null),
                             agentAmount: null,
                             agentCourierID: courierId,
                             fuelSurchargeAmount: null,
@@ -609,6 +647,15 @@ public partial class BulkImportServiceV2
                             throw new Exception(string.IsNullOrWhiteSpace(messageParam.Value)
                                 ? "Stored procedure returned a failure status with no error message."
                                 : messageParam.Value);
+                        }
+
+                        if (auPrice.Breakdown != null)
+                        {
+                            var breakdownWarning = await ApplyAuFixedPriceBreakdownAsync(jobIdParam.Value.Value, jobNumber, auPrice.Breakdown);
+                            if (breakdownWarning != null)
+                            {
+                                response.Messages.Add(new MessageDto { Message = breakdownWarning });
+                            }
                         }
 
                         successCount++;

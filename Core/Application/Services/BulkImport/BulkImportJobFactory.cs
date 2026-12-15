@@ -161,6 +161,9 @@ public partial class BulkImportServiceV2
             if (!maySetCommercial)
             {
                 j.Amount = null;
+                j.Base = null;
+                j.Fuel = null;
+                j.DriverPay = null;
                 j.CourierPercentageOverride = null;
             }
             if (!mayChooseCourier)
@@ -305,6 +308,38 @@ public partial class BulkImportServiceV2
         return refused;
     }
 
+    // AU rows name their vehicle. A row whose vehicle is blank or unknown is refused here, as the
+    // client-driver rows are, and the rest still import.
+    private async Task<List<BulkImportJobCreateDto>> SplitOutVehicleRefusals(BulkImportRequest request)
+    {
+        var refused = new List<BulkImportJobCreateDto>();
+        if (!IsAuTenant() || request.Jobs == null)
+        {
+            return refused;
+        }
+
+        var sizes = await Context.VehicleSizes
+            .Select(v => new BulkVehicle(v.VehicleSizeId, v.VehicleName))
+            .ToListAsync();
+        var kept = new List<BulkImportJobCreateDto>();
+        foreach (var job in request.Jobs)
+        {
+            var vehicle = BulkVehicleResolver.Resolve(sizes, job.Vehicle);
+            if (vehicle.IsMatch)
+            {
+                job.VehicleSizeId = vehicle.VehicleSizeId;
+                kept.Add(job);
+                continue;
+            }
+
+            job.ErrorMessage = vehicle.Error;
+            job.TruckRejected = true;
+            refused.Add(job);
+        }
+        request.Jobs = kept;
+        return refused;
+    }
+
     // ---- ProcessOnDemandJobs (all-tenant, per-job SP loop) ----------------
 
     private async Task<BulkImportResponse> ProcessOnDemandJobs(int contactId, BulkImportRequest request, BulkImportResponse response, dynamic client)
@@ -319,7 +354,7 @@ public partial class BulkImportServiceV2
         // the truck split, because INT_stpJob_BulkInsert has no reference check.
         List<BulkImportJobCreateDto> refusedByDate = SplitOutBookDateRefusals(request, client);
         var refusedByReference = refusedByDate.Concat(await SplitOutReferenceRefusals(request))
-            .Concat(await SplitOutClientDriverRefusals(request)).ToList();
+            .Concat(await SplitOutClientDriverRefusals(request)).Concat(await SplitOutVehicleRefusals(request)).ToList();
         // M4d: per-row courier lookups below only resolve couriers this client may use.
         var ownClientDriverAgentId = await Context.OwnClientDriverAgentIdAsync(request.ClientId);
 
@@ -441,7 +476,9 @@ public partial class BulkImportServiceV2
 
                 var hasZoneRate = false;
                 var rowWeight = P2PItemCalculator.RowWeight(job.Weight, job.TotalWeight, job.Quantity);
-                var vehicleSizeId = job.Length > 120 || job.Width > 90 || job.Height > 90 || rowWeight.PerPallet > 400 ? 3 : 2;
+                var vehicleSizeId = IsAuTenant()
+                    ? job.VehicleSizeId ?? 2
+                    : job.Length > 120 || job.Width > 90 || job.Height > 90 || rowWeight.PerPallet > 400 ? 3 : 2;
                 if (IsUsTenant() && fromLocation != null && toZoneZip != null)
                 {
                     hasZoneRate = await Context.ZoneCombos
@@ -585,6 +622,23 @@ public partial class BulkImportServiceV2
                 }
                 else
                 {
+                    var auPrice = NoFixedPrice;
+                    if (IsAuTenant())
+                    {
+                        auPrice = await ResolveAuFixedPriceAsync(new AuFixedPriceRow(
+                            request.ClientId, request.SpeedId, vehicleSizeId, job.Amount, job.Base, job.Fuel, job.DriverPay,
+                            job.FromLatitude, job.FromLongitude, job.FromState, ParseNullableIntSafe(job.FromZipCode),
+                            job.ToLatitude, job.ToLongitude, job.ToState, ParseNullableIntSafe(job.ToZipCode),
+                            job.Quantity ?? 1, rowWeight.PerPallet, job.Length, job.Width, job.Height, bookTimeForRating));
+                        if (auPrice.Error != null)
+                        {
+                            job.ErrorMessage = auPrice.Error;
+                            job.TruckRejected = true;
+                            failedJobs.Add(job);
+                            continue;
+                        }
+                    }
+
                     // US: DD_stpJob_InsertExcelerator (91 params - 3 new tail params
                     // passed here per the SP drift note at the top of the file).
                     await Context.Procedures.DD_stpJob_InsertExceleratorAsync(
@@ -638,7 +692,7 @@ public partial class BulkImportServiceV2
                         clientID: request.ClientId,
                         time: bookTimeForRating,
                         hold: false,
-                        fixedAmount: job?.Amount,
+                        fixedAmount: auPrice.Price?.Total ?? job?.Amount,
                         agentAmount: null,
                         agentCourierID: courierId,
                         fuelSurchargeAmount: null,
@@ -688,6 +742,15 @@ public partial class BulkImportServiceV2
 
                     if (jobIdParam.Value is > 0)
                     {
+                        if (auPrice.Breakdown != null)
+                        {
+                            var breakdownWarning = await ApplyAuFixedPriceBreakdownAsync(jobIdParam.Value.Value, job.JobNumber ?? string.Empty, auPrice.Breakdown);
+                            if (breakdownWarning != null)
+                            {
+                                truckWarnings.Add(breakdownWarning);
+                            }
+                        }
+
                         createdJobIds.Add(jobIdParam.Value.Value);
                         successfulJobCount++;
 
@@ -1188,6 +1251,34 @@ public partial class BulkImportServiceV2
             }
         }
 
+        // AU names its vehicle per row; any row that doesn't resolve refuses the import, as above.
+        var auVehicles = new Dictionary<BulkImportJobCreateDto, int>();
+        if (IsAuTenant())
+        {
+            var sizes = await Context.VehicleSizes
+                .Select(v => new BulkVehicle(v.VehicleSizeId, v.VehicleName))
+                .ToListAsync();
+            var rowNo = 0;
+            foreach (var j in request.Jobs)
+            {
+                rowNo++;
+                var vehicle = BulkVehicleResolver.Resolve(sizes, j.Vehicle);
+                if (vehicle.IsMatch)
+                {
+                    auVehicles[j] = vehicle.VehicleSizeId!.Value;
+                }
+                else
+                {
+                    BulkImportResponseUtility.AddMessageAndReturnResponse(response, $"Row {rowNo}: {vehicle.Error}");
+                }
+            }
+
+            if (auVehicles.Count != request.Jobs.Count())
+            {
+                return response;
+            }
+        }
+
         List<TblBulkJob> jobs =
         [
             .. request.Jobs
@@ -1244,7 +1335,7 @@ public partial class BulkImportServiceV2
                     Width = j.Width,
                     Height = j.Height,
                     Weight = j.Weight,
-                    Size = (short)EstimateVehicleSize(j.Length, j.Width, j.Height, j.Weight),
+                    Size = (short)(IsAuTenant() ? auVehicles[j] : EstimateVehicleSize(j.Length, j.Width, j.Height, j.Weight)),
                     ClientRefa = string.IsNullOrWhiteSpace(j.ClientRefA) ? null : j.ClientRefA.Trim(),
                     ClientRefb = string.IsNullOrWhiteSpace(j.ClientRefB) ? null : j.ClientRefB.Trim(),
                     OurRef = string.IsNullOrWhiteSpace(j.OurRef) ? null : j.OurRef.Trim(),
