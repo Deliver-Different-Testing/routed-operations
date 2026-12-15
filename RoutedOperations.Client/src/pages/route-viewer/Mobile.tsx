@@ -45,6 +45,10 @@ export default function Mobile() {
   const [drill, setDrill] = useState<Drill>('list');
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
   const [selectedJobId, setSelectedJobId] = useState<number | null>(null);
+  // tucJob id (ucjbID) of the job in Detail, for the courier GPS strip:
+  // /couriers/position looks the courier up on tucJob, not on the bulk
+  // id that selectedJobId holds (#1189).
+  const [gpsJobId, setGpsJobId] = useState<number | null>(null);
   // Filters + group toggles - persist on the handheld across nav so
   // drivers don't have to re-apply after each drill. Filters popup is
   // a slide-up drawer on the mobile surface only.
@@ -87,9 +91,9 @@ export default function Mobile() {
   // job. Feeds the driver-GPS strip on the Detail view. Null-safe
   // when the SP has no fix on file.
   const gpsQ = useQuery({
-    queryKey: ['mob-courier-gps', selectedJobId],
-    queryFn: () => routeViewerService.getCourierPosition(selectedJobId!),
-    enabled: drill === 'detail' && selectedJobId != null,
+    queryKey: ['mob-courier-gps', gpsJobId],
+    queryFn: () => routeViewerService.getCourierPosition(gpsJobId!),
+    enabled: drill === 'detail' && gpsJobId != null,
     staleTime: 20_000,
   });
 
@@ -98,7 +102,7 @@ export default function Mobile() {
   useAutoPoll(() => {
     runsQuery.refetch();
     if (selectedRunId != null) qc.invalidateQueries({ queryKey: ['mob-run-jobs', selectedRunId] });
-    if (drill === 'detail' && selectedJobId != null) qc.invalidateQueries({ queryKey: ['mob-courier-gps', selectedJobId] });
+    if (drill === 'detail' && gpsJobId != null) qc.invalidateQueries({ queryKey: ['mob-courier-gps', gpsJobId] });
   }, 25, true);
 
   // Detail tap-to-edit save helper. Fires the text-fields patch endpoint,
@@ -147,7 +151,7 @@ export default function Mobile() {
   }, [tab, drill, runs, jobs, overviewQ.data]);
 
   const goBack = () => {
-    if (drill === 'detail') { setDrill('jobs'); setSelectedJobId(null); return; }
+    if (drill === 'detail') { setDrill('jobs'); setSelectedJobId(null); setGpsJobId(null); return; }
     if (drill === 'jobs') { setDrill('list'); setSelectedRunId(null); return; }
   };
 
@@ -256,7 +260,7 @@ export default function Mobile() {
                 {jobs.map((j) => (
                   <li
                     key={j.bulkJobId}
-                    onClick={() => { setSelectedJobId(j.bulkJobId); setDrill('detail'); }}
+                    onClick={() => { setSelectedJobId(j.bulkJobId); setGpsJobId(j.jobId > 0 ? j.jobId : null); setDrill('detail'); }}
                     className={classes.c11}
                   >
                     <Group gap={0} justify="space-between" wrap="nowrap">
@@ -290,7 +294,7 @@ export default function Mobile() {
                       {group.map((j) => (
                         <li
                           key={j.bulkJobId}
-                          onClick={() => { setSelectedJobId(j.bulkJobId); setDrill('detail'); }}
+                          onClick={() => { setSelectedJobId(j.bulkJobId); setGpsJobId(j.jobId > 0 ? j.jobId : null); setDrill('detail'); }}
                           className={classes.c11}
                         >
                           <Group gap={0} justify="space-between" wrap="nowrap">

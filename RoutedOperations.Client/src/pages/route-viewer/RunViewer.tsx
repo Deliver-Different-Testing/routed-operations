@@ -614,6 +614,12 @@ export default function RunViewer() {
   // `runJobs` above - referencing it earlier hits a TDZ error at
   // render time the moment selectedJobId becomes non-null.
   const selectedJobDetail = siblingOverride?.job ?? selectedRow;
+  // #1189: Map Track looks the courier up by tucJob id, so it follows the
+  // job the Detail panel shows (a linehaul sibling tab wins), never the
+  // bulk id (legs have none, and a bulk id is not a tucJob id).
+  const trackJobId = siblingOverride
+    ? (siblingOverride.jobId > 0 ? siblingOverride.jobId : null)
+    : (selectedJobId != null && selectedJobId > 0 ? selectedJobId : null);
 
   // Arrow-key nav resolves the visible id list for the focused table
   // and moves single-select to the prev/next row. On first press (no
@@ -1101,6 +1107,7 @@ export default function RunViewer() {
               runDate={filters.runDate}
               runJobs={runJobs}
               selectedJobId={selectedRowBulkJobId}
+              trackJobId={trackJobId}
               viewMode={viewMode}
               runColorMap={runColorMap}
               primaryRunKey={singleRunKey ?? undefined}
