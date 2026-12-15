@@ -399,7 +399,7 @@ export function PostcodeGroupDetailModal({
           <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onEdit}>Edit details</Button>
             <Button variant="neutral" onClick={onBindPolygons}>Bind polygons</Button>
-            {/* UC #1207: only on the same fresh condition as the "No schedule
+            {/* UC 1207: only on the same fresh condition as the "No schedule
                 references this group" banner. The server still refuses a
                 group with prices or bindings and says why. */}
             {orphaned && onDelete && (
