@@ -215,6 +215,81 @@ public class PostcodeGroupCountsTests
         Assert.Equal(0, g.PickupScheduleCount);
     }
 
+    /// <summary>UC #1208 (D6). Urgent prod group #54 listed #1159 as a pickup
+    /// user 36 minutes after #1159 was retired. A retired or switched-off
+    /// schedule cannot be offered, so listing it tells the operator the group
+    /// is in use when nothing live depends on it.</summary>
+    [Fact]
+    public async Task Retired_and_inactive_schedules_are_left_out_of_the_panel_and_the_counts()
+    {
+        var opts = NewOptions();
+        await using (var db = new DynamicDespatchDbContext(opts))
+        {
+            db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 54, Name = "STD regional z1&2" });
+            db.BulkRunScheduleHeaders.AddRange(
+                new BulkRunScheduleHeader { ScheduleId = 1139, Name = "Hamilton Local Chilled" },
+                new BulkRunScheduleHeader
+                {
+                    ScheduleId = 1159, Name = "Hamilton to Wellington Afternoon",
+                    RetiredUtc = new DateTime(2026, 12, 9, 2, 18, 0, DateTimeKind.Utc)
+                },
+                new BulkRunScheduleHeader { ScheduleId = 1160, Name = "Switched off", IsActive = false });
+            db.TblBulkRunSchedules.AddRange(
+                Day(400, 1139, dayOfWeek: 1, pickupGroup: 54),
+                Day(401, 1159, dayOfWeek: 1, pickupGroup: 54),
+                Day(402, 1160, dayOfWeek: 1, deliveryGroup: 54));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var svc = Svc(opts, isUs: false);
+        var detail = await svc.GetPostcodeGroupDetailAsync(54);
+
+        Assert.Equal(1139, Assert.Single(detail.Schedules).ScheduleId);
+        Assert.Equal(1, detail.Group.PickupScheduleCount);
+        Assert.Equal(0, detail.Group.DeliveryScheduleCount);
+
+        // The list page reads the same counts.
+        var row = (await svc.GetPostcodeGroupsAsync()).Single();
+        Assert.Equal(1, row.PickupScheduleCount);
+        Assert.Equal(0, row.DeliveryScheduleCount);
+    }
+
+    /// <summary>UC #1208 (D5). With BookPickup off, a pickup group books no
+    /// collection; it only limits which senders are offered the schedule.
+    /// The panel labelled that "Pickup", which read as a collection leg the
+    /// Route tab did not show. The flag lets the panel say what it does.</summary>
+    [Fact]
+    public async Task Pickup_side_rows_say_whether_a_collection_is_booked()
+    {
+        var opts = NewOptions();
+        await using (var db = new DynamicDespatchDbContext(opts))
+        {
+            db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 54, Name = "STD regional z1&2" });
+            var noCollection = Day(500, 1139, dayOfWeek: 1, deliveryGroup: 28, pickupGroup: 54);
+            noCollection.BookPickup = false;
+            var collects = Day(501, 1170, dayOfWeek: 1, pickupGroup: 54);
+            collects.BookPickup = true;
+            // A schedule whose collecting rows use another group must not
+            // borrow BookPickup from them.
+            var otherGroupCollects = Day(502, 1171, dayOfWeek: 1, pickupGroup: 99);
+            otherGroupCollects.BookPickup = true;
+            var thisGroupNoCollect = Day(503, 1171, dayOfWeek: 2, pickupGroup: 54);
+            thisGroupNoCollect.BookPickup = false;
+            db.TblBulkRunSchedules.AddRange(noCollection, collects, otherGroupCollects, thisGroupNoCollect);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var detail = await Svc(opts, isUs: false).GetPostcodeGroupDetailAsync(54);
+
+        var s1139 = detail.Schedules.Single(s => s.ScheduleId == 1139);
+        Assert.True(s1139.UsedForPickup);
+        Assert.False(s1139.PickupBooksCollection);
+        var s1170 = detail.Schedules.Single(s => s.ScheduleId == 1170);
+        Assert.True(s1170.UsedForPickup);
+        Assert.True(s1170.PickupBooksCollection);
+        Assert.False(detail.Schedules.Single(s => s.ScheduleId == 1171).PickupBooksCollection);
+    }
+
     /// <summary>A row of the view the service reads. How a converted
     /// schedule's values reach that view is covered in
     /// PostcodeGroupEffectiveScheduleTests, on a provider that can join.</summary>

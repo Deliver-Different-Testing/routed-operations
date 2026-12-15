@@ -42,7 +42,8 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
             SELECT d.BulkRunScheduleId, d.ScheduleId, d.DayOfWeek,
                    h.Name AS Name,
                    COALESCE(x.PostcodeGroupId, d.PostcodeGroupId) AS PostcodeGroupId,
-                   COALESCE(x.PickupPostcodeGroupId, d.PickupPostcodeGroupId) AS PickupPostcodeGroupId
+                   COALESCE(x.PickupPostcodeGroupId, d.PickupPostcodeGroupId) AS PickupPostcodeGroupId,
+                   COALESCE(x.BookPickup, d.BookPickup) AS BookPickup
             FROM tblBulkRunScheduleDay d
             INNER JOIN tblBulkRunScheduleHeader h ON h.ScheduleId = d.ScheduleId
             LEFT JOIN tblBulkRunScheduleDetail x ON x.ScheduleId = d.ScheduleId
@@ -227,10 +228,11 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
     }
 
     [Fact]
-    public async Task A_retired_schedule_is_still_counted()
+    public async Task A_retired_schedule_is_not_counted()
     {
-        // Retired headers have always been counted here. Whether they should
-        // be is a separate decision; this fix is not the place to change it.
+        // UC #1208 (D6): retired schedules are left out of the panel and the
+        // counts. This test used to pin the opposite, pending that decision.
+        // The delete guard still counts them (see the delete tests below).
         SeedConverted(30, "1000000", delivery: GroupA, pickup: null, 1);
         SeedOldShape(31, delivery: GroupA, pickup: null, 1);
         await using (var db = new DynamicDespatchDbContext(_options))
@@ -240,7 +242,8 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
                 .ExecuteUpdateAsync(u => u.SetProperty(h => h.RetiredUtc, DateTime.UtcNow), TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal((2, 0), await CountsFor(GroupA));
+        Assert.Equal((0, 0), await CountsFor(GroupA));
+        Assert.Empty((await Svc().GetPostcodeGroupDetailAsync(GroupA)).Schedules);
     }
 
     private async Task<bool> GroupExists(int groupId)

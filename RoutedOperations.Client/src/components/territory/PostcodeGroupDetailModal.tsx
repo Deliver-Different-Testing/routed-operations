@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { StatusBadge } from '../common/StatusBadge';
+import { pickupUseLabel, scheduleTotalsText } from '../../lib/pickupGroupLabels';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -736,7 +737,7 @@ export function PostcodeGroupDetailModal({
             {shownSchedules.length === 0 ? (
               <Text component="p" fz="xs" fs="italic" className={classes.c3}>
                 {totalSchedules === 0
-                  ? 'No schedule references this group on either side.'
+                  ? 'No live schedule references this group on either side. Retired and switched-off schedules are not listed.'
                   : `No schedule uses this group for ${side === 'delivery' ? 'delivery' : 'pickup'}.`}
               </Text>
             ) : (
@@ -765,7 +766,9 @@ export function PostcodeGroupDetailModal({
                         <Table.Td className={classes.c16}>
                           <Group gap={4} align="stretch" wrap="nowrap">
                             {s.usedForDelivery && <StatusBadge label="Delivery" kind="success" />}
-                            {s.usedForPickup && <StatusBadge label="Pickup" kind="info" />}
+                            {s.usedForPickup && (
+                              <StatusBadge label={pickupUseLabel(s.pickupBooksCollection)} kind="info" />
+                            )}
                           </Group>
                         </Table.Td>
                         <Table.Td className={classes.c21}>{s.dayCount}</Table.Td>
@@ -776,7 +779,11 @@ export function PostcodeGroupDetailModal({
               </Box>
             )}
             <Text component="p" mt={8} className={classes.c5} data-testid="pg-schedules-total">
-              {plural(g.deliveryScheduleCount, 'delivery schedule')}, {plural(g.pickupScheduleCount, 'pickup schedule')}
+              {scheduleTotalsText(
+                g.deliveryScheduleCount,
+                g.pickupScheduleCount,
+                (detail?.schedules ?? []).filter((s) => s.usedForPickup && s.pickupBooksCollection === false).length,
+              )}
             </Text>
           </section>
           )}
