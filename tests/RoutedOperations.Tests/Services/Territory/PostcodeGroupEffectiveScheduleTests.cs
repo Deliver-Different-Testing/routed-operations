@@ -1,7 +1,10 @@
 using System.Data.Common;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Services.Territory;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
@@ -58,14 +61,14 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
 
     public void Dispose() => _connection.Dispose();
 
-    private TerritoryService Svc()
+    private TerritoryService Svc(string countryCode = "NZ")
     {
         var accessor = Substitute.For<IHttpContextAccessor>();
         var ctx = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
             {
-                new("CountryCode", "NZ"),
+                new("CountryCode", countryCode),
                 new("CurrentTenantID", "1")
             }))
         };
@@ -338,6 +341,367 @@ public class PostcodeGroupEffectiveScheduleTests : IDisposable
 
         Assert.False(await GroupExists(GroupA));
         Assert.True(await GroupExists(GroupB));
+    }
+
+    // UC #1207. Every real group has members and, since 20261030150000, a
+    // Default rate sheet, all FK'd to the group with NO ACTION. Deleting only
+    // the group row hit SQL 547 on every unused group on Urgent prod (HTTP 500).
+    // D1: the members and the empty sheets go with the group, as legacy's
+    // confirm promised ("This will also delete all postcodes associated with
+    // this group"). The harness runs with SQLite FKs off, so the rows being
+    // gone is asserted directly rather than relying on a constraint error.
+
+    private void SeedMembers(int groupId, int zone, params int[] postcodes)
+    {
+        using var db = new DynamicDespatchDbContext(_options);
+        foreach (var pc in postcodes)
+            db.BulkZonePostcodes.Add(new BulkZonePostcode
+            {
+                Created = DateTime.UtcNow, Zone = zone, PostCode = pc, Name = $"PC{pc}", PostcodeGroupId = groupId
+            });
+        db.SaveChanges();
+    }
+
+    private int SeedSheet(int groupId, string name = "Default")
+    {
+        using var db = new DynamicDespatchDbContext(_options);
+        var sheet = new BulkZoneRateSheet { PostcodeGroupId = groupId, Name = name, IsDefault = name == "Default" };
+        db.BulkZoneRateSheets.Add(sheet);
+        db.SaveChanges();
+        return sheet.Id;
+    }
+
+    private async Task<(int Members, int ZoneZips, int Sheets)> Children(int groupId)
+    {
+        await using var db = new DynamicDespatchDbContext(_options);
+        return (
+            await db.BulkZonePostcodes.CountAsync(p => p.PostcodeGroupId == groupId),
+            await db.ZoneZips.CountAsync(z => z.ZoneZipGroupId == groupId),
+            await db.BulkZoneRateSheets.CountAsync(s => s.PostcodeGroupId == groupId));
+    }
+
+    [Fact]
+    public async Task Delete_removes_an_unused_groups_postcodes_and_empty_rate_sheet()
+    {
+        SeedMembers(GroupA, 2, 3432, 3434);
+        SeedSheet(GroupA);
+        // GroupB's members and sheet are not GroupA's and must survive.
+        SeedMembers(GroupB, 1, 3200);
+        SeedSheet(GroupB);
+
+        await Svc().DeletePostcodeGroupAsync(GroupA);
+
+        Assert.False(await GroupExists(GroupA));
+        Assert.Equal((0, 0, 0), await Children(GroupA));
+        Assert.True(await GroupExists(GroupB));
+        Assert.Equal((1, 0, 1), await Children(GroupB));
+    }
+
+    [Fact]
+    public async Task Delete_on_a_US_tenant_removes_the_groups_ZoneZip_members()
+    {
+        // US groups hold their members in ZoneZip (FK_ZoneZip_BulkZonePostcodeGroup).
+        await using (var db = new DynamicDespatchDbContext(_options))
+        {
+            db.ZoneZips.AddRange(
+                new ZoneZip { Zip = "10001", ZoneNumber = 1, ZoneZipGroupId = GroupA },
+                new ZoneZip { Zip = "10002", ZoneNumber = 1, ZoneZipGroupId = GroupA },
+                new ZoneZip { Zip = "20001", ZoneNumber = 1, ZoneZipGroupId = GroupB });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        SeedSheet(GroupA);
+
+        await Svc("US").DeletePostcodeGroupAsync(GroupA);
+
+        Assert.False(await GroupExists(GroupA));
+        Assert.Equal((0, 0, 0), await Children(GroupA));
+        Assert.Equal((0, 1, 0), await Children(GroupB));
+    }
+
+    // D2: prices, client sheet assignments and polygon bindings are refused,
+    // not cascaded, because deleting them loses pricing or a drawn binding.
+
+    [Fact]
+    public async Task Delete_is_refused_while_the_group_has_zone_prices()
+    {
+        SeedMembers(GroupA, 2, 3432);
+        var sheet = SeedSheet(GroupA);
+        await using (var db = new DynamicDespatchDbContext(_options))
+        {
+            db.BulkZoneRates.AddRange(
+                new BulkZoneRate { Created = DateTime.UtcNow, Zone = 2, PostcodeGroupId = GroupA, SheetId = sheet, Amount = 10m },
+                new BulkZoneRate { Created = DateTime.UtcNow, Zone = 3, PostcodeGroupId = GroupA, SheetId = sheet, Amount = 12m });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await AssertDeleteRefused(GroupA,
+            "This postcode group still has 2 zone prices. Remove them first.");
+        Assert.Equal((1, 0, 1), await Children(GroupA));
+    }
+
+    [Fact]
+    public async Task Delete_is_refused_while_a_rate_on_the_groups_sheet_has_no_group_id()
+    {
+        // Review F7: BulkZoneRate_Sheet FKs the rate to the sheet, and the
+        // sheet is deleted with the group, so a rate carrying only SheetId
+        // must refuse too.
+        var sheet = SeedSheet(GroupA);
+        await using (var db = new DynamicDespatchDbContext(_options))
+        {
+            db.BulkZoneRates.Add(new BulkZoneRate { Created = DateTime.UtcNow, Zone = 2, PostcodeGroupId = null, SheetId = sheet, Amount = 10m });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await AssertDeleteRefused(GroupA,
+            "This postcode group still has 1 zone price. Remove it first.");
+        Assert.Equal((0, 0, 1), await Children(GroupA));
+    }
+
+    [Fact]
+    public async Task Delete_is_refused_while_a_rate_sheet_of_the_group_has_clients()
+    {
+        var sheet = SeedSheet(GroupA, "Special");
+        await using (var db = new DynamicDespatchDbContext(_options))
+        {
+            db.BulkZoneRateSheetClients.Add(new BulkZoneRateSheetClient { ClientId = 501, PostcodeGroupId = GroupA, SheetId = sheet });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await AssertDeleteRefused(GroupA,
+            "This postcode group still has a rate sheet assigned to 1 client. Remove that assignment first.");
+        Assert.Equal((0, 0, 1), await Children(GroupA));
+    }
+
+    [Fact]
+    public async Task Delete_is_refused_while_a_polygon_is_bound_to_the_group()
+    {
+        SeedMembers(GroupA, 2, 3432);
+        await using (var db = new DynamicDespatchDbContext(_options))
+        {
+            db.BulkRunPolygons.Add(new BulkRunPolygon
+            {
+                PolygonId = 900, Name = "P900", CreatedBy = "test", CreatedUtc = DateTime.UtcNow
+            });
+            db.BulkZonePolygons.Add(new BulkZonePolygon
+            {
+                PostcodeGroupId = GroupA, Zone = 2, PolygonId = 900, CreatedUtc = DateTime.UtcNow, CreatedBy = "test"
+            });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await AssertDeleteRefused(GroupA,
+            "This postcode group is still bound to polygon \"P900\". Unbind it first.");
+        Assert.Equal((1, 0, 0), await Children(GroupA));
+    }
+
+    [Fact]
+    public async Task Delete_is_refused_while_a_polygon_carries_the_group_as_its_zone_binding()
+    {
+        // tblBulkRunPolygon.PostcodeGroupId (FK_tblBulkRunPolygon_PostcodeGroup,
+        // migration 20260824170000). An inactive polygon still holds the FK.
+        await using (var db = new DynamicDespatchDbContext(_options))
+        {
+            db.BulkRunPolygons.Add(new BulkRunPolygon
+            {
+                PolygonId = 901, Name = "P901", CreatedBy = "test", CreatedUtc = DateTime.UtcNow,
+                PostcodeGroupId = GroupA, Active = false
+            });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Review F3: the modal lists active bindings only, so the refusal
+        // must say this one is inactive or the operator sees nothing to unbind.
+        await AssertDeleteRefused(GroupA,
+            "This postcode group is still bound to an inactive polygon binding (\"P901\"). Unbind it first.");
+    }
+
+    [Fact]
+    public async Task Refused_delete_names_active_polygons_first_and_marks_inactive_zone_bindings()
+    {
+        // Review F3: an inactive BulkZonePolygon row on an active shape is
+        // hidden by the modal (zp.Active && p.Active) but still holds the FK.
+        await using (var db = new DynamicDespatchDbContext(_options))
+        {
+            db.BulkRunPolygons.AddRange(
+                new BulkRunPolygon { PolygonId = 910, Name = "Zeta", CreatedBy = "test", CreatedUtc = DateTime.UtcNow },
+                new BulkRunPolygon { PolygonId = 911, Name = "Alpha", CreatedBy = "test", CreatedUtc = DateTime.UtcNow });
+            db.BulkZonePolygons.AddRange(
+                new BulkZonePolygon { PostcodeGroupId = GroupA, Zone = 1, PolygonId = 910, CreatedUtc = DateTime.UtcNow, CreatedBy = "test" },
+                new BulkZonePolygon { PostcodeGroupId = GroupA, Zone = 2, PolygonId = 911, Active = false, CreatedUtc = DateTime.UtcNow, CreatedBy = "test" });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await AssertDeleteRefused(GroupA,
+            "This postcode group is still bound to polygon \"Zeta\", an inactive polygon binding (\"Alpha\"). Unbind them first.");
+    }
+
+    [Fact]
+    public async Task Delete_is_refused_while_a_client_override_uses_the_group()
+    {
+        // Review F4: tblBulkRunScheduleOverride.ZoneGroupId has no FK, and
+        // fnScheduleForClient resolves it as a postcode group id, so a delete
+        // would leave the override pointing at a group that no longer exists.
+        SeedMembers(GroupA, 2, 3432);
+        await using (var db = new DynamicDespatchDbContext(_options))
+        {
+            db.BulkRunScheduleHeaders.Add(Header(48));
+            db.BulkRunScheduleOverrides.Add(new BulkRunScheduleOverride
+            {
+                ScheduleId = 48, ClientId = 501, Scope = BulkRunScheduleOverride.ScopeDelivery,
+                ZoneGroupId = GroupA, CreatedUtc = DateTime.UtcNow, CreatedBy = "test"
+            });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await AssertDeleteRefused(GroupA,
+            "This postcode group is still used by 1 client override on schedule \"Schedule 48\". Remove it from that override first.");
+        Assert.Equal((1, 0, 0), await Children(GroupA));
+    }
+
+    [Fact]
+    public async Task Schedule_refusal_still_wins_and_deletes_nothing()
+    {
+        SeedOldShape(46, delivery: GroupA, pickup: null, 1);
+        SeedMembers(GroupA, 2, 3432);
+        SeedSheet(GroupA);
+
+        await AssertDeleteRefused(GroupA,
+            "This postcode group is used by 1 schedule (Schedule 46). Remove it from those schedules first.");
+        Assert.Equal((1, 0, 1), await Children(GroupA));
+    }
+
+    /// <summary>Fails the group-row SaveChanges the way SQL 547 does, after
+    /// the member and sheet deletes have already run.</summary>
+    private sealed class GroupDeleteFails(Exception inner) : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            throw new DbUpdateException("An error occurred while saving the entity changes.", inner);
+    }
+
+    private TerritoryController ControllerFailingWith(Exception inner)
+    {
+        var opts = new DbContextOptionsBuilder<DespatchContext>(_options).AddInterceptors(new GroupDeleteFails(inner)).Options;
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("CountryCode", "NZ")]))
+        });
+        var svc = new TerritoryService(CockpitTestHarness.Factory(opts), accessor);
+        return new TerritoryController(svc, new PolygonBindingService(CockpitTestHarness.Factory(opts)));
+    }
+
+    private static string Message(IActionResult result)
+    {
+        var body = Assert.IsType<BadRequestObjectResult>(result).Value!;
+        Assert.IsType<Guid>(body.GetType().GetProperty("messageId")?.GetValue(body));
+        return (string)body.GetType().GetProperty("message")!.GetValue(body)!;
+    }
+
+    [Fact]
+    public async Task An_FK_conflict_on_delete_tells_the_operator_other_records_use_the_item()
+    {
+        var ctl = ControllerFailingWith(RouteViewer.RouteViewerRunCourierRejectTests.MakeSqlException(547,
+            "The DELETE statement conflicted with the REFERENCE constraint \"FK_Something_Group\"."));
+
+        var message = Message(await ctl.DeletePostcodeGroup(GroupA));
+
+        Assert.Equal("Nothing was deleted. Other records still use this item; quote the reference to support.", message);
+    }
+
+    [Fact]
+    public async Task A_non_FK_database_error_on_delete_does_not_blame_other_records()
+    {
+        // Review F2: a missing grant (229) was reported as "Other records still
+        // use this item", which sends the operator looking for records that do
+        // not exist. Only 547 is an FK conflict.
+        var ctl = ControllerFailingWith(RouteViewer.RouteViewerRunCourierRejectTests.MakeSqlException(229,
+            "The SELECT permission was denied on the object 'BulkZoneRateSheetClient'."));
+
+        var message = Message(await ctl.DeletePostcodeGroup(GroupA));
+
+        Assert.Equal("Nothing was deleted. The database refused the change; quote the reference to support.", message);
+    }
+
+    /// <summary>Records whether each command ran inside a transaction.</summary>
+    private sealed class TransactionSpy : DbCommandInterceptor
+    {
+        public List<(string Sql, bool InTx)> Commands { get; } = [];
+
+        private ValueTask<T> Record<T>(DbCommand command, T result)
+        {
+            Commands.Add((command.CommandText, command.Transaction != null));
+            return ValueTask.FromResult(result);
+        }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default) =>
+            Record(command, result);
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+            Record(command, result);
+
+        public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default) =>
+            Record(command, result);
+    }
+
+    [Fact]
+    public async Task The_schedule_guard_and_the_deletes_run_in_one_transaction()
+    {
+        // Review F5: the guard ran before the transaction opened, so a schedule
+        // saved between the check and the delete was outside the unit of work.
+        SeedMembers(GroupA, 2, 3432);
+        SeedSheet(GroupA);
+        var spy = new TransactionSpy();
+        var opts = new DbContextOptionsBuilder<DespatchContext>(_options).AddInterceptors(spy).Options;
+        var accessor = Substitute.For<IHttpContextAccessor>();
+        accessor.HttpContext.Returns(new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("CountryCode", "NZ")]))
+        });
+
+        await new TerritoryService(CockpitTestHarness.Factory(opts), accessor).DeletePostcodeGroupAsync(GroupA);
+
+        Assert.Contains(spy.Commands, c => c.Sql.Contains("\"tblBulkRunSchedule\""));
+        Assert.All(spy.Commands, c => Assert.True(c.InTx, $"Ran outside the transaction: {c.Sql}"));
+        Assert.False(await GroupExists(GroupA));
+    }
+
+    [Fact]
+    public async Task A_database_refused_delete_is_a_400_in_plain_words_and_rolls_back_the_members()
+    {
+        // Was a bare 500 ("HTTP 500 at /territory/postcode-groups/58"). The
+        // operator must not see SQL, and the members deleted before the group
+        // row failed must come back: it is one transaction.
+        SeedMembers(GroupA, 2, 3432, 3434);
+        SeedSheet(GroupA);
+        var ctl = ControllerFailingWith(
+            new Exception("The DELETE statement conflicted with the REFERENCE constraint \"FK_Something_Group\"."));
+
+        var result = await ctl.DeletePostcodeGroup(GroupA);
+
+        var body = Assert.IsType<BadRequestObjectResult>(result).Value!;
+        var message = (string)body.GetType().GetProperty("message")!.GetValue(body)!;
+        Assert.StartsWith("Nothing was deleted.", message);
+        Assert.DoesNotContain("constraint", message, StringComparison.OrdinalIgnoreCase);
+        Assert.IsType<Guid>(body.GetType().GetProperty("messageId")?.GetValue(body));
+        Assert.True(await GroupExists(GroupA));
+        Assert.Equal((2, 0, 1), await Children(GroupA));
+    }
+
+    [Fact]
+    public async Task A_guard_refusal_reaches_the_operator_as_a_400_with_the_service_message()
+    {
+        SeedOldShape(47, delivery: GroupA, pickup: null, 1);
+        var ctl = new TerritoryController(Svc(), new PolygonBindingService(CockpitTestHarness.Factory(_options)));
+
+        var body = Assert.IsType<BadRequestObjectResult>(await ctl.DeletePostcodeGroup(GroupA)).Value!;
+
+        Assert.Equal(
+            "This postcode group is used by 1 schedule (Schedule 47). Remove it from those schedules first.",
+            body.GetType().GetProperty("message")!.GetValue(body));
     }
 
     [Fact]

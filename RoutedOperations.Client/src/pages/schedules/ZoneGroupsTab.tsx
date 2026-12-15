@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAuth } from '../../context/AuthContext';
@@ -20,6 +20,7 @@ import {
   type ZoneZipPasteResult,
   type ZoneGroupHealth,
 } from '../../services/territoryService';
+import { messageWithRef } from '../../services/api';
 import { RowActionsMenu } from '../../components/tenant/RowActionsMenu';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
@@ -34,10 +35,14 @@ import styles from './ZoneGroupsTab.module.css';
 // ZonesTab: white rounded-xl container, surface-cream header row,
 // kebab-menu row actions, cyan pill "Add" buttons.
 
-export function ZoneGroupsTab({ onOpenSchedule }: {
+export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
   /** Z7: open a schedule listed in the group detail. Schedules NEW passes
    *  its base-edit opener; the legacy Schedules page passes nothing. */
   onOpenSchedule?: (scheduleId: number) => void;
+  /** UC #1207: both hosts keep this tab mounted while hidden, so its list
+   *  counts go stale when a schedule changes elsewhere. It reloads each time
+   *  it becomes visible again. */
+  active?: boolean;
 } = {}) {
   const toast = useToast();
   const askConfirm = useConfirm();
@@ -111,7 +116,12 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
     | null
   >(null);
 
+  // UC #1207 review F6: every list read takes a ticket. A light reload
+  // answers only if nothing newer started since, so a reload fired by closing
+  // the modal mid-delete cannot put the deleted row back.
+  const listSeq = useRef(0);
   const load = async () => {
+    listSeq.current++;
     setLoading(true);
     try {
       const res = await territoryService.bootstrap();
@@ -133,11 +143,56 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
     finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
+  // UC #1207: refresh only the group list (and its counts), not the whole
+  // bootstrap. The bootstrap carries every BulkZonePostcode row, which is why
+  // the hosts keep this tab mounted instead of refetching it. Both lists come
+  // from the same GetPostcodeGroupsAsync on the server.
+  const reloadGroups = async () => {
+    const seq = ++listSeq.current;
+    try {
+      const res = await territoryService.postcodeGroups();
+      if (seq !== listSeq.current) return;
+      setBootstrap((b) => (b ? { ...b, postcodeGroups: res.response ?? [] } : b));
+    } catch { /* keep the list already shown */ }
+  };
+  // On re-activation only; the first activation is the mount above.
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (active && !wasActive.current) void reloadGroups();
+    wasActive.current = active;
+  }, [active]);
 
-  const deletePg = async (g: PostcodeGroup) => {
-    if (!(await askConfirm({ message: `Delete "${g.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
-    try { await territoryService.removePostcodeGroup(g.id); await load(); toast.show(`${groupSingular} deleted`, 'success'); }
-    catch (e) { toast.show((e as Error).message, 'error'); }
+  // UC #1207: the server deletes the group's members and empty rate sheets
+  // with it (legacy confirm: "This will also delete all postcodes associated
+  // with this group"), so the confirm says so. Returns whether it deleted.
+  // Review F6: one delete at a time. The ref answers a second click in the
+  // same tick, before the state below has re-rendered the buttons disabled.
+  const [deletingPg, setDeletingPg] = useState(false);
+  const deletingPgRef = useRef(false);
+  const deletePg = async (g: PostcodeGroup, memberCount = g.postcodeCount): Promise<boolean> => {
+    if (deletingPgRef.current) return false;
+    deletingPgRef.current = true;
+    try {
+      const members = `${memberCount} ${postcodePluralLabel(tenantIsUs).toLowerCase()}`;
+      if (!(await askConfirm({
+        message: `Permanently delete ${groupSingular.toLowerCase()} "${g.name}"? This also deletes its ${members}.`,
+        confirmLabel: 'Delete',
+        danger: true,
+      }))) return false;
+      setDeletingPg(true);
+      // A light reload already in flight answers with the row still there.
+      listSeq.current++;
+      try {
+        await territoryService.removePostcodeGroup(g.id);
+        await load();
+        toast.show(`${groupSingular} deleted`, 'success');
+        return true;
+      }
+      catch (e) { toast.show(messageWithRef(e), 'error'); return false; }
+    } finally {
+      deletingPgRef.current = false;
+      setDeletingPg(false);
+    }
   };
   const deleteZn = async (n: ZoneNameRow) => {
     if (!(await askConfirm({ message: `Delete zone name "${n.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
@@ -258,7 +313,7 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
                     { label: 'Edit', onClick: () => setEditingPg(g) },
                     { label: 'Duplicate', onClick: () => setDuplicatingPg(g) },
                     { label: 'Bind Polygons', onClick: () => setBindingTarget({ kind: 'postcodeGroup', id: g.id, label: g.name ?? '' }) },
-                    { label: 'Delete', onClick: () => deletePg(g), danger: true },
+                    { label: 'Delete', onClick: () => deletePg(g), danger: true, disabled: deletingPg },
                   ]}
                 />
               ) },
@@ -437,8 +492,17 @@ export function ZoneGroupsTab({ onOpenSchedule }: {
         <PostcodeGroupDetailModal
           groupId={detailPg.id}
           initialSide={detailPg.side}
-          onClose={() => setDetailPg(null)}
+          onClose={() => {
+            setDetailPg(null);
+            // The modal reads fresh counts; reload so the row agrees with it.
+            void reloadGroups();
+          }}
           onOpenSchedule={onOpenSchedule}
+          deleting={deletingPg}
+          onDelete={async (memberCount) => {
+            const row = (bootstrap?.postcodeGroups ?? []).find((g) => g.id === detailPg.id);
+            if (row && (await deletePg(row, memberCount))) setDetailPg(null);
+          }}
           onEdit={() => {
             const row = (bootstrap?.postcodeGroups ?? []).find((g) => g.id === detailPg.id);
             setDetailPg(null);

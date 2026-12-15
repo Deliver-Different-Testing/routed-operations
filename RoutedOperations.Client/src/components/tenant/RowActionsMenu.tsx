@@ -15,6 +15,7 @@ export interface RowAction {
   label: string;
   onClick: () => void;
   danger?: boolean;
+  disabled?: boolean;
 }
 
 export function RowActionsMenu({ actions, label = 'Row actions' }: { actions: RowAction[]; label?: string }) {
@@ -34,7 +35,7 @@ export function RowActionsMenu({ actions, label = 'Row actions' }: { actions: Ro
         </Menu.Target>
         <Menu.Dropdown>
           {actions.map((a) => (
-            <Menu.Item key={a.label} color={a.danger ? 'red' : undefined} fz={13} onClick={a.onClick}>
+            <Menu.Item key={a.label} color={a.danger ? 'red' : undefined} fz={13} onClick={a.onClick} disabled={a.disabled}>
               {a.label}
             </Menu.Item>
           ))}
