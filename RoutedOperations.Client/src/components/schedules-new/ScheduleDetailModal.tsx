@@ -51,6 +51,7 @@ import { clientsService, type ClientGeocodeResult } from '../../services/clients
 import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './ScheduleDetailModal.module.css';
+import { convertNoticeText } from './convertRefusalText';
 
 // Edit modal for the Schedules NEW page (Steve's 2026-09-08 brief
 // section 2). 4 tabs: Clients / Route / Operating days / Roster.
@@ -116,8 +117,11 @@ const EMPTY_DAY: Omit<DayForm, 'enabled'> = {
   pickupTimeMode: null,
 };
 
-function seedDaysFromDto(dtoDays: ScheduleGroup['dayWindows']): DayForm[] {
-  const byDay = new Map(dtoDays.map((d) => [d.dayOfWeek, d]));
+export function seedDaysFromDto(dtoDays: ScheduleGroup['dayWindows']): DayForm[] {
+  // UC #1206 (b) F3: first row per weekday wins. The server orders by
+  // weekday then id, so a weekday with two live rows shows the lowest id.
+  const byDay = new Map<number, ScheduleGroup['dayWindows'][number]>();
+  for (const d of dtoDays) if (!byDay.has(d.dayOfWeek)) byDay.set(d.dayOfWeek, d);
   return [1, 2, 3, 4, 5, 6, 7].map((n) => {
     const d = byDay.get(n);
     return d
@@ -755,14 +759,20 @@ export function ScheduleDetailModal({
       setSeededZonesJson(null);
       setSeededLinehaulsJson(null);
       setOvSeeded(false);
+      // UC #1209: the modal stays mounted, so a not-collapsed notice from
+      // the last save would otherwise reappear on the next schedule opened.
+      setConvertNotice(null);
     }
   }, [scheduleId]);
 
   // Reset the override-mode seed flag when the modal transitions in or
   // out of override mode, or the target client changes, so the next
-  // ovListQuery success reseeds cleanly.
+  // ovListQuery success reseeds cleanly. A footer error or notice from the
+  // other mode's save does not apply here either (UC #1206 a).
   useEffect(() => {
     setOvSeeded(false);
+    setSaveError(null);
+    setConvertNotice(null);
   }, [isOverride, overrideMode?.clientId]);
 
   const lookupsQuery = useQuery({
@@ -914,16 +924,25 @@ export function ScheduleDetailModal({
         : schedulesV2Service.create(body),
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: schedulesV2Keys.listAll(tenantId) });
-      if (data?.scheduleId != null) {
-        qc.invalidateQueries({ queryKey: schedulesV2Keys.detail(tenantId, data.scheduleId) });
-      }
+      const refetchDetail = data?.scheduleId != null
+        ? qc.invalidateQueries({ queryKey: schedulesV2Keys.detail(tenantId, data.scheduleId) })
+        : null;
       // The save worked either way. When the schedule could not be
       // collapsed onto one row the backend says why, and closing the modal
       // here would throw that away: the operator would see a successful
       // save and no hint that the occurrences field is still unavailable,
       // or that two of their days disagree. So stay open and show it.
       if (saved?.convertRefusalReasons) {
-        setConvertNotice(saved.convertRefusalReasons);
+        setConvertNotice(convertNoticeText(saved.convertRefusalReasons));
+        // UC #1209: reseed from the server once the refetch lands, so new
+        // day rows get their ids, removed days stay removed and the dirty
+        // snapshot matches what was saved. Clearing the seed key before the
+        // refetch resolves would reseed from the stale copy instead. Only
+        // the schedule that was saved is reseeded: if the operator has moved
+        // on to another one by the time the refetch lands, leave it alone.
+        const savedId = data?.scheduleId ?? null;
+        void refetchDetail?.then(() =>
+          setSeededForId((current) => (current === savedId ? null : current)));
         return;
       }
       onClose();
@@ -1270,18 +1289,19 @@ export function ScheduleDetailModal({
               component="span" fz="xs" mr="auto" className={classes.text1}
               data-testid="schedule-convert-notice"
             >
-              Saved. This schedule still runs on one row per day:
-              {' '}{convertNotice}
+              {convertNotice}
             </Text>
           )}
           <Button variant="neutral" size="sm"
             type="button"
+            className={classes.footerButton}
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button variant="primary" size="sm"
             type="button"
+            className={classes.footerButton}
             onClick={submit}
             disabled={saveDisabled}
             title={saveTitle}
