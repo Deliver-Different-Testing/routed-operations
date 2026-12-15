@@ -30,7 +30,7 @@ public partial class BulkRunPolygonApp
     public virtual BulkRunPolygon Polygon { get; set; }
 }
 
-/// <summary>The five app codes, in the order the UI shows them.</summary>
+/// <summary>The six app codes, in the order the UI shows them.</summary>
 public static class PolygonApps
 {
     public const string Schedules = "SCHEDULES";
@@ -39,9 +39,11 @@ public static class PolygonApps
     public const string ZoneRating = "ZONE_RATING";
     /// <summary>Rating perimeter ("City boundary"). Changes distance-rated prices.</summary>
     public const string Perimeter = "PERIMETER";
+    /// <summary>Limits a distance rate to this area: it prices only when both ends are inside.</summary>
+    public const string RateLimit = "RATE_LIMIT";
 
     public static readonly IReadOnlyList<string> All =
-        [Schedules, AutoDispatch, Routes, ZoneRating, Perimeter];
+        [Schedules, AutoDispatch, Routes, ZoneRating, Perimeter, RateLimit];
 
     /// <summary>Trims, upper-cases, de-duplicates and sorts into <see cref="All"/> order.
     /// Throws InvalidOperationException naming the first unknown code.</summary>
