@@ -88,7 +88,7 @@ export interface BulkPolygon {
 }
 
 /** App codes for "Used by" (perimeter spec 4.2), in display order. */
-export const POLYGON_APPS = ['SCHEDULES', 'AUTODISPATCH', 'ROUTES', 'ZONE_RATING', 'PERIMETER'] as const;
+export const POLYGON_APPS = ['SCHEDULES', 'AUTODISPATCH', 'ROUTES', 'ZONE_RATING', 'PERIMETER', 'RATE_LIMIT'] as const;
 export type PolygonAppCode = (typeof POLYGON_APPS)[number];
 
 /** Builder bulk "Used by: Set..." result. updated = polygons whose apps changed. */

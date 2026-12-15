@@ -63,6 +63,7 @@ export const APP_META: Record<PolygonAppCode, AppMeta> = {
   ROUTES: { label: 'Routes', badge: 'Rt', hint: 'Coverage for recurring routes', colour: '#10b981' },
   ZONE_RATING: { label: 'Zone rating', badge: 'Zr', hint: 'Prices by zone name', colour: '#f2994a' },
   PERIMETER: { label: 'City boundary', badge: 'CB', hint: 'Rating perimeter: km outside it are surcharged on distance rates', colour: '#ef4444' },
+  RATE_LIMIT: { label: 'Rate limit', badge: 'RL', hint: 'Limits a distance rate to this area (both ends inside)', colour: '#0ea5e9' },
 };
 
 /** Shown before PERIMETER is turned on or off (spec 4.4.3). Exact wording. */
@@ -136,7 +137,7 @@ export function filterPolygons<T extends FilterablePolygon>(polygons: T[], f: Po
 /** Counts for the Used by dropdown, over the polygons the search keeps
  *  (the filters cascade: search -> Used by -> Layer). */
 export function appCounts(polygons: FilterablePolygon[], search: string): Record<AppFilterValue, number> {
-  const counts = { SCHEDULES: 0, AUTODISPATCH: 0, ROUTES: 0, ZONE_RATING: 0, PERIMETER: 0, NONE: 0 } as Record<AppFilterValue, number>;
+  const counts = { SCHEDULES: 0, AUTODISPATCH: 0, ROUTES: 0, ZONE_RATING: 0, PERIMETER: 0, RATE_LIMIT: 0, NONE: 0 } as Record<AppFilterValue, number>;
   polygons.filter((p) => matchesSearch(p, search)).forEach((p) => {
     const own = appsOf(p);
     if (own.length === 0) counts.NONE += 1;
