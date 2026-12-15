@@ -884,6 +884,12 @@ public class TerritoryService(
 
     public async Task DeletePostcodeGroupAsync(int id)
     {
+        // UC #1207 review F5: the schedule guard, the D2 refusals and the
+        // deletes run in one transaction, so a refused or failed step deletes
+        // nothing. At READ COMMITTED the guard reads take no lasting locks, so
+        // a schedule saved in the same instant can still slip past it (legacy
+        // ClientManager has the same gap).
+        await using var tx = await Context.Database.BeginTransactionAsync();
         var entity = await Context.BulkZonePostcodeGroups
             .FirstOrDefaultAsync(g => g.Id == id)
             ?? throw new InvalidOperationException("Postcode group not found.");
@@ -931,8 +937,121 @@ public class TerritoryService(
                 $"This postcode group is used by {count} schedule{(count == 1 ? "" : "s")} ({names}{more}). Remove it from those schedules first.");
         }
 
+        await RefusePricedOrBoundGroupAsync(id);
+
+        // TODO(UC1207-D1): members and empty rate sheets are deleted with the group (legacy confirm text); alternative: refuse while any postcode exists.
+        // Every group-owned child is FK'd to the group with NO ACTION, and EF
+        // does not model the sheet or ZoneZip relations, so it cannot order
+        // those deletes itself. Delete children first, explicitly, then the
+        // group, all in one transaction. Both member kinds are cleared: NZ
+        // holds BulkZonePostcode, US holds ZoneZip, and either FK blocks.
+        await Context.BulkZonePostcodes.Where(p => p.PostcodeGroupId == id).ExecuteDeleteAsync();
+        await Context.ZoneZips.Where(z => z.ZoneZipGroupId == id).ExecuteDeleteAsync();
+        // The refusal above guarantees no sheet of this group has rates or
+        // clients, so every remaining sheet is empty.
+        await Context.BulkZoneRateSheets.Where(s => s.PostcodeGroupId == id).ExecuteDeleteAsync();
+
         Context.BulkZonePostcodeGroups.Remove(entity);
         await Context.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
+
+    /// <summary>
+    /// UC #1207 D2: references that carry pricing or a drawn binding are not
+    /// cascaded by a group delete. Each is FK'd to the group (or to its sheet),
+    /// so without this the delete fails in SQL with a 547 instead of a message.
+    /// </summary>
+    private async Task RefusePricedOrBoundGroupAsync(int id)
+    {
+        // TODO(UC1207-D2): rates, client sheet assignments and polygon bindings are refused; alternative: cascade them too (loses prices and bindings).
+        var rates = await Context.BulkZoneRates.CountAsync(r =>
+            r.PostcodeGroupId == id
+            || (r.SheetId != null && Context.BulkZoneRateSheets.Any(s => s.Id == r.SheetId && s.PostcodeGroupId == id)));
+        if (rates > 0)
+        {
+            throw new InvalidOperationException(rates == 1
+                ? "This postcode group still has 1 zone price. Remove it first."
+                : $"This postcode group still has {rates} zone prices. Remove them first.");
+        }
+
+        var clients = await Context.BulkZoneRateSheetClients.CountAsync(c =>
+            c.PostcodeGroupId == id
+            || Context.BulkZoneRateSheets.Any(s => s.Id == c.SheetId && s.PostcodeGroupId == id));
+        if (clients > 0)
+        {
+            throw new InvalidOperationException(
+                $"This postcode group still has a rate sheet assigned to {clients} client{(clients == 1 ? "" : "s")}. Remove {(clients == 1 ? "that assignment" : "those assignments")} first.");
+        }
+
+        // Review F4: fnScheduleForClient resolves an override's ZoneGroupId as
+        // a postcode group id (migration 20260924111000), with no FK behind it,
+        // so deleting the group would leave those overrides pointing at nothing.
+        var overrides = await Context.BulkRunScheduleOverrides.AsNoTracking()
+            .Where(o => o.ZoneGroupId == id)
+            .Select(o => new
+            {
+                o.ScheduleId,
+                Name = Context.BulkRunScheduleHeaders
+                    .Where(h => h.ScheduleId == o.ScheduleId)
+                    .Select(h => h.Name)
+                    .FirstOrDefault()
+            })
+            .ToListAsync();
+        if (overrides.Count > 0)
+        {
+            var names = NameList(overrides
+                .GroupBy(o => o.ScheduleId)
+                .Select(g => g.Select(o => o.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? $"#{g.Key}")
+                .OrderBy(n => n)
+                .Select(n => $"\"{n}\"")
+                .ToList());
+            throw new InvalidOperationException(
+                $"This postcode group is still used by {overrides.Count} client override{(overrides.Count == 1 ? "" : "s")} on schedule{(names.Count == 1 ? "" : "s")} {names.Text}. Remove it from {(overrides.Count == 1 ? "that override" : "those overrides")} first.");
+        }
+
+        // Inactive rows still hold the FK, so they still refuse. Review F3: the
+        // modal lists active bindings only, so the message names every polygon
+        // and says which bindings are inactive, or the operator has nothing on
+        // screen to unbind.
+        var zoneBindings = await (
+                from zp in Context.BulkZonePolygons.AsNoTracking()
+                where zp.PostcodeGroupId == id
+                join p in Context.BulkRunPolygons.AsNoTracking() on zp.PolygonId equals p.PolygonId into pj
+                from p in pj.DefaultIfEmpty()
+                select new { zp.PolygonId, Name = p == null ? null : p.Name, Active = zp.Active && p != null && p.Active })
+            .ToListAsync();
+        var shapeBindings = await Context.BulkRunPolygons.AsNoTracking()
+            .Where(p => p.PostcodeGroupId == id)
+            .Select(p => new { p.PolygonId, p.Name, p.Active })
+            .ToListAsync();
+        var polygons = zoneBindings.Concat(shapeBindings)
+            .GroupBy(b => b.PolygonId)
+            .Select(g => new
+            {
+                Id = g.Key,
+                Name = g.Select(b => b.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
+                Active = g.Any(b => b.Active)
+            })
+            .OrderBy(b => !b.Active).ThenBy(b => b.Name).ThenBy(b => b.Id)
+            .Select(b =>
+            {
+                var label = string.IsNullOrWhiteSpace(b.Name) ? $"Polygon #{b.Id}" : $"\"{b.Name}\"";
+                return b.Active ? $"polygon {label}" : $"an inactive polygon binding ({label})";
+            })
+            .ToList();
+        if (polygons.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"This postcode group is still bound to {NameList(polygons).Text}. Unbind {(polygons.Count == 1 ? "it" : "them")} first.");
+        }
+    }
+
+    /// <summary>Up to five names, then "and N more", as the schedule refusal does.</summary>
+    private static (string Text, int Count) NameList(IReadOnlyList<string> names)
+    {
+        const int maxNames = 5;
+        var more = names.Count > maxNames ? $" and {names.Count - maxNames} more" : "";
+        return (string.Join(", ", names.Take(maxNames)) + more, names.Count);
     }
 
     private async Task<PostcodeGroupDto> GetPostcodeGroupAsync(int id)

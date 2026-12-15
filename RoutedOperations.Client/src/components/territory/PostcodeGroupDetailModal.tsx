@@ -72,6 +72,13 @@ interface Props {
   /** Z7: open a listed schedule in Schedules NEW. Omitted by hosts that
    *  have no schedule editor, in which case the rows stay plain text. */
   onOpenSchedule?: (scheduleId: number) => void;
+  /** UC #1207: delete this group. The host owns the confirm and the API
+   *  call (the row menu's flow); it gets the member count this modal just
+   *  loaded so the confirm names what goes with the group. Omitted, no
+   *  Delete button. */
+  onDelete?: (memberCount: number) => void;
+  /** UC #1207 review F6: a delete of this group is in flight. */
+  deleting?: boolean;
 }
 
 /**
@@ -87,7 +94,7 @@ interface Props {
  * US) but the server hands back one shape, so nothing here branches.
  */
 export function PostcodeGroupDetailModal({
-  groupId, onClose, onEdit, onBindPolygons, initialSide = 'all', onOpenSchedule,
+  groupId, onClose, onEdit, onBindPolygons, initialSide = 'all', onOpenSchedule, onDelete, deleting = false,
 }: Props) {
   const toast = useToast();
   const askConfirm = useConfirm();
@@ -392,6 +399,12 @@ export function PostcodeGroupDetailModal({
           <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onEdit}>Edit details</Button>
             <Button variant="neutral" onClick={onBindPolygons}>Bind polygons</Button>
+            {/* UC #1207: only on the same fresh condition as the "No schedule
+                references this group" banner. The server still refuses a
+                group with prices or bindings and says why. */}
+            {orphaned && onDelete && (
+              <Button variant="danger" disabled={deleting} onClick={() => onDelete(zoneMemberTotal)}>Delete</Button>
+            )}
           </Group>
           <Button variant="secondary" data-primary="true" onClick={onClose}>Close</Button>
         </Group>
