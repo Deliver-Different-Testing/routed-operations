@@ -148,6 +148,7 @@ export interface BulkImportJobCreateDto {
   height?: number;
   weight?: number;
 
+  vehicle?: string | null;
   clientRefA?: string | null;
   clientRefB?: string | null;
   ourRef?: string | null;
@@ -158,6 +159,10 @@ export interface BulkImportJobCreateDto {
   courierCode?: string | null;
   courierId?: number | null;
   amount?: number | null;
+  // AU on-demand only: Amount = base + fuel; driverPay overrides the rate's driver pay.
+  base?: number | null;
+  fuel?: number | null;
+  driverPay?: number | null;
   courierPercentageOverride?: number | null;
 
   onHold?: boolean | null;

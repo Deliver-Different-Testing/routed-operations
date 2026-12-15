@@ -264,6 +264,87 @@ public partial class BulkP2PJobPinTests
         AssertNoPerRowItemProc(rig);
     }
 
+    private static Rig AuRig()
+    {
+        var rig = NewRig("AU");
+        rig.Seed.VehicleSizes.AddRange(
+            new RoutedOperations.Core.Domain.Despatch.VehicleSize { VehicleSizeId = 2, VehicleName = "Flat Top" },
+            new RoutedOperations.Core.Domain.Despatch.VehicleSize { VehicleSizeId = 28, VehicleName = "Car" });
+        rig.Seed.SaveChanges();
+        return rig;
+    }
+
+    [Theory]
+    [InlineData("Car", 28)]
+    [InlineData("28", 28)]
+    [InlineData("flat top", 2)]
+    public async Task Au_staff_row_books_the_vehicle_the_file_names(string vehicle, int expectedId)
+    {
+        var rig = AuRig();
+        var req = StaffRequestNoNotes();
+        req.Jobs.Single()["Vehicle"] = vehicle;
+
+        await rig.Svc.StaffImport(ContactId, req);
+
+        Assert.Equal(expectedId, Assert.Single(CallsTo(rig.Procs, "DD_stpJob_InsertExceleratorAsync"))["vehicleSizeID"]);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Plane")]
+    public async Task Au_staff_row_with_no_or_unknown_vehicle_is_refused_and_not_booked(string? vehicle)
+    {
+        var rig = AuRig();
+        var req = StaffRequestNoNotes();
+        if (vehicle != null)
+        {
+            req.Jobs.Single()["Vehicle"] = vehicle;
+        }
+
+        var resp = await rig.Svc.StaffImport(ContactId, req);
+
+        Assert.Empty(CallsTo(rig.Procs, "DD_stpJob_InsertExceleratorAsync"));
+        Assert.Contains("ehicle", Assert.Single(resp.FailedJobs).Error);
+    }
+
+    [Fact]
+    public async Task Au_wizard_row_books_the_vehicle_the_file_names()
+    {
+        var rig = AuRig();
+        var req = UsRequest();
+        req.Jobs.Single().Vehicle = "Car";
+
+        var resp = await rig.Svc.Import(ContactId, req);
+
+        Assert.True(resp.Success, string.Join(" | ", resp.Messages.Select(m => m.Message)));
+        Assert.Equal(28, Assert.Single(CallsTo(rig.Procs, "DD_stpJob_InsertExceleratorAsync"))["vehicleSizeID"]);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Plane")]
+    public async Task Au_wizard_row_with_no_or_unknown_vehicle_is_not_booked(string? vehicle)
+    {
+        var rig = AuRig();
+        var req = UsRequest();
+        req.Jobs.Single().Vehicle = vehicle;
+
+        var resp = await rig.Svc.Import(ContactId, req);
+
+        Assert.Empty(CallsTo(rig.Procs, "DD_stpJob_InsertExceleratorAsync"));
+        Assert.False(resp.Success);
+    }
+
+    [Fact]
+    public async Task Us_staff_row_still_books_Flat_Top()
+    {
+        var rig = NewRig("US");
+
+        await rig.Svc.StaffImport(ContactId, StaffRequestNoNotes());
+
+        Assert.Equal(2, Assert.Single(CallsTo(rig.Procs, "DD_stpJob_InsertExceleratorAsync"))["vehicleSizeID"]);
+    }
+
     [Fact]
     public async Task Us_staff_schedule_speed_keeps_the_bulk_item_proc_because_the_id_is_a_bulk_job()
     {
