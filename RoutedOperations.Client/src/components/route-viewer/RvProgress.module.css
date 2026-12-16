@@ -1,0 +1,60 @@
+.progress {
+  min-width: 4.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.numbers {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.track {
+  height: 0.375rem;
+  margin-top: 0.2rem;
+  background: color-mix(in srgb, var(--mantine-color-text) 16%, transparent);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.acrossRow {
+  position: absolute;
+  inset-inline: 0.4rem;
+  bottom: 0.25rem;
+}
+.fill {
+  height: 100%;
+  background: var(--mantine-color-blue-filled);
+  border-radius: inherit;
+}
+.fill[data-state='complete'] {
+  background: var(--mantine-color-green-filled);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: width 300ms ease-out;
+  }
+}
+.status {
+  display: inline-block;
+  padding: 0.125rem 0.4rem;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  border-radius: var(--mantine-radius-sm);
+}
+.neutral {
+  background: var(--dd-surface-container-high, var(--dd-surface-container));
+  color: var(--mantine-color-text);
+}
+.moving {
+  background: var(--mantine-color-blue-light);
+  color: light-dark(var(--mantine-color-blue-9), var(--mantine-color-blue-2));
+}
+.complete {
+  background: var(--mantine-color-green-light);
+  color: light-dark(var(--mantine-color-green-9), var(--mantine-color-green-2));
+}
+.flag {
+  background: var(--mantine-color-orange-light);
+  color: light-dark(var(--mantine-color-orange-9), var(--mantine-color-orange-2));
+}

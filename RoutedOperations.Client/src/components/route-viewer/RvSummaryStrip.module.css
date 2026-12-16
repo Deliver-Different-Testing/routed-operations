@@ -25,10 +25,6 @@
   border-left-color: var(--mantine-color-orange-filled);
 }
 
-.tile[data-tone='bad'] {
-  border-left-color: var(--mantine-color-red-filled);
-}
-
 .value {
   font-size: 1.125rem;
   font-weight: 700;
@@ -38,10 +34,6 @@
 
 .tile[data-tone='warn'] .value {
   color: var(--mantine-color-orange-text);
-}
-
-.tile[data-tone='bad'] .value {
-  color: var(--mantine-color-red-text);
 }
 
 .label {

@@ -1,3 +1,7 @@
+.panel {
+  container-type: inline-size;
+}
+
 .c1 {
   width: 100%;
   font-size: 0.75rem; line-height: 1rem;
@@ -7,6 +11,7 @@
   border-bottom-width: 1px;
   border-style: solid;
   position: sticky;
+  z-index: 1;
   top: 0;
   background-color: var(--mantine-color-body);
   border-color: var(--mantine-color-default-border);
@@ -19,15 +24,35 @@
   font-size: var(--mantine-font-size-xs);
 }
 
-.c4 {
-  padding-inline: 0.5rem;
-  padding-block: 0.25rem;
+.c1 th, .c7 td {
+  padding: 0.25rem 0.4rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.c5 {
-  padding-inline: 0.5rem;
-  padding-block: 0.25rem;
-  color: var(--mantine-color-orange-text);
+.c1 th:not(:first-child), .c7 td:not(:first-child) {
+  text-align: right;
+}
+
+.c1 th {
+  white-space: nowrap;
+}
+
+/* The shared progress track spans the row below the numbers. */
+.c7 td {
+  padding-bottom: 0.875rem;
+}
+
+.region {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pick {
+  display: block;
+  font: inherit;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  text-align: left;
 }
 
 .c6 {
@@ -45,53 +70,11 @@
   border-color: color-mix(in srgb,var(--mantine-color-default-border) 50%,transparent);
 }
 
-.c8 {
-  padding-inline: 0.5rem;
-  padding-block: 0.25rem;
-  font-weight: 500;
-  position: relative;
-}
-
-.c9 {
-  position: absolute;
-  top: 0; bottom: 0;
-  left: 0;
-}
-
-.c10 {
-  opacity: 0.6;
-  pointer-events: none;
-  z-index: -10;
-}
-
-.c11 {
-  padding-inline: 0.5rem;
-  padding-block: 0.25rem;
-  color: var(--mantine-color-orange-text);
-  font-weight: 500;
-}
-
 .c12 {
   padding-inline: 0.75rem;
   padding-block: 1rem;
   text-align: center;
   color: var(--mantine-color-dimmed);
-}
-
-.k1 {
-  background-color: var(--mantine-color-green-2);
-}
-
-.k2 {
-  background-color: var(--mantine-color-orange-2);
-}
-
-.k3 {
-  background-color: var(--mantine-color-red-2);
-}
-
-.k4 {
-  background-color: transparent;
 }
 
 /* Rows from the previous date / filter while the new ones load */
@@ -103,4 +86,46 @@
 .picked {
   background-color: color-mix(in srgb,var(--mantine-primary-color-filled) 12%,transparent);
   font-weight: 600;
+}
+
+/* Use the actual resizable panel width. A track extending off screen
+   makes a partially complete region look finished. */
+@container (max-width: 28rem) {
+  .c1, .c1 thead, .c1 tbody {
+    display: block;
+  }
+
+  .c3, .c7 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(5.75rem, auto) 3.25rem;
+    align-items: center;
+  }
+
+  .c7 {
+    padding-bottom: 0.85rem;
+  }
+
+  .c7 td {
+    padding-bottom: 0;
+  }
+
+  .c1 th:nth-child(n+4) {
+    display: none;
+  }
+
+  .c7 td[data-label] {
+    padding-top: 0;
+    font-size: 0.6875rem;
+    color: var(--mantine-color-dimmed);
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  .c7 td[data-label]::before {
+    content: attr(data-label) ' ';
+  }
+
+  .c7 td[data-label]:last-child {
+    justify-self: end;
+  }
 }
