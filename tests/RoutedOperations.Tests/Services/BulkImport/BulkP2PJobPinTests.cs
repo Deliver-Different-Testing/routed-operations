@@ -336,16 +336,6 @@ public partial class BulkP2PJobPinTests
     }
 
     [Fact]
-    public async Task Us_staff_row_still_books_Flat_Top()
-    {
-        var rig = NewRig("US");
-
-        await rig.Svc.StaffImport(ContactId, StaffRequestNoNotes());
-
-        Assert.Equal(2, Assert.Single(CallsTo(rig.Procs, "DD_stpJob_InsertExceleratorAsync"))["vehicleSizeID"]);
-    }
-
-    [Fact]
     public async Task Us_staff_schedule_speed_keeps_the_bulk_item_proc_because_the_id_is_a_bulk_job()
     {
         // DD_stpJob_InsertExcelerator takes its schedule branch at LEN(@SpeedID) >= 4

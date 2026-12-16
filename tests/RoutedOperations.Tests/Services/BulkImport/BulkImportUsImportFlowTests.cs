@@ -18,7 +18,7 @@ namespace RoutedOperations.Tests.Services.BulkImport;
 // comes back in response.Jobs with its reason (the wizard lists those as not
 // imported). F2: a failure after the jobs are saved, on either pass, leaves no
 // batch / job / note / item row behind and tells the operator in plain words.
-public class BulkImportUsImportFlowTests
+public partial class BulkImportUsImportFlowTests
 {
     private const int ClientId = 5;
     private const int SpeedId = 1;
@@ -34,13 +34,25 @@ public class BulkImportUsImportFlowTests
                 BulkImportTestHarness.Cache(accessor), new BulkClientScope(accessor)),
             new BulkClientScope(accessor), Substitute.For<IBulkTruckPreflight>(), Substitute.For<IBulkTruckInserter>(), Substitute.For<IBulkP2PItemInserter>())
     {
+        /// <summary>Every request the US rate proc was asked (UC-1171 asserts the vehicle sent).</summary>
+        public List<ExceleratorRateRequest> RateCalls { get; } = [];
+
         // Only RatedZip has a price for the speed; any other ZIP gets nothing.
-        protected override Task<IReadOnlyList<ExceleratorRateRow>> GetExceleratorRatesAsync(ExceleratorRateRequest r) =>
-            Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(r.ToZipCode == RatedZip
+        // UC-1171: and only on a vehicle the tenant rates (1 Van, 2 Truck, 28
+        // Sprinter, or 0 = no vehicle when the tenant has none seeded). The NZ
+        // id 3 the old code sent for a heavy row has no rate, as on Cheetah.
+        protected override Task<IReadOnlyList<ExceleratorRateRow>> GetExceleratorRatesAsync(ExceleratorRateRequest r)
+        {
+            RateCalls.Add(r);
+            return Task.FromResult<IReadOnlyList<ExceleratorRateRow>>(r.ToZipCode == RatedZip && r.VehicleSizeId is 0 or 1 or 2 or 28
                 ? new[] { new ExceleratorRateRow { JobTypeID = SpeedId, Rate = 50m } }
                 : Array.Empty<ExceleratorRateRow>());
+        }
 
         protected override Task<int?> GetUsMilesAsync(string fromLatLng, string toLatLng) => Task.FromResult<int?>(480);
+
+        // AU rates on km (the UC-1171 AU guards run this rig as AU).
+        protected override Task<int?> GetKmAsync(string fromLatLng, string toLatLng) => Task.FromResult<int?>(480);
 
         protected override Task<int?> GetBookingStpStaffIdAsync() => Task.FromResult<int?>(null);
 
@@ -128,14 +140,14 @@ public class BulkImportUsImportFlowTests
     }
 
     private static (Svc svc, DynamicDespatchDbContext seed, List<int?> itemCalls) NewSvc(
-        DbContextOptions<DespatchContext> options, bool staff, bool failItems = false, string? clientSiteAddress = null)
+        DbContextOptions<DespatchContext> options, bool staff, bool failItems = false, string? clientSiteAddress = null, string country = "US")
     {
         var itemCalls = new List<int?>();
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
         factory.CreateDbContext().Returns(_ => new ProcsContext(options, itemCalls, failItems));
         factory.CreateDbContextAsync(Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult<DynamicDespatchDbContext>(new ProcsContext(options, itemCalls, failItems)));
-        var accessor = BulkImportTestHarness.Accessor("US", staff ? "4" : "1", "UTC");
+        var accessor = BulkImportTestHarness.Accessor(country, staff ? "4" : "1", "UTC");
 
         var seed = BulkImportTestHarness.Context(options);
         BulkImportServiceV2JobFactoryTests.SeedMinimalClient(seed, ClientId, SpeedId);

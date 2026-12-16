@@ -15,4 +15,9 @@ public partial class VehicleSize
     public int VehicleSizeId { get; set; }
     public string VehicleName { get; set; }
     public decimal? CubicCapacity { get; set; }
+    /// <summary>Null = every client; set = that client's own vehicle (booking VehicleSizeService.Get).</summary>
+    [Column("ClientID")]
+    public int? ClientId { get; set; }
+    /// <summary>The tenant's default vehicle on the booking page.</summary>
+    public bool DefaultForBooking { get; set; }
 }

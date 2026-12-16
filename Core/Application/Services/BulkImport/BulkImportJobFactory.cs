@@ -310,10 +310,39 @@ public partial class BulkImportServiceV2
 
     // AU rows name their vehicle. A row whose vehicle is blank or unknown is refused here, as the
     // client-driver rows are, and the rest still import.
-    private async Task<List<BulkImportJobCreateDto>> SplitOutVehicleRefusals(BulkImportRequest request)
+    // UC-1171: US rows take the file's vehicle, else the booking page's default; only a Vehicle cell
+    // that names no vehicle of this client is refused.
+    private async Task<List<BulkImportJobCreateDto>> SplitOutVehicleRefusals(int contactId, BulkImportRequest request)
     {
         var refused = new List<BulkImportJobCreateDto>();
-        if (!IsAuTenant() || request.Jobs == null)
+        if (request.Jobs == null)
+        {
+            return refused;
+        }
+
+        if (IsUsTenant())
+        {
+            var (usSizes, contactDefault) = await LoadUsVehicleChoiceAsync(request.ClientId, contactId);
+            var usKept = new List<BulkImportJobCreateDto>();
+            foreach (var job in request.Jobs)
+            {
+                var pick = BulkVehicleDefault.Pick(usSizes, job.Vehicle, contactDefault);
+                job.VehicleSizeId = pick.VehicleSizeId;
+                if (!pick.IsRefused)
+                {
+                    usKept.Add(job);
+                    continue;
+                }
+
+                job.ErrorMessage = pick.Error;
+                job.TruckRejected = true;
+                refused.Add(job);
+            }
+            request.Jobs = usKept;
+            return refused;
+        }
+
+        if (!IsAuTenant())
         {
             return refused;
         }
@@ -354,7 +383,7 @@ public partial class BulkImportServiceV2
         // the truck split, because INT_stpJob_BulkInsert has no reference check.
         List<BulkImportJobCreateDto> refusedByDate = SplitOutBookDateRefusals(request, client);
         var refusedByReference = refusedByDate.Concat(await SplitOutReferenceRefusals(request))
-            .Concat(await SplitOutClientDriverRefusals(request)).Concat(await SplitOutVehicleRefusals(request)).ToList();
+            .Concat(await SplitOutClientDriverRefusals(request)).Concat(await SplitOutVehicleRefusals(contactId, request)).ToList();
         // M4d: per-row courier lookups below only resolve couriers this client may use.
         var ownClientDriverAgentId = await Context.OwnClientDriverAgentIdAsync(request.ClientId);
 
@@ -476,8 +505,9 @@ public partial class BulkImportServiceV2
 
                 var hasZoneRate = false;
                 var rowWeight = P2PItemCalculator.RowWeight(job.Weight, job.TotalWeight, job.Quantity);
-                var vehicleSizeId = IsAuTenant()
-                    ? job.VehicleSizeId ?? 2
+                // UC-1171: US uses the vehicle SplitOutVehicleRefusals picked (null when the tenant has none).
+                int? vehicleSizeId = IsAuTenant() ? job.VehicleSizeId ?? 2
+                    : IsUsTenant() ? job.VehicleSizeId
                     : job.Length > 120 || job.Width > 90 || job.Height > 90 || rowWeight.PerPallet > 400 ? 3 : 2;
                 if (IsUsTenant() && fromLocation != null && toZoneZip != null)
                 {
@@ -626,7 +656,7 @@ public partial class BulkImportServiceV2
                     if (IsAuTenant())
                     {
                         auPrice = await ResolveAuFixedPriceAsync(new AuFixedPriceRow(
-                            request.ClientId, request.SpeedId, vehicleSizeId, job.Amount, job.Base, job.Fuel, job.DriverPay,
+                            request.ClientId, request.SpeedId, vehicleSizeId!.Value, job.Amount, job.Base, job.Fuel, job.DriverPay,
                             job.FromLatitude, job.FromLongitude, job.FromState, ParseNullableIntSafe(job.FromZipCode),
                             job.ToLatitude, job.ToLongitude, job.ToState, ParseNullableIntSafe(job.ToZipCode),
                             job.Quantity ?? 1, rowWeight.PerPallet, job.Length, job.Width, job.Height, bookTimeForRating));
@@ -1279,6 +1309,35 @@ public partial class BulkImportServiceV2
             }
         }
 
+        // UC-1171: US takes the vehicle from the file, else the booking page's default. A Vehicle cell
+        // that names no vehicle of this client refuses the import, as AU does above.
+        var usVehicles = new Dictionary<BulkImportJobCreateDto, int?>();
+        if (IsUsTenant())
+        {
+            var (sizes, contactDefault) = await LoadUsVehicleChoiceAsync(request.ClientId, contactId);
+            var rowNo = 0;
+            var anyRefused = false;
+            foreach (var j in request.Jobs)
+            {
+                rowNo++;
+                var pick = BulkVehicleDefault.Pick(sizes, j.Vehicle, contactDefault);
+                if (pick.IsRefused)
+                {
+                    BulkImportResponseUtility.AddMessageAndReturnResponse(response, $"Row {rowNo}: {pick.Error}");
+                    anyRefused = true;
+                }
+                else
+                {
+                    usVehicles[j] = pick.VehicleSizeId;
+                }
+            }
+
+            if (anyRefused)
+            {
+                return response;
+            }
+        }
+
         List<TblBulkJob> jobs =
         [
             .. request.Jobs
@@ -1335,7 +1394,9 @@ public partial class BulkImportServiceV2
                     Width = j.Width,
                     Height = j.Height,
                     Weight = j.Weight,
-                    Size = (short)(IsAuTenant() ? auVehicles[j] : EstimateVehicleSize(j.Length, j.Width, j.Height, j.Weight)),
+                    Size = IsAuTenant() ? auVehicles[j]
+                        : IsUsTenant() ? usVehicles[j]
+                        : EstimateVehicleSize(j.Length, j.Width, j.Height, j.Weight),
                     ClientRefa = string.IsNullOrWhiteSpace(j.ClientRefA) ? null : j.ClientRefA.Trim(),
                     ClientRefb = string.IsNullOrWhiteSpace(j.ClientRefB) ? null : j.ClientRefB.Trim(),
                     OurRef = string.IsNullOrWhiteSpace(j.OurRef) ? null : j.OurRef.Trim(),
@@ -1550,6 +1611,7 @@ public partial class BulkImportServiceV2
                 var speedNames = await Context.TucJobTypes
                     .Where(s => speedIds.Contains(s.UcjtId))
                     .ToDictionaryAsync(s => s.UcjtId, s => s.UcjtName);
+                var vehicleNames = await UsVehicleNamesAsync(jobs);
                 var notBooked = new List<TblBulkJob>();
                 foreach (var j in jobs)
                 {
@@ -1557,7 +1619,7 @@ public partial class BulkImportServiceV2
                     if (_scope.MaySetCommercialFields && !(j.Amount > 0))
                     {
                         var speedName = speedNames.TryGetValue(j.Speed, out var n) && !string.IsNullOrWhiteSpace(n) ? n : $"speed {j.Speed}";
-                        _usRateErrors[j] = UsBulkRating.NoRateMessage(speedName, j.DeliveryAddressLine7?.Trim() ?? j.ToPostCode?.ToString() ?? "(no ZIP)");
+                        _usRateErrors[j] = UsBulkRating.NoRateMessage(speedName, j.DeliveryAddressLine7?.Trim() ?? j.ToPostCode?.ToString() ?? "(no ZIP)", UsBulkRating.VehicleName(j, vehicleNames));
                         notBooked.Add(j);
                     }
                 }
@@ -1764,6 +1826,25 @@ public partial class BulkImportServiceV2
         }
     }
 
+    /// <summary>
+    /// UC-1171: what <see cref="BulkVehicleDefault.Pick"/> needs, read once per import: the vehicles
+    /// this client may book (booking VehicleSizeService.Get) and the DefaultJobSize of the contact the
+    /// booking page would book under (the importing contact's row for the client, else its only active
+    /// contact). Only contacts whose tucClientContact is Active count, for both.
+    /// </summary>
+    private async Task<(IReadOnlyList<BulkVehicleSize> Sizes, string? ContactDefault)> LoadUsVehicleChoiceAsync(int clientId, int contactId)
+    {
+        var sizes = await Context.VehicleSizes.AsNoTracking()
+            .Where(v => v.ClientId == null || v.ClientId == clientId)
+            .Select(v => new BulkVehicleSize(v.VehicleSizeId, v.VehicleName, v.ClientId, v.DefaultForBooking))
+            .ToListAsync();
+        var contacts = await Context.TblClientContacts.AsNoTracking()
+            .Where(c => c.ClientId == clientId && c.Contact.Active)
+            .Select(c => new BulkClientContactDefault(c.ContactId, c.DefaultJobSize))
+            .ToListAsync();
+        return (BulkVehicleDefault.ForClient(sizes, clientId), BulkVehicleDefault.ContactDefaultJobSize(contacts, contactId));
+    }
+
     /// <summary>A row handed back to the wizard (km-rated review on the first pass, not booked on the second).</summary>
     private BulkImportJobCreateDto ToReturnedJobDto(TblBulkJob j) => new BulkImportJobCreateDto()
     {
@@ -1805,6 +1886,8 @@ public partial class BulkImportServiceV2
         TrackingMobile = j.TrackingMobile,
         Amount = j.Amount,
         CourierPercentageOverride = j.CourierPercentageOverride,
+        // UC-1171: a US row goes back with the vehicle it was rated on, so the second pass keeps it.
+        Vehicle = IsUsTenant() ? j.Size?.ToString(CultureInfo.InvariantCulture) : null,
         // US spec M1: why the row has no rate (null for NZ and rated rows).
         ErrorMessage = _usRateErrors.GetValueOrDefault(j)
     };
