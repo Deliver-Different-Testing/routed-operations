@@ -219,6 +219,16 @@ public partial class BulkImportServiceV2
         return null;
     }
 
+    // tblBulkJob.ClientCode holds up to TblBulkJob.ClientCodeMaxLength
+    // characters. tucClient.ucclCode has the same limit today, so this only
+    // fires if the client column is widened later. tucJob keeps the first 5
+    // characters, as it always has (tucJob.ucjbClientCode stays varchar(5);
+    // the procs that copy the code into tucJob truncate it to 5).
+    public static string? ClientCodeTooLongRefusal(string? clientCode) =>
+        clientCode != null && clientCode.Length > TblBulkJob.ClientCodeMaxLength
+            ? $"Client code {clientCode} is longer than {TblBulkJob.ClientCodeMaxLength} characters, so bulk import cannot save it. Shorten the client code and try again."
+            : null;
+
     // The same book time the P2P loop rates with.
     private static DateTime TruckBookTime(BulkImportRequest request, dynamic client)
     {
@@ -965,6 +975,14 @@ public partial class BulkImportServiceV2
         if (client == null)
         {
             return BulkImportResponseUtility.AddMessageAndReturnResponse(response, "Invalid client.");
+        }
+
+        // Every row is saved to tblBulkJob with the client's code. Refuse a code
+        // the column cannot hold before anything is saved, instead of a SQL 2628.
+        string? longCodeRefusal = ClientCodeTooLongRefusal((string?)client.Code);
+        if (longCodeRefusal != null)
+        {
+            return BulkImportResponseUtility.AddMessageAndReturnResponse(response, longCodeRefusal);
         }
 
         // MVP: coerce wizard-omitted SpeedId to the client's default BEFORE we
