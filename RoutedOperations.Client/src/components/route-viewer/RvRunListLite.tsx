@@ -4,6 +4,7 @@ import type { BulkRun } from '../../services/routeViewerService';
 import { runRowKey } from '../../lib/runViewerSelection';
 import { RvBox } from './RvBox';
 import classes from './RvRunListLite.module.css';
+import listTable from '../common/listTable.module.css';
 
 // Slimmed 6-column run-list variant used by Pre Assigned / Returns /
 // Exceptions boxes (master Sections 7.6 / 7.7 / 7.8). Same row shape
@@ -120,7 +121,7 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
 
   return (
     <RvBox title={TITLES[variant]}>
-      <Table className={classes.c1}>
+      <Table className={`${listTable.table} ${classes.c1}`}>
         <Table.Thead className={classes.c2}>
           <Table.Tr className={classes.c3}>
             <Table.Th className={thClass} onClick={() => toggleSort('name')}>Run{arrow('name')}</Table.Th>
@@ -162,7 +163,7 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
             );
           })}
           {sorted.length === 0 && (
-            <Table.Tr>
+            <Table.Tr data-section>
               <Table.Td className={classes.c10} colSpan={6}>
                 None.
               </Table.Td>

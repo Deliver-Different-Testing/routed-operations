@@ -14,6 +14,7 @@ import { runAreas } from '../../lib/runAreas';
 // so the RunList row tint and the map pin colour are identically indexed.
 import { MULTI_RUN_COLOURS } from './GoogleMap';
 import classes from './RunList.module.css';
+import listTable from '../common/listTable.module.css';
 
 interface Props {
   runs: Run[];
@@ -254,7 +255,7 @@ export function RunList({
         </Button>
       </Group>
 
-      <Table className={classes.c2}>
+      <Table className={`${listTable.table} ${classes.c2}`}>
         <Table.Thead className={classes.c3}>
           <Table.Tr className={classes.c4}>
             <Table.Th className={classes.c5}>
@@ -284,7 +285,7 @@ export function RunList({
           {/* Section headers only render when both groups have members - a
               single-group day should not waste the operator's screen space. */}
           {hasBothGroups && (
-            <Table.Tr className={classes.c9}>
+            <Table.Tr className={classes.c9} data-section>
               <Table.Td colSpan={columns.length + 2} className={classes.c10}>
                 Ready ({unlockedRuns.length})
               </Table.Td>
@@ -293,7 +294,7 @@ export function RunList({
           {[...unlockedRuns, ...lockedRuns].map((r, idx) => (
             <Fragment key={r.id}>
             {hasBothGroups && idx === unlockedRuns.length && (
-              <Table.Tr className={classes.c11}>
+              <Table.Tr className={classes.c11} data-section>
                 <Table.Td colSpan={columns.length + 2} className={classes.c12}>
                   Locked ({lockedRuns.length}) - queued for dispatch
                 </Table.Td>
@@ -309,6 +310,7 @@ export function RunList({
               onDragOver={r.isVoidRun ? undefined : (e) => handleDragOver(e, r.id)}
               onDragLeave={r.isVoidRun ? undefined : handleDragLeave}
               onDrop={r.isVoidRun ? undefined : (e) => handleDrop(e, r.id)}
+              data-selected={selectedRunId === r.id ? 'true' : undefined}
               className={`${classes.c16} ${
                 selectedRunId === r.id ? classes.c13 : ''
               } ${dropTargetId === r.id ? classes.c14 : ''} ${
@@ -445,7 +447,7 @@ export function RunList({
             </Fragment>
           ))}
           {runs.length === 0 && (
-            <Table.Tr>
+            <Table.Tr data-section>
               <Table.Td colSpan={columns.length + 2} className={classes.c31}>
                 No runs yet. Enter a name above and click Create.
               </Table.Td>

@@ -10,6 +10,7 @@ import { exportJobsToCsv } from '../../lib/csvExport';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
 import classes from './JobsList.module.css';
+import listTable from '../common/listTable.module.css';
 
 interface Props {
   jobs: BulkJob[];
@@ -108,7 +109,7 @@ export function JobsList({
         </Group>
       }
     >
-      <Table className={classes.c1}>
+      <Table className={`${listTable.table} ${classes.c1}`}>
         <Table.Thead className={classes.c2}>
           <Table.Tr className={classes.c3}>
             <Table.Th className={classes.c4}>
@@ -181,7 +182,7 @@ export function JobsList({
           );
           })}
           {jobs.length === 0 && (
-            <Table.Tr>
+            <Table.Tr data-section>
               <Table.Td colSpan={columns.length + 1} className={classes.c13}>
                 No jobs match the current filters.
               </Table.Td>
