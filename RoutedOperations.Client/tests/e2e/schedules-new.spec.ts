@@ -701,7 +701,7 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // `depot-multi-picker-panel`) with one checkbox row per depot.
     // Assert the trigger exists, then open the panel and assert every
     // seeded depot renders as a row.
-    const trigger = page.getByRole('textbox', { name: 'Filter by depot' });
+    const trigger = page.getByRole('combobox', { name: 'Filter by depot' });
     await expect(trigger).toBeVisible();
     await trigger.click();
 
