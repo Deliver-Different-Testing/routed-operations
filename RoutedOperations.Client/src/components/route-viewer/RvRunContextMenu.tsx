@@ -9,6 +9,8 @@ import { formatRunAssignToast } from '../../lib/assignmentToast';
 import { AssignRouteDialog } from './AssignRouteDialog';
 import { TransferRouteDialog } from './TransferRouteDialog';
 import { Box } from '@mantine/core';
+import { iconForMenuLabel } from '../common/contextMenuIcons';
+import menuStyles from '../common/contextMenu.module.css';
 import classes from './RvRunContextMenu.module.css';
 
 // Route Viewer run-list right-click menu (master Section 7.10 runListMenu).
@@ -326,7 +328,7 @@ export function RvRunContextMenu({
         </MenuItem>
 
         <Box my={4} className={classes.c3} />
-        <Box px="sm" py={4} tt="uppercase" className={classes.c4}>Unassign</Box>
+        <Box className={classes.c4}>Unassign</Box>
         <MenuItem onClick={() => doUnassign('courier')} disabled={!rowCourierCode}>Courier</MenuItem>
         {!user.isNetworkPartner && <MenuItem onClick={() => doUnassign('agent')}>Agent</MenuItem>}
         {!user.isNetworkPartner && <MenuItem onClick={() => doUnassign('np')}>Network Partner</MenuItem>}
@@ -390,6 +392,8 @@ export function RvRunContextMenu({
   );
 }
 
+const iconClass = menuStyles.icon;
+
 function MenuItem({
   onClick,
   disabled,
@@ -399,6 +403,7 @@ function MenuItem({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
+  const menuIcon = typeof children === 'string' ? iconForMenuLabel(children) : null;
   return (
     <button
       type="button"
@@ -410,6 +415,7 @@ function MenuItem({
           : classes.c6
       }`}
     >
+      {menuIcon ? <span className={iconClass}>{menuIcon}</span> : null}
       {children}
     </button>
   );

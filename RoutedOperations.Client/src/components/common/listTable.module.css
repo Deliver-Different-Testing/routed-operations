@@ -1,0 +1,101 @@
+/*
+ * List-table look shared by the cockpit and Route Viewer lists. Mirrors the DespatchWeb
+ * job list (JobListTable.module.css): sticky grey header with small uppercase dimmed
+ * labels over a 2px rule, 1px row dividers, gray-3 hover with a soft shadow, and a brand
+ * tint plus a 3px brand bar on the selected row.
+ *
+ * Add `className={listTable.table}` to the <Table>. Selected rows are flagged with
+ * data-selected="true" (or data-selected-bg="true"); rows that are not data rows (section
+ * headers, empty states) opt out with data-section.
+ */
+
+.table {
+  width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  font-family: inherit;
+  --lt-cell-py: 6px;
+  --lt-cell-fz: 0.8125rem;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--mantine-spacing-xs);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+  background-color: var(--mantine-color-gray-2);
+  border: 0;
+  border-bottom: 2px solid var(--mantine-color-gray-3);
+}
+
+.table thead th:hover {
+  color: var(--mantine-color-text);
+}
+
+.table tbody tr {
+  cursor: pointer;
+  border: 0;
+  transition: background-color 150ms ease;
+}
+
+.table tbody tr:not([data-section]) > td {
+  padding: var(--lt-cell-py) var(--mantine-spacing-xs);
+  font-size: var(--lt-cell-fz);
+  border: 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.table tbody tr:not([data-section]):hover {
+  background-color: var(--mantine-color-gray-3);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.table tbody tr[data-selected='true'],
+.table tbody tr[data-selected-bg='true'] {
+  background-color: var(--mantine-primary-color-light);
+  box-shadow: inset 3px 0 0 0 var(--mantine-primary-color-filled);
+}
+
+.table tbody tr[data-selected='true'] > td,
+.table tbody tr[data-selected-bg='true'] > td {
+  font-weight: 600;
+}
+
+.table tbody tr[data-selected='true']:hover,
+.table tbody tr[data-selected-bg='true']:hover {
+  background-color: var(--mantine-primary-color-light-hover);
+  box-shadow: inset 3px 0 0 0 var(--mantine-primary-color-filled), var(--mantine-shadow-sm);
+}
+
+/* The row rule above sets cursor: pointer; draggable rows keep the move cursor. */
+.table tbody tr[draggable='true'] {
+  cursor: move;
+}
+
+/* gray-2 / gray-3 are fixed light greys in Mantine, so dark mode needs its own surfaces. */
+:global([data-mantine-color-scheme='dark']) .table thead th {
+  background-color: var(--mantine-color-dark-6);
+  border-bottom-color: var(--mantine-color-dark-4);
+}
+
+:global([data-mantine-color-scheme='dark']) .table tbody tr:not([data-section]):hover {
+  background-color: var(--mantine-color-dark-5);
+}
+
+:global([data-mantine-color-scheme='dark']) .table tbody tr[data-selected='true']:hover,
+:global([data-mantine-color-scheme='dark']) .table tbody tr[data-selected-bg='true']:hover {
+  background-color: var(--mantine-primary-color-light-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table tbody tr {
+    transition: none;
+  }
+}

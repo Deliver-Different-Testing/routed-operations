@@ -23,6 +23,7 @@ import { Button } from '../common/Button';
 import type { ViewMode } from '../../lib/runViewerViewMode';
 import { Text, Stack, Group, Box, Table } from '@mantine/core';
 import classes from './RvRunList.module.css';
+import listTable from '../common/listTable.module.css';
 export type { ViewMode };
 
 // #311 / #326: a run split across couriers is several rows with one run id,
@@ -215,7 +216,7 @@ export function RvRunList({
       </Group>
 
       <Box flex={1} className={classes.c7}>
-        <Table className={classes.c8}>
+        <Table className={`${listTable.table} ${classes.c8}`}>
           <Table.Thead className={classes.c9}>
             <Table.Tr className={classes.c10}>
               <Th onClick={() => toggleSort('Name')}>Run{sortArrow('Name')}</Th>
@@ -346,7 +347,7 @@ export function RvRunList({
               );
             })}
             {sorted.length === 0 && !isLoading && (
-              <Table.Tr>
+              <Table.Tr data-section>
                 <Table.Td className={classes.c23} colSpan={8}>
                   No runs for this date + filter combination.
                 </Table.Td>
