@@ -10,7 +10,7 @@ const couriers: Courier[] = [
   { courierId: 3, code: 'CAR', firstName: 'Cara', displayName: 'Cara Chan', fleet: 'S' },
 ];
 
-const getInput = () => screen.getByRole('textbox', { name: 'Courier' }) as HTMLInputElement;
+const getInput = () => screen.getByRole('combobox', { name: 'Courier' }) as HTMLInputElement;
 
 describe('CourierCombobox', () => {
   it('renders the selected courier display name in the input', () => {

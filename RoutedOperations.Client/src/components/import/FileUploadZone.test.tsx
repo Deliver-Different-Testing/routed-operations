@@ -59,7 +59,7 @@ describe('FileUploadZone', () => {
     renderWithProviders(<FileUploadZone onFileSelected={onSelected} />);
     const zone = screen.getByLabelText('Upload file drop zone');
     const file = makeFile('dropped.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    fireEvent.drop(zone, { dataTransfer: { files: [file], types: ['Files'] } });
+    fireEvent.drop(zone, { dataTransfer: { files: [file], items: [{ kind: 'file', type: file.type, getAsFile: () => file }], types: ['Files'] } });
     await waitFor(() => expect(onSelected).toHaveBeenCalledTimes(1));
     expect(onSelected.mock.calls[0][0].name).toBe('dropped.xlsx');
   });

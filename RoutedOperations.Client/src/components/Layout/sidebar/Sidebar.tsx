@@ -169,7 +169,7 @@ export default function Sidebar({
   );
 
   /** In the rail a row has no visible label, so it gets a tooltip. */
-  const withRailTooltip = (key: string, label: string, link: ReactElement) =>
+  const withRailTooltip = (key: string, label: string, link: ReactElement<any>) =>
     collapsed ? (
       <Tooltip key={key} label={label} position="right" withArrow openDelay={200}>
         {link}
