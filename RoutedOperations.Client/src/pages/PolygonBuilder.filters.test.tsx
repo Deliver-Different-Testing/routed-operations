@@ -403,7 +403,7 @@ describe('PolygonBuilder - polygon card (review C6, Steve mock)', () => {
     expect(within(card).getByTestId('pb-polygon-card-zone').textContent).toBe('ZoneStd Auckland - Zone 3');
     expect(within(card).getByRole('button', { name: 'Schedules for MC8 Otahuhu' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(card).getByRole('button', { name: 'Auto Dispatch for MC8 Otahuhu' })).toHaveAttribute('aria-pressed', 'false');
-    expect(within(card).getAllByTestId('pb-used-by-chip')).toHaveLength(5);
+    expect(within(card).getAllByTestId('pb-used-by-chip')).toHaveLength(6);
     expect(within(card).getByText('Each app only lists the polygons ticked for it.')).toBeInTheDocument();
     expect(within(card).getByTestId('pb-polygon-card-updated').textContent).toMatch(/^Created /);
     expect(rowFor('MC8 Otahuhu').getAttribute('data-card-open')).toBe('true');

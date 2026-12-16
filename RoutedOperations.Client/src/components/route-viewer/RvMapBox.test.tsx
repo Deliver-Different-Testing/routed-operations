@@ -89,6 +89,7 @@ function renderMap(over: Partial<Parameters<typeof RvMapBox>[0]> = {}) {
     runDate: '2026-08-13',
     runJobs: [] as BulkJob[],
     selectedJobId: null,
+    trackJobId: null,
     viewMode: 'Combined' as const,
   };
   const props = { ...defaults, ...over };
@@ -189,7 +190,7 @@ describe('RvMapBox', () => {
   it('renders map SDK Loading gone when google present', async () => {
     (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
     installFakeGoogle();
-    renderMap({ runJobs: [mkJob()], selectedJobId: 1 });
+    renderMap({ runJobs: [mkJob()], selectedJobId: 1, trackJobId: 1 });
     // The loading text may or may not disappear synchronously; just ensure
     // the container div is present.
     expect(screen.getByTestId('rv-map-container')).toBeInTheDocument();
@@ -202,7 +203,7 @@ describe('RvMapBox', () => {
   });
 
   it('Track checkbox is enabled when a job is selected', () => {
-    renderMap({ runJobs: [mkJob()], selectedJobId: 1 });
+    renderMap({ runJobs: [mkJob()], selectedJobId: 1, trackJobId: 1 });
     const trackCb = screen.getAllByRole('checkbox')[2];
     expect(trackCb).not.toBeDisabled();
   });
@@ -211,7 +212,7 @@ describe('RvMapBox', () => {
     server.use(
       http.get('/api/runviewer/couriers/available', () => HttpResponse.json({ response: [] })),
     );
-    renderMap({ runJobs: [mkJob()], selectedJobId: 1 });
+    renderMap({ runJobs: [mkJob()], selectedJobId: 1, trackJobId: 1 });
     const user = userEvent.setup();
     const [couriersCb, runsCb] = screen.getAllByRole('checkbox');
     await user.click(couriersCb);
@@ -322,7 +323,7 @@ describe('RvMapBox', () => {
         });
       }),
     );
-    renderMap({ runJobs: [mkJob()], selectedJobId: 1 });
+    renderMap({ runJobs: [mkJob()], selectedJobId: 1, trackJobId: 1 });
     const user = userEvent.setup();
     await user.click(screen.getAllByRole('checkbox')[2]);
 
@@ -331,6 +332,30 @@ describe('RvMapBox', () => {
       const car = markerInstances.find((m) => m.opts?.title === 'Courier DRV');
       expect(car).toBeDefined();
     });
+  });
+
+  // #1189 review 2: a failed poll after a good one must not leave the old
+  // car on the map next to "Track failed".
+  it('a failed Track poll removes the stale car and says Track failed', async () => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
+    installFakeGoogle();
+    let fail = false;
+    server.use(
+      http.get('/api/runviewer/couriers/position', () => (fail
+        ? HttpResponse.json({ message: 'x' }, { status: 500 })
+        : HttpResponse.json({ response: { courierId: 5, courierCode: 'DRV', latitude: -36.9, longitude: 174.8, timestamp: null } }))),
+    );
+    const { client } = renderMap({ runJobs: [mkJob()], selectedJobId: 1, trackJobId: 1 });
+    await userEvent.setup().click(screen.getAllByRole('checkbox')[2]);
+    let car: any;
+    await waitFor(() => {
+      car = markerInstances.find((m) => m.opts?.title === 'Courier DRV');
+      expect(car).toBeDefined();
+    });
+    fail = true;
+    await act(async () => { await client.refetchQueries(); });
+    expect(await screen.findByTestId('rv-track-status')).toHaveTextContent('Track failed');
+    expect(car._map).toBeNull();
   });
 
   // urgent prod 1 Dec 2026: the selected run's driver was a thin flag at
@@ -414,6 +439,7 @@ describe('RvMapBox', () => {
       runJobs: [mkJob({ toLat: -36.87, toLng: 174.765 })],
       runCourierId: 5856,
       selectedJobId: 1,
+      trackJobId: 1,
     });
     const user = userEvent.setup();
     await user.click(screen.getAllByRole('checkbox')[2]);
@@ -439,6 +465,7 @@ describe('RvMapBox', () => {
           runJobs={[mkJob({ toLat: -36.87, toLng: 174.765 }), mkJob({ bulkJobId: 2, jobId: 2, jobNumber: 'J-2' })]}
           runCourierId={5856}
           selectedJobId={2}
+          trackJobId={2}
         />
       </QueryClientProvider>,
     );
@@ -446,6 +473,63 @@ describe('RvMapBox', () => {
       expect(markerInstances.find((m) => m.opts?.title === 'Courier 777' && m._map != null)).toBeDefined();
     });
     expect(cars()).toHaveLength(2);
+  });
+
+  // UC #1189: Track asks for the job's courier by tucJob id. The pin
+  // selection uses the bulk job id; the two differ on every real row and
+  // a linehaul leg has no bulk row at all (bulk id 0).
+  it('Track polls the position endpoint with trackJobId, not the bulk id', async () => {
+    const seen: Array<string | null> = [];
+    server.use(
+      http.get('/api/runviewer/couriers/position', ({ request }) => {
+        seen.push(new URL(request.url).searchParams.get('jobId'));
+        return HttpResponse.json({ response: null });
+      }),
+    );
+    renderMap({ runJobs: [mkJob({ bulkJobId: 42, jobId: 9001 })], selectedJobId: 42, trackJobId: 9001 });
+    const user = userEvent.setup();
+    await user.click(screen.getAllByRole('checkbox')[2]);
+    await waitFor(() => expect(seen.length).toBeGreaterThan(0));
+    expect(seen).toEqual(['9001']);
+  });
+
+  // UC #1189 retest: Track used to show nothing at all when the job had no
+  // courier / no fix today, or when the courier was the run driver (whose
+  // car is already on the map). Say which case it is.
+  it('Track says so when the job has no courier or no GPS fix today', async () => {
+    server.use(http.get('/api/runviewer/couriers/position', () => HttpResponse.json({ response: null })));
+    renderMap({ runJobs: [mkJob()], selectedJobId: 1, trackJobId: 1 });
+    expect(screen.queryByTestId('rv-track-status')).toBeNull();
+    await userEvent.setup().click(screen.getAllByRole('checkbox')[2]);
+    expect(await screen.findByTestId('rv-track-status')).toHaveTextContent('No position for this job today');
+  });
+
+  it('Track says the courier is the run driver instead of drawing a second car', async () => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
+    installFakeGoogle();
+    server.use(
+      http.get('/api/runviewer/couriers/last-position', () => HttpResponse.json({
+        response: { courierId: 20, courierCode: '20', vehicleType: 'V', latitude: 39.5, longitude: -119.8, timestamp: '2026-12-04T11:15:00' },
+      })),
+      http.get('/api/runviewer/couriers/position', () => HttpResponse.json({
+        response: { courierId: 20, courierCode: '20', latitude: 39.5, longitude: -119.8, timestamp: null },
+      })),
+    );
+    renderMap({ runJobs: [mkJob()], selectedJobId: 1, trackJobId: 1, runCourierId: 20 });
+    await userEvent.setup().click(screen.getAllByRole('checkbox')[2]);
+    expect(await screen.findByTestId('rv-track-status')).toHaveTextContent('Run driver (car on map)');
+  });
+
+  it('Track says when the position request fails', async () => {
+    server.use(http.get('/api/runviewer/couriers/position', () => HttpResponse.json({ message: 'x' }, { status: 500 })));
+    renderMap({ runJobs: [mkJob()], selectedJobId: 1, trackJobId: 1 });
+    await userEvent.setup().click(screen.getAllByRole('checkbox')[2]);
+    expect(await screen.findByTestId('rv-track-status', {}, { timeout: 4000 })).toHaveTextContent('Track failed');
+  });
+
+  it('Track is disabled when there is no trackJobId', () => {
+    renderMap({ runJobs: [mkJob({ bulkJobId: 0, jobId: 0 })], selectedJobId: 0, trackJobId: null });
+    expect(screen.getAllByRole('checkbox')[2]).toBeDisabled();
   });
 
   // Cheetah M3: an empty CAPS route run opens on its route origin instead
@@ -466,7 +550,7 @@ describe('RvMapBox', () => {
   it('does not re-centre on a re-render with the same run and origin', async () => {
     (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
     installFakeGoogle();
-    const base = { runDate: '2026-08-13', runJobs: [] as BulkJob[], selectedJobId: null,
+    const base = { runDate: '2026-08-13', runJobs: [] as BulkJob[], selectedJobId: null, trackJobId: null,
       viewMode: 'Combined' as const, primaryRunKey: 'r-7', originLat: 39.5296, originLng: -119.8138 };
     const { rerender } = renderWithProviders(<RvMapBox {...base} extraRunJobs={[]} />);
     await waitFor(() => expect(mapViewCalls).toContainEqual(['setZoom', 11]));
@@ -480,7 +564,7 @@ describe('RvMapBox', () => {
   it('centres again when the operator switches to another route run', async () => {
     (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
     installFakeGoogle();
-    const base = { runDate: '2026-08-13', runJobs: [] as BulkJob[], selectedJobId: null,
+    const base = { runDate: '2026-08-13', runJobs: [] as BulkJob[], selectedJobId: null, trackJobId: null,
       viewMode: 'Combined' as const, primaryRunKey: 'r-7', originLat: 39.5296, originLng: -119.8138 };
     const { rerender } = renderWithProviders(<RvMapBox {...base} />);
     await waitFor(() => expect(mapViewCalls).toContainEqual(['setZoom', 11]));
@@ -495,7 +579,7 @@ describe('RvMapBox', () => {
   it('re-centres on run A after viewing run B with pins', async () => {
     (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
     installFakeGoogle();
-    const base = { runDate: '2026-08-13', runJobs: [] as BulkJob[], selectedJobId: null,
+    const base = { runDate: '2026-08-13', runJobs: [] as BulkJob[], selectedJobId: null, trackJobId: null,
       viewMode: 'Combined' as const, primaryRunKey: 'r-7', originLat: 39.5296, originLng: -119.8138 };
     const { rerender } = renderWithProviders(<RvMapBox {...base} />);
     await waitFor(() => expect(mapViewCalls).toContainEqual(['setZoom', 11]));
@@ -510,7 +594,7 @@ describe('RvMapBox', () => {
   it('re-centres on run A after it is deselected and selected again', async () => {
     (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
     installFakeGoogle();
-    const base = { runDate: '2026-08-13', runJobs: [] as BulkJob[], selectedJobId: null,
+    const base = { runDate: '2026-08-13', runJobs: [] as BulkJob[], selectedJobId: null, trackJobId: null,
       viewMode: 'Combined' as const, primaryRunKey: 'r-7', originLat: 39.5296, originLng: -119.8138 };
     const { rerender } = renderWithProviders(<RvMapBox {...base} />);
     await waitFor(() => expect(mapViewCalls).toContainEqual(['setZoom', 11]));

@@ -286,7 +286,7 @@ export default function SchedulesNew() {
           </Radio.Group>
 
           {mountedViews.has('groups') && (
-            <div hidden={viewHidden('groups')}><ZoneGroupsTab onOpenSchedule={openBase} /></div>
+            <div hidden={viewHidden('groups')}><ZoneGroupsTab onOpenSchedule={openBase} active={!viewHidden('groups')} /></div>
           )}
           {mountedViews.has('zones') && (
             <div hidden={viewHidden('zones')}><ZonesTab /></div>

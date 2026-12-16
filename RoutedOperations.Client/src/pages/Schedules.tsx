@@ -63,7 +63,7 @@ export default function Schedules() {
         <div hidden={tabHidden('zones')}><ZonesTab /></div>
       )}
       {shouldRender.has('postcode-groups') && (
-        <div hidden={tabHidden('postcode-groups')}><ZoneGroupsTab /></div>
+        <div hidden={tabHidden('postcode-groups')}><ZoneGroupsTab active={!tabHidden('postcode-groups')} /></div>
       )}
     </Box>
   );

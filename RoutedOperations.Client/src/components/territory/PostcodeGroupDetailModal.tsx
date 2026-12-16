@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { StatusBadge } from '../common/StatusBadge';
+import { pickupUseLabel, scheduleTotalsText } from '../../lib/pickupGroupLabels';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -72,6 +73,13 @@ interface Props {
   /** Z7: open a listed schedule in Schedules NEW. Omitted by hosts that
    *  have no schedule editor, in which case the rows stay plain text. */
   onOpenSchedule?: (scheduleId: number) => void;
+  /** UC #1207: delete this group. The host owns the confirm and the API
+   *  call (the row menu's flow); it gets the member count this modal just
+   *  loaded so the confirm names what goes with the group. Omitted, no
+   *  Delete button. */
+  onDelete?: (memberCount: number) => void;
+  /** UC #1207 review F6: a delete of this group is in flight. */
+  deleting?: boolean;
 }
 
 /**
@@ -87,7 +95,7 @@ interface Props {
  * US) but the server hands back one shape, so nothing here branches.
  */
 export function PostcodeGroupDetailModal({
-  groupId, onClose, onEdit, onBindPolygons, initialSide = 'all', onOpenSchedule,
+  groupId, onClose, onEdit, onBindPolygons, initialSide = 'all', onOpenSchedule, onDelete, deleting = false,
 }: Props) {
   const toast = useToast();
   const askConfirm = useConfirm();
@@ -392,6 +400,12 @@ export function PostcodeGroupDetailModal({
           <Group gap={8} align="stretch" wrap="nowrap">
             <Button variant="neutral" onClick={onEdit}>Edit details</Button>
             <Button variant="neutral" onClick={onBindPolygons}>Bind polygons</Button>
+            {/* UC 1207: only on the same fresh condition as the "No schedule
+                references this group" banner. The server still refuses a
+                group with prices or bindings and says why. */}
+            {orphaned && onDelete && (
+              <Button variant="danger" disabled={deleting} onClick={() => onDelete(zoneMemberTotal)}>Delete</Button>
+            )}
           </Group>
           <Button variant="secondary" data-primary="true" onClick={onClose}>Close</Button>
         </Group>
@@ -736,7 +750,7 @@ export function PostcodeGroupDetailModal({
             {shownSchedules.length === 0 ? (
               <Text component="p" fz="xs" fs="italic" className={classes.c3}>
                 {totalSchedules === 0
-                  ? 'No schedule references this group on either side.'
+                  ? 'No live schedule references this group on either side. Retired and switched-off schedules are not listed.'
                   : `No schedule uses this group for ${side === 'delivery' ? 'delivery' : 'pickup'}.`}
               </Text>
             ) : (
@@ -765,7 +779,9 @@ export function PostcodeGroupDetailModal({
                         <Table.Td className={classes.c16}>
                           <Group gap={4} align="stretch" wrap="nowrap">
                             {s.usedForDelivery && <StatusBadge label="Delivery" kind="success" />}
-                            {s.usedForPickup && <StatusBadge label="Pickup" kind="info" />}
+                            {s.usedForPickup && (
+                              <StatusBadge label={pickupUseLabel(s.pickupBooksCollection)} kind="info" />
+                            )}
                           </Group>
                         </Table.Td>
                         <Table.Td className={classes.c21}>{s.dayCount}</Table.Td>
@@ -776,7 +792,11 @@ export function PostcodeGroupDetailModal({
               </Box>
             )}
             <Text component="p" mt={8} className={classes.c5} data-testid="pg-schedules-total">
-              {plural(g.deliveryScheduleCount, 'delivery schedule')}, {plural(g.pickupScheduleCount, 'pickup schedule')}
+              {scheduleTotalsText(
+                g.deliveryScheduleCount,
+                g.pickupScheduleCount,
+                (detail?.schedules ?? []).filter((s) => s.usedForPickup && s.pickupBooksCollection === false).length,
+              )}
             </Text>
           </section>
           )}

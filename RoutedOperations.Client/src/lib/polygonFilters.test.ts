@@ -74,7 +74,7 @@ describe('polygonFilters', () => {
 
   it('app counts follow the search; layer counts follow search and Used by', () => {
     const all = appCounts(P, '');
-    expect(all).toEqual({ SCHEDULES: 2, AUTODISPATCH: 1, ROUTES: 1, ZONE_RATING: 1, PERIMETER: 1, NONE: 2 });
+    expect(all).toEqual({ SCHEDULES: 2, AUTODISPATCH: 1, ROUTES: 1, ZONE_RATING: 1, PERIMETER: 1, RATE_LIMIT: 0, NONE: 2 });
     expect(appCounts(P, 'hamilton').SCHEDULES).toBe(1);
     expect(layerCounts(P, f({ apps: ['SCHEDULES'] }))).toEqual([
       { layer: 'AD', count: 0 },

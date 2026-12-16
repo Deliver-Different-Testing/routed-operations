@@ -127,6 +127,7 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
     public virtual DbSet<BulkZonePostcodeSurcharge> BulkZonePostcodeSurcharges { get; set; }
     public virtual DbSet<BulkZoneRate> BulkZoneRates { get; set; }
     public virtual DbSet<BulkZoneRateSheet> BulkZoneRateSheets { get; set; }
+    public virtual DbSet<BulkZoneRateSheetClient> BulkZoneRateSheetClients { get; set; }
     public virtual DbSet<BulkZonePackageRate> BulkZonePackageRates { get; set; }
     public virtual DbSet<BulkZonePackageRateSet> BulkZonePackageRateSets { get; set; }
     public virtual DbSet<BulkZoneSchedule> BulkZoneSchedules { get; set; }
@@ -169,6 +170,7 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         {
             entity.ToTable("tblBulkJob", t => t.HasTrigger("legacy_trigger"));
             entity.HasKey(e => e.BulkJobId);
+            entity.Property(e => e.ClientCode).HasMaxLength(TblBulkJob.ClientCodeMaxLength);
         });
 
         // Driver Scheduling triggers (see audit 2026-09-10):
@@ -608,6 +610,12 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         {
             entity.HasKey(e => e.Id);
             entity.ToTable("BulkZoneRateSheet");
+        });
+
+        modelBuilder.Entity<BulkZoneRateSheetClient>(entity =>
+        {
+            entity.HasKey(e => new { e.ClientId, e.PostcodeGroupId });
+            entity.ToTable("BulkZoneRateSheetClient");
         });
 
         modelBuilder.Entity<BulkZonePackageRate>(entity =>

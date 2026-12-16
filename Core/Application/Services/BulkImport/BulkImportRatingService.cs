@@ -476,6 +476,8 @@ public partial class BulkImportServiceV2
                         var toState = stateMapping.GetValueOrDefault(firstJob.ToPostCode?.ToString());
                         var totalWeight = group.Sum(j => j.Weight ?? 0);
                         var quantity = group.Sum(j => j.Qty ?? 1);
+                        // UC-1171: only NZ reaches here (US and AU return at PriceExceleratorJobsAsync above),
+                        // and NZ never reads vehicleSizeId. US vehicles come from BulkVehicleDefault in the factory.
                         var vehicleSizeId = IsAuTenant() && firstJob.Size > 0
                             ? (int)firstJob.Size
                             : EstimateVehicleSize(firstJob.Length ?? 1, firstJob.Width ?? 1, firstJob.Height ?? 1, firstJob.Weight ?? 1);
@@ -669,6 +671,7 @@ public partial class BulkImportServiceV2
         var speedNames = await Context.TucJobTypes
             .Where(s => speedIds.Contains(s.UcjtId))
             .ToDictionaryAsync(s => s.UcjtId, s => s.UcjtName);
+        var vehicleNames = await UsVehicleNamesAsync(jobs);
 
         var outcomes = await UsBulkRating.RateAsync(
             jobs, region, speedNames,
@@ -678,7 +681,8 @@ public partial class BulkImportServiceV2
             GetExceleratorRatesAsync,
             zipOptional: isAu,
             // AU dimensions are cm like NZ; the Excelerator proc takes cubic metres for them.
-            metric: isAu);
+            metric: isAu,
+            vehicleNames: vehicleNames);
 
         // schedule is null on the on-demand path (no ScheduleId, OriginLocationId
         // only). The split then leaves ScheduleId / ScheduleName null and the
@@ -703,7 +707,7 @@ public partial class BulkImportServiceV2
                 // non-staff second pass, which saves straight away.
                 SplitJobAndApplyAmount(jobs, job, null, null!, schedule, pendingJobItems: kmPendingJobItems!);
                 job.Amount = null;
-                _usRateErrors[job] = outcome.Error ?? UsBulkRating.NoRateMessage($"speed {job.Speed}", job.DeliveryAddressLine7 ?? string.Empty);
+                _usRateErrors[job] = outcome.Error ?? UsBulkRating.NoRateMessage($"speed {job.Speed}", job.DeliveryAddressLine7 ?? string.Empty, UsBulkRating.VehicleName(job, vehicleNames));
                 unrated.Add(job);
                 Log.Warning("({MessageId}) {Au} rating: {UsRateError} (job {JobJobNumber})", messageId, isAu ? "AU" : "US", _usRateErrors[job], job.JobNumber);
             }
@@ -711,6 +715,28 @@ public partial class BulkImportServiceV2
 
         Log.Information("({MessageId}) {Au} rating priced {RatedCount} of {JobsCount} jobs; {UnratedCount} go back for review", messageId, isAu ? "AU" : "US", rated.Count, jobs.Count, unrated.Count);
         return (rated, unrated, pendingJobItems);
+    }
+
+    /// <summary>
+    /// UC-1171: vehicle names for the US "No rate ... on (vehicle)" message, keyed by the rows'
+    /// Size. Null for AU, whose message is unchanged.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<int, string>?> UsVehicleNamesAsync(IEnumerable<TblBulkJob> jobs)
+    {
+        if (!IsUsTenant())
+        {
+            return null;
+        }
+
+        var ids = jobs.Where(j => j.Size.HasValue).Select(j => j.Size!.Value).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return null;
+        }
+
+        return await Context.VehicleSizes.AsNoTracking()
+            .Where(v => ids.Contains(v.VehicleSizeId))
+            .ToDictionaryAsync(v => v.VehicleSizeId, v => v.VehicleName ?? string.Empty);
     }
 
     /// <summary>
