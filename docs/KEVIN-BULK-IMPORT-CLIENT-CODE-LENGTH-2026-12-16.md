@@ -6,6 +6,18 @@
 **Priority:** High. Cheetah is live and 12 more of its customers will hit this.
 **Baseline:** routed-operations `develop` at `93df843` (15 Dec 2026). The bulk import code is the same on `master`. Use the latest procedure definitions on dbmigrationsv2 master at build time.
 
+## Rev 2 (16 Dec): what Kevin's M0 found, and what Steve decided
+
+Kevin checked the lengths on Urgent, Cheetah, Medical and OTG production (all the same) and ran every case locally in a rolled-back transaction. Where this section and the rest of the spec differ, this section wins.
+
+- **The fix in rev 1 was wrong.** Widening the procedure parameters to 50 while `tucJob` stays at 5 moves the 2628 error to the `tucJob` insert, and breaks NZ on-demand import, which works today by cutting the code to 5.
+- **Decision: table only.** Widen `tblBulkJob.ClientCode` and `tblBulkJob_Archive.ClientCode` to `nvarchar(50)`. Leave the procedures alone. `tucJob` gets the first 5 characters, as it does today. The full code is not needed in `tucJobBooking`.
+- **D1 agreed:** `tucJob.ucjbClientCode` stays at 5. Widening it touches 58 write statements, 74 modules and about 35 triggers. That is its own project.
+- **`DD_stpJob_InsertExcelerator`:** its `@ClientCode` is an unused local. The US scheduled path really fails in `DD_stpBulkScheduleJob_Insert`, which writes to `tblBulkJob`, so widening the column fixes it.
+- **Wider problem, separate card:** 14 other procedures fail today for long codes (create return, add stop, scheduled bulk jobs, NationWide, prebook push). See `KEVIN-CLIENT-CODE-CUT-TO-5-2026-12-16.md`.
+- **Long codes in production:** Cheetah 12 active (longest 10), Medical 7 (longest 16), Urgent 3, OTG none. Two active Medical customers cut to the same 5 characters.
+- **Not something Routed Ops broke:** the old bulk import also errored on long codes.
+
 ## What happened
 
 On 16 December we loaded test deliveries into Cheetah production through Routed Operations > Bulk Import (job type Routed).
@@ -21,10 +33,10 @@ Settings lets a customer code be up to 50 characters. The bulk job table only ho
 
 | Where | Length | Source |
 |---|---|---|
-| `tucClient.ucclCode` | nvarchar(50) | configurator EF model (to confirm on a tenant DB) |
-| `tblBulkJob.ClientCode` | nvarchar(5) | configurator and api EF models (to confirm on a tenant DB) |
-| `tucJob.ucjbClientCode` | varchar(5) | api EF model (to confirm on a tenant DB) |
-| `tucJobBooking.ucbkClientCode` | not known | to confirm |
+| `tucClient.ucclCode` | nvarchar(50) | confirmed by Kevin, `sys.columns`, four production DBs |
+| `tblBulkJob.ClientCode` and `tblBulkJob_Archive.ClientCode` | nvarchar(5) | confirmed |
+| `tucJob.ucjbClientCode` and `tucJobArchive.ucjbClientCode` | varchar(5) | confirmed |
+| `tucJobBooking.ucbkClientCode` | varchar(50) | confirmed |
 
 The schema baseline is a `.bak`, so no migration declares these columns. Check `sys.columns` on a tenant database before writing the migration.
 
@@ -52,7 +64,7 @@ Any tenant with a customer code over 5 characters. Settings has allowed this sin
 
 On Cheetah, 12 more customers have long codes and will fail the same way. A second source is Client Driver accounts, whose codes are `#D` plus the parent's code (`ClientDriver_AccountProcs`), so a 4-character parent already gives a 6-character code.
 
-## The fix
+## The fix (rev 1, replaced by Rev 2 above: steps 2 and 5 are dropped, steps 1, 3 and 4 stand)
 
 1. **Widen the bulk job column.** Migration: `ALTER COLUMN tblBulkJob.ClientCode nvarchar(50)`, keeping its current NULL setting. Check the table's triggers and indexes for `nvarchar(5)` first.
 2. **Widen the procedure parameters on the bulk path** to `nvarchar(50)`: `UTL_stpJob_InsertFromTblBulkJob`, `INT_stpJob_BulkInsert`, `DD_stpJob_InsertExcelerator`. Change the C# parameter Size from 10 to 50.
@@ -68,7 +80,7 @@ On Cheetah, 12 more customers have long codes and will fail the same way. A seco
 ## Related, not in this ticket
 
 - **Rows with no rate are dropped quietly.** `POST /api/bulk-import/import` returns 200 with `success: true` when some rows have no rate. Those rows come back in `jobs[].errorMessage` ("No rate for ... to ...") and are left out. Check the wizard shows them clearly to the user. If it does not, that is a follow-up.
-- **Import and booking page disagree on rates.** Three Cheetah deliveries got "No rate" in the import while the booking page priced the same customer, service and ZIP. Cause not found yet. This goes to Kerran separately.
+- **Import and booking page disagree on rates.** Three Cheetah deliveries got "No rate" in the import while the booking page priced the same customer, service and ZIP. Cause found the same day: the import sends hard-coded vehicle ids. It is Kevin's, in `KEVIN-BULK-IMPORT-VEHICLE-SIZE-NO-RATE-2026-12-16.md`.
 
 ## How to test
 
@@ -76,7 +88,8 @@ On staging, with a test customer whose code is 9 characters:
 
 - [ ] Routed bulk import of 2 rows loads. The bulk jobs list shows the full code.
 - [ ] Release the jobs to live. They are created, on the right customer, and the run name is sensible.
-- [ ] NZ path (`INT_stpJob_BulkInsert`) import with the same customer loads.
+- [ ] NZ path (`INT_stpJob_BulkInsert`) import with the same customer loads, as it does today (code cut to 5 on the job).
+- [ ] US scheduled path (`DD_stpBulkScheduleJob_Insert`) loads for the same customer.
 - [ ] A customer with a 5-character code imports exactly as before.
 - [ ] A code longer than the column (make one of 51+ if Settings allows, or lower the check in a test) gives the plain message, not a SQL error.
 
@@ -84,8 +97,8 @@ On staging, with a test customer whose code is 9 characters:
 
 | # | Milestone | Done when |
 |---|---|---|
-| M0 | Confirm the lengths | `sys.columns` checked on a tenant DB for the four columns above; triggers and indexes on `tblBulkJob` checked; D1 answered |
-| M1 | Column and procedures widened | Migration merged: `tblBulkJob.ClientCode` nvarchar(50) and the three procedure parameters |
-| M2 | Routed Ops code | `HasMaxLength(50)`, C# parameter size, and the pre-save check with a plain message |
+| M0 | Confirm the lengths | Done 16 Dec. Lengths confirmed on four production DBs; D1 agreed; fix changed to table only |
+| M1 | Column widened | Migration merged: `tblBulkJob.ClientCode` and `tblBulkJob_Archive.ClientCode` to nvarchar(50). No procedure changes |
+| M2 | Routed Ops code | `HasMaxLength(50)` on `TblBulkJob.ClientCode`, C# parameter sizes, and a plain message before the save for codes over 50 |
 | M3 | Tested on staging | The test list above passes for a long code and a short code |
 | M4 | Production | Released; one Cheetah customer with a long code imports without changing its code |
