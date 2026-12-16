@@ -366,4 +366,38 @@ public partial class BulkImportUsImportFlowTests
         Assert.NotEqual("2800 North Clybourn Avenue", job.FromAddress);
         Assert.Equal("1 Depot Rd", job.FromAddress);
     }
+
+    // ---- Client code longer than 5 (Cheetah, 16 Dec 2026) ----
+
+    [Fact]
+    public async Task Client_code_longer_than_the_bulk_job_column_is_refused_before_anything_is_saved()
+    {
+        var (svc, seed, _) = NewSvc(BulkImportTestHarness.NewOptionsForImport(), staff: false);
+        var client = seed.TucClients.Single(c => c.UcclId == ClientId);
+        client.UcclCode = new string('X', TblBulkJob.ClientCodeMaxLength + 1);
+        seed.SaveChanges();
+
+        var resp = await svc.Import(Contact, Request(secondPass: true, Row("J1", RatedZip)));
+
+        Assert.False(resp.Success);
+        Assert.Contains("longer than 50 characters", Messages(resp));
+        seed.ChangeTracker.Clear();
+        Assert.Empty(seed.TblBulkJobs);
+    }
+
+    [Fact]
+    public void Client_code_of_exactly_50_characters_is_not_refused_and_51_is()
+    {
+        Assert.Null(BulkImportServiceV2.ClientCodeTooLongRefusal(null));
+        Assert.Null(BulkImportServiceV2.ClientCodeTooLongRefusal(new string('X', TblBulkJob.ClientCodeMaxLength)));
+        Assert.NotNull(BulkImportServiceV2.ClientCodeTooLongRefusal(new string('X', TblBulkJob.ClientCodeMaxLength + 1)));
+    }
+
+    [Fact]
+    public void Bulk_job_client_code_is_mapped_as_50_characters()
+    {
+        using var db = BulkImportTestHarness.Context(BulkImportTestHarness.NewOptions());
+        var property = db.Model.FindEntityType(typeof(TblBulkJob))!.FindProperty(nameof(TblBulkJob.ClientCode))!;
+        Assert.Equal(50, property.GetMaxLength());
+    }
 }

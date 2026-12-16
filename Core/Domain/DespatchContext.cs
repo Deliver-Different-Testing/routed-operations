@@ -170,6 +170,7 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         {
             entity.ToTable("tblBulkJob", t => t.HasTrigger("legacy_trigger"));
             entity.HasKey(e => e.BulkJobId);
+            entity.Property(e => e.ClientCode).HasMaxLength(TblBulkJob.ClientCodeMaxLength);
         });
 
         // Driver Scheduling triggers (see audit 2026-09-10):
