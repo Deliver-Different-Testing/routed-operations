@@ -462,4 +462,20 @@ public class BulkSuburbAliasesTests
         Assert.Contains("delivery 'Nowhereville'", Assert.Single(resp.Messages).Message);
         Assert.Empty(seed.TblBulkJobs.ToList());
     }
+
+    // UC-1171 guard: the routed Size line gained a US arm; NZ still stores the size estimate.
+    // A 500 kg row is over the 400 kg Truck limit, so EstimateVehicleSize gives 3.
+    [Fact]
+    public async Task Nz_500_kg_routed_row_is_still_stored_on_EstimateVehicleSize_3()
+    {
+        var svc = RoutedSvc(out var seed, new TucSuburb { UcsuId = 1, UcsuName = "Ponsonby", PostCode = "1011" });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var request = Routed("Ponsonby", "1011");
+        request.Jobs.Single().Weight = 500;
+
+        var resp = await svc.Import(contactId: 1, request);
+
+        Assert.True(resp.Success, string.Join(" | ", resp.Messages.Select(m => m.Message)));
+        Assert.Equal(3, Assert.Single([.. seed.TblBulkJobs]).Size);
+    }
 }

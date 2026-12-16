@@ -1047,15 +1047,19 @@ export function urgentFieldsFor(
   // reads the same client fields on every render.
   const refAMsg = clientOverrides?.referenceAMessage;
   const refBMsg = clientOverrides?.referenceBMessage;
-  if (isAuTenant) {
+  if (isAuTenant || isUsTenant) {
     // AU books the vehicle the file names (id or name); there is no size estimate to fall back on.
+    // US (UC-1171): optional; a blank cell takes the booking page's default vehicle on the server.
     base.push({
       key: 'vehicle',
       label: 'Vehicle',
-      aliases: ['Vehicle', 'Vehicle Size', 'VehicleSize', 'Vehicle Type', 'Size'],
-      required: true,
+      // A bare "Size" header is AU-only: on a US file it is as likely a package size, which would refuse every row.
+      aliases: ['Vehicle', 'Vehicle Size', 'VehicleSize', 'Vehicle Type', ...(isAuTenant ? ['Size'] : [])],
+      required: isAuTenant,
       showFor: 'both',
     });
+  }
+  if (isAuTenant) {
     // Optional fixed price split: Base + Fuel is the price; Driver Pay overrides the rate's driver pay.
     if (jobType === 'onDemand') {
       base.push(
