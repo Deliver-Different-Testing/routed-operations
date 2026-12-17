@@ -6,6 +6,8 @@ import { useChainPictureSetting } from './useChainPictureSetting';
 
 const api = vi.hoisted(() => ({ getChainPictureEnabled: vi.fn(), saveChainPictureEnabled: vi.fn() }));
 vi.mock('../../../services/chainPicturePreferenceApi', () => api);
+const toast = vi.hoisted(() => ({ show: vi.fn() }));
+vi.mock('../../../context/ToastContext', () => ({ useToast: () => toast }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
@@ -45,5 +47,6 @@ describe('useChainPictureSetting', () => {
     await waitFor(() => expect(api.getChainPictureEnabled).toHaveBeenCalled());
     act(() => result.current[1](true));
     await waitFor(() => expect(result.current[0]).toBe(false));
+    expect(toast.show).toHaveBeenCalledWith('The route picture setting was not saved: no staff record', 'error');
   });
 });

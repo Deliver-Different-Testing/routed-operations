@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '../../../context/ToastContext';
 import { getChainPictureEnabled, saveChainPictureEnabled } from '../../../services/chainPicturePreferenceApi';
 
 export const CHAIN_PICTURE_QUERY_KEY = ['chain-picture-preference'] as const;
@@ -10,6 +11,7 @@ export const CHAIN_PICTURE_QUERY_KEY = ['chain-picture-preference'] as const;
  */
 export function useChainPictureSetting() {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const { data } = useQuery({
     queryKey: CHAIN_PICTURE_QUERY_KEY,
     queryFn: getChainPictureEnabled,
@@ -25,7 +27,10 @@ export function useChainPictureSetting() {
       queryClient.setQueryData(CHAIN_PICTURE_QUERY_KEY, next);
       return { previous };
     },
-    onError: (_error, _next, context) => queryClient.setQueryData(CHAIN_PICTURE_QUERY_KEY, context?.previous ?? false),
+    onError: (error, _next, context) => {
+      queryClient.setQueryData(CHAIN_PICTURE_QUERY_KEY, context?.previous ?? false);
+      toast.show(`The route picture setting was not saved: ${error.message}`, 'error');
+    },
   });
 
   const setEnabled = useCallback((next: boolean) => mutation.mutate(next), [mutation]);
