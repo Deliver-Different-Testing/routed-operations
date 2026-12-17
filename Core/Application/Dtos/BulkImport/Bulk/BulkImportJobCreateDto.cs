@@ -65,7 +65,8 @@ public class BulkImportJobCreateDto
     // The stock size picked in Override Dimensions. It is the item line's name
     // on a P2P job, as a stock size is on the booking page. Null for typed sizes.
     public string? PackageName { get; set; }
-    // AU only: the vehicle's id or name from the file. Replaces the NZ size estimate.
+    // AU (required) and US (optional, UC-1171): the vehicle's id or name from the file. Replaces the
+    // NZ size estimate. On US the server returns the picked id here so the second pass keeps it.
     public string? Vehicle { get; set; }
     // Set by the server from Vehicle; never read from the request.
     public int? VehicleSizeId { get; set; }

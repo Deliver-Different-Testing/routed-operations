@@ -18,9 +18,10 @@ export interface DriverMarker {
   label: string;
 }
 
-// F4: [Timestamp] is the tenant server's own clock (NZ on Cheetah), not
-// UTC, so read the HH:mm as written. new Date() would shift it by the
-// browser's offset.
+// F4: [Timestamp] arrives as the tenant's wall clock with no offset (the
+// API shifts the SQL host's NZ clock into the tenant zone, UC #1169), so
+// read the HH:mm as written. new Date() would shift it by the browser's
+// offset.
 export function fixTimeLabel(timestamp: string | null | undefined): string | null {
   const m = timestamp ? /[T ](\d{2}):(\d{2})/.exec(timestamp) : null;
   return m ? `${m[1]}:${m[2]}` : null;

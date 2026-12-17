@@ -73,8 +73,11 @@ public partial class BulkImportServiceV2
             var truckSpeedIds = isNz
                 ? await Context.TucJobTypes.Where(t => t.TruckJobEntry == true).Select(t => t.UcjtId).ToListAsync()
                 : [];
-            // An AU file names the vehicle; loaded once for the whole file. US keeps Flat Top.
+            // An AU file names the vehicle; loaded once for the whole file. US (UC-1171) takes the
+            // file's vehicle, else the booking page's default, loaded per client (usVehicleChoices).
             var isAu = IsAuTenant();
+            var isUs = IsUsTenant();
+            var usVehicleChoices = new Dictionary<int, (IReadOnlyList<BulkVehicleSize> Sizes, string? ContactDefault)>();
             var staffVehicles = isAu
                 ? await Context.VehicleSizes
                     .Select(v => new BulkVehicle(v.VehicleSizeId, v.VehicleName))
@@ -495,8 +498,30 @@ public partial class BulkImportServiceV2
                         // Uses DD_stpJob_InsertExceleratorAsync (91-param variant); returns
                         // the JobID via output parameter (no post-lookup like NZ). Item
                         // inserts and delivery-note insert mirror the NZ path.
-                        var vehicleSizeId = 2;
-                        if (isAu)
+                        int? vehicleSizeId;
+                        if (isUs)
+                        {
+                            // UC-1171: same rule as the factory. Each row names its own client, so the
+                            // vehicle list and contact default are read once per client. A Vehicle cell
+                            // naming no vehicle of this client fails the row; with no vehicles at all the
+                            // row books with no vehicle, as the factory does.
+                            var usClientId = (int)client.Id;
+                            if (!usVehicleChoices.TryGetValue(usClientId, out var usChoice))
+                            {
+                                usChoice = await LoadUsVehicleChoiceAsync(usClientId, contactId);
+                                usVehicleChoices[usClientId] = usChoice;
+                            }
+
+                            var pick = BulkVehicleDefault.Pick(usChoice.Sizes,
+                                GetStringValue(jobData, "Vehicle", "VehicleSize", "Vehicle Size", "Vehicle Type"), usChoice.ContactDefault);
+                            if (pick.IsRefused)
+                            {
+                                throw new Exception(pick.Error);
+                            }
+
+                            vehicleSizeId = pick.VehicleSizeId;
+                        }
+                        else if (isAu)
                         {
                             var vehicle = BulkVehicleResolver.Resolve(
                                 staffVehicles, GetStringValue(jobData, "Vehicle", "vehicle", "VehicleSize", "Size", "size"));
@@ -507,12 +532,17 @@ public partial class BulkImportServiceV2
 
                             vehicleSizeId = vehicle.VehicleSizeId!.Value;
                         }
+                        else
+                        {
+                            // Neither US nor AU (no or an unknown CountryCode claim): the legacy 2, as before UC-1171.
+                            vehicleSizeId = 2;
+                        }
 
                         var auPrice = NoFixedPrice;
                         if (isAu && !scheduleBooking)
                         {
                             auPrice = await ResolveAuFixedPriceAsync(new AuFixedPriceRow(
-                                (int)client.Id, speedId.Value, vehicleSizeId, amount, baseAmount, fuelAmount, driverPayCell,
+                                (int)client.Id, speedId.Value, vehicleSizeId!.Value, amount, baseAmount, fuelAmount, driverPayCell,
                                 pickUpLatitude, pickUpLongitude, fromState, fromZipCode ?? fromPostCode,
                                 deliveryLatitude, deliveryLongitude, toState, toZipCode ?? toPostCode,
                                 qty ?? 1, itemWeight, itemLength, itemWidth, itemHeight,

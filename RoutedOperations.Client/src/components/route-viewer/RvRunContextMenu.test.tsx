@@ -1,10 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { screen, waitFor, fireEvent } from '@testing-library/react';
+import { cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { RvRunContextMenu } from './RvRunContextMenu';
+import { useRunAssign, type RunAssignScope } from './useRunAssign';
 import type { BulkRun } from '../../services/routeViewerService';
 
 function renderMenu(over: Partial<Parameters<typeof RvRunContextMenu>[0]> = {}) {
@@ -467,5 +468,69 @@ describe('RvRunContextMenu run rows', () => {
     await user.click(await screen.findByText('Kay (K9)'));
     await user.click(screen.getByRole('button', { name: 'Re-assign' }));
     expect(await screen.findByText("Courier code 'K9' is not a current courier.")).toBeInTheDocument();
+  });
+});
+
+// A1 / A4: the Courier cell click (RunViewer -> useRunAssign.openAssign) and
+// the menu's Assign Route must move exactly the same jobs for the same row.
+// If they drift, a cell click on one half of a split run would assign the
+// other driver's jobs too.
+function CellHarness({ scope, onDone }: { scope: RunAssignScope; onDone: () => void }) {
+  const { openAssign, assignDialog } = useRunAssign({ runDate: '2026-08-13', viewMode: 'Outbound', onDone });
+  return (
+    <>
+      <button type="button" onClick={() => { void openAssign(scope); }}>cell</button>
+      {assignDialog}
+    </>
+  );
+}
+
+describe('Assign Route parity: menu vs cell click', () => {
+  beforeEach(() => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, isNetworkPartner: false };
+  });
+
+  it('resolves and sends the same job ids for the same row', async () => {
+    const urls: string[] = [];
+    const sent: number[][] = [];
+    server.use(
+      http.get('/api/runviewer/runs/:runId/jobs', ({ request }) => {
+        urls.push(request.url);
+        // 0 = LH leg (never assignable); 102 is an LHP (inbound) job that
+        // the Outbound view must drop on both paths.
+        return HttpResponse.json({ response: [
+          { jobId: 100 }, { jobId: 0 }, { jobId: 101 },
+          { jobId: 102, jobNumber: '102LHP' },
+        ] });
+      }),
+      http.get('/api/runviewer/couriers/search', () =>
+        HttpResponse.json({ response: [{ courierId: 9, code: 'K9', name: 'Kay' }] })),
+      http.post('/api/runviewer/jobs/assign', async ({ request }) => {
+        sent.push(((await request.json()) as any).jobIds);
+        return HttpResponse.json({ response: { succeeded: 2, failed: 0, errors: [], targetType: 'Courier', targetId: 9, displayName: 'Kay' } });
+      }),
+    );
+    const theRow = { id: 41, name: 'RUN41', courierId: 7, courierCode: 'C7', preAssigned: 0, isMissing: false };
+    const user = userEvent.setup();
+
+    const menuProps = renderMenu({ runId: 41, rows: [theRow], viewMode: 'Outbound' } as any);
+    await user.click(screen.getByText('Assign Route'));
+    await user.click(await screen.findByText('Kay (K9)'));
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(menuProps.onDone).toHaveBeenCalled());
+    cleanup();
+
+    const onDone = vi.fn();
+    renderWithProviders(<CellHarness scope={{ runId: 41, rows: [theRow] as any }} onDone={onDone} />);
+    await user.click(screen.getByRole('button', { name: 'cell' }));
+    await user.click(await screen.findByText('Kay (K9)'));
+    await user.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+
+    expect(urls).toHaveLength(2);
+    expect(urls[1]).toBe(urls[0]);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual(sent[0]);
+    expect([...sent[0]].sort()).toEqual([100, 101]);
   });
 });

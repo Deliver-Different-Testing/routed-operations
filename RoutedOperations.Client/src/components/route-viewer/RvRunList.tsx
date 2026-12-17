@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkRun } from '../../services/routeViewerService';
 import { runRowKey } from '../../lib/runViewerSelection';
 import { Button } from '../common/Button';
+import { RvAssignCell, type PickedCourier } from './RvAssignCell';
 
 // Run List box for the Route Viewer Home module (master Section 7.5).
 // Columns: Run / From / To / Jobs / Status / Velocity / Agent-NP / Courier.
@@ -23,6 +24,7 @@ import { Button } from '../common/Button';
 import type { ViewMode } from '../../lib/runViewerViewMode';
 import { Text, Stack, Group, Box, Table } from '@mantine/core';
 import classes from './RvRunList.module.css';
+import listTable from '../common/listTable.module.css';
 export type { ViewMode };
 
 // #311 / #326: a run split across couriers is several rows with one run id,
@@ -58,6 +60,9 @@ interface Props {
    *  Up/Down arrow-key navigation over the same rows the operator
    *  sees, so arrows stay in sync with column-sort clicks. */
   onVisibleRunsChange?: (keys: string[]) => void;
+  /** Courier picked in the Courier cell's inline search (RvAssignCell).
+   *  Omitted = plain text. */
+  onAssignCourier?: (run: BulkRun, courier: PickedCourier) => Promise<void>;
 }
 
 type SortKey = 'Name' | 'area' | 'Jobs' | 'Status' | 'Velocity' | 'AgentName' | 'CourierName';
@@ -141,6 +146,7 @@ export function RvRunList({
   onDropCourier,
   onDropRunJobs,
   onVisibleRunsChange,
+  onAssignCourier,
 }: Props) {
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('Name');
@@ -215,7 +221,7 @@ export function RvRunList({
       </Group>
 
       <Box flex={1} className={classes.c7}>
-        <Table className={classes.c8}>
+        <Table className={`${listTable.table} ${classes.c8}`}>
           <Table.Thead className={classes.c9}>
             <Table.Tr className={classes.c10}>
               <Th onClick={() => toggleSort('Name')}>Run{sortArrow('Name')}</Th>
@@ -330,23 +336,26 @@ export function RvRunList({
                     )}
                   </Table.Td>
                   <Table.Td className={classes.c20}>
-                    {run.courierName?.trim() ? (
-                      <>
-                        {run.courierName}
-                        {run.courierCode && <Text component="span" className={classes.c5}>:{run.courierCode}</Text>}
-                        {run.courierPercentageFormatted && (
-                          <Text component="span" ml={4} className={classes.c5}>({run.courierPercentageFormatted})</Text>
-                        )}
-                      </>
-                    ) : (
-                      <Text component="span" className={classes.c5}>-</Text>
-                    )}
+                    <RvAssignCell
+                      onPick={onAssignCourier ? (c) => onAssignCourier(run, c) : undefined}
+                      empty={<Text component="span" className={classes.c5}>-</Text>}
+                    >
+                      {run.courierName?.trim() ? (
+                        <>
+                          {run.courierName}
+                          {run.courierCode && <Text component="span" className={classes.c5}>:{run.courierCode}</Text>}
+                          {run.courierPercentageFormatted && (
+                            <Text component="span" ml={4} className={classes.c5}>({run.courierPercentageFormatted})</Text>
+                          )}
+                        </>
+                      ) : null}
+                    </RvAssignCell>
                   </Table.Td>
                 </Table.Tr>
               );
             })}
             {sorted.length === 0 && !isLoading && (
-              <Table.Tr>
+              <Table.Tr data-section>
                 <Table.Td className={classes.c23} colSpan={8}>
                   No runs for this date + filter combination.
                 </Table.Td>

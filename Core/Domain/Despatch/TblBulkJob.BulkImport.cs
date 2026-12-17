@@ -9,6 +9,11 @@ namespace RoutedOperations.Core.Domain.Despatch;
 
 public partial class TblBulkJob
 {
+    // tblBulkJob.ClientCode is nvarchar(50), the same as tucClient.ucclCode
+    // (migration 20261218160000_BulkJobClientCodeWiden50). It was nvarchar(5),
+    // so a client with a longer code failed the import with SQL error 2628.
+    public const int ClientCodeMaxLength = 50;
+
     public string PickupAddressLine1 { get; set; }
     public string PickupAddressLine2 { get; set; }
     public string PickupAddressLine3 { get; set; }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LoadingState } from '../common/LoadingState';
-import { Checkbox, Group, Box } from '@mantine/core';
+import { Checkbox, Group, Box, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
@@ -58,6 +58,11 @@ interface Props {
   runDate: string;
   runJobs: BulkJob[];        // currently drilled run's jobs
   selectedJobId: number | null;
+  /** tucJob id (ucjbID) of the job shown in the Detail panel, incl. a
+   *  linehaul sibling tab. Track sends this to /couriers/position, which
+   *  looks the courier up on tucJob. Not the bulk id: legs have no bulk
+   *  row and a bulk id read as a tucJob id finds an unrelated job (#1189). */
+  trackJobId: number | null;
   /** Same viewMode that drives the Run List. Controls which side(s) of
    *  each job produce a pin: Combined = both, Inbound = pickup only,
    *  Outbound = delivery only. */
@@ -83,7 +88,7 @@ interface Props {
   runCourierId?: number | null;
 }
 
-export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMap, primaryRunKey, extraRunJobs, originLat, originLng, runCourierId }: Props) {
+export function RvMapBox({ runDate, runJobs, selectedJobId, trackJobId, viewMode, runColorMap, primaryRunKey, extraRunJobs, originLat, originLng, runCourierId }: Props) {
   const user = useAuth();
   const [allCouriers, setAllCouriers] = useState(false);
   const [allRuns, setAllRuns] = useState(false);
@@ -133,16 +138,17 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
   );
   const runDriverCourierId = runDriver?.courierId ?? null;
 
-  // Tracked-courier GPS poll. Tied to the currently selected job id so
-  // the endpoint contract (jobId -> that job's courier's last ping)
-  // matches the legacy $scope.refreshLocation flow. 15s cadence per
-  // task spec; disabled unless the operator has ticked "Track".
+  // Tracked-courier GPS poll. Tied to the selected job's tucJob id, the
+  // same id type legacy $scope.refreshLocation sent to
+  // MAP_stpCourierGPS_LastPositionToday_ByJobID (legacy polled the last
+  // job of the drilled run on its own; here the operator picks the job).
+  // 15s cadence per task spec; disabled unless "Track" is ticked.
   const trackedQ = useQuery({
-    queryKey: ['rv-map-tracked-courier', selectedJobId],
-    queryFn: () => routeViewerService.getCourierPosition(selectedJobId!),
-    enabled: trackCourier && selectedJobId != null,
+    queryKey: ['rv-map-tracked-courier', trackJobId],
+    queryFn: () => routeViewerService.getCourierPosition(trackJobId!),
+    enabled: trackCourier && trackJobId != null,
     staleTime: 10_000,
-    refetchInterval: trackCourier && selectedJobId != null ? 15_000 : false,
+    refetchInterval: trackCourier && trackJobId != null ? 15_000 : false,
   });
 
   const apiKey = user.googleMapsKey;
@@ -439,7 +445,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
   useEffect(() => {
     if (!mapReady || !mapRef.current) return;
     const g = (window as any).google;
-    if (!trackCourier || !trackedQ.data || trackedQ.data.courierId === runDriverCourierId) {
+    if (!trackCourier || !trackedQ.data || trackedQ.isError || trackedQ.data.courierId === runDriverCourierId) {
       if (carMarkerRef.current) {
         carMarkerRef.current.setMap(null);
         carMarkerRef.current = null;
@@ -467,7 +473,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
         zIndex: CAR_Z_INDEX,
       });
     }
-  }, [mapReady, trackCourier, trackedQ.data, runDriverCourierId]);
+  }, [mapReady, trackCourier, trackedQ.data, trackedQ.isError, runDriverCourierId]);
 
   // Cleanup: drop every marker + polyline + timer on unmount so a
   // remount does not leak Google Maps overlays into a stale map ref.
@@ -509,6 +515,21 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
     infoWindowRef.current?.close?.();
   }, []);
 
+  // UC #1189: say why Track draws no car instead of showing nothing. The
+  // endpoint returns null when the job has no courier, the courier has no
+  // fix today, or the job is outside the caller's branches, so the text
+  // names no reason. On a failed poll the old car is removed (it is stale).
+  const trackStatus: string | null = !trackCourier || trackJobId == null
+    ? null
+    : trackedQ.isError
+      ? 'Track failed'
+      : trackedQ.data === null
+          || (trackedQ.data && (num(trackedQ.data.latitude) == null || num(trackedQ.data.longitude) == null))
+        ? 'No position for this job today'
+        : trackedQ.data && trackedQ.data.courierId === runDriverCourierId
+          ? 'Run driver (car on map)'
+          : null;
+
   return (
     <RvBox
       title="Map"
@@ -532,11 +553,16 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, viewMode, runColorMa
             label="Track"
             checked={trackCourier}
             onChange={(e) => setTrackCourier(e.target.checked)}
-            disabled={selectedJobId == null}
-            title={selectedJobId == null
+            disabled={trackJobId == null}
+            title={trackJobId == null
               ? 'Select a job to track its courier'
               : 'Poll the selected job courier GPS every 15s'}
           />
+          {trackStatus && (
+            <Text component="span" fz="xs" className={classes.c3} data-testid="rv-track-status">
+              {trackStatus}
+            </Text>
+          )}
           <Button
             variant="neutral"
             size="sm"

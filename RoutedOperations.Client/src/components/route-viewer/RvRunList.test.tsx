@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/test/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { RvRunList, type ViewMode } from './RvRunList';
 import type { BulkRun } from '../../services/routeViewerService';
@@ -97,6 +99,60 @@ describe('RvRunList', () => {
     const user = userEvent.setup();
     await user.click(screen.getByText('RUN-5'));
     expect(props.onSelect).toHaveBeenCalledWith('5||0', expect.any(Object));
+  });
+
+  // A1 + Kevin's dispatch-web look: an empty Courier cell must offer an
+  // obvious Assign chip (George 2026-12-16: clicking "-" did nothing and an
+  // operator thought assigning was broken). FIX4: the chip opens an inline
+  // courier search, like despatchweb CourierCell, and never selects the row.
+  it('empty Courier cell: the Assign chip opens the courier search, not onSelect', async () => {
+    const run = mkRun({ id: 7, courierName: null, courierCode: null });
+    const props = renderList({ runs: [run], onAssignCourier: vi.fn() });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Assign courier' }));
+    expect(screen.getByRole('textbox', { name: 'Search courier' })).toHaveFocus();
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('a picked courier goes to onAssignCourier with the row it was picked on', async () => {
+    server.use(http.get('/api/runviewer/couriers/search', () =>
+      HttpResponse.json({ response: [{ courierId: 31, code: 'DD1', name: 'Dana Driver' }] })));
+    const run = mkRun({ id: 7, courierName: null, courierCode: null });
+    const props = renderList({ runs: [run], onAssignCourier: vi.fn().mockResolvedValue(undefined) });
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Assign courier' }));
+    await user.type(screen.getByRole('textbox', { name: 'Search courier' }), 'dana');
+    await user.click(await screen.findByRole('option', { name: 'Dana Driver (DD1)' }));
+    expect(props.onAssignCourier).toHaveBeenCalledWith(run, expect.objectContaining({ courierId: 31, code: 'DD1' }));
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('assigned Courier cell keeps the name as a re-assign link', async () => {
+    const run = mkRun({ id: 8, courierName: 'Kev', courierCode: 'KEV' });
+    const props = renderList({ runs: [run], onAssignCourier: vi.fn() });
+    const link = screen.getByTitle('Assign courier');
+    expect(link.tagName).toBe('BUTTON');
+    expect(link).toHaveTextContent('Kev');
+    // a11y: screen readers hear the action plus who holds the run now.
+    expect(link).toHaveAccessibleName('Assign courier: Kev:KEV');
+    const user = userEvent.setup();
+    await user.click(link);
+    expect(screen.getByRole('textbox', { name: 'Search courier' })).toBeInTheDocument();
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  // FIX4 (Steve + George 2026-12-17): Agents and Network Partners are
+  // assigned only from the right-click Assign Route dialog.
+  it('Agent cell stays plain text even when courier assign is on', () => {
+    renderList({ runs: [mkRun({ agentName: 'Northshore' })], onAssignCourier: vi.fn() });
+    expect(screen.getByText('Northshore').closest('button')).toBeNull();
+    expect(screen.queryByTitle('Assign agent')).toBeNull();
+  });
+
+  it('cells are plain text when no assign handlers are passed', () => {
+    renderList({ runs: [mkRun({ courierName: null, courierCode: null })] });
+    expect(screen.queryByText('Assign')).toBeNull();
+    expect(screen.queryByTitle('Assign courier')).toBeNull();
   });
 
   it('switches view mode when Inbound clicked', async () => {

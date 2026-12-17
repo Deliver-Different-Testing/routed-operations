@@ -1,0 +1,65 @@
+/*
+ * Context-menu surface shared by the Route Viewer job and run menus. Matches the
+ * DespatchWeb job-list context menu (a Mantine Menu on the glass panel): 4px dropdown
+ * padding, 240px wide (200 min, 320 max), 16px item gap, sm text, sm item radius,
+ * default-hover item highlight and a Mantine divider. The cockpit RowContextMenu uses
+ * a real Mantine Menu and gets the same metrics from Mantine itself.
+ */
+
+.dropdown {
+  composes: glassPanel from '../../styles/dropdownSurface.module.css';
+  padding: 4px;
+  width: 240px;
+  min-width: 200px;
+  max-width: 320px;
+  font-size: var(--mantine-font-size-sm);
+  line-height: var(--mantine-line-height-sm);
+}
+
+.label {
+  padding: calc(var(--mantine-spacing-xs) / 1.5) var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--mantine-color-dimmed);
+}
+
+.divider {
+  margin: 4px 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: calc(var(--mantine-spacing-xs) / 1.5) var(--mantine-spacing-sm);
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--mantine-color-text);
+  cursor: pointer;
+}
+
+.item:hover:not(:disabled) {
+  background-color: var(--mantine-color-default-hover);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.item:disabled {
+  color: var(--mantine-color-dimmed);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-right: var(--mantine-spacing-xs);
+}

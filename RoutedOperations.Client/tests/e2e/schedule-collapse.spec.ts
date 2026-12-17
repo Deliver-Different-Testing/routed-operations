@@ -413,8 +413,9 @@ test.describe('Schedule collapse - what the operator sees', () => {
   test('a schedule the database declines to collapse says why and stays open', async ({ page }) => {
     // The save SUCCEEDED. Closing here would show the operator a clean save
     // with no hint that two of their days disagree, or why the occurrences
-    // field is still unavailable. The reason is shown verbatim, naming the
-    // real obstacle rather than a translated approximation.
+    // field is still unavailable. UC #1209: the reason is put into plain
+    // words; the raw database code meant nothing to an operator, and the
+    // old leading "Saved." read as a failure.
     await stubApis(page, { refusalOnSave: 'WindowVariesByDay;' });
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
@@ -424,9 +425,10 @@ test.describe('Schedule collapse - what the operator sees', () => {
 
     const notice = page.getByTestId('schedule-convert-notice');
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText('Saved.');
+    await expect(notice).toContainText('Your changes are saved.');
     await expect(notice).toContainText('one row per day');
-    await expect(notice).toContainText('WindowVariesByDay');
+    await expect(notice).toContainText('the start or end time is not the same on every day');
+    await expect(notice).not.toContainText('WindowVariesByDay');
 
     // Still open, so the operator can read it and act.
     await expect(page.getByTestId('schedule-occurrences-ahead-input')).toBeVisible();

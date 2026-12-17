@@ -15,7 +15,7 @@ describe('ClientMultiPicker disabled', () => {
       <ClientMultiPicker selected={[]} onChange={() => {}} placeholder="Add a schedule first" disabled />,
     );
 
-    const trigger = screen.getByRole('textbox', { name: 'Clients' });
+    const trigger = screen.getByRole('combobox', { name: 'Clients' });
     expect(trigger).toBeDisabled();
     await user.click(trigger);
     expect(screen.queryByRole('listbox')).toBeNull();

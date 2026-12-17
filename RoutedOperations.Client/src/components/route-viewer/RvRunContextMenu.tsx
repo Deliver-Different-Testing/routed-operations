@@ -3,12 +3,15 @@ import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useToast } from '../../context/ToastContext';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
-import { matchesViewMode, type ViewMode } from '../../lib/runViewerViewMode';
-import { runRowJobFilters } from '../../lib/runViewerSelection';
-import { formatRunAssignToast } from '../../lib/assignmentToast';
-import { AssignRouteDialog } from './AssignRouteDialog';
+import { type ViewMode } from '../../lib/runViewerViewMode';
+import {
+  noJobsMessage, resolveScopedJobs, rowOffersReassign, useRunAssign,
+  type RunAssignScope, type RunMenuJobFilters, type RunMenuRow, type ScopedRunJob,
+} from './useRunAssign';
 import { TransferRouteDialog } from './TransferRouteDialog';
 import { Box } from '@mantine/core';
+import { iconForMenuLabel } from '../common/contextMenuIcons';
+import menuStyles from '../common/contextMenu.module.css';
 import classes from './RvRunContextMenu.module.css';
 
 // Route Viewer run-list right-click menu (master Section 7.10 runListMenu).
@@ -43,24 +46,12 @@ import classes from './RvRunContextMenu.module.css';
 // selected, Assign Route collects every row's jobs into one dialog.
 // Pre-assigned rows offer Re-assign / Unassign driver, and the courier is
 // picked in AssignRouteDialog's courier mode instead of window.prompt.
+//
+// 2026-12-17: the job scoping, Assign Route and the courier picker
+// (Pre-assign / Re-assign) live in useRunAssign so the clickable Run List
+// Courier / Agent cells assign exactly the same jobs as this menu.
 
-export interface RunMenuJobFilters {
-  group?: string;
-  regionIds?: number[];
-  speedIds?: number[];
-  clientIds?: number[];
-  courierId?: number | null;
-}
-
-/** The Run List row(s) the menu acts on (subset of BulkRun). */
-export interface RunMenuRow {
-  id: number;
-  name?: string | null;
-  courierId?: number | null;
-  courierCode?: string | null;
-  preAssigned?: number | null;
-  isMissing?: boolean;
-}
+export type { RunMenuJobFilters, RunMenuRow };
 
 interface Props {
   x: number;
@@ -87,23 +78,21 @@ interface Props {
   onDone: () => void;
 }
 
-type ScopedRunJob = Pick<BulkJob, 'jobId' | 'jobNumber' | 'fromAddress' | 'runName'>;
-
 export function RvRunContextMenu({
   x, y, runId, rows, runDate, viewMode, filters, visibleJobIds, visibleJobs, onClose, onDone,
 }: Props) {
   const user = useAuth();
   const confirm = useConfirm();
   const toast = useToast();
-  const [assignLoading, setAssignLoading] = useState(false);
-  const [assignJobIds, setAssignJobIds] = useState<number[] | null>(null);
   const [transferLoading, setTransferLoading] = useState(false);
   const [transferJobs, setTransferJobs] = useState<ScopedRunJob[] | null>(null);
-  const [courierPick, setCourierPick] = useState<'preassign' | 'reassign' | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const assignOpen = assignJobIds !== null;
   const transferOpen = transferJobs !== null;
-  const pickOpen = courierPick !== null;
+
+  const scope: RunAssignScope = { runId, rows, visibleJobIds, visibleJobs };
+  const { openAssign, openCourierPick, assignLoading, dialogOpen, assignDialog } = useRunAssign({
+    runDate, viewMode, filters, onDone, onClose,
+  });
 
   const menuRows: RunMenuRow[] = rows && rows.length > 0 ? rows : [{ id: runId }];
   const clicked = menuRows[0];
@@ -111,42 +100,13 @@ export function RvRunContextMenu({
   const rowCourierCode = clicked.courierCode?.trim() || null;
   const rowIsPreAssigned = clicked.preAssigned === 1;
 
-  /** The jobs a run-level action applies to: the grid's visible rows for
-   *  the run on screen, otherwise one fetch per row with the same filters
-   *  the grid uses, narrowed to the row's own courier / pre-assign scope,
-   *  plus the client-side view-mode predicate. */
-  const resolveScopedJobs = async (): Promise<ScopedRunJob[]> => {
-    if (visibleJobIds) {
-      const byId = new Map((visibleJobs ?? []).map((j) => [j.jobId, j] as const));
-      return visibleJobIds.filter((id) => id > 0).map((id) => {
-        const j = byId.get(id);
-        return { jobId: id, jobNumber: j?.jobNumber ?? null, fromAddress: j?.fromAddress ?? null, runName: j?.runName ?? null };
-      });
-    }
-    const perRow = await Promise.all(menuRows.map((r) => {
-      const gridFilters = { group: viewMode, ...filters };
-      return routeViewerService.getRunJobs(r.id, runDate, rows ? runRowJobFilters(r, gridFilters) : gridFilters);
-    }));
-    const seen = new Set<number>();
-    return perRow.flat().filter((j) => {
-      if (j.jobId <= 0 || seen.has(j.jobId) || !matchesViewMode(j, viewMode)) return false;
-      seen.add(j.jobId);
-      return true;
-    });
-  };
-
-  const noJobsMessage = () => {
-    const scope = viewMode === 'Combined' ? 'jobs' : `${viewMode.toLowerCase()} jobs`;
-    return `No ${scope} on ${multi ? 'these runs' : 'this run'} for the current filters.`;
-  };
-
   // Close on outside click / Esc. Skip while a child dialog is open so
   // the operator does not lose the whole flow on the first backdrop
   // click of the dialog itself. Also skip while the Assign Route fetch
   // is in-flight so a stray mousedown does not abort the pending
   // dialog open.
   useEffect(() => {
-    if (assignOpen || transferOpen || pickOpen || assignLoading || transferLoading) return;
+    if (dialogOpen || transferOpen || assignLoading || transferLoading) return;
     const onDown = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) onClose();
     };
@@ -157,28 +117,11 @@ export function RvRunContextMenu({
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [onClose, assignOpen, transferOpen, pickOpen, assignLoading, transferLoading]);
+  }, [onClose, dialogOpen, transferOpen, assignLoading, transferLoading]);
 
-  // Assign Route: resolve the run's jobs with the on-screen filters
-  // (resolveScopedJobs), then open the dialog with the pre-scoped jobIds.
-  // Legacy parity - homeControl.js runListMenu:2189 also pre-computes
-  // jobIds from run.jobs before opening the dialog.
-  const doAssign = async () => {
-    if (assignLoading || assignOpen) return;
-    setAssignLoading(true);
-    try {
-      const ids = (await resolveScopedJobs()).map((j) => j.jobId);
-      if (ids.length === 0) {
-        toast.show(noJobsMessage(), 'error');
-        return;
-      }
-      setAssignJobIds(ids);
-    } catch (e) {
-      toast.show(`Couldn’t load run jobs: ${(e as Error).message}`, 'error');
-    } finally {
-      setAssignLoading(false);
-    }
-  };
+  // Assign Route: useRunAssign resolves the scoped jobs and opens the
+  // dialog (shared with the Run List cell click).
+  const doAssign = () => { void openAssign(scope); };
 
   // Transfer Route: same scope as Assign Route. The dialog gets the jobs
   // explicitly, so it sends their ids (it used to send [] and get a 400).
@@ -186,9 +129,9 @@ export function RvRunContextMenu({
     if (transferLoading || transferOpen) return;
     setTransferLoading(true);
     try {
-      const jobs = await resolveScopedJobs();
+      const jobs = await resolveScopedJobs(scope, { runDate, viewMode, filters });
       if (jobs.length === 0) {
-        toast.show(noJobsMessage(), 'error');
+        toast.show(noJobsMessage(scope, viewMode), 'error');
         return;
       }
       setTransferJobs(jobs);
@@ -202,16 +145,6 @@ export function RvRunContextMenu({
   // Cheetah R2: CAPS route runs (runId = -RouteId) pre-assign too; the
   // server resolves the route's jobs for runDate. Only 0 is not a run.
   const preAssignable = runId !== 0;
-
-  // #816: Pre-assign (and Re-assign on a pre-assigned row) picks the new
-  // driver in the courier picker and sends the row's current driver as
-  // `from`, so the row's jobs move and nobody else's. A route run is sent to
-  // the new driver at once and the toast gives the per-job counts (F1).
-  // The picker shows the SP's error (e.g. an unknown courier code) inline.
-  const pickCourier = async (toCode: string) => {
-    const res = await routeViewerService.preAssignRun(runId, toCode, rowCourierCode, runDate);
-    return formatRunAssignToast(res, `Pre-assigned ${toCode} to run ${clicked.name ?? `#${runId}`}.`);
-  };
 
   // Unassign the row's own driver. The row knows its courier, so there is
   // nothing to type; a row with no driver has nothing to unassign.
@@ -275,7 +208,7 @@ export function RvRunContextMenu({
       <div
         ref={menuRef}
         className={`${classes.c2} ${
-          assignOpen || transferOpen || pickOpen ? classes.c1 : ''
+          dialogOpen || transferOpen ? classes.c1 : ''
         }`}
         style={{ left: x, top: y }}
       >
@@ -299,9 +232,9 @@ export function RvRunContextMenu({
             so it offers Re-assign and Unassign either way. Picking the same
             driver is the resend path (restore, then despatch again). Normal
             runs keep the menu as it was. */}
-        {rowIsPreAssigned || (runId < 0 && rowCourierCode) ? (
+        {rowOffersReassign(clicked, runId) ? (
           <>
-            <MenuItem onClick={() => setCourierPick('reassign')} disabled={!preAssignable}>
+            <MenuItem onClick={() => openCourierPick('reassign', scope)} disabled={!preAssignable}>
               Re-assign to another driver
             </MenuItem>
             <MenuItem onClick={doUnassignDriver} disabled={!rowCourierCode}>
@@ -309,7 +242,7 @@ export function RvRunContextMenu({
             </MenuItem>
           </>
         ) : (
-          <MenuItem onClick={() => setCourierPick('preassign')} disabled={!preAssignable}>
+          <MenuItem onClick={() => openCourierPick('preassign', scope)} disabled={!preAssignable}>
             Pre-assign Run
           </MenuItem>
         )}
@@ -326,7 +259,7 @@ export function RvRunContextMenu({
         </MenuItem>
 
         <Box my={4} className={classes.c3} />
-        <Box px="sm" py={4} tt="uppercase" className={classes.c4}>Unassign</Box>
+        <Box className={classes.c4}>Unassign</Box>
         <MenuItem onClick={() => doUnassign('courier')} disabled={!rowCourierCode}>Courier</MenuItem>
         {!user.isNetworkPartner && <MenuItem onClick={() => doUnassign('agent')}>Agent</MenuItem>}
         {!user.isNetworkPartner && <MenuItem onClick={() => doUnassign('np')}>Network Partner</MenuItem>}
@@ -337,36 +270,7 @@ export function RvRunContextMenu({
         </MenuItem>
       </div>
 
-      {assignJobIds && (
-        <AssignRouteDialog
-          jobIds={assignJobIds}
-          runLabel={multi ? `${menuRows.length} runs` : `run #${runId}`}
-          onClose={() => { setAssignJobIds(null); onClose(); }}
-          onSuccess={(summary, kind) => {
-            setAssignJobIds(null);
-            onClose();
-            toast.show(summary, kind);
-            onDone();
-          }}
-        />
-      )}
-
-      {courierPick && (
-        <AssignRouteDialog
-          jobIds={[]}
-          runLabel={clicked.name ?? `run #${runId}`}
-          courierAction={courierPick === 'reassign'
-            ? { title: 'Re-assign to another driver', submitLabel: 'Re-assign', onPick: pickCourier }
-            : { title: 'Pre-assign run', submitLabel: 'Pre-assign', onPick: pickCourier }}
-          onClose={() => { setCourierPick(null); onClose(); }}
-          onSuccess={(summary) => {
-            setCourierPick(null);
-            onClose();
-            toast.show(summary, 'success');
-            onDone();
-          }}
-        />
-      )}
+      {assignDialog}
 
       {transferJobs && (
         <TransferRouteDialog
@@ -390,6 +294,8 @@ export function RvRunContextMenu({
   );
 }
 
+const iconClass = menuStyles.icon;
+
 function MenuItem({
   onClick,
   disabled,
@@ -399,6 +305,7 @@ function MenuItem({
   disabled?: boolean;
   children: React.ReactNode;
 }) {
+  const menuIcon = typeof children === 'string' ? iconForMenuLabel(children) : null;
   return (
     <button
       type="button"
@@ -410,6 +317,7 @@ function MenuItem({
           : classes.c6
       }`}
     >
+      {menuIcon ? <span className={iconClass}>{menuIcon}</span> : null}
       {children}
     </button>
   );

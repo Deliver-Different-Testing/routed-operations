@@ -525,3 +525,8 @@
   border-color: var(--dd-outline-variant);
   color: var(--mantine-color-text);
 }
+/* UC #1206: a long save refusal in the footer squeezed the buttons to
+   "Canc" / "Sav". The text wraps instead. */
+.footerButton {
+  flex-shrink: 0;
+}

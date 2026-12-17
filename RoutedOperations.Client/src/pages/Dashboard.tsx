@@ -8,9 +8,8 @@ import { isPartnerDeniedPath } from '../lib/partnerAccess';
 import { postcodePluralLabel } from '../lib/tenantLabels';
 import { tenantHour, tenantLongDate } from '../lib/tenantDate';
 import { RoIcon, type RoIconName } from '../components/common/RoIcon';
+import { cx } from '../lib/cx';
 import classes from './Dashboard.module.css';
-
-const cx = (...names: (string | undefined)[]) => names.filter(Boolean).join(' ');
 
 // The Routed Operations home page: one card per page, grouped by what the
 // person is there to do, each with an icon and one plain line saying what

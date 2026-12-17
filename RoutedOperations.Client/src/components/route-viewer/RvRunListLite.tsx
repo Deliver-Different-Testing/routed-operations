@@ -3,7 +3,9 @@ import { Table } from '@mantine/core';
 import type { BulkRun } from '../../services/routeViewerService';
 import { runRowKey } from '../../lib/runViewerSelection';
 import { RvBox } from './RvBox';
+import { RvAssignCell, type PickedCourier } from './RvAssignCell';
 import classes from './RvRunListLite.module.css';
+import listTable from '../common/listTable.module.css';
 
 // Slimmed 6-column run-list variant used by Pre Assigned / Returns /
 // Exceptions boxes (master Sections 7.6 / 7.7 / 7.8). Same row shape
@@ -39,6 +41,9 @@ interface Props {
    *  can drive Up/Down arrow-key navigation over the same rows the
    *  operator sees. */
   onVisibleRunsChange?: (keys: string[]) => void;
+  /** Courier picked in the Courier cell's inline search (RvAssignCell).
+   *  Omitted = plain text. */
+  onAssignCourier?: (run: BulkRun, courier: PickedCourier) => Promise<void>;
 }
 
 const TITLES: Record<Variant, string> = {
@@ -79,7 +84,7 @@ function sortValue(r: BulkRun, key: SortKey): string | number {
   }
 }
 
-export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextMenu, runColorMap, onVisibleRunsChange }: Props) {
+export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextMenu, runColorMap, onVisibleRunsChange, onAssignCourier }: Props) {
   // Per-instance sort state. Each slim box remembers its own column +
   // direction so an operator sorting Preassigned by Courier does not
   // scramble Returns' default alphabetical order.
@@ -120,7 +125,7 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
 
   return (
     <RvBox title={TITLES[variant]}>
-      <Table className={classes.c1}>
+      <Table className={`${listTable.table} ${classes.c1}`}>
         <Table.Thead className={classes.c2}>
           <Table.Tr className={classes.c3}>
             <Table.Th className={thClass} onClick={() => toggleSort('name')}>Run{arrow('name')}</Table.Th>
@@ -157,12 +162,16 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
                 </Table.Td>
                 <Table.Td className={classes.c8}>{r.jobs - r.incompleteJobs}/{r.jobs}</Table.Td>
                 <Table.Td className={classes.c8}>{r.status ?? '-'}</Table.Td>
-                <Table.Td className={classes.c8}>{r.courierName ?? '-'}</Table.Td>
+                <Table.Td className={classes.c8}>
+                  <RvAssignCell onPick={onAssignCourier ? (c) => onAssignCourier(r, c) : undefined}>
+                    {r.courierName?.trim() || null}
+                  </RvAssignCell>
+                </Table.Td>
               </Table.Tr>
             );
           })}
           {sorted.length === 0 && (
-            <Table.Tr>
+            <Table.Tr data-section>
               <Table.Td className={classes.c10} colSpan={6}>
                 None.
               </Table.Td>

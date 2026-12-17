@@ -167,7 +167,12 @@ public record PostcodeGroupScheduleDto(
     bool UsedForDelivery,
     bool UsedForPickup,
     /// <summary>How many of the schedule's day rows reference the group.</summary>
-    int DayCount);
+    int DayCount,
+    /// <summary>UC #1208: true when a day row that holds this group as its
+    /// pickup group also books a collection (BookPickup = 1). False on a
+    /// pickup-side row means the group only limits which sender postcodes
+    /// the schedule is offered to.</summary>
+    bool PickupBooksCollection = false);
 
 /// <summary>Group detail: the group itself plus everything that points at
 /// it. Nothing on the group row gives it force; these references do.</summary>

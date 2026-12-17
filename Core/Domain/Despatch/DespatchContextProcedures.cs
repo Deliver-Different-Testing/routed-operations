@@ -724,7 +724,10 @@ namespace RoutedOperations.Core.Domain.Despatch
                 new SqlParameter
                 {
                     ParameterName = "ClientCode",
-                    Size = 10,
+                    // Full client code (tucClient.ucclCode is nvarchar(50)). The
+                    // proc parameter stays nvarchar(5), so tucJob still gets the
+                    // first 5 characters, as before.
+                    Size = TblBulkJob.ClientCodeMaxLength,
                     Value = clientCode ?? Convert.DBNull,
                     SqlDbType = System.Data.SqlDbType.NVarChar,
                 },

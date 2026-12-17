@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockRouteViewerApis, PALMERSTON_NORTH_REGION_ID } from './fixtures/routeViewerMocks';
+import { job, json } from './fixtures/willCallMocks';
 
 // E2E regression for the Palmerston North "Run 1 missing" bug reported
 // against mssql-prod on 2026-08-21. Root cause was an EF materialisation
@@ -64,6 +65,35 @@ test.describe('Route Viewer /runs regression - Palmerston North Run 1', () => {
     // date, so we're double-checking the render binding not just the API).
     const overviewRow = page.getByRole('row', { name: /Palmerston North/ }).first();
     await expect(overviewRow).toBeVisible();
+  });
+
+  // #1192: route masters lost their gray + italic look after the Tailwind to
+  // Mantine refactor. The row class was built as `${c7}${c9}` with no space,
+  // so the browser saw one unknown class and neither style applied. Asserting
+  // the computed style (not the class tokens) guards the visual itself.
+  test('greys out and italicises a route master row, leaves normal stops alone', async ({ page }) => {
+    await mockRouteViewerApis(page, { runDate: RUN_DATE, includePalmyRun: true });
+    await page.route(/\/api\/runviewer\/runs\/96247\/jobs(\?.*)?$/, (route) =>
+      json(route, {
+        response: [
+          job(5001, 'MASTER01', 96247, 'Run 1', { isRouteMaster: true, runOrder: 1 }),
+          job(5002, 'STOP0002', 96247, 'Run 1', { runOrder: 2 }),
+        ],
+      }),
+    );
+
+    await page.goto(`/route-viewer?runDate=${RUN_DATE}`);
+    await page.getByRole('cell', { name: 'Run 1' }).click();
+
+    const masterRow = page.getByRole('row').filter({ hasText: 'MASTER01' });
+    const stopRow = page.getByRole('row').filter({ hasText: 'STOP0002' });
+    await expect(masterRow.getByText('Route pay')).toBeVisible();
+    await expect(stopRow).toBeVisible();
+
+    await expect(masterRow).toHaveCSS('opacity', '0.6');
+    await expect(masterRow).toHaveCSS('font-style', 'italic');
+    await expect(stopRow).toHaveCSS('opacity', '1');
+    await expect(stopRow).toHaveCSS('font-style', 'normal');
   });
 
   test('renders empty state when the backend returns zero runs', async ({ page }) => {

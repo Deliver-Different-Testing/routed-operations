@@ -32,6 +32,9 @@ const mkJob = (over: Partial<BulkJob> = {}): BulkJob => ({
   ...over,
 });
 
+// Route Viewer passes onAssigned, which is what opts in to the click.
+const withAssign = { onAssigned: () => {} };
+
 function renderDetail(over: Partial<Parameters<typeof RvJobDetail>[0]> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const defaults = { bulkJobId: 1, initialJob: mkJob() };
@@ -58,6 +61,78 @@ describe('RvJobDetail (actions)', () => {
       http.get('/api/runviewer/jobs/pod-photos', () =>
         HttpResponse.json({ response: [] })),
     );
+  });
+
+  // A3: the Courier Name row assigns THIS job only. Sending the whole run's
+  // ids from the job card would move jobs the operator never looked at.
+  // FIX4: inline courier search, like the Run List cell; no dialog.
+  it('Courier Name pick assigns this one job and refreshes the parent', async () => {
+    let payload: any = null;
+    server.use(
+      http.get('/api/runviewer/couriers/search', () =>
+        HttpResponse.json({ response: [{ courierId: 5, code: 'NEW', name: 'New Driver' }] })),
+      http.post('/api/runviewer/jobs/assign', async ({ request }) => {
+        payload = await request.json();
+        return HttpResponse.json({ response: { succeeded: 1, failed: 0, errors: [], targetType: 'Courier', targetId: 5, displayName: 'New Driver' } });
+      }),
+    );
+    const onAssigned = vi.fn();
+    renderDetail({ onAssigned });
+    const user = userEvent.setup();
+    // a11y: the link is announced with the action AND who is assigned now.
+    await user.click(screen.getByRole('button', { name: 'Assign courier: K' }));
+    expect(screen.queryByText('Assign route')).toBeNull();
+    await user.type(screen.getByRole('textbox', { name: 'Search courier' }), 'New');
+    await user.click(await screen.findByRole('option', { name: 'New Driver (NEW)' }));
+    await waitFor(() => expect(payload).not.toBeNull());
+    expect(payload).toEqual({ jobIds: [100], targetType: 'Courier', targetId: 5 });
+    // The parent must refresh the Run List too, or the run row keeps
+    // showing the old driver after a job-card assign.
+    await waitFor(() => expect(onAssigned).toHaveBeenCalledTimes(1));
+  });
+
+  // FIX4 (Steve + George 2026-12-17): Agents and Network Partners are
+  // assigned only from the right-click Assign Route dialog.
+  it('Agent Name stays plain text', () => {
+    renderDetail({ ...withAssign, initialJob: mkJob({ isNpAgent: true, agentName: 'NP Co' }) });
+    expect(screen.getByText('NP Co').closest('button')).toBeNull();
+    expect(screen.queryByTitle('Assign agent')).toBeNull();
+  });
+
+  // The click follows the job right-click menu (Transfer / Assign Courier
+  // for everyone), not the edit-field gate: the real clientTypeId claim is
+  // numeric, so gating on 'Internal' would hide the click from every user.
+  it('assign click is offered with the real numeric clientTypeId claim', () => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, clientTypeId: 1 };
+    renderDetail(withAssign);
+    expect(screen.getByTitle('Assign courier')).toBeInTheDocument();
+  });
+
+  it('LH leg (bulkJobId 0) with a real jobId still gets the assign click', () => {
+    renderDetail({ ...withAssign, bulkJobId: 0, initialJob: mkJob({ bulkJobId: 0, jobId: 555 }) });
+    expect(screen.getByTitle('Assign courier')).toBeInTheDocument();
+  });
+
+  it('no assign click without a real tucJob id', () => {
+    renderDetail({ ...withAssign, initialJob: mkJob({ jobId: 0 }) });
+    expect(screen.queryByTitle('Assign courier')).toBeNull();
+  });
+
+  it('NP users can assign couriers like everyone else', () => {
+    (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, isNetworkPartner: true };
+    renderDetail(withAssign);
+    expect(screen.getByTitle('Assign courier')).toBeInTheDocument();
+  });
+
+  // RvJobDetail is also mounted by Customer Services, Linehaul and Print
+  // Manager, which pass no onAssigned. They keep the plain-text names: an
+  // assign there would not refresh their own lists.
+  it('no assign click when the host passes no onAssigned (CS / Linehaul / Print Manager)', () => {
+    renderDetail();
+    expect(screen.queryByTitle('Assign courier')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Assign courier/ })).toBeNull();
+    expect(screen.getByText('K')).toBeInTheDocument();
+    expect(screen.getByText('AG')).toBeInTheDocument();
   });
 
   it('fires onTransferRoute on Transfer Route click', async () => {

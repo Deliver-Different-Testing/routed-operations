@@ -52,7 +52,7 @@ vi.mock('@testing-library/react', async (importOriginal) => {
   };
   return {
     ...actual,
-    render: (ui: React.ReactElement, options?: Record<string, unknown>) => actual.render(ui, withMantine(options)),
+    render: (ui: React.ReactElement<any>, options?: Record<string, unknown>) => actual.render(ui, withMantine(options)),
     renderHook: (hook: (props: unknown) => unknown, options?: Record<string, unknown>) =>
       actual.renderHook(hook, withMantine(options)),
   };

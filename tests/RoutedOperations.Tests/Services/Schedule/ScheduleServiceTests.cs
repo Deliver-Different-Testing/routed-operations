@@ -2192,6 +2192,53 @@ public class ScheduleServiceTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task UpsertAsync_on_an_old_shape_schedule_blanks_an_unticked_day_a_job_still_references()
+    {
+        // UC #1209 (#2716 Tue 11506, #2623 Wed/Thu on Urgent prod): a day a
+        // tblBulkJob still points at must not be deleted, because the job's
+        // ScheduleId is a live contract. The row stays with its key columns and
+        // loses its window, so the compat view hides it and, since
+        // 20261217120100_ScheduleConvert_SkipBlankDayRows, uspScheduleConvert
+        // skips it. If this flipped to a delete, the job's ScheduleId would
+        // dangle (no FK); if the window survived, the removed day stays bookable.
+        var svc = NewSvcWithSeed(out var seed, out var opts);
+        await using (seed)
+        {
+            var created = await svc.UpsertAsync(ValidRequest());   // Monday and Tuesday
+            var tuesday = seed.TblBulkRunScheduleDays
+                .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 2);
+            seed.BulkZoneSchedules.Add(new BulkZoneSchedule
+            {
+                ScheduleId = tuesday.BulkRunScheduleId, Zone = 9, Active = true
+            });
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await PlantJobOnDayAsync(seed, created.ScheduleId, dayOfWeek: 2);
+
+            var drop = ValidRequest();                             // Monday only
+            drop.ScheduleId = created.ScheduleId;
+            drop.DayWindows =
+            [
+                new DayWindowUpsertRequest { DayOfWeek = 1, StartTime = "08:00", EndTime = "17:00", CutoffDay = 1, CutoffTime = "15:00" }
+            ];
+            await svc.UpsertAsync(drop);
+
+            await using var read = CockpitTestHarness.Context(opts);
+            var kept = read.TblBulkRunScheduleDays
+                .Single(r => r.BulkRunScheduleId == tuesday.BulkRunScheduleId);
+            Assert.Equal(created.ScheduleId, kept.ScheduleId);
+            Assert.Equal((short)2, kept.DayOfWeek);
+            Assert.Null(kept.StartTime);
+            Assert.Null(kept.EndTime);
+            Assert.Null(kept.Region);
+            Assert.DoesNotContain([.. read.BulkZoneSchedules],
+                z => z.ScheduleId == tuesday.BulkRunScheduleId);
+            var monday = read.TblBulkRunScheduleDays
+                .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 1);
+            Assert.NotNull(monday.StartTime);
+        }
+    }
+
     // ─── N2: a header with two live day rows on one weekday ───
     //
     // Prod has 73 live headers shaped like this (VB1, 2026-11-06). The detail
@@ -2281,6 +2328,484 @@ public class ScheduleServiceTests : IDisposable
         Assert.Single([.. read.TblBulkScheduleLinehauls.Where(l => l.BulkRunScheduleId == secondMonday)]);
         var first = read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == firstMonday);
         Assert.Equal(new TimeSpan(8, 0, 0), first.StartTime);
+    }
+
+    // ─── UC #1206 (b): exact duplicate weekday rows merge on save ───
+    //
+    // Urgent prod #521 "Auckland - Hamilton 11am Chilled" has two live rows on
+    // every weekday that book exactly the same run; they differ only in
+    // Description (NULL on one set) and the ids of their linehaul legs. The N2
+    // guard refused every save of it, so ops could not edit the schedule at
+    // all. Decision D3 (2026-12-15): a row that books the same as the row the
+    // screen keeps is one run entered twice, so the save drops it the way it
+    // drops an unticked day (blanked if something references it, deleted with
+    // its zones and legs if not). Rows that really differ still refuse (D4).
+
+    /// <summary>Creates a Mon + Tue schedule with a linehaul leg on Monday,
+    /// then plants a second live Monday that books exactly the same: same
+    /// payload, same zones, a leg with the same content under a new id. Only
+    /// Description differs (NULL on the second row), the #521 shape.</summary>
+    private async Task<(ScheduleService Svc, DbContextOptions<DespatchContext> Opts,
+            int ScheduleId, int FirstMondayId, int TuesdayId, int SecondMondayId)>
+        NewScheduleWithIdenticalDuplicateMondayAsync()
+    {
+        var svc = NewSvcWithSeed(out var seed, out var opts);
+        await using (seed)
+        {
+            var created = await svc.UpsertAsync(ValidRequest());
+            var monday = seed.TblBulkRunScheduleDays
+                .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 1);
+            var tuesday = seed.TblBulkRunScheduleDays
+                .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 2);
+            monday.Description = "11am Akl - Ham";
+            seed.TblBulkScheduleLinehauls.Add(new TblBulkScheduleLinehaul
+            {
+                BulkRunScheduleId = monday.BulkRunScheduleId, Active = true, InsertToBulk = true,
+                Name = "11am Akl - Ham", LegOrder = 1
+            });
+            await seed.SaveChangesAsync();
+
+            // Every column copied, then the id and Description reset.
+            var second = (TblBulkRunScheduleDay)seed.Entry(monday).CurrentValues.ToObject();
+            second.BulkRunScheduleId = 0;
+            second.Description = null;
+            seed.TblBulkRunScheduleDays.Add(second);
+            await seed.SaveChangesAsync();
+            foreach (var z in seed.BulkZoneSchedules.AsNoTracking()
+                         .Where(z => z.ScheduleId == monday.BulkRunScheduleId).ToList())
+                seed.BulkZoneSchedules.Add(new BulkZoneSchedule
+                {
+                    ScheduleId = second.BulkRunScheduleId, Zone = z.Zone, Active = z.Active
+                });
+            seed.TblBulkScheduleLinehauls.Add(new TblBulkScheduleLinehaul
+            {
+                BulkRunScheduleId = second.BulkRunScheduleId, Active = true, InsertToBulk = true,
+                Name = "11am Akl - Ham", LegOrder = 1
+            });
+            await seed.SaveChangesAsync();
+            return (svc, opts, created.ScheduleId, monday.BulkRunScheduleId,
+                tuesday.BulkRunScheduleId, second.BulkRunScheduleId);
+        }
+    }
+
+    /// <summary>What the modal sends for a Mon + Tue schedule: one window per
+    /// weekday with the id of the row it kept, and a new 09:00 start.</summary>
+    private static ScheduleGroupUpsertRequest ModalSave(int scheduleId, int mondayId, int tuesdayId)
+    {
+        var save = ValidRequest();
+        save.ScheduleId = scheduleId;
+        save.DayWindows =
+        [
+            new DayWindowUpsertRequest
+            {
+                Id = mondayId, DayOfWeek = 1, StartTime = "09:00", EndTime = "17:00", CutoffDay = 1,
+                CutoffTime = "15:00"
+            },
+            new DayWindowUpsertRequest
+            {
+                Id = tuesdayId, DayOfWeek = 2, StartTime = "09:00", EndTime = "17:00", CutoffDay = 2,
+                CutoffTime = "15:00"
+            }
+        ];
+        return save;
+    }
+
+    [Fact]
+    public async Task UpsertAsync_merges_an_identical_duplicate_weekday_row_a_job_references_by_blanking_it()
+    {
+        var (svc, opts, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithIdenticalDuplicateMondayAsync();
+        await using (var seed = CockpitTestHarness.Context(opts))
+        {
+            var ctx = (DespatchContext)seed;
+            var date = new DateTime(2026, 12, 15);
+            ctx.TblBulkJobs.Add(new TblBulkJob
+            {
+                JobNumber = "J-DUP", ClientId = 1, ClientCode = "C",
+                BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
+                FromAddress = "F", ToAddress = "T", RunOrder = 1,
+                ScheduleId = secondMonday
+            });
+            // UC #1206 (b) F3: the claimed row is referenced too, so the save
+            // keeps it and the extra row is the one blanked. Without this job
+            // the save would keep the referenced extra row instead (see
+            // UpsertAsync_keeps_the_referenced_identical_duplicate_...).
+            ctx.TblBulkJobs.Add(new TblBulkJob
+            {
+                JobNumber = "J-KEEP", ClientId = 1, ClientCode = "C",
+                BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
+                FromAddress = "F", ToAddress = "T", RunOrder = 1,
+                ScheduleId = firstMonday
+            });
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Before D3 this threw "more than one live day row for Monday".
+        await svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday));
+
+        await using var read = CockpitTestHarness.Context(opts);
+        // The extra row stays (the job's ScheduleId still resolves) but books
+        // nothing: no window, no region, no zones, no legs.
+        var extra = read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == secondMonday);
+        Assert.Equal(scheduleId, extra.ScheduleId);
+        Assert.Equal((short)1, extra.DayOfWeek);
+        Assert.Null(extra.StartTime);
+        Assert.Null(extra.Region);
+        Assert.Empty(read.BulkZoneSchedules.Where(z => z.ScheduleId == secondMonday).ToList());
+        Assert.Empty(read.TblBulkScheduleLinehauls.Where(l => l.BulkRunScheduleId == secondMonday).ToList());
+        Assert.Equal(secondMonday, read.TblBulkJobs.Single(j => j.JobNumber == "J-DUP").ScheduleId);
+        // The kept row took the edit.
+        var kept = read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == firstMonday);
+        Assert.Equal(new TimeSpan(9, 0, 0), kept.StartTime);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_merges_an_unreferenced_identical_duplicate_by_deleting_it_with_its_zones_and_legs()
+    {
+        // The fixture's rows also differ in Description and leg ids, the two
+        // things #521's copies differ in; neither changes what gets booked.
+        var (svc, opts, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithIdenticalDuplicateMondayAsync();
+
+        await svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday));
+
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.DoesNotContain([.. read.TblBulkRunScheduleDays], r => r.BulkRunScheduleId == secondMonday);
+        Assert.Empty(read.BulkZoneSchedules.Where(z => z.ScheduleId == secondMonday).ToList());
+        Assert.Empty(read.TblBulkScheduleLinehauls.Where(l => l.BulkRunScheduleId == secondMonday).ToList());
+        Assert.Equal(
+            new[] { firstMonday, tuesday },
+            read.TblBulkRunScheduleDays.Where(r => r.ScheduleId == scheduleId)
+                .Select(r => r.BulkRunScheduleId).OrderBy(i => i).ToArray());
+    }
+
+    [Fact]
+    public async Task UpsertAsync_still_refuses_a_duplicate_whose_linehaul_leg_differs()
+    {
+        // Same as the identical fixture except the extra row's leg goes to a
+        // different depot. Legs compare by content, not by id, so this is a
+        // second run and must not be merged.
+        var (svc, opts, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithIdenticalDuplicateMondayAsync();
+        await using (var seed = CockpitTestHarness.Context(opts))
+        {
+            var leg = seed.TblBulkScheduleLinehauls.Single(l => l.BulkRunScheduleId == secondMonday);
+            leg.ToDepotId = 4;
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday)));
+        Assert.Contains($"row {secondMonday}", ex.Message);
+
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.NotNull(read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == secondMonday).StartTime);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_refusal_for_differing_duplicates_names_both_row_ids_and_says_nothing_was_saved()
+    {
+        // D4: the operator (or support) has to know WHICH rows to look at.
+        var (svc, _, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithDuplicateMondayAsync();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday)));
+
+        Assert.Contains("more than one live day row for Monday", ex.Message);
+        Assert.Contains($"Monday: this screen shows row {firstMonday}; row {secondMonday} books differently", ex.Message);
+        Assert.Contains("Nothing was saved.", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_unticking_a_day_with_duplicate_rows_drops_all_of_them()
+    {
+        // The request keeps no Monday row and both Monday rows book the same
+        // run, so dropping them all drops nothing the operator did not see.
+        // The job's row is blanked, the other is deleted. Rows that differ
+        // are refused instead (F4, the test below).
+        var (svc, opts, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithIdenticalDuplicateMondayAsync();
+        await using (var seed = CockpitTestHarness.Context(opts))
+        {
+            var ctx = (DespatchContext)seed;
+            var date = new DateTime(2026, 12, 15);
+            ctx.TblBulkJobs.Add(new TblBulkJob
+            {
+                JobNumber = "J-MON", ClientId = 1, ClientCode = "C",
+                BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
+                FromAddress = "F", ToAddress = "T", RunOrder = 1,
+                ScheduleId = firstMonday
+            });
+            await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var save = ModalSave(scheduleId, firstMonday, tuesday);
+        save.DayWindows = [.. save.DayWindows.Where(w => w.DayOfWeek == 2)];
+        await svc.UpsertAsync(save);
+
+        await using var read = CockpitTestHarness.Context(opts);
+        var blanked = read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == firstMonday);
+        Assert.Null(blanked.StartTime);
+        Assert.DoesNotContain([.. read.TblBulkRunScheduleDays], r => r.BulkRunScheduleId == secondMonday);
+        Assert.Empty(read.BulkZoneSchedules.Where(z => z.ScheduleId == secondMonday).ToList());
+        Assert.Empty(read.TblBulkScheduleLinehauls.Where(l => l.BulkRunScheduleId == secondMonday).ToList());
+        Assert.NotNull(read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == tuesday).StartTime);
+    }
+
+    // ─── UC #1206 (b) review fixes F3 / F4 / F6 / F2 (2026-12-15) ───
+
+    /// <summary>Plants a copy of a day row: every column, its zones, pickup
+    /// zones and legs (leg content only, new leg ids). Optionally changes
+    /// the copy's StartTime so it books differently.</summary>
+    private static async Task<int> AddCopyOfDayRowAsync(
+        DbContextOptions<DespatchContext> opts, int sourceRowId, TimeSpan? startTime = null)
+    {
+        await using var seed = CockpitTestHarness.Context(opts);
+        var source = seed.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == sourceRowId);
+        var copy = (TblBulkRunScheduleDay)seed.Entry(source).CurrentValues.ToObject();
+        copy.BulkRunScheduleId = 0;
+        if (startTime.HasValue)
+        {
+            copy.StartTime = startTime;
+        }
+        seed.TblBulkRunScheduleDays.Add(copy);
+        await seed.SaveChangesAsync();
+        foreach (var z in seed.BulkZoneSchedules.AsNoTracking()
+                     .Where(z => z.ScheduleId == sourceRowId).ToList())
+            seed.BulkZoneSchedules.Add(new BulkZoneSchedule
+            {
+                ScheduleId = copy.BulkRunScheduleId, Zone = z.Zone, Active = z.Active
+            });
+        foreach (var z in seed.BulkPickupZoneSchedules.AsNoTracking()
+                     .Where(z => z.ScheduleId == sourceRowId).ToList())
+            seed.BulkPickupZoneSchedules.Add(new BulkPickupZoneSchedule
+            {
+                ScheduleId = copy.BulkRunScheduleId, Zone = z.Zone, Active = z.Active
+            });
+        foreach (var l in seed.TblBulkScheduleLinehauls.AsNoTracking()
+                     .Where(l => l.BulkRunScheduleId == sourceRowId).ToList())
+        {
+            l.Id = 0;
+            l.BulkRunScheduleId = copy.BulkRunScheduleId;
+            seed.TblBulkScheduleLinehauls.Add(l);
+        }
+        await seed.SaveChangesAsync();
+        return copy.BulkRunScheduleId;
+    }
+
+    private static async Task AddJobOnRowAsync(
+        DbContextOptions<DespatchContext> opts, string jobNumber, int dayRowId)
+    {
+        await using var seed = CockpitTestHarness.Context(opts);
+        var ctx = (DespatchContext)seed;
+        var date = new DateTime(2026, 12, 15);
+        ctx.TblBulkJobs.Add(new TblBulkJob
+        {
+            JobNumber = jobNumber, ClientId = 1, ClientCode = "C",
+            BookDate = date, BookTime = date, JobStatus = 0, Speed = 1,
+            FromAddress = "F", ToAddress = "T", RunOrder = 1,
+            ScheduleId = dayRowId
+        });
+        await ctx.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_keeps_the_referenced_identical_duplicate_when_the_claimed_row_is_unreferenced()
+    {
+        // F3. Which of two identical rows the screen happened to show must
+        // not decide whether the schedule can collapse. The claimed row is
+        // referenced by nothing; the extra copy carries a job. Keeping the
+        // claimed row would blank the referenced one beside it, and a blank
+        // row beside a live one stops uspScheduleConvert collapsing the
+        // schedule. Keeping the referenced row lets the claimed one be
+        // deleted outright.
+        var (svc, opts, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithIdenticalDuplicateMondayAsync();
+        await AddJobOnRowAsync(opts, "J-SECOND", secondMonday);
+
+        var dto = await svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday));
+
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.DoesNotContain([.. read.TblBulkRunScheduleDays], r => r.BulkRunScheduleId == firstMonday);
+        var kept = read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == secondMonday);
+        Assert.Equal(new TimeSpan(9, 0, 0), kept.StartTime);
+        Assert.Equal(secondMonday, read.TblBulkJobs.Single(j => j.JobNumber == "J-SECOND").ScheduleId);
+        // The kept row has exactly one set of children (the request's), the
+        // deleted row has none left.
+        Assert.Empty(read.BulkZoneSchedules.Where(z => z.ScheduleId == firstMonday).ToList());
+        Assert.Empty(read.TblBulkScheduleLinehauls.Where(l => l.BulkRunScheduleId == firstMonday).ToList());
+        // The response the modal reseeds from names the kept row for Monday.
+        Assert.Equal(
+            new int?[] { secondMonday },
+            dto.DayWindows.Where(d => d.DayOfWeek == 1).Select(d => d.Id).ToArray());
+    }
+
+    [Fact]
+    public async Task UpsertAsync_keeps_the_lowest_referenced_copy_when_several_identical_copies_are_referenced()
+    {
+        var (svc, opts, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithIdenticalDuplicateMondayAsync();
+        var thirdMonday = await AddCopyOfDayRowAsync(opts, secondMonday);
+        await AddJobOnRowAsync(opts, "J-2", secondMonday);
+        await AddJobOnRowAsync(opts, "J-3", thirdMonday);
+
+        await svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday));
+
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.DoesNotContain([.. read.TblBulkRunScheduleDays], r => r.BulkRunScheduleId == firstMonday);
+        Assert.Equal(new TimeSpan(9, 0, 0),
+            read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == secondMonday).StartTime);
+        Assert.Null(read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == thirdMonday).StartTime);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_unticking_a_day_whose_duplicate_rows_differ_is_refused_and_names_them()
+    {
+        // F4. The screen shows one Monday row. Unticking Monday must not
+        // drop a second Monday run the operator never saw.
+        var (svc, opts, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithDuplicateMondayAsync();
+
+        var save = ModalSave(scheduleId, firstMonday, tuesday);
+        save.DayWindows = [.. save.DayWindows.Where(w => w.DayOfWeek == 2)];
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(save));
+
+        Assert.Contains($"Monday: rows {firstMonday} and {secondMonday} book differently.", ex.Message);
+        Assert.Contains("Nothing was saved.", ex.Message);
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.NotNull(read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == firstMonday).StartTime);
+        Assert.NotNull(read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == secondMonday).StartTime);
+        Assert.Single([.. read.BulkZoneSchedules.Where(z => z.ScheduleId == secondMonday)]);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_refusal_lists_the_days_with_commas_and_and_and_says_the_rows_book_differently()
+    {
+        // F6: one plain sentence, not "for Monday, Tuesday and the rows differ (...)".
+        var (svc, opts, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewScheduleWithDuplicateMondayAsync();
+        var secondTuesday = await AddCopyOfDayRowAsync(opts, tuesday, new TimeSpan(19, 0, 0));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday)));
+
+        Assert.Equal(
+            $"Schedule #{scheduleId} has more than one live day row for Monday and Tuesday, "
+            + "and those rows book differently. "
+            + $"Monday: this screen shows row {firstMonday}; row {secondMonday} books differently. "
+            + $"Tuesday: this screen shows row {tuesday}; row {secondTuesday} books differently. "
+            + "This screen shows only one row per day and cannot choose between them. "
+            + "Nothing was saved. Ask support to merge the duplicate rows first.",
+            ex.Message);
+    }
+
+    [Fact]
+    public void JoinDayNames_uses_commas_and_a_final_and()
+    {
+        Assert.Equal("Monday", ScheduleService.JoinWithAnd(["Monday"]));
+        Assert.Equal("Monday and Tuesday", ScheduleService.JoinWithAnd(["Monday", "Tuesday"]));
+        Assert.Equal("Monday, Tuesday and Wednesday",
+            ScheduleService.JoinWithAnd(["Monday", "Tuesday", "Wednesday"]));
+    }
+
+    // F2: a referenced copy blanked beside the live row keeps the schedule
+    // from collapsing (uspScheduleConvert keeps such a row in @days, see
+    // 20261217120100 lines 262-267), and every reason it then gives comes
+    // from the blank row. The save says so in plain words instead of
+    // "ask support to merge them".
+
+    /// <summary>The reasons uspScheduleConvert gave for local NZ #185 after
+    /// its referenced Thursday copy was blanked beside the live row
+    /// (review1206bfix/f2_185.out, full width), moved to Monday. The blank
+    /// row's NULL cutoff adds CutoffExceptionNotExpressible for its day.</summary>
+    private const string BlankBesideLiveReasons =
+        "DuplicateDay:1:distinct-windows-needs-split;WindowVariesByDay;PayloadVaries:AutoBook;"
+        + "PayloadVaries:Description;PayloadVaries:MaxJobs;PayloadVaries:Region;PayloadVaries:SpeedId;"
+        + "CutoffExceptionNotExpressible:1;";
+
+    private async Task<(ScheduleService Svc, DbContextOptions<DespatchContext> Opts,
+            IScheduleConverter Converter, int ScheduleId, int FirstMonday, int Tuesday, int SecondMonday)>
+        NewSavedScheduleWithBlankRowBesideLiveMondayAsync()
+    {
+        var svc = NewSvcWithSeed(out var seed, out var opts, out var converter);
+        await using (seed)
+        {
+            var created = await svc.UpsertAsync(ValidRequest());
+            var monday = seed.TblBulkRunScheduleDays.AsNoTracking()
+                .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 1).BulkRunScheduleId;
+            var tuesday = seed.TblBulkRunScheduleDays.AsNoTracking()
+                .Single(r => r.ScheduleId == created.ScheduleId && r.DayOfWeek == 2).BulkRunScheduleId;
+            var second = await AddCopyOfDayRowAsync(opts, monday);
+            await AddJobOnRowAsync(opts, "J-1", monday);
+            await AddJobOnRowAsync(opts, "J-2", second);
+            return (svc, opts, converter, created.ScheduleId, monday, tuesday, second);
+        }
+    }
+
+    [Fact]
+    public async Task UpsertAsync_says_plainly_when_only_a_kept_blank_row_stops_the_collapse()
+    {
+        var (svc, opts, converter, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewSavedScheduleWithBlankRowBesideLiveMondayAsync();
+        converter.ConvertAsync(Arg.Any<DbContext>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<string>())
+            .Returns(new ScheduleConvertResult { CanConvert = false, Reasons = BlankBesideLiveReasons });
+
+        var dto = await svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday));
+
+        await using var read = CockpitTestHarness.Context(opts);
+        Assert.Null(read.TblBulkRunScheduleDays.Single(r => r.BulkRunScheduleId == secondMonday).StartTime);
+        Assert.Equal(ScheduleService.KeptBlankRowReason + ":1;", dto.ConvertRefusalReasons);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_keeps_the_convert_reasons_when_the_live_days_really_differ()
+    {
+        // Same blank Monday copy, but Tuesday's live window really differs,
+        // so WindowVariesByDay is not only the blank row's doing.
+        var (svc, _, converter, scheduleId, firstMonday, tuesday, _) =
+            await NewSavedScheduleWithBlankRowBesideLiveMondayAsync();
+        converter.ConvertAsync(Arg.Any<DbContext>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<string>())
+            .Returns(new ScheduleConvertResult { CanConvert = false, Reasons = BlankBesideLiveReasons });
+        var save = ModalSave(scheduleId, firstMonday, tuesday);
+        save.DayWindows[1].StartTime = "10:00";
+
+        var dto = await svc.UpsertAsync(save);
+
+        Assert.Equal(BlankBesideLiveReasons, dto.ConvertRefusalReasons);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_keeps_the_convert_reasons_when_a_reason_has_nothing_to_do_with_the_blank_row()
+    {
+        var (svc, _, converter, scheduleId, firstMonday, tuesday, _) =
+            await NewSavedScheduleWithBlankRowBesideLiveMondayAsync();
+        var reasons = BlankBesideLiveReasons + "ShopWindowReferenced:12;";
+        converter.ConvertAsync(Arg.Any<DbContext>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<string>())
+            .Returns(new ScheduleConvertResult { CanConvert = false, Reasons = reasons });
+
+        var dto = await svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday));
+
+        Assert.Equal(reasons, dto.ConvertRefusalReasons);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_keeps_the_convert_reasons_for_two_live_rows_on_one_day()
+    {
+        // A DuplicateDay on a weekday with no blank row is not the blank
+        // row's doing, so the procedure's reason stays. (The Tuesday copy is
+        // identical and unreferenced, so this save deletes it; the stubbed
+        // reason then names a day with one live row and nothing blank.)
+        var (svc, opts, converter, scheduleId, firstMonday, tuesday, secondMonday) =
+            await NewSavedScheduleWithBlankRowBesideLiveMondayAsync();
+        converter.ConvertAsync(Arg.Any<DbContext>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<string>())
+            .Returns(new ScheduleConvertResult { CanConvert = false, Reasons = "DuplicateDay:2:identical-safe-to-drop-higher-id;" });
+        await AddCopyOfDayRowAsync(opts, tuesday);
+        var save = ModalSave(scheduleId, firstMonday, tuesday);
+
+        var dto = await svc.UpsertAsync(save);
+
+        Assert.Equal("DuplicateDay:2:identical-safe-to-drop-higher-id;", dto.ConvertRefusalReasons);
     }
 
     // ─── Copy of a source with two live rows on one weekday (13 Nov) ───
