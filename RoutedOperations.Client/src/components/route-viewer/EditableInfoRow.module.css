@@ -8,6 +8,43 @@
   color: var(--mantine-color-text);
 }
 
+/* AssignInfoRow value: may shrink to the card width, right-aligned even
+   after wrapping under the label. The chip shrinks with it (its label
+   clips) and an assigned name wraps anywhere rather than overflowing.
+   Scoped here so the Run List table cells keep their one-line look. */
+.assignValue {
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+  overflow-wrap: anywhere;
+
+  & button {
+    max-width: 100%;
+  }
+
+  /* Inline courier search open: take the full card width under the label. */
+  &:has(input) {
+    flex-basis: 100%;
+  }
+}
+
+/* A card too narrow for the whole chip (about 5rem, e.g. four cards side
+   by side in the default layout) gets an icon-only chip instead of a
+   clipped "Ass". The chip keeps its title and aria-label. */
+.assignRow {
+  container-type: inline-size;
+}
+
+@container (width < 5.25rem) {
+  .assignValue :global(.mantine-Button-label) {
+    display: none;
+  }
+
+  .assignValue :global(.mantine-Button-section) {
+    margin-inline-end: 0;
+  }
+}
+
 .c3 {
   color: var(--mantine-color-dimmed);
 }
