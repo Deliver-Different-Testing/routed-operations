@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Popover, Text} from '@mantine/core';
-import {IconArrowUpRight, IconBolt, IconBox, IconHeartHandshake, IconListCheck, IconMessage} from '@tabler/icons-react';
+import {IconBolt, IconBox, IconHeartHandshake, IconListCheck, IconMessage} from '@tabler/icons-react';
 import type {ChainBadge, ChainLeg, ChainModel, ChainStop} from './chain/chainModel';
 import {Facts, marksOf} from './helpers';
 import {FieldMappings} from './FieldMappings';
@@ -10,7 +10,7 @@ import classes from './line.module.css';
 const MARK_ICON: Record<string, typeof IconBolt> = {workflow: IconListCheck, automation: IconBolt, notification: IconMessage, tote: IconBox};
 const iconOf = (b: ChainBadge) => (b.label === 'Partner carrier' ? IconHeartHandshake : MARK_ICON[b.kind] ?? IconBolt);
 
-/** Where each small icon is set up: the Settings menu routes (admin-settings-menu App.tsx). */
+/** Where each small icon is set up in the Settings menu. */
 const SETTINGS: Record<string, {crumb: string; path: string}> = {
     workflow: {crumb: 'Automations › App Workflows', path: '/automations/app-workflows'},
     automation: {crumb: 'Automations', path: '/automations'},
@@ -19,17 +19,9 @@ const SETTINGS: Record<string, {crumb: string; path: string}> = {
 };
 
 function SettingsLink({badge}: {badge: ChainBadge}) {
-    const [told, setTold] = useState(false);
     const to = SETTINGS[badge.label === 'Partner carrier' ? 'partner' : badge.kind];
     if (!to) return null;
-    return (
-        <div className={classes.settings}>
-            <a href={to.path} data-settings-path={to.path} onClick={e => { e.preventDefault(); e.stopPropagation(); setTold(true); }}>
-                See more in Settings <IconArrowUpRight size={13} stroke={2} />
-            </a>
-            <span>{to.crumb}{told ? ` (${to.path}). Not connected in this lab.` : ''}</span>
-        </div>
-    );
+    return <div className={classes.settings}><span>Set up in Settings &rsaquo; {to.crumb}</span></div>;
 }
 
 export const marks = (badges: ChainBadge[], model: ChainModel, partner?: string) =>
