@@ -1,0 +1,160 @@
+/* Colours follow the job status tone, as the Job Details header pill does. */
+.root {
+    /* Colours come from the Mantine theme tokens: no literal hex in this repo. */
+    --t-done: var(--mantine-color-green-6);
+    --t-dispatched: var(--mantine-color-brand-filled);
+    --t-pending: var(--mantine-color-dimmed);
+    --t-void: var(--mantine-color-red-6);
+    --t-plan: var(--mantine-color-brand-filled);
+    --rail: 3px;
+    --mid: 20px;
+    color: var(--mantine-color-text);
+    font-size: 12px;
+    min-width: 0;
+    padding: 6px 8px 4px;
+    container-type: inline-size;
+}
+/* the header sheds detail as the pane narrows; the same facts are in the hovers */
+@container (max-width: 760px) { .legend { display: none; } }
+@container (max-width: 420px) { .route { display: none; } }
+[data-tone='done'] { --tone: var(--t-done); }
+[data-tone='dispatched'] { --tone: var(--t-dispatched); }
+[data-tone='pending'] { --tone: var(--t-pending); }
+[data-tone='void'] { --tone: var(--t-void); }
+[data-tone='plan'] { --tone: var(--t-plan); }
+
+.head { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; padding: 0 2px 4px; min-height: 22px; }
+.head > * { flex: 0 0 auto; }
+.head > .route { flex: 1 1 0; min-width: 0; }
+.head > .toggle { margin-left: auto; }
+.legend + .toggle { margin-left: 0; }
+.head b { font-size: 13px; }
+.head > span { color: var(--mantine-color-dimmed); }
+.route { overflow: hidden; text-overflow: ellipsis; }
+.legend { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; flex: 0 0 auto; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-left: 6px; background: var(--tone); box-sizing: border-box; }
+.legend i[data-tone='done'] { background: none; border: 2px solid var(--tone); }
+.toggle {
+    flex: 0 0 auto; border: 1px solid var(--mantine-color-default-border); background: var(--mantine-color-body); color: var(--mantine-color-text);
+    border-radius: 999px; padding: 1px 9px; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.toggle:hover { background: var(--mantine-color-default-hover); }
+
+.viewport { position: relative; }
+.scroller { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.track { display: flex; align-items: flex-start; width: max-content; min-width: 100%; padding: 4px 0 2px; box-sizing: border-box; }
+.edgeBtn {
+    position: absolute; top: 9px; width: 22px; height: 22px; border-radius: 50%;
+    border: 1px solid var(--mantine-color-default-border); background: var(--mantine-color-body); color: inherit;
+    display: none; align-items: center; justify-content: center; cursor: pointer; z-index: 3; padding: 0;
+}
+.edgeBtn[data-side='left'] { left: 0; }
+.edgeBtn[data-side='right'] { right: 0; }
+.viewport[data-more-left] .edgeBtn[data-side='left'],
+.viewport[data-more-right] .edgeBtn[data-side='right'] { display: inline-flex; }
+
+/* a stretch of path. done = solid, to do = pale, on its way = moving */
+.seg { background: color-mix(in srgb, var(--tone) 35%, transparent); }
+.seg[data-tone='done'], .seg[data-tone='void'] { background: var(--tone); }
+.seg[data-move] {
+    background: repeating-linear-gradient(90deg, var(--tone) 0 8px, color-mix(in srgb, var(--tone) 25%, transparent) 8px 14px);
+    background-size: 14px 100%;
+    animation: lineMove 0.7s linear infinite;
+}
+@keyframes lineMove { from { background-position: 0 0; } to { background-position: 14px 0; } }
+@media (prefers-reduced-motion: reduce) { .seg[data-move] { animation: none; } }
+
+.hit {
+    position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; width: 100%;
+    border: 0; background: none; padding: 0 3px; margin: 0; font: inherit; color: inherit; text-align: center;
+    cursor: default; border-radius: 8px; min-width: 0; box-sizing: border-box;
+}
+button.hit { cursor: pointer; }
+.hit:focus-visible, .mark:focus-visible, .toggle:focus-visible { outline: 2px solid var(--t-dispatched); outline-offset: 2px; }
+
+.t1 { margin-top: 4px; font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.t2 { font-size: 11px; line-height: 1.25; color: var(--mantine-color-dimmed); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab { font-weight: 700; color: var(--mantine-color-text); }
+
+.popHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pill { font-size: 11px; font-weight: 700; white-space: nowrap; color: var(--tone); }
+.popList { margin: 4px 0 0; padding-left: 16px; font-size: 13px; }
+
+/* ── picture 2: every step on the line, in boxes ───────────────── */
+.col { position: relative; flex: 1 1 0; min-width: 46px; max-width: 150px; overflow: hidden; padding-bottom: 2px; display: flex; flex-direction: column; align-items: center; transition: opacity 150ms; }
+.col[data-type='leg'] { min-width: 52px; overflow: visible; }
+.col[data-dim] { opacity: 0.35; }
+.half { position: absolute; top: calc(var(--mid) - var(--rail) / 2); height: var(--rail); width: 50%; border-radius: 2px; }
+.half[data-side='l'] { left: 0; }
+.half[data-side='r'] { right: 0; }
+.node {
+    position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+    border: 2px solid var(--tone); background: var(--tone); color: var(--mantine-color-white); flex: 0 0 auto;
+}
+.node[data-size='l'] { width: 40px; height: 40px; border-radius: 12px; }
+.node[data-size='s'] { width: 24px; height: 24px; border-radius: 50%; margin: 8px 0; }
+.node[data-tone='done'] { background: var(--mantine-color-body); color: var(--tone); }
+.col[data-selected] .node { box-shadow: 0 0 0 3px var(--mantine-color-body), 0 0 0 5px var(--tone); }
+.toteDot {
+    position: absolute; right: -7px; bottom: -6px; width: 17px; height: 17px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--mantine-color-body); color: var(--mantine-color-text); border: 1.5px solid currentColor; box-sizing: border-box;
+}
+.marks { display: flex; gap: 1px; min-height: 18px; margin-top: 1px; position: relative; z-index: 1; }
+.mark {
+    width: 18px; height: 18px; padding: 0; border: 0; background: none; border-radius: 4px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; color: var(--mantine-color-dimmed);
+}
+.mark:hover { background: var(--mantine-color-default-hover); color: var(--mantine-color-text); }
+
+/* ── picture 3: only jobs are icons; places sit folded into the line ── */
+.job { flex: 0 0 auto; min-width: 52px; display: flex; flex-direction: column; align-items: center; transition: opacity 150ms; }
+.job[data-dim] { opacity: 0.35; }
+.glyph { height: calc(var(--mid) * 2); display: inline-flex; align-items: center; justify-content: center; color: var(--tone); transition: transform 120ms; }
+button.hit:hover .glyph { transform: scale(1.12); }
+.job[data-selected] .glyph { filter: drop-shadow(0 0 0 var(--tone)); transform: scale(1.18); }
+.job[data-selected] .t1 { text-decoration: underline; text-decoration-color: var(--tone); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.toteInline { display: inline-flex; vertical-align: -2px; margin-left: 2px; color: var(--mantine-color-dimmed); }
+
+.gap { --up: 14px; padding-top: var(--up); position: relative; flex: 1 1 18px; min-width: 18px; display: flex; flex-direction: column; align-items: center; overflow: hidden; transition: min-width 140ms; }
+.gap:has(.place:hover), .gap[data-open] { min-width: 76px; flex: 1 0 96px; }
+.gap:has(.place:hover) .place, .gap[data-open] .place { width: 100%; }
+.gap .line { position: absolute; left: 0; right: 0; top: calc(var(--up) + var(--mid) - var(--rail) / 2); height: var(--rail); border-radius: 2px; }
+.gap[data-end='first'] .line { left: 50%; }
+.gap[data-end='last'] .line { right: 50%; }
+.place {
+    position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; cursor: default;
+    padding: 0 2px; min-width: 0; max-width: 100%; box-sizing: border-box; outline-offset: -2px;
+}
+.dot {
+    width: 9px; height: 9px; margin: calc(var(--mid) - 4.5px) 0; border-radius: 50%; box-sizing: border-box;
+    background: var(--mantine-color-body); border: 2px solid var(--tone); transition: all 140ms;
+    display: inline-flex; align-items: center; justify-content: center; color: var(--tone); overflow: hidden;
+}
+.dot > svg { opacity: 0; }
+.placeText { display: block; max-width: 0; height: 0; opacity: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; line-height: 1.2; color: var(--mantine-color-dimmed); transition: opacity 140ms; }
+.gap:has(.place:hover) .placeText, .gap[data-open] .placeText, .place:focus-visible .placeText { max-width: 100%; height: auto; opacity: 1; margin-top: -5px; }
+.gap:has(.place:hover) .dot, .gap[data-open] .dot, .place:focus-visible .dot { width: 22px; height: 22px; margin: calc(var(--mid) - 11px) 0; }
+.gap:has(.place:hover) .dot > svg, .gap[data-open] .dot > svg, .place:focus-visible .dot > svg { opacity: 1; }
+.gap[data-dim] { opacity: 0.35; }
+
+/* header: one line that shortens with an ellipsis instead of spilling */
+.head > * { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.head > b { flex: 0 1 auto; }
+.head > .route { flex: 1 1 0; }
+.head > .toggle { flex: 0 0 auto; margin-left: auto; overflow: visible; }
+
+/* small grey yes/no icons above a job: workflow, automation, notification, partner carrier */
+.jobMarks { display: flex; justify-content: center; height: 14px; position: relative; z-index: 2; }
+.jobMarks .mark { width: 15px; height: 15px; }
+
+.settings { margin: 6px 0 2px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.settings a { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--mantine-color-anchor); text-decoration: none; }
+.settings a:hover { text-decoration: underline; }
+.settings span { font-size: 11px; color: var(--mantine-color-dimmed); }
+
+/* what the job carries: stacked boxes + count, or a tote box with the count inside */
+.load { display: flex; justify-content: center; min-height: 22px; margin-top: 2px; color: var(--mantine-color-dimmed); }
+.load :global(.jc-load) { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; line-height: 1; }
+.load :global(.jc-load) b { font-weight: 700; color: var(--mantine-color-text); }
+.load text { font-family: inherit; }
