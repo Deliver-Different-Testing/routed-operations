@@ -54,4 +54,7 @@ public partial class DespatchContext
     // Movable / resizable panel layouts saved per person (3 Dec 2026). Table from
     // dbmigrationsv2 20261203110000_StaffDispatchLayoutContactOwner (shared with DespatchWeb).
     public virtual DbSet<StaffDispatchLayout> StaffDispatchLayouts { get; set; }
+
+    // Per-staff key/value preferences (shared with DespatchWeb). Table from dbmigrationsv2 20260914091500_AddStaffPreference.
+    public virtual DbSet<StaffPreference> StaffPreferences { get; set; }
 }
