@@ -1,3 +1,4 @@
+import { completion } from '../../lib/routeProgress';
 import { useQuery } from '@tanstack/react-query';
 import { Box, Text } from '@mantine/core';
 import { routeViewerService, type BulkRun } from '../../services/routeViewerService';
@@ -20,7 +21,7 @@ interface Props {
 interface Tile {
   label: string;
   value: number | null;
-  tone: 'plain' | 'good' | 'warn' | 'bad';
+  tone: 'plain' | 'good' | 'warn';
 }
 
 export function RvSummaryStrip({ runDate, runs, clientIds, regionIds, speedIds }: Props) {
@@ -36,7 +37,7 @@ export function RvSummaryStrip({ runDate, runs, clientIds, regionIds, speedIds }
     staleTime: 5_000,
   });
 
-  const rows = (overview.data ?? []) as Array<{ total: number; pickedUp: number; toDo: number; class: string | null }>;
+  const rows = overview.data ?? [];
   const loaded = overview.data != null;
   const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((n, r) => n + (Number(pick(r)) || 0), 0);
 
@@ -45,7 +46,9 @@ export function RvSummaryStrip({ runDate, runs, clientIds, regionIds, speedIds }
     { label: 'Picked up', value: loaded ? sum((r) => r.pickedUp) : null, tone: 'good' },
     { label: 'To do', value: loaded ? sum((r) => r.toDo) : null, tone: 'plain' },
     { label: 'Runs with nobody assigned', value: summariseToday(runs, []).unassignedRuns, tone: 'warn' },
-    { label: 'Regions behind', value: loaded ? rows.filter((r) => r.class === 'red').length : null, tone: 'bad' },
+    { label: 'Regions complete', value: loaded
+      ? rows.filter((r) => completion(r.total, r.toDo).state === 'complete').length
+      : null, tone: 'good' },
   ];
 
   return (

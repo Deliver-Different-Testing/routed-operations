@@ -1,3 +1,6 @@
+import { runCompletion, runStatus } from '../../lib/routeProgress';
+import type { ViewMode } from '../../lib/runViewerViewMode';
+import { RvStatus } from './RvProgress';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Table } from '@mantine/core';
 import type { BulkRun } from '../../services/routeViewerService';
@@ -26,6 +29,7 @@ type Variant = 'preAssigned' | 'returns' | 'exceptions';
 
 interface Props {
   variant: Variant;
+  viewMode?: ViewMode;
   runs: BulkRun[];
   /** Selected row keys (runRowKey). #311 / #326: a run pre-assigned to
    *  two drivers is two rows with one run id. */
@@ -63,7 +67,7 @@ function filterRuns(runs: BulkRun[], variant: Variant): BulkRun[] {
       // "Missing" marker or 0-active runs land here. Kept broad because
       // the legacy exception definition is fuzzy (Section 7.8 has no
       // strict predicate); operator can right-click to reset.
-      return runs.filter((r) => r.isMissing || r.status === 'V');
+      return runs.filter((r) => r.isMissing || r.status?.trim().toUpperCase() === 'V');
   }
 }
 
@@ -71,20 +75,20 @@ type SortKey = 'name' | 'area' | 'to' | 'jobs' | 'status' | 'courier';
 
 /** Extract the sort value for a run under the given column. Keeps the
  *  same fallback shape the cells render (first suburb for `to`,
- *  jobs-remaining-percent for `jobs`) so the sorted order lines up with
+ *  job total for `jobs`) so the sorted order lines up with
  *  what the operator sees on screen. */
-function sortValue(r: BulkRun, key: SortKey): string | number {
+function sortValue(r: BulkRun, key: SortKey, viewMode: ViewMode): string | number {
   switch (key) {
     case 'name':    return (r.name ?? '').toLowerCase();
     case 'area':    return (r.area ?? '').toLowerCase();
     case 'to':      return ((r.suburbs ?? '').split(/[;,]/)[0].trim() || '').toLowerCase();
-    case 'jobs':    return r.jobs;
-    case 'status':  return (r.status ?? '').toLowerCase();
+    case 'jobs':    return runCompletion(r, viewMode).total ?? -1;
+    case 'status':  return runStatus(r, viewMode).order;
     case 'courier': return (r.courierName ?? '').toLowerCase();
   }
 }
 
-export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextMenu, runColorMap, onVisibleRunsChange, onAssignCourier }: Props) {
+export function RvRunListLite({ variant, viewMode = 'Combined', runs, selectedIds, onSelect, onContextMenu, runColorMap, onVisibleRunsChange, onAssignCourier }: Props) {
   // Per-instance sort state. Each slim box remembers its own column +
   // direction so an operator sorting Preassigned by Courier does not
   // scramble Returns' default alphabetical order.
@@ -99,14 +103,14 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
   const sorted = useMemo(() => {
     const copy = filtered.slice();
     copy.sort((a, b) => {
-      const av = sortValue(a, sortKey);
-      const bv = sortValue(b, sortKey);
+      const av = sortValue(a, sortKey, viewMode);
+      const bv = sortValue(b, sortKey, viewMode);
       if (av < bv) return sortDir === 'asc' ? -1 : 1;
       if (av > bv) return sortDir === 'asc' ? 1 : -1;
       return 0;
     });
     return copy;
-  }, [filtered, sortKey, sortDir]);
+  }, [filtered, sortKey, sortDir, viewMode]);
 
   const lastVisibleKey = useRef<string>('');
   useEffect(() => {
@@ -139,6 +143,7 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
         <Table.Tbody>
           {sorted.map((r) => {
             const rowKey = runRowKey(r);
+            const progress = runCompletion(r, viewMode);
             const selected = selectedIds.includes(rowKey);
             // Only tint when the row is one of the currently-selected
             // runs; unselected rows keep the default hover behaviour so
@@ -160,8 +165,8 @@ export function RvRunListLite({ variant, runs, selectedIds, onSelect, onContextM
                 <Table.Td className={classes.c9} title={r.suburbs ?? undefined}>
                   {r.suburbs?.split(/[;,]/)[0].trim() || '-'}
                 </Table.Td>
-                <Table.Td className={classes.c8}>{r.jobs - r.incompleteJobs}/{r.jobs}</Table.Td>
-                <Table.Td className={classes.c8}>{r.status ?? '-'}</Table.Td>
+                <Table.Td className={classes.c8}>{progress.done != null ? `${progress.done}/${progress.total}` : '-'}</Table.Td>
+                <Table.Td className={classes.c8}><RvStatus run={r} mode={viewMode} /></Table.Td>
                 <Table.Td className={classes.c8}>
                   <RvAssignCell onPick={onAssignCourier ? (c) => onAssignCourier(r, c) : undefined}>
                     {r.courierName?.trim() || null}

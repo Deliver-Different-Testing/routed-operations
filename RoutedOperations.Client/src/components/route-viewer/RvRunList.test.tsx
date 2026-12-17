@@ -167,17 +167,16 @@ describe('RvRunList', () => {
       viewMode: 'Inbound' as ViewMode,
       runs: [mkRun({ totalPickup: 8, incompletePickup: 4 })],
     });
-    expect(screen.getByText('8')).toBeInTheDocument();
-    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '4 of 8 done, 4 to do');
   });
 
-  it('cell math clamps negatives to 0', () => {
+  it('does not show completion for inconsistent outbound counts', () => {
     renderList({
       viewMode: 'Outbound' as ViewMode,
-      // jobs=1, totalPickup=5 -> Outbound top = -4 -> clamped to 0
       runs: [mkRun({ jobs: 1, totalPickup: 5, incompleteJobs: 0, incompletePickup: 3 })],
     });
-    expect(screen.getAllByText('0').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByTitle('Counts unavailable')).toBeInTheDocument();
   });
 
   it('sorts on Name column click + toggles direction', async () => {
@@ -199,17 +198,31 @@ describe('RvRunList', () => {
     expect(rowsDesc[1]).toHaveTextContent('Zeta');
   });
 
-  it('applies status class for READY (green)', () => {
+  it('shows a neutral Ready label', () => {
     const { container } = renderWithProviders(
       <RvRunList
-        runs={[mkRun({ status: 'READY' })]}
+        runs={[mkRun({ status: 'READY', incompleteJobs: 10 })]}
         selectedIds={[]}
         onSelect={vi.fn()}
         viewMode="Combined"
         onViewModeChange={vi.fn()}
       />,
     );
-    expect(container.querySelector('[data-testid="run-status"]')).toHaveTextContent('READY');
+    const status = container.querySelector('[data-testid="run-status"]');
+    expect(status).toHaveTextContent('Ready');
+    expect(status).toHaveAttribute('data-tone', 'neutral');
+  });
+
+  it('sorts a part-done READY row after untouched work, including a split courier row', async () => {
+    renderList({ runs: [
+      mkRun({ id: 1, courierId: 7, name: 'Alpha', status: 'READY', incompleteJobs: 5 }),
+      mkRun({ id: 1, courierId: 8, name: 'Zulu', status: 'BUILDING', incompleteJobs: 10 }),
+      mkRun({ id: 2, name: 'Beta', status: 'COMPLETED', incompleteJobs: 0 }),
+    ] });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Status' }));
+    expect(screen.getAllByTestId('run-status').map(s => s.textContent)).toEqual(['Ready', 'Part done', 'Completed']);
+    expect(screen.getByText('Part done')).toHaveAttribute('data-tone', 'moving');
+    expect(screen.getByRole('progressbar', { name: 'Alpha jobs done' })).toHaveAttribute('aria-valuenow', '5');
   });
 
   it('renders VelocityDot for each velocity color', () => {
@@ -221,8 +234,8 @@ describe('RvRunList', () => {
       mkRun({ id: 5, name: 'v', velocity: null }),
     ];
     renderList({ runs });
-    expect(screen.getByTitle('Orange velocity')).toBeInTheDocument();
-    expect(screen.getByTitle('Green velocity')).toBeInTheDocument();
+    expect(screen.getByTitle('Partly in motion')).toBeInTheDocument();
+    expect(screen.getByTitle('Started')).toBeInTheDocument();
   });
 
   it('shows selected row background', () => {

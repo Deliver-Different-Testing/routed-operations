@@ -1,4 +1,6 @@
-import { Check, Triangle } from 'lucide-react';
+import { runCompletion, runStatus, velocityOrder } from '../../lib/routeProgress';
+import { RvProgress, RvStatus } from './RvProgress';
+import { Check } from 'lucide-react';
 import { Icon } from '../common/icon/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkRun } from '../../services/routeViewerService';
@@ -7,7 +9,7 @@ import { Button } from '../common/Button';
 import { RvAssignCell, type PickedCourier } from './RvAssignCell';
 
 // Run List box for the Route Viewer Home module (master Section 7.5).
-// Columns: Run / From / To / Jobs / Status / Velocity / Agent-NP / Courier.
+// Columns: Run / Jobs / Status / From / To / Velocity / Agent-NP / Courier.
 // View-mode toggle (Combined / Inbound / Outbound) is presentational only
 // - the parent re-runs the runs query with the `group` param on toggle so
 // the SP switches its aggregation branch.
@@ -22,7 +24,7 @@ import { RvAssignCell, type PickedCourier } from './RvAssignCell';
 // paths keep working (RunViewer.tsx + RvRunList.test.tsx today). Imported
 // locally too because this file uses ViewMode in its own type annotations.
 import type { ViewMode } from '../../lib/runViewerViewMode';
-import { Text, Stack, Group, Box, Table } from '@mantine/core';
+import { Text, Stack, Group, Box, Table, UnstyledButton } from '@mantine/core';
 import classes from './RvRunList.module.css';
 import listTable from '../common/listTable.module.css';
 export type { ViewMode };
@@ -67,49 +69,13 @@ interface Props {
 
 type SortKey = 'Name' | 'area' | 'Jobs' | 'Status' | 'Velocity' | 'AgentName' | 'CourierName';
 
-/** Two-line jobs cell: total on top, incomplete on bottom.
- *  Matches legacy runList.tpl:52-54 which uses `<br/>` between the two.
- *  Inbound = pickup counts; Outbound = total-pickup counts; Combined =
- *  total counts. Defensive max(0, ...) prevents a negative bottom line
- *  on tenants with LHP < DEL edge cases. */
-function jobsCell(run: BulkRun, mode: ViewMode): { top: number; bottom: number } {
-  const nz = (n: number) => (n < 0 ? 0 : n);
-  switch (mode) {
-    case 'Inbound':
-      return { top: nz(run.totalPickup), bottom: nz(run.incompletePickup) };
-    case 'Outbound':
-      return {
-        top: nz(run.jobs - run.totalPickup),
-        bottom: nz(run.incompleteJobs - run.incompletePickup),
-      };
-    case 'Combined':
-    default:
-      return { top: nz(run.jobs), bottom: nz(run.incompleteJobs) };
-  }
-}
-
-/** Velocity dot: legacy renders a coloured FontAwesome icon per
- *  run.velocity string ('red' | 'orange' | 'green' | 'done'). React
- *  port uses an inline SVG dot so we don't need a FA sprite. */
-function VelocityDot({ velocity }: { velocity: string | null | undefined }) {
-  const v = (velocity ?? '').toLowerCase();
-  if (v === 'red') {
-    return (
-      <Icon lucide={Triangle} size={14} className={classes.c1} aria-label="Red velocity" />
-    );
-  }
-  if (v === 'orange') {
-    return <Text component="span" display="inline-block" w={12} h={12} className={classes.c2} title="Orange velocity" />;
-  }
-  if (v === 'green') {
-    return <Text component="span" display="inline-block" w={12} h={12} className={classes.c3} title="Green velocity" />;
-  }
-  if (v === 'done') {
-    return (
-      <Icon lucide={Check} size={14} className={classes.c4} aria-label="Done" />
-    );
-  }
-  return <Text component="span" className={classes.c5}>-</Text>;
+// This legacy field is a workflow bucket, not a lateness alarm.
+function VelocityDot({ velocity }: { velocity: string | null }) {
+  const order = velocityOrder(velocity);
+  if (order === 3) return <Icon lucide={Check} size={14} className={classes.finished} aria-label="Done" />;
+  if (order < 0) return <span>-</span>;
+  const label = ['No completions', 'Partly in motion', 'Started'][order];
+  return <span role="img" title={label} aria-label={label} className={classes.velocity} data-level={order} />;
 }
 
 function firstSuburb(s: string | null | undefined): string | null {
@@ -120,18 +86,6 @@ function firstSuburb(s: string | null | undefined): string | null {
   // full list stays in the tooltip.
   const first = trimmed.split(/[;,]/)[0].trim();
   return first || trimmed;
-}
-
-function statusClass(status: string | null | undefined): string {
-  // Track C Option B (2026-06-24 deploy) added `N` = New (blue). Otherwise
-  // green = READY / D / A / P / C, amber = building / in-progress /
-  // pending, red = void / cancelled. Keep the mapping in one place so a
-  // future palette change is a single-file edit.
-  const s = (status ?? '').toUpperCase();
-  if (['READY', 'D', 'A', 'P', 'C', 'ASC'].includes(s)) return classes.k1;
-  if (['N'].includes(s)) return classes.k2;
-  if (['V'].includes(s)) return classes.k3;
-  return classes.k4;
 }
 
 export function RvRunList({
@@ -163,11 +117,13 @@ export function RvRunList({
         case 'area':
           av = a.area ?? ''; bv = b.area ?? ''; break;
         case 'Jobs':
-          av = a.jobs; bv = b.jobs; break;
+          av = runCompletion(a, viewMode).total ?? -1;
+          bv = runCompletion(b, viewMode).total ?? -1; break;
         case 'Status':
-          av = a.status ?? ''; bv = b.status ?? ''; break;
+          av = runStatus(a, viewMode).order;
+          bv = runStatus(b, viewMode).order; break;
         case 'Velocity':
-          av = a.velocity ?? ''; bv = b.velocity ?? ''; break;
+          av = velocityOrder(a.velocity); bv = velocityOrder(b.velocity); break;
         case 'AgentName':
           av = a.agentName ?? ''; bv = b.agentName ?? ''; break;
         case 'CourierName':
@@ -178,7 +134,7 @@ export function RvRunList({
       return 0;
     });
     return copy;
-  }, [runs, sortKey, sortDir]);
+  }, [runs, sortKey, sortDir, viewMode]);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -198,15 +154,25 @@ export function RvRunList({
     onVisibleRunsChange(ids);
   }, [sorted, onVisibleRunsChange]);
 
-  const sortArrow = (key: SortKey) => (sortKey === key ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '');
+  const sortable = (key: SortKey, label: string) => (
+    <Table.Th
+      className={`${classes.c16} ${classes.c24}`}
+      aria-sort={sortKey === key ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
+      onClick={() => toggleSort(key)}
+    >
+      <UnstyledButton className={classes.sort}>
+        {label}{sortKey === key && (sortDir === 'asc' ? ' ▲' : ' ▼')}
+      </UnstyledButton>
+    </Table.Th>
+  );
 
   return (
-    <Stack gap={0} h="100%">
-      <Group gap={4} wrap="nowrap" px={8} py={4} className={classes.c6}>
-        <Text component="span" fz="xs" fw={500} mr={8} className={classes.c5}>View:</Text>
+    <Stack gap={0} h="100%" className={classes.panel}>
+      <Group gap={4} wrap="wrap" px={6} py={4} className={classes.c6}>
         {(['Inbound', 'Outbound', 'Combined'] as ViewMode[]).map((m) => (
           <Button
             key={m}
+            aria-pressed={viewMode === m}
             variant="neutral"
             size="sm"
             active={viewMode === m}
@@ -224,21 +190,21 @@ export function RvRunList({
         <Table className={`${listTable.table} ${classes.c8}`}>
           <Table.Thead className={classes.c9}>
             <Table.Tr className={classes.c10}>
-              <Th onClick={() => toggleSort('Name')}>Run{sortArrow('Name')}</Th>
-              <Th>From</Th>
-              <Th onClick={() => toggleSort('area')}>To{sortArrow('area')}</Th>
-              <Th onClick={() => toggleSort('Jobs')}>Jobs{sortArrow('Jobs')}</Th>
-              <Th onClick={() => toggleSort('Status')}>Status{sortArrow('Status')}</Th>
-              <Th onClick={() => toggleSort('Velocity')}>Vel{sortArrow('Velocity')}</Th>
-              <Th onClick={() => toggleSort('AgentName')}>Agent/NP{sortArrow('AgentName')}</Th>
-              <Th onClick={() => toggleSort('CourierName')}>Courier{sortArrow('CourierName')}</Th>
+              {sortable('Name', 'Run')}
+              {sortable('Jobs', 'Jobs')}
+              {sortable('Status', 'Status')}
+              <Table.Th className={classes.c16}>From</Table.Th>
+              {sortable('area', 'To')}
+              {sortable('Velocity', 'Vel')}
+              {sortable('AgentName', 'Agent/NP')}
+              {sortable('CourierName', 'Courier')}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
             {sorted.map((run) => {
               const rowKey = runRowKey(run);
               const selected = selectedIds.includes(rowKey);
-              const jobs = jobsCell(run, viewMode);
+              const progress = runCompletion(run, viewMode);
               // Legacy runList.tpl:40-41 column bindings:
               //   From = fromCities || pickupCity || suburbs || ''
               //   To   = toLocationName || area || ''
@@ -303,28 +269,23 @@ export function RvRunList({
                   } ${run.isMissing && !tint ? classes.c14 : ''}`}
                   title={run.suburbs ?? undefined}
                 >
-                  <Table.Td className={classes.c16}>
+                  <Table.Td className={classes.runName} title={run.name ?? undefined}>
                     {run.name ?? '-'}
                     {run.preAssigned === 1 && (
                       <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c17}>P</Text>
                     )}
+                  </Table.Td>
+                  <Table.Td className={classes.c19}>
+                    <RvProgress label={run.name ?? 'Run'} progress={progress} />
+                  </Table.Td>
+                  <Table.Td className={classes.c20}>
+                    <RvStatus run={run} mode={viewMode} />
                   </Table.Td>
                   <Table.Td className={classes.c18} title={fromValue || undefined}>
                     {fromValue || <Text component="span" className={classes.c5}>-</Text>}
                   </Table.Td>
                   <Table.Td className={classes.c18} title={toValue || undefined}>
                     {toValue || <Text component="span" className={classes.c5}>-</Text>}
-                  </Table.Td>
-                  {/* Jobs cell stacks total on top of incomplete
-                      (matches legacy runList.tpl:52-54 <br/>). */}
-                  <Table.Td className={classes.c19}>
-                    <div>{jobs.top}</div>
-                    <Box className={classes.c5}>{jobs.bottom}</Box>
-                  </Table.Td>
-                  <Table.Td className={classes.c20}>
-                    <span data-testid="run-status" className={`${classes.c21} ${statusClass(run.status)}`}>
-                      {run.status ?? '-'}
-                    </span>
                   </Table.Td>
                   <Table.Td className={classes.c20}>
                     <VelocityDot velocity={run.velocity} />
@@ -365,16 +326,5 @@ export function RvRunList({
         </Table>
       </Box>
     </Stack>
-  );
-}
-
-function Th({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) {
-  return (
-    <Table.Th
-      className={`${classes.c16} ${onClick ? classes.c24 : ''}`}
-      onClick={onClick}
-    >
-      {children}
-    </Table.Th>
   );
 }

@@ -1,5 +1,9 @@
+import { useState } from 'react';
+import { Button } from '../common/Button';
+import { completion } from '../../lib/routeProgress';
+import { RvProgress } from './RvProgress';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Table } from '@mantine/core';
+import { Table, UnstyledButton } from '@mantine/core';
 import { routeViewerService } from '../../services/routeViewerService';
 import { RvBox } from './RvBox';
 import classes from './RvOverviewBox.module.css';
@@ -7,29 +11,8 @@ import { NoData } from '../../components/common/no-data';
 import { Icon } from '../../components/common/icon/Icon';
 import { Inbox } from 'lucide-react';
 
-// Region roll-up box (master Section 7.14). One row per region with
-// REGION / TOTAL / SORT SCAN / RUN SCAN / PICKED UP / TODO columns. Row
-// click narrows the parent's region filter to just that region so the
-// operator can drill into a specific area. Auto-polled with the run
-// list at 25s cadence (parent invalidates this query key).
-//
-// Fields sourced from the `RVW_stpRunOverview` SP (see
-// RouteViewerRunService.GetRunRegionOverviewAsync). Matches legacy
-// `RegionOverview` viewmodel: `class` drives the row's percent-bar
-// colour ("green" / "orange" / "red"), Percent drives its width.
-
-interface OverviewRow {
-  regionId: number;
-  region: string | null;
-  total: number;
-  sortScan: number;
-  runScan: number;
-  pickedUp: number;
-  toDo: number;
-  percent: number;
-  class: string | null;
-  active: boolean;
-}
+// Use RVW_stpRunOverview counts for each region, independently of the
+// narrower set of runs an operator may have selected.
 
 interface Props {
   runDate: string;
@@ -47,6 +30,7 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
   // region; otherwise picking a row hides every other row. The picked
   // region is highlighted instead. Region slot stays '' so this still
   // shares one request with RvSummaryStrip when no region is picked.
+  const [showScans, setShowScans] = useState(false);
   const pickedRegionId = regionIds?.[0];
   const query = useQuery({
     // Filter values live in the key so a filter toggle refetches
@@ -63,37 +47,43 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
     placeholderData: keepPreviousData, // no empty flash while a client/speed change refetches
   });
 
-  const rows = (query.data ?? []) as OverviewRow[];
+  const rows = query.data ?? [];
 
   return (
-    <RvBox title="Overview">
-      {/* Previous rows shown while a new date / client / speed loads: flag them
-          as stale so they do not read as the new selection's totals. */}
-      <Table
-        className={`${classes.c1} ${query.isPlaceholderData ? classes.stale : ''}`}
-        aria-busy={query.isPlaceholderData || undefined}
-      >
-        <Table.Thead className={classes.c2}>
-          <Table.Tr className={classes.c3}>
-            <Table.Th className={classes.c4}>Region</Table.Th>
-            <Table.Th className={classes.c4}>Total</Table.Th>
-            <Table.Th className={classes.c4}>Sort Scan</Table.Th>
-            <Table.Th className={classes.c4}>Run Scan</Table.Th>
-            <Table.Th className={classes.c4}>Picked Up</Table.Th>
-            <Table.Th className={classes.c5}>Todo</Table.Th>
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {rows.map((r) => {
-            // Legacy tints the row background with the .class colour
-            // (green / orange / red) at Percent% width, giving each
-            // region a mini progress bar. Match that by absolute-
-            // positioning a coloured strip behind the cells.
-            const barColour = r.class === 'green' ? classes.k1
-              : r.class === 'orange' ? classes.k2
-              : r.class === 'red' ? classes.k3
-              : classes.k4;
-            return (
+    <RvBox
+      title="Overview"
+      actions={
+        <Button
+          variant="neutral" size="sm" active={showScans} aria-pressed={showScans}
+          onClick={() => setShowScans((shown) => !shown)}
+        >
+          Scans
+        </Button>
+      }
+    >
+      <div className={classes.panel}>
+        {/* Previous rows shown while a new date / client / speed loads: flag them
+            as stale so they do not read as the new selection's totals. */}
+        <Table
+          className={`${classes.c1} ${query.isPlaceholderData ? classes.stale : ''}`}
+          aria-busy={query.isPlaceholderData || undefined}
+        >
+          <Table.Thead className={classes.c2}>
+            <Table.Tr className={classes.c3}>
+              <Table.Th>Region</Table.Th>
+              <Table.Th>Done</Table.Th>
+              <Table.Th>To do</Table.Th>
+              {showScans && (
+                <>
+                  <Table.Th title="Sort scan">Sort</Table.Th>
+                  <Table.Th title="Run scan">Run</Table.Th>
+                  <Table.Th>Picked up</Table.Th>
+                </>
+              )}
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {rows.map((r) => (
               <Table.Tr
                 key={r.regionId}
                 aria-selected={r.regionId === pickedRegionId}
@@ -102,30 +92,40 @@ export function RvOverviewBox({ runDate, onRegionPick, clientIds, regionIds, spe
                 } ${r.regionId === pickedRegionId ? classes.picked : ''}`}
                 onClick={onRegionPick ? () => onRegionPick(r.regionId) : undefined}
               >
-                <Table.Td className={classes.c8}>
-                  <div
-                    className={`${classes.c9} ${barColour} ${classes.c10}`}
-                    style={{ width: `${Math.max(0, Math.min(100, Number(r.percent) || 0))}%` }}
-                  />
-                  {r.region ?? '-'}
+                <Table.Td className={classes.region}>
+                  {onRegionPick ? (
+                    <UnstyledButton
+                      className={classes.pick}
+                      aria-pressed={r.regionId === pickedRegionId}
+                      onClick={(event) => { event.stopPropagation(); onRegionPick(r.regionId); }}
+                    >
+                      {r.region ?? '-'}
+                    </UnstyledButton>
+                  ) : r.region ?? '-'}
                 </Table.Td>
-                <Table.Td className={classes.c4}>{r.total}</Table.Td>
-                <Table.Td className={classes.c4}>{r.sortScan}</Table.Td>
-                <Table.Td className={classes.c4}>{r.runScan}</Table.Td>
-                <Table.Td className={classes.c4}>{r.pickedUp}</Table.Td>
-                <Table.Td className={classes.c11}>{r.toDo}</Table.Td>
+                <Table.Td>
+                  <RvProgress label={r.region ?? 'Region'} progress={completion(r.total, r.toDo)} acrossRow />
+                </Table.Td>
+                <Table.Td>{r.toDo}</Table.Td>
+                {showScans && (
+                  <>
+                    <Table.Td data-label="Sort">{r.sortScan}</Table.Td>
+                    <Table.Td data-label="Run">{r.runScan}</Table.Td>
+                    <Table.Td data-label="Picked up">{r.pickedUp}</Table.Td>
+                  </>
+                )}
               </Table.Tr>
-            );
-          })}
-          {rows.length === 0 && !query.isLoading && (
-            <Table.Tr>
-              <Table.Td className={classes.c12} colSpan={6}>
-                <NoData compact icon={<Icon lucide={Inbox} />} title="No jobs for this date" message="No regions have jobs on this date. Try another date." />
-              </Table.Td>
-            </Table.Tr>
-          )}
-        </Table.Tbody>
-      </Table>
+            ))}
+            {rows.length === 0 && !query.isLoading && (
+              <Table.Tr>
+                <Table.Td className={classes.c12} colSpan={showScans ? 6 : 3}>
+                  <NoData compact icon={<Icon lucide={Inbox} />} title="No jobs for this date" message="No regions have jobs on this date. Try another date." />
+                </Table.Td>
+              </Table.Tr>
+            )}
+          </Table.Tbody>
+        </Table>
+      </div>
     </RvBox>
   );
 }
