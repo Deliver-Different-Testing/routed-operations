@@ -6,7 +6,7 @@ namespace RoutedOperations.Tests.Services;
 
 public class ChainPicturePreferenceServiceTests
 {
-    private static async Task<Microsoft.EntityFrameworkCore.DbContextOptions<DynamicDespatchDbContext>> SeedAsync()
+    private static async Task<Microsoft.EntityFrameworkCore.DbContextOptions<DespatchContext>> SeedAsync()
     {
         var opts = CockpitTestHarness.NewInMemoryOptions();
         await using var ctx = new DynamicDespatchDbContext(opts);
