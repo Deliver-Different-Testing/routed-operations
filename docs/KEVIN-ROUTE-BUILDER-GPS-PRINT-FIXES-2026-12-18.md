@@ -1,6 +1,6 @@
-# Route Builder: Fix GPS map goes blank + old print link + estimated delivery window + pickups + status colours (Kevin, URGENT)
+# Route Builder: Fix GPS map goes blank + old print link + estimated delivery window + pickups + status colours + Route Viewer look (Kevin, URGENT)
 
-**Date:** 18 Dec 2026 (rev 2: Part 3 estimated delivery window; rev 3: Part 4 pickups in Route Builder; rev 4: Part 5 status colours)
+**Date:** 18 Dec 2026 (rev 2: Part 3 estimated delivery window; rev 3: Part 4 pickups in Route Builder; rev 4: Part 5 status colours; rev 5: Part 6 same job list + detail look as Route Viewer)
 **Owner:** Kevin
 **Raised by:** Steve, from the Cheetah Route Builder session with Dallin (Cheetah dispatch), 18 Dec 2026 9am NZT
 **Tenant affected:** Cheetah (home delivery go-live waits on this). Applies to all tenants.
@@ -280,8 +280,42 @@ D6: partly docked (some pieces scanned) shows as amber "part docked", not green.
 
 ---
 
+## Part 6: Route Builder uses the same job list and job detail as Route Viewer
+
+### Steve's rule
+Reuse **the same job list columns and the same modal/detail look as Route Viewer** in Route Builder. A dispatcher moving between the two pages sees one design.
+
+### What happens today (develop 5103c67)
+| | Route Builder (`components/cockpit`) | Route Viewer (`pages/route-viewer`, `components/route-viewer`) |
+|---|---|---|
+| Jobs list | `JobsList.tsx`: Client, Job #, D Date, R Time, To, Suburb, ZIP, Courier, Speed, Run | `RunViewer.tsx` run jobs grid (~L900): Status, Client, Job #, D Date, R Time, Address, City, Agent/NP, Courier, Speed; sortable, with show-cancelled / show-multibox toggles |
+| Job detail | `JobDetail.tsx` + its own CSS | `RvJobDetail.tsx` + `EditableInfoRow` |
+| GPS modal | `FixGpsModal.tsx` (Mantine modal, search + right-click pin) | `RvGpsEditModal.tsx` |
+
+The columns, labels, styling and the GPS modal all differ.
+
+### Requirements
+- **R1 - One jobs table component.** Extract the Route Viewer run jobs grid into a shared component (e.g. `components/common/jobs-table/JobsTable.tsx`) with a column registry (id, label, accessor, width, sortable). Route Builder and Route Viewer both use it.
+  - Route Builder keeps what it needs on top: drag-to-run, multi-select, ZIP grouping.
+  - Labels match: "Address" / "City" (not "To" / "Suburb"); ZIP/postcode by tenant country.
+  - Route Builder adds **Run** and **Pickup/Delivery** (Part 4) and the **status dot** (Part 5) as registry columns. Route Viewer gets the status dot too.
+- **R2 - One job detail.** Route Builder's detail pane uses `RvJobDetail` (or a shared base of it) with `EditableInfoRow`. Route Builder-only actions (Fix GPS, Print, Send) sit in the same header icon style.
+- **R3 - One GPS modal.** Use one GPS modal on both pages.
+  - Options: switch Route Builder to `RvGpsEditModal`, or make `FixGpsModal` the shared one once Part 1 is fixed. Keep the HERE address search and the job's current pin on open.
+  - Switching to `RvGpsEditModal` may also be the quickest fix for Part 1. Kevin's call.
+- **R4 - Same modal shell.** Every Route Builder modal (build config, send selected, move date, GPS) uses the common `components/common/Modal` with the same sizes and footer buttons as Route Viewer.
+- **R5 - Column editing is Jacob's.** The shared table's column registry is what Jacob's column-editing spec plugs into (reorder, hide, width inside widgets). Build R1 so each column has a stable `id`, and accept an ordered/hidden list as props. **Kevin does R1 first. Jacob builds on it.**
+
+### Tests (Part 6)
+24. The Route Builder and Route Viewer job lists show the same columns, labels, fonts and row height. Route Builder adds Run and Pickup/Delivery.
+25. Job detail looks the same on both pages; Route Builder actions still work.
+26. Fix GPS opens the same modal on both pages; Part 1 tests still pass.
+27. Sorting and the show-cancelled toggle work in Route Builder too.
+
+---
+
 ## Out of scope (logged from the same session, not in this spec)
-- Reorder fields inside the Route Builder jobs panel (Maria: run, driver, status first).
+- Reorder, hide and resize columns inside the widgets (Maria: run, driver, status first). This is Jacob's spec; it plugs into Part 6 R1.
 - Date range (Mon-Fri) in Route Builder.
 - ZIP boundary highlight when a ZIP group is clicked.
 - Lasso select on the map.
@@ -324,3 +358,5 @@ Steve will decide which of these to spec next.
 | M12 | Part 5 design reply | Kevin confirms the docked source (in-depot scans), where Confirmed with customer is stored, D5-D7 agreed |
 | M13 | Status colours + docked + confirmed | Pins and list coloured by state, run marker kept, Mark on dock / Confirmed actions, legend + filter chips |
 | M14 | Staging + prod (Part 5) | Tests 18-23 pass on Cheetah staging; released; Dallin and Maria use it |
+| M15 | Shared jobs table (Part 6 R1) | One JobsTable with a column registry and stable column ids used by both pages; Jacob told it's ready |
+| M16 | Shared job detail + GPS modal + modal shell | R2-R4 done; tests 24-27 pass on staging |
