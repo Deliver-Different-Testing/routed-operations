@@ -1,6 +1,6 @@
 # Route Builder: Fix GPS map goes blank + old print link + estimated delivery window + pickups + status colours + Route Viewer look (Kevin, URGENT)
 
-**Date:** 18 Dec 2026 (rev 2: Part 3 estimated delivery window; rev 3: Part 4 pickups in Route Builder; rev 4: Part 5 status colours; rev 5: Part 6 same job list + detail look as Route Viewer)
+**Date:** 18 Dec 2026 (rev 2: Part 3 estimated delivery window; rev 3: Part 4 pickups in Route Builder; rev 4: Part 5 status colours; rev 5: Part 6 same job list + detail look as Route Viewer; rev 6: Part 3 stop time from the rate's included wait time)
 **Owner:** Kevin
 **Raised by:** Steve, from the Cheetah Route Builder session with Dallin (Cheetah dispatch), 18 Dec 2026 9am NZT
 **Tenant affected:** Cheetah (home delivery go-live waits on this). Applies to all tenants.
@@ -95,16 +95,20 @@ Dallin calls each customer to confirm before a run goes out. He needs this windo
   - `RouteOptimizationService` (RouteSavvy, `OptimizeType = "distance"`) sends `Departure = DateTime.Now`, not the run's start.
   - `HereMapService.SequenceTypedAsync` (HERE `findsequence2`) gets leg times back in `interconnections[].time` and the total in `results[0].time`, but only the total is surfaced (`TotalMinutes`). No per-stop arrival is kept.
   - Neither call sends a service time per stop.
-- **There is no per-service-type stop time anywhere.** There's no column on `tucJobType` or `tblClientAvailableSpeed`, and nothing on master (`dbmigrationsv2` 5d4b9c5). `tucJobType.Minutes` is the booking lead time, not time on site.
+- **Correction (rev 6): the per-service time already exists, in rating.** The `ExtraCharges` card on each rate (client + service) has `WaitTimeIncluded` (free minutes at the stop), `WaitTimePeriod`, `WaitTimeExcess`, a driver wait rate and `ApplyWaitTimeFuel`. Since `20260728161222_DeliveryWaitTime` it is worked out separately for pickup and delivery (`UTL_fncJob_ExtraRate` @PickupWaitTime / @DeliveryWaitTime) at re-rating, from the driver's app timer. Route Builder doesn't read it. (`tucJobType.Minutes` is the booking lead time, not time on site.)
 - The only "dynamic" window today is the recipient window (Garry's spec, `garry/recipient-delivery-window-navigate`). The driver app works it out when the driver taps Navigate: drive time plus 2 min per drop, with ± minutes per client speed. That is at run time on the phone. It is not shown in Route Builder and does not use service type.
 
 ### Requirements
-**R1 - Service time per service type.**
-- Add a nullable `StopMinutes` (int) to `tucJobType`.
-- Fallback when it's blank: a tenant default in `tblSetting` (suggest `DefaultStopMinutes` = 5).
-- Set it in Settings on the service (speed) form. This is Kerran's Settings area (`dfrntdrive_configurator`), so agree with him who adds the field (D1).
-- Run `dfrnt-db-grants-check` for the new column and setting.
-- Load Cheetah's values once the field exists.
+**R1 - Service time per service type: use the rate's included wait time (Steve, 18 Dec).**
+The service times Cheetah gives us (Dallin is filling in a sheet: Basic 7, Basic Plus 10, Threshold 15, White Glove 30, to confirm) are loaded **once**, as `WaitTimeIncluded` on the rate's extra charge for each client + service. That one number drives **both**:
+- the free time before waiting time is charged (existing rating, unchanged), **and**
+- the planned time at each stop in the Route Builder ETA (this spec).
+
+So:
+- **No new `StopMinutes` column.** For each stop, read `WaitTimeIncluded` from the extra charge on the rate the job is rated on (client + service + vehicle). Use the pickup or delivery value to match the stop type (Part 4). Return it on the bulk job DTO so the client doesn't re-rate.
+- **Fallback** when the rate has no extra charge or `WaitTimeIncluded` is null/0: a tenant default in `tblSetting` (suggest `DefaultStopMinutes` = 5). This is the only new setting. Run `dfrnt-db-grants-check` for it.
+- For Summit Homes appliance installs, if Cheetah says the time is per appliance, add the appliance add-on minutes. Kevin to say at M5 whether add-ons carry minutes today; if not, use the stop value.
+- Loading Cheetah's values onto their rates is a set-up task (Steve / Kerran), not Kevin's.
 
 **R2 - Run start time.**
 - The run has a start time (depot departure).
@@ -144,7 +148,7 @@ Dallin calls each customer to confirm before a run goes out. He needs this windo
 ### Decisions for Steve
 | # | Question | Recommendation |
 |---|---|---|
-| D1 | Who adds the Stop minutes field to the Settings service form? | Kerran adds the field on the form; Kevin owns the column, the calculation and the display |
+| D1 | Where does the stop time come from? | **Decided 18 Dec (Steve): the rate's extra-charge `WaitTimeIncluded` per client + service; one number for ETA and billing. Tenant default only as a fallback.** |
 | D2 | Window width | Client-speed early/late if set, else ±60 min |
 | D3 | Show the estimate to customers? | Staff only in this spec; customer-facing comms stay with Garry's recipient window |
 
@@ -349,7 +353,7 @@ Steve will decide which of these to spec next.
 | M3 | Staging test (Parts 1-2) | Tests 1-6 pass on Cheetah staging; Steve or Kenneth ticks |
 | M4 | Production (Parts 1-2) | Released to Cheetah prod; Dallin confirms Fix GPS works twice in a row without a refresh |
 | M5 | Part 3 design reply | Kevin confirms the HERE approach (st:/departure vs summing legs), where the run start and estimates are stored, D1 agreed with Kerran |
-| M6 | Service time + run start | `StopMinutes` column + tenant default + grants migration; run start time editable; Cheetah values loaded |
+| M6 | Service time + run start | Stop minutes read from the rate's `WaitTimeIncluded` (pickup/delivery), tenant default fallback + grants; run start time editable |
 | M7 | ETA calculation + display | Per-stop ETA and window recalculate on every run change; shown in the Route Builder run list, job detail and Route Viewer; out-of-window flag |
 | M8 | Staging + prod (Part 3) | Tests 7-12 pass on Cheetah staging; released; Dallin uses the windows on his confirmation calls |
 | M9 | Part 4 classification agreed | Kevin confirms how a pickup stop is identified (D4): job flag, or coordinates + depot match |
