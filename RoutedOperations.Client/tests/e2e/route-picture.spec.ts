@@ -39,6 +39,14 @@ const DETAIL = {
 
 test('route picture: hidden by default, shown on request, and an icon opens its leg', async ({ page }) => {
   await page.route('**/api/**', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+  let pictureOn = false;
+  await page.route('**/api/chain-picture-preference', async (r) => {
+    if (r.request().method() === 'PUT') {
+      pictureOn = r.request().postDataJSON().enabled;
+      return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    }
+    return json(r, { enabled: pictureOn });
+  });
   await page.route('**/api/assistant/status', (r) => json(r, { enabled: false }));
   await page.route('**/api/v2/schedule-bundles', (r) => json(r, []));
   await page.route('**/api/schedules/lookups', (r) => json(r, LOOKUPS));

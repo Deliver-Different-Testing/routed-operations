@@ -146,7 +146,8 @@ button.hit:hover .glyph { transform: scale(1.12); }
 
 /* small grey yes/no icons above a job: workflow, automation, notification, partner carrier */
 .jobMarks { display: flex; justify-content: center; height: 14px; position: relative; z-index: 2; }
-.jobMarks .mark { width: 15px; height: 15px; }
+/* Hit area is 24px (WCAG 2.5.8); the negative margin keeps the layout footprint at 18x15. */
+.jobMarks .mark { width: 24px; height: 24px; margin: -4.5px -3px; }
 
 .settings { margin: 6px 0 2px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
 .settings a { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; color: var(--mantine-color-anchor); text-decoration: none; }

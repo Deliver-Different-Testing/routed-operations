@@ -35,7 +35,7 @@ export function Mark({badge}: {badge: ChainBadge}) {
     return (
         <Popover opened={hover || pinned} onDismiss={() => { setPinned(false); setHover(false); }} position="bottom" withArrow shadow="md" width={280} withinPortal zIndex={400}>
             <Popover.Target>
-                <button type="button" className={classes.mark} aria-label={badge.label}
+                <button type="button" className={classes.mark} aria-label={badge.label} aria-expanded={hover || pinned}
                     onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
                     onClick={e => { e.stopPropagation(); setPinned(p => !p); }}>
                     <Icon size={13} stroke={2} />
