@@ -1,6 +1,6 @@
-# Route Builder: Fix GPS map goes blank + old print link + estimated delivery window (Kevin, URGENT)
+# Route Builder: Fix GPS map goes blank + old print link + estimated delivery window + pickups (Kevin, URGENT)
 
-**Date:** 18 Dec 2026 (rev 2, same day: Part 3 estimated delivery window added)
+**Date:** 18 Dec 2026 (rev 2: Part 3 estimated delivery window; rev 3: Part 4 pickups in Route Builder)
 **Owner:** Kevin
 **Raised by:** Steve, from the Cheetah Route Builder session with Dallin (Cheetah dispatch), 18 Dec 2026 9am NZT
 **Tenant affected:** Cheetah (home delivery go-live waits on this). Applies to all tenants.
@@ -150,9 +150,63 @@ Dallin calls each customer to confirm before a run goes out. He needs this windo
 
 ---
 
+## Part 4: Pickups show in Route Builder
+
+### What Dallin needs
+Home delivery runs include **pickups**, mostly EFW returns: the driver collects from the customer's home and brings it back to the depot. Dallin needs to see these stops on the Route Builder map as pickups, at the customer's address, so he can:
+- place them in the run without overloading the truck (pickups late in the run, after deliveries free up space), and
+- include them in the sequence and the ETA (Part 3).
+
+Steve: pickups currently don't show in Route Builder at all.
+
+### What happens today (develop 5103c67)
+`components/cockpit/GoogleMap.tsx`, pin builder (~L485-520):
+- Plots **one pin per job, at `deliveryLatitude/Longitude` only**. The comment at ~L251 says so: "One marker per job: the delivery-side pin".
+- A row with no delivery coordinates (pickup-only) is **skipped**: `if (dropLat == null || dropLng == null) return;`. So pickup-only jobs never appear on the map.
+- A home pickup whose delivery is the depot is plotted **at the depot**, not at the customer's home. Every return stacks on the warehouse pin.
+- `Pin['kind']` already has `'pickup'` and `makeIcon` already colours it `#43C7F4` (blue), but nothing in Route Builder ever sets `kind = 'pickup'`. Only the right-click menu reads it.
+
+Route Viewer already does this correctly. `RvMapBox.tsx` (~L195-235) pushes a pickup pin from `pickUpLatitude/Longitude` and a delivery pin from `toLat/deliveryLatitude`. `lib/runViewerViewMode.ts` classifies a row as `pickup` / `delivery` / `both` from which coordinates it has.
+
+### Requirements
+**R1 - Classify each Route Builder stop.** Reuse the `runViewerViewMode` logic (from/to coordinates) and add one rule. A job is a **pickup stop** when:
+- it has pickup coordinates and no delivery coordinates, **or**
+- its delivery address is the run's depot / start location (within ~150 m, or the same depot `LocationId`).
+
+Everything else is a **delivery stop**. A job with both a real pickup and a real delivery away from the depot (pick up at A, deliver to B on the same run) is **both**: two pins.
+
+D4: confirm the classification rule. Kevin may know of a job flag that already marks returns/pickups; if so, use that first.
+
+**R2 - Plot them.**
+- Pickup stops plot at the **pickup address** with the blue pickup pin, with a "P" in the pin if it fits the icon.
+- Delivery stops keep today's pins.
+- Use the same colours as Route Viewer (blue pickup, green/red delivery) so dispatchers learn one legend.
+- Unassigned pickups stay grey like other unassigned pins, but carry the "P" so Dallin can tell them apart.
+- Add a small legend on the map.
+
+**R3 - Jobs list and ZIP groups.**
+- The jobs list shows a Pickup / Delivery column (or icon).
+- Group by ZIP uses the stop's address: the pickup ZIP for pickups, not the depot ZIP.
+
+**R4 - Sequencing.**
+- Optimize Sequence uses each stop's own coordinates (pickup address for pickup stops).
+- For "both" jobs, the pickup must come before its delivery. HERE `findsequence2` supports per-waypoint constraints. Otherwise enforce it after sequencing.
+- Part 3 ETAs use the same stop coordinates and service time.
+
+**R5 - Push live unchanged.** When the run goes live, the driver gets the pickup as a pickup, as Route Viewer already shows it. No change to the live job's addresses.
+
+### Tests (Part 4)
+13. An EFW-style return (customer home → depot) shows as a blue "P" pin at the customer's home, not at the depot.
+14. A pickup-only row (no delivery coordinates) appears on the map and in the jobs list.
+15. Group by ZIP puts the return under the customer's ZIP.
+16. Add 2 pickups and 5 deliveries to a run and optimise. Every stop is sequenced at its own address. A "both" job's pickup comes before its delivery.
+17. Push live. Route Viewer shows the same pickups in blue.
+
+---
+
 ## Out of scope (logged from the same session, not in this spec)
 - Reorder fields inside the Route Builder jobs panel (Maria: run, driver, status first).
-- Pin colours by status / on dock, and pickup vs delivery pins.
+- Pin colours by status / on dock (the pickup vs delivery pins are now Part 4).
 - Date range (Mon-Fri) in Route Builder.
 - ZIP boundary highlight when a ZIP group is clicked.
 - Lasso select on the map.
@@ -189,3 +243,6 @@ Steve will decide which of these to spec next.
 | M6 | Service time + run start | `StopMinutes` column + tenant default + grants migration; run start time editable; Cheetah values loaded |
 | M7 | ETA calculation + display | Per-stop ETA and window recalculate on every run change; shown in the Route Builder run list, job detail and Route Viewer; out-of-window flag |
 | M8 | Staging + prod (Part 3) | Tests 7-12 pass on Cheetah staging; released; Dallin uses the windows on his confirmation calls |
+| M9 | Part 4 classification agreed | Kevin confirms how a pickup stop is identified (D4): job flag, or coordinates + depot match |
+| M10 | Pickups plotted + sequenced | Blue "P" pins at the pickup address, Pickup/Delivery in the jobs list, ZIP grouping by stop address, optimise uses stop coordinates, pickup-before-delivery for "both" jobs |
+| M11 | Staging + prod (Part 4) | Tests 13-17 pass on Cheetah staging; released; Dallin sees EFW returns on the map |
