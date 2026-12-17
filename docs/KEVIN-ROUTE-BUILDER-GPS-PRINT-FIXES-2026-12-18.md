@@ -1,12 +1,12 @@
-# Route Builder: Fix GPS map goes blank + old print link (Kevin, URGENT)
+# Route Builder: Fix GPS map goes blank + old print link + estimated delivery window (Kevin, URGENT)
 
-**Date:** 18 Dec 2026
+**Date:** 18 Dec 2026 (rev 2, same day: Part 3 estimated delivery window added)
 **Owner:** Kevin
 **Raised by:** Steve, from the Cheetah Route Builder session with Dallin (Cheetah dispatch), 18 Dec 2026 9am NZT
 **Tenant affected:** Cheetah (home delivery go-live waits on this). Applies to all tenants.
 **Baseline:** routed-operations `develop` at 5103c67 (GitLab, 17 Dec 2026 20:59 UTC)
 
-Two bugs Dallin found while building runs in Route Builder. Both are small. Bug 1 blocks Cheetah's home delivery go-live: Dallin needs to fix pin positions on new-build addresses every day.
+Two bugs Dallin found while building runs in Route Builder, plus one feature he needs. The bugs are small. Bug 1 blocks Cheetah's home delivery go-live: Dallin needs to fix pin positions on new-build addresses every day. Part 3 (estimated delivery window) is what Dallin needs to give customers a time window when he calls to confirm. Do Parts 1-2 first.
 
 ---
 
@@ -68,13 +68,95 @@ So the old print link is on a page **reached from** Routed Ops. Most likely it i
 
 ---
 
+## Part 3: Estimated delivery window per stop
+
+### What Dallin needs
+Once a run is built and sequenced, every stop shows an **estimated arrival time and delivery window**, worked out from:
+- the run's start time (leaving the depot),
+- drive time between stops, and
+- **service (stop) time for each stop's service type**, so a long stop pushes out every stop after it.
+
+Cheetah's service times (from their DispatchTrack settings, shown in the session; Dallin to confirm Basic):
+
+| Service type | Service time included |
+|---|---|
+| Basic | 7 min (Dallin also said 10; to confirm) |
+| Basic Plus | 10 min |
+| Threshold | 15 min |
+| White Glove | 30 min |
+
+Example from Dallin: a White Glove stop at 9:00 with 30 minutes on site and 20 minutes' drive means the next stop's window starts no earlier than 9:50.
+
+Dallin calls each customer to confirm before a run goes out. He needs this window on screen when he calls.
+
+### What happens today (develop 5103c67)
+- Every job in Route Builder shows the same 7 AM ready time and the same static pickup window. `JobDetail.tsx:129` shows `scheduleWindowStart/End`, which is the **booked schedule window**, not an estimate.
+- **Optimize Sequence returns stop order only, no times.**
+  - `RouteOptimizationService` (RouteSavvy, `OptimizeType = "distance"`) sends `Departure = DateTime.Now`, not the run's start.
+  - `HereMapService.SequenceTypedAsync` (HERE `findsequence2`) gets leg times back in `interconnections[].time` and the total in `results[0].time`, but only the total is surfaced (`TotalMinutes`). No per-stop arrival is kept.
+  - Neither call sends a service time per stop.
+- **There is no per-service-type stop time anywhere.** There's no column on `tucJobType` or `tblClientAvailableSpeed`, and nothing on master (`dbmigrationsv2` 5d4b9c5). `tucJobType.Minutes` is the booking lead time, not time on site.
+- The only "dynamic" window today is the recipient window (Garry's spec, `garry/recipient-delivery-window-navigate`). The driver app works it out when the driver taps Navigate: drive time plus 2 min per drop, with ± minutes per client speed. That is at run time on the phone. It is not shown in Route Builder and does not use service type.
+
+### Requirements
+**R1 - Service time per service type.**
+- Add a nullable `StopMinutes` (int) to `tucJobType`.
+- Fallback when it's blank: a tenant default in `tblSetting` (suggest `DefaultStopMinutes` = 5).
+- Set it in Settings on the service (speed) form. This is Kerran's Settings area (`dfrntdrive_configurator`), so agree with him who adds the field (D1).
+- Run `dfrnt-db-grants-check` for the new column and setting.
+- Load Cheetah's values once the field exists.
+
+**R2 - Run start time.**
+- The run has a start time (depot departure).
+- Default: the earliest ready time on the run's jobs, else 07:00 tenant local.
+- The dispatcher can edit it on the run (right-click run, Set start time).
+- Store it on the run (`tblBulkRun`; add a column if none fits).
+
+**R3 - Calculate arrival per stop.**
+- When a run's stop order changes, work out each stop:
+  - `arrival = previous departure + drive time`
+  - `departure = arrival + stop minutes`
+  - where stop minutes come from the job's service type, else the tenant default.
+- "Changes" means Optimize Sequence applied, manual reorder, add/remove/transfer stop, Move Date, or start time edited.
+- Drive times come from HERE.
+  - Preferred: pass the run start as `departure=` and each stop's service time as `st:<seconds>` on the `findsequence2` waypoints, then read per-stop arrival from the response.
+  - Otherwise, sum `interconnections[].time` plus stop minutes in code.
+  - For a manual order (no re-sequence), use HERE routing for the fixed order.
+- Times are in tenant local time (Cheetah = US Central). Do not use server time or NZ time.
+- Fix the RouteSavvy `Departure = DateTime.Now` to use the run start too, or retire that path if HERE is the one in use (Kevin to say).
+
+**R4 - Window from the arrival.**
+- Window = arrival rounded down to 15 min, then minus the early minutes and plus the late minutes.
+- Use the client-speed `TrackingEtaEarlyMinutes` / `TrackingEtaLateMinutes` from Garry's recipient-window work if they exist on the tenant. Otherwise use a tenant default (suggest 60/60).
+- D2: window width.
+
+**R5 - Show it.**
+- Route Builder run list: per stop, `ETA 9:40 · 9:00-11:00`.
+- Job detail: "Est. delivery window" under the booked window.
+- Route Viewer: the same per stop until the driver taps Navigate. After that, the live recipient window from Garry's work takes over.
+- If the estimated window falls outside the job's booked schedule window, or the run ends after a set finish time, flag the stop (amber or red) so Dallin moves it before he calls the customer.
+
+**R6 - Store it.**
+- Save the estimate on the bulk job (new `EstArrival`, `EstWindowStart`, `EstWindowEnd`, or the run-job row) so it survives a reload and is carried to the live job when the run is pushed live.
+- **Do not overwrite** `DeliveryWindowStart/End` or the schedule window. Those are the booked window, and the recipient-window automation clips to them.
+- D3: whether the estimate is shown to the customer (tracking page / confirmation) or kept to staff for now.
+
+### Decisions for Steve
+| # | Question | Recommendation |
+|---|---|---|
+| D1 | Who adds the Stop minutes field to the Settings service form? | Kerran adds the field on the form; Kevin owns the column, the calculation and the display |
+| D2 | Window width | Client-speed early/late if set, else ±60 min |
+| D3 | Show the estimate to customers? | Staff only in this spec; customer-facing comms stay with Garry's recipient window |
+
+---
+
 ## Out of scope (logged from the same session, not in this spec)
 - Reorder fields inside the Route Builder jobs panel (Maria: run, driver, status first).
 - Pin colours by status / on dock, and pickup vs delivery pins.
 - Date range (Mon-Fri) in Route Builder.
 - ZIP boundary highlight when a ZIP group is clicked.
-- Delivery windows from drive time plus service time per service type.
 - Lasso select on the map.
+- Extra-time (waiting) charges when a stop goes over its included service time. Steve is checking rating set-up separately.
 
 Steve will decide which of these to spec next.
 
@@ -85,7 +167,14 @@ Steve will decide which of these to spec next.
 4. Pickup leg (`defaultLeg='FromAddress'`) from the address-row shortcut: same checks.
 5. Route Viewer GPS edit: open twice. The map renders both times.
 6. The print path from M0 opens the new Print Manager or the label PDF, never the legacy form.
-7. `npm run test` passes, including the new re-open test.
+7. Part 3: run starting 07:00 with stops of Basic (7), White Glove (30) and Threshold (15).
+   - Each ETA = the previous departure plus the HERE drive time.
+   - The stop after the White Glove is 30 minutes later than it would be with zero service time.
+8. Part 3: reorder two stops, transfer one out, and change the run start. The ETAs recalculate each time without a page refresh.
+9. Part 3: a stop whose estimate falls outside its booked window is flagged.
+10. Part 3: times show in US Central for Cheetah. Check with the browser set to NZ time.
+11. Part 3: push the run live. The estimate is on the live job and `DeliveryWindowStart/End` is unchanged.
+12. `npm run test` and the xUnit tests pass, including the new re-open test and calculation unit tests (service time, fallback default, time zone).
 
 ## Milestones
 
@@ -94,5 +183,9 @@ Steve will decide which of these to spec next.
 | M0 | Confirm both causes | Kevin replies: the GPS cause confirmed (or corrected), and the exact URL/component of the old print link |
 | M1 | Fix GPS re-open fix | The map renders on every open with no refresh; it opens on the job's current pin; re-open test added |
 | M2 | Print link repointed | The print action from M0 goes to the new Print Manager / label PDF |
-| M3 | Staging test | Tests 1-6 pass on Cheetah staging; Steve or Kenneth ticks |
-| M4 | Production | Released to Cheetah prod; Dallin confirms Fix GPS works twice in a row without a refresh |
+| M3 | Staging test (Parts 1-2) | Tests 1-6 pass on Cheetah staging; Steve or Kenneth ticks |
+| M4 | Production (Parts 1-2) | Released to Cheetah prod; Dallin confirms Fix GPS works twice in a row without a refresh |
+| M5 | Part 3 design reply | Kevin confirms the HERE approach (st:/departure vs summing legs), where the run start and estimates are stored, D1 agreed with Kerran |
+| M6 | Service time + run start | `StopMinutes` column + tenant default + grants migration; run start time editable; Cheetah values loaded |
+| M7 | ETA calculation + display | Per-stop ETA and window recalculate on every run change; shown in the Route Builder run list, job detail and Route Viewer; out-of-window flag |
+| M8 | Staging + prod (Part 3) | Tests 7-12 pass on Cheetah staging; released; Dallin uses the windows on his confirmation calls |
