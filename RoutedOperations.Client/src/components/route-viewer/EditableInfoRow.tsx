@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { TextInput, Textarea, Group, Text, Box } from '@mantine/core';
+import { RvAssignCell, type PickedCourier } from './RvAssignCell';
 import classes from './EditableInfoRow.module.css';
 
 // Shared click-to-edit primitives for the Route Viewer Detail surface.
@@ -32,6 +33,29 @@ export function InfoRow({ label, value }: { label: string; value: string | null 
       <Text component="span" tt="uppercase" className={classes.c1}>{label}</Text>
       <Text component="span" className={classes.c2}>
         {value || <Text component="span" className={classes.c3}>-</Text>}
+      </Text>
+    </Group>
+  );
+}
+
+/** InfoRow whose value is the inline courier picker (RvAssignCell): an
+ *  Assign chip when empty, a re-assign link when set. Plain InfoRow
+ *  without `onPick` (read-only job). */
+export function AssignInfoRow({ label, value, onPick }: {
+  label: string;
+  value: string | null | undefined;
+  onPick?: (courier: PickedCourier) => Promise<void>;
+}) {
+  if (!onPick) return <InfoRow label={label} value={value} />;
+  // Wraps (unlike InfoRow): the Job Detail cards can be narrower than the
+  // label plus the Assign chip, so the chip drops under the label and both
+  // the chip and an assigned name stay inside the card. The open search
+  // takes the full card width under the label.
+  return (
+    <Group gap={4} justify="space-between" wrap="wrap" px="sm" py={6} fz="sm" className={classes.assignRow}>
+      <Text component="span" tt="uppercase" className={classes.c1}>{label}</Text>
+      <Text component="span" className={`${classes.c2} ${classes.assignValue}`}>
+        <RvAssignCell onPick={onPick}>{value || null}</RvAssignCell>
       </Text>
     </Group>
   );

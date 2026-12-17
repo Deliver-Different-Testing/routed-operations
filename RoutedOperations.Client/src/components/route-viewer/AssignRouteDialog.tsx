@@ -66,6 +66,52 @@ interface Props {
 
 type Bucket = 'courier' | 'agent' | 'np';
 
+type AssignRouteResult = Awaited<ReturnType<typeof routeViewerService.assignRoute>>;
+
+/** The dialog's success / warning text for an assign result, or the error
+ *  to show when every job failed. Shared with the Route Viewer inline
+ *  courier picker (RvAssignCell via useRunAssign / RvJobDetail) so a cell
+ *  pick reads exactly like the same assign made through this dialog. */
+export function summarizeAssignResult(
+  result: AssignRouteResult,
+  { bucket, pickedLabel, jobCount, runLabel }: { bucket: Bucket; pickedLabel: string; jobCount: number; runLabel: string },
+): { error: string } | { summary: string; kind?: 'warning' } {
+  const label = bucket === 'courier' ? 'courier' : bucket === 'agent' ? 'agent' : 'network partner';
+  if (result.failed > 0 && result.succeeded === 0) {
+    // Every job failed - surface the first error verbatim so the
+    // operator can act (FK violations, scope guard rejects, etc.).
+    return { error: result.errors[0] ?? `All ${result.failed} jobs failed to assign.` };
+  }
+  // Cheetah R1: a courier assign that took jobs off another driver, or
+  // skipped completed jobs, says so ("Moved 3 jobs from 22 to 2.").
+  // F3: a job that failed after it came off the old driver is named.
+  // M8: an Agent / NP assign names the jobs the proc refused (picked up,
+  // done, void, inactive partner) the same way, with the partner's name.
+  const summary = (result.moved ?? 0) > 0 || (result.rejected?.length ?? 0) > 0
+    || (result.failedJobs?.length ?? 0) > 0
+    ? formatAssignmentToast(bucket === 'courier' ? result : { ...result, targetCode: result.targetCode ?? pickedLabel })
+    : result.failed > 0
+    ? `Assigned ${pickedLabel} as ${label} to ${result.succeeded} of ${jobCount} jobs on ${runLabel} (${result.failed} failed).`
+    : `Assigned ${pickedLabel} as ${label} to ${runLabel} (${result.succeeded} jobs).`;
+  return { summary, kind: result.succeeded === 0 ? 'warning' : undefined };
+}
+
+/** Message for a thrown assign call. */
+export function assignErrorMessage(e: unknown): string {
+  // F3: when every job failed the server answers 500 with the result in
+  // the body; name the jobs now on nobody's phone instead of "HTTP 500".
+  const body = e instanceof ApiError ? (e.body as { response?: AssignmentOutcome } | null) : null;
+  return body?.response?.failedJobs?.length ? formatAssignmentToast(body.response) : (e as Error).message;
+}
+
+/** Label the courier picker shows for a courier, also the name used in the
+ *  assign summary. Legacy tenants (medical-prod in particular) have couriers
+ *  with a null tucCourier.Code - render just the name so we don't emit
+ *  "George Test (null)". */
+export function courierPickerLabel(c: { name: string; code: string | null }): string {
+  return c.code ? `${c.name} (${c.code})` : c.name;
+}
+
 interface PickerRow {
   id: number;
   label: string;
@@ -109,10 +155,7 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
         if (tokenRef.current !== token) return;
         nextRows = results.map((c) => ({
           id: c.courierId,
-          // Legacy tenants (medical-prod in particular) have couriers
-          // with a null tucCourier.Code - render just the name so we
-          // don't emit "George Test (null)" in the picker.
-          label: c.code ? `${c.name} (${c.code})` : c.name,
+          label: courierPickerLabel(c),
           code: c.code,
         }));
       } else {
@@ -178,30 +221,14 @@ export function AssignRouteDialog({ jobIds, runLabel, anchorJobId, courierAction
       const result = await routeViewerService.assignRoute({
         jobIds, targetType, targetId: picked.id,
       });
-      const label = bucket === 'courier' ? 'courier' : bucket === 'agent' ? 'agent' : 'network partner';
-      if (result.failed > 0 && result.succeeded === 0) {
-        // Every job failed - surface the first error verbatim so the
-        // operator can act (FK violations, scope guard rejects, etc.).
-        setError(result.errors[0] ?? `All ${result.failed} jobs failed to assign.`);
+      const outcome = summarizeAssignResult(result, { bucket, pickedLabel: picked.label, jobCount: jobIds.length, runLabel });
+      if ('error' in outcome) {
+        setError(outcome.error);
         return;
       }
-      // Cheetah R1: a courier assign that took jobs off another driver, or
-      // skipped completed jobs, says so ("Moved 3 jobs from 22 to 2.").
-      // F3: a job that failed after it came off the old driver is named.
-      // M8: an Agent / NP assign names the jobs the proc refused (picked up,
-      // done, void, inactive partner) the same way, with the partner's name.
-      const summary = (result.moved ?? 0) > 0 || (result.rejected?.length ?? 0) > 0
-        || (result.failedJobs?.length ?? 0) > 0
-        ? formatAssignmentToast(bucket === 'courier' ? result : { ...result, targetCode: result.targetCode ?? picked.label })
-        : result.failed > 0
-        ? `Assigned ${picked.label} as ${label} to ${result.succeeded} of ${jobIds.length} jobs on ${runLabel} (${result.failed} failed).`
-        : `Assigned ${picked.label} as ${label} to ${runLabel} (${result.succeeded} jobs).`;
-      onSuccess(summary, result.succeeded === 0 ? 'warning' : undefined);
+      onSuccess(outcome.summary, outcome.kind);
     } catch (e) {
-      // F3: when every job failed the server answers 500 with the result in
-      // the body; name the jobs now on nobody's phone instead of "HTTP 500".
-      const body = e instanceof ApiError ? (e.body as { response?: AssignmentOutcome } | null) : null;
-      setError(body?.response?.failedJobs?.length ? formatAssignmentToast(body.response) : (e as Error).message);
+      setError(assignErrorMessage(e));
     } finally {
       setSubmitting(false);
     }

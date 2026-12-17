@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkRun } from '../../services/routeViewerService';
 import { runRowKey } from '../../lib/runViewerSelection';
 import { Button } from '../common/Button';
+import { RvAssignCell, type PickedCourier } from './RvAssignCell';
 
 // Run List box for the Route Viewer Home module (master Section 7.5).
 // Columns: Run / From / To / Jobs / Status / Velocity / Agent-NP / Courier.
@@ -59,6 +60,9 @@ interface Props {
    *  Up/Down arrow-key navigation over the same rows the operator
    *  sees, so arrows stay in sync with column-sort clicks. */
   onVisibleRunsChange?: (keys: string[]) => void;
+  /** Courier picked in the Courier cell's inline search (RvAssignCell).
+   *  Omitted = plain text. */
+  onAssignCourier?: (run: BulkRun, courier: PickedCourier) => Promise<void>;
 }
 
 type SortKey = 'Name' | 'area' | 'Jobs' | 'Status' | 'Velocity' | 'AgentName' | 'CourierName';
@@ -142,6 +146,7 @@ export function RvRunList({
   onDropCourier,
   onDropRunJobs,
   onVisibleRunsChange,
+  onAssignCourier,
 }: Props) {
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('Name');
@@ -331,17 +336,20 @@ export function RvRunList({
                     )}
                   </Table.Td>
                   <Table.Td className={classes.c20}>
-                    {run.courierName?.trim() ? (
-                      <>
-                        {run.courierName}
-                        {run.courierCode && <Text component="span" className={classes.c5}>:{run.courierCode}</Text>}
-                        {run.courierPercentageFormatted && (
-                          <Text component="span" ml={4} className={classes.c5}>({run.courierPercentageFormatted})</Text>
-                        )}
-                      </>
-                    ) : (
-                      <Text component="span" className={classes.c5}>-</Text>
-                    )}
+                    <RvAssignCell
+                      onPick={onAssignCourier ? (c) => onAssignCourier(run, c) : undefined}
+                      empty={<Text component="span" className={classes.c5}>-</Text>}
+                    >
+                      {run.courierName?.trim() ? (
+                        <>
+                          {run.courierName}
+                          {run.courierCode && <Text component="span" className={classes.c5}>:{run.courierCode}</Text>}
+                          {run.courierPercentageFormatted && (
+                            <Text component="span" ml={4} className={classes.c5}>({run.courierPercentageFormatted})</Text>
+                          )}
+                        </>
+                      ) : null}
+                    </RvAssignCell>
                   </Table.Td>
                 </Table.Tr>
               );

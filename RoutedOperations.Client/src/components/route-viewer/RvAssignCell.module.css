@@ -1,0 +1,63 @@
+/* Empty cell: the wrapper is the hit target and fills the cell, the chip
+   only hugs its icon and label (despatchweb CourierCell State 3). */
+.fill {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  cursor: pointer;
+}
+
+.chip {
+  height: 1.375rem;
+  padding-inline: 0.5rem;
+  font-size: var(--mantine-font-size-xs);
+}
+
+/* Inline courier search (despatchweb CourierCell State 2): fills the cell,
+   never wider than it. */
+.search {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Picker dropdown: its own width, not the cell's, so a name fits on one
+   line; a longer name wraps at word boundaries; never wider than the
+   viewport. */
+.dropdown {
+  min-width: 260px;
+  max-width: min(400px, calc(100vw - 16px));
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* Picker options: a short number like "3" can match 150+ couriers, so the
+   list is capped like the Assign Route dialog list (288px), never taller
+   than the viewport, and scrolls. It is the scroll container, so Mantine's
+   ArrowUp / ArrowDown scrollIntoView keeps the active option visible. */
+.options {
+  max-height: min(18rem, calc(100vh - 16px));
+  overflow-y: auto;
+}
+
+/* Assigned cell: the name stays as-is but reads as a link to re-assign. */
+.link {
+  all: unset;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+
+  &:hover {
+    color: var(--mantine-primary-color-filled);
+    text-decoration-style: solid;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 1px;
+    border-radius: var(--mantine-radius-xs);
+  }
+}

@@ -48,6 +48,25 @@ function renderLite(over: Partial<Parameters<typeof RvRunListLite>[0]> = {}) {
 }
 
 describe('RvRunListLite', () => {
+  // A2 / FIX4: same Courier cell behaviour as the primary Run List - the
+  // click opens the inline courier search and does not select the row.
+  it('Courier name click opens the courier search and does not select the row', () => {
+    const run = mkRun({ id: 3, preAssigned: 1, courierName: 'Kev' });
+    const props = renderLite({ runs: [run], onAssignCourier: vi.fn() });
+    fireEvent.click(screen.getByRole('button', { name: 'Assign courier: Kev' }));
+    expect(screen.getByRole('textbox', { name: 'Search courier' })).toBeInTheDocument();
+    expect(props.onAssignCourier).not.toHaveBeenCalled();
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('empty Courier cell shows the Assign chip when clickable', () => {
+    const run = mkRun({ id: 4, preAssigned: 1, courierName: null });
+    const props = renderLite({ runs: [run], onAssignCourier: vi.fn() });
+    fireEvent.click(screen.getByText('Assign'));
+    expect(screen.getByRole('textbox', { name: 'Search courier' })).toBeInTheDocument();
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
   it('renders Pre Assigned title for preAssigned variant', () => {
     renderLite({ variant: 'preAssigned' });
     expect(screen.getByText('Pre Assigned List')).toBeInTheDocument();
