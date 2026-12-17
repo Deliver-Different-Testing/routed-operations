@@ -1,6 +1,6 @@
-# Route Builder: Fix GPS map goes blank + old print link + estimated delivery window + pickups (Kevin, URGENT)
+# Route Builder: Fix GPS map goes blank + old print link + estimated delivery window + pickups + status colours (Kevin, URGENT)
 
-**Date:** 18 Dec 2026 (rev 2: Part 3 estimated delivery window; rev 3: Part 4 pickups in Route Builder)
+**Date:** 18 Dec 2026 (rev 2: Part 3 estimated delivery window; rev 3: Part 4 pickups in Route Builder; rev 4: Part 5 status colours)
 **Owner:** Kevin
 **Raised by:** Steve, from the Cheetah Route Builder session with Dallin (Cheetah dispatch), 18 Dec 2026 9am NZT
 **Tenant affected:** Cheetah (home delivery go-live waits on this). Applies to all tenants.
@@ -204,9 +204,84 @@ D4: confirm the classification rule. Kevin may know of a job flag that already m
 
 ---
 
+## Part 5: Colour pins by job status
+
+### What Dallin needs
+Home delivery orders arrive by API **before the freight is on Cheetah's dock**. They come by LTL or wait at the airport. Dallin plans ahead with them, but must only schedule freight that has arrived. He also needs to see at a glance which orders the customer has confirmed. In DispatchTrack:
+- a red diamond means scheduled for the selected date;
+- a black diamond means scheduled for another date.
+
+Dallin asked for the same idea in Route Builder:
+- **not on dock**: grey or black;
+- **on dock**: green;
+- **not scheduled / not confirmed** should look different from **scheduled**.
+
+Maria wants the same view, so she can answer "is my order on the dock?" calls.
+
+Steve noted the driver app already colours jobs by status. Route Builder should follow the same idea.
+
+### What happens today (develop 5103c67)
+- Route Builder pin colour comes only from run membership (`GoogleMap.tsx` ~L495-507):
+  - grey = unassigned;
+  - orange = in the selected run;
+  - palette colour = another selected run;
+  - red = in another run.
+- `jobStatus` and `onHold` are on `BulkJob` (`types/index.ts` L55, L83), but the map ignores them.
+- There is no "docked" field on the bulk job. In-depot scans exist (Scan Manager), but Route Builder doesn't read them.
+- No colour is stored per status (`tucJobStatus` has no colour column on master). The app's colours live in the app.
+
+### Requirements
+**R1 - Pin fill = job state; pin marker = run.**
+Keep run membership visible: the sequence number, plus a run-colour ring or outline. Colour the **fill** by the job's state:
+
+| State | Rule | Colour |
+|---|---|---|
+| Not on dock | No in-depot scan and not marked docked | Grey / black |
+| On dock, not scheduled | Docked; no confirmed date with the customer | Amber |
+| On dock, scheduled for the selected date | Docked; confirmed date = the date being viewed | Green |
+| Scheduled for another date | Confirmed date ≠ the date being viewed (shows when a date range is on) | Dark green outline / black diamond style |
+| On hold | `onHold = 1` | Hatched or grey with an "H" |
+| Pickup (Part 4) | Pickup stop | Blue, with the state as a ring |
+
+D5: final colours. Keep them the same as the driver app where the states overlap.
+
+**R2 - Docked state.**
+A job is "on dock" when **any** of its pieces has an in-depot scan, **or** a dispatcher marks it docked by hand (right-click → Mark on dock / Mark not on dock).
+- Show "x of y pieces on dock" in the job detail.
+- Read the scans from the same source Scan Manager uses.
+
+D6: partly docked (some pieces scanned) shows as amber "part docked", not green.
+
+**R3 - Scheduled / confirmed state.**
+- Add a "Confirmed with customer" flag on the bulk job, with a date. Dallin ticks it after the customer confirms on the phone.
+- Jobs that arrive with a customer-confirmed date (EFW returns) come in already confirmed.
+- Unconfirmed jobs can be added to a run but show as unconfirmed, so Dallin can call them or drop them.
+
+**R4 - Legend and filter.**
+- A small legend on the map.
+- Filter chips: Not on dock / On dock / Confirmed / Unconfirmed / On hold. Example: Dallin shows only "on dock, unconfirmed" to work his call list.
+
+**R5 - Same colours in the jobs list.** Put a status dot in the jobs list row and in the job detail, so the list and the map match.
+
+### Tests (Part 5)
+18. A job with no scans shows grey on the map and in the list.
+19. Scan one piece in-depot (or Mark on dock). The pin turns amber ("part docked" if not all pieces are scanned) without a page refresh, or on the next refresh cycle.
+20. Tick Confirmed with customer for the viewed date. The pin turns green.
+21. An on-hold job shows the on-hold style.
+22. The filter "On dock, unconfirmed" shows only those pins and rows.
+23. The run sequence number and run outline are still visible on coloured pins.
+
+### Decisions for Steve (Part 5)
+| # | Question | Recommendation |
+|---|---|---|
+| D5 | Colours | As in the R1 table; match the driver app where the states overlap |
+| D6 | Partly docked | Amber "part docked" until all pieces are scanned |
+| D7 | Where "Confirmed with customer" lives | A flag + date on the bulk job, carried to the live job when the run is pushed live |
+
+---
+
 ## Out of scope (logged from the same session, not in this spec)
 - Reorder fields inside the Route Builder jobs panel (Maria: run, driver, status first).
-- Pin colours by status / on dock (the pickup vs delivery pins are now Part 4).
 - Date range (Mon-Fri) in Route Builder.
 - ZIP boundary highlight when a ZIP group is clicked.
 - Lasso select on the map.
@@ -246,3 +321,6 @@ Steve will decide which of these to spec next.
 | M9 | Part 4 classification agreed | Kevin confirms how a pickup stop is identified (D4): job flag, or coordinates + depot match |
 | M10 | Pickups plotted + sequenced | Blue "P" pins at the pickup address, Pickup/Delivery in the jobs list, ZIP grouping by stop address, optimise uses stop coordinates, pickup-before-delivery for "both" jobs |
 | M11 | Staging + prod (Part 4) | Tests 13-17 pass on Cheetah staging; released; Dallin sees EFW returns on the map |
+| M12 | Part 5 design reply | Kevin confirms the docked source (in-depot scans), where Confirmed with customer is stored, D5-D7 agreed |
+| M13 | Status colours + docked + confirmed | Pins and list coloured by state, run marker kept, Mark on dock / Confirmed actions, legend + filter chips |
+| M14 | Staging + prod (Part 5) | Tests 18-23 pass on Cheetah staging; released; Dallin and Maria use it |
