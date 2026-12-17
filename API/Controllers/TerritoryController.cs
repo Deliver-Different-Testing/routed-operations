@@ -425,5 +425,33 @@ public class TerritoryController(TerritoryService svc, PolygonBindingService bin
         {
             return BadRequest(new { message = ex.Message });
         }
+        catch (Exception ex) when (ex is DbUpdateException or System.Data.Common.DbException)
+        {
+            // UC #1207: a delete the database refuses was a bare 500. SaveChanges
+            // raises DbUpdateException, a bulk ExecuteDelete raises the
+            // provider's DbException. The SQL text is logged under the
+            // MessageId, never shown to the operator. Review F2: only an FK
+            // conflict (SQL 547) means other records use the item; a missing
+            // grant, a timeout or a deadlock gets WrapLogged's neutral text.
+            var messageId = Guid.NewGuid();
+            Serilog.Log.Error(ex, "Response ({MessageId}): delete refused by the database", messageId);
+            return BadRequest(new
+            {
+                message = IsForeignKeyConflict(ex)
+                    ? "Nothing was deleted. Other records still use this item; quote the reference to support."
+                    : "Nothing was deleted. The database refused the change; quote the reference to support.",
+                messageId
+            });
+        }
+    }
+
+    private static bool IsForeignKeyConflict(Exception ex)
+    {
+        for (var e = ex; e != null; e = e.InnerException)
+        {
+            if (e is Microsoft.Data.SqlClient.SqlException { Number: 547 })
+                return true;
+        }
+        return false;
     }
 }

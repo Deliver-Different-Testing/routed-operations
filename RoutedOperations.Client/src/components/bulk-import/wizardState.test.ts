@@ -442,9 +442,17 @@ describe('urgentFieldsFor', () => {
     }
   });
 
-  it('NZ and US have no Vehicle column', () => {
+  it('NZ has no Vehicle column', () => {
     expect(urgentFieldsFor(false, 'onDemand', false).find((f) => f.key === 'vehicle')).toBeUndefined();
-    expect(urgentFieldsFor(true, 'onDemand', false).find((f) => f.key === 'vehicle')).toBeUndefined();
+    expect(urgentFieldsFor(false, 'routed', false).find((f) => f.key === 'vehicle')).toBeUndefined();
+  });
+
+  // UC-1171: a US file may name the vehicle; a blank or unmapped one takes the booking page's default.
+  it.each(['onDemand', 'routed'] as const)('US %s offers an optional Vehicle column', (jobType) => {
+    const vehicle = urgentFieldsFor(true, jobType, false).find((f) => f.key === 'vehicle');
+    expect(vehicle).toBeDefined();
+    expect(vehicle?.required).toBeFalsy();
+    expect(vehicle?.aliases).not.toContain('Size');
   });
 
   it('NZ routed without autogen requires Job Number + To Address + To Contact + To Contact Phone', () => {

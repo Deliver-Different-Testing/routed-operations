@@ -1003,6 +1003,9 @@ public class ScheduleService(
             .Include(s => s.TblBulkScheduleLinehauls)
             .Where(s => s.ScheduleId == header.ScheduleId)
             .OrderBy(s => s.DayOfWeek)
+            // UC #1206 (b) F3: a deterministic order for a weekday with two
+            // live rows; the modal keeps the first (lowest id).
+            .ThenBy(s => s.BulkRunScheduleId)
             .ToListAsync();
         if (rows.Count == 0)
         {
@@ -1878,6 +1881,21 @@ public class ScheduleService(
                 _logger.LogInformation(
                     "Schedule {ScheduleId} saved in the old shape; convert refused: {Reasons}",
                     header.ScheduleId, _lastConvert.Reasons);
+
+                // UC #1206 (b) F2: a blanked row beside a live one is the
+                // whole reason, so the operator is not told to "ask support
+                // to merge" rows this save just merged. Decided here, not in
+                // the client: only the database rows say which row is blank
+                // and whether the live rows agree; the reason string alone
+                // cannot. The raw reasons are in the log line above.
+                var dayRows = await Context.TblBulkRunScheduleDays.AsNoTracking()
+                    .Where(r => r.ScheduleId == header.ScheduleId)
+                    .ToListAsync();
+                if (ExplainedByKeptBlankRows(_lastConvert.Reasons, dayRows, out var blankDays))
+                {
+                    _lastConvert.Reasons = string.Concat(
+                        blankDays.Select(d => $"{KeptBlankRowReason}:{d};"));
+                }
             }
 
             // The operator's occurrences-ahead, applied AFTER the convert
@@ -1946,7 +1964,9 @@ public class ScheduleService(
     ///
     /// Also returns the days the request describes, for ScheduleConvertGuard.
     /// A day the request dropped is not among them: its row is deleted or
-    /// blanked here, and a blanked one makes uspScheduleConvert refuse with
+    /// blanked here. Since 20261217120100_ScheduleConvert_SkipBlankDayRows
+    /// (UC #1209) uspScheduleConvert skips a blanked row, so it no longer
+    /// makes the convert refuse; before that it refused with
     /// WindowVariesByDay on its own.
     /// </summary>
     private async Task<(List<TblBulkRunScheduleDay> Rows, List<ScheduleConvertGuard.Day> GuardDays, AddedDayZoneSeed ZoneSeed)> SyncDayRowsAsync(
@@ -2003,26 +2023,141 @@ public class ScheduleService(
         // here, after the unconvert, because only now do the rows carry their
         // real payload. Throwing inside UpsertAsync's transaction rolls the
         // unconvert back too, so a refused save changes nothing.
-        var unmatchedDuplicateDays = existing
-            .Where(r => r.StartTime != null)
-            .GroupBy(r => r.DayOfWeek)
-            .Where(g => g.Count() > 1)
-            .SelectMany(g => g)
-            .Where(r => !req.DayWindows.Any(w =>
-                (w.Id.HasValue && w.Id.Value == r.BulkRunScheduleId) ||
-                (!w.Id.HasValue && w.DayOfWeek == r.DayOfWeek)))
-            .Select(r => r.DayOfWeek)
-            .Distinct()
-            .OrderBy(d => d)
-            .ToList();
-        if (unmatchedDuplicateDays.Count > 0)
+        //
+        // UC #1206 (b), decision D3 (2026-12-15): only rows that really differ
+        // refuse. An unclaimed row that books exactly what a row the request
+        // keeps on that weekday books (Copy's rule, DayRowPayloadKey) is one
+        // run entered twice, so it is left in droppedRows below and handled
+        // like an unticked day: blanked if something references it, else
+        // deleted with its zones and legs. A weekday the request keeps no row
+        // for is an unticked day, so all its rows go that way too, but only
+        // when they are all copies of one run (F4, below). Legacy
+        // ClientManager edited findMatched[0] and left the other row alone;
+        // merging exact copies goes further on purpose.
+        bool Claimed(TblBulkRunScheduleDay r) => req.DayWindows.Any(w =>
+            (w.Id.HasValue && w.Id.Value == r.BulkRunScheduleId) ||
+            (!w.Id.HasValue && w.DayOfWeek == r.DayOfWeek));
+        string KeyOf(TblBulkRunScheduleDay r) => DayRowPayloadKey(r,
+            zonesByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? [],
+            pickupZonesByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? [],
+            linehaulsByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? []);
+
+        // UC #1206 (b) F3 (2026-12-15): keep the referenced copy. The modal
+        // sends whichever of two identical rows it happened to show. If that
+        // row is referenced by nothing but an identical copy is, keeping the
+        // claimed row would blank the referenced copy beside it, and
+        // uspScheduleConvert does not skip a blank row beside a live one
+        // (20261217120100 lines 262-267), so the schedule could never
+        // collapse. Keeping the referenced copy instead lets the claimed row
+        // be deleted. The payloads are identical, so which row takes the
+        // request's values is invisible to the operator. Lowest referenced id
+        // when several copies are referenced. Done here, by moving the
+        // request's id, so everything below (guard, droppedRows, the sync
+        // loop and the response read) sees one consistent choice.
+        var swaps = new List<(DayWindowUpsertRequest Window, TblBulkRunScheduleDay Claimed, List<TblBulkRunScheduleDay> Copies)>();
+        foreach (var day in existing
+                     .Where(r => r.StartTime != null)
+                     .GroupBy(r => r.DayOfWeek)
+                     .Where(g => g.Count() > 1))
+        {
+            // Only the modal's shape: exactly one window on that weekday,
+            // naming one of its rows by id.
+            var windows = req.DayWindows
+                .Where(w => w.Id.HasValue
+                    ? day.Any(r => r.BulkRunScheduleId == w.Id.Value)
+                    : w.DayOfWeek == day.Key)
+                .ToList();
+            if (windows.Count != 1 || !windows[0].Id.HasValue)
+            {
+                continue;
+            }
+
+            var claimedRow = day.Single(r => r.BulkRunScheduleId == windows[0].Id!.Value);
+            var claimedKey = KeyOf(claimedRow);
+            var copies = day
+                .Where(r => r != claimedRow && KeyOf(r) == claimedKey)
+                .ToList();
+            if (copies.Count > 0)
+            {
+                swaps.Add((windows[0], claimedRow, copies));
+            }
+        }
+
+        if (swaps.Count > 0)
+        {
+            var referenced = await ReferencedDayRowIdsAsync(
+                [.. swaps.SelectMany(s => s.Copies.Append(s.Claimed)).Select(r => r.BulkRunScheduleId)]);
+            foreach (var (window, claimedRow, copies) in swaps)
+            {
+                if (referenced.Contains(claimedRow.BulkRunScheduleId))
+                {
+                    continue;
+                }
+
+                var keep = copies
+                    .Where(r => referenced.Contains(r.BulkRunScheduleId))
+                    .OrderBy(r => r.BulkRunScheduleId)
+                    .FirstOrDefault();
+                if (keep != null)
+                {
+                    window.Id = keep.BulkRunScheduleId;
+                }
+            }
+        }
+
+        var conflictingDays = new List<short>();
+        var conflictDetails = new List<string>();
+        foreach (var day in existing
+                     .Where(r => r.StartTime != null)
+                     .GroupBy(r => r.DayOfWeek)
+                     .Where(g => g.Count() > 1)
+                     .OrderBy(g => g.Key))
+        {
+            var kept = day.Where(Claimed).OrderBy(r => r.BulkRunScheduleId).ToList();
+            if (kept.Count == 0)
+            {
+                // UC #1206 (b) F4: an unticked weekday. Its rows are all
+                // dropped, which is only safe when they are copies of one
+                // run; the screen showed one of them, so a row that books
+                // differently is one the operator never saw. Refused like D4.
+                if (day.Select(KeyOf).Distinct(StringComparer.Ordinal).Count() > 1)
+                {
+                    conflictingDays.Add(day.Key);
+                    conflictDetails.Add(
+                        $"{WeekdayName(day.Key)}: rows "
+                        + JoinWithAnd([.. day.Select(r => r.BulkRunScheduleId).Order().Select(id => id.ToString())])
+                        + " book differently.");
+                }
+
+                continue;
+            }
+
+            var keptKeys = kept.Select(KeyOf).ToHashSet(StringComparer.Ordinal);
+            var differing = day
+                .Where(r => !Claimed(r) && !keptKeys.Contains(KeyOf(r)))
+                .Select(r => r.BulkRunScheduleId)
+                .OrderBy(id => id)
+                .ToList();
+            if (differing.Count > 0)
+            {
+                conflictingDays.Add(day.Key);
+                conflictDetails.Add(
+                    $"{WeekdayName(day.Key)}: this screen shows "
+                    + JoinWithAnd([.. kept.Select(r => $"row {r.BulkRunScheduleId}")])
+                    + "; " + JoinWithAnd([.. differing.Select(id => $"row {id}")])
+                    + (differing.Count == 1 ? " books" : " book") + " differently.");
+            }
+        }
+
+        if (conflictingDays.Count > 0)
         {
             throw new InvalidOperationException(
                 $"Schedule #{header.ScheduleId} has more than one live day row for "
-                + string.Join(", ", unmatchedDuplicateDays.Select(WeekdayName))
-                + ". This screen shows only one row per day, so saving would blank the "
-                + "other rows and delete their zones and linehaul legs. Nothing was saved. "
-                + "Ask support to merge the duplicate rows first.");
+                + JoinWithAnd([.. conflictingDays.Select(WeekdayName)])
+                + ", and those rows book differently. "
+                + string.Join(" ", conflictDetails)
+                + " This screen shows only one row per day and cannot choose between them. "
+                + "Nothing was saved. Ask support to merge the duplicate rows first.");
         }
 
         // M4 / B4 (2026-11-10): refuse to flatten days whose delivery zones
@@ -2085,8 +2220,9 @@ public class ScheduleService(
             {
                 // Nothing outside this save holds the id, so the row is
                 // deleted (2026-11-11). Blanking it instead broke Bulk Import
-                // on Urgent prod: uspScheduleConvert counts a blanked row as
-                // a day, refuses with WindowVariesByDay, the schedule keeps
+                // on Urgent prod: uspScheduleConvert counted a blanked row as
+                // a day (until 20261217120100), refused with
+                // WindowVariesByDay, the schedule kept
                 // no detail row, and dbo.tblBulkRunSchedule then emits the
                 // blank row with NULL StartTime / Region, which
                 // ClientService.GetSettings cannot map (500 on every upload,
@@ -2099,21 +2235,24 @@ public class ScheduleService(
                 // The id is still held elsewhere (a shop window, a route, a
                 // job or a booking), so the row is NOT deleted: the booking
                 // procedures pack it into a quote and jobs price through it,
-                // which makes the id a live external contract. A schedule
-                // stops running on a weekday by losing that bit from its
-                // detail row's mask, which is what the convert step below
-                // writes, and the view then stops emitting the day.
-                // uspScheduleConvert refuses to mask off a day an active
-                // ShopWindow points at, which is the same protection the
-                // foreign key used to give the delete.
+                // which makes the id a live external contract. The payload
+                // is cleared here and the key columns kept; a row with no
+                // window is not bookable.
                 //
-                // Until the schedule converts, the row has to stop being
-                // offered some other way, and the only lever the old shape
-                // has is its payload: a row with no window is not bookable.
-                // So the payload is cleared here and the key columns kept.
+                // While the schedule has no detail row,
                 // 20261111150000_CompatView_HideBlankOldShapeDayRows keeps
-                // such a row out of the view while the schedule has no
-                // detail row.
+                // the blanked row out of the view. The convert step below
+                // then skips it (20261217120100_ScheduleConvert_SkipBlankDayRows,
+                // UC #1209), so its weekday bit stays 0 in the detail row's
+                // mask and the view keeps leaving the day out once the
+                // schedule has collapsed. Without that migration the
+                // procedure counted the blank row as a day and refused with
+                // WindowVariesByDay, leaving the schedule one row per day.
+                // A blanked row that shares its weekday with a live row is
+                // not skipped, so that case still refuses (DuplicateDay).
+                // A skipped blank row is also left out of the convert's
+                // ShopWindow check; the row is already emptied here and
+                // hidden by the view, so nothing can book through it.
                 ClearDayRowPayload(row);
             }
             existing.Remove(row);
@@ -2310,6 +2449,153 @@ public class ScheduleService(
     /// </summary>
     public string LastConvertRefusalReasons =>
         _lastConvert is { CanConvert: false } ? _lastConvert.Reasons : null;
+
+    /// <summary>
+    /// UC #1206 (b) F2. Replaces the convert's reasons when the ONLY thing
+    /// stopping the collapse is a blanked day row that shares its weekday
+    /// with a live row (see <see cref="ExplainedByKeptBlankRows"/>). Not a
+    /// uspScheduleConvert code; convertRefusalText.ts turns it into
+    /// "Saved. Thursday keeps an emptied row ...". Format:
+    /// "KeptBlankRowBesideLiveDay:&lt;day&gt;;" per weekday.
+    /// </summary>
+    public const string KeptBlankRowReason = "KeptBlankRowBesideLiveDay";
+
+    /// <summary>"Monday", "Monday and Tuesday", "Monday, Tuesday and Wednesday".</summary>
+    public static string JoinWithAnd(IReadOnlyList<string> items) => items.Count switch
+    {
+        0 => "",
+        1 => items[0],
+        _ => string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1]
+    };
+
+    /// <summary>
+    /// The day-row columns uspScheduleConvert names in PayloadVaries:&lt;column&gt;
+    /// (20261217120100 step 2e), by the name it uses. CutoffDaysBefore and
+    /// CutoffTime are left out because they never refuse.
+    /// </summary>
+    private static readonly Dictionary<string, Func<TblBulkRunScheduleDay, object>> ConvertPayloadColumns =
+        new(StringComparer.Ordinal)
+        {
+            ["MaxJobs"] = r => r.MaxJobs,
+            ["Region"] = r => r.Region,
+            ["SpeedId"] = r => r.SpeedId,
+            ["Description"] = r => r.Description,
+            ["AutoBook"] = r => r.AutoBook,
+            ["PostcodeGroupId"] = r => r.PostcodeGroupId,
+            ["BookPickup"] = r => r.BookPickup,
+            ["PickupDepotId"] = r => r.PickupDepotId,
+            ["StorageState"] = r => r.StorageState,
+            ["DeliveryState"] = r => r.DeliveryState,
+            ["PickupRatingSpeed"] = r => r.PickupRatingSpeed,
+            ["PickupPostcodeGroupId"] = r => r.PickupPostcodeGroupId,
+            ["ParentSpeedId"] = r => r.ParentSpeedId,
+            ["PickupBoxDiscount"] = r => r.PickupBoxDiscount,
+            ["DropOffLocationID"] = r => r.DropOffLocationId,
+            ["ApplyPickupCutoff"] = r => r.ApplyPickupCutoff,
+            ["PickupCutoff"] = r => r.PickupCutoff,
+            ["AutoBookScanAhead"] = r => r.AutoBookScanAhead,
+            ["IsRecurringSchedule"] = r => r.IsRecurringSchedule,
+        };
+
+    /// <summary>
+    /// UC #1206 (b) F2. True when every reason uspScheduleConvert gave is
+    /// accounted for by blanked rows sitting beside a live row on the same
+    /// weekday, which the procedure deliberately does not skip
+    /// (20261217120100 lines 262-267): such a row stays in its @days, so it
+    /// raises DuplicateDay for its weekday and, because its payload is NULL,
+    /// WindowVariesByDay and PayloadVaries for most columns.
+    ///
+    /// Fails closed. It answers true only when:
+    ///   - there is at least one DuplicateDay reason, and every DuplicateDay
+    ///     weekday has exactly one live row, the rest blank (the view's
+    ///     predicate: StartTime or Region NULL);
+    ///   - every other reason is WindowVariesByDay or PayloadVaries:&lt;column&gt;
+    ///     for a known column, and the live rows alone all agree on that
+    ///     column, so the variance can only have come from the blank rows.
+    ///   - a CutoffExceptionNotExpressible:&lt;d&gt; is accepted only when &lt;d&gt;
+    ///     is one of those DuplicateDay weekdays, its live row has a cutoff,
+    ///     and its blank rows have none (the blank row's NULL cutoff is what
+    ///     the procedure flagged).
+    /// Any other reason (ShopWindowReferenced, CutoffDayNotExpressible, a
+    /// guard sentence, an unknown column) keeps the procedure's own reasons.
+    ///
+    /// What it does not claim: that the schedule would collapse with the blank
+    /// rows gone. The procedure may run checks it skipped this time. The text
+    /// it drives only says the schedule stays one row per day and books
+    /// normally, which is true either way.
+    /// </summary>
+    public static bool ExplainedByKeptBlankRows(
+        string reasons, IReadOnlyCollection<TblBulkRunScheduleDay> rows, out List<short> days)
+    {
+        days = [];
+        if (string.IsNullOrWhiteSpace(reasons))
+        {
+            return false;
+        }
+
+        static bool IsLive(TblBulkRunScheduleDay r) => r.StartTime != null && r.Region != null;
+        var live = rows.Where(IsLive).ToList();
+        bool LiveAgree(Func<TblBulkRunScheduleDay, object> col) =>
+            live.Select(col).Distinct().Count() <= 1;
+        var cutoffDays = new List<short>();
+
+        foreach (var token in reasons.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = token.Split(':');
+            switch (parts[0])
+            {
+                case "DuplicateDay" when parts.Length >= 2 && short.TryParse(parts[1], out var day):
+                    var onDay = rows.Where(r => r.DayOfWeek == day).ToList();
+                    if (onDay.Count(IsLive) != 1 || onDay.Count < 2)
+                    {
+                        return false;
+                    }
+
+                    days.Add(day);
+                    break;
+                case "WindowVariesByDay":
+                    if (!LiveAgree(r => r.StartTime) || !LiveAgree(r => r.EndTime))
+                    {
+                        return false;
+                    }
+
+                    break;
+                case "PayloadVaries" when parts.Length == 2
+                                          && ConvertPayloadColumns.TryGetValue(parts[1], out var column):
+                    if (!LiveAgree(column))
+                    {
+                        return false;
+                    }
+
+                    break;
+                // A blank row has a NULL cutoff (ClearDayRowPayload), so the
+                // procedure's section 11 names its weekday as an exception it
+                // cannot store. Accepted only for that cause; checked below
+                // once every DuplicateDay weekday is known.
+                case "CutoffExceptionNotExpressible" when parts.Length == 2 && short.TryParse(parts[1], out var cutoffDay):
+                    cutoffDays.Add(cutoffDay);
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        foreach (var day in cutoffDays)
+        {
+            var onDay = rows.Where(r => r.DayOfWeek == day).ToList();
+            var liveRow = onDay.Where(IsLive).ToList();
+            if (!days.Contains(day)
+                || liveRow.Count != 1
+                || (liveRow[0].CutoffDay == null && liveRow[0].CutoffTime == null)
+                || onDay.Where(r => !IsLive(r)).Any(r => r.CutoffDay != null || r.CutoffTime != null))
+            {
+                return false;
+            }
+        }
+
+        days = [.. days.Distinct().Order()];
+        return days.Count > 0;
+    }
 
     /// <summary>
     /// Blanks every payload column on a day row, leaving the key columns
@@ -3154,21 +3440,43 @@ public class ScheduleService(
     /// <summary>Everything about a day row that changes what gets booked.
     /// AutoBook, Description, Name and the row ids are left out on purpose:
     /// they are what duplicate rows on prod differ in.</summary>
-    private static string CopyPayloadKey(TblBulkRunSchedule r) => string.Join("|",
-        r.StartTime, r.EndTime, r.CutoffDay, r.CutoffTime, r.CutoffHours, r.MaxJobs,
-        r.Region, r.SpeedId, r.ParentSpeedId, r.BookPickup, r.ApplyPickupCutoff,
-        r.PickupCutoff, r.PostcodeGroupId, r.PickupPostcodeGroupId, r.PickupDepotId,
-        r.PickupRatingSpeed, r.StorageState, r.DeliveryState, r.PickupBoxDiscount,
-        r.DropOffLocationId,
-        "Z:" + string.Join(",", r.BulkZoneSchedules.OrderBy(z => z.Zone).Select(z => $"{z.Zone}:{z.Active}")),
-        "P:" + string.Join(",", r.BulkPickupZoneSchedules.OrderBy(z => z.Zone).Select(z => $"{z.Zone}:{z.Active}")),
-        "L:" + string.Join(";", r.TblBulkScheduleLinehauls
+    private static string CopyPayloadKey(TblBulkRunSchedule r) => PayloadKey(
+        [r.StartTime, r.EndTime, r.CutoffDay, r.CutoffTime, r.CutoffHours, r.MaxJobs,
+         r.Region, r.SpeedId, r.ParentSpeedId, r.BookPickup, r.ApplyPickupCutoff,
+         r.PickupCutoff, r.PostcodeGroupId, r.PickupPostcodeGroupId, r.PickupDepotId,
+         r.PickupRatingSpeed, r.StorageState, r.DeliveryState, r.PickupBoxDiscount,
+         r.DropOffLocationId],
+        r.BulkZoneSchedules, r.BulkPickupZoneSchedules, r.TblBulkScheduleLinehauls);
+
+    /// <summary>CopyPayloadKey for a day row on the write entity, whose child
+    /// rows the save path loads by day-row id (UC #1206 b). Same fields, plus
+    /// PickupWindowEnd and PickupTimeMode, which change what gets booked but
+    /// are not on the view Copy reads.</summary>
+    private static string DayRowPayloadKey(TblBulkRunScheduleDay r,
+        IEnumerable<BulkZoneSchedule> zones, IEnumerable<BulkPickupZoneSchedule> pickupZones,
+        IEnumerable<TblBulkScheduleLinehaul> legs) => PayloadKey(
+        [r.StartTime, r.EndTime, r.CutoffDay, r.CutoffTime, r.CutoffHours, r.MaxJobs,
+         r.Region, r.SpeedId, r.ParentSpeedId, r.BookPickup, r.ApplyPickupCutoff,
+         r.PickupCutoff, r.PostcodeGroupId, r.PickupPostcodeGroupId, r.PickupDepotId,
+         r.PickupRatingSpeed, r.StorageState, r.DeliveryState, r.PickupBoxDiscount,
+         r.DropOffLocationId, r.PickupWindowEnd, r.PickupTimeMode],
+        zones, pickupZones, legs);
+
+    /// <summary>Linehaul legs compare by content, never by id: #521's two
+    /// sets of legs are the same legs under different ids.</summary>
+    private static string PayloadKey(object[] fields,
+        IEnumerable<BulkZoneSchedule> zones, IEnumerable<BulkPickupZoneSchedule> pickupZones,
+        IEnumerable<TblBulkScheduleLinehaul> legs) =>
+        string.Join("|", fields)
+        + "|Z:" + string.Join(",", zones.OrderBy(z => z.Zone).Select(z => $"{z.Zone}:{z.Active}"))
+        + "|P:" + string.Join(",", pickupZones.OrderBy(z => z.Zone).Select(z => $"{z.Zone}:{z.Active}"))
+        + "|L:" + string.Join(";", legs
             .Select(l => string.Join(",", l.Name, l.Active, l.Amount, l.AmountPercentage,
                 l.FromDepotId, l.ToDepotId, l.InsertToBulk, l.Minutes, l.LinehaulRunId,
                 l.ApplyDiscount, l.ApplyAddOnPercentage, l.WeekDay, l.DepartureAdvanceDays,
                 l.FromClientAddress, l.DropOffLocationId, l.LegOrder, l.SpeedId,
                 l.ChargePerConsignment))
-            .OrderBy(x => x, StringComparer.Ordinal)));
+            .OrderBy(x => x, StringComparer.Ordinal));
 
     // ─── HELPERS ───────────────────────────────────────────────────────────
 

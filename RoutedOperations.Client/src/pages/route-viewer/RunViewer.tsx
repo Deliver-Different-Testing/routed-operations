@@ -28,6 +28,8 @@ import { resolveRunDropRoute } from '../../lib/runDropTarget';
 import { formatRunAssignToast } from '../../lib/assignmentToast';
 import { RvJobDetail } from '../../components/route-viewer/RvJobDetail';
 import { RvRunContextMenu } from '../../components/route-viewer/RvRunContextMenu';
+import { useRunAssign, rowOffersReassign, type RunAssignScope } from '../../components/route-viewer/useRunAssign';
+import type { PickedCourier } from '../../components/route-viewer/RvAssignCell';
 import { RvJobContextMenu } from '../../components/route-viewer/RvJobContextMenu';
 import { PrintRunSortModeDialog, type PrintRunSortMode } from '../../components/route-viewer/PrintRunSortModeDialog';
 import {
@@ -49,6 +51,7 @@ import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
 import { routeViewerService, type BulkJob, type BulkRun } from '../../services/routeViewerService';
 import { useToast } from '../../context/ToastContext';
 import classes from './RunViewer.module.css';
+import { runJobRowClass } from './runJobRowClass';
 import { NoData } from '../../components/common/no-data';
 import { MousePointerClick } from 'lucide-react';
 
@@ -614,6 +617,12 @@ export default function RunViewer() {
   // `runJobs` above - referencing it earlier hits a TDZ error at
   // render time the moment selectedJobId becomes non-null.
   const selectedJobDetail = siblingOverride?.job ?? selectedRow;
+  // #1189: Map Track looks the courier up by tucJob id, so it follows the
+  // job the Detail panel shows (a linehaul sibling tab wins), never the
+  // bulk id (legs have none, and a bulk id is not a tucJob id).
+  const trackJobId = siblingOverride
+    ? (siblingOverride.jobId > 0 ? siblingOverride.jobId : null)
+    : (selectedJobId != null && selectedJobId > 0 ? selectedJobId : null);
 
   // Arrow-key nav resolves the visible id list for the focused table
   // and moves single-select to the prev/next row. On first press (no
@@ -664,21 +673,64 @@ export default function RunViewer() {
 
   // Rows the run menu acts on: the right-clicked row first, then the rest
   // of the selection when the clicked row is part of it (#323).
-  const ctxMenuRows = useMemo(() => {
-    if (!ctxMenu) return [];
-    const clickedKey = runRowKey(ctxMenu.run);
-    if (!selectedRunKeys.includes(clickedKey)) return [ctxMenu.run];
+  // Shared with the Courier / Agent cell click so both act on the same rows.
+  const rowsActedOn = useCallback((run: BulkRun): BulkRun[] => {
+    const clickedKey = runRowKey(run);
+    if (!selectedRunKeys.includes(clickedKey)) return [run];
     const byKey = new Map((runsQuery.data ?? []).map((r) => [runRowKey(r), r] as const));
     const rest = selectedRunKeys
       .filter((k) => k !== clickedKey)
       .map((k) => byKey.get(k))
       .filter((r): r is BulkRun => r != null);
-    return [ctxMenu.run, ...rest];
-  }, [ctxMenu, selectedRunKeys, runsQuery.data]);
+    return [run, ...rest];
+  }, [selectedRunKeys, runsQuery.data]);
+  const ctxMenuRows = useMemo(() => (ctxMenu ? rowsActedOn(ctxMenu.run) : []), [ctxMenu, rowsActedOn]);
   // #1001 D4 shortcut (grid rows instead of a fetch) only when the menu is
   // for exactly the row the grid shows.
   const ctxMenuIsGridRow = gridJobsLoaded && ctxMenu != null && ctxMenuRows.length === 1
     && runRowKey(ctxMenu.run) === singleRunKey;
+
+  const onRunActionDone = useCallback(() => {
+    runsQuery.refetch();
+    // Run actions change the region totals too (same keys as the auto-poll).
+    queryClient.invalidateQueries({ queryKey: ['rv-overview', filters.runDate] });
+    if (singleRunId != null) {
+      queryClient.invalidateQueries({ queryKey: ['rv-run-jobs', singleRunId] });
+    }
+  }, [runsQuery, queryClient, filters.runDate, singleRunId]);
+
+  // A1 / A2 / A6 + FIX4 (Steve + George 2026-12-17): a courier picked in
+  // the Courier cell's inline search is assigned to the same jobs as the run
+  // menu's Assign Route (useRunAssign), scoped by the same rows rule
+  // (rowsActedOn) and the same grid shortcut as ctxMenuIsGridRow. Agents /
+  // NPs are assigned through the right-click menu only. NP users get the
+  // courier picker like everyone else.
+  const cellAssign = useRunAssign({
+    runDate: filters.runDate,
+    viewMode,
+    filters: runJobsFilters,
+    onDone: onRunActionDone,
+  });
+  const onAssignCourier = async (run: BulkRun, courier: PickedCourier) => {
+    if (cellAssign.assignLoading || cellAssign.dialogOpen) return;
+    const key = runRowKey(run);
+    setSelectedRunKeys((prev) => (prev.includes(key) ? prev : [key]));
+    const rows = rowsActedOn(run);
+    const isGridRow = gridJobsLoaded && rows.length === 1 && key === singleRunKey;
+    const scope: RunAssignScope = {
+      runId: run.id,
+      rows,
+      visibleJobIds: isGridRow ? runJobs.map((j) => j.jobId).filter((id) => id > 0) : undefined,
+      visibleJobs: isGridRow ? runJobs : undefined,
+    };
+    // A6: a pre-assigned row re-assigns its driver, same call as the menu's
+    // Re-assign with the picked courier's code.
+    if (run.id !== 0 && rowOffersReassign(run, run.id)) {
+      await cellAssign.reassignCourier(scope, courier);
+      return;
+    }
+    await cellAssign.assignCourier(scope, courier);
+  };
 
   useHotkeys({
     onArrowUp: () => moveArrow(-1),
@@ -708,6 +760,7 @@ export default function RunViewer() {
                 selectedIds={selectedRunKeys}
                 onSelect={onSelectRunFromTable('runList')}
                 onContextMenu={onContextMenu}
+                onAssignCourier={onAssignCourier}
                 viewMode={viewMode}
                 onViewModeChange={setViewMode}
                 isLoading={runsQuery.isLoading}
@@ -951,13 +1004,7 @@ export default function RunViewer() {
                           }}
                           onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
                           onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
-                          className={`${classes.c10} ${j.isRouteMaster ? classes.c7 : ''}${
-                            active
-                              ? classes.c8
-                              : multiSel
-                                ? classes.c8
-                                : classes.c9
-                          }`}
+                          className={runJobRowClass(j.isRouteMaster, active, multiSel)}
                         >
                           <Table.Td className={classes.c11}>
                             <span className={`${classes.c12} ${jobStatusClass(j.jobStatus)}`}>
@@ -1033,6 +1080,12 @@ export default function RunViewer() {
                   setSiblingOverride(sib);
                 }
               }}
+              onAssigned={() => {
+                // Same refresh as the job menu's onDone.
+                runJobsQuery.refetch();
+                runsQuery.refetch();
+                queryClient.invalidateQueries({ queryKey: ['rv-overview', filters.runDate] });
+              }}
               onPrint={doPrintJobReport}
               onSend={(j) => {
                 // POD email: proxies to legacy /Home/SendPOD via the
@@ -1069,6 +1122,7 @@ export default function RunViewer() {
               onContextMenu={onContextMenu}
               runColorMap={runColorMap}
               onVisibleRunsChange={(ids) => { preAssignedVisibleRef.current = ids; }}
+              onAssignCourier={onAssignCourier}
             />
           );
         case RvBoxes.Returns:
@@ -1081,6 +1135,7 @@ export default function RunViewer() {
               onContextMenu={onContextMenu}
               runColorMap={runColorMap}
               onVisibleRunsChange={(ids) => { returnsVisibleRef.current = ids; }}
+              onAssignCourier={onAssignCourier}
             />
           );
         case RvBoxes.Exceptions:
@@ -1093,6 +1148,7 @@ export default function RunViewer() {
               onContextMenu={onContextMenu}
               runColorMap={runColorMap}
               onVisibleRunsChange={(ids) => { exceptionsVisibleRef.current = ids; }}
+              onAssignCourier={onAssignCourier}
             />
           );
         case RvBoxes.Map:
@@ -1101,6 +1157,7 @@ export default function RunViewer() {
               runDate={filters.runDate}
               runJobs={runJobs}
               selectedJobId={selectedRowBulkJobId}
+              trackJobId={trackJobId}
               viewMode={viewMode}
               runColorMap={runColorMap}
               primaryRunKey={singleRunKey ?? undefined}
@@ -1294,14 +1351,7 @@ export default function RunViewer() {
             : undefined}
           visibleJobs={ctxMenuIsGridRow ? runJobs : undefined}
           onClose={() => setCtxMenu(null)}
-          onDone={() => {
-            runsQuery.refetch();
-            // Run actions change the region totals too (same keys as the auto-poll).
-            queryClient.invalidateQueries({ queryKey: ['rv-overview', filters.runDate] });
-            if (singleRunId != null) {
-              queryClient.invalidateQueries({ queryKey: ['rv-run-jobs', singleRunId] });
-            }
-          }}
+          onDone={onRunActionDone}
         />
       )}
 

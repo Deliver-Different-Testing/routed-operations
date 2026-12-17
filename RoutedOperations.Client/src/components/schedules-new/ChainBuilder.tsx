@@ -3,6 +3,7 @@ import { Icon } from '../common/icon/Icon';
 ﻿import { useState } from 'react';
 import type { DepotLookupItem, LookupItem } from '../../services/scheduleService';
 import { depotOptions } from '../../lib/depotOptions';
+import { depotOriginHeadline } from '../../lib/pickupGroupLabels';
 import { LINEHAUL_LABELS, ZONE_PERCENT_MAX, zonePercentError, bothChargedWarning, formatZonePercent, formatLegAmount } from '../../lib/linehaulLegRules';
 import { WithLinehaulTabPricing } from './WithLinehaulTabPricing';
 import { LinehaulTabLink } from './LinehaulTabLink';
@@ -257,6 +258,11 @@ interface Props {
   /** UC 1115 M3: clients + saved schedule id for the Linehaul-tab pricing
    *  check. Omitted = always editable. */
   pricing?: { clientIds: number[]; scheduleId: number | null };
+  /** UC #1208: the schedule's stored pickup zone group
+   *  (tblBulkRunSchedule.PickupPostcodeGroupId). With no Collection leg it
+   *  books no collection but still limits which sender postcodes are offered
+   *  a depot-origin schedule, so the origin Depot card names it. Display only. */
+  senderAreaGroupId?: number | null;
 }
 
 const NEW_LEG: Record<LegType, Leg> = {
@@ -285,6 +291,7 @@ export function ChainBuilder({
   dropOffLocationId,
   onDropOffLocationIdChange,
   pricing,
+  senderAreaGroupId = null,
 }: Props) {
   const [expanded, setExpanded] = useState<number | null>(0);
 
@@ -553,7 +560,8 @@ export function ChainBuilder({
                     <LegSummary leg={leg} lookups={lookups} originDepotName={originDepotName}
                       originIsClientAddress={originIsClientAddress}
                       dispatchRegionName={dispatchRegionName}
-                      chainHasCollection={hasCollection} />
+                      chainHasCollection={hasCollection}
+                      senderAreaGroupId={i === firstDepotIndex ? senderAreaGroupId : null} />
                   </Box>
                   {!readOnly && (
                     <>
@@ -693,7 +701,7 @@ function LegDepotWarning({ leg, lookups }: { leg: DeliveryLeg; lookups: LookupCa
   );
 }
 
-function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, dispatchRegionName, chainHasCollection }:
+function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, dispatchRegionName, chainHasCollection, senderAreaGroupId = null }:
   { leg: Leg; lookups: LookupCatalogue; originDepotName: string | null;
     originIsClientAddress: boolean;
     /** Delivery-leg region name, used as the dispatch region on a Direct
@@ -704,7 +712,9 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
      *  for availability. The card says so, so the operator can see what the
      *  save preserves rather than inferring it from a field that looks
      *  unused. */
-    chainHasCollection: boolean }) {
+    chainHasCollection: boolean;
+    /** UC #1208: set only on the origin Depot card. */
+    senderAreaGroupId?: number | null }) {
   const depotName = (id: number | null | undefined) =>
     id ? (lookups.depots.find((d) => d.id === id)?.name ?? `#${id}`) : null;
   const speedName = (id: number | null | undefined) =>
@@ -754,7 +764,8 @@ function LegSummary({ leg, lookups, originDepotName, originIsClientAddress, disp
           // collection is booked; saying it out loud is what stops the next
           // person reading a populated depot with BookPickup 0 as a mistake
           // and "tidying" it away, which is the bug this item fixed.
-          ? `From ${depotName(leg.depotId)}${chainHasCollection ? '' : ' (lane origin, no collection booked)'}`
+          ? depotOriginHeadline(depotName(leg.depotId), chainHasCollection,
+              senderAreaGroupId ? groupName(senderAreaGroupId) : null)
           : 'Depot (not set)';
     return (
       <>

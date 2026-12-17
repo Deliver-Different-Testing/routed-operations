@@ -11,7 +11,9 @@ import { useToast } from '../../context/ToastContext';
 import { tenantDate, tenantDateFromSpString, tenantDateTime, tenantTime, tenantTimeFromSpString } from '../../lib/tenantDate';
 import { PodPhotoCarousel } from './PodPhotoCarousel';
 import { RvGpsEditModal } from './RvGpsEditModal';
-import { EditableInfoRow, InfoRow } from './EditableInfoRow';
+import { AssignInfoRow, EditableInfoRow, InfoRow } from './EditableInfoRow';
+import { assignErrorMessage, summarizeAssignResult } from './AssignRouteDialog';
+import type { PickedCourier } from './RvAssignCell';
 import classes from './RvJobDetail.module.css';
 
 // Route Viewer Detail pane. Matches the legacy RunViewer Detail layout
@@ -59,9 +61,13 @@ interface Props {
   /** Related-jobs tab strip. Default true. Customer Services passes false:
    *  legacy CS Detail (components/CS/tpls/jobDetail.tpl) has no tabs (#1134). */
   showSiblingTabs?: boolean;
+  /** Opts in to the Courier Name inline courier picker (Route Viewer only;
+   *  omit it and the name stays plain text). Called after the assign so
+   *  the parent refreshes the Run List, Run Jobs grid and Overview. */
+  onAssigned?: () => void;
 }
 
-export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRoute, onPrint, onSend, onJumpToClientIntel, selectedCourier, showSiblingTabs = true }: Props) {
+export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRoute, onPrint, onSend, onJumpToClientIntel, selectedCourier, showSiblingTabs = true, onAssigned }: Props) {
   const user = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -177,6 +183,39 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
   const readyDisplay = (readyDate || readyTime)
     ? [readyDate, readyTime].filter(Boolean).join(' ')
     : '-';
+
+  // A3 / FIX4: the Courier Name row is the inline courier picker
+  // (RvAssignCell) and assigns THIS one job. Agents / NPs are assigned via
+  // the right-click Assign Route only (Steve + George 2026-12-17).
+  // Opt-in: only a host that passes onAssigned (RunViewer) gets the click,
+  // so Customer Services / Linehaul / Print Manager keep plain text.
+  // Within RunViewer the gate matches the job right-click menu
+  // (RvJobContextMenu Transfer / Assign Courier): anyone, LH legs and NP
+  // users included, as long as there is a real tucJob id. Not gated on
+  // readOnlyEdit, which is about editing tblBulkJob fields, not assigning.
+  const canAssign = !!onAssigned && job.jobId > 0;
+
+  // Same request, toast text and refresh as AssignRouteDialog's courier
+  // assign for this job, minus the dialog.
+  const pickCourier = async (courier: PickedCourier) => {
+    const jobIds = [job.jobId];
+    try {
+      const result = await routeViewerService.assignRoute({ jobIds, targetType: 'Courier', targetId: courier.courierId });
+      const outcome = summarizeAssignResult(result, {
+        bucket: 'courier', pickedLabel: courier.label, jobCount: jobIds.length, runLabel: `Job ${job.jobNumber ?? `#${job.jobId}`}`,
+      });
+      if ('error' in outcome) {
+        toast.show(outcome.error, 'error');
+        return;
+      }
+      toast.show(outcome.summary, outcome.kind ?? 'success');
+      queryClient.invalidateQueries({ queryKey: ['rv-run-jobs'] });
+      queryClient.invalidateQueries({ queryKey: ['rv-job-detail', job.bulkJobId] });
+      onAssigned?.();
+    } catch (e) {
+      toast.show(assignErrorMessage(e), 'error');
+    }
+  };
 
   return (
     <Stack gap={0} h="100%" className={classes.c3}>
@@ -380,7 +419,11 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             )}
           </InfoCard>
           <InfoCard title="Courier">
-            <InfoRow label="Name" value={job.courierName} />
+            <AssignInfoRow
+              label="Name"
+              value={job.courierName}
+              onPick={canAssign ? pickCourier : undefined}
+            />
             <InfoRow label="Code" value={job.courierCode} />
             {/* Courier phone lives in a courier lookup and isn't on the
                 job DTO surface yet; leave blank until wired. */}

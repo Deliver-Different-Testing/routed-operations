@@ -23,7 +23,8 @@ public class RouteViewerCourierService(
     IDbContextFactory<DynamicDespatchDbContext> contextFactory,
     INpScopeResolver scopeResolver,
     IBranchScopeGuard branchGuard,
-    ILogger<RouteViewerCourierService> logger) : BaseService(contextFactory)
+    ILogger<RouteViewerCourierService> logger,
+    IHttpContextAccessor? httpContextAccessor = null) : BaseService(contextFactory)
 {
     /// <summary>GET /api/runviewer/couriers?runDate= - all active
     /// couriers for the picker. SP result: courierID, courierCode,
@@ -170,7 +171,7 @@ public class RouteViewerCourierService(
             CourierCode = fix.CourierCode,
             Latitude = fix.Latitude,
             Longitude = fix.Longitude,
-            Timestamp = fix.Timestamp
+            Timestamp = await ToTenantClockAsync(fix.Timestamp)
         };
     }
 
@@ -224,7 +225,9 @@ SELECT ucjbCourierID AS [Value] FROM dbo.tucJob WHERE ucjbID = @Id;";
         // returns exactly the six DTO columns (migration 20261128100000).
         var positions = await QueryEnvelopeAsync(minLng, minLat, maxLng, maxLat);
 
-        return await branchGuard.FilterCourierRowsAsync(positions, c => c.CourierId);
+        var visible = await branchGuard.FilterCourierRowsAsync(positions, c => c.CourierId);
+        await ToTenantClockAsync(visible);
+        return visible;
     }
 
     protected virtual Task<List<AvailableCourierPositionDto>> QueryEnvelopeAsync(
@@ -256,7 +259,12 @@ SELECT ucjbCourierID AS [Value] FROM dbo.tucJob WHERE ucjbID = @Id;";
 
         var rows = await QueryLastPositionAsync(courierId);
         rows = await branchGuard.FilterCourierRowsAsync(rows, c => c.CourierId);
-        return rows.FirstOrDefault(r => r.Latitude is not null && r.Longitude is not null);
+        var fix = rows.FirstOrDefault(r => r.Latitude is not null && r.Longitude is not null);
+        if (fix is not null)
+        {
+            await ToTenantClockAsync([fix]);
+        }
+        return fix;
     }
 
     protected virtual Task<List<AvailableCourierPositionDto>> QueryLastPositionAsync(int courierId) =>
@@ -264,6 +272,97 @@ SELECT ucjbCourierID AS [Value] FROM dbo.tucJob WHERE ucjbID = @Id;";
             @"EXEC dbo.RVW_stpCourierLastPosition @CourierID",
             SpParam.Of("@CourierID", courierId))
             .ToListAsync();
+
+    // UC #1169 (Kenneth, 8 Dec 2026): tblCourierGPS.Created defaults to GETDATE(), the SQL host's
+    // clock, and the tenant DB hosts run on NZ time (host offset +13:00 on Medical prod, Cheetah prod
+    // and Urgent staging, checked 16 Dec 2026). The map car label printed that as written, so on
+    // Medical (US Pacific) a fix at 11:15 AM PST read "08:15". The fix times now leave the API as
+    // the tenant's wall clock (still no offset on the wire, so the client keeps reading HH:mm as
+    // written). The host offset is read now, not at the fix time: the procs only return today's
+    // fixes, so only a fix taken before a DST change earlier the same day would be an hour out.
+    // No TimeZone claim (or no HttpContext, e.g. tests) = unchanged host clock, as before.
+    private async Task<DateTime?> ToTenantClockAsync(DateTime? hostLocal)
+    {
+        var tenantTz = TenantTimeZoneId();
+        if (hostLocal is null || tenantTz is null)
+        {
+            return hostLocal;
+        }
+        var offset = await TryHostUtcOffsetMinutesAsync();
+        return offset is null ? hostLocal : HostClockToTenantClock(hostLocal, offset.Value, tenantTz);
+    }
+
+    private async Task ToTenantClockAsync(IReadOnlyCollection<AvailableCourierPositionDto> rows)
+    {
+        var tenantTz = TenantTimeZoneId();
+        if (tenantTz is null || !rows.Any(r => r.Timestamp is not null))
+        {
+            return;
+        }
+        var offset = await TryHostUtcOffsetMinutesAsync();
+        if (offset is null)
+        {
+            return;
+        }
+        foreach (var r in rows)
+        {
+            r.Timestamp = HostClockToTenantClock(r.Timestamp, offset.Value, tenantTz);
+        }
+    }
+
+    private string? TenantTimeZoneId()
+    {
+        var tz = httpContextAccessor?.HttpContext?.User.Claims
+            .FirstOrDefault(x => x.Type == "TimeZone")?.Value;
+        return string.IsNullOrWhiteSpace(tz) ? null : tz;
+    }
+
+    // The positions are map decoration polled every few seconds: if the offset read fails, keep the
+    // host clock (the old label) rather than turning the whole map call into a 500.
+    private async Task<int?> TryHostUtcOffsetMinutesAsync()
+    {
+        try
+        {
+            return await QueryHostUtcOffsetMinutesAsync();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Route Viewer courier positions: SQL host UTC offset read failed, fix times left on the host clock");
+            return null;
+        }
+    }
+
+    /// <summary>Minutes the SQL host's clock (GETDATE) is ahead of UTC right now. Virtual so tests can supply it.</summary>
+    protected virtual async Task<int> QueryHostUtcOffsetMinutesAsync()
+    {
+        var rows = await Context.Database.SqlQueryRaw<int>(
+            "SELECT DATEPART(TZOFFSET, SYSDATETIMEOFFSET()) AS [Value]").ToListAsync();
+        return rows.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// A SQL-host wall-clock time (no offset) as the tenant's wall clock. The tenant zone is the
+    /// TimeZone claim (Windows or IANA id). An unknown zone leaves the value unchanged. The result
+    /// is DateTimeKind.Unspecified so JSON still carries no offset.
+    /// </summary>
+    public static DateTime? HostClockToTenantClock(DateTime? hostLocal, int hostUtcOffsetMinutes, string? tenantTimeZoneId)
+    {
+        if (hostLocal is null || string.IsNullOrWhiteSpace(tenantTimeZoneId))
+        {
+            return hostLocal;
+        }
+        TimeZoneInfo zone;
+        try
+        {
+            zone = TimeZoneInfo.FindSystemTimeZoneById(tenantTimeZoneId);
+        }
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            return hostLocal;
+        }
+        var utc = DateTime.SpecifyKind(hostLocal.Value.AddMinutes(-hostUtcOffsetMinutes), DateTimeKind.Utc);
+        return DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(utc, zone), DateTimeKind.Unspecified);
+    }
 
     /// <summary>GET /api/runviewer/couriers/route?code&start&end - GPS
     /// trail for the Courier Route red polyline overlay. Typically

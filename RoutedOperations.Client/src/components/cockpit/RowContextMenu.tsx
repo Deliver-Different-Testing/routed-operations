@@ -1,6 +1,7 @@
 import { Menu } from '@mantine/core';
 import { useEffect } from 'react';
 import classes from './RowContextMenu.module.css';
+import { iconForMenuLabel } from '../common/contextMenuIcons';
 
 export interface ContextMenuItem {
   label: string;
@@ -69,6 +70,7 @@ export function RowContextMenu({ clientX, clientY, title, items, onClose }: Prop
           <div key={i}>
             <Menu.Item
               disabled={item.disabled}
+              leftSection={iconForMenuLabel(item.label)}
               onClick={() => { item.onClick(); onClose(); }}
               data-danger={item.danger ? 'true' : undefined}
               className={item.danger ? classes.c3 : undefined}

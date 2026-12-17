@@ -8,6 +8,7 @@ import { runBuilderTotals } from '../../lib/runFinancials';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
 import classes from './RunBuilder.module.css';
+import listTable from '../common/listTable.module.css';
 
 interface Props {
   run: Run | null;
@@ -172,7 +173,7 @@ export function RunBuilder({
         </SimpleGrid>
       )}
 
-      <Table className={classes.c3}>
+      <Table className={`${listTable.table} ${classes.c3}`}>
         <Table.Thead className={classes.c4}>
           <Table.Tr className={classes.c5}>
             {canReorder && <Table.Th className={classes.c6} title="Drag rows to re-order"></Table.Th>}
@@ -197,6 +198,7 @@ export function RunBuilder({
             return (
               <Table.Tr
                 key={j.bulkJobId}
+                data-selected={selectedJobId === j.bulkJobId ? 'true' : undefined}
                 className={`${classes.c14} ${
                   missingGps ? classes.c10 : ''
                 } ${selectedJobId === j.bulkJobId ? classes.c11 : ''} ${
@@ -272,7 +274,7 @@ export function RunBuilder({
             );
           })}
           {run.jobs.length === 0 && (
-            <Table.Tr>
+            <Table.Tr data-section>
               <Table.Td colSpan={canReorder ? 12 : 11} className={classes.c22}>
                 Run is empty. Select jobs in the Jobs pane and use the "+ job(s)" button on this run.
               </Table.Td>

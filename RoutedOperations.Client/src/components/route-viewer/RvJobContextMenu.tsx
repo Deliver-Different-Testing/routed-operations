@@ -12,6 +12,8 @@ import { TopUpDialog } from './TopUpDialog';
 import { CreateIntelDialog } from './CreateIntelDialog';
 import { MoveBackToRunBuilderDialog } from './MoveBackToRunBuilderDialog';
 import { Box, Text } from '@mantine/core';
+import { iconForMenuLabel } from '../common/contextMenuIcons';
+import menuStyles from '../common/contextMenu.module.css';
 import classes from './RvJobContextMenu.module.css';
 
 // Route Viewer job-list right-click menu (master Section 7.10
@@ -224,7 +226,7 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
         }`}
         style={{ left: x, top: y }}
       >
-        <Box px="sm" py={4} tt="uppercase" className={classes.c3}>
+        <Box className={classes.c3}>
           {isBulk ? `${jobs.length} jobs selected` : primary.jobNumber ?? `Job #${primary.bulkJobId}`}
           {running && (
             <Text component="span" ml={8} className={classes.c4}>Running... {progress.done}/{progress.total}</Text>
@@ -390,6 +392,8 @@ export function RvJobContextMenu({ x, y, jobs, runDate, onClose, onDone }: Props
   );
 }
 
+const iconClass = menuStyles.icon;
+
 function MenuItem({
   onClick,
   disabled,
@@ -403,6 +407,7 @@ function MenuItem({
   title?: string;
   children: React.ReactNode;
 }) {
+  const menuIcon = typeof children === 'string' ? iconForMenuLabel(children) : null;
   const button = (
     <button
       type="button"
@@ -415,6 +420,7 @@ function MenuItem({
           : classes.c7
       }`}
     >
+      {menuIcon ? <span className={iconClass}>{menuIcon}</span> : null}
       {children}
     </button>
   );

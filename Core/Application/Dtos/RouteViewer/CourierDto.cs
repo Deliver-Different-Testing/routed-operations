@@ -51,7 +51,8 @@ public class CourierPositionDto
 /// from RVW_stpCourierPositions_Envelope (20261128100000), filtered to a
 /// lat/lng bounding box supplied by the current map viewport, and from
 /// RVW_stpCourierLastPosition (20261128100100) for the selected run's driver.
-/// Timestamp is the fix time in server-local time (NZ on Cheetah), not UTC.
+/// Timestamp is the fix time as the tenant's wall clock (no offset; UC #1169). The procs
+/// return the SQL host clock (NZ on every tenant server) and RouteViewerCourierService shifts it.
 /// </summary>
 public class AvailableCourierPositionDto
 {

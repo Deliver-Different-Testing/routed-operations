@@ -18,7 +18,7 @@ interface Options extends Omit<RenderOptions, 'wrapper'> {
   initialRoute?: string;
 }
 
-export function renderWithProviders(ui: ReactElement, options: Options = {}) {
+export function renderWithProviders(ui: ReactElement<any>, options: Options = {}) {
   const { initialRoute = '/', ...rest } = options;
   // Fresh QueryClient per render so cache state cannot leak between tests.
   // AuthProvider's tenant-drift guard uses useQueryClient() internally so

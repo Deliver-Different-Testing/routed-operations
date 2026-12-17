@@ -3,25 +3,14 @@
 }
 
 .c2 {
-  border-width: 1px;
-  border-style: solid;
+  composes: dropdown from '../common/contextMenu.module.css';
   position: fixed;
   z-index: 50;
-  background-color: var(--mantine-color-body);
-  border-color: var(--mantine-color-default-border);
-  box-shadow: var(--mantine-shadow-md);
-  padding-block: 0.25rem;
-  font-size: 0.875rem; line-height: 1.25rem;
-  min-width: 18rem;
-  border-radius: var(--mantine-radius-sm);
 }
 
 .c3 {
-  border-bottom-width: 1px;
-  border-style: solid;
-  font-size: var(--mantine-font-size-xs);
-  color: var(--mantine-color-dimmed);
-  border-color: var(--mantine-color-default-border);
+  composes: label from '../common/contextMenu.module.css';
+  text-transform: none;
 }
 
 .c4 {
@@ -29,29 +18,17 @@
 }
 
 .c5 {
-  border-top-width: 1px;
-  border-style: solid;
-  border-color: var(--mantine-color-default-border);
+  composes: divider from '../common/contextMenu.module.css';
 }
 
 .c6 {
-  color: var(--mantine-color-dimmed);
-  cursor: not-allowed;
+  composes: item from '../common/contextMenu.module.css';
 }
 
 .c7 {
-  color: var(--mantine-color-text);
-  cursor: pointer;
-
-  &:hover {
-    background-color: var(--mantine-primary-color-light);
-  }
+  composes: item from '../common/contextMenu.module.css';
 }
 
 .c8 {
-  width: 100%;
-  text-align: left;
-  padding-inline: 0.75rem;
-  padding-block: 0.375rem;
+  composes: item from '../common/contextMenu.module.css';
 }
-

@@ -96,7 +96,16 @@ public static class UsBulkRating
     public static ExceleratorRateRow? PickRateRow(IEnumerable<ExceleratorRateRow> rows, int speedId) =>
         rows.FirstOrDefault(r => r.JobTypeID == speedId);
 
-    public static string NoRateMessage(string speedName, string zip) => $"No rate for {speedName} to {zip}";
+    /// <summary>
+    /// "No rate for (speed) to (ZIP)", plus " on (vehicle)" when the vehicle is known (UC-1171), so a
+    /// missing rate can be told apart from a vehicle the client has no rate for.
+    /// </summary>
+    public static string NoRateMessage(string speedName, string zip, string? vehicleName = null) =>
+        string.IsNullOrWhiteSpace(vehicleName) ? $"No rate for {speedName} to {zip}" : $"No rate for {speedName} to {zip} on {vehicleName.Trim()}";
+
+    /// <summary>The name of the row's vehicle (its Size) from <paramref name="vehicleNames"/>, or null.</summary>
+    public static string? VehicleName(TblBulkJob job, IReadOnlyDictionary<int, string>? vehicleNames) =>
+        job.Size is { } size && vehicleNames != null && vehicleNames.TryGetValue(size, out var name) && !string.IsNullOrWhiteSpace(name) ? name : null;
 
     public static string NoDistanceMessage(string speedName, string zip) =>
         $"{NoRateMessage(speedName, zip)}: the distance could not be worked out (pickup or delivery location missing).";
@@ -128,7 +137,7 @@ public static class UsBulkRating
     /// Quantity = units, TotalWeight = weight x units, Cubic = per-unit cubic x
     /// units, CubicList = per-unit cubic once per unit joined with ",",
     /// DateTime = the row's BookTime (schedule start on the book date),
-    /// VehicleSizeID = the row's Size (EstimateVehicleSize). Per-unit cubic is
+    /// VehicleSizeID = the row's Size (US: BulkVehicleDefault.Pick). Per-unit cubic is
     /// <see cref="UnitCubic"/>. Returns null when a ZIP is missing (the proc's
     /// ZIPs are int), unless <paramref name="zipOptional"/> (AU): the postcode
     /// only drives zone, congestion and polygon rates, so a row without one is
@@ -185,7 +194,8 @@ public static class UsBulkRating
         Func<string, string, Task<int?>> milesBetween,
         Func<ExceleratorRateRequest, Task<IReadOnlyList<ExceleratorRateRow>>> callRates,
         bool zipOptional = false,
-        bool metric = false)
+        bool metric = false,
+        IReadOnlyDictionary<int, string>? vehicleNames = null)
     {
         var outcomes = new Dictionary<TblBulkJob, UsRateOutcome>(ReferenceEqualityComparer.Instance);
         var milesCache = new Dictionary<(string, string), int?>();
@@ -232,7 +242,7 @@ public static class UsBulkRating
             var rate = PickRate(rows, job.Speed);
             outcomes[job] = rate.HasValue
                 ? new UsRateOutcome(rate, null)
-                : new UsRateOutcome(null, NoRateMessage(speedName, zip));
+                : new UsRateOutcome(null, NoRateMessage(speedName, zip, VehicleName(job, vehicleNames)));
         }
 
         return outcomes;
