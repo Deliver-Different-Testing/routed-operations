@@ -6,6 +6,7 @@ import { renderWithProviders } from '../../test/renderWithProviders';
 import { server } from '../../test/server';
 import { PostcodeGroupDetailModal } from './PostcodeGroupDetailModal';
 import type { PostcodeGroupDetail } from '../../services/territoryService';
+import classes from './PostcodeGroupDetailModal.module.css';
 
 const downloadCsv = vi.fn();
 vi.mock('../../lib/csvExport', async (importOriginal) => ({
@@ -61,6 +62,38 @@ describe('PostcodeGroupDetailModal - Z7 schedule rows open the schedule', () => 
 
     expect(onClose).toHaveBeenCalled();
     expect(onOpenSchedule).toHaveBeenCalledWith(2908);
+  });
+
+  // #1192 sweep: the row and name classes were glued (`${c17}${c34}`), so the
+  // clickable row lost its border, pointer and hover, and the name lost its
+  // weight, colour and underline. Each class must be its own token.
+  it('gives a clickable row and its name their own class tokens', async () => {
+    mockGroup();
+    const user = userEvent.setup();
+    render({ onOpenSchedule: vi.fn() });
+
+    await user.click(await screen.findByRole('tab', { name: 'Schedules using this group' }));
+    const row = await screen.findByTestId('pg-schedule-2908');
+    expect(classes.c17).toBeTruthy();
+    expect(row.classList.contains(classes.c17)).toBe(true);
+    expect(row.classList.contains(classes.c34)).toBe(true);
+    const name = within(row).getByText('Waikato Morning');
+    expect(name.classList.contains(classes.c36)).toBe(true);
+    expect(name.classList.contains(classes.c35)).toBe(true);
+  });
+
+  it('leaves the clickable classes off when there is no schedule to open', async () => {
+    mockGroup();
+    const user = userEvent.setup();
+    render();
+
+    await user.click(await screen.findByRole('tab', { name: 'Schedules using this group' }));
+    const row = await screen.findByTestId('pg-schedule-2908');
+    expect(row.classList.contains(classes.c17)).toBe(true);
+    expect(row.classList.contains(classes.c34)).toBe(false);
+    const name = within(row).getByText('Waikato Morning');
+    expect(name.classList.contains(classes.c36)).toBe(true);
+    expect(name.classList.contains(classes.c35)).toBe(false);
   });
 });
 
