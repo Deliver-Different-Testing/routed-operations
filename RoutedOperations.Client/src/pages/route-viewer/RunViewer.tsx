@@ -4,7 +4,7 @@ import { Icon } from '../../components/common/icon/Icon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ActionIcon, Checkbox, Stack, Box, Text, Table, Tooltip } from '@mantine/core';
+import { ActionIcon, Checkbox, Stack, Box, Text, Table, Tooltip, UnstyledButton } from '@mantine/core';
 import { BoxShell } from '../../components/common/box-shell/BoxShell';
 import { boxShellLayoutProps, useBoxLayout } from '../../components/common/box-shell/useBoxLayout';
 import { LayoutsMenu } from '../../components/common/box-shell/LayoutsMenu';
@@ -47,7 +47,8 @@ import { RvUtilityActions } from '../../components/route-viewer/RvUtilityActions
 import { TopUpDialog } from '../../components/route-viewer/TopUpDialog';
 import { TransferRouteDialog } from '../../components/route-viewer/TransferRouteDialog';
 import { pickSiblingAction } from '../../lib/siblingTab';
-import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
+import { jobStatus } from '../../lib/routeProgress';
+import { RvStatus } from '../../components/route-viewer/RvProgress';
 import { routeViewerService, type BulkJob, type BulkRun } from '../../services/routeViewerService';
 import { useToast } from '../../context/ToastContext';
 import classes from './RunViewer.module.css';
@@ -592,6 +593,10 @@ export default function RunViewer() {
       if (nulla && nullb) return 0;
       if (nulla) return 1;
       if (nullb) return -1;
+      if (rjSort.key === 'jobStatus') {
+        const order = jobStatus(va).order - jobStatus(vb).order;
+        return rjSort.dir === 'asc' ? order : -order;
+      }
       if (va < vb) return rjSort.dir === 'asc' ? -1 : 1;
       if (va > vb) return rjSort.dir === 'asc' ? 1 : -1;
       return 0;
@@ -1007,9 +1012,7 @@ export default function RunViewer() {
                           className={runJobRowClass(j.isRouteMaster, active, multiSel)}
                         >
                           <Table.Td className={classes.c11}>
-                            <span className={`${classes.c12} ${jobStatusClass(j.jobStatus)}`}>
-                              {j.jobStatus ?? '-'}
-                            </span>
+                            <RvStatus jobCode={j.jobStatus} />
                           </Table.Td>
                           <Table.Td className={classes.c11}>{j.clientCode ?? '-'}</Table.Td>
                           <Table.Td className={classes.c13}>
@@ -1115,6 +1118,7 @@ export default function RunViewer() {
         case RvBoxes.PreAssigned:
           return (
             <RvRunListLite
+              viewMode={viewMode}
               variant="preAssigned"
               runs={runsQuery.data ?? []}
               selectedIds={selectedRunKeys}
@@ -1128,6 +1132,7 @@ export default function RunViewer() {
         case RvBoxes.Returns:
           return (
             <RvRunListLite
+              viewMode={viewMode}
               variant="returns"
               runs={runsQuery.data ?? []}
               selectedIds={selectedRunKeys}
@@ -1141,6 +1146,7 @@ export default function RunViewer() {
         case RvBoxes.Exceptions:
           return (
             <RvRunListLite
+              viewMode={viewMode}
               variant="exceptions"
               runs={runsQuery.data ?? []}
               selectedIds={selectedRunKeys}
@@ -1431,36 +1437,12 @@ function SortableTh({
     <Table.Th
       className={classes.c20}
       onClick={() => onClick(k)}
+      aria-sort={active ? (cur.dir === 'asc' ? 'ascending' : 'descending') : undefined}
     >
-      {label}
-      {active && <Text component="span" ml={4}>{cur.dir === 'asc' ? '▲' : '▼'}</Text>}
+      <UnstyledButton className={classes.sort}>
+        {label}
+        {active && <Text component="span" ml={4}>{cur.dir === 'asc' ? '▲' : '▼'}</Text>}
+      </UnstyledButton>
     </Table.Th>
   );
-}
-
-// Job-status pill palette. Mirrors legacy udispatch.less `.status.<code>`
-// exactly - each per-job status has its own colour and the pill on the
-// first column of the Run Jobs table gives operators an at-a-glance
-// picture of the run's progress: sky blue = New, green = Delivered,
-// blue = Assigned, red = Picked up, purple = Late Delivered, grey =
-// Completed / Awaiting / etc. Any status not enumerated here falls
-// through to the neutral white pill just like the default legacy CSS.
-function jobStatusClass(status: string | null | undefined): string {
-  const s = (status ?? '').toUpperCase().trim();
-  switch (s) {
-    case 'N':   return classes.k1;
-    case 'D':   return classes.k2;
-    case 'A':   return ACCEPTED_STATUS_TINT;
-    case 'R':   return classes.k3;
-    case 'LP':
-    case 'V':   return classes.k4;
-    case 'P':   return classes.k5;
-    case 'LD':  return classes.k6;
-    case 'C':
-    case 'AW':
-    case 'UD':
-    case 'IT':
-    case 'ASC': return classes.k7;
-    default:    return classes.k8;
-  }
 }
