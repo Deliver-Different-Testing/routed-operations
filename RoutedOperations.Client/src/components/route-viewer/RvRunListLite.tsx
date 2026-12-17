@@ -67,7 +67,7 @@ function filterRuns(runs: BulkRun[], variant: Variant): BulkRun[] {
       // "Missing" marker or 0-active runs land here. Kept broad because
       // the legacy exception definition is fuzzy (Section 7.8 has no
       // strict predicate); operator can right-click to reset.
-      return runs.filter((r) => r.isMissing || r.status === 'V');
+      return runs.filter((r) => r.isMissing || r.status?.trim().toUpperCase() === 'V');
   }
 }
 

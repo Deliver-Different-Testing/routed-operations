@@ -5,7 +5,7 @@ import type { ViewMode } from './runViewerViewMode';
 export function completion(total: number, remaining: number) {
   if (!Number.isSafeInteger(total) || !Number.isSafeInteger(remaining)
     || remaining < 0 || remaining > total) return { state: 'unknown' } as const;
-  if (total === 0) return { state: 'empty' } as const;
+  if (total === 0) return { state: 'empty', total: 0 } as const;
   const done = total - remaining;
   const state = remaining === 0 ? 'complete' : done === 0 ? 'ready' : 'moving';
   return { state, done, total, remaining, percent: 100 * done / total } as const;
