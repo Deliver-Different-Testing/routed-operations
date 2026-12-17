@@ -21,6 +21,7 @@ import {
 import { messageWithRef } from '../../services/api';
 import { Anchor, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton, Text, Group, Box, Table } from '@mantine/core';
 import classes from './PostcodeGroupDetailModal.module.css';
+import { cx } from '../../lib/cx';
 /** One bucket of a paste result. Renders nothing when the bucket is empty, so
  *  the breakdown only ever shows what actually happened. */
 function PasteLine({ label, items, tone }: {
@@ -768,12 +769,12 @@ export function PostcodeGroupDetailModal({
                       <Table.Tr
                         key={s.scheduleId}
                         data-testid={`pg-schedule-${s.scheduleId}`}
-                        className={`${classes.c17}${onOpenSchedule ? classes.c34 : ''}`}
+                        className={cx(classes.c17, onOpenSchedule && classes.c34)}
                         onClick={onOpenSchedule ? () => { onClose(); onOpenSchedule(s.scheduleId); } : undefined}
                         title={onOpenSchedule ? 'Open this schedule' : undefined}
                       >
                         <Table.Td className={classes.c16}>
-                          <span className={`${classes.c36}${onOpenSchedule ? classes.c35 : ''}`}>{s.name}</span>
+                          <span className={cx(classes.c36, onOpenSchedule && classes.c35)}>{s.name}</span>
                           <Text component="span" ml={4} className={classes.c3}>#{s.scheduleId}</Text>
                         </Table.Td>
                         <Table.Td className={classes.c16}>

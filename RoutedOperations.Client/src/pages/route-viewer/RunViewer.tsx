@@ -51,6 +51,7 @@ import { ACCEPTED_STATUS_TINT } from '../../lib/jobStatusTint';
 import { routeViewerService, type BulkJob, type BulkRun } from '../../services/routeViewerService';
 import { useToast } from '../../context/ToastContext';
 import classes from './RunViewer.module.css';
+import { runJobRowClass } from './runJobRowClass';
 import { NoData } from '../../components/common/no-data';
 import { MousePointerClick } from 'lucide-react';
 
@@ -1003,13 +1004,7 @@ export default function RunViewer() {
                           }}
                           onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
                           onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
-                          className={`${classes.c10} ${j.isRouteMaster ? classes.c7 : ''}${
-                            active
-                              ? classes.c8
-                              : multiSel
-                                ? classes.c8
-                                : classes.c9
-                          }`}
+                          className={runJobRowClass(j.isRouteMaster, active, multiSel)}
                         >
                           <Table.Td className={classes.c11}>
                             <span className={`${classes.c12} ${jobStatusClass(j.jobStatus)}`}>
