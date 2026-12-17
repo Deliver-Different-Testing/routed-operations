@@ -25,7 +25,7 @@ export function JobsOnly({model: given, selectedLegId, onSelectLeg}: ChainPictur
 
     const out: ReactNode[] = [];
     model.stops.forEach((stop, i) => {
-        const before = model.legs[i - 1];
+        const before = model.legs.find(l => l.toStopId === stop.id);
         const after = i < model.stops.length - 1 ? model.legs.find(l => l.fromStopId === stop.id) : undefined;
         const tIn = before ? toneOfLeg(before, isJob) : undefined;
         const tOut = after ? toneOfLeg(after, isJob) : undefined;

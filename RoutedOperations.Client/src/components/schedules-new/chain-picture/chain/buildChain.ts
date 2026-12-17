@@ -69,6 +69,22 @@ export function chainFromSchedule(legs: Leg[], look: ScheduleLookups, extras: Ch
     here = addStop('pickup', look.clientName, look.clientPlace, undefined, originCard);
     let pendingCollection: {index: number; leg: Leg} | null = null;
 
+    const flushCollection = (to: string): boolean => {
+        const c = pendingCollection;
+        if (!c || c.leg.type !== 'collection') return false;
+        const cx = extras.legs[String(c.index)];
+        out.push({
+            id: `leg-${c.index}`, kind: 'collection', status: 'upcoming',
+            label: sentence('collection', nameOf(here), nameOf(to)),
+            fromStopId: here, toStopId: to, carrier: cx?.carrier,
+            serviceName: c.leg.speedId !== null ? look.speeds[c.leg.speedId] : undefined,
+            badges: cx?.badges ?? [], tote: cx?.tote,
+            ...scheduleLocalLegCard(c.leg, look), vehicle: 'van',
+        });
+        pendingCollection = null;
+        return true;
+    };
+
     legs.forEach((leg, index) => {
         const x = extras.legs[String(index)];
         const push = (kind: LegKind, from: string, to: string, carrier?: string, serviceName?: string, depart?: string) => {
@@ -80,39 +96,40 @@ export function chainFromSchedule(legs: Leg[], look: ScheduleLookups, extras: Ch
             });
         };
         if (leg.type === 'collection') {
+            if (pendingCollection) {
+                const depot = depotStop(null);
+                flushCollection(depot);
+                here = depot;
+            }
             pendingCollection = {index, leg};
         } else if (leg.type === 'depot') {
             if (leg.clientAddress || leg.directOrigin) return;
             const to = depotStop(leg.depotId);
-            if (pendingCollection && to !== here) {
-                const c = pendingCollection;
-                const cx = extras.legs[String(c.index)];
-                out.push({
-                    id: `leg-${c.index}`, kind: 'collection', status: 'upcoming',
-                    label: sentence('collection', nameOf(here), nameOf(to)),
-                    fromStopId: here, toStopId: to, carrier: cx?.carrier,
-                    serviceName: c.leg.type === 'collection' && c.leg.speedId !== null ? look.speeds[c.leg.speedId] : undefined,
-                    badges: cx?.badges ?? [], tote: cx?.tote,
-                    ...(c.leg.type === 'collection' ? scheduleLocalLegCard(c.leg, look) : {}), vehicle: 'van',
-                });
-                pendingCollection = null;
-            }
+            if (to !== here) flushCollection(to);
             here = to;
         } else if (leg.type === 'linehaul') {
             const run = leg.linehaulRunId !== null ? look.runs[leg.linehaulRunId] : undefined;
             const from = leg.fromClientAddress ? here : depotStop(leg.fromDepotId);
+            if (from !== here && flushCollection(from)) here = from;
             const to = depotStop(leg.toDepotId, true);
             const kind: LegKind = run?.mode === 'flight' ? 'flight' : run?.mode === 'agent' ? 'agent' : 'linehaul';
             push(kind, from, to, run?.carrier, leg.name ?? run?.name, run?.departs);
             decorateLast({...scheduleLinehaulCard(leg, look), vehicle: 'truck'});
             here = to;
         } else {
+            if (pendingCollection) {
+                const depot = depotStop(null);
+                flushCollection(depot);
+                here = depot;
+            }
             const to = addStop('delivery', look.deliveryAreas[leg.postcodeGroupId ?? -1] ?? 'Receivers', '', undefined, {...scheduleAreaCard(leg, look), many: true});
             push('delivery', here, to, undefined, leg.speedId !== null ? look.speeds[leg.speedId] : undefined);
             decorateLast({...scheduleLocalLegCard(leg, look), vehicle: 'van'});
             here = to;
         }
     });
+
+    if (pendingCollection) flushCollection(depotStop(null));
 
     return {
         subject: 'schedule', title: look.scheduleName, runsOn: look.runsOn,

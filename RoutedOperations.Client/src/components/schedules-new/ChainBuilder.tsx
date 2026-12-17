@@ -304,7 +304,7 @@ export function ChainBuilder({
   const [expandedOwn, setExpandedOwn] = useState<number | null>(0);
   const expanded = expandedProp !== undefined ? expandedProp : expandedOwn;
   const setExpanded = (i: number | null) => {
-    setExpandedOwn(i);
+    if (expandedProp === undefined) setExpandedOwn(i);
     onExpandedChange?.(i);
   };
 

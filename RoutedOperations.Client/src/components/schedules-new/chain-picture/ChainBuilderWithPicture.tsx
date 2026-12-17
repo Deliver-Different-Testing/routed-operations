@@ -15,7 +15,8 @@ type Props = Omit<ChainBuilderProps, 'expanded' | 'onExpandedChange' | 'legIcon'
 };
 
 const legIndexOf = (legId: string | null): number | null => {
-  const index = legId?.startsWith('leg-') ? Number(legId.slice(4)) : NaN;
+  const digits = legId?.startsWith('leg-') ? legId.slice(4) : '';
+  const index = digits === '' ? NaN : Number(digits);
   return Number.isInteger(index) ? index : null;
 };
 
@@ -33,7 +34,7 @@ export function ChainBuilderWithPicture({ scheduleName, clientName, ...builderPr
 
   const toggle = (
     <Group justify="flex-end" mb={4}>
-      <Button variant="subtle" size="compact-xs" onClick={() => setEnabled(!enabled)}>
+      <Button variant="subtle" size="compact-xs" onClick={() => { setExpanded(0); setEnabled(!enabled); }}>
         {enabled ? 'Hide route picture' : 'Show route picture'}
       </Button>
     </Group>

@@ -27,6 +27,7 @@ const linehaul = (runId: number, from: number, to: number): Leg => ({
   name: null, active: true, weekDay: null, dropOffLocationId: null, fromClientAddress: null,
 });
 
+const collection: Leg = { type: 'collection', speedId: null, postcodeGroupId: null, zones: [] };
 const delivery: Leg = { type: 'delivery', regionId: 1, speedId: 5, postcodeGroupId: 7, zones: [] };
 
 describe('toScheduleLookups', () => {
@@ -63,5 +64,24 @@ describe('chainFromSchedule', () => {
     const model = chainFromSchedule([depot(1), linehaul(10, 1, 2), delivery], lookups);
 
     expect(model.legs.map((l) => l.id)).toEqual(['leg-1', 'leg-2']);
+  });
+
+  it('keeps a collection that is followed by a linehaul with no depot leg', () => {
+    const model = chainFromSchedule([collection, linehaul(10, 1, 2), delivery], lookups);
+
+    expect(model.legs.map((l) => l.id)).toEqual(['leg-0', 'leg-1', 'leg-2']);
+    expect(model.legs[0]?.toStopId).toBe(model.legs[1]?.fromStopId);
+  });
+
+  it('keeps a collection that ends the chain', () => {
+    const model = chainFromSchedule([collection], lookups);
+
+    expect(model.legs.map((l) => l.kind)).toEqual(['collection']);
+  });
+
+  it('draws both collections when two come in a row', () => {
+    const model = chainFromSchedule([collection, collection, depot(1)], lookups);
+
+    expect(model.legs.map((l) => l.id)).toEqual(['leg-0', 'leg-1']);
   });
 });
