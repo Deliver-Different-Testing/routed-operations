@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffPins, routeKey, type Pin } from './mapPinDiff';
+import { diffPins, pinKey, routeKey, type Pin } from './mapPinDiff';
 
 // #1018 C3: every save reloads the jobs and runs in the background. The map
 // used to clear every marker and polyline and ask HERE for the route again on
@@ -11,7 +11,7 @@ const pin = (bulkJobId: number, over: Partial<Pin> = {}): Pin => ({
   bulkJobId, jobNumber: `J-${bulkJobId}`, runId: null, ...over,
 });
 
-const byId = (pins: Pin[]) => new Map(pins.map((p) => [p.bulkJobId, p]));
+const byId = (pins: Pin[]) => new Map(pins.map((p) => [pinKey(p), p]));
 
 describe('diffPins', () => {
   it('leaves the markers alone when a reload brings back the same pins as new objects', () => {
@@ -25,7 +25,7 @@ describe('diffPins', () => {
     const after = [pin(1), pin(2, { lat: -36.95 }), pin(4)];
     const d = diffPins(byId(before), after);
     expect(d.add.map((p) => p.bulkJobId)).toEqual([4]);
-    expect(d.remove).toEqual([3]);
+    expect(d.remove).toEqual(['3']);
     expect(d.update.map((p) => p.bulkJobId)).toEqual([2]);
   });
 
@@ -38,6 +38,32 @@ describe('diffPins', () => {
       pin(4, { label: 'Stop 1 - J-4' }),
     ];
     expect(diffPins(byId(before), after).update.map((p) => p.bulkJobId)).toEqual([1, 2, 3, 4]);
+  });
+});
+
+describe('pins of a "both" job (Part 4)', () => {
+  // A both job is two markers: the pickup end and the delivery end. They
+  // must not overwrite each other, and turning a job into a pickup must
+  // swap the marker rather than leave a stale delivery pin behind.
+  it('gives the pickup end its own key so both pins are added', () => {
+    const d = diffPins(new Map(), [pin(7), pin(7, { side: 'pickup', lat: -36.7 })]);
+    expect(d.add.map(pinKey)).toEqual(['7', '7:P']);
+  });
+
+  it('removes the delivery pin and adds a pickup pin when the job becomes a pickup', () => {
+    const d = diffPins(byId([pin(7)]), [pin(7, { side: 'pickup', kind: 'pickup' })]);
+    expect(d.remove).toEqual(['7']);
+    expect(d.add.map(pinKey)).toEqual(['7:P']);
+  });
+});
+
+describe('job status pin (Part 5)', () => {
+  // Mark on dock / Confirmed reloads the jobs in the background with the
+  // same coordinates; the marker must still be redrawn or the colour lies.
+  it('updates a pin whose dock state changed', () => {
+    const d = diffPins(byId([pin(7, { state: 'notDocked' })]), [pin(7, { state: 'dockedUnconfirmed' })]);
+    expect(d.update.map(pinKey)).toEqual(['7']);
+    expect(d.add).toEqual([]);
   });
 });
 

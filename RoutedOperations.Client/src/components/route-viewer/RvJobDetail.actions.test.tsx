@@ -160,7 +160,11 @@ describe('RvJobDetail (actions)', () => {
     // Right-click the pickup card (element with title "PICKUP")
     const pickupCard = screen.getByText('Pickup').closest('div')!.parentElement!.parentElement!;
     fireEvent.contextMenu(pickupCard);
-    expect(await screen.findByText(/Update GPS - Pickup/)).toBeInTheDocument();
+    // Part 6 R3: the shared FixGpsModal, opened on the pickup leg with the
+    // editable address inputs seeded from that leg.
+    expect(await screen.findByText('Fix GPS - JOB-100')).toBeInTheDocument();
+    expect(screen.getByLabelText('Pickup')).toBeChecked();
+    expect(screen.getByLabelText('Address line')).toHaveValue('1 Pick St');
   });
 
   it('editable ref field commits on Enter + fires PATCH', async () => {

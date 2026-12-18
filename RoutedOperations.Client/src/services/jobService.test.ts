@@ -4,6 +4,45 @@ import { server } from '../test/server';
 import { jobService } from './jobService';
 
 describe('jobService', () => {
+  it('updateStopKind PATCHes /jobs/{id}/stop-kind, null meaning auto', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.patch('/api/jobs/7/stop-kind', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ response: 'Success' });
+      }),
+    );
+    expect((await jobService.updateStopKind(7, 2)).response).toBe('Success');
+    await jobService.updateStopKind(7, null);
+    expect(bodies).toEqual([{ stopKind: 2 }, { stopKind: null }]);
+  });
+
+  it('setDocked POSTs /jobs/{id}/dock with the docked flag', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post('/api/jobs/7/dock', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ response: 'Success' });
+      }),
+    );
+    expect((await jobService.setDocked(7, true)).response).toBe('Success');
+    await jobService.setDocked(7, false);
+    expect(bodies).toEqual([{ docked: true }, { docked: false }]);
+  });
+
+  it('setCustomerConfirmed POSTs /jobs/{id}/customer-confirmed, null meaning clear', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.post('/api/jobs/7/customer-confirmed', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ response: 'Success' });
+      }),
+    );
+    await jobService.setCustomerConfirmed(7, '2026-12-22');
+    await jobService.setCustomerConfirmed(7, null);
+    expect(bodies).toEqual([{ date: '2026-12-22' }, { date: null }]);
+  });
+
   it('getBulkJobs GETs /jobs with filters serialized as CSV', async () => {
     let seenUrl!: URL;
     server.use(

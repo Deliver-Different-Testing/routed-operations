@@ -1,5 +1,7 @@
+/* Row labels. Font size is the `fz="xs"` prop on the Text, not a rule here:
+   the Route Builder Job Detail imports this file eagerly, so it can load
+   before Mantine's styles.css and Text's own font-size would win. */
 .c1 {
-  font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.025em;
   color: var(--mantine-color-dimmed);
 }
@@ -15,7 +17,7 @@
 .assignValue {
   min-width: 0;
   max-width: 100%;
-  margin-left: auto;
+  /* margin-left: auto is the `ml` prop (Text sets margin: 0, see .c1). */
   overflow-wrap: anywhere;
 
   & button {

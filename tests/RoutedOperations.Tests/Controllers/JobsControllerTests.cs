@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.Job;
 using RoutedOperations.Core.Application.Services.Job;
+using RoutedOperations.Core.Application.Services.Run;
 using RoutedOperations.Core.Domain.Despatch;
 using RoutedOperations.Infrastructure;
 
@@ -26,7 +27,8 @@ public class JobsControllerTests
         cs.GetConnectionStringAsync(Arg.Any<string>()).Returns(Task.FromResult<string?>(null));
         var accessor = ControllerTestHarness.Accessor();
         var hdSync = new HdJobSyncService(cs, accessor);
-        var controller = new JobsController(jobSvc, voidSvc, hdSync);
+        var controller = new JobsController(jobSvc, voidSvc, hdSync,
+            new RunEtaService(factory, new Core.Application.Services.Routing.HereMapService(new HttpClient(), new AppSettings()), accessor));
         ControllerTestHarness.AttachHttpContext(controller);
         return (controller, seed);
     }

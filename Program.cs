@@ -385,6 +385,7 @@ builder.Services.AddScoped<RoutedOperations.Core.Application.Utilities.TenantSco
 // Application services (per the parity plan).
 builder.Services.AddScoped<JobService>();
 builder.Services.AddScoped<RunService>();
+builder.Services.AddScoped<RunEtaService>();
 builder.Services.AddScoped<RunCommitService>();
 builder.Services.AddScoped<HdJobSyncService>();
 builder.Services.AddScoped<VoidJobService>();

@@ -24,6 +24,9 @@ public class RunDto
     // Special "Void Jobs" run marker per legacy homeControl.js:1259.
     // Always rendered locked, with a ban icon prefix.
     public bool IsVoidRun { get; set; }
+    // Part 3: depot departure, tenant local "HH:mm". Null = derived by
+    // RunEtaService (earliest ready / book time, else 07:00).
+    public string? PlannedStartTime { get; set; }
     // Fleet name for the assigned courier (from tucCourierFleet.UccfName).
     // Legacy SP surfaces this on the run row so operators can filter runs
     // by fleet without cross-referencing the courier list.
@@ -52,6 +55,10 @@ public class RunJobDto
     public string? DeliveryLatitude { get; set; }
     // Job amount is used by the Run Builder totals (Revenue = SUM of Amount).
     public decimal? Amount { get; set; }
+    // Part 3 estimate (RunEtaService), naive tenant-local strings; null until calculated.
+    public string? EstArrival { get; set; }
+    public string? EstWindowStart { get; set; }
+    public string? EstWindowEnd { get; set; }
 }
 
 public class CourierRefDto
@@ -88,6 +95,12 @@ public class InsertOrUpdateRunRequest
     public bool? NoReroute { get; set; }
     public byte? RoutingMode { get; set; }
     public int? FinishAtBulkJobId { get; set; }
+}
+
+/// <summary>Body of PATCH /api/runs/{id}/start-time. "HH:mm" (24 h, tenant local), or null/empty to clear.</summary>
+public class SetRunStartTimeRequest
+{
+    public string? StartTime { get; set; }
 }
 
 public class UpdateJobToRunRequest

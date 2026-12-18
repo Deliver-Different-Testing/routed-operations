@@ -7,6 +7,7 @@ import { RowContextMenu, type ContextMenuItem } from './RowContextMenu';
 import { runBuilderTotals } from '../../lib/runFinancials';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
+import { etaSummaryText, isOutsideBookedWindow } from '../../lib/estWindow';
 import classes from './RunBuilder.module.css';
 import listTable from '../common/listTable.module.css';
 
@@ -24,6 +25,9 @@ interface Props {
   // 891-916 activateRunDrop). The array is in the order the operator wants;
   // callers assign builderIndex = index + 1 during persist.
   onReorderJobs?: (run: Run, orderedJobs: RunJob[]) => void;
+  /** Booked schedule window per bulk job (Part 3 R5): the run stop rows do
+   *  not carry it, the page's job list does. A stop with no entry never flags. */
+  bookedWindows?: ReadonlyMap<number, { start: string | null; end: string | null }>;
 }
 
 /**
@@ -63,6 +67,7 @@ export function RunBuilder({
   onVoidJob,
   onUnvoidJob,
   onReorderJobs,
+  bookedWindows,
 }: Props) {
   const { isUsTenant } = useAuth();
   const zipLabel = postcodeLabel(isUsTenant, true);
@@ -182,6 +187,7 @@ export function RunBuilder({
             <Table.Th className={classes.c8}>Client</Table.Th>
             <Table.Th className={classes.c8}>Job #</Table.Th>
             <Table.Th className={classes.c8}>Time</Table.Th>
+            <Table.Th className={classes.c8} title="Estimated arrival and window (Part 3)">ETA</Table.Th>
             <Table.Th className={classes.c8}>To</Table.Th>
             <Table.Th className={classes.c8}>Suburb</Table.Th>
             <Table.Th className={classes.c8}>{zipLabel}</Table.Th>
@@ -255,6 +261,9 @@ export function RunBuilder({
                   {missingGps && <Text title="Missing GPS coordinates" component="span" ml={4}>!</Text>}
                 </Table.Td>
                 <Table.Td className={classes.c8}>{formatTime(j.bookTime)}</Table.Td>
+                <Table.Td className={classes.c8} data-testid="run-stop-eta">
+                  <StopEta job={j} booked={bookedWindows?.get(j.bulkJobId)} isUsTenant={isUsTenant} />
+                </Table.Td>
                 <Table.Td className={classes.c19}>{j.toAddress ?? ''}</Table.Td>
                 <Table.Td className={classes.c8}>{j.toSuburb ?? ''}</Table.Td>
                 <Table.Td className={classes.c8}>{j.toPostCode ?? ''}</Table.Td>
@@ -275,7 +284,7 @@ export function RunBuilder({
           })}
           {run.jobs.length === 0 && (
             <Table.Tr data-section>
-              <Table.Td colSpan={canReorder ? 12 : 11} className={classes.c22}>
+              <Table.Td colSpan={canReorder ? 13 : 12} className={classes.c22}>
                 Run is empty. Select jobs in the Jobs pane and use the "+ job(s)" button on this run.
               </Table.Td>
             </Table.Tr>
@@ -312,4 +321,30 @@ function formatTime(iso: string | null): string {
     if (isNaN(d.getTime())) return '';
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   } catch { return ''; }
+}
+
+/**
+ * Part 3 R5 run stop estimate, "ETA 09:40 · 09:00-11:00". Amber + bold with a
+ * title when the estimated window reaches outside the booked window, the same
+ * flag as the Jobs list Est. window cell (EstWindowCell); a zero-width or
+ * missing booked window never flags.
+ */
+function StopEta({ job, booked, isUsTenant }: {
+  job: RunJob;
+  booked?: { start: string | null; end: string | null };
+  isUsTenant: boolean;
+}) {
+  const text = etaSummaryText(job, isUsTenant);
+  if (!text || !isOutsideBookedWindow(job.estWindowStart, job.estWindowEnd, booked?.start, booked?.end)) {
+    return <>{text}</>;
+  }
+  return (
+    <Text
+      component="span" inherit c="orange.8" fw={600}
+      title="Estimated window is outside the booked window"
+      data-testid="est-window-flag"
+    >
+      {text}
+    </Text>
+  );
 }

@@ -1,14 +1,21 @@
-import { ArrowDown, ArrowUp, CornerUpRight, EllipsisVertical, MapPin, Phone, Printer, User } from 'lucide-react';
+import { CornerUpRight, MapPin, MousePointerClick, Phone, Printer, User } from 'lucide-react';
 import { Icon } from '../common/icon/Icon';
 import { useEffect, useState } from 'react';
-import { ActionIcon, Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton, Stack, Box, Group, SimpleGrid, Text } from '@mantine/core';
+import { Checkbox, NativeSelect, Textarea, TextInput, UnstyledButton, Box, Group, SimpleGrid, Text } from '@mantine/core';
 import type { BulkJob, Speed } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
-import { jobService } from '../../services/jobService';
+import { jobService, type JobDetailExtras } from '../../services/jobService';
 import classes from './JobDetail.module.css';
 import { NoData } from '../../components/common/no-data';
-import { MousePointerClick } from 'lucide-react';
+import { jobDockStatus, jobDockStateDetail } from '../../lib/jobDockState';
+import { JobDockDot } from '../common/jobs-table/JobDockDot';
+import { etaSummaryText } from '../../lib/estWindow';
+import {
+  DetailAddressBlock, DetailAddressCard, DetailAddressRow, DetailBody, DetailHeader, DetailHeaderIcon,
+  DetailInfoCard, DetailMetricCell, DetailMetricGrid, DetailPane, EditableNotesCard,
+} from '../common/job-detail/DetailParts';
+import { EditableInfoRow, InfoNodeRow, InfoRow } from '../route-viewer/EditableInfoRow';
 
 interface Props {
   job: BulkJob | null;
@@ -16,31 +23,33 @@ interface Props {
   onUpdateField: (jobId: number, field: string, value: string) => Promise<void>;
   onOpenGpsFix?: (job: BulkJob, leg?: 'ToAddress' | 'FromAddress') => void;
   onPrint?: (job: BulkJob) => void;
+  /** Send this job to Live (the Send Selected courier picker for one job).
+   *  The header Send icon is hidden when omitted. */
+  onSend?: (job: BulkJob) => void;
+  /** Part 5: the planned date (cockpit date filter). With the two handlers
+   *  below it shows the Dock and Confirmed rows. */
+  viewDate?: string;
+  onSetDocked?: (job: BulkJob, docked: boolean) => void;
+  onSetConfirmed?: (job: BulkJob, date: string | null) => void;
 }
 
 /**
- * Route Builder Detail pane: dark header w/ icons (Fix GPS / Print / Send)
- * + metric strip + blue/green Pickup + Delivery cards + notes + info
- * cards. Every field remains click-to-edit. The pane is narrow and
- * resizable, so every grid is capped at 2 columns regardless of window
- * width (2026-09-22 report: 4-7 columns overflowed), and fields that
- * appeared twice (Run, Speed, delivery Email, the duplicated notes slot)
- * are shown once.
+ * Route Builder Detail pane. Part 6 R2: same look as Route Viewer's
+ * RvJobDetail (shared common/job-detail parts + EditableInfoRow): dark
+ * header with the action icons (Fix GPS / Print / Send), metric tiles,
+ * blue/green Pickup + Delivery cards, notes, info cards. Every tblBulkJob
+ * field stays click-to-edit. The pane is narrow and resizable, so every
+ * grid is capped at 2 columns regardless of window width (2026-09-22
+ * report: 4-7 columns overflowed), and fields that appeared twice (Run,
+ * Speed, delivery Email, the duplicated notes slot) are shown once.
  */
 export function JobDetail(props: Props) {
-  const { speeds, onUpdateField, onOpenGpsFix, onPrint } = props;
+  const { speeds, onUpdateField, onOpenGpsFix, onPrint, onSend, viewDate, onSetDocked, onSetConfirmed } = props;
   let job = props.job;
   const { isUsTenant } = useAuth();
   const zipLabel = postcodeLabel(isUsTenant, true);
 
-  const [extras, setExtras] = useState<{
-    bulkJobId: number;
-    notes: string | null;
-    trackingEmail: string | null;
-    trackingMobile: string | null;
-    proofOfDeliveryEmail: string | null;
-    proofOfDeliveryMobile: string | null;
-  } | null>(null);
+  const [extras, setExtras] = useState<JobDetailExtras | null>(null);
   useEffect(() => {
     if (!job) { setExtras(null); return; }
     let cancelled = false;
@@ -77,17 +86,18 @@ export function JobDetail(props: Props) {
 
   if (!job) {
     return (
-      <Stack gap={0} h="100%" bg="var(--dd-surface-container)">
-        <Box c="white" px="sm" py={8} fz="sm" fw={500} className={classes.c1}>
-          Detail for Job
-        </Box>
+      <DetailPane>
+        <DetailHeader title="Detail for Job" />
         <NoData compact icon={<Icon lucide={MousePointerClick} />} title="No job selected" message="Select a job to see its details." />
-      </Stack>
+      </DetailPane>
     );
   }
 
   job = effectiveJob!;
   const save = (field: string, value: string) => onUpdateField(job.bulkJobId, field, value);
+  // EditableInfoRow does not await or catch; the cockpit handler toasts its
+  // own errors, so swallow here to avoid an unhandled rejection.
+  const saveRow = (field: string) => (value: string) => { save(field, value).catch(() => {}); };
   const openAddrMenu = (e: React.MouseEvent, leg: 'FromAddress' | 'ToAddress') => {
     if (!onOpenGpsFix) return;
     e.preventDefault();
@@ -96,148 +106,161 @@ export function JobDetail(props: Props) {
   };
 
   return (
-    <Stack gap={0} h="100%" bg="var(--dd-surface-container)" className={classes.c3}>
-      {/* Dark header */}
-      <Group gap={8} wrap="nowrap" c="white" px="sm" py={8} className={classes.c4}>
-        <Box fz="sm" fw={500} flex={1} className={classes.c5}>
-          Detail for Job {job.jobNumber ?? job.bulkJobId}
-        </Box>
+    <DetailPane>
+      <DetailHeader title={<>Detail for Job {job.jobNumber ?? job.bulkJobId}</>}>
         {onOpenGpsFix && (
-          <IconButton title="Fix GPS" onClick={() => onOpenGpsFix(job)}><MapPinIcon /></IconButton>
+          <DetailHeaderIcon title="Fix GPS" onClick={() => onOpenGpsFix(job)}>
+            <Icon lucide={MapPin} size={16} />
+          </DetailHeaderIcon>
         )}
-        <IconButton title="Print" onClick={onPrint ? () => onPrint(job) : undefined}><PrinterIcon /></IconButton>
-        <IconButton title="Send"><SendIcon /></IconButton>
-        <IconButton title="More"><KebabIcon /></IconButton>
-      </Group>
+        <DetailHeaderIcon title="Print" onClick={onPrint ? () => onPrint(job) : undefined}>
+          <Icon lucide={Printer} size={16} />
+        </DetailHeaderIcon>
+        {onSend && (
+          <DetailHeaderIcon title="Send" onClick={() => onSend(job)}>
+            <Icon lucide={CornerUpRight} size={16} />
+          </DetailHeaderIcon>
+        )}
+      </DetailHeader>
 
-      <Box flex={1} className={classes.c6}>
+      <DetailBody>
         {/* Metric tiles - a mix of editable values (Pricing, Ready) and
             readonly context values (Schedule / Cubic). Run lives in the
             Courier card beside Run Order. */}
-        <SimpleGrid cols={2} spacing={0} className={classes.c7}>
-          <MetricCell label="Pricing">
+        <DetailMetricGrid twoColumn>
+          <DetailMetricCell label="Pricing">
             <EditableCell value={job.amount != null ? String(job.amount) : ''} onSave={(v) => save('Amount', v)} />
-          </MetricCell>
-          <MetricCell label="Ready">
+          </DetailMetricCell>
+          <DetailMetricCell label="Ready">
             <EditableCell
               value={job.bookTime ? formatTime(job.bookTime) : ''}
               onSave={(v) => save('BookTime', v)}
               placeholder="HH:MM"
             />
-          </MetricCell>
-          <MetricCell label="Pickup Window">
+          </DetailMetricCell>
+          <DetailMetricCell label="Pickup Window">
             {formatWindow(job.scheduleWindowStart, job.scheduleWindowEnd)}
-          </MetricCell>
-          <MetricCell label="Speed">
+          </DetailMetricCell>
+          <DetailMetricCell label="Speed">
             <EditableSelect
               value={String(job.speed)}
               options={speeds.map((s) => ({ value: String(s.id), label: s.label }))}
               onSave={(v) => save('Speed', v)}
             />
-          </MetricCell>
-          <MetricCell label="Schedule">{job.scheduleName ?? '-'}</MetricCell>
-          <MetricCell label="Cubic">
+          </DetailMetricCell>
+          <DetailMetricCell label="Schedule">{job.scheduleName ?? '-'}</DetailMetricCell>
+          <DetailMetricCell label="Cubic">
             {job.jobCubicM3 ? `${Number(job.jobCubicM3).toFixed(3)} m3` : '-'}
-          </MetricCell>
-        </SimpleGrid>
+          </DetailMetricCell>
+          {/* Part 3: saved run estimate + the stop minutes behind it. */}
+          <DetailMetricCell label="Est. delivery window">
+            <Box component="span" data-testid="job-detail-est-window">
+              {etaSummaryText(job, isUsTenant) || '-'}
+            </Box>
+          </DetailMetricCell>
+          <DetailMetricCell label="Stop time">
+            <Box component="span" data-testid="job-detail-stop-minutes">
+              {stopMinutesText(extras && extras.bulkJobId === job.bulkJobId ? extras : null)}
+            </Box>
+          </DetailMetricCell>
+        </DetailMetricGrid>
 
-        {/* Pickup + Delivery cards */}
+        {/* Pickup + Delivery cards. Right-click either for Update GPS. */}
         <SimpleGrid cols={2} spacing={8} p={8}>
           <Box miw={0} onContextMenu={(e) => openAddrMenu(e, 'FromAddress')}>
-            <AddressCard side="pickup" title="Pickup">
-              <AddressBlock
+            <DetailAddressCard side="pickup" title="Pickup" missingCoord={!job.pickUpLatitude || !job.pickUpLongitude}>
+              <DetailAddressBlock
                 address={<EditableCell value={job.fromAddress ?? ''} onSave={(v) => save('FromAddress', v)} multiline />}
                 addressSub={<EditableCell value={job.fromSuburb ?? ''} onSave={(v) => save('FromSuburb', v)} />}
               />
-              <AddressRow label="Company"><EditableCell value={job.fromCompany ?? ''} onSave={(v) => save('FromCompany', v)} /></AddressRow>
-              <AddressRow label="Contact" icon={<PersonIcon />}>
+              <DetailAddressRow label="Company"><EditableCell value={job.fromCompany ?? ''} onSave={(v) => save('FromCompany', v)} /></DetailAddressRow>
+              <DetailAddressRow label="Contact" icon={<Icon lucide={User} size={12} />}>
                 <EditableCell value={job.contact ?? ''} onSave={(v) => save('Contact', v)} />
-              </AddressRow>
-              <AddressRow label={zipLabel}>
+              </DetailAddressRow>
+              <DetailAddressRow label={zipLabel}>
                 <EditableCell value={job.fromPostCode?.toString() ?? ''} onSave={(v) => save('FromPostCode', v)} />
-              </AddressRow>
-              <AddressRow label="GPS">
+              </DetailAddressRow>
+              <DetailAddressRow label="GPS">
                 <span className={job.pickUpLatitude ? '' : classes.c8}>
                   {job.pickUpLatitude ? `${job.pickUpLatitude}, ${job.pickUpLongitude}` : 'missing'}
                 </span>
-              </AddressRow>
-            </AddressCard>
+              </DetailAddressRow>
+            </DetailAddressCard>
           </Box>
 
           <Box miw={0} onContextMenu={(e) => openAddrMenu(e, 'ToAddress')}>
-            <AddressCard side="delivery" title="Delivery">
-              <AddressBlock
+            <DetailAddressCard side="delivery" title="Delivery" missingCoord={!job.deliveryLatitude || !job.deliveryLongitude}>
+              <DetailAddressBlock
                 address={<EditableCell value={job.toAddress ?? ''} onSave={(v) => save('ToAddress', v)} multiline />}
                 addressSub={<EditableCell value={job.toSuburb ?? ''} onSave={(v) => save('ToSuburb', v)} />}
               />
-              <AddressRow label="Company"><EditableCell value={job.toCompany ?? ''} onSave={(v) => save('ToCompany', v)} /></AddressRow>
-              <AddressRow label="Recipient" icon={<PersonIcon />}>
+              <DetailAddressRow label="Company"><EditableCell value={job.toCompany ?? ''} onSave={(v) => save('ToCompany', v)} /></DetailAddressRow>
+              <DetailAddressRow label="Recipient" icon={<Icon lucide={User} size={12} />}>
                 <EditableCell value={job.deliverToContact ?? ''} onSave={(v) => save('DeliverToContact', v)} />
-              </AddressRow>
-              <AddressRow label="Phone" icon={<PhoneIcon />}>
+              </DetailAddressRow>
+              <DetailAddressRow label="Phone" icon={<Icon lucide={Phone} size={14} />}>
                 <EditableCell value={job.deliverToPhone ?? ''} onSave={(v) => save('DeliverToPhone', v)} />
-              </AddressRow>
-              <AddressRow label={zipLabel}>
+              </DetailAddressRow>
+              <DetailAddressRow label={zipLabel}>
                 <EditableCell value={job.toPostCode?.toString() ?? ''} onSave={(v) => save('ToPostCode', v)} />
-              </AddressRow>
-              <AddressRow label="GPS">
+              </DetailAddressRow>
+              <DetailAddressRow label="GPS">
                 <span className={job.deliveryLatitude ? '' : classes.c8}>
                   {job.deliveryLatitude ? `${job.deliveryLatitude}, ${job.deliveryLongitude}` : 'missing'}
                 </span>
-              </AddressRow>
-            </AddressCard>
+              </DetailAddressRow>
+            </DetailAddressCard>
           </Box>
         </SimpleGrid>
 
         {/* Route Builder has one notes stream, so one full-width card
             (it used to be shown twice as Pickup + Delivery Notes). */}
         <Box px={8} pb={8}>
-          <NotesCard title="Notes">
-            <EditableCell value={job.notes ?? ''} onSave={(v) => save('Notes', v)} multiline />
-          </NotesCard>
+          <EditableNotesCard title="Notes" text={job.notes} onSave={saveRow('Notes')} />
         </Box>
 
         {/* Info strip: Package / Job / Tracking + POD / Courier */}
         <SimpleGrid cols={2} spacing={8} px={8} pb={8}>
-          <InfoCard title="Package">
-            <InfoRow label="Size"><EditableCell value={String(job.size ?? '')} onSave={(v) => save('Size', v)} /></InfoRow>
-            <InfoRow label="Items"><EditableCell value={String(job.qty ?? '')} onSave={(v) => save('Qty', v)} /></InfoRow>
-            <InfoRow label="Weight"><EditableCell value={String(job.weight ?? '')} onSave={(v) => save('Weight', v)} /></InfoRow>
-            <InfoRow label="Sig not req">
+          <DetailInfoCard title="Package">
+            <EditableInfoRow label="Size" value={job.size != null ? String(job.size) : null} onSave={saveRow('Size')} />
+            <EditableInfoRow label="Items" value={job.qty != null ? String(job.qty) : null} onSave={saveRow('Qty')} />
+            <EditableInfoRow label="Weight" value={job.weight != null ? String(job.weight) : null} onSave={saveRow('Weight')} />
+            <InfoNodeRow label="Sig not req">
               <BooleanCheckbox
                 value={job.okToLeave ?? false}
                 onSave={(v) => save('OkToLeave', v ? 'true' : 'false')}
               />
-            </InfoRow>
-          </InfoCard>
-          <InfoCard title="Job">
-            <InfoRow label="Job #"><EditableCell value={job.jobNumber ?? ''} onSave={(v) => save('JobNumber', v)} /></InfoRow>
-            <InfoRow label="Date">
-              <EditableCell
-                value={job.bookDate ? new Date(job.bookDate).toLocaleDateString('en-GB') : ''}
-                onSave={(v) => save('BookDate', v)}
-                placeholder="dd/mm/yyyy"
-              />
-            </InfoRow>
-            <InfoRow label="Client">{job.clientCode ?? '-'}</InfoRow>
-            <InfoRow label="Ref A"><EditableCell value={job.clientRefa ?? ''} onSave={(v) => save('ClientRefa', v)} /></InfoRow>
-            <InfoRow label="Ref B"><EditableCell value={job.clientRefb ?? ''} onSave={(v) => save('ClientRefb', v)} /></InfoRow>
-            <InfoRow label="Our Ref"><EditableCell value={job.ourRef ?? ''} onSave={(v) => save('OurRef', v)} /></InfoRow>
-            <InfoRow label="Barcode"><EditableCell value={job.barcode ?? ''} onSave={(v) => save('Barcode', v)} /></InfoRow>
-          </InfoCard>
-          <InfoCard title="Tracking / POD">
-            <InfoRow label="Track Email"><EditableCell value={job.trackingEmail ?? ''} onSave={(v) => save('TrackingEmail', v)} /></InfoRow>
-            <InfoRow label="Track Mobile"><EditableCell value={job.trackingMobile ?? ''} onSave={(v) => save('TrackingMobile', v)} /></InfoRow>
-            <InfoRow label="POD Email"><EditableCell value={job.proofOfDeliveryEmail ?? ''} onSave={(v) => save('ProofOfDeliveryEmail', v)} /></InfoRow>
-            <InfoRow label="POD Mobile"><EditableCell value={job.proofOfDeliveryMobile ?? ''} onSave={(v) => save('ProofOfDeliveryMobile', v)} /></InfoRow>
-          </InfoCard>
-          <InfoCard title="Courier">
-            <InfoRow label="Name">{job.courierName ?? '-'}</InfoRow>
-            <InfoRow label="Run">{job.runName ?? '-'}</InfoRow>
-            <InfoRow label="Run Order">{job.runOrder != null ? String(job.runOrder) : '-'}</InfoRow>
-          </InfoCard>
+            </InfoNodeRow>
+            {viewDate && onSetDocked && onSetConfirmed && (
+              <DockRows job={job} viewDate={viewDate} onSetDocked={onSetDocked} onSetConfirmed={onSetConfirmed} />
+            )}
+          </DetailInfoCard>
+          <DetailInfoCard title="Job">
+            <EditableInfoRow label="Job #" value={job.jobNumber} onSave={saveRow('JobNumber')} />
+            <EditableInfoRow
+              label="Date"
+              value={job.bookDate ? new Date(job.bookDate).toLocaleDateString('en-GB') : null}
+              onSave={saveRow('BookDate')}
+            />
+            <InfoRow label="Client" value={job.clientCode} />
+            <EditableInfoRow label="Ref A" value={job.clientRefa} onSave={saveRow('ClientRefa')} />
+            <EditableInfoRow label="Ref B" value={job.clientRefb} onSave={saveRow('ClientRefb')} />
+            <EditableInfoRow label="Our Ref" value={job.ourRef} onSave={saveRow('OurRef')} />
+            <EditableInfoRow label="Barcode" value={job.barcode} onSave={saveRow('Barcode')} />
+          </DetailInfoCard>
+          <DetailInfoCard title="Tracking / POD">
+            <EditableInfoRow label="Track Email" value={job.trackingEmail} onSave={saveRow('TrackingEmail')} />
+            <EditableInfoRow label="Track Mobile" value={job.trackingMobile} onSave={saveRow('TrackingMobile')} />
+            <EditableInfoRow label="POD Email" value={job.proofOfDeliveryEmail} onSave={saveRow('ProofOfDeliveryEmail')} />
+            <EditableInfoRow label="POD Mobile" value={job.proofOfDeliveryMobile} onSave={saveRow('ProofOfDeliveryMobile')} />
+          </DetailInfoCard>
+          <DetailInfoCard title="Courier">
+            <InfoRow label="Name" value={job.courierName} />
+            <InfoRow label="Run" value={job.runName} />
+            <InfoRow label="Run Order" value={job.runOrder != null ? String(job.runOrder) : null} />
+          </DetailInfoCard>
         </SimpleGrid>
-      </Box>
+      </DetailBody>
 
       {addrMenu && onOpenGpsFix && (
         <ul
@@ -260,142 +283,71 @@ export function JobDetail(props: Props) {
           </li>
         </ul>
       )}
-    </Stack>
+    </DetailPane>
   );
 }
 
-// ---------- Icons (kept in-file so JobDetail is self-contained) --
-
-function IconButton({ title, onClick, children }: { title: string; onClick?: () => void; children: React.ReactNode }) {
+/**
+ * Part 5 R4: "x of y pieces on dock" (or the manual mark) and the
+ * confirmed-with-customer date. The pieces count comes from the in-depot
+ * scans of the job's items (RO_stpBulkJobDockState).
+ */
+function DockRows({
+  job, viewDate, onSetDocked, onSetConfirmed,
+}: {
+  job: BulkJob;
+  viewDate: string;
+  onSetDocked: (job: BulkJob, docked: boolean) => void;
+  onSetConfirmed: (job: BulkJob, date: string | null) => void;
+}) {
+  const status = jobDockStatus(job, viewDate);
+  const total = job.piecesTotal ?? 0;
+  const docked = job.piecesDocked ?? 0;
+  const piecesText = total > 0 ? `${docked} of ${total} pieces on dock` : 'No pieces scanned';
+  const confirmed = job.customerConfirmedDate ? job.customerConfirmedDate.slice(0, 10) : null;
+  const day = viewDate.slice(0, 10);
   return (
-    <ActionIcon
-      variant="subtle"
-      color="gray"
-      size="md"
-      title={title}
-      aria-label={title}
-      onClick={onClick}
-      c="white" className={classes.c12}
-    >
-      {children}
-    </ActionIcon>
-  );
-}
-function MapPinIcon() {
-  return (
-    <Icon lucide={MapPin} size={16} />
-  );
-}
-function PrinterIcon() {
-  return (
-    <Icon lucide={Printer} size={16} />
-  );
-}
-function SendIcon() {
-  return (
-    <Icon lucide={CornerUpRight} size={16} />
-  );
-}
-function KebabIcon() {
-  return (
-    <Icon lucide={EllipsisVertical} size={16} />
-  );
-}
-function PersonIcon() {
-  return (
-    <Icon lucide={User} size={12} />
-  );
-}
-function PhoneIcon() {
-  return (
-    <Icon lucide={Phone} size={14} />
-  );
-}
-function ArrowUpIcon() {
-  return (
-    <Icon lucide={ArrowUp} size={14} />
-  );
-}
-function ArrowDownIcon() {
-  return (
-    <Icon lucide={ArrowDown} size={14} />
-  );
-}
-
-// ---------- Layout primitives -----------------------------------
-
-function MetricCell({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <Box miw={0} px="sm" py={8} ta="center" className={classes.c13}>
-      <Box tt="uppercase" className={classes.c14}>{label}</Box>
-      <Box fz="sm" mt={4} className={classes.c15}>{children}</Box>
-    </Box>
-  );
-}
-
-function AddressCard({ side, title, children }: { side: 'pickup' | 'delivery'; title: string; children: React.ReactNode }) {
-  const headerBg = side === 'pickup' ? 'bg-blue-500' : 'bg-green-500';
-  const Arrow = side === 'pickup' ? ArrowUpIcon : ArrowDownIcon;
-  return (
-    <Box miw={0} bd="1px solid var(--dd-outline-variant)" bdrs="sm" bg="var(--dd-surface-container)" className={classes.c16}>
-      <div className={`${headerBg} ${classes.c17}`}>
-        <Arrow /> {title}
-      </div>
-      {children}
-    </Box>
-  );
-}
-function AddressBlock({ address, addressSub }: { address: React.ReactNode; addressSub: React.ReactNode }) {
-  return (
-    <Box px="sm" py={8} className={classes.c7}>
-      <Box fz="sm" className={classes.c18}>{address}</Box>
-      <Box fz="xs" mt={2} className={classes.c19}>{addressSub}</Box>
-    </Box>
-  );
-}
-function AddressRow({ label, children, icon }: { label: string; children: React.ReactNode; icon?: React.ReactNode }) {
-  return (
-    <Box px="sm" py={8} className={classes.c20}>
-      <Group gap={4} wrap="nowrap" tt="uppercase" className={classes.c14}>
-        {icon}
-        {label}
-      </Group>
-      <Box fz="sm" mt={2} className={classes.c18}>{children}</Box>
-    </Box>
-  );
-}
-function NotesCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" bg="var(--dd-surface-container)" className={classes.c21}>
-      <Box px="sm" py={6} tt="uppercase" fw={500} className={classes.c22}>
-        {title}
-      </Box>
-      <Box px="sm" py={8} fz="sm" className={classes.c18}>
-        {children}
-      </Box>
-    </Box>
-  );
-}
-function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Box miw={0} bd="1px solid var(--dd-outline-variant)" bdrs="sm" bg="var(--dd-surface-container)" className={classes.c21}>
-      <Box px="sm" py={6} fw={600} tt="uppercase" className={classes.c23}>
-        {title}
-      </Box>
-      <Box className={classes.c24}>{children}</Box>
-    </Box>
-  );
-}
-function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <Group gap={8} justify="space-between" wrap="nowrap" px="sm" py={6} fz="sm">
-      <Text component="span" tt="uppercase" className={classes.c25}>{label}</Text>
-      <Text component="span" miw={0} ta="right" className={classes.c18}>{children}</Text>
-    </Group>
+    <>
+      <InfoNodeRow label="Dock">
+        <Group component="span" gap={6} wrap="nowrap" justify="flex-end">
+          <JobDockDot status={status} title={jobDockStateDetail(job, status)} />
+          <span>{job.dockedManualAt ? 'Marked on dock' : piecesText}</span>
+          <UnstyledButton fz="xs" td="underline" onClick={() => onSetDocked(job, !job.dockedManualAt)}>
+            {job.dockedManualAt ? 'Unmark' : 'Mark'}
+          </UnstyledButton>
+        </Group>
+      </InfoNodeRow>
+      <InfoNodeRow label="Confirmed">
+        <Group component="span" gap={6} wrap="nowrap" justify="flex-end">
+          <span>{confirmed ?? 'No'}</span>
+          {confirmed !== day && (
+            <UnstyledButton fz="xs" td="underline" onClick={() => onSetConfirmed(job, day)}>
+              {`Confirm for ${day}`}
+            </UnstyledButton>
+          )}
+          {confirmed && (
+            <UnstyledButton fz="xs" td="underline" onClick={() => onSetConfirmed(job, null)}>
+              Clear
+            </UnstyledButton>
+          )}
+        </Group>
+      </InfoNodeRow>
+    </>
   );
 }
 
 // ---------- Editors (unchanged behaviour) ----------------------
+
+// Part 3: "5 min (tenant default)" or "12 min (rate)". Pickup and delivery
+// share one WaitTimeIncluded column today, so one number usually shows. From
+// the per-job detail call (M19); "-" until it arrives.
+function stopMinutesText(extras: JobDetailExtras | null): string {
+  const p = extras?.pickupStopMinutes;
+  const d = extras?.deliveryStopMinutes;
+  if (p == null && d == null) return '-';
+  const mins = p != null && d != null && p !== d ? `${p} / ${d} min` : `${d ?? p} min`;
+  return `${mins} (${extras?.stopMinutesSource === 'rate' ? 'rate' : 'tenant default'})`;
+}
 
 function formatWindow(start: string | null, end: string | null): string {
   if (!start || !end) return '-';

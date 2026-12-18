@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/server';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { GoogleMap, MULTI_RUN_COLOURS } from './GoogleMap';
 import type { BulkJob, Run } from '@/types';
+import { jobDockStatus } from '@/lib/jobDockState';
+
+const VIEW = '2026-12-22';
 
 // Fake Google Maps SDK. Exposes minimal Map / Marker / LatLngBounds /
 // InfoWindow classes so the component's effect body runs. Every constructor
@@ -37,6 +40,7 @@ const g = {
     }),
     InfoWindow: vi.fn(function () {}),
     MapTypeId: { ROADMAP: 'ROADMAP' },
+    ControlPosition: { TOP_RIGHT: 'TOP_RIGHT' },
     Size: vi.fn(function (this: any, _w: number, _h: number) {}),
     Point: vi.fn(function (this: any, _x: number, _y: number) {}),
     Animation: { BOUNCE: 'BOUNCE' },
@@ -176,6 +180,12 @@ describe('GoogleMap', () => {
     expect(g.maps.InfoWindow).toHaveBeenCalled();
   });
 
+  it('puts the Map/Satellite control top-right so it never opens under the dock filter', () => {
+    renderWithProviders(<GoogleMap jobs={[]} selectedRun={null} />);
+    const opts = g.maps.Map.mock.calls.at(-1)![1];
+    expect(opts.mapTypeControlOptions).toEqual({ position: 'TOP_RIGHT' });
+  });
+
   it('plots one Marker per job with lat/lng and the sequence label', () => {
     const jobs = [
       makeJob({ bulkJobId: 1 }),
@@ -306,5 +316,134 @@ describe('GoogleMap', () => {
     expect(gone.setMap).toHaveBeenCalledWith(null);
     expect(kept.setMap).not.toHaveBeenCalled();
     expect(g.maps.Marker).toHaveBeenCalledTimes(2);
+  });
+});
+
+// Part 4 (pickups): spec tests 13 and 14. Why: before this, a pickup-only row
+// was dropped from the map and a customer return was drawn at the depot, so
+// Dallin could not see where the truck has to collect from.
+describe('GoogleMap pickups (Part 4)', () => {
+  const DEPOT = { pickUpLatitude: '-36.80', pickUpLongitude: '174.70' };
+  const depotJob = (id: number) => makeJob({ bulkJobId: id, jobNumber: `J-${id}`, ...DEPOT,
+    deliveryLatitude: String(-36.9 - id / 100), deliveryLongitude: '174.80' });
+  const iconText = (opts: any) => decodeURIComponent(opts.icon.url);
+  const markerOpts = () => g.maps.Marker.mock.calls.map((c: any[]) => c[0]);
+
+  it('draws a customer-home -> depot return as a "P" pin at the customer home, not the depot', () => {
+    const ret = makeJob({ bulkJobId: 9, jobNumber: 'RET-9',
+      pickUpLatitude: '-36.95', pickUpLongitude: '174.60',
+      deliveryLatitude: '-36.80', deliveryLongitude: '174.70' });
+    renderWithProviders(<GoogleMap jobs={[depotJob(1), depotJob(2), depotJob(3), ret]} selectedRun={null} />);
+    const pin = markerOpts().find((o: any) => o.title.includes('RET-9'));
+    expect(pin.position).toEqual({ lat: -36.95, lng: 174.6 });
+    expect(iconText(pin)).toContain('>P</text>');
+    // Unassigned pickups stay grey, with the P.
+    expect(iconText(pin)).toContain('#c7c7c7');
+  });
+
+  it('plots a pickup-only row (no delivery coordinates) at its pickup address', () => {
+    renderWithProviders(<GoogleMap jobs={[makeJob({ bulkJobId: 5, jobNumber: 'PU-5',
+      pickUpLatitude: '-36.7', pickUpLongitude: '174.5', deliveryLatitude: null, deliveryLongitude: null })]}
+      selectedRun={null} />);
+    expect(g.maps.Marker).toHaveBeenCalledTimes(1);
+    expect(markerOpts()[0].position).toEqual({ lat: -36.7, lng: 174.5 });
+  });
+
+  it('a pickup assigned to another run is Route Viewer blue', () => {
+    renderWithProviders(<GoogleMap jobs={[makeJob({ bulkJobId: 5, bulkRunId: 77, stopKind: 2,
+      pickUpLatitude: '-36.7', pickUpLongitude: '174.5' })]} selectedRun={null} />);
+    expect(iconText(markerOpts()[0])).toContain('#43C7F4');
+  });
+
+  it('a "both" job draws two pins: delivery as today plus a "P" at the pickup', () => {
+    renderWithProviders(<GoogleMap jobs={[makeJob({ bulkJobId: 5, stopKind: 3,
+      pickUpLatitude: '-36.7', pickUpLongitude: '174.5' })]} selectedRun={null} />);
+    expect(g.maps.Marker).toHaveBeenCalledTimes(2);
+    const texts = markerOpts().map(iconText);
+    expect(texts.filter((t: string) => t.includes('>P</text>'))).toHaveLength(1);
+  });
+
+  it('keeps one pin per job for ordinary depot -> customer deliveries', () => {
+    renderWithProviders(<GoogleMap jobs={[depotJob(1), depotJob(2), depotJob(3)]} selectedRun={null} />);
+    expect(g.maps.Marker).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows a legend with the pickup entry', () => {
+    renderWithProviders(<GoogleMap jobs={[depotJob(1)]} selectedRun={null} />);
+    const legend = screen.getByRole('group', { name: 'Map legend' });
+    expect(legend).toHaveTextContent('Pickup');
+    expect(legend).toHaveTextContent('Unassigned pickup');
+  });
+});
+
+// Part 5 (job status pin): spec tests 18-23. Why: the dispatcher plans the
+// next day from these colours. The fill must be the status, the outline the
+// run (so a selected run still reads as one route), and the stop number must
+// survive, or the run order is lost the moment the status layer is on.
+describe('GoogleMap job status pins (Part 5)', () => {
+  const iconText = (opts: any) => decodeURIComponent(opts.icon.url);
+  const markerOpts = () => g.maps.Marker.mock.calls.map((c: any[]) => c[0]);
+  const near = { deliveryLatitude: '-36.9', deliveryLongitude: '174.8' };
+
+  it('fills by status and outlines with the run colour, keeping the stop number', () => {
+    const job = makeJob({ bulkJobId: 1, jobNumber: 'J-1', bulkRunId: 1, ...near });
+    const run = makeRun({ jobs: [{ bulkJobId: 1, builderIndex: 4 } as any] });
+    renderWithProviders(<GoogleMap jobs={[job]} selectedRun={run}
+      dockStates={new Map([[1, jobDockStatus({ dockedManualAt: 'x', customerConfirmedDate: VIEW }, VIEW)]])} />);
+    const svg = iconText(markerOpts()[0]);
+    expect(svg).toContain('fill="#2F9E44"');
+    // Single sequenced stop is the run start: green outline.
+    expect(svg).toContain('stroke="#5FAF1F"');
+    expect(svg).toContain('>4</text>');
+  });
+
+  it('marks on-hold pins with an H', () => {
+    renderWithProviders(<GoogleMap jobs={[makeJob({ bulkJobId: 1, ...near })]} selectedRun={null}
+      dockStates={new Map([[1, jobDockStatus({ onHold: true }, VIEW)]])} />);
+    expect(iconText(markerOpts()[0])).toContain('>H</text>');
+  });
+
+  it('keeps pickups blue and shows the status as a ring', () => {
+    renderWithProviders(<GoogleMap jobs={[makeJob({ bulkJobId: 5, stopKind: 2,
+      pickUpLatitude: '-36.7', pickUpLongitude: '174.5' })]} selectedRun={null}
+      dockStates={new Map([[5, jobDockStatus({ dockedManualAt: 'x' }, VIEW)]])} />);
+    const svg = iconText(markerOpts()[0]);
+    expect(svg).toContain('fill="#1C7ED6"');
+    expect(svg).toContain('<circle cx="0" cy="-33" r="8.5" fill="none" stroke="#F59F00"');
+  });
+
+  // Spec rev 6 Part 5 R1: confirmed but still in transit must not read as
+  // ready. The fill stays the not-docked colour; the confirmed colour is only
+  // an inner ring.
+  it('confirmed but not docked keeps the not-docked fill with a confirmed ring', () => {
+    renderWithProviders(<GoogleMap jobs={[makeJob({ bulkJobId: 1, ...near })]} selectedRun={null}
+      dockStates={new Map([[1, jobDockStatus({ customerConfirmedDate: VIEW }, VIEW)]])} />);
+    const svg = iconText(markerOpts()[0]);
+    expect(svg).toContain('fill="#3F4350"');
+    expect(svg).not.toContain('fill="#2F9E44"');
+    expect(svg).toContain('<circle cx="0" cy="-33" r="8.5" fill="none" stroke="#2F9E44"');
+  });
+
+  it('without dock states the Part 4 pin is unchanged', () => {
+    renderWithProviders(<GoogleMap jobs={[makeJob({ bulkJobId: 1, ...near })]} selectedRun={null} />);
+    expect(iconText(markerOpts()[0])).toContain('#c7c7c7');
+  });
+
+  it('shows the status legend and toggles a filter chip', () => {
+    const onChange = vi.fn();
+    renderWithProviders(<GoogleMap jobs={[makeJob({ bulkJobId: 1, ...near })]} selectedRun={null}
+      dockStates={new Map([[1, jobDockStatus({}, VIEW)]])} dockFilter={new Set(['onDock'] as const)}
+      onDockFilterChange={onChange} />);
+    expect(screen.getByRole('group', { name: 'Map legend' })).toHaveTextContent('On dock, unconfirmed');
+    // Collapsed by default so it never covers Google's Map/Satellite control;
+    // the toggle shows how many chips are on.
+    expect(screen.queryByRole('group', { name: 'Job status filter' })).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'Status filter (1)' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const chips = screen.getByRole('group', { name: 'Job status filter' });
+    fireEvent.click(within(chips).getByText('Unconfirmed'));
+    expect(onChange).toHaveBeenCalledWith(new Set(['onDock', 'unconfirmed']));
   });
 });

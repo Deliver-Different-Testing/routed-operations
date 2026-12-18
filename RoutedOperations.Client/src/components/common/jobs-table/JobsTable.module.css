@@ -1,0 +1,82 @@
+/* Look of the Route Viewer run jobs grid, moved here unchanged so Route Viewer
+   and Route Builder share one table (Part 6 R1). Row classes stay with the host. */
+
+.table {
+  width: 100%;
+  font-size: 0.75rem; line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.head {
+  border-bottom-width: 1px;
+  border-style: solid;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 600;
+  background-color: var(--dd-surface);
+  border-color: var(--dd-outline-variant);
+}
+
+.headRow {
+  text-align: left;
+  color: var(--mantine-color-dimmed);
+}
+
+.th {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  user-select: none;
+
+  &:hover {
+    color: var(--mantine-color-text);
+  }
+}
+
+.thSortable {
+  cursor: pointer;
+}
+
+.sort {
+  font: inherit;
+  white-space: nowrap;
+}
+
+.selectCell {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  width: 2rem;
+}
+
+.cell {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+}
+
+.mono {
+  font-family: var(--mantine-font-family-monospace);
+}
+
+.ellipsisWide {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 12rem;
+}
+
+.ellipsis {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 8rem;
+}
+
+.groupHeader {
+  padding-inline: 0.5rem;
+  padding-block: 0.25rem;
+  font-weight: 600;
+  background-color: var(--dd-surface-container);
+}
+
+.empty {
+  padding-inline: 0.5rem;
+  padding-block: 1rem;
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}
