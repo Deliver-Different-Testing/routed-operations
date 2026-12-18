@@ -1,95 +1,78 @@
-# Route Viewer: route runs disappear when a Region is picked (URGENT, Cheetah)
+# Route Viewer + Route Builder: filter by Branch (pickup), not Region (URGENT, Cheetah)
 
 - **For:** Kevin
-- **From:** Steve (via EasyEA), 19 Dec 2026 NZ
-- **Reported by:** Maria (Cheetah dispatch), email 18 Dec 2026, 10:47 US Central
-- **Baseline:** dbmigrationsv2 `origin/master` (latest `RVW_stpBulkRuns_2` = `20261128100600_RVW_BulkRunsRoutePreAssignedRows.sql`, latest `RVW_stpRunOverview` = `20261127160000_RVW_RouteRunsSelfParentedJobs.sql`); routed-operations `gitlab/master` dd12a9d (17 Dec release).
+- **From:** Steve (via EasyEA), 19 Dec 2026 NZ. **Rev 2** (rev 1 proposed a new `Routes.RegionId`; dropped, see below).
+- **Reported by:** Maria (Cheetah dispatch), email 18 Dec 2026
+- **Depends on:** Kerran's branch postcode rule, `dfrnt-ops` docs/branches-us-postcode-rule-2026-12-19 (`tucJob.PickupBranchId` stamped from the pickup ZIP / postcode). Milestones M2+ wait for its M3.
+- **Baseline:** dbmigrationsv2 `origin/master` (`RVW_stpBulkRuns_2` = `20261128100600`, `RVW_stpRunOverview` = `20261127160000`); routed-operations `gitlab/master` dd12a9d.
 
 ## What Maria sees
 
-Route Viewer, date 12/18/2026, **Region: South Florida**:
-- Overview: "No jobs for this date. No regions have jobs on this date."
-- Run List (Outbound): "No runs for this date + filter combination."
+Route Viewer, 12/18/2026, **Region: South Florida**: Overview "No jobs for this date", Run List "No runs for this date + filter combination". With no region picked, all 8 CAPS runs show with their drivers. Route Viewer remembers the last filter (`rv-filters:<tenant>:<email>`), so it stayed on. She has been told to clear the Region filter for now.
 
-She uses Route Viewer every morning to check the right driver is on each CAPS route, and re-assigns from there. With the region picked she sees nothing, so she can't do that.
+## Why it happens
 
-## What we checked (Cheetah prod, read-only, 19 Dec NZ)
+`RVW_stpBulkRuns_2`'s route-run branch only lets a route job through a region filter when it has a `tblBulkJob` region row, or its pickup lat/long exactly equals the depot's. CAPS jobs come from recurring bookings, pick up at the CAPS pharmacy, and all nine CAPS routes have `DepotId` null, so neither test passes. `RVW_stpRunOverview`'s route branch has the same gap (noted in `20261127160000`). The predicate is unchanged since `20261117141100` (16 Nov), and the client only applies a region the user picked.
 
-| Call | Result |
-|---|---|
-| `GET /api/runviewer/runs?runDate=2026-12-18&group=Outbound` | 8 runs (all 8 CAPS routes), all with drivers |
-| same + `regionIds=29` (South Florida) | **0 runs** |
-| same + `regionIds=28` (Kansas City) / `28,29` | 0 runs |
-| `GET /api/runviewer/runs/overview?runDate=2026-12-18` (with or without region) | `[]` |
-| `GET /api/recurring-routes/1..9` | all nine CAPS routes: `depotId = null`, `direction = 2` (final mile), origin = CAPS pharmacy address |
+Urgent's recurring routes that don't pick up on the depot's exact point are probably hidden the same way under a depot filter. Not yet checked on Urgent data.
 
-Filters persist in localStorage (`rv-filters:*`), so once Maria picked South Florida it stayed on every day.
+## Steve's decisions (19 Dec)
 
-## Cause
-
-In `RVW_stpBulkRuns_2`, the synthetic route-run branch (`FROM dbo.Routes r INNER JOIN dbo.tucJob j ON j.RouteId = r.RouteId`) only lets a non-LHP route job through a region filter when **either**:
-1. a `tblBulkJob` row for the job has `RegionID` in `@RIDS`, **or**
-2. the job's `PickUpLatitude/Longitude` **exactly equals** a picked `tblBulkRegion.PickupLatitude/Longitude`.
-
-CAPS route jobs come from recurring bookings (no `tblBulkJob` row) and pick up at the CAPS pharmacy, not at the South Florida depot. Neither test can ever pass, so a region filter always removes every CAPS run. The same predicate is repeated in the jobs-count / job-list sub-blocks (~L361-380, ~L443-462).
-
-`RVW_stpRunOverview`'s route branch has the same gap: it only counts route jobs that have a `tblBulkJob` region row. Your own note in `20261127160000` called this out as pre-existing and out of scope. That's why the Overview box is empty for Cheetah on every date.
-
-**Why it showed up now (what we could check):**
-- The route-run region predicate is the same in every version of `RVW_stpBulkRuns_2` since `20261117141100` (16 Nov). Nothing in the database changed it.
-- The 17 Dec client release did not touch how the region filter starts or is sent. `RunViewer.tsx` starts `regionIds` from the user's saved filter (`rv-filters:<tenant>:<email>`), default empty; nothing picks a region for the user.
-- So the runs only vanish once a region is picked, and the pick is remembered. We could not see when Maria first picked South Florida (it lives in her browser). Kansas City being active alongside South Florida is a likely reason she started filtering. We've asked her.
-- Kevin: please confirm at M0 that nothing else in the 7-17 Dec releases (Mantine 9 / React 19 upgrade included) changed what the run list sends or how saved filters load.
+- **The top filter is Branch, not Region.** Branches are live (Kerran, 17 Nov), and Cheetah has two: Kansas City and South Florida.
+- **A job's branch in Route Viewer and Route Builder is the branch of its pickup address.** That's `tucJob.PickupBranchId` from Kerran's spec (pickup ZIP / postcode -> branch, else suburb -> site -> branch). US tenants don't use suburbs, which is why that spec is needed first.
+- **The dropdown lists the user's branches** (from the `BranchIds` claim; everything for an unrestricted user). All are ticked to start, and the user can pick one or more. Maria has both branches and can filter by either.
+- **Depot stays as a second-level filter** (Urgent works by depot). No new region field on routes.
 
 ## What we want
 
-**R1 - A route has a region.** Add nullable `dbo.Routes.RegionId int` (FK-style to `tblBulkRegion.BulkRegionId`). Meaning: the region this route's runs belong to for Route Viewer filters and the Overview. It is separate from `DepotId` (the depot a final-mile route fans out from, NULL when the origin is an address, which is the CAPS case).
-- Effective region for a route = `ISNULL(r.RegionId, r.DepotId)`.
-- Show it as **Region** on the recurring route form (Routes tab), a dropdown of active `tblBulkRegion` rows, optional. Default it to the depot when a depot is picked.
+**R1 - Branch filter (Route Viewer and Route Builder).**
+- `GET /api/runviewer/filters/branches?runDate=` returns the caller's branches (claim-scoped; all active branches when unrestricted).
+- A **Branch** multi-select before Region in the Route Viewer filter bar and in Route Builder. It's hidden when the user can see only one branch (or the tenant has one).
+- Default = all of the user's branches. A saved choice is remembered like the other filters.
+- New `@Branches` param on `RVW_stpBulkRuns_2`, `RVW_stpBulkRunJobs`, `RVW_stpRunOverview`, the linehaul list and overview, and Route Builder's job list. A job passes when `ISNULL(j.PickupBranchId, client branch) IN @Branches`. Applies to real bulk runs and synthetic route runs alike.
+- This is a **filter on top of** the existing branch scope guard (`INpScopeGuard` / `BranchScopeGuard`), not a replacement. Who may see a job is unchanged.
 
-**R2 - Run list filter uses the route's region.** In `RVW_stpBulkRuns_2`, for the route-run branch and its count/job-list sub-blocks, a route job passes the region filter when:
-- `ISNULL(r.RegionId, r.DepotId) IN @RIDS`, **or**
-- the existing tests (tblBulkJob region row, LHP depot match, exact pickup lat/long) pass, kept for routes with no region set.
+**R2 - Overview by branch.** The Overview box groups by branch (pickup branch), with depot rows under each branch where jobs have a depot. Jobs with no branch go under "No branch" so they never vanish. Clicking a branch row sets the Branch filter (same UC #1042 behaviour: other rows stay, the picked one is highlighted).
 
-Real bulk runs (`ID > 0`) are unchanged.
+**R3 - Depot (Region) as the second level.**
+- The Region dropdown only lists depots of the picked branches. This needs `tblBulkRegion.BranchId`; add it here if Kerran's spec doesn't, and set it in Settings on the depot.
+- For **route runs**, a job also passes the depot filter when `r.DepotId IN @RIDS` (the route's own depot). Keep the existing tests for routes with no depot. A route with no depot and no `tblBulkJob` region row isn't in any depot. It shows under its branch, not under a depot.
 
-**R3 - Overview counts route runs.** `RVW_stpRunOverview`'s route branch groups route jobs under `ISNULL(r.RegionId, r.DepotId)` when there is no `tblBulkJob` region row, so CAPS shows a South Florida row with Total / Picked up / To do. Routes with no region at all go under an "Unassigned region" row rather than vanishing (D2).
+**R4 - Don't hide runs silently.** When Branch or Region narrows the list, show above the run list: "N runs on this date are outside your filter. Clear filters to see them." Same for the Route Builder job list.
 
-**R4 - Data for Cheetah.** Set `RegionId = 29` (South Florida) on CAPS routes 1-9 on Cheetah prod, through the route form once it ships (Steve or Ruth), not by script. Check Medical and Urgent route lists at M0 and list any route that would need a region.
-
-**R5 - Don't hide runs silently.** When a region filter is on and the unfiltered run list for the date has runs, show a one-line hint above the empty run list: "N runs on this date aren't in the picked region. Clear Region to see them." (Kevin to say if the extra count call is cheap enough; otherwise skip and rely on R1-R3.)
+**R5 - Saved filters.** On first load after release, drop a saved `regionIds` that hides every run for today, and default Branch to all. Otherwise Maria's stuck South Florida region keeps biting.
 
 ## Decisions
 
 | # | Question | Recommendation |
 |---|---|---|
-| D1 | New `Routes.RegionId`, or reuse `DepotId` for address-origin routes? | New column. `DepotId` drives origin and fan-out logic; overloading it would make CAPS look like it starts at the depot. |
-| D2 | Overview row for routes with no region | Show them under "Unassigned region" so they are never invisible. |
-| D3 | Does the region also drive Driver Rostering / Run the day region lists? | Not in this card. Note any place that should, at M0. |
+| D1 | Branch of a route run whose jobs have different pickup branches | A run shows under every branch any of its jobs picks up in; its job list under a branch filter shows only that branch's jobs |
+| D2 | Jobs with no `PickupBranchId` (before backfill, or ZIP on no branch) | Fall back to the client's branch; else "No branch" |
+| D3 | Route Builder: same filter bar component as Route Viewer? | Yes, shared (fits Part 6 of the Route Builder spec) |
 
 ## Tests
 
-1. Cheetah staging, CAPS routes with RegionId 29: Route Viewer 18 Dec, Region South Florida, shows all CAPS runs with the same jobs, counts and drivers as with no region.
-2. Region Kansas City on the same date shows no CAPS runs.
-3. No region picked: run list unchanged from today (row count and order).
-4. Overview shows a South Florida row whose Total equals the sum of CAPS run jobs for the date; clicking it keeps the other rows (UC #1042 behaviour) and filters the run list to the CAPS runs.
-5. A route with no RegionId and no DepotId: hidden under a region filter, shown with no filter, counted under "Unassigned region" in the Overview.
-6. Real bulk runs (Urgent / Medical bulk import) filter by region exactly as before.
-7. Route form: Region saves, reloads, and clears; a route with a depot defaults Region to that depot.
-8. `dfrnt-db-grants-check` for the new column (Routed Ops reads and writes `Routes`).
-9. R5 hint (if built): shows the right N, disappears when Region is cleared.
+1. Cheetah staging, South Florida ZIPs loaded (Kerran M5): Branch = South Florida shows all CAPS runs for 18 Dec with the same jobs, counts and drivers as no filter.
+2. Branch = Kansas City shows no CAPS runs and shows KC runs.
+3. Maria (both branches) sees the Branch dropdown with both ticked. A single-branch user sees no Branch dropdown.
+4. Overview shows a South Florida row whose Total equals the sum of its runs' jobs. Clicking it filters the run list and keeps the other rows.
+5. Urgent staging (one branch): no Branch dropdown; Region filter works as before for bulk runs; a recurring route with `DepotId` set shows under that depot.
+6. A route with no depot: hidden under a depot filter, shown under its branch, R4 hint shows the right count.
+7. A saved Region that hides everything is cleared on first load (R5).
+8. Branch filter never shows a job the scope guard would hide (branch-limited user, job outside their branches).
+9. `dfrnt-db-grants-check` for any new column read.
 
 ## Milestones
 
 | # | Title | Done when |
 |---|---|---|
-| M0 | Read-back + plan | Kevin confirms the cause, answers D1-D3, lists routes per tenant (Cheetah, Medical, Urgent) that need a region, and says whether R5 is cheap |
-| M1 | Routes.RegionId + route form | Migration + grants; Region dropdown on the route form saves and reloads; staging |
-| M2 | Run list region filter | `RVW_stpBulkRuns_2` route branch + sub-blocks use the route region; tests 1-3, 5, 6 pass on staging |
-| M3 | Overview counts route runs | `RVW_stpRunOverview` route branch by route region + Unassigned row; test 4 passes |
-| M4 | Empty-list hint (optional) | R5 built, test 9 passes, or skipped with a reason |
-| M5 | Production + Cheetah data | Released (migrations before app); CAPS routes 1-9 set to South Florida; Maria confirms Route Viewer with Region South Florida shows her runs |
+| M0 | Read-back + plan | Kevin confirms the cause, D1-D3, lists every proc/endpoint that needs `@Branches`, and says whether `tblBulkRegion.BranchId` is his or Kerran's |
+| M1 | Route-run depot fix + hint (no dependency) | Route runs match a depot filter by `r.DepotId`; R4 hint and R5 saved-filter clean-up; tests 5-7 on staging; can ship before branches |
+| M2 | Branch filter API + procs | `filters/branches` + `@Branches` in the run, job, overview and Route Builder queries using `PickupBranchId` (after Kerran M3); tests 1, 2, 8 |
+| M3 | Branch filter UI | Dropdown in Route Viewer and Route Builder, hidden for single-branch users; test 3 |
+| M4 | Overview by branch | R2 with depot rows and "No branch"; test 4 |
+| M5 | Production | Released after Kerran M5; Maria confirms Branch = South Florida shows her CAPS runs |
 
 ## Until this ships
 
-Tell Cheetah to clear the Region filter in Route Viewer. With no region picked, all CAPS runs show.
+Cheetah clears the Region filter in Route Viewer. With no region picked, all CAPS runs show. To see all of a day's deliveries, current and completed, use Job Search (completed jobs archive off the Dispatch board).
