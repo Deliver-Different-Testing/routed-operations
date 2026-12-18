@@ -30,10 +30,22 @@ import classes from './EditableInfoRow.module.css';
 export function InfoRow({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <Group gap={0} justify="space-between" wrap="nowrap" px="sm" py={6} fz="sm">
-      <Text component="span" tt="uppercase" className={classes.c1}>{label}</Text>
+      <Text component="span" tt="uppercase" fz="xs" className={classes.c1}>{label}</Text>
       <Text component="span" className={classes.c2}>
         {value || <Text component="span" className={classes.c3}>-</Text>}
       </Text>
+    </Group>
+  );
+}
+
+/** InfoRow with any content as the value (a checkbox, a select, a status
+ *  line with buttons). Same row look as InfoRow. Route Builder's Job Detail
+ *  uses it for the rows that are not plain text (Part 6 R2). */
+export function InfoNodeRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <Group gap={8} justify="space-between" wrap="nowrap" px="sm" py={6} fz="sm">
+      <Text component="span" tt="uppercase" fz="xs" className={classes.c1}>{label}</Text>
+      <Text component="span" miw={0} ta="right" className={classes.c2}>{children}</Text>
     </Group>
   );
 }
@@ -53,8 +65,8 @@ export function AssignInfoRow({ label, value, onPick }: {
   // takes the full card width under the label.
   return (
     <Group gap={4} justify="space-between" wrap="wrap" px="sm" py={6} fz="sm" className={classes.assignRow}>
-      <Text component="span" tt="uppercase" className={classes.c1}>{label}</Text>
-      <Text component="span" className={`${classes.c2} ${classes.assignValue}`}>
+      <Text component="span" tt="uppercase" fz="xs" className={classes.c1}>{label}</Text>
+      <Text component="span" ml="auto" className={`${classes.c2} ${classes.assignValue}`}>
         <RvAssignCell onPick={onPick}>{value || null}</RvAssignCell>
       </Text>
     </Group>
@@ -88,7 +100,7 @@ export function EditableInfoRow({
 
   return (
     <Group gap={0} justify="space-between" wrap="nowrap" px="sm" py={6} fz="sm">
-      <Text component="span" tt="uppercase" className={classes.c1}>{label}</Text>
+      <Text component="span" tt="uppercase" fz="xs" className={classes.c1}>{label}</Text>
       {editing ? (
         <TextInput
           autoFocus

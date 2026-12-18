@@ -41,3 +41,67 @@
   }
 }
 
+/* Part 4 pin legend, bottom-left over the map. */
+.legend {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 1.75rem;
+  z-index: 5;
+  padding: 0.25rem 0.5rem;
+  background-color: var(--dd-surface-container);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: var(--mantine-shadow-xs);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-text);
+  pointer-events: none;
+}
+
+.legendRow {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  line-height: 1.25rem;
+}
+
+/* Part 5: "outline = run colour" swatch and the status filter chips. */
+.legendSwatchRing {
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  border: 3px solid;
+  background-color: var(--dd-surface-container);
+}
+
+.dockFilter {
+  /* Top-left is free: Google's Map/Satellite control sits top-right
+     (mapTypeControlOptions in GoogleMap.tsx). */
+  position: absolute;
+  top: 0.5rem;
+  left: 0.625rem;
+  /* Keep clear of Google's Map/Satellite control top-right, which takes about
+     178px from the right edge (measured on the real map, 18 Dec). The
+     expanded chips wrap under the button inside this width; the 8rem floor
+     still fits the widest chip ("Unconfirmed", about 109px) plus padding. */
+  max-width: max(8rem, calc(100% - 12rem));
+  z-index: 5;
+  padding: 0.25rem 0.5rem;
+  background-color: var(--dd-surface-container);
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+.legendSwatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  border: 1px solid var(--mantine-color-dark-9);
+  font-size: 0.5625rem;
+  font-weight: 700;
+  color: var(--mantine-color-dark-9);
+}

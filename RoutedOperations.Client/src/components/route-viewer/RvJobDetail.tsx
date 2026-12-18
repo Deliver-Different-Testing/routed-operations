@@ -1,19 +1,24 @@
-import { ArrowDown, ArrowUp, CornerUpRight, ExternalLink, Info, Phone, Printer, User } from 'lucide-react';
+import { CornerUpRight, ExternalLink, Info, Phone, Printer, User } from 'lucide-react';
 import { LoadingState } from '../common/LoadingState';
 import { IconTruck } from '@tabler/icons-react';
 import { Icon } from '../common/icon/Icon';
 import { useMemo, useState } from 'react';
-import { ActionIcon, Button, Textarea, Box, Stack, Group, SimpleGrid, Text } from '@mantine/core';
+import { Button, Box, Group, SimpleGrid, Text } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { tenantDate, tenantDateFromSpString, tenantDateTime, tenantTime, tenantTimeFromSpString } from '../../lib/tenantDate';
 import { PodPhotoCarousel } from './PodPhotoCarousel';
-import { RvGpsEditModal } from './RvGpsEditModal';
+import { RvFixGpsModal } from './RvFixGpsModal';
 import { AssignInfoRow, EditableInfoRow, InfoRow } from './EditableInfoRow';
 import { assignErrorMessage, summarizeAssignResult } from './AssignRouteDialog';
 import type { PickedCourier } from './RvAssignCell';
+import {
+  DetailAddressBlock, DetailAddressCard, DetailAddressRow, DetailBody, DetailHeader,
+  DetailHeaderIcon as IconButton, DetailInfoCard as InfoCard, DetailMetricCell, DetailMetricGrid,
+  DetailPane, EditableNotesCard,
+} from '../common/job-detail/DetailParts';
 import classes from './RvJobDetail.module.css';
 
 // Route Viewer Detail pane. Matches the legacy RunViewer Detail layout
@@ -218,12 +223,9 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
   };
 
   return (
-    <Stack gap={0} h="100%" className={classes.c3}>
+    <DetailPane>
       {/* 1. Dark header. */}
-      <Group gap={8} wrap="nowrap" c="white" px="sm" py={8} className={classes.c4}>
-        <Box fz="sm" fw={500} flex={1} className={classes.c5}>
-          Detail for Job {job.jobNumber ?? job.bulkJobId}
-        </Box>
+      <DetailHeader title={<>Detail for Job {job.jobNumber ?? job.bulkJobId}</>}>
         {onJumpToClientIntel && (job.clientIntel || (job.deliverToPhone ?? job.phone)) && (
           <IconButton
             title="Jump to Client Intel"
@@ -253,9 +255,9 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             <SendIcon />
           </IconButton>
         )}
-      </Group>
+      </DetailHeader>
 
-      <Box flex={1} className={classes.c6}>
+      <DetailBody>
         {/* 2. Transfer Route button row */}
         <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap" px="sm" py={8} className={classes.c7}>
           <Button
@@ -281,7 +283,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         )}
 
         {/* 4. Metric tiles */}
-        <SimpleGrid cols={{ base: 2, sm: 4, md: 7 }} spacing={0} className={classes.c7}>
+        <DetailMetricGrid cols={{ base: 2, sm: 4, md: 7 }}>
           {!user.isNetworkPartner && (
             <MetricCell
               label="Pricing"
@@ -306,7 +308,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             value={job.podTime ? tenantDateTime(job.podTime, tzOpts) : '-'}
           />
           <MetricCell label="POD Name" value={job.podName ?? '-'} />
-        </SimpleGrid>
+        </DetailMetricGrid>
 
         {/* 5. Pickup + Delivery cards. Right-click either card to open
             the GPS edit modal for that leg. */}
@@ -342,7 +344,7 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
         </SimpleGrid>
 
         {gpsLeg != null && (
-          <RvGpsEditModal
+          <RvFixGpsModal
             job={job}
             leg={gpsLeg}
             onClose={() => setGpsLeg(null)}
@@ -430,38 +432,12 @@ export function RvJobDetail({ bulkJobId, initialJob, onPickSibling, onTransferRo
             <InfoRow label="Phone" value={null} />
           </InfoCard>
         </SimpleGrid>
-      </Box>
-    </Stack>
+      </DetailBody>
+    </DetailPane>
   );
 }
 
 // ---------- Header icon buttons -----------------------------------
-
-function IconButton({
-  title,
-  ariaLabel,
-  onClick,
-  children,
-}: {
-  title: string;
-  ariaLabel?: string;
-  onClick?: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <ActionIcon
-      variant="subtle"
-      color="gray"
-      c="white"
-      size="md"
-      title={title}
-      aria-label={ariaLabel ?? title}
-      onClick={onClick}
-    >
-      {children}
-    </ActionIcon>
-  );
-}
 
 function PrinterIcon() {
   return (
@@ -504,18 +480,6 @@ function PersonIcon() {
 function PhoneIcon() {
   return (
     <Icon lucide={Phone} size={14} />
-  );
-}
-
-function ArrowUpIcon() {
-  return (
-    <Icon lucide={ArrowUp} size={14} />
-  );
-}
-
-function ArrowDownIcon() {
-  return (
-    <Icon lucide={ArrowDown} size={14} />
   );
 }
 
@@ -587,12 +551,7 @@ function SiblingTabs({
 // ---------- Metric tile ------------------------------------------
 
 function MetricCell({ label, value }: { label: string; value: string }) {
-  return (
-    <Box px="sm" py={8} ta="center" className={classes.c13}>
-      <Box tt="uppercase" className={classes.c14}>{label}</Box>
-      <Box fz="sm" mt={4} className={classes.c15}>{value}</Box>
-    </Box>
-  );
+  return <DetailMetricCell label={label}>{value}</DetailMetricCell>;
 }
 
 // ---------- Address card (Pickup / Delivery) ---------------------
@@ -621,145 +580,16 @@ function AddressCard({
    *  GPS. Mirrors legacy jobDetail.tpl `ng-class fromLng ? '' : 'red'`. */
   missingCoord?: boolean;
 }) {
-  const headerBg = side === 'pickup' ? classes.k1 : classes.k2;
-  const Arrow = side === 'pickup' ? ArrowUpIcon : ArrowDownIcon;
-  const borderCls = missingCoord ? classes.k3 : classes.k4;
   return (
-    <div
-      data-testid={`address-card-${side}`}
-      data-missing-coord={missingCoord ? 'true' : 'false'}
-      className={`${borderCls} ${classes.c16}`}
-    >
-      <div className={`${headerBg} ${classes.c17}`}>
-        <Arrow /> {title}
-      </div>
-
-      {/* Address block */}
-      <Box px="sm" py={8} className={classes.c7}>
-        <Box fz="sm" className={classes.c18}>{address}</Box>
-        {addressSub && <Box fz="xs" mt={2} className={classes.c2}>{addressSub}</Box>}
-      </Box>
-
-      <AddressRow label="Company" value={company} />
-      <AddressRow label="Contact" value={contact} icon={<PersonIcon />} />
-      <AddressRow label="Phone" value={phone} icon={<PhoneIcon />} />
+    <DetailAddressCard side={side} title={title} missingCoord={missingCoord}>
+      <DetailAddressBlock address={address} addressSub={addressSub} />
+      <DetailAddressRow label="Company">{company || null}</DetailAddressRow>
+      <DetailAddressRow label="Contact" icon={<PersonIcon />}>{contact || null}</DetailAddressRow>
+      <DetailAddressRow label="Phone" icon={<PhoneIcon />}>{phone || null}</DetailAddressRow>
       {email !== undefined && (
-        <AddressRow label="Email" value={email} />
+        <DetailAddressRow label="Email">{email || null}</DetailAddressRow>
       )}
-    </div>
-  );
-}
-
-function AddressRow({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string | null | undefined;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <Box px="sm" py={8} className={classes.c19}>
-      <Group gap={4} wrap="nowrap" tt="uppercase" className={classes.c14}>
-        {icon}
-        {label}
-      </Group>
-      <Box fz="sm" mt={2} className={classes.c18}>
-        {value || <Text component="span" className={classes.c2}>-</Text>}
-      </Box>
-    </Box>
-  );
-}
-
-// ---------- Notes card -------------------------------------------
-
-function NotesCard({ title, text }: { title: string; text: string | null | undefined }) {
-  return (
-    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c20}>
-      <Box px="sm" py={6} tt="uppercase" fw={500} className={classes.c21}>
-        {title}
-      </Box>
-      <Box px="sm" py={8} fz="sm" className={classes.c22}>
-        {text || <Text component="span" className={classes.c2}>-</Text>}
-      </Box>
-    </Box>
-  );
-}
-
-// ---------- Info card + row --------------------------------------
-
-function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c20}>
-      <Box px="sm" py={6} fw={600} tt="uppercase" className={classes.c23}>
-        {title}
-      </Box>
-      <Box className={classes.c24}>{children}</Box>
-    </Box>
-  );
-}
-
-/** Click-to-edit variant of NotesCard. Displays whitespace-preserved
- *  text; click swaps the body to a textarea; Ctrl+Enter (or blur) saves,
- *  Escape cancels. When `readOnly` (LH-leg or non-internal client)
- *  hides the edit button and keeps the body static. */
-function EditableNotesCard({
-  title,
-  text,
-  onSave,
-  readOnly,
-}: {
-  title: string;
-  text: string | null | undefined;
-  onSave: (v: string) => void | Promise<void>;
-  readOnly?: boolean;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<string>(text ?? '');
-
-  const commit = () => {
-    setEditing(false);
-    if (draft !== (text ?? '')) onSave(draft);
-  };
-
-  return (
-    <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c20}>
-      <Group gap={8} wrap="nowrap" px="sm" py={6} tt="uppercase" fw={500} className={classes.c21}>
-        <span>{title}</span>
-        {!editing && !readOnly && (
-          <Button
-            variant="subtle"
-            color="gray"
-            size="compact-xs"
-            ml="auto"
-            onClick={() => { setDraft(text ?? ''); setEditing(true); }}
-          >
-            edit
-          </Button>
-        )}
-      </Group>
-      <Box px="sm" py={8} fz="sm" className={classes.c18}>
-        {editing ? (
-          <Textarea
-            autoFocus
-            size="sm"
-            value={draft}
-            onChange={(e) => setDraft(e.currentTarget.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) commit();
-              if (e.key === 'Escape') { setEditing(false); setDraft(text ?? ''); }
-            }}
-            rows={3}
-          />
-        ) : (
-          <Box className={classes.c26}>
-            {text || <Text component="span" className={classes.c2}>-</Text>}
-          </Box>
-        )}
-      </Box>
-    </Box>
+    </DetailAddressCard>
   );
 }
 

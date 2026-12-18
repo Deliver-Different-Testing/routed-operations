@@ -69,7 +69,7 @@ export function BuildConfigModal({
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button
-            variant="secondary"
+            variant="primary"
             onClick={commit}
             disabled={(!!onConfirm && selectedJobCount === 0) || !!minutesError || !!capacityError}
             title={onConfirm && selectedJobCount === 0 ? 'Select at least one job first' : 'OK'}

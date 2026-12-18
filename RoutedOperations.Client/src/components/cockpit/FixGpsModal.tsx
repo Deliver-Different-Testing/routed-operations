@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkJob } from '../../types';
-import { TextInput, UnstyledButton, Group, Box } from '@mantine/core';
+import { TextInput, UnstyledButton, Group, Box, SimpleGrid } from '@mantine/core';
 import { Modal } from '../common/Modal';
 import { useAuth } from '../../context/AuthContext';
 import { hereCountryHint, tenantMapCentre } from '../../lib/mapDefaults';
@@ -8,17 +8,46 @@ import { Button } from '../common/Button';
 import { addressService } from '../../services/addressService';
 import classes from './FixGpsModal.module.css';
 
+/** The job fields the modal reads. Route Builder passes its BulkJob as is;
+ *  Route Viewer adapts its own row shape (RvFixGpsModal.tsx). */
+export type FixGpsJob = Pick<BulkJob,
+  | 'bulkJobId' | 'jobNumber'
+  | 'fromAddress' | 'fromSuburb' | 'fromPostCode'
+  | 'toAddress' | 'toSuburb' | 'toPostCode'
+  | 'pickUpLatitude' | 'pickUpLongitude' | 'deliveryLatitude' | 'deliveryLongitude'>;
+
+/** The address inputs shown when `editableAddress` is set. */
+export interface FixGpsEditedAddress {
+  address: string;
+  suburb: string;
+  postCode: string;
+}
+
 interface Props {
   open: boolean;
-  job: BulkJob | null;
+  job: FixGpsJob | null;
   // L2.P3.2 Optional side pre-select. When set (e.g. from a JobDetail
   // address-row right-click "Update GPS" shortcut), the modal opens with the
   // Delivery / Pickup toggle already switched to the matching leg so the
   // operator only has to type / drop the pin. Falls back to 'ToAddress' when
   // omitted, matching the modal's historical default.
   defaultLeg?: 'ToAddress' | 'FromAddress';
+  // Part 6 R3: Route Viewer mode. Shows Address line / Suburb / Postcode
+  // inputs seeded from the selected leg, and lets the operator save the
+  // current pin without moving it (an address-only correction). Off in Route
+  // Builder, where the search box text is never stored as the address.
+  editableAddress?: boolean;
   onClose: () => void;
-  onSave: (jobId: number, address: 'ToAddress' | 'FromAddress', lat: string, lng: string, postCode: string) => Promise<void>;
+  // `postCode` is the HERE / stored postcode in Route Builder and the
+  // Postcode input in editable mode. `edited` is passed only in editable mode.
+  onSave: (
+    jobId: number,
+    address: 'ToAddress' | 'FromAddress',
+    lat: string,
+    lng: string,
+    postCode: string,
+    edited?: FixGpsEditedAddress,
+  ) => Promise<void>;
 }
 
 // Same rule as GoogleMap.tsx parseCoord: null, empty, non-numeric or 0 = none.
@@ -48,7 +77,7 @@ function clearListeners(instance: any) {
  * `ParsePostCode` strips ZIP+4 suffixes and non-digit noise before storing
  * as int on tblBulkJob.
  */
-export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
+export function FixGpsModal({ open, job, defaultLeg, editableAddress = false, onClose, onSave }: Props) {
   const user = useAuth();
   const apiKey = user.googleMapsKey;
   const google = typeof window !== 'undefined' ? (window as any).google : undefined;
@@ -64,6 +93,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
+  const [fields, setFields] = useState<FixGpsEditedAddress>({ address: '', suburb: '', postCode: '' });
 
   // Callback ref held in state. The modal body sits in a Mantine Portal that
   // attaches its node AFTER the opening commit, so a plain ref is still null
@@ -115,6 +145,17 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
   useEffect(() => {
     if (open) setLeg(defaultLeg ?? 'ToAddress');
   }, [open, defaultLeg]);
+
+  // Editable mode: seed the address inputs from the selected leg on open, on
+  // a leg toggle and on a job change. Keyed on the id, not the object, so a
+  // parent re-render with a fresh job object does not wipe the operator's edits.
+  useEffect(() => {
+    if (!open || !editableAddress || !job) return;
+    setFields(leg === 'ToAddress'
+      ? { address: job.toAddress ?? '', suburb: job.toSuburb ?? '', postCode: String(job.toPostCode ?? '') }
+      : { address: job.fromAddress ?? '', suburb: job.fromSuburb ?? '', postCode: String(job.fromPostCode ?? '') });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, editableAddress, leg, job?.bulkJobId]);
 
   // Geocode request sequence. Bumped on open, close, job change and leg
   // change; a HERE response that started under an older value is dropped, so
@@ -315,17 +356,33 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
     }
   };
 
+  // Route Builder saves only a moved pin. Editable mode may also save the
+  // current pin unchanged, so an address-only correction is possible (the
+  // old Route Viewer modal allowed that).
+  const savePin = candidate ?? (editableAddress ? currentPin : null);
+
   const commit = async () => {
-    if (!job || !candidate) return;
+    if (!job || !savePin) return;
     setSaving(true);
     try {
-      await onSave(
-        job.bulkJobId,
-        leg,
-        candidate.lat.toString(),
-        candidate.lng.toString(),
-        candidate.postCode
-      );
+      if (editableAddress) {
+        await onSave(
+          job.bulkJobId,
+          leg,
+          savePin.lat.toString(),
+          savePin.lng.toString(),
+          fields.postCode,
+          { ...fields },
+        );
+      } else {
+        await onSave(
+          job.bulkJobId,
+          leg,
+          savePin.lat.toString(),
+          savePin.lng.toString(),
+          savePin.postCode
+        );
+      }
       onClose();
     } catch (e) {
       setError((e as Error).message ?? 'Save failed.');
@@ -348,7 +405,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
             variant="secondary"
             data-primary="true"
             onClick={commit}
-            disabled={!candidate || saving}
+            disabled={!savePin || saving}
           >
             {saving ? 'Saving...' : `Apply to ${leg === 'ToAddress' ? 'delivery' : 'pickup'}`}
           </Button>
@@ -418,6 +475,29 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
             </Box>
           )}
         </div>
+
+        {editableAddress && (
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={8}>
+            <TextInput
+              label="Address line"
+              size="sm"
+              value={fields.address}
+              onChange={(e) => { const v = e.currentTarget.value; setFields((f) => ({ ...f, address: v })); }}
+            />
+            <TextInput
+              label="Suburb"
+              size="sm"
+              value={fields.suburb}
+              onChange={(e) => { const v = e.currentTarget.value; setFields((f) => ({ ...f, suburb: v })); }}
+            />
+            <TextInput
+              label="Postcode"
+              size="sm"
+              value={fields.postCode}
+              onChange={(e) => { const v = e.currentTarget.value; setFields((f) => ({ ...f, postCode: v })); }}
+            />
+          </SimpleGrid>
+        )}
 
         <div>
           <Box

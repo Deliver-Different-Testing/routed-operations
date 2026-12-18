@@ -315,7 +315,10 @@ public class RouteViewerRunService(
         // not surface them. EF SqlQueryRaw is strict about column-shape
         // matching the target type, so we materialise into a per-SP raw
         // row and map to the public DTO with those fields defaulted.
-        var raw = await Context.Database.SqlQueryRaw<RawBulkRunJobRow>(
+        // Part 5 (20261221100200): the run-jobs SP also emits the dock /
+        // confirmed columns, read through a subclass so RVW_stpJobSiblings
+        // (same base row) is unaffected. DEPLOY ORDER: that migration first.
+        var raw = await Context.Database.SqlQueryRaw<RawBulkRunJobRowWithDock>(
             @"EXEC dbo.RVW_stpBulkRunJobs
                 @RunID = @RunID,
                 @ClientID = @ClientID,
@@ -346,7 +349,20 @@ public class RouteViewerRunService(
             raw = await branchGuard.FilterJobRowsAsync(raw, r => r.JobID, r => r.ClientID, r => r.CourierID);
         }
 
-        var dtos = raw.Select(r => MapRawBulkJobRowToDto(r, r.BulkJobID ?? 0)).ToList();
+        var dtos = raw.Select(r =>
+        {
+            var dto = MapRawBulkJobRowToDto(r, r.BulkJobID ?? 0);
+            dto.OnHold = r.OnHold;
+            dto.StopKind = r.StopKind;
+            dto.DockedManualAt = r.DockedManualAt;
+            dto.CustomerConfirmedDate = r.CustomerConfirmedDate;
+            dto.PiecesTotal = r.PiecesTotal ?? 0;
+            dto.PiecesDocked = r.PiecesDocked ?? 0;
+            dto.EstArrival = Run.RunService.NaiveLocal(r.EstArrival);
+            dto.EstWindowStart = Run.RunService.NaiveLocal(r.EstWindowStart);
+            dto.EstWindowEnd = Run.RunService.NaiveLocal(r.EstWindowEnd);
+            return dto;
+        }).ToList();
         await FlagRouteMastersAsync(dtos);
         return dtos;
     }
@@ -463,6 +479,22 @@ public class RouteViewerRunService(
     // SELECT list or EF SqlQueryRaw throws "column X was not present"
     // at read time. When editing the SP, edit this class in the same
     // migration or the endpoint 500s until they match again.
+    // RVW_stpBulkRunJobs from 20261221100200 appends these nine columns to
+    // both branches. StopKind (Part 6 / M16: Route Viewer combined map
+    // pins), the Part 5 and Part 3 (Est*) values are mapped onto the DTO.
+    private sealed class RawBulkRunJobRowWithDock : RawBulkRunJobRow
+    {
+        public bool? OnHold { get; set; }
+        public byte? StopKind { get; set; }
+        public DateTime? EstArrival { get; set; }
+        public DateTime? EstWindowStart { get; set; }
+        public DateTime? EstWindowEnd { get; set; }
+        public DateTime? DockedManualAt { get; set; }
+        public DateTime? CustomerConfirmedDate { get; set; }
+        public int? PiecesTotal { get; set; }
+        public int? PiecesDocked { get; set; }
+    }
+
     private class RawBulkRunJobRow
     {
         public int? ClientID { get; set; }

@@ -1,10 +1,11 @@
 import { Printer, RefreshCw, Tag } from 'lucide-react';
-import { TableSkeletonRows } from '../../components/common/LoadingState';
+import { JobsTable } from '../../components/common/jobs-table/JobsTable';
+import { defaultVisibleColumnIds } from '../../components/common/jobs-table/jobsTableColumns';
 import { Icon } from '../../components/common/icon/Icon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ActionIcon, Checkbox, Stack, Box, Text, Table, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Checkbox, Stack, Box, Tooltip } from '@mantine/core';
 import { BoxShell } from '../../components/common/box-shell/BoxShell';
 import { boxShellLayoutProps, useBoxLayout } from '../../components/common/box-shell/useBoxLayout';
 import { LayoutsMenu } from '../../components/common/box-shell/LayoutsMenu';
@@ -17,7 +18,7 @@ import { useAutoPoll } from '../../hooks/useAutoPoll';
 import { useHotkeys } from '../../hooks/useHotkeys';
 import { useRouteViewerRuns } from '../../hooks/queries/useRouteViewerRuns';
 import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups';
-import { tenantDateFromSpString, tenantTimeFromSpString, tenantTodayYmd } from '../../lib/tenantDate';
+import { tenantTodayYmd } from '../../lib/tenantDate';
 import { RvFilterBar, type FilterState } from '../../components/route-viewer/RvFilterBar';
 import { RvRunList } from '../../components/route-viewer/RvRunList';
 import { matchesViewMode, type ViewMode } from '../../lib/runViewerViewMode';
@@ -48,11 +49,11 @@ import { TopUpDialog } from '../../components/route-viewer/TopUpDialog';
 import { TransferRouteDialog } from '../../components/route-viewer/TransferRouteDialog';
 import { pickSiblingAction } from '../../lib/siblingTab';
 import { jobStatus } from '../../lib/routeProgress';
-import { RvStatus } from '../../components/route-viewer/RvProgress';
 import { routeViewerService, type BulkJob, type BulkRun } from '../../services/routeViewerService';
 import { useToast } from '../../context/ToastContext';
 import classes from './RunViewer.module.css';
 import { runJobRowClass } from './runJobRowClass';
+import { routeViewerJobColumns } from './routeViewerJobColumns';
 import { NoData } from '../../components/common/no-data';
 import { MousePointerClick } from 'lucide-react';
 
@@ -556,6 +557,10 @@ export default function RunViewer() {
   const toggleRjSort = (key: string) => {
     setRjSort((cur) => (cur.key === key ? { key, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }));
   };
+  // Shared JobsTable registry (Part 6 R1). Every column shows, in registry
+  // order, until per-user column layouts land.
+  const runJobColumns = useMemo(() => routeViewerJobColumns(user.isUsTenant, filters.runDate), [user.isUsTenant, filters.runDate]);
+  const runJobColumnIds = useMemo(() => defaultVisibleColumnIds(runJobColumns), [runJobColumns]);
   const runJobs = useMemo(() => {
     // Route Viewer view-mode filter. Exact port of legacy homeControl.js
     // `showJobInRun` (line 484-501) + the `classifyJobKind` coord-shape
@@ -897,170 +902,79 @@ export default function RunViewer() {
                 <NoData compact icon={<Icon lucide={MousePointerClick} />} title="No run selected" message="Pick a run to see its jobs." />
               )}
               {singleRun != null && (
-                <Table className={classes.c4}>
-                  <Table.Thead className={classes.c5}>
-                    <Table.Tr className={classes.c6}>
-                      <SortableTh label="Status" k="jobStatus" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="Client" k="clientCode" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="Job #" k="jobNumber" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="D Date" k="bookDate" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="R Time" k="bookTime" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="Address" k="toAddress" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="City" k="toCity" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="Agent/NP" k="agentName" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="Courier" k="courierName" cur={rjSort} onClick={toggleRjSort} />
-                      <SortableTh label="Speed" k="speedName" cur={rjSort} onClick={toggleRjSort} />
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {runJobs.map((j) => {
-                      // Key selection styling on jobId (tucJob.ucjbID),
-                      // not bulkJobId - the latter is 0 for every row
-                      // on synthetic Route runs so bulkJobId keying
-                      // makes every row appear selected at once.
-                      const active = selectedJobId === j.jobId;
-                      const multiSel = selectedJobIds.includes(j.jobId);
-                      // Legacy tenantDate / tenantDateTime filter behaviour:
-                      //   NZ -> dd/MM/yyyy + HH:mm (24h)
-                      //   US -> MM/dd/yyyy + h:mm AM/PM (12h)
-                      // SP already emits dd/MM/yyyy + HH:mm:ss so the
-                      // helpers just re-shape the string per tenant.
-                      const dDate = tenantDateFromSpString(j.bookDate, user.isUsTenant) || '-';
-                      const rTime = tenantTimeFromSpString(j.bookTime, user.isUsTenant) || '-';
-                      // Per-row Address / City resolution, matching
-                      // legacy showsPickupSideForRow + runBuilder.tpl:
-                      //   Inbound   -> always pickup side.
-                      //   Outbound  -> always delivery side.
-                      //   Combined  -> per-row: LHP shows pickup,
-                      //                everything else shows delivery.
-                      // Rolls up to: "LHP row shows pickup" (works
-                      // uniformly because Inbound is already LHP-only
-                      // and Outbound already excludes LHP).
-                      const jnUpper = (j.jobNumber ?? '').trim().toUpperCase();
-                      const showPickupSide = jnUpper.endsWith('LHP');
-                      const rowAddress = showPickupSide ? (j.fromAddress ?? '-') : (j.toAddress ?? '-');
-                      const rowCity = showPickupSide
-                        ? (j.fromCity ?? j.fromSuburb ?? '-')
-                        : (j.toCity ?? j.toSuburb ?? '-');
-                      // Missing-GPS warning per legacy runBuilder.tpl:37,40:
-                      // legacy renders a `fa fa-exclamation` next to the
-                      // address string when the row's relevant lat is
-                      // null. LHP rows check pickup lat (fromLat), other
-                      // rows check delivery lat (toLat). Operators use
-                      // this to spot jobs that will fail routing before
-                      // drilling into the Detail panel. Without it the
-                      // grid hides a real dispatch signal.
-                      const rowLatMissing = showPickupSide
-                        ? (j.pickUpLatitude == null)
-                        : (j.toLat == null);
-                      return (
-                        <Table.Tr
-                          key={j.jobId}
-                          draggable={singleRun != null && j.jobId > 0}
-                          onDragStart={(e) => {
-                            // Audit item 20: batch payload = "drop
-                            // this whole selection", so include every
-                            // multi-selected id when the dragged row
-                            // is part of it; otherwise just this row.
-                            // #1004: the transfer-route proc anchors
-                            // on tucJob.ucjbID (RVW_stpTransferRouteForFamilies
-                            // @JobIDs), so the payload carries jobIds.
-                            // It used to carry bulkJobIds, which are 0
-                            // on every synthetic route row (Medical)
-                            // and a different id space elsewhere.
-                            const inSel = selectedJobIds.includes(j.jobId);
-                            const jobIds = inSel && selectedJobIds.length > 1
-                              ? selectedJobIds.filter((id) => id > 0 && runJobs.some((row) => row.jobId === id))
-                              : (j.jobId > 0 ? [j.jobId] : []);
-                            if (jobIds.length === 0) {
-                              e.preventDefault();
-                              return;
-                            }
-                            e.dataTransfer.setData(
-                              'application/rv-run-jobs',
-                              JSON.stringify({ fromRunId: singleRunId ?? 0, jobIds }),
-                            );
-                            e.dataTransfer.effectAllowed = 'move';
-                            // Legacy homeView.html #draggingItems
-                            // floating pill: build a small "N Jobs"
-                            // element off-screen and use it as the
-                            // drag image so the operator sees what
-                            // they're moving instead of a row ghost.
-                            try {
-                              const pill = document.createElement('div');
-                              pill.textContent = `${jobIds.length} Job${jobIds.length === 1 ? '' : 's'}`;
-                              pill.style.position = 'absolute';
-                              pill.style.top = '-1000px';
-                              pill.style.left = '-1000px';
-                              pill.style.padding = '4px 8px';
-                              pill.style.background = 'var(--mantine-primary-color-filled)';
-                              pill.style.color = 'var(--mantine-primary-color-contrast)';
-                              pill.style.borderRadius = '4px';
-                              pill.style.fontSize = '12px';
-                              pill.style.fontWeight = '600';
-                              document.body.appendChild(pill);
-                              e.dataTransfer.setDragImage(pill, 0, 0);
-                              // Clean the transient element after
-                              // the browser has snapshotted it.
-                              window.setTimeout(() => {
-                                if (pill.parentNode) pill.parentNode.removeChild(pill);
-                              }, 0);
-                            } catch { /* setDragImage unsupported - ignore */ }
-                          }}
-                          onClick={(e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey })}
-                          onContextMenu={(e) => onJobContextMenu(e, j.jobId)}
-                          className={runJobRowClass(j.isRouteMaster, active, multiSel)}
-                        >
-                          <Table.Td className={classes.c11}>
-                            <RvStatus jobCode={j.jobStatus} />
-                          </Table.Td>
-                          <Table.Td className={classes.c11}>{j.clientCode ?? '-'}</Table.Td>
-                          <Table.Td className={classes.c13}>
-                            {j.jobNumber ?? '-'}
-                            {j.isRouteMaster && (
-                              <Text
-                                component="span" ml={4} display="inline-block" px={4} bdrs="sm" className={classes.c14}
-                                title="Route pay job: not a delivery, never sent to the driver's phone"
-                              >
-                                Route pay
-                              </Text>
-                            )}
-                          </Table.Td>
-                          <Table.Td className={classes.c11}>{dDate}</Table.Td>
-                          <Table.Td className={classes.c11}>{rTime}</Table.Td>
-                          <Table.Td className={classes.c15} title={rowLatMissing ? `${rowAddress} (GPS missing)` : rowAddress}>
-                            {rowAddress}
-                            {rowLatMissing && (
-                              <Text
-                                component="span" ml={4} display="inline-flex" w={16} h={16} fw={700} className={classes.c16}
-                                title="GPS missing - job will fail routing"
-                                aria-label="GPS missing"
-                              >
-                                !
-                              </Text>
-                            )}
-                          </Table.Td>
-                          <Table.Td className={classes.c17}>{rowCity}</Table.Td>
-                          <Table.Td className={classes.c11}>
-                            {j.agentName || '-'}
-                            {j.isNpAgent && (
-                              <Text component="span" ml={4} display="inline-block" c="white" px={4} bdrs="sm" className={classes.c18}>NP</Text>
-                            )}
-                          </Table.Td>
-                          <Table.Td className={classes.c11}>
-                            {j.courierName?.trim()
-                              ? (j.courierCode ? `${j.courierName}:${j.courierCode}` : j.courierName)
-                              : '-'}
-                          </Table.Td>
-                          <Table.Td className={classes.c11}>{j.speedName ?? j.speed ?? '-'}</Table.Td>
-                        </Table.Tr>
-                      );
-                    })}
-                    {runJobsQuery.isLoading && (
-                      <TableSkeletonRows colSpan={10} />
-                    )}
-                  </Table.Tbody>
-                </Table>
+                <JobsTable
+                  columns={runJobColumns}
+                  visibleColumnIds={runJobColumnIds}
+                  rows={runJobs}
+                  rowKey={(j) => j.jobId}
+                  sort={rjSort}
+                  onSortClick={toggleRjSort}
+                  loading={runJobsQuery.isLoading}
+                  getRowProps={(j) => {
+                    // Key selection styling on jobId (tucJob.ucjbID),
+                    // not bulkJobId - the latter is 0 for every row
+                    // on synthetic Route runs so bulkJobId keying
+                    // makes every row appear selected at once.
+                    const active = selectedJobId === j.jobId;
+                    const multiSel = selectedJobIds.includes(j.jobId);
+                    return {
+                      draggable: singleRun != null && j.jobId > 0,
+                      onDragStart: (e) => {
+                        // Audit item 20: batch payload = "drop
+                        // this whole selection", so include every
+                        // multi-selected id when the dragged row
+                        // is part of it; otherwise just this row.
+                        // #1004: the transfer-route proc anchors
+                        // on tucJob.ucjbID (RVW_stpTransferRouteForFamilies
+                        // @JobIDs), so the payload carries jobIds.
+                        // It used to carry bulkJobIds, which are 0
+                        // on every synthetic route row (Medical)
+                        // and a different id space elsewhere.
+                        const inSel = selectedJobIds.includes(j.jobId);
+                        const jobIds = inSel && selectedJobIds.length > 1
+                          ? selectedJobIds.filter((id) => id > 0 && runJobs.some((row) => row.jobId === id))
+                          : (j.jobId > 0 ? [j.jobId] : []);
+                        if (jobIds.length === 0) {
+                          e.preventDefault();
+                          return;
+                        }
+                        e.dataTransfer.setData(
+                          'application/rv-run-jobs',
+                          JSON.stringify({ fromRunId: singleRunId ?? 0, jobIds }),
+                        );
+                        e.dataTransfer.effectAllowed = 'move';
+                        // Legacy homeView.html #draggingItems
+                        // floating pill: build a small "N Jobs"
+                        // element off-screen and use it as the
+                        // drag image so the operator sees what
+                        // they're moving instead of a row ghost.
+                        try {
+                          const pill = document.createElement('div');
+                          pill.textContent = `${jobIds.length} Job${jobIds.length === 1 ? '' : 's'}`;
+                          pill.style.position = 'absolute';
+                          pill.style.top = '-1000px';
+                          pill.style.left = '-1000px';
+                          pill.style.padding = '4px 8px';
+                          pill.style.background = 'var(--mantine-primary-color-filled)';
+                          pill.style.color = 'var(--mantine-primary-color-contrast)';
+                          pill.style.borderRadius = '4px';
+                          pill.style.fontSize = '12px';
+                          pill.style.fontWeight = '600';
+                          document.body.appendChild(pill);
+                          e.dataTransfer.setDragImage(pill, 0, 0);
+                          // Clean the transient element after
+                          // the browser has snapshotted it.
+                          window.setTimeout(() => {
+                            if (pill.parentNode) pill.parentNode.removeChild(pill);
+                          }, 0);
+                        } catch { /* setDragImage unsupported - ignore */ }
+                      },
+                      onClick: (e) => onSelectJob(j.jobId, { ctrl: e.ctrlKey || e.metaKey }),
+                      onContextMenu: (e) => onJobContextMenu(e, j.jobId),
+                      className: runJobRowClass(j.isRouteMaster, active, multiSel),
+                    };
+                  }}
+                />
               )}
             </RvBox>
           );
@@ -1418,31 +1332,5 @@ export default function RunViewer() {
         />
       )}
     </Stack>
-  );
-}
-
-// Sortable table header for the middle-pane Run Jobs grid. Click
-// cycles asc -> desc for that column; clicking a different column
-// resets to asc. Renders a small caret indicating current dir.
-function SortableTh({
-  label, k, cur, onClick,
-}: {
-  label: string;
-  k: string;
-  cur: { key: string; dir: 'asc' | 'desc' };
-  onClick: (k: string) => void;
-}) {
-  const active = cur.key === k;
-  return (
-    <Table.Th
-      className={classes.c20}
-      onClick={() => onClick(k)}
-      aria-sort={active ? (cur.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-    >
-      <UnstyledButton className={classes.sort}>
-        {label}
-        {active && <Text component="span" ml={4}>{cur.dir === 'asc' ? '▲' : '▼'}</Text>}
-      </UnstyledButton>
-    </Table.Th>
   );
 }

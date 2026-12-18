@@ -7,7 +7,10 @@
   cursor: pointer;
 }
 
-.chip {
+/* `.fill .chip`, not `.chip`: this file can load before Mantine's
+   styles.css (the Route Builder Job Detail imports it eagerly), and a single
+   class would then lose its height / padding / size to Mantine's Button. */
+.fill .chip {
   height: 1.375rem;
   padding-inline: 0.5rem;
   font-size: var(--mantine-font-size-xs);

@@ -166,6 +166,20 @@ export interface BulkJob {
    *  delivery mobile. Drives the Client Intel jump icon on the
    *  Detail header (only rendered when true). */
   clientIntel?: boolean;
+  /** Route Builder Part 5: raw job status facts from RVW_stpBulkRunJobs
+   *  (lib/jobDockState.ts derives the state). Absent on other SPs. */
+  onHold?: boolean | null;
+  /** tblBulkJob.StopKind (1 delivery, 2 pickup, 3 both; null = derive),
+   *  from RVW_stpBulkRunJobs. Read by lib/stopKind.ts. */
+  stopKind?: number | null;
+  dockedManualAt?: string | null;
+  customerConfirmedDate?: string | null;
+  piecesTotal?: number | null;
+  piecesDocked?: number | null;
+  /** Part 3: saved run estimate, naive tenant-local "yyyy-MM-ddTHH:mm:ss". */
+  estArrival?: string | null;
+  estWindowStart?: string | null;
+  estWindowEnd?: string | null;
 }
 
 export interface RunFilters {

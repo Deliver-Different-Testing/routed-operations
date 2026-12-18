@@ -187,6 +187,23 @@ export const tokens = {
   },
 };
 
+/**
+ * Route Builder Part 5: job status pin / dot colours. `fill` is the pin or dot
+ * colour, `text` the sequence number drawn on it. Pickups keep a blue fill and
+ * show the state as a ring (see GoogleMap makeIcon).
+ * TODO(RB-D5): Steve picks the final colours; these follow the spec table
+ * (grey/black, amber, green, dark green, grey with H, blue).
+ */
+export const jobDockStateColors = {
+  notDocked: { fill: '#3F4350', text: '#ffffff' },
+  partDocked: { fill: '#F2B84B', text: '#14152D' },
+  dockedUnconfirmed: { fill: '#F59F00', text: '#14152D' },
+  confirmedToday: { fill: '#2F9E44', text: '#ffffff' },
+  confirmedOtherDate: { fill: '#0B4F2A', text: '#ffffff' },
+  onHold: { fill: '#ADB5BD', text: '#14152D' },
+  pickup: { fill: '#1C7ED6', text: '#ffffff' },
+} as const;
+
 /** Back-compat brand token object (semantic hex, for the rare non-Mantine consumer). */
 export const brandColors = {
   mainDark: ink[9],

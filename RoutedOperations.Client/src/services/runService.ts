@@ -98,6 +98,14 @@ export const runService = {
       }),
     }),
 
+  /** Part 3: the run's planned start ("HH:mm"), or null to clear. The
+   *  server recalculates the run's estimates and returns the run. */
+  setStartTime: (runId: number, startTime: string | null) =>
+    request<SaveResponse>(`/runs/${runId}/start-time`, {
+      method: 'PATCH',
+      body: JSON.stringify({ startTime }),
+    }),
+
   dispatch: (runs: InsertOrUpdateRunBody[]) =>
     request<{ response: { result: string; message: string | null }[] }>('/runs/dispatch', {
       method: 'POST',

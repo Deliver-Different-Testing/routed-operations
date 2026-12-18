@@ -25,7 +25,9 @@ public class RunsControllerTouchedRunsTests
         var seed = CockpitTestHarness.Context(opts);
         var runService = new RunService(CockpitTestHarness.Factory(opts), Branches.BranchTestDoubles.Unrestricted());
         var cs = Substitute.For<IConnectionStringManager>();
-        var ctl = new RunsController(runService, new RunCommitService(cs, ControllerTestHarness.Accessor()));
+        // Part 3: no HERE key, so the ETA pass logs and skips without writing.
+        var eta = new RunEtaService(CockpitTestHarness.Factory(opts), new Core.Application.Services.Routing.HereMapService(new HttpClient(), new AppSettings()), ControllerTestHarness.Accessor());
+        var ctl = new RunsController(runService, new RunCommitService(cs, ControllerTestHarness.Accessor()), eta);
         ControllerTestHarness.AttachHttpContext(ctl);
         return (ctl, seed, conn);
     }

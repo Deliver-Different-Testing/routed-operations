@@ -1,0 +1,162 @@
+/* Shared Job Detail look (Part 6 R2). Moved out of RvJobDetail.module.css so
+   Route Viewer and Route Builder render the same header, tiles, cards and
+   notes. */
+
+.pane {
+  background-color: var(--mantine-color-body);
+  overflow: hidden;
+}
+
+.header {
+  background-color: var(--mantine-color-gray-6);
+  flex-shrink: 0;
+}
+
+.headerTitle {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.body {
+  overflow: auto;
+}
+
+.dimmed {
+  color: var(--mantine-color-dimmed);
+}
+
+.text {
+  color: var(--mantine-color-text);
+}
+
+.preWrap {
+  white-space: pre-wrap;
+}
+
+/* Metric tiles. Wide grid: a divider after every tile but the last.
+   Two-column grid (narrow pane): dividers between columns and rows. */
+.metricGrid {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+}
+
+.metricCell {
+  border-right-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+
+  &:last-child {
+    border-right-width: 0px;
+  }
+}
+
+.metricGridTwo .metricCell {
+  border-bottom-width: 1px;
+
+  &:nth-child(even) {
+    border-right-width: 0px;
+  }
+
+  &:nth-last-child(-n + 2) {
+    border-bottom-width: 0;
+  }
+}
+
+.metricLabel {
+  font-size: var(--mantine-font-size-xs);
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+
+.metricValue {
+  color: var(--mantine-color-text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Address cards */
+.addressCard {
+  border-radius: var(--mantine-radius-sm);
+  overflow: hidden;
+  background-color: var(--mantine-color-body);
+}
+
+.addressCardBorder {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+}
+
+.addressCardMissing {
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--mantine-color-red-filled);
+}
+
+.addressHeader {
+  color: var(--mantine-primary-color-contrast);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  padding-block: 0.375rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  font-size: 0.75rem; line-height: 1rem;
+}
+
+.addressHeaderPickup {
+  background-color: var(--mantine-color-blue-5);
+}
+
+.addressHeaderDelivery {
+  background-color: var(--mantine-color-green-5);
+}
+
+.addressBlock {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+}
+
+.addressRow {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+
+  &:last-child {
+    border-bottom-width: 0px;
+  }
+}
+
+/* Notes + info cards */
+.card {
+  border-color: var(--mantine-color-default-border);
+  background-color: var(--mantine-color-body);
+}
+
+.notesTitle {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-xs);
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+
+.infoTitle {
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-color: var(--mantine-color-default-border);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  letter-spacing: 0.025em;
+  background-color: color-mix(in srgb,var(--dd-surface-container) 60%,transparent);
+}
+
+.infoRows {
+
+  > * + * {
+    border-top: 1px solid color-mix(in_srgb,var(--mantine-color-default-border)_50%,transparent);
+  }
+}

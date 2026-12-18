@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
 import { decideRvMapView } from '../../lib/rvMapView';
 import { flagLayerCouriers, mapPollInterval, runDriverMarker } from '../../lib/runDriverMarker';
+import { classifyStopKind, findHubs, type StopKindJobShape } from '../../lib/stopKind';
 import { routeViewerService, type BulkJob } from '../../services/routeViewerService';
 import { Button } from '../common/Button';
 import { RvBox } from './RvBox';
@@ -192,11 +193,29 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, trackJobId, viewMode
     const wantPickup = viewMode !== 'Outbound';
     const wantDelivery = viewMode !== 'Inbound';
 
+    // Combined mode (M16, DESIGN 3.2): pin only the leg(s) that are real
+    // stops, so a normal delivery no longer drops a pickup pin on the
+    // warehouse. Hubs come from every job on the map. Inbound / Outbound
+    // keep showing their one leg for every job.
+    // TODO(RB-D4): classification is lib/stopKind (explicit StopKind first,
+    // geometry fallback). If Steve drops the geometry fallback, only jobs
+    // with StopKind set change here; no edit needed in this file.
+    const combined = wantPickup && wantDelivery;
+    const asStopJob = (j: BulkJob): StopKindJobShape => ({
+      ...j,
+      deliveryLatitude: j.toLat ?? j.deliveryLatitude,
+      deliveryLongitude: j.toLng ?? j.deliveryLongitude,
+    });
+    const hubs = combined
+      ? findHubs([...runJobs, ...(extraRunJobs ?? []).flatMap((g) => g.jobs)].map(asStopJob))
+      : [];
+
     // Primary run: drilled runJobs.
     const primaryKey = primaryRunKey ?? String(runJobs[0]?.bulkRunId ?? 0);
     const pushGroup = (runKey: string, jobs: BulkJob[]) => {
       for (const j of jobs) {
-        if (wantDelivery) {
+        const kind = combined ? classifyStopKind(asStopJob(j), hubs) : null;
+        if (wantDelivery && kind !== 'pickup') {
           const lat = num(j.toLat ?? j.deliveryLatitude);
           const lng = num(j.toLng ?? j.deliveryLongitude);
           if (lat != null && lng != null) {
@@ -213,7 +232,7 @@ export function RvMapBox({ runDate, runJobs, selectedJobId, trackJobId, viewMode
             });
           }
         }
-        if (wantPickup) {
+        if (wantPickup && kind !== 'delivery') {
           const plat = num(j.pickUpLatitude);
           const plng = num(j.pickUpLongitude);
           if (plat != null && plng != null) {

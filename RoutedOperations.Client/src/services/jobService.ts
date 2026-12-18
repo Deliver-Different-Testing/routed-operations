@@ -18,6 +18,13 @@ export interface JobDetailExtras {
   trackingMobile: string | null;
   proofOfDeliveryEmail: string | null;
   proofOfDeliveryMobile: string | null;
+  // Part 3 stop minutes (spec R1 rev 6): the rate's extra-charge
+  // WaitTimeIncluded, else tblSetting.DefaultStopMinutes, else 5. One column
+  // serves both ends today, so pickup and delivery are equal. Per job here so
+  // a list reload never rates the whole day.
+  pickupStopMinutes?: number;
+  deliveryStopMinutes?: number;
+  stopMinutesSource?: 'rate' | 'default';
 }
 
 export const jobService = {
@@ -57,6 +64,28 @@ export const jobService = {
     request<{ response: string }>(`/jobs/${jobId}/gps`, {
       method: 'PATCH',
       body: JSON.stringify({ jobId, address, lat, lng, postCode }),
+    }),
+
+  // Part 4 right-click "Treat as ...". null = auto (derive from coordinates),
+  // 1 Delivery, 2 Pickup, 3 Both.
+  updateStopKind: (jobId: number, stopKind: 1 | 2 | 3 | null) =>
+    request<{ response: string }>(`/jobs/${jobId}/stop-kind`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stopKind }),
+    }),
+
+  // Part 5 "Mark on dock" (true) / "Mark not on dock" (false).
+  setDocked: (jobId: number, docked: boolean) =>
+    request<{ response: string }>(`/jobs/${jobId}/dock`, {
+      method: 'POST',
+      body: JSON.stringify({ docked }),
+    }),
+
+  // Part 5 "Confirmed with customer": yyyy-mm-dd to set, null to clear.
+  setCustomerConfirmed: (jobId: number, date: string | null) =>
+    request<{ response: string }>(`/jobs/${jobId}/customer-confirmed`, {
+      method: 'POST',
+      body: JSON.stringify({ date }),
     }),
 
   bulkMove: (jobIds: number[], newDate: string, runName: string) =>
