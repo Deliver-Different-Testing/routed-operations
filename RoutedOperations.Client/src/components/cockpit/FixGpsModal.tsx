@@ -21,6 +21,17 @@ interface Props {
   onSave: (jobId: number, address: 'ToAddress' | 'FromAddress', lat: string, lng: string, postCode: string) => Promise<void>;
 }
 
+// Same rule as GoogleMap.tsx parseCoord: null, empty, non-numeric or 0 = none.
+function parseCoord(raw: string | null): number | null {
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n !== 0 ? n : null;
+}
+
+function clearListeners(instance: any) {
+  (window as any).google?.maps?.event?.clearInstanceListeners?.(instance);
+}
+
 /**
  * GPS coordinate repair modal. Google Maps renders the base tiles + marker;
  * every geocoding call goes through HERE via server-side proxies so the
@@ -54,8 +65,13 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
 
-  const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
+  // Callback ref held in state. The modal body sits in a Mantine Portal that
+  // attaches its node AFTER the opening commit, so a plain ref is still null
+  // when an effect keyed on `open` runs. Keying the init effect on the element
+  // itself builds the map on every open, not just the first.
+  const [mapEl, setMapEl] = useState<HTMLDivElement | null>(null);
+  // Map instance in state so the marker effect re-runs once the map exists.
+  const [map, setMap] = useState<any>(null);
   const markerRef = useRef<any>(null);
 
   const currentAddress = useMemo(() => {
@@ -65,17 +81,51 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
       : [job.fromAddress, job.fromSuburb, job.fromPostCode].filter(Boolean).join(', ');
   }, [job, leg]);
 
+  // The job's stored postcode for this leg. A moved pin keeps it unless HERE
+  // returns one, so Apply never overwrites it with 0 (legacy placeChanged
+  // only replaced the postcode when the geocoder returned one).
+  const legPostCode = job
+    ? String((leg === 'ToAddress' ? job.toPostCode : job.fromPostCode) ?? '')
+    : '';
+  const legPostCodeRef = useRef(legPostCode);
+  useEffect(() => { legPostCodeRef.current = legPostCode; }, [legPostCode]);
+
+  // The job's current pin for this leg (legacy gpsForm.tpl:75-76 opens on it).
+  // Shown as a draggable marker but is not a candidate: Apply stays disabled
+  // until the operator drags, right-clicks or picks a search result.
+  const currentPin = useMemo(() => {
+    if (!job) return null;
+    const lat = parseCoord(leg === 'ToAddress' ? job.deliveryLatitude : job.pickUpLatitude);
+    const lng = parseCoord(leg === 'ToAddress' ? job.deliveryLongitude : job.pickUpLongitude);
+    if (lat == null || lng == null) return null;
+    return { lat, lng, label: currentAddress || 'Current pin', postCode: legPostCode };
+  }, [job, leg, currentAddress, legPostCode]);
+
   useEffect(() => {
     if (open) {
       setQuery(currentAddress);
       setCandidate(null);
       setError(null);
-      // L2.P3.2 Honour defaultLeg on each open so the JobDetail address
-      // right-click shortcut always lands on the correct leg even if the
-      // operator previously switched the toggle in a prior invocation.
-      if (defaultLeg) setLeg(defaultLeg);
     }
-  }, [open, currentAddress, defaultLeg]);
+  }, [open, currentAddress]);
+
+  // L2.P3.2 Reset the leg on each open: defaultLeg when the JobDetail address
+  // shortcut supplies one, Delivery otherwise. The modal stays mounted between
+  // opens, so without the reset a prior Pickup fix leaked into the next open.
+  useEffect(() => {
+    if (open) setLeg(defaultLeg ?? 'ToAddress');
+  }, [open, defaultLeg]);
+
+  // Geocode request sequence. Bumped on open, close, job change and leg
+  // change; a HERE response that started under an older value is dropped, so
+  // a late answer cannot set a candidate on another job or leg. The bump also
+  // clears `searching`, whose dropped response would otherwise never clear it.
+  const requestSeqRef = useRef(0);
+  const jobId = job?.bulkJobId;
+  useEffect(() => {
+    requestSeqRef.current += 1;
+    setSearching(false);
+  }, [open, jobId, leg]);
 
   // Wait for the async-loaded SDK, same pattern as GoogleMap.tsx.
   useEffect(() => {
@@ -93,11 +143,11 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
   // Init preview map once the SDK is ready. Right-click on the map moves the
   // candidate pin (legacy gpsForm behaviour).
   useEffect(() => {
-    if (!open || !ready || !mapContainerRef.current || mapRef.current) return;
+    if (!open || !ready || !mapEl) return;
     const g = (window as any).google;
     if (!g?.maps) return;
 
-    const map = new g.maps.Map(mapContainerRef.current, {
+    const map = new g.maps.Map(mapEl, {
       center: tenantMapCentre(user.isUsTenant, user.countryCode),
       zoom: 3,
       mapTypeId: g.maps.MapTypeId.ROADMAP,
@@ -108,7 +158,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
         { featureType: 'poi', elementType: 'labels', stylers: [{ visibility: 'off' }] },
       ],
     });
-    mapRef.current = map;
+    setMap(map);
 
     map.addListener('rightclick', (e: any) => {
       if (!e?.latLng) return;
@@ -116,55 +166,67 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
       const lng = e.latLng.lng();
       // Reverse-geocode the click to pull a postal code + label via HERE
       // (server-side proxy - see /api/address/reverse-geocode). Falls back
-      // to the raw coords if HERE returns nothing.
+      // to the raw coords if HERE returns nothing. The postcode falls back to
+      // the previous candidate's, then the job's stored one for this leg.
+      const seq = requestSeqRef.current;
       addressService.reverseGeocode(lat, lng, hereCountryCode)
         .then((res) => {
+          if (seq !== requestSeqRef.current) return;
           if (res.found) {
-            setCandidate({
+            setCandidate((prev) => ({
               lat, lng,
               label: res.formattedAddress ?? 'Custom pin',
-              postCode: res.postCode ?? '',
-            });
+              postCode: res.postCode || prev?.postCode || legPostCodeRef.current,
+            }));
           } else {
             setCandidate((prev) => ({
               lat, lng,
               label: prev?.label ?? 'Custom pin',
-              postCode: prev?.postCode ?? '',
+              postCode: prev?.postCode || legPostCodeRef.current,
             }));
           }
         })
         .catch(() => {
+          if (seq !== requestSeqRef.current) return;
           setCandidate((prev) => ({
             lat, lng,
             label: prev?.label ?? 'Custom pin',
-            postCode: prev?.postCode ?? '',
+            postCode: prev?.postCode || legPostCodeRef.current,
           }));
         });
     });
 
     return () => {
-      // Google Maps doesn't expose a dispose; just drop the refs so a fresh
-      // instance is built on the next open.
-      if (markerRef.current) { markerRef.current.setMap(null); markerRef.current = null; }
-      mapRef.current = null;
+      // Google Maps doesn't expose a dispose; drop the marker, clear the
+      // listeners and the instance so a fresh map is built on the next open.
+      if (markerRef.current) {
+        markerRef.current.setMap(null);
+        clearListeners(markerRef.current);
+        markerRef.current = null;
+      }
+      clearListeners(map);
+      setMap(null);
     };
-  }, [open, ready]);
+  }, [open, ready, mapEl]);
 
-  // Update preview marker whenever we get a candidate. Draggable so operators
-  // can nudge the pin by hand - dragend calls setCandidate with the new coord.
+  // Show the candidate marker, or the job's current pin when there is no
+  // candidate yet (one marker on the map). Draggable so operators can nudge
+  // the pin by hand - dragend calls setCandidate with the new coord.
   useEffect(() => {
     const g = (window as any).google;
-    if (!mapRef.current || !g?.maps) return;
+    if (!map || !g?.maps) return;
     if (markerRef.current) {
       markerRef.current.setMap(null);
+      clearListeners(markerRef.current);
       markerRef.current = null;
     }
-    if (candidate) {
+    const pin = candidate ?? currentPin;
+    if (pin) {
       const marker = new g.maps.Marker({
-        position: { lat: candidate.lat, lng: candidate.lng },
-        map: mapRef.current,
+        position: { lat: pin.lat, lng: pin.lng },
+        map,
         draggable: true,
-        title: candidate.label,
+        title: pin.label,
       });
 
       marker.addListener('dragend', (e: any) => {
@@ -172,29 +234,34 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
         const lat = e.latLng.lat();
         const lng = e.latLng.lng();
         // Reverse-geocode via HERE so the postcode field updates as the
-        // marker moves. Server-side proxy hides the HERE API key.
+        // marker moves. Server-side proxy hides the HERE API key. Dragging
+        // the current pin creates the candidate; without a HERE postcode it
+        // keeps the pin's (the job's stored one for this leg).
+        const seq = requestSeqRef.current;
         addressService.reverseGeocode(lat, lng, hereCountryCode)
           .then((res) => {
+            if (seq !== requestSeqRef.current) return;
             if (res.found) {
               setCandidate({
                 lat, lng,
-                label: res.formattedAddress ?? candidate.label,
-                postCode: res.postCode ?? '',
+                label: res.formattedAddress ?? pin.label,
+                postCode: res.postCode || pin.postCode || legPostCodeRef.current,
               });
             } else {
-              setCandidate((prev) => prev ? { ...prev, lat, lng } : prev);
+              setCandidate((prev) => ({ ...(prev ?? pin), lat, lng }));
             }
           })
           .catch(() => {
-            setCandidate((prev) => prev ? { ...prev, lat, lng } : prev);
+            if (seq !== requestSeqRef.current) return;
+            setCandidate((prev) => ({ ...(prev ?? pin), lat, lng }));
           });
       });
 
       markerRef.current = marker;
-      mapRef.current.setCenter({ lat: candidate.lat, lng: candidate.lng });
-      mapRef.current.setZoom(15);
+      map.setCenter({ lat: pin.lat, lng: pin.lng });
+      map.setZoom(15);
     }
-  }, [candidate]);
+  }, [candidate, currentPin, map]);
 
   const doSearch = (overrideQuery?: string) => {
     const q = (overrideQuery ?? query).trim();
@@ -205,8 +272,10 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
     // narrowed the Google Geocoder to the tenant's country so a bare street
     // name resolves to the correct hemisphere; HERE's `in=countryCode:` is
     // the equivalent narrowing and does the same job.
+    const seq = requestSeqRef.current;
     addressService.forwardGeocode(q, hereCountryCode)
       .then((res) => {
+        if (seq !== requestSeqRef.current) return;
         setSearching(false);
         if (!res.found || res.lat == null || res.lng == null) {
           setError('No results found. Try a more specific address.');
@@ -216,10 +285,11 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
           lat: res.lat,
           lng: res.lng,
           label: res.formattedAddress ?? q,
-          postCode: res.postCode ?? '',
+          postCode: res.postCode || legPostCodeRef.current,
         });
       })
       .catch((e) => {
+        if (seq !== requestSeqRef.current) return;
         setSearching(false);
         setError((e as Error).message ?? 'Search failed.');
       });
@@ -351,7 +421,7 @@ export function FixGpsModal({ open, job, defaultLeg, onClose, onSave }: Props) {
 
         <div>
           <Box
-            ref={mapContainerRef}
+            ref={setMapEl}
             h={256} w="100%" bd="1px solid var(--dd-outline-variant)" bdrs="sm" className={classes.c8}
           />
         </div>
