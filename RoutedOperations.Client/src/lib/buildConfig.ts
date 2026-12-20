@@ -1,4 +1,5 @@
 import type { BuildConfig, BulkJob } from '../types';
+import { stopKindOf, stopPostcode, type StopKind } from './stopKind';
 
 const KEY = 'RoutedOps_buildConfig';
 
@@ -133,7 +134,14 @@ export interface Bucket {
   jobs: BulkJob[];
 }
 
-export function bucketJobs(jobs: BulkJob[], mode: 'maxBoxes' | 'deliveryWindow'): Bucket[] {
+export function bucketJobs(
+  jobs: BulkJob[],
+  mode: 'maxBoxes' | 'deliveryWindow',
+  stopKinds?: ReadonlyMap<number, StopKind>,
+): Bucket[] {
+  // Part 4 R5: group and sort on the stop's own postcode, so a pickup sits
+  // with its pickup ZIP. Without stopKinds every job is a delivery (today).
+  const zip = (j: BulkJob) => stopPostcode(j, stopKindOf(j, stopKinds)) || 0;
   // Client-origin jobs bucket on their own, by (OriginRegionId, ClientId,
   // BookDate), before either mode runs (schedule-origin spec 4.2). A client
   // warehouse's fan-out is one vehicle leaving one site; letting it share a
@@ -158,7 +166,7 @@ export function bucketJobs(jobs: BulkJob[], mode: 'maxBoxes' | 'deliveryWindow')
       byKey.set(key, list);
     }
     for (const [key, list] of byKey) {
-      list.sort((a, b) => (a.toPostCode || 0) - (b.toPostCode || 0));
+      list.sort((a, b) => zip(a) - zip(b));
       clientBuckets.push({ key, hhmm: null, jobs: list });
     }
   }
@@ -174,7 +182,7 @@ export function bucketJobs(jobs: BulkJob[], mode: 'maxBoxes' | 'deliveryWindow')
         buckets.set(key, list);
       }
       return Array.from(buckets.entries()).map(([key, list]) => {
-        list.sort((a, b) => (a.toPostCode || 0) - (b.toPostCode || 0));
+        list.sort((a, b) => zip(a) - zip(b));
         const d = new Date(list[0].scheduleWindowStart!);
         const hhmm =
           String(d.getUTCHours()).padStart(2, '0') +
@@ -186,8 +194,8 @@ export function bucketJobs(jobs: BulkJob[], mode: 'maxBoxes' | 'deliveryWindow')
     // maxBoxes: group by postcode
     const buckets = new Map<string, BulkJob[]>();
     for (const j of subset) {
-      if (!j.toPostCode) continue;
-      const key = String(j.toPostCode);
+      if (!zip(j)) continue;
+      const key = String(zip(j));
       const list = buckets.get(key) ?? [];
       list.push(j);
       buckets.set(key, list);

@@ -1341,13 +1341,13 @@ public class ScheduleService(
             .Select(r => new
             {
                 r.Id, r.RunName, r.FromDepotId, r.ToDepotId,
-                r.StartTime, r.DespatchTime, r.CourierId
+                r.StartTime, r.DespatchTime, r.CourierId, r.Mode
             })
             .ToListAsync();
         var linehaulRuns = runRows.Select(r => new LinehaulRunDto(
                 r.Id, r.RunName, r.FromDepotId, r.ToDepotId,
                 r.StartTime?.ToString("HH:mm"), r.DespatchTime?.ToString("HH:mm"),
-                r.CourierId))
+                r.CourierId, r.Mode))
             .ToList();
 
         var zoneNumbers = await Context.BulkZonePostcodes.AsNoTracking()

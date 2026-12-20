@@ -103,6 +103,19 @@ describe('GroupedJobs', () => {
     expect(screen.getByText('1 job')).toBeInTheDocument();
   });
 
+  // Part 4 R5 / spec test 15: a return collected in 1050 belongs with the
+  // other 1050 stops, not with the depot's postcode.
+  it('groups a pickup on its pickup postcode', () => {
+    const jobs = [
+      makeJob({ bulkJobId: 1, toPostCode: 1050, toSuburb: 'CBD' }),
+      makeJob({ bulkJobId: 2, fromPostCode: 1050, fromSuburb: 'CBD', toPostCode: 2022, toSuburb: 'Depot' }),
+    ];
+    renderWithProviders(<GroupedJobs {...props({ jobs, stopKinds: new Map([[2, 'pickup' as const]]) })} />);
+    expect(screen.getByText('1050')).toBeInTheDocument();
+    expect(screen.queryByText('2022')).not.toBeInTheDocument();
+    expect(screen.getByText('2 jobs')).toBeInTheDocument();
+  });
+
   it('groups by time when mode = time', () => {
     const jobs = [
       makeJob({ bulkJobId: 1, bookTime: '09:15:00' }),

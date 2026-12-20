@@ -245,6 +245,20 @@ describe('bucketJobs', () => {
     expect(bucketJobs([], 'deliveryWindow')).toEqual([]);
   });
 
+  // Part 4 R5: Max Boxes groups a pickup with the stops near where it is
+  // collected, not with the depot ZIP it is delivered to.
+  it('maxBoxes buckets a pickup on its pickup postcode when stopKinds is given', () => {
+    const jobs = [
+      makeJob({ bulkJobId: 1, toPostCode: 1050 }),
+      makeJob({ bulkJobId: 2, fromPostCode: 1050, toPostCode: 2022 }),
+    ];
+    const kinds = new Map([[2, 'pickup' as const]]);
+    expect(bucketJobs(jobs, 'maxBoxes', kinds).map((b) => [b.key, b.jobs.map((j) => j.bulkJobId)]))
+      .toEqual([['1050', [1, 2]]]);
+    // Without the map nothing changes from today.
+    expect(bucketJobs(jobs, 'maxBoxes').map((b) => b.key)).toEqual(['1050', '2022']);
+  });
+
   // ─── Client-origin bucketing (schedule-origin spec 4.2) ───────────
 
   it('buckets client-origin jobs by origin region, client and book date', () => {

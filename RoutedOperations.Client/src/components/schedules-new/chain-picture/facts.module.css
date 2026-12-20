@@ -1,0 +1,106 @@
+.dRow {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    margin-top: 2px;
+}
+
+.dRow > span:first-child {
+    color: var(--mantine-color-dimmed);
+    min-width: 72px;
+}
+
+
+/* ── field mappings: developer detail, closed by default ───────── */
+.fm {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--mantine-color-default-border);
+}
+
+.fmLink {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--mantine-color-anchor);
+    cursor: pointer;
+}
+
+.fmLink:hover {
+    text-decoration: underline;
+}
+
+.fmList {
+    margin: 6px 0 0;
+    max-height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.fmRow {
+    padding-left: 7px;
+    border-left: 2.5px solid var(--mantine-color-green-6);
+}
+
+.fmRow[data-presence='optional'] {
+    border-left-color: var(--mantine-color-yellow-6);
+}
+
+.fmRow[data-presence='new'] {
+    border-left-color: var(--mantine-color-blue-5);
+}
+
+.fmRow dt {
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.fmWhere {
+    font-weight: 500;
+    font-size: 10.5px;
+    color: var(--mantine-color-dimmed);
+    white-space: nowrap;
+}
+
+.fmRow dd {
+    margin: 1px 0 0;
+    display: flex;
+    gap: 6px;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.fmRow dd > span {
+    flex: 0 0 38px;
+    color: var(--mantine-color-dimmed);
+}
+
+.fmRow code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    overflow-wrap: anywhere;
+    background: none;
+    padding: 0;
+}
+
+.fmRow em {
+    font-style: normal;
+    overflow-wrap: anywhere;
+}
+
+
+.hcBlank {
+    color: var(--mantine-color-dimmed);
+    font-style: italic;
+}

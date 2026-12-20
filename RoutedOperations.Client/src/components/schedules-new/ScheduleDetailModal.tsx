@@ -21,7 +21,8 @@ import {
 } from '../../services/linehaulService';
 import { bulkPolygonService, type BulkPolygon } from '../../services/bulkPolygonService';
 import { polygonsForApp } from '../../lib/polygonAppFilter';
-import { ChainBuilder, deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
+import { deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
+import { ChainBuilderWithPicture } from './chain-picture/ChainBuilderWithPicture';
 import { hasInactiveDepot, INACTIVE_DEPOT_MESSAGE, INACTIVE_DEPOT_OVERRIDE_MESSAGE } from '../../lib/depotOptions';
 import { firstLinehaulPricingError } from '../../lib/linehaulLegRules';
 // Kevin 2026-09-25: `<ClientOverrideEditor>` popup is retired as an
@@ -791,7 +792,7 @@ export function ScheduleDetailModal({
       deliveryStates: lookupsQuery.data?.deliveryStates ?? [],
       pickupBoxDiscounts: lookupsQuery.data?.pickupBoxDiscounts ?? [],
       linehaulRuns: (lookupsQuery.data?.linehaulRuns ?? []).map((r) => ({
-        id: r.id, runName: r.runName, fromDepotId: r.fromDepotId, toDepotId: r.toDepotId,
+        id: r.id, runName: r.runName, fromDepotId: r.fromDepotId, toDepotId: r.toDepotId, mode: r.mode,
       })),
       zoneNumbers: lookupsQuery.data?.zoneNumbers ?? [],
       zones: lookupsQuery.data?.zones ?? [],
@@ -2181,7 +2182,7 @@ interface RouteTabProps {
     deliveryStates: { id: number; label: string }[];
     pickupBoxDiscounts: { id: number; label: string }[];
     dropOffLocations: { id: number; name: string; depotId: number }[];
-    linehaulRuns: { id: number; runName: string; fromDepotId: number | null; toDepotId: number | null }[];
+    linehaulRuns: { id: number; runName: string; fromDepotId: number | null; toDepotId: number | null; mode?: number }[];
     zoneNumbers: number[];
     zones: { zone: number; label: string; depotId: number; zipCount: number; groupLabel: string }[];
   };
@@ -2302,7 +2303,8 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
         />
       )}
       <div className={readOnly ? classes.box2 : undefined}>
-        <ChainBuilder
+        <ChainBuilderWithPicture
+          scheduleName={data.name ?? undefined}
           legs={legs}
           onChange={onLegsChange}
           lookups={lookups}

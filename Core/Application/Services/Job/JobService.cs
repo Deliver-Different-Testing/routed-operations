@@ -1,8 +1,11 @@
+using System.Data;
 using System.Globalization;
+using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.Job;
 using RoutedOperations.Core.Application.Services.Branches;
+using RoutedOperations.Core.Application.Services.Run;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
 using Serilog;
@@ -265,6 +268,11 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 // cross-tenant TIME vs DATETIME cast problem the SP handles server-side.
                 WindowStart = sw != null ? sw.StartTime : null,
                 WindowEnd = sw != null ? sw.EndTime : null,
+                // Part 3 estimate, formatted to naive strings after materialisation.
+                j.EstArrival,
+                j.EstWindowStart,
+                j.EstWindowEnd,
+                j.EstCalculatedUtc,
                 Dto = new BulkJobDto
                 {
                 BulkJobId = j.BulkJobId,
@@ -368,7 +376,10 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                     : (j.ToPostCode != null ? j.ToPostCode.Value.ToString() : null),
                 PostCodeMergeTo = rn != null ? rn.PostCodeMergeTo : null,
                 RunSequence = rn != null && rn.RunSequence.HasValue ? rn.RunSequence.Value : 0,
-                BulkJobRunId = r != null ? r.Id : 0
+                BulkJobRunId = r != null ? r.Id : 0,
+                StopKind = j.StopKind,
+                DockedManualAt = j.DockedManualAt,
+                CustomerConfirmedDate = j.CustomerConfirmedDate
                 }
             };
 
@@ -408,6 +419,15 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 }
             }
         }
+        await ApplyDockCountsAsync(materialised.Select(m => m.Dto).ToList(), dateTime);
+        foreach (var m in materialised)
+        {
+            m.Dto.EstArrival = RunService.NaiveLocal(m.EstArrival);
+            m.Dto.EstWindowStart = RunService.NaiveLocal(m.EstWindowStart);
+            m.Dto.EstWindowEnd = RunService.NaiveLocal(m.EstWindowEnd);
+            m.Dto.EstCalculatedUtc = m.EstCalculatedUtc?.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+        }
+
         var baseDate = new DateTime(1900, 1, 1);
         return
         [
@@ -437,6 +457,101 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         ];
     }
 
+    private sealed class DockCountRow
+    {
+        public int BulkJobID { get; set; }
+        public int PiecesTotal { get; set; }
+        public int PiecesDocked { get; set; }
+    }
+
+    /// <summary>
+    /// Part 5: fill PiecesTotal / PiecesDocked from RO_stpBulkJobDockState
+    /// (in-depot scans of item barcodes, DBMigrationV2 20261221100100).
+    /// Skipped on every provider other than SQL Server (EF InMemory and
+    /// SQLite in tests). Jobs with no item rows keep 0 / 0; the manual mark
+    /// is then the only source.
+    /// </summary>
+    private async Task ApplyDockCountsAsync(List<BulkJobDto> dtos, DateTime? viewDate)
+    {
+        // ProviderName rather than IsRelational(): SQLite is relational too
+        // but cannot run a stored procedure (same pattern as RunService).
+        if (dtos.Count == 0 || !IsSqlServer())
+        {
+            return;
+        }
+
+        var ids = string.Join(",", dtos.Select(d => d.BulkJobId).Distinct());
+        var rows = await Context.Database.GetDbConnection().QueryAsync<DockCountRow>(
+            "dbo.RO_stpBulkJobDockState",
+            new { BulkJobIDs = ids, ViewDate = (viewDate ?? DateTime.Today).Date },
+            commandType: CommandType.StoredProcedure);
+        var byId = rows.ToDictionary(r => r.BulkJobID);
+        foreach (var dto in dtos)
+        {
+            if (byId.TryGetValue(dto.BulkJobId, out var r))
+            {
+                dto.PiecesTotal = r.PiecesTotal;
+                dto.PiecesDocked = r.PiecesDocked;
+            }
+        }
+    }
+
+    private bool IsSqlServer() =>
+        Context.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Part 5: set or clear the manual "on dock" mark (tblBulkJob.DockedManualAt/By).
+    /// Returns false when the job is missing or outside the caller's branches.
+    /// </summary>
+    public async Task<bool> SetDockedAsync(int jobId, bool docked, string by, DateTime tenantNow)
+    {
+        var job = await FindVisibleBulkJobAsync(jobId);
+        if (job == null)
+        {
+            return false;
+        }
+
+        job.DockedManualAt = docked ? tenantNow : null;
+        job.DockedManualBy = docked ? by : null;
+        await Context.SaveChangesAsync();
+        return true;
+    }
+
+    /// <summary>
+    /// Part 5: set or clear the date agreed with the customer
+    /// (tblBulkJob.CustomerConfirmedDate/At/By).
+    /// Copied to dbo.tblJobRoutePlan (keyed by the live JobID) by
+    /// UTL_stpJob_InsertFromRunBuilder when the run is pushed live
+    /// (20261221100400), at push. A re-push refreshes it only for a live,
+    /// unassigned, not-void UT/EH-speed job on the same date; any other
+    /// re-push fails in the legacy insert, so for normal jobs it is a
+    /// push-time snapshot and a later change never reaches the live copy.
+    /// </summary>
+    public async Task<bool> SetCustomerConfirmedAsync(int jobId, DateTime? date, string by, DateTime tenantNow)
+    {
+        var job = await FindVisibleBulkJobAsync(jobId);
+        if (job == null)
+        {
+            return false;
+        }
+
+        job.CustomerConfirmedDate = date?.Date;
+        job.CustomerConfirmedAt = date.HasValue ? tenantNow : null;
+        job.CustomerConfirmedBy = date.HasValue ? by : null;
+        await Context.SaveChangesAsync();
+        return true;
+    }
+
+    private async Task<TblBulkJob?> FindVisibleBulkJobAsync(int jobId)
+    {
+        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([jobId])).Contains(jobId))
+        {
+            return null;   // Branches B2
+        }
+
+        return await Context.TblBulkJobs.FindAsync(jobId);
+    }
+
     /// <summary>
     /// Converts .NET DayOfWeek (Sunday=0..Saturday=6) to ISO 8601 weekday
     /// (Monday=1..Sunday=7) to match the legacy SET DATEFIRST 1 pattern.
@@ -457,7 +572,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
             return null;   // Branches B2
         }
 
-        return await Context.TblBulkJobs
+        var extras = await Context.TblBulkJobs
             .AsNoTracking()
             .Where(j => j.BulkJobId == jobId)
             .Select(j => new JobDetailExtrasDto
@@ -470,6 +585,23 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                 ProofOfDeliveryMobile = j.ProofOfDeliveryMobile
             })
             .FirstOrDefaultAsync();
+        if (extras == null)
+        {
+            return null;
+        }
+
+        // Part 3 / spec R1 rev 6: stop minutes for this one job (single-job
+        // RO_stpBulkJobStopMinutes call). The rate's WaitTimeIncluded, else
+        // tblSetting.DefaultStopMinutes, else 5. RunEtaService reads the same
+        // values for the estimate; the /api/jobs list no longer does (M19).
+        var rate = await StopMinutesQuery.LoadAsync(Context, [jobId]);
+        var (minutes, source) = StopEtaCalculator.ResolveStopMinutes(
+            rate.TryGetValue(jobId, out var wti) ? wti : null,
+            await StopMinutesQuery.TenantDefaultAsync(Context));
+        extras.PickupStopMinutes = minutes;
+        extras.DeliveryStopMinutes = minutes;
+        extras.StopMinutesSource = source;
+        return extras;
     }
 
     public async Task<List<object>> GetClientFiltersAsync()
@@ -638,6 +770,30 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
     }
 
     /// <summary>
+    /// Part 4: set or clear tblBulkJob.StopKind (Route Builder right-click
+    /// "Treat as pickup / delivery / both / auto"). Null clears it so the
+    /// client falls back to the coordinate rule. Returns false when the job is
+    /// missing or outside the caller's branches. Callers validate the range.
+    /// </summary>
+    public async Task<bool> UpdateStopKindAsync(int jobId, byte? stopKind)
+    {
+        if (branchGuard.IsRestricted && !(await branchGuard.VisibleBulkJobIdsAsync([jobId])).Contains(jobId))
+        {
+            return false;   // Branches B2
+        }
+
+        var job = await Context.TblBulkJobs.FindAsync(jobId);
+        if (job == null)
+        {
+            return false;
+        }
+
+        job.StopKind = stopKind;
+        await Context.SaveChangesAsync();
+        return true;
+    }
+
+    /// <summary>
     /// TblBulkJob.To/FromPostCode is `int?` in the schema, but US tenants send
     /// postcodes as ZIP+4 strings ("02138-4137") from the geocoder. Strip
     /// anything after the first hyphen, keep only digits, then int.Parse.
@@ -657,7 +813,7 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         return int.TryParse(digitsOnly, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0;
     }
 
-    public async Task<object> BulkUpdateRouteDateAsync(BulkUpdateRouteDateRequest request)
+    public async Task<BulkUpdateRouteDateResult> BulkUpdateRouteDateAsync(BulkUpdateRouteDateRequest request)
     {
         var results = new List<object>();
         var successCount = 0;
@@ -705,29 +861,25 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
             Log.Information("Bulk route date update for run '{RunName}': {Success} ok, {Failed} failed",
                 request.RunName, successCount, failureCount);
 
-            return new
-            {
-                Success = successCount,
-                Failed = failureCount,
-                Details = results,
-                Message = $"Updated {successCount} jobs successfully, {failureCount} failed",
+            return new BulkUpdateRouteDateResult(
+                successCount,
+                failureCount,
+                results,
+                $"Updated {successCount} jobs successfully, {failureCount} failed",
                 request.RunName,
-                NewDate = request.NewDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
-            };
+                request.NewDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
         }
         catch (Exception e)
         {
             await transaction.RollbackAsync();
             Log.Error(e, "Bulk route date update failed for run '{RunName}'", request.RunName);
-            return new
-            {
-                Success = 0,
-                Failed = request.JobIds.Count,
-                Details = Array.Empty<object>(),
-                Message = "Bulk update failed: " + (e.InnerException?.Message ?? e.Message),
+            return new BulkUpdateRouteDateResult(
+                0,
+                request.JobIds.Count,
+                [],
+                "Bulk update failed: " + (e.InnerException?.Message ?? e.Message),
                 request.RunName,
-                NewDate = request.NewDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
-            };
+                request.NewDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
         }
     }
 

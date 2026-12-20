@@ -558,7 +558,8 @@ public record LinehaulRunDto(
     int? ToDepotId,
     string StartTime,
     string DespatchTime,
-    int? CourierId);
+    int? CourierId,
+    byte Mode);
 public record StateOptionDto(int Id, string Label);
 
 /// <summary>

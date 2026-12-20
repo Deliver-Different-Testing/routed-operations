@@ -1,6 +1,6 @@
 import { ChevronDown, GripVertical } from 'lucide-react';
 import { Icon } from '../common/icon/Icon';
-﻿import { useState } from 'react';
+﻿import { useState, type ReactNode } from 'react';
 import type { DepotLookupItem, LookupItem } from '../../services/scheduleService';
 import { depotOptions } from '../../lib/depotOptions';
 import { depotOriginHeadline } from '../../lib/pickupGroupLabels';
@@ -207,7 +207,7 @@ interface LookupCatalogue {
   speeds: LookupItem[];
   postcodeGroups: LookupItem[];
   storageStates: Array<{ id: number; label: string }>;
-  linehaulRuns: Array<{ id: number; runName: string; fromDepotId: number | null; toDepotId: number | null }>;
+  linehaulRuns: Array<{ id: number; runName: string; fromDepotId: number | null; toDepotId: number | null; mode?: number }>;
   /** Available zone numbers this tenant supports. Optional.
    *
    *  Kept for the greyed state only. Its source unions BulkZoneSchedule, the
@@ -263,6 +263,11 @@ interface Props {
    *  books no collection but still limits which sender postcodes are offered
    *  a depot-origin schedule, so the origin Depot card names it. Display only. */
   senderAreaGroupId?: number | null;
+  /** Drive the open card from outside (the route picture). Omit to keep the card's own state. */
+  expanded?: number | null;
+  onExpandedChange?: (i: number | null) => void;
+  /** The route picture's icon for this leg, drawn before its text. */
+  legIcon?: (leg: Leg, index: number) => ReactNode;
 }
 
 const NEW_LEG: Record<LegType, Leg> = {
@@ -292,8 +297,16 @@ export function ChainBuilder({
   onDropOffLocationIdChange,
   pricing,
   senderAreaGroupId = null,
+  expanded: expandedProp,
+  onExpandedChange,
+  legIcon,
 }: Props) {
-  const [expanded, setExpanded] = useState<number | null>(0);
+  const [expandedOwn, setExpandedOwn] = useState<number | null>(0);
+  const expanded = expandedProp !== undefined ? expandedProp : expandedOwn;
+  const setExpanded = (i: number | null) => {
+    if (expandedProp === undefined) setExpandedOwn(i);
+    onExpandedChange?.(i);
+  };
 
   // Origin is expressed by the FIRST Depot leg. Everything below reads it:
   // the Collection card's destination label, whether a Collection leg may
@@ -469,7 +482,7 @@ export function ChainBuilder({
         const down = nextLinehaulIndex(i);
         const isDropTarget = reorderable && dragOverIndex === i && dragIndex !== null && dragIndex !== i;
         return (
-          <div key={i}>
+          <div key={i} data-leg-card={i}>
             {/* Leg card - solid coloured left strip + tag pill on the
                 left, summary in the middle, edit/remove on the right.
                 Matches Steve's schedules-module mockup layout. */}
@@ -556,6 +569,11 @@ export function ChainBuilder({
                   <span className={`${classes.text3} ${classes.box3} ${s.tone} ${classes.text4}`}>
                     {s.tag}
                   </span>
+                  {legIcon && (
+                    <span data-leg-icon style={{ display: 'inline-flex', flex: '0 0 auto', width: 30, justifyContent: 'center' }}>
+                      {legIcon(leg, i)}
+                    </span>
+                  )}
                   <Box flex={1} fz="sm" miw={0}>
                     <LegSummary leg={leg} lookups={lookups} originDepotName={originDepotName}
                       originIsClientAddress={originIsClientAddress}

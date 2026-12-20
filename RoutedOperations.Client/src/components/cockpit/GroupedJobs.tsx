@@ -6,12 +6,15 @@ import { Button } from '../common/Button';
 import { RowContextMenu, type ContextMenuItem } from './RowContextMenu';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
+import { stopKindOf, stopPostcode, type StopKind } from '../../lib/stopKind';
 import classes from './GroupedJobs.module.css';
 
 export type GroupMode = 'postcode' | 'time';
 
 interface Props {
   jobs: BulkJob[];
+  /** Part 4: pickups group on their pickup ZIP. Absent = every job is a delivery. */
+  stopKinds?: ReadonlyMap<number, StopKind>;
   search: string;
   mode: GroupMode;
   onSetMode: (mode: GroupMode) => void;
@@ -30,8 +33,20 @@ interface Props {
  * by BookTime and sorts ascending - it's used for time-critical dispatch
  * planning. Draggable onto runs, same payload as JobsList.
  */
+// Part 4 R5: a job groups on its stop's own postcode (the pickup ZIP for a
+// pickup), falling back to that stop's suburb. The suburb tail and the filter
+// read the same stop's suburb, so a return is not labelled with the depot's.
+function stopSuburb(j: BulkJob, kind: StopKind): string | null {
+  return kind === 'pickup' ? j.fromSuburb : j.toSuburb;
+}
+
+function stopGroupKey(j: BulkJob, kind: StopKind): string {
+  return stopPostcode(j, kind)?.toString() ?? stopSuburb(j, kind) ?? 'Unknown';
+}
+
 export function GroupedJobs({
   jobs,
+  stopKinds,
   search,
   mode,
   onSetMode,
@@ -50,7 +65,7 @@ export function GroupedJobs({
     jobs.forEach((j) => {
       const key = mode === 'time'
         ? bucketByTime(j.bookTime)
-        : (j.toPostCode?.toString() ?? j.toSuburb ?? 'Unknown');
+        : stopGroupKey(j, stopKindOf(j, stopKinds));
       if (!acc.has(key)) acc.set(key, []);
       acc.get(key)!.push(j);
     });
@@ -64,10 +79,10 @@ export function GroupedJobs({
       const needle = search.trim().toLowerCase();
       entries = entries.filter(([key, items]) =>
         key.toLowerCase().includes(needle) ||
-        items.some((j) => (j.toSuburb ?? '').toLowerCase().includes(needle)));
+        items.some((j) => (stopSuburb(j, stopKindOf(j, stopKinds)) ?? '').toLowerCase().includes(needle)));
     }
     return entries;
-  }, [jobs, search, mode]);
+  }, [jobs, stopKinds, search, mode]);
 
   const handleDragStart = (e: React.DragEvent<HTMLLIElement>, jobIds: number[]) => {
     e.dataTransfer.setData('application/x-bulk-job-ids', JSON.stringify(jobIds));
@@ -143,7 +158,7 @@ export function GroupedJobs({
                       opening it. Time-mode buckets get no tail. */}
                   {mode === 'postcode' && (() => {
                     const suburbs = Array.from(new Set(
-                      items.map((j) => (j.toSuburb ?? '').trim()).filter(Boolean)
+                      items.map((j) => (stopSuburb(j, stopKindOf(j, stopKinds)) ?? '').trim()).filter(Boolean)
                     ));
                     if (suburbs.length === 0) return null;
                     const shown = suburbs.slice(0, 3);

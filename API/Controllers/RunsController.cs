@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using DeliverDifferent.AccessControl.Authorization;
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using RoutedOperations.Core.Application.Dtos.Run;
 using RoutedOperations.Core.Application.Services.Run;
+using Serilog;
 
 namespace RoutedOperations.API.Controllers;
 
@@ -18,7 +21,8 @@ namespace RoutedOperations.API.Controllers;
 [RequireFeature("ro-route-builder")]
 public class RunsController(
     RunService runService,
-    RunCommitService runCommitService) : BaseController
+    RunCommitService runCommitService,
+    RunEtaService runEtaService) : BaseController
 {
     // GET /api/runs?date=&clientIds=&regionIds=&ourRefs=&speeds=
     [HttpGet]
@@ -48,6 +52,7 @@ public class RunsController(
 
         var (result, message) = await runService.InsertOrUpdateRunAsync(body);
         // #1018 C2: on success the message is the run id.
+        await RecalcEtaAsync(result, RunIdFromMessage(message));
         var runs = await TouchedRunsAsync(result, RunIdFromMessage(message));
         return Ok(new { response = new { Result = result, Message = message, Runs = runs } });
     }
@@ -86,6 +91,7 @@ public class RunsController(
     {
         body.RunId = runId;
         var (result, message) = await runService.UpdateJobToRunAsync(body.JobId, body.FromRunId, body.RunId);
+        await RecalcEtaAsync(result, [runId, .. body.FromRunId.HasValue ? new[] { body.FromRunId.Value } : []]);
         return Ok(new { response = new { Result = result, Message = message } });
     }
 
@@ -101,6 +107,7 @@ public class RunsController(
         }
 
         var (result, message) = await runService.CreateRunWithJobsAsync(body);
+        await RecalcEtaAsync(result, RunIdFromMessage(message));
         var runs = await TouchedRunsAsync(result, RunIdFromMessage(message));
         return Ok(new { response = new { Result = result, Message = message, Runs = runs } });
     }
@@ -120,6 +127,7 @@ public class RunsController(
         // #1018 C2: the target plus every run the jobs came from, bar a merged-away (deleted) one.
         var touched = body.Jobs.Where(j => j.FromRunId.HasValue).Select(j => j.FromRunId!.Value)
             .Append(runId).Where(id => id != body.DeleteRunId).Distinct().ToList();
+        await RecalcEtaAsync(result, touched);
         var runs = await TouchedRunsAsync(result, touched);
         return Ok(new { response = new { Result = result, Message = message, Runs = runs } });
     }
@@ -129,7 +137,10 @@ public class RunsController(
     [Authorize(Policy = "RouteBuilder.Build")]
     public async Task<IActionResult> RemoveJob(int jobId)
     {
+        // Part 3: find the source run first; the removal clears the job's estimate.
+        var fromRunId = await runService.GetRunIdForJobAsync(jobId);
         var (result, message) = await runService.RemoveJobFromRunAsync(jobId);
+        await RecalcEtaAsync(result, fromRunId.HasValue ? [fromRunId.Value] : null);
         return Ok(new { response = new { Result = result, Message = message } });
     }
 
@@ -139,7 +150,40 @@ public class RunsController(
     public async Task<IActionResult> SetJobStartEnd(int runId, int jobId, [FromBody] SetJobStartEndRequest body)
     {
         var (result, message) = await runService.SetJobStartEndAsync(runId, jobId, body.IsStart, body.IsEnd);
+        await RecalcEtaAsync(result, [runId]);
         return Ok(new { response = new { Result = result, Message = message } });
+    }
+
+    // PATCH /api/runs/{id}/start-time     body: SetRunStartTimeRequest
+    // Part 3 / R2: the run context-menu "Set start time". "HH:mm" sets
+    // tblBulkRun.PlannedStartTime; null / empty clears it (back to derived).
+    [HttpPatch("{id:int}/start-time")]
+    [Authorize(Policy = "RouteBuilder.Build")]
+    public async Task<IActionResult> SetStartTime(int id, [FromBody] SetRunStartTimeRequest body)
+    {
+        var messageId = Guid.NewGuid();
+        Log.Information("Request ({MessageId}): PATCH runs/{RunId}/start-time {Body}",
+            messageId, id, JsonConvert.SerializeObject(body));
+
+        TimeSpan? start = null;
+        if (!string.IsNullOrWhiteSpace(body.StartTime))
+        {
+            if (!TimeSpan.TryParseExact(body.StartTime.Trim(), [@"h\:mm", @"hh\:mm"], CultureInfo.InvariantCulture, out var parsed)
+                || parsed < TimeSpan.Zero || parsed >= TimeSpan.FromDays(1))
+            {
+                ModelState.AddModelError(nameof(body.StartTime), "Start time must be HH:mm (24 hour).");
+                return HandleInvalidModelState(messageId);
+            }
+
+            start = parsed;
+        }
+
+        var (result, message) = await runService.SetPlannedStartTimeAsync(id, start);
+        await RecalcEtaAsync(result, [id]);
+        var runs = await TouchedRunsAsync(result, [id]);
+        var response = new { Result = result, Message = message, Runs = runs };
+        Log.Information("Response ({MessageId}): {Result} {Message}", messageId, result, message);
+        return Ok(new { response });
     }
 
     // POST /api/runs/dispatch     body: DispatchRunsRequest
@@ -183,6 +227,19 @@ public class RunsController(
     /// there is no run id to fetch, so the cockpit falls back to a reload.</summary>
     private async Task<List<RunDto>?> TouchedRunsAsync(string result, IReadOnlyCollection<int>? runIds) =>
         result == "Success" && runIds is { Count: > 0 } ? await runService.GetRunsByIdAsync(runIds) : null;
+
+    /// <summary>
+    /// Part 3: recalculate the estimated stop times of the runs a successful
+    /// write touched (DESIGN 2.5). Runs after the write committed; a HERE or
+    /// DB failure is logged inside RunEtaService and never fails the request.
+    /// </summary>
+    private async Task RecalcEtaAsync(string result, IReadOnlyCollection<int>? runIds)
+    {
+        if (result == "Success" && runIds is { Count: > 0 })
+        {
+            await runEtaService.RecalculateManyAsync(runIds.Select(i => (int?)i));
+        }
+    }
 
     /// <summary>Create calls answer Success with the new run id as the message.</summary>
     private static int[]? RunIdFromMessage(string message) => int.TryParse(message, out var id) ? [id] : null;

@@ -14,7 +14,7 @@ import { tenantDateFromSpString, tenantTimeFromSpString, tenantTodayYmd } from '
 import { RvBox } from '../../components/route-viewer/RvBox';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
-import { RvGpsEditModal } from '../../components/route-viewer/RvGpsEditModal';
+import { RvFixGpsModal } from '../../components/route-viewer/RvFixGpsModal';
 import { EditableRow, InfoRow } from '../../components/route-viewer/EditableInfoRow';
 import classes from './Mobile.module.css';
 import { NoData } from '../../components/common/no-data';
@@ -560,7 +560,7 @@ export default function Mobile() {
       </Box>
 
       {gpsLeg != null && job && (
-        <RvGpsEditModal
+        <RvFixGpsModal
           job={job}
           leg={gpsLeg}
           onClose={() => setGpsLeg(null)}

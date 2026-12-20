@@ -289,3 +289,100 @@ describe('JobDetail', () => {
     await waitFor(() => expect(screen.getAllByText('Extra notes').length).toBeGreaterThan(0));
   });
 });
+
+// Part 5 R4: the dispatcher checks a single job here before confirming it.
+// The pieces count must be the scan count, and Confirm must send the planned
+// date (the cockpit date filter), not today, or a Monday job confirmed on a
+// Friday shows green on the wrong day.
+describe('JobDetail dock and confirmed rows (Part 5)', () => {
+  const dockProps = (over: Partial<BulkJob> = {}) => ({
+    job: makeJob({ piecesTotal: 2, piecesDocked: 1, ...over }),
+    speeds,
+    onUpdateField: vi.fn(async () => {}),
+    viewDate: '2026-08-14',
+    onSetDocked: vi.fn(),
+    onSetConfirmed: vi.fn(),
+  });
+
+  it('shows x of y pieces on dock and confirms for the viewed date', () => {
+    const props = dockProps();
+    renderWithProviders(<JobDetail {...props} />);
+    expect(screen.getByText('1 of 2 pieces on dock')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Part on dock' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Confirm for 2026-08-14'));
+    expect(props.onSetConfirmed).toHaveBeenCalledWith(props.job, '2026-08-14');
+    fireEvent.click(screen.getByText('Mark'));
+    expect(props.onSetDocked).toHaveBeenCalledWith(props.job, true);
+  });
+
+  it('offers Clear and Unmark once confirmed and marked', () => {
+    const props = dockProps({ customerConfirmedDate: '2026-08-14T00:00:00', dockedManualAt: '2026-08-14T07:00:00' });
+    renderWithProviders(<JobDetail {...props} />);
+    expect(screen.getByText('Marked on dock')).toBeInTheDocument();
+    expect(screen.queryByText('Confirm for 2026-08-14')).toBeNull();
+    fireEvent.click(screen.getByText('Clear'));
+    expect(props.onSetConfirmed).toHaveBeenCalledWith(props.job, null);
+    fireEvent.click(screen.getByText('Unmark'));
+    expect(props.onSetDocked).toHaveBeenCalledWith(props.job, false);
+  });
+
+  it('hides the rows when the page does not pass the handlers', () => {
+    renderWithProviders(<JobDetail job={makeJob()} speeds={speeds} onUpdateField={vi.fn(async () => {})} />);
+    expect(screen.queryByText('Confirmed')).toBeNull();
+  });
+});
+
+// Part 6 R2: Route Builder detail on the shared Route Viewer layout.
+describe('JobDetail shared layout (Part 6 R2)', () => {
+  it('the header Send icon sends this job', () => {
+    const onSend = vi.fn();
+    const job = makeJob();
+    renderWithProviders(
+      <JobDetail job={job} speeds={speeds} onUpdateField={vi.fn(async () => {})} onOpenGpsFix={vi.fn()} onSend={onSend} />
+    );
+    const send = screen.getByRole('button', { name: 'Send' });
+    // Same icon row as Fix GPS and Print, last in the row.
+    expect(send.parentElement).toBe(screen.getByRole('button', { name: 'Print' }).parentElement);
+    fireEvent.click(send);
+    expect(onSend).toHaveBeenCalledWith(job);
+  });
+
+  it('hides Send when the page does not pass onSend', () => {
+    renderWithProviders(
+      <JobDetail job={makeJob()} speeds={speeds} onUpdateField={vi.fn(async () => {})} />
+    );
+    expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument();
+  });
+
+  it('uses the Route Viewer address cards, red-bordered when a leg has no GPS', () => {
+    renderWithProviders(
+      <JobDetail job={makeJob({ deliveryLatitude: null })} speeds={speeds} onUpdateField={vi.fn(async () => {})} />
+    );
+    expect(screen.getByTestId('address-card-pickup')).toHaveAttribute('data-missing-coord', 'false');
+    expect(screen.getByTestId('address-card-delivery')).toHaveAttribute('data-missing-coord', 'true');
+  });
+
+  it('info rows save through onUpdateField with the tblBulkJob field name', () => {
+    const onUpdateField = vi.fn(async () => {});
+    renderWithProviders(
+      <JobDetail job={makeJob()} speeds={speeds} onUpdateField={onUpdateField} />
+    );
+    fireEvent.click(screen.getByText('REF-A'));
+    const input = screen.getByDisplayValue('REF-A');
+    fireEvent.change(input, { target: { value: 'REF-Z' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onUpdateField).toHaveBeenCalledWith(55, 'ClientRefa', 'REF-Z');
+  });
+
+  it('notes save through the shared notes card', () => {
+    const onUpdateField = vi.fn(async () => {});
+    renderWithProviders(
+      <JobDetail job={makeJob()} speeds={speeds} onUpdateField={onUpdateField} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'edit' }));
+    const box = screen.getByDisplayValue('Existing notes');
+    fireEvent.change(box, { target: { value: 'New notes' } });
+    fireEvent.blur(box);
+    expect(onUpdateField).toHaveBeenCalledWith(55, 'Notes', 'New notes');
+  });
+});

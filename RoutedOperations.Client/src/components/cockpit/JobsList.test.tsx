@@ -111,6 +111,37 @@ describe('JobsList', () => {
     expect(screen.getByText('1011')).toBeInTheDocument();
   });
 
+  // Part 6 R1: Route Builder uses the Route Viewer labels (Address / City, not
+  // To / Suburb) so a dispatcher moving between the pages sees one table, and
+  // keeps its own ZIP + Run columns.
+  it('shows the shared Route Viewer labels in Route Builder order, plus ZIP, P/D and Run', () => {
+    renderWithProviders(<JobsList {...defaultProps({ jobs: [makeJob()] })} />);
+    const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
+    // First header is the select-all checkbox column.
+    expect(headers.slice(1)).toEqual([
+      'Client', 'Job #', 'D Date', 'R Time', 'ETA', 'Est. window', 'Address', 'City', expect.any(String), 'P/D', 'Courier', 'Speed', 'Run',
+    ]);
+    expect(headers).not.toContain('To');
+    expect(headers).not.toContain('Suburb');
+  });
+
+  // Part 4 R3: the dispatcher sees at a glance which rows are collections.
+  it('P/D column shows the cockpit-derived kind, falling back to Delivery', () => {
+    const jobs = [makeJob({ bulkJobId: 1 }), makeJob({ bulkJobId: 2, jobNumber: 'J-2' })];
+    renderWithProviders(<JobsList {...defaultProps({ jobs, stopKinds: new Map([[2, 'pickup' as const]]) })} />);
+    expect(screen.getByTitle('Pickup')).toHaveTextContent('P');
+    expect(screen.getByTitle('Delivery')).toHaveTextContent('D');
+  });
+
+  it('keeps the CockpitState sort fields for the relabelled Address / City columns', () => {
+    const onSetSort = vi.fn();
+    renderWithProviders(<JobsList {...defaultProps({ jobs: [makeJob()], onSetSort })} />);
+    fireEvent.click(screen.getByText('City'));
+    expect(onSetSort).toHaveBeenCalledWith({ field: 'toSuburb', direction: 'asc' });
+    fireEvent.click(screen.getByText('Address'));
+    expect(onSetSort).toHaveBeenCalledWith({ field: 'toAddress', direction: 'asc' });
+  });
+
   it('emits onSetSearch when the filter input changes', () => {
     const onSetSearch = vi.fn();
     renderWithProviders(<JobsList {...defaultProps({ onSetSearch })} />);

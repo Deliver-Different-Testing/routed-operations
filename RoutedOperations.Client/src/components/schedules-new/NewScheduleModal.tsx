@@ -6,7 +6,8 @@ import { schedulesV2Service } from '../../services/schedulesV2Service';
 import { bulkPolygonService } from '../../services/bulkPolygonService';
 import { polygonsForApp } from '../../lib/polygonAppFilter';
 import { ClientMultiPicker } from './ClientMultiPicker';
-import { ChainBuilder, deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
+import { deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
+import { ChainBuilderWithPicture } from './chain-picture/ChainBuilderWithPicture';
 import { firstLinehaulPricingError } from '../../lib/linehaulLegRules';
 import { hasInactiveDepot, INACTIVE_DEPOT_MESSAGE } from '../../lib/depotOptions';
 import { ScheduleCoverageMap } from '../schedules/ScheduleCoverageMap';
@@ -576,7 +577,8 @@ export function NewScheduleModal({ open, onClose }: Props) {
         <Box className={classes.box2}>
           <Text component="span" fz="xs" tt="uppercase" className={classes.text1}>Delivery route</Text>
           <Box mt={4}>
-            <ChainBuilder
+            <ChainBuilderWithPicture
+              scheduleName={name}
               legs={legs}
               onChange={setLegs}
               lookups={{
@@ -585,7 +587,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 postcodeGroups: (lookupsQuery.data?.postcodeGroups ?? []).map((g) => ({ id: g.id, name: g.name })),
                 storageStates: lookupsQuery.data?.storageStates ?? [],
                 linehaulRuns: (lookupsQuery.data?.linehaulRuns ?? []).map((r) => ({
-                  id: r.id, runName: r.runName, fromDepotId: r.fromDepotId, toDepotId: r.toDepotId,
+                  id: r.id, runName: r.runName, fromDepotId: r.fromDepotId, toDepotId: r.toDepotId, mode: r.mode,
                 })),
                 zoneNumbers: lookupsQuery.data?.zoneNumbers ?? [],
                 zones: lookupsQuery.data?.zones ?? [],

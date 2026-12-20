@@ -385,6 +385,7 @@ builder.Services.AddScoped<RoutedOperations.Core.Application.Utilities.TenantSco
 // Application services (per the parity plan).
 builder.Services.AddScoped<JobService>();
 builder.Services.AddScoped<RunService>();
+builder.Services.AddScoped<RunEtaService>();
 builder.Services.AddScoped<RunCommitService>();
 builder.Services.AddScoped<HdJobSyncService>();
 builder.Services.AddScoped<VoidJobService>();
@@ -433,6 +434,7 @@ builder.Services.AddScoped<RoutedOperations.Core.Application.Services.BulkPolygo
 // Polygon Builder VIEW Zones drawer + resolver diagnostic page.
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Zone.ZoneLookupService>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.BoxLayout.BoxLayoutService>();
+builder.Services.AddScoped<RoutedOperations.Core.Application.Services.ChainPicture.ChainPicturePreferenceService>();
 // Schedules module (nightly booking templates + territory maintenance).
 // Collapses a schedule onto its detail row by calling
 // dbo.uspScheduleConvert. Behind an interface so service tests, which run on
