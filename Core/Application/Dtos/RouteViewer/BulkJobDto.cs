@@ -247,4 +247,25 @@ public class BulkJobDto
     /// row and renders one chip per entry. Only RVW_stpLinehaulJobs emits
     /// this today; other SPs feeding BulkJobDto leave it null.</summary>
     public string? ScanHistory { get; set; }
+
+    /// <summary>Route Builder Part 5 raw facts, emitted by
+    /// RVW_stpBulkRunJobs only (DBMigrationV2 20261221100200). The client
+    /// derives the dock state (lib/jobDockState.ts). Null / 0 on other SPs
+    /// and on synthetic route runs (no tblBulkJob row).</summary>
+    public bool? OnHold { get; set; }
+    /// <summary>Route Builder Part 1 tblBulkJob.StopKind (1 delivery, 2
+    /// pickup, 3 both); null = derive. Route Viewer's combined map uses it
+    /// to pin only the leg(s) that are real stops (lib/stopKind.ts).</summary>
+    public byte? StopKind { get; set; }
+    public DateTime? DockedManualAt { get; set; }
+    public DateTime? CustomerConfirmedDate { get; set; }
+    public int PiecesTotal { get; set; }
+    public int PiecesDocked { get; set; }
+
+    /// <summary>Route Builder Part 3 estimate (RunEtaService), from
+    /// RVW_stpBulkRunJobs. Naive tenant-local "yyyy-MM-ddTHH:mm:ss" strings;
+    /// null until the run is calculated and on synthetic route runs.</summary>
+    public string? EstArrival { get; set; }
+    public string? EstWindowStart { get; set; }
+    public string? EstWindowEnd { get; set; }
 }

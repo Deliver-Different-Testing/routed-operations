@@ -612,4 +612,51 @@ describe('RvMapBox', () => {
     await waitFor(() => expect(mapViewCalls).toContainEqual(['fitBounds', null]));
     expect(mapViewCalls.some(([k]) => k === 'setCenter' || k === 'setZoom')).toBe(false);
   });
+  // M16 / DESIGN 3.2: in Combined mode a normal delivery leaving the
+  // warehouse no longer drops a pickup pin on the warehouse.
+  describe('Combined mode pins only the real stops (stopKind)', () => {
+    const HUB = { lat: -36.85, lng: 174.76 };
+    const hubJobs = () => [
+      mkJob({ bulkJobId: 1, toLat: -36.90, toLng: 174.70 }),
+      mkJob({ bulkJobId: 2, toLat: -36.95, toLng: 174.80 }),
+      mkJob({ bulkJobId: 3, toLat: -36.80, toLng: 174.90 }),
+    ];
+    const jobPinsAt = (lat: number, lng: number) =>
+      markerInstances.filter((m) => m.opts?.position?.lat === lat && m.opts?.position?.lng === lng);
+
+    async function mount(over: Partial<Parameters<typeof RvMapBox>[0]>) {
+      (window as any).__APP_USER__ = { ...(window as any).__APP_USER__, googleMapsKey: 'K' };
+      installFakeGoogle();
+      renderMap(over);
+      await waitFor(() => expect(markerInstances.length).toBeGreaterThan(0));
+    }
+
+    it('draws no pickup pin on the warehouse for normal deliveries', async () => {
+      await mount({ runJobs: hubJobs(), viewMode: 'Combined' });
+      expect(jobPinsAt(HUB.lat, HUB.lng)).toHaveLength(0);
+      expect(jobPinsAt(-36.90, 174.70)).toHaveLength(1);
+      expect(jobPinsAt(-36.95, 174.80)).toHaveLength(1);
+      expect(jobPinsAt(-36.80, 174.90)).toHaveLength(1);
+    });
+
+    it('keeps both pins for a job whose StopKind is "both"', async () => {
+      const jobs = hubJobs();
+      jobs[0] = { ...jobs[0], stopKind: 3 };
+      await mount({ runJobs: jobs, viewMode: 'Combined' });
+      expect(jobPinsAt(HUB.lat, HUB.lng)).toHaveLength(1);
+      expect(jobPinsAt(-36.90, 174.70)).toHaveLength(1);
+    });
+
+    it('a return to the warehouse shows only its pickup pin', async () => {
+      const ret = mkJob({ bulkJobId: 9, pickUpLatitude: -37.10, pickUpLongitude: 175.00, toLat: HUB.lat, toLng: HUB.lng });
+      await mount({ runJobs: [...hubJobs(), ret], viewMode: 'Combined' });
+      expect(jobPinsAt(-37.10, 175.00)).toHaveLength(1);
+      expect(jobPinsAt(HUB.lat, HUB.lng)).toHaveLength(0);
+    });
+
+    it('Inbound still shows the pickup leg of every job', async () => {
+      await mount({ runJobs: hubJobs(), viewMode: 'Inbound' });
+      expect(jobPinsAt(HUB.lat, HUB.lng)).toHaveLength(3);
+    });
+  });
 });

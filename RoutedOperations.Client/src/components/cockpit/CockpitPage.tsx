@@ -38,8 +38,12 @@ import { useToast } from '../../context/ToastContext';
 import { useConfirm, useAlert } from '../../context/ConfirmContext';
 import { bucketJobs, buildModeLabel, loadBuildConfig, saveBuildConfig, splitOrderedJobsByConstraints, windowMinutes } from '../../lib/buildConfig';
 import { expandMultiboxSiblings } from '../../lib/multibox';
+import { classifyStopKinds, stopKindOf, stopPostcode, STOP_KIND_LABEL } from '../../lib/stopKind';
+import { buildPlannedStops, enforcePickupBeforeDelivery, jobOrderFromStops } from '../../lib/stopSequence';
+import { jobDockStatus, matchesDockFilter, type DockFilterChip, type JobDockStatus } from '../../lib/jobDockState';
 import { VoidRelationshipDialog, type VoidRelationshipContext } from './VoidRelationshipDialog';
 import { MergeRunModal } from './MergeRunModal';
+import { SetStartTimeModal } from './SetStartTimeModal';
 import { SendSelectedModal } from './SendSelectedModal';
 import { sortJobs, sortRuns } from '../../lib/sortLists';
 import { RunActionToolbar } from './RunActionToolbar';
@@ -47,6 +51,9 @@ import type { ContextMenuItem } from './RowContextMenu';
 import { useHotkeys } from '../../hooks/useHotkeys';
 import { useGlobalSearch } from '../../context/GlobalSearchContext';
 import classes from './CockpitPage.module.css';
+
+// A job with no derived status (should not happen: the map is built from state.jobs).
+const NO_DOCK_FACTS = jobDockStatus({}, null);
 
 interface ClientOption { id: number; label: string; }
 
@@ -83,6 +90,7 @@ export function CockpitPage() {
   const [gpsFixJob, setGpsFixJob] = useState<{ job: BulkJob; leg?: 'ToAddress' | 'FromAddress' } | null>(null);
   const [voidDialog, setVoidDialog] = useState<VoidRelationshipContext | null>(null);
   const [mergeSource, setMergeSource] = useState<Run | null>(null);
+  const [startTimeRun, setStartTimeRun] = useState<Run | null>(null);
   // P2.7 Send-Selected modal state. Populated by handleSendSelected once the
   // pre-flight checks (client filter warning etc.) have passed; the modal
   // takes over from window.prompt for the actual courier pick + confirm.
@@ -266,6 +274,18 @@ export function CockpitPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [globalSearch.query, state.jobs]);
 
+  // Part 5: job status per bulkJobId, derived once from the raw facts for the
+  // planned date (lib/jobDockState.ts). Shared by the map pins, the status
+  // dot column, the detail pane and the filter chips so they never disagree.
+  const dockStates = useMemo(() => {
+    const m = new Map<number, JobDockStatus>();
+    for (const j of state.jobs) m.set(j.bulkJobId, jobDockStatus(j, state.filters.date));
+    return m;
+  }, [state.jobs, state.filters.date]);
+  // Filter chips over the map (DESIGN 4.2). Page-level so the Jobs list and
+  // the map filter together. Not persisted: it is a quick look, not a preset.
+  const [dockFilter, setDockFilter] = useState<Set<DockFilterChip>>(() => new Set());
+
   // #1018. Memoised: this filter + sort over every job ran on every render of
   // the cockpit (each toast, hover and selection), and the fresh array made
   // the Jobs and Groups panes re-render even when nothing they show changed.
@@ -283,6 +303,9 @@ export function CockpitPage() {
     let out = state.jobs.filter((j) => j.bulkRunId == null || !knownRunIds.has(j.bulkRunId));
     if (state.sizeFilter === 'moreThan100Cubic') {
       out = out.filter((j) => (j.jobCubicM3 ?? 0) > 100);
+    }
+    if (dockFilter.size > 0) {
+      out = out.filter((j) => matchesDockFilter(dockStates.get(j.bulkJobId) ?? NO_DOCK_FACTS, dockFilter));
     }
     // Combined search: the panel-local Jobs filter (state.jobSearch) plus the
     // Header-level global filter (globalSearch.query). Legacy runListCombined
@@ -302,7 +325,7 @@ export function CockpitPage() {
         (j.runName ?? '').toLowerCase().includes(needle)));
     }
     return sortJobs(out, state.jobSort);
-  }, [state.runs, state.jobs, state.sizeFilter, state.jobSearch, globalSearch.query, state.jobSort]);
+  }, [state.runs, state.jobs, state.sizeFilter, state.jobSearch, globalSearch.query, state.jobSort, dockFilter, dockStates]);
 
   const displayedRuns = (() => {
     let out = state.runs;
@@ -317,6 +340,15 @@ export function CockpitPage() {
 
   const selectedJob = state.jobs.find((j) => j.bulkJobId === state.selectedJobId) ?? null;
   const selectedRun = state.runs.find((r) => r.id === state.selectedRunId) ?? null;
+  // Part 3 R5: booked window per job for the Run Builder stop flag.
+  const bookedWindows = useMemo(
+    () => new Map(state.jobs.map((j) => [j.bulkJobId, { start: j.scheduleWindowStart, end: j.scheduleWindowEnd }])),
+    [state.jobs],
+  );
+  // Part 4: pickup / delivery / both per job, worked out once from the whole
+  // loaded list (hubs need every job's pickup point) and shared by the map,
+  // the P/D column, ZIP grouping, Build Runs and Optimise.
+  const stopKinds = useMemo(() => classifyStopKinds(state.jobs), [state.jobs]);
 
   // For Del-key path: if selectedJob is null but the id is on a run, expose
   // that run id so the hotkey can call handleRemoveJobFromRun on it. Jobs on
@@ -491,6 +523,21 @@ export function CockpitPage() {
       renamePending.current = false;
     }
   };
+
+  const handleSetStartTime = (runId: number, startTime: string | null) => withBusy(async () => {
+    try {
+      const res = await runService.setStartTime(runId, startTime);
+      if (res.response.result === 'Success') {
+        toast.show(startTime ? `Start time set to ${startTime}` : 'Start time cleared', 'success');
+        setStartTimeRun(null);
+        await afterSave(res.response.runs ? { upsertRuns: res.response.runs } : null);
+      } else {
+        toast.show(res.response.message ?? 'Set start time failed', 'error');
+      }
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
+    }
+  });
 
   const handleDeleteRun = (runId: number) => withBusy(async () => {
     try {
@@ -694,13 +741,18 @@ export function CockpitPage() {
       : selectedRun;
     if (!run || run.jobs.length < 2) return;
     try {
-      const jobsWithCoords = run.jobs
+      // Part 4 R4: sequence each stop at its own coordinates. A pickup is one
+      // stop at its pickup address, a "both" job is two stops (pickup, then
+      // delivery). Jobs without a coordinate for their stop are left out.
+      const runJobs = run.jobs
         .map((rj) => state.jobs.find((j) => j.bulkJobId === rj.bulkJobId))
-        .filter((j): j is NonNullable<typeof j> => j != null && !!j.deliveryLatitude && !!j.deliveryLongitude);
-      const waypoints: SavvyLocation[] = jobsWithCoords.map((j) => ({
-        name: j.jobNumber ?? String(j.bulkJobId),
-        latitude: Number(j.deliveryLatitude),
-        longitude: Number(j.deliveryLongitude),
+        .filter((j): j is NonNullable<typeof j> => j != null);
+      const stopName = (j: BulkJob) => j.jobNumber ?? String(j.bulkJobId);
+      const planned = buildPlannedStops(runJobs, stopKinds, stopName);
+      const waypoints: SavvyLocation[] = planned.map((s) => ({
+        name: s.name,
+        latitude: s.lat,
+        longitude: s.lng,
         visitDurationInMinutes: 5,
       }));
       if (waypoints.length < 2) {
@@ -714,49 +766,52 @@ export function CockpitPage() {
       // Also: HERE's findsequence2 caps at ~120 waypoints in practice and
       // hard-errors past 200. Legacy uses RouteSavvy as the fallback above
       // 200 stops (homeControl.js:3737-3809). Same fallback here.
-      const nameToOrder = new Map<string, number>();
-      const overThreshold = jobsWithCoords.length > 200;
+      const orderedNames: string[] = [];
+      const overThreshold = planned.length > 200;
       if (!overThreshold && (run.routingMode === 1 || run.routingMode === 2)) {
-        const first = jobsWithCoords[0];
+        const first = runJobs.find((j) => j.bulkJobId === planned[0].bulkJobId)!;
         const startLat = Number(first.pickUpLatitude ?? first.deliveryLatitude);
         const startLng = Number(first.pickUpLongitude ?? first.deliveryLongitude);
         const finishJob = run.routingMode === 2 && run.finishAtBulkJobId
-          ? jobsWithCoords.find((j) => j.bulkJobId === run.finishAtBulkJobId)
+          ? runJobs.find((j) => j.bulkJobId === run.finishAtBulkJobId)
           : undefined;
         const seq = await routeService.hereSequenceTyped(
           { name: 'start', lat: startLat, lng: startLng },
-          jobsWithCoords.map((j) => ({
-            name: j.jobNumber ?? String(j.bulkJobId),
-            lat: Number(j.deliveryLatitude),
-            lng: Number(j.deliveryLongitude),
-          })),
+          planned.map((s) => ({ name: s.name, lat: s.lat, lng: s.lng })),
           {
             returnToStart: run.routingMode === 1,
-            finishAtName: finishJob ? (finishJob.jobNumber ?? String(finishJob.bulkJobId)) : null,
+            finishAtName: finishJob ? stopName(finishJob) : null,
           }
         );
         if (!seq) {
           toast.show('HERE sequencer returned no result', 'error');
           return;
         }
-        // Filter out the synthetic "start"/"end" names before numbering.
-        let ord = 0;
-        seq.orderedNames.forEach((n) => {
-          if (n && n !== 'start' && !nameToOrder.has(n)) nameToOrder.set(n, ++ord);
-        });
+        // The synthetic "start"/"end" names drop out below (no planned stop).
+        seq.orderedNames.forEach((n) => { if (n) orderedNames.push(n); });
       } else {
         if (overThreshold) {
-          toast.show(`${jobsWithCoords.length} stops - using RouteSavvy (HERE limit 200)`, 'info');
+          toast.show(`${planned.length} stops - using RouteSavvy (HERE limit 200)`, 'info');
         }
         const res = await routeService.optimizeWithName(waypoints);
-        res.routes.forEach((r, i) => { if (r.name) nameToOrder.set(r.name, i + 1); });
+        res.routes.forEach((r) => { if (r.name) orderedNames.push(r.name); });
       }
+
+      // Neither optimiser knows a pickup must come before its delivery, so
+      // enforce it, then give each job the place of its last stop (the run
+      // stores one order per job).
+      const byName = new Map(planned.map((s) => [s.name, s]));
+      const seen = new Set<string>();
+      const stopOrder = orderedNames
+        .filter((n) => byName.has(n) && !seen.has(n) && !!seen.add(n))
+        .map((n) => byName.get(n)!);
+      const jobOrder = jobOrderFromStops(enforcePickupBeforeDelivery(stopOrder));
 
       const stops: OptimizeStop[] = run.jobs.map((rj) => ({
         bulkJobId: rj.bulkJobId,
         jobNumber: rj.jobNumber,
         originalOrder: rj.builderIndex,
-        newOrder: rj.jobNumber ? nameToOrder.get(rj.jobNumber) ?? 0 : 0,
+        newOrder: jobOrder.get(rj.bulkJobId) ?? 0,
       })).sort((a, b) => (a.newOrder || 999) - (b.newOrder || 999));
 
       // Route+Lock skips the preview - the operator has already committed to
@@ -970,13 +1025,15 @@ export function CockpitPage() {
     const missingCubic = vcOn
       ? selected.filter((j) => !j.jobCubicM3 || j.jobCubicM3 <= 0)
       : [];
+    // Part 4 R5: a pickup groups on its pickup ZIP, not the depot's.
+    const hasStopPostcode = (j: BulkJob) => !!stopPostcode(j, stopKindOf(j, stopKinds));
     const missingPostcode = mode === 'maxBoxes'
-      ? selected.filter((j) => !j.toPostCode)
+      ? selected.filter((j) => !hasStopPostcode(j))
       : [];
 
     const valid = selected.filter((j) => {
       if (mode === 'deliveryWindow' && (!j.scheduleWindowStart || !j.scheduleWindowEnd)) return false;
-      if (mode === 'maxBoxes' && !j.toPostCode) return false;
+      if (mode === 'maxBoxes' && !hasStopPostcode(j)) return false;
       if (vcOn && (!j.jobCubicM3 || j.jobCubicM3 <= 0)) return false;
       return true;
     });
@@ -986,7 +1043,7 @@ export function CockpitPage() {
       return;
     }
 
-    const buckets = bucketJobs(valid, mode);
+    const buckets = bucketJobs(valid, mode, stopKinds);
     if (buckets.length === 0) {
       toast.show('No buckets formed from selection.', 'warning');
       return;
@@ -1406,9 +1463,91 @@ export function CockpitPage() {
   };
 
   // ---- context-menu factories ----------------------------------------------
+  // Part 4 R2: "Treat as pickup / delivery / both / auto". Writes
+  // tblBulkJob.StopKind; auto clears it so the job is derived again.
+  const handleSetStopKind = async (job: BulkJob, code: 1 | 2 | 3 | null) => {
+    try {
+      const res = await jobService.updateStopKind(job.bulkJobId, code);
+      if (res.response !== 'Success') {
+        toast.show('Could not change the stop type', 'error');
+        return;
+      }
+      await loadJobsAndRuns({ background: true });
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
+    }
+  };
+  const stopKindMenuItems = (job: BulkJob): ContextMenuItem[] => {
+    const current = job.stopKind ?? null;
+    const opts: { word: string; code: 1 | 2 | 3 }[] = [
+      { word: 'pickup', code: 2 }, { word: 'delivery', code: 1 }, { word: 'both', code: 3 },
+    ];
+    return [
+      ...opts.map(({ word, code }) => ({
+        label: `Treat as ${word}`,
+        onClick: () => { void handleSetStopKind(job, code); },
+        disabled: current === code,
+      })),
+      {
+        label: `Treat as auto (now ${STOP_KIND_LABEL[stopKindOf(job, stopKinds)].toLowerCase()})`,
+        onClick: () => { void handleSetStopKind(job, null); },
+        disabled: current == null,
+        separatorAfter: true,
+      },
+    ];
+  };
+  // Part 5 R3/R4: mark on dock by hand, and "confirmed with customer" for
+  // the planned date. Both reload in the background so the pin, dot and
+  // detail pick up the new state.
+  const handleSetDocked = async (job: BulkJob, docked: boolean) => {
+    try {
+      const res = await jobService.setDocked(job.bulkJobId, docked);
+      if (res.response !== 'Success') {
+        toast.show('Could not change the dock mark', 'error');
+        return;
+      }
+      await loadJobsAndRuns({ background: true });
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
+    }
+  };
+  const handleSetConfirmed = async (job: BulkJob, date: string | null) => {
+    try {
+      const res = await jobService.setCustomerConfirmed(job.bulkJobId, date);
+      if (res.response !== 'Success') {
+        toast.show('Could not change the confirmed date', 'error');
+        return;
+      }
+      await loadJobsAndRuns({ background: true });
+    } catch (e) {
+      toast.show((e as Error).message, 'error');
+    }
+  };
+  const dockMenuItems = (job: BulkJob): ContextMenuItem[] => {
+    const day = state.filters.date.slice(0, 10);
+    const confirmed = job.customerConfirmedDate ? job.customerConfirmedDate.slice(0, 10) : null;
+    return [
+      job.dockedManualAt
+        ? { label: 'Mark not on dock', onClick: () => { void handleSetDocked(job, false); } }
+        : { label: 'Mark on dock', onClick: () => { void handleSetDocked(job, true); } },
+      {
+        label: `Confirmed with customer for ${day}`,
+        onClick: () => { void handleSetConfirmed(job, day); },
+        disabled: confirmed === day,
+        separatorAfter: confirmed == null,
+      },
+      ...(confirmed ? [{
+        label: `Clear confirmed (${confirmed})`,
+        onClick: () => { void handleSetConfirmed(job, null); },
+        separatorAfter: true,
+      }] : []),
+    ];
+  };
   const jobContextMenu = (job: BulkJob): ContextMenuItem[] => [
     { label: 'Show on map', onClick: () => dispatch({ type: 'SELECT_JOB', payload: job.bulkJobId }) },
     { label: 'Fix GPS...', onClick: () => setGpsFixJob({ job }), separatorAfter: true },
+    ...stopKindMenuItems(job),
+    ...dockMenuItems(job),
     { label: `Void job ${job.jobNumber ?? job.bulkJobId}`, onClick: () => {
       void voidWithIds([job.bulkJobId], true);
     }, danger: true },
@@ -1538,6 +1677,8 @@ export function CockpitPage() {
         dispatch({ type: 'REPLACE_MULTISELECT', payload: ids });
         setBulkMoveOpen(true);
       }, disabled: run.jobs.length === 0 },
+      // Part 3: planned start drives the per-stop estimates.
+      { label: 'Set start time...', onClick: () => setStartTimeRun(run), disabled: run.isVoidRun },
       { label: 'Merge into...', onClick: () => setMergeSource(run), disabled: run.jobs.length === 0, separatorAfter: true },
       { label: 'Delete run', onClick: () => handleDeleteRun(run.id), danger: true },
     ];
@@ -1661,6 +1802,14 @@ export function CockpitPage() {
     () => state.runs.filter((r) => state.selectedRunIds.includes(r.id)),
     [state.runs, state.selectedRunIds],
   );
+  const mapJobs = useMemo(() => {
+    if (dockFilter.size === 0) return state.jobs;
+    const keepRuns = new Set<number>(state.selectedRunIds);
+    if (state.selectedRunId != null) keepRuns.add(state.selectedRunId);
+    return state.jobs.filter((j) =>
+      (j.bulkRunId != null && keepRuns.has(j.bulkRunId))
+      || matchesDockFilter(dockStates.get(j.bulkJobId) ?? NO_DOCK_FACTS, dockFilter));
+  }, [state.jobs, state.selectedRunIds, state.selectedRunId, dockFilter, dockStates]);
   const handleMapPinClick = useCallback(
     (jobId: number) => dispatch({ type: 'SELECT_JOB', payload: jobId }),
     [dispatch],
@@ -1691,6 +1840,7 @@ export function CockpitPage() {
           <Box h="100%" onMouseDownCapture={() => setActivePane('groups')}>
           <GroupedJobs
             jobs={displayedJobs}
+            stopKinds={stopKinds}
             search={state.groupSearch}
             mode={state.groupMode}
             onSetMode={(m) => dispatch({ type: 'SET_GROUP_MODE', payload: m })}
@@ -1710,6 +1860,8 @@ export function CockpitPage() {
           <Box h="100%" onMouseDownCapture={() => setActivePane('jobs')}>
           <JobsList
             jobs={displayedJobs}
+            stopKinds={stopKinds}
+            dockStates={dockStates}
             sort={state.jobSort}
             sizeFilter={state.sizeFilter}
             search={state.jobSearch}
@@ -1733,6 +1885,13 @@ export function CockpitPage() {
             onUpdateField={handleUpdateJobField}
             onOpenGpsFix={(j, leg) => setGpsFixJob({ job: j, leg })}
             onPrint={(j) => { void handlePrintJobLabel(j); }}
+            // Part 6 R2: header Send = Send Selected for this one job (plus
+            // its multibox family). No client-filter prompt: the operator is
+            // looking at the job itself.
+            onSend={(j) => setSendSelectedModal({ expandedJobIds: expandMultiboxSiblings([j.bulkJobId], state.jobs) })}
+            viewDate={state.filters.date}
+            onSetDocked={(j, d) => { void handleSetDocked(j, d); }}
+            onSetConfirmed={(j, d) => { void handleSetConfirmed(j, d); }}
           />
         );
       case CockpitBoxes.Runs:
@@ -1788,6 +1947,7 @@ export function CockpitPage() {
             onVoidJob={handleVoidRunBuilderJob}
             onUnvoidJob={handleUnvoidRunBuilderJob}
             onReorderJobs={(r, jobs) => { void handleReorderRunJobs(r, jobs); }}
+            bookedWindows={bookedWindows}
           />
         );
       case CockpitBoxes.Fleets:
@@ -1805,8 +1965,12 @@ export function CockpitPage() {
             // both unassigned pins (grey) AND pins for jobs already on runs
             // (coloured). Legacy also renders both sets - the Jobs list
             // filter only affects the LIST, not the map.
-            jobs={state.jobs}
+            jobs={mapJobs}
             selectedRun={selectedRun}
+            stopKinds={stopKinds}
+            dockStates={dockStates}
+            dockFilter={dockFilter}
+            onDockFilterChange={setDockFilter}
             // Wire selectedJobId so the map bounces the matching marker
             // whenever the operator picks a job in the Jobs list, Run
             // Builder, or group list. Matches legacy highlightPin(job).
@@ -1977,6 +2141,11 @@ export function CockpitPage() {
         onCancel={() => setVoidDialog(null)}
       />
 
+      <SetStartTimeModal
+        run={startTimeRun}
+        onClose={() => setStartTimeRun(null)}
+        onSave={(runId, startTime) => { void handleSetStartTime(runId, startTime); }}
+      />
       <MergeRunModal
         open={mergeSource != null}
         source={mergeSource}

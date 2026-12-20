@@ -112,4 +112,24 @@ public class BulkJobDto
     // detect membership without another round-trip. 0 when the job isn't
     // on a run.
     public int BulkJobRunId { get; set; }
+    // Part 4: explicit stop kind from tblBulkJob.StopKind. Null = the client
+    // derives it from coordinates (lib/stopKind.ts). 1 Delivery, 2 Pickup, 3 Both.
+    public byte? StopKind { get; set; }
+    // Part 5 raw facts. The client derives the dock state (lib/jobDockState.ts).
+    // PiecesTotal / PiecesDocked come from RO_stpBulkJobDockState (0 when the
+    // job has no item rows, where the manual mark is the only source).
+    public int PiecesTotal { get; set; }
+    public int PiecesDocked { get; set; }
+    public DateTime? DockedManualAt { get; set; }
+    // Date agreed with the customer (date only, serialised as midnight with
+    // no offset; the client reads the first 10 chars). Null = unconfirmed.
+    public DateTime? CustomerConfirmedDate { get; set; }
+    // Part 3 stop minutes are NOT on the list (M19, review item 3: the rate
+    // lookup is a TVF call per job). JobDetailExtrasDto carries them per job.
+    // Part 3 estimate written by RunEtaService. Naive tenant-local
+    // "yyyy-MM-ddTHH:mm:ss" strings (no offset) so the browser never shifts them.
+    public string? EstArrival { get; set; }
+    public string? EstWindowStart { get; set; }
+    public string? EstWindowEnd { get; set; }
+    public string? EstCalculatedUtc { get; set; }
 }

@@ -300,6 +300,8 @@ export interface LinehaulRunLookup {
   startTime: string | null;
   despatchTime: string | null;
   courierId: number | null;
+  /** tblbulkLinehaulRun.Mode: 1 road, 2 flight. */
+  mode?: number;
 }
 export interface StateOption { id: number; label: string; }
 

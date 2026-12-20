@@ -423,6 +423,9 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                     DespatchDateTime = r.DespatchDateTime,
                     NoReroute = r.NoReroute,
                     RoutingMode = r.RoutingMode,
+                    PlannedStartTime = r.PlannedStartTime.HasValue
+                        ? r.PlannedStartTime.Value.ToString(@"hh\:mm", CultureInfo.InvariantCulture)
+                        : null,
                     FinishAtBulkJobId = r.FinishAtBulkJobId,
                     IsVoidRun = r.IsVoidRun,
                     // Filter out invisible parent EH/HD jobs so the Run Builder
@@ -456,7 +459,11 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
                                     : null,
                                 SpeedName = speedNames.TryGetValue(j.Speed, out var sn) ? sn : null,
                                 DeliveryLatitude = j.DeliveryLatitude,
-                                Amount = j.Amount
+                                Amount = j.Amount,
+                                // Part 3: naive tenant-local "yyyy-MM-ddTHH:mm:ss" strings.
+                                EstArrival = NaiveLocal(j.EstArrival),
+                                EstWindowStart = NaiveLocal(j.EstWindowStart),
+                                EstWindowEnd = NaiveLocal(j.EstWindowEnd)
                             })
                     ]
                 })
@@ -719,6 +726,8 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
             {
                 j.BulkRunId = null;
                 j.RunOrder = null;
+                // Part 3: an estimate only means something on its run.
+                RunEtaService.ClearEstimate(j);
             }
         }
 
@@ -1104,10 +1113,52 @@ public class RunService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
 
         var jobRow = await Context.TblBulkJobs.FindAsync(jobId);
         jobRow?.BulkRunId = null;
+        if (jobRow != null)
+        {
+            // Part 3: the source run is recalculated by the controller.
+            RunEtaService.ClearEstimate(jobRow);
+        }
 
         await Context.SaveChangesAsync();
         return ("Success", "Job removed from run");
     }
+
+    /// <summary>
+    /// Part 3: a tenant-local DateTime as "yyyy-MM-ddTHH:mm:ss" with no offset,
+    /// so the client can slice it and never shifts it through the browser zone.
+    /// </summary>
+    public static string? NaiveLocal(DateTime? t) =>
+        t?.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Part 3 / R2: set or clear tblBulkRun.PlannedStartTime. The controller
+    /// recalculates the run's estimates after a success.
+    /// </summary>
+    public async Task<(string Result, string Message)> SetPlannedStartTimeAsync(int runId, TimeSpan? start)
+    {
+        if (!await CanActOnRunAsync(runId))
+        {
+            return ("Failed", "Run not found");   // Branches B2c
+        }
+
+        var run = await Context.TblBulkRuns.FindAsync(runId);
+        if (run == null)
+        {
+            return ("Failed", "Run not found");
+        }
+
+        run.PlannedStartTime = start;
+        run.LastModified = DateTime.Now;
+        await Context.SaveChangesAsync();
+        return ("Success", runId.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Part 3: the run a job is on now (null when none), so callers can recalc it after a move.</summary>
+    public Task<int?> GetRunIdForJobAsync(int jobId) =>
+        Context.TblBulkJobRuns.AsNoTracking()
+            .Where(x => x.BulkJobId == jobId)
+            .Select(x => x.RunId)
+            .FirstOrDefaultAsync();
 
     private bool IsSqlServer() =>
         Context.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;

@@ -1,4 +1,4 @@
-import { UnstyledButton, Box } from '@mantine/core';
+import { UnstyledButton, Box, Chip, Group } from '@mantine/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkJob, Run } from '../../types';
 import { Panel } from '../common/Panel';
@@ -7,7 +7,19 @@ import { useAuth } from '../../context/AuthContext';
 import { tenantMapCentre } from '../../lib/mapDefaults';
 import { routeService } from '../../services/routeService';
 import type { MapContextTarget } from './MapContextMenu';
-import { diffPins, routeKey, routeStops, type Pin } from './mapPinDiff';
+import { diffPins, pinKey, routeKey, routeStops, type Pin } from './mapPinDiff';
+import { classifyStopKinds, deliveryPoint, pickupPoint, stopKindOf, type StopKind } from '../../lib/stopKind';
+import {
+  DOCK_FILTER_GROUPS,
+  DOCK_FILTER_LABEL,
+  CONFIRM_RING_LABEL,
+  JOB_DOCK_STATE_LABEL,
+  JOB_DOCK_STATES,
+  jobDockStatusLabel,
+  type DockFilterChip,
+  type JobDockStatus,
+} from '../../lib/jobDockState';
+import { jobDockStateColors } from '../../styles/mantineTheme';
 import classes from './GoogleMap.module.css';
 
 interface Props {
@@ -28,6 +40,16 @@ interface Props {
   // present. Absence of this callback preserves the pre-existing (right-
   // click-only) flow, so callers that don't wire it stay unchanged.
   onAddToRunFromMap?: (jobId: number, runId: number) => void;
+  // Part 4: stop kind per job, worked out by the page from ALL loaded jobs
+  // (the hub test needs the whole day, not just the filtered list). When
+  // absent the map classifies the jobs it was given.
+  stopKinds?: ReadonlyMap<number, StopKind>;
+  // Part 5: job status per bulkJobId (lib/jobDockState.ts). When given, the
+  // pin fill shows the status and the outline the run colour, and the
+  // status legend + filter chips appear over the map.
+  dockStates?: ReadonlyMap<number, JobDockStatus>;
+  dockFilter?: ReadonlySet<DockFilterChip>;
+  onDockFilterChange?: (next: Set<DockFilterChip>) => void;
 }
 
 // Legacy runList palette for multi-selected runs (HereMap.tpl line ~230).
@@ -50,16 +72,20 @@ export const MULTI_RUN_COLOURS = ['#ff9000', '#00a3ff', '#ffff00', '#b13cff', '#
  *   - Unassigned pin: Select / Add to run
  * Legacy analogue: addClickHandler + addGreyClickHandler in HereMap.tpl.
  */
-export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns, onPinClick, onPinContextMenu, onAddToRunFromMap }: Props) {
+export function GoogleMap({
+  jobs, selectedRun, selectedJobId, multiSelectedRuns, onPinClick, onPinContextMenu, onAddToRunFromMap, stopKinds,
+  dockStates, dockFilter, onDockFilterChange,
+}: Props) {
   const user = useAuth();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
-  // The markers on the map by bulkJobId, and the pin each one shows. #1018 C3:
+  // The markers on the map by pinKey (bulkJobId, plus ":P" for a pickup
+  // end, so a "both" job has two), and the pin each one shows. #1018 C3:
   // a change adds, removes or updates only the markers whose pin changed.
   // Also lets `highlightPin`-style bouncing (fired when the operator clicks a
   // job in a list) find the marker in O(1).
-  const markersByJobIdRef = useRef<Map<number, any>>(new Map());
-  const pinsByJobIdRef = useRef<Map<number, Pin>>(new Map());
+  const markersByJobIdRef = useRef<Map<string, any>>(new Map());
+  const pinsByJobIdRef = useRef<Map<string, Pin>>(new Map());
   // Multiple polylines when the route was chunked into 23-stop Google
   // Directions batches (P1.12, legacy drawDirectionsMoreThan23Waypoints).
   // Kept as an array so we tear all of them down on the next render.
@@ -88,8 +114,8 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
   const latestRef = useRef({ selectedRun, onPinClick, onPinContextMenu, onAddToRunFromMap });
   latestRef.current = { selectedRun, onPinClick, onPinContextMenu, onAddToRunFromMap };
   const pins = useMemo(
-    () => buildPins(jobs, selectedRun, multiSelectedRuns ?? []),
-    [jobs, selectedRun, multiSelectedRuns]
+    () => buildPins(jobs, selectedRun, multiSelectedRuns ?? [], stopKinds ?? classifyStopKinds(jobs), dockStates),
+    [jobs, selectedRun, multiSelectedRuns, stopKinds, dockStates]
   );
   const pinsKey = `${selectedRun?.id ?? ''}|${JSON.stringify(pins)}`;
   const lineKey = routeKey(pins);
@@ -132,6 +158,11 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
       // so the marker's own right-click context menu is the only surface the
       // operator sees.
       disableDefaultUI: false,
+      // Map/Satellite top-right, beside the fullscreen button (Google lays out
+      // controls sharing a position side by side), so its hover submenus and
+      // narrow-map dropdown never open under the dock filter at top-left.
+      // `?.`: the Playwright Google fakes have no ControlPosition.
+      mapTypeControlOptions: { position: g.maps.ControlPosition?.TOP_RIGHT },
       clickableIcons: false,
     });
     mapRef.current = map;
@@ -174,22 +205,23 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
     const shown = pinsByJobIdRef.current;
     const { add, remove, update } = diffPins(shown, pins);
 
-    remove.forEach((id) => {
-      markers.get(id)?.setMap(null);
-      markers.delete(id);
-      shown.delete(id);
+    remove.forEach((key) => {
+      markers.get(key)?.setMap(null);
+      markers.delete(key);
+      shown.delete(key);
     });
 
     update.forEach((p) => {
-      const marker = markers.get(p.bulkJobId);
+      const marker = markers.get(pinKey(p));
       marker.setPosition({ lat: p.lat, lng: p.lng });
       marker.setIcon(makeIcon(g, p));
       marker.setTitle(p.label);
-      shown.set(p.bulkJobId, p);
+      shown.set(pinKey(p), p);
     });
 
     add.forEach((p) => {
       const id = p.bulkJobId;
+      const key = pinKey(p);
       const marker = new g.maps.Marker({
         position: { lat: p.lat, lng: p.lng },
         map: mapRef.current,
@@ -204,7 +236,7 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
       // The handlers outlive this pin (an update keeps the marker), so they
       // read the pin the marker shows now.
       marker.addListener('click', () => {
-        const cur = pinsByJobIdRef.current.get(id);
+        const cur = pinsByJobIdRef.current.get(key);
         if (!cur) return;
         // L2.P2.3 Legacy grey-pin one-click add. When the operator has
         // a run selected AND the pin is unassigned (grey) AND the run is
@@ -234,24 +266,23 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
       // Legacy right-click behaviour: fire the shared context menu at the
       // mouse pointer. The browser MouseEvent is in domEvent for Google.
       marker.addListener('rightclick', (e: any) => {
-        const cur = pinsByJobIdRef.current.get(id);
+        const cur = pinsByJobIdRef.current.get(key);
         const { onPinContextMenu } = latestRef.current;
         if (!cur || !onPinContextMenu) return;
         const dom = e?.domEvent as MouseEvent | undefined;
         onPinContextMenu({
           bulkJobId: id,
           jobNumber: cur.jobNumber,
-          kind: cur.kind === 'pickup' ? 'pickup' : 'delivery',
+          kind: cur.kind === 'pickup' || cur.side === 'pickup' ? 'pickup' : 'delivery',
           runId: cur.runId,
           clientX: dom?.clientX ?? 0,
           clientY: dom?.clientY ?? 0,
         });
       });
 
-      // One marker per job: the delivery-side pin, which is what the Jobs
-      // list shows and what the operator wants to bounce.
-      markers.set(id, marker);
-      shown.set(id, p);
+      // One marker per pin: a "both" job has a pickup and a delivery marker.
+      markers.set(key, marker);
+      shown.set(key, p);
     });
 
     // Fit bounds to the plotted pins so the operator lands on the actual area
@@ -317,7 +348,9 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
     if (selectedJobId == null) return;
     const g = (window as any).google;
     if (!g?.maps) return;
-    const marker = markersByJobIdRef.current.get(selectedJobId);
+    // Bounce the delivery pin, or the pickup pin for a pickup-only stop.
+    const marker = markersByJobIdRef.current.get(String(selectedJobId))
+      ?? markersByJobIdRef.current.get(`${selectedJobId}:P`);
     if (!marker) return;
     try {
       marker.setAnimation(g.maps.Animation.BOUNCE);
@@ -365,7 +398,13 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
         </Button>
       }
     >
-      <Box ref={mapContainerRef} h="100%" w="100%" />
+      <Box pos="relative" h="100%" w="100%">
+        <Box ref={mapContainerRef} h="100%" w="100%" />
+        <PinLegend withDockStates={dockStates != null} />
+        {dockStates && onDockFilterChange && (
+          <DockFilterChips active={dockFilter ?? new Set()} onChange={onDockFilterChange} />
+        )}
+      </Box>
       {mapMenu && (
         <ul
           className={classes.c3}
@@ -394,6 +433,118 @@ export function GoogleMap({ jobs, selectedRun, selectedJobId, multiSelectedRuns,
         </ul>
       )}
     </Panel>
+  );
+}
+
+// Part 4 R2: pin legend. Same colours as makeIcon below; pickup blue is
+// Route Viewer's pickup colour (RvMapBox) so dispatchers learn one legend.
+const LEGEND: ReadonlyArray<{ label: string; fill: string; glyph?: string }> = [
+  { label: 'Unassigned', fill: '#c7c7c7' },
+  { label: 'Selected run', fill: '#F2994A' },
+  { label: 'Run start', fill: '#b0f26f' },
+  { label: 'Run end', fill: '#6fb4f0' },
+  { label: 'Delivery (other run)', fill: '#EF4444' },
+  { label: 'Pickup', fill: '#43C7F4', glyph: 'P' },
+];
+
+// Part 5 R1: status legend. Fill = status, outline = the run colours above.
+function PinLegend({ withDockStates }: { withDockStates: boolean }) {
+  if (withDockStates) {
+    return (
+      <Box className={classes.legend} aria-label="Map legend" role="group">
+        {JOB_DOCK_STATES.map((s) => (
+          <Box key={s} className={classes.legendRow}>
+            <Box
+              component="span"
+              className={classes.legendSwatch}
+              style={{ backgroundColor: jobDockStateColors[s].fill, color: jobDockStateColors[s].text }}
+            >
+              {s === 'onHold' ? 'H' : null}
+            </Box>
+            {JOB_DOCK_STATE_LABEL[s]}
+          </Box>
+        ))}
+        <Box className={classes.legendRow}>
+          <Box
+            component="span"
+            className={classes.legendSwatch}
+            style={{ backgroundColor: jobDockStateColors.pickup.fill, color: jobDockStateColors.pickup.text }}
+          >
+            P
+          </Box>
+          Pickup (ring = status)
+        </Box>
+        <Box className={classes.legendRow}>
+          <Box
+            component="span"
+            className={classes.legendSwatchRing}
+            style={{ borderColor: jobDockStateColors.confirmedToday.fill, backgroundColor: jobDockStateColors.notDocked.fill }}
+          />
+          Inner ring = {CONFIRM_RING_LABEL.confirmedToday}, not yet on dock
+        </Box>
+        <Box className={classes.legendRow}>
+          <Box component="span" className={classes.legendSwatchRing} style={{ borderColor: '#F2994A' }} />
+          Outline = run colour
+        </Box>
+      </Box>
+    );
+  }
+  return (
+    <Box className={classes.legend} aria-label="Map legend" role="group">
+      {LEGEND.map((e) => (
+        <Box key={e.label} className={classes.legendRow}>
+          <Box component="span" className={classes.legendSwatch} style={{ backgroundColor: e.fill }}>
+            {e.glyph}
+          </Box>
+          {e.label}
+        </Box>
+      ))}
+      <Box className={classes.legendRow}>
+        <Box component="span" className={classes.legendSwatch} style={{ backgroundColor: '#c7c7c7' }}>P</Box>
+        Unassigned pickup
+      </Box>
+    </Box>
+  );
+}
+
+/**
+ * Part 5 filter chips (DESIGN 4.2): OR within a group, AND across groups
+ * (lib/jobDockState.ts matchesDockFilter). The page owns the set so the jobs
+ * list and the map filter together. Collapsed behind a "Status filter (n)"
+ * toggle by default, and when expanded the chips wrap under the button inside
+ * the CSS max-width, so they never cover Google's Map/Satellite control.
+ */
+export function DockFilterChips({
+  active, onChange,
+}: { active: ReadonlySet<DockFilterChip>; onChange: (next: Set<DockFilterChip>) => void }) {
+  const [open, setOpen] = useState(false);
+  const toggle = (chip: DockFilterChip) => {
+    const next = new Set(active);
+    if (next.has(chip)) next.delete(chip);
+    else next.add(chip);
+    onChange(next);
+  };
+  return (
+    <Group className={classes.dockFilter} gap={4} wrap="wrap" align="flex-start">
+      <Button
+        variant="neutral"
+        size="sm"
+        active={active.size > 0}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        Status filter{active.size > 0 ? ` (${active.size})` : ''}
+      </Button>
+      {open && (
+        <Group gap={4} wrap="wrap" w="100%" role="group" aria-label="Job status filter">
+          {DOCK_FILTER_GROUPS.flat().map((chip) => (
+            <Chip key={chip} size="xs" checked={active.has(chip)} onChange={() => toggle(chip)}>
+              {DOCK_FILTER_LABEL[chip]}
+            </Chip>
+          ))}
+        </Group>
+      )}
+    </Group>
   );
 }
 
@@ -463,7 +614,23 @@ function drawRunPolyline(
     });
 }
 
-function buildPins(jobs: BulkJob[], selectedRun: Run | null, multiSelectedRuns: Run[]): Pin[] {
+/**
+ * Part 4: each job plots at its stop (lib/stopKind.ts):
+ *   delivery - one pin at the delivery address (today's pin);
+ *   pickup   - one pin at the PICKUP address with a "P" (an EFW return shows
+ *              at the customer's home, not stacked on the depot; a pickup-only
+ *              row with no delivery coordinates is no longer dropped);
+ *   both     - the delivery pin plus a blue "P" pin at the pickup address.
+ * Colour still comes from the run state; a pickup assigned to another run is
+ * blue (Route Viewer's pickup colour) instead of the red delivery pin.
+ */
+export function buildPins(
+  jobs: BulkJob[],
+  selectedRun: Run | null,
+  multiSelectedRuns: Run[],
+  stopKinds?: ReadonlyMap<number, StopKind>,
+  dockStates?: ReadonlyMap<number, JobDockStatus>,
+): Pin[] {
   const out: Pin[] = [];
   const inRun = selectedRun ? new Set(selectedRun.jobs.map((j) => j.bulkJobId)) : null;
   const sequenceByJobId = new Map<number, number>();
@@ -484,10 +651,11 @@ function buildPins(jobs: BulkJob[], selectedRun: Run | null, multiSelectedRuns: 
   });
 
   jobs.forEach((j) => {
-    const dropLat = parseCoord(j.deliveryLatitude);
-    const dropLng = parseCoord(j.deliveryLongitude);
     const label = j.jobNumber ?? String(j.bulkJobId);
-    if (dropLat == null || dropLng == null) return;
+    const stopKind = stopKindOf(j, stopKinds);
+    const drop = deliveryPoint(j);
+    const pick = stopKind === 'delivery' ? null : pickupPoint(j);
+    if (stopKind === 'pickup' ? pick == null : drop == null) return;
 
     // Legacy colour rules (see HereMap.tpl createPin() + drawDirections):
     //   in the selected run           -> orange stop marker w/ sequence label
@@ -507,16 +675,60 @@ function buildPins(jobs: BulkJob[], selectedRun: Run | null, multiSelectedRuns: 
       kind = 'unassigned';
     }
 
+    const seqLabel = kind === 'sequenced' ? 'Stop ' + sequenceByJobId.get(j.bulkJobId) + ' - ' : '';
+    // Part 5: status fill. Undefined keeps the Part 4 look (no states given).
+    const status = dockStates?.get(j.bulkJobId);
+    const stateLabel = status ? ` (${jobDockStatusLabel(status)})` : '';
+    const stateProps: Pick<Pin, 'state' | 'confirmRing'> = status
+      ? { state: status.state, ...(status.confirmRing ? { confirmRing: status.confirmRing } : {}) }
+      : {};
+
+    if (stopKind === 'pickup') {
+      // The pickup IS the stop: it carries the run state (sequence, grey,
+      // multi-run tint); only "assigned to another run" turns blue.
+      out.push({
+        lat: pick!.lat, lng: pick!.lng,
+        label: `${seqLabel}Pickup - ${label}${stateLabel}`,
+        kind: kind === 'delivery' ? 'pickup' : kind,
+        sequence: kind === 'sequenced' ? sequenceByJobId.get(j.bulkJobId) : undefined,
+        bulkJobId: j.bulkJobId,
+        jobNumber: j.jobNumber,
+        runId: j.bulkRunId,
+        colour,
+        side: 'pickup',
+        ...stateProps,
+      });
+      return;
+    }
+
     out.push({
-      lat: dropLat, lng: dropLng,
-      label: `${kind === 'sequenced' ? 'Stop ' + sequenceByJobId.get(j.bulkJobId) + ' - ' : ''}${label}`,
+      lat: drop!.lat, lng: drop!.lng,
+      label: `${seqLabel}${label}${stateLabel}`,
       kind,
       sequence: kind === 'sequenced' ? sequenceByJobId.get(j.bulkJobId) : undefined,
       bulkJobId: j.bulkJobId,
       jobNumber: j.jobNumber,
       runId: j.bulkRunId,
       colour,
+      ...stateProps,
     });
+
+    // "both": the pickup half. Not a sequenced stop of its own (a run stores
+    // one order per job), so it stays out of the route line; grey while
+    // unassigned, tinted with a multi-selected run, blue otherwise.
+    if (stopKind === 'both' && pick) {
+      out.push({
+        lat: pick.lat, lng: pick.lng,
+        label: `Pickup - ${label}${stateLabel}`,
+        kind: kind === 'unassigned' || kind === 'multiRun' ? kind : 'pickup',
+        bulkJobId: j.bulkJobId,
+        jobNumber: j.jobNumber,
+        runId: j.bulkRunId,
+        colour,
+        side: 'pickup',
+        ...stateProps,
+      });
+    }
   });
 
   // Legacy also puts a green start pin at the first stop and a blue end pin
@@ -534,12 +746,6 @@ function buildPins(jobs: BulkJob[], selectedRun: Run | null, multiSelectedRuns: 
   return out;
 }
 
-function parseCoord(raw: string | null): number | null {
-  if (!raw) return null;
-  const n = Number(raw);
-  return Number.isFinite(n) && n !== 0 ? n : null;
-}
-
 /**
  * Legacy createPin() shape - a raindrop-style icon Google Maps renders from
  * an inline SVG data URI. Colours per legacy: green start, blue end, grey
@@ -553,6 +759,7 @@ function parseCoord(raw: string | null): number | null {
  * URL-based icons with embedded text bounce as a single unit.
  */
 function makeIcon(g: any, p: Pin) {
+  if (p.state) return makeStateIcon(g, p);
   const fill = p.kind === 'multiRun' && p.colour ? p.colour
     : p.kind === 'start' ? '#b0f26f'
     : p.kind === 'end' ? '#6fb4f0'
@@ -565,6 +772,10 @@ function makeIcon(g: any, p: Pin) {
   const seqText = (p.kind === 'sequenced' || p.kind === 'start' || p.kind === 'end') && p.sequence != null
     ? String(p.sequence)
     : '';
+  // Part 4: pickup pins carry a "P" (before the stop number when sequenced),
+  // so an unassigned grey pickup is still told apart from a delivery.
+  const text = p.side === 'pickup' ? 'P' + seqText : seqText;
+  const fontSize = text.length <= 2 ? 12 : text.length === 3 ? 10 : 8;
   // Path y-range: 0 (tip, bottom) up to -44 (top of ball), with a radius-11
   // circle centered at (0, -33). Add a little padding on top so the stroke
   // isn't clipped: viewBox spans y = -46..0 (height 46), x = -12..+12 (width
@@ -573,10 +784,10 @@ function makeIcon(g: any, p: Pin) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="46" viewBox="-12 -46 24 46">`
     + `<path d="M 0,0 C -2.2,-22 -11,-24.2 -11,-33 A 11,11 0 1,1 11,-33 C 11,-24.2 2.2,-22 0,0 z" `
     + `fill="${fill}" stroke="#14152D" stroke-width="1.5"/>`
-    + (seqText
-        ? `<text x="0" y="-29" font-size="12" font-weight="700" text-anchor="middle" `
+    + (text
+        ? `<text x="0" y="-29" font-size="${fontSize}" font-weight="700" text-anchor="middle" `
           + `fill="#14152D" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
-          + `${seqText}</text>`
+          + `${text}</text>`
         : '')
     + `</svg>`;
   return {
@@ -584,5 +795,59 @@ function makeIcon(g: any, p: Pin) {
     size: new g.maps.Size(24, 46),
     scaledSize: new g.maps.Size(24, 46),
     anchor: new g.maps.Point(12, 46),
+  };
+}
+
+/** Run colour shown as the pin outline when the fill carries the job status. */
+export function runOutline(p: Pin): { colour: string; width: number } {
+  if (p.kind === 'multiRun' && p.colour) return { colour: p.colour, width: 3 };
+  if (p.kind === 'start') return { colour: '#5FAF1F', width: 3 };
+  if (p.kind === 'end') return { colour: '#2B7FD0', width: 3 };
+  if (p.kind === 'sequenced') return { colour: '#F2994A', width: 3 };
+  if (p.kind === 'pickup' || p.kind === 'delivery') return { colour: '#EF4444', width: 3 };
+  return { colour: '#14152D', width: 1.5 }; // unassigned: thin dark edge, as today
+}
+
+/**
+ * Part 5 pin: fill = job status, outline = run colour, sequence number kept
+ * (spec test 23). On hold adds an "H". A pickup keeps its blue fill with "P"
+ * and shows the status as an inner ring. Two px wider than the Part 4 pin so
+ * the thicker outline is not clipped.
+ */
+function makeStateIcon(g: any, p: Pin) {
+  const state = p.state!;
+  const isPickup = p.side === 'pickup';
+  const palette = isPickup ? jobDockStateColors.pickup : jobDockStateColors[state];
+  const outline = runOutline(p);
+  const seqText = (p.kind === 'sequenced' || p.kind === 'start' || p.kind === 'end') && p.sequence != null
+    ? String(p.sequence)
+    : '';
+  const text = (isPickup ? 'P' : state === 'onHold' ? 'H' : '') + seqText;
+  const fontSize = text.length <= 2 ? 12 : text.length === 3 ? 10 : 8;
+  // Pickup: the ring is the status (the fill is pickup blue). Other pins: the
+  // ring is "confirmed but not fully on dock" (Part 5 R1), in the confirmed
+  // colour. A pickup that is also confirmed-not-docked shows the status ring
+  // only; the tooltip label still says confirmed.
+  const ringColour = isPickup
+    ? jobDockStateColors[state].fill
+    : p.confirmRing ? jobDockStateColors[p.confirmRing].fill : null;
+  const ring = ringColour
+    ? `<circle cx="0" cy="-33" r="8.5" fill="none" stroke="${ringColour}" stroke-width="3"/>`
+    : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="48" viewBox="-13 -47 26 48">`
+    + `<path d="M 0,0 C -2.2,-22 -11,-24.2 -11,-33 A 11,11 0 1,1 11,-33 C 11,-24.2 2.2,-22 0,0 z" `
+    + `fill="${palette.fill}" stroke="${outline.colour}" stroke-width="${outline.width}"/>`
+    + ring
+    + (text
+        ? `<text x="0" y="-29" font-size="${fontSize}" font-weight="700" text-anchor="middle" `
+          + `fill="${palette.text}" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">`
+          + `${text}</text>`
+        : '')
+    + `</svg>`;
+  return {
+    url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
+    size: new g.maps.Size(26, 48),
+    scaledSize: new g.maps.Size(26, 48),
+    anchor: new g.maps.Point(13, 47),
   };
 }

@@ -32,7 +32,8 @@ public class RunsControllerTests
         var accessor = ControllerTestHarness.Accessor();
         var dispatch = new RunCommitService(cs, accessor);
 
-        var controller = new RunsController(runService, dispatch);
+        var eta = new RunEtaService(ControllerTestHarness.Factory(opts), new Core.Application.Services.Routing.HereMapService(new HttpClient(), new AppSettings()), accessor);
+        var controller = new RunsController(runService, dispatch, eta);
         ControllerTestHarness.AttachHttpContext(controller);
         return (controller, seed, runService, dispatch);
     }
@@ -134,6 +135,35 @@ public class RunsControllerTests
         var ok = Assert.IsType<OkObjectResult>(result);
         var response = ok.Value!.GetType().GetProperty("response")!.GetValue(ok.Value)!;
         Assert.Equal("Success", response.GetType().GetProperty("Result")!.GetValue(response));
+    }
+
+    // Part 3 / R2: the dispatcher's "Set start time" is stored as a time of day
+    // and survives a reload; clearing it hands the start back to the derived rule.
+    [Fact]
+    public async Task SetStartTime_StoresTimeOfDay_AndEmptyClearsIt()
+    {
+        var (ctl, seed, _, _) = NewCtl();
+        seed.TblBulkRuns.Add(new TblBulkRun { Id = 77, Name = "R77" });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        Assert.IsType<OkObjectResult>(await ctl.SetStartTime(77, new SetRunStartTimeRequest { StartTime = "06:30" }));
+        seed.ChangeTracker.Clear();
+        Assert.Equal(new TimeSpan(6, 30, 0), (await seed.TblBulkRuns.FindAsync([77], TestContext.Current.CancellationToken))!.PlannedStartTime);
+
+        Assert.IsType<OkObjectResult>(await ctl.SetStartTime(77, new SetRunStartTimeRequest { StartTime = "" }));
+        seed.ChangeTracker.Clear();
+        Assert.Null((await seed.TblBulkRuns.FindAsync([77], TestContext.Current.CancellationToken))!.PlannedStartTime);
+    }
+
+    [Theory]
+    [InlineData("7am")]
+    [InlineData("25:00")]
+    [InlineData("12:75")]
+    public async Task SetStartTime_RejectsNonClockValues(string value)
+    {
+        var (ctl, _, _, _) = NewCtl();
+
+        Assert.IsType<BadRequestObjectResult>(await ctl.SetStartTime(1, new SetRunStartTimeRequest { StartTime = value }));
     }
 
     [Fact]

@@ -131,6 +131,25 @@ export interface BulkJob {
   runSequence: number;
   // ID of the tblBulkJobRun link row. 0 when the job is not on a run.
   bulkJobRunId: number;
+  // Part 4: tblBulkJob.StopKind. null = derive from coordinates
+  // (lib/stopKind.ts). 1 Delivery, 2 Pickup, 3 Both.
+  stopKind?: number | null;
+  // Part 5 raw facts; lib/jobDockState.ts derives the pin / dot state.
+  // piecesTotal / piecesDocked: item barcodes and in-depot scans
+  // (RO_stpBulkJobDockState). 0 / 0 = no item rows, manual mark only.
+  piecesTotal?: number;
+  piecesDocked?: number;
+  dockedManualAt?: string | null;
+  // ISO date (time part is midnight). null = not confirmed with the customer.
+  customerConfirmedDate?: string | null;
+  // Part 3 stop minutes come with the per-job detail call
+  // (services/jobService.ts JobDetailExtras), not the list (M19).
+  // Part 3 estimate (RunEtaService). Naive tenant-local "yyyy-MM-ddTHH:mm:ss"
+  // strings: slice them (lib/estWindow.ts), never pass them to new Date().
+  estArrival?: string | null;
+  estWindowStart?: string | null;
+  estWindowEnd?: string | null;
+  estCalculatedUtc?: string | null;
 }
 
 export interface VehicleSize {
@@ -182,6 +201,10 @@ export interface RunJob {
   speedName: string | null;
   deliveryLatitude: string | null;
   amount: number | null;
+  // Part 3 estimate, naive tenant-local strings (see BulkJob.estArrival).
+  estArrival?: string | null;
+  estWindowStart?: string | null;
+  estWindowEnd?: string | null;
 }
 
 export interface Run {
@@ -204,6 +227,9 @@ export interface Run {
   finishAtBulkJobId: number | null; // only meaningful when routingMode === 2
   // Marks the special "Void Jobs" run. Rendered locked with a ban icon.
   isVoidRun: boolean;
+  // Part 3: depot departure "HH:mm" (tenant local). null = derived server side
+  // (earliest ready / book time, else 07:00).
+  plannedStartTime?: string | null;
   // Fleet name for the assigned courier (from tucCourierFleet.UccfName).
   fleet: string | null;
   jobs: RunJob[];

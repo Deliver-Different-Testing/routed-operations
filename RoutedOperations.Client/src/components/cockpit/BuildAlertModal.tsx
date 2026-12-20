@@ -56,7 +56,7 @@ export function BuildAlertModal({
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm" onClick={onCancel}>Cancel</Button>
           <Button
-            variant="secondary"
+            variant="primary"
             size="sm"
             onClick={onConfirm}
             disabled={buckets.length === 0}

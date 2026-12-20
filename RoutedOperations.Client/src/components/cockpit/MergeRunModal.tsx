@@ -36,7 +36,7 @@ export function MergeRunModal({ open, source, candidates, onClose, onConfirm }: 
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" onClick={onClose}>Cancel</Button>
           <Button
-            variant="secondary"
+            variant="primary"
             onClick={() => { if (targetId != null) onConfirm(targetId); }}
             disabled={targetId == null}
             data-primary="true"

@@ -148,11 +148,11 @@ describe('RvRunListLite', () => {
     expect(screen.getByText('Ponsonby')).toBeInTheDocument();
     // jobs (10) - incompleteJobs (4) = 6/10
     expect(screen.getByText('6/10')).toBeInTheDocument();
-    expect(screen.getByText('READY')).toBeInTheDocument();
+    expect(screen.getByText('Part done')).toBeInTheDocument();
     expect(screen.getByText('Kev')).toBeInTheDocument();
   });
 
-  it('renders dashes when name/area/status/courier are null', () => {
+  it('labels unknown status and shows dashes for other missing fields', () => {
     renderLite({
       variant: 'returns',
       runs: [
@@ -167,6 +167,7 @@ describe('RvRunListLite', () => {
         }),
       ],
     });
+    expect(screen.getByText('Unknown')).toBeInTheDocument();
     const dashes = screen.getAllByText('-');
     expect(dashes.length).toBeGreaterThanOrEqual(4);
   });

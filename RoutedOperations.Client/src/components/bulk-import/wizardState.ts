@@ -956,6 +956,11 @@ export function urgentFieldsFor(
     base.push({ key: 'toPostCode', label: 'To Post Code', showFor: 'nz' });
   }
 
+  // TODO(RB-D4): no "Stop type" (pickup / delivery / both) import column yet.
+  // Which source field marks a return (an existing job flag or an EFW payload
+  // field) is undecided. Once named, add an optional field here and set
+  // TblBulkJob.StopKind (1 D, 2 P, 3 Both) in BulkImportJobFactory and
+  // BulkImportFixedPrice; until then lib/stopKind.ts derives it.
   base.push({
     key: 'toContact',
     label: isUsTenant ? 'Contact' : 'To Contact',

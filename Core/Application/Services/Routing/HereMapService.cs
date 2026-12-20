@@ -242,6 +242,116 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
         return points.Count == 0 ? null : points;
     }
 
+    /// <summary>
+    /// Part 3 ETA: drive seconds for each leg of a FIXED stop order (no
+    /// re-sequence), via HERE Routing v8 with return=summary. Result[i] is the
+    /// drive from stops[i] to stops[i + 1], so it has stops.Count - 1 entries.
+    /// Chunked at 90 waypoints like RoutePolylineAsync; each chunk starts at the
+    /// previous chunk's last stop so no leg is lost or counted twice.
+    ///
+    /// departure: the run start with the tenant offset (see
+    /// StopEtaCalculator.TenantLocalToOffset). Sent on the first chunk only; later
+    /// chunks send departureTime=any (traffic independent), because the clock
+    /// there depends on stop minutes this method does not know.
+    ///
+    /// Returns null on any HERE failure or when the section count does not match
+    /// the leg count, so the caller keeps the previous estimate.
+    ///
+    /// TODO(RB-HERE-verify): request shape not yet checked against live HERE.
+    /// Confirm with one request that (a) return=summary gives one section per
+    /// leg including zero-length legs between identical points, (b)
+    /// sections[i].summary.duration is seconds, and (c) departureTime with an
+    /// offset and departureTime=any are both accepted.
+    /// </summary>
+    public async Task<List<int>?> RouteLegSecondsAsync(IReadOnlyList<HereSequenceStop>? stops, DateTimeOffset? departure)
+    {
+        EnsureConfigured();
+        if (stops == null || stops.Count < 2)
+        {
+            return [];
+        }
+
+        // Review item 9: consecutive stops at the same point (several jobs to
+        // one address, the depot origin then a depot pickup) are not sent to
+        // HERE, which need not return a section for a zero-length leg. They are
+        // put back as 0-second legs, so the caller still gets one leg per stop.
+        var unique = new List<HereSequenceStop> { stops[0] };
+        var isRepeat = new bool[stops.Count];
+        for (var i = 1; i < stops.Count; i++)
+        {
+            isRepeat[i] = FormatLatLng(stops[i]) == FormatLatLng(stops[i - 1]);
+            if (!isRepeat[i])
+            {
+                unique.Add(stops[i]);
+            }
+        }
+
+        var uniqueLegs = unique.Count < 2 ? [] : await QueryLegSecondsAsync(unique, departure);
+        if (uniqueLegs == null)
+        {
+            return null;
+        }
+
+        var legs = new List<int>(stops.Count - 1);
+        var next = 0;
+        for (var i = 1; i < stops.Count; i++)
+        {
+            legs.Add(isRepeat[i] ? 0 : uniqueLegs[next++]);
+        }
+
+        return legs;
+    }
+
+    /// <summary>The HERE calls behind RouteLegSecondsAsync; stops has no consecutive repeats.</summary>
+    private async Task<List<int>?> QueryLegSecondsAsync(IReadOnlyList<HereSequenceStop> stops, DateTimeOffset? departure)
+    {
+        const int ChunkMaxStops = 90;
+        var legs = new List<int>(stops.Count - 1);
+
+        for (var cursor = 0; cursor < stops.Count - 1; cursor += ChunkMaxStops - 1)
+        {
+            var chunkEnd = Math.Min(cursor + ChunkMaxStops - 1, stops.Count - 1);
+            var parts = new List<string>
+            {
+                "transportMode=car",
+                $"origin={FormatLatLng(stops[cursor])}",
+                $"destination={FormatLatLng(stops[chunkEnd])}",
+                "return=summary",
+                cursor == 0 && departure.HasValue
+                    ? $"departureTime={Uri.EscapeDataString(departure.Value.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture))}"
+                    : "departureTime=any"
+            };
+            for (var i = cursor + 1; i < chunkEnd; i++)
+            {
+                parts.Add($"via={FormatLatLng(stops[i])}");
+            }
+
+            var url = $"https://router.hereapi.com/v8/routes?apiKey={appSettings.HereMapsApiKey}&{string.Join('&', parts)}";
+            var response = await httpClient.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync();
+                Log.Warning("HERE Routing v8 leg summary failed (chunk {Cursor}-{End}): {Status} {Body}",
+                    cursor, chunkEnd, response.StatusCode, body);
+                return null;
+            }
+
+            var raw = await response.Content.ReadFromJsonAsync<HereRouteRawResponse>(_jsonOptions);
+            var sections = raw?.routes?.FirstOrDefault()?.sections;
+            var expected = chunkEnd - cursor;
+            if (sections == null || sections.Count != expected || sections.Any(s => s.summary == null))
+            {
+                Log.Warning("HERE Routing v8 leg summary returned {Got} sections, expected {Expected} (chunk {Cursor}-{End})",
+                    sections?.Count ?? 0, expected, cursor, chunkEnd);
+                return null;
+            }
+
+            legs.AddRange(sections.Select(s => (int)Math.Round(s.summary!.duration)));
+        }
+
+        return legs;
+    }
+
     private void EnsureConfigured()
     {
         if (string.IsNullOrEmpty(appSettings.HereMapsApiKey))
@@ -301,6 +411,13 @@ public class HereMapService(HttpClient httpClient, AppSettings appSettings)
     {
         // Flexible-polyline encoded string. See FlexiblePolyline.Decode below.
         public string? polyline { get; set; }
+        // Present when return=summary. duration is seconds.
+        public HereRouteSummaryRaw? summary { get; set; }
+    }
+    private sealed class HereRouteSummaryRaw
+    {
+        public double duration { get; set; }
+        public double length { get; set; }
     }
 }
 
