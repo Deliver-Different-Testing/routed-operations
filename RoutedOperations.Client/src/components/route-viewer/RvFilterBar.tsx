@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { LoadingState } from '../common/LoadingState';
 import { useAuth } from '../../context/AuthContext';
@@ -5,6 +6,9 @@ import { useRouteViewerLookups } from '../../hooks/queries/useRouteViewerLookups
 import { routeViewerService } from '../../services/routeViewerService';
 import { regionFilterOptions } from '../../lib/regionOptions';
 import { MultiSelect } from '../common/MultiSelect';
+import { BranchMultiSelect } from '../common/BranchMultiSelect';
+import { useBranchFilterOptions } from '../../hooks/useBranchFilterOptions';
+import { pruneRegionIdsForBranches } from '../../lib/branchFilter';
 import { SingleSelect } from '../common/SingleSelect';
 import { Checkbox, TextInput, Group, Text } from '@mantine/core';
 import { Button } from '../common/Button';
@@ -16,13 +20,18 @@ import classes from './RvFilterBar.module.css';
 // `size="sm"` on every affordance so date input + dropdowns + buttons
 // all sit at the same height.
 //
-// Admin-only fields (Client / Region + Active regions only) are hidden
-// for NP users per master Section 7.4. NP sees Speed + Refresh only.
+// Admin-only fields (Client / Branch / Region + Active regions only) are
+// hidden for NP users per master Section 7.4. NP sees Speed + Refresh only.
+// Branch (M3) also hides when the tenant switch is off or the user has
+// fewer than 2 branches (BranchMultiSelect).
 
 interface FilterState {
   runDate: string;
   clientIds: number[];
   regionIds: number[];
+  /** M3 Branch filter. [] = all branches. Saved ids are only sent while the
+   *  Branch control is shown (useBranchFilterOptions().effective). */
+  branchIds: number[];
   speedIds: number[];
   courierId: number | null;
   activeRegionsOnly: boolean;
@@ -46,7 +55,19 @@ interface Props {
 
 export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraActions }: Props) {
   const user = useAuth();
-  const { clients, regions, speeds, isLoading } = useRouteViewerLookups(value.runDate);
+  const branches = useBranchFilterOptions(!user.isNetworkPartner);
+  const branchIds = branches.effective(value.branchIds);
+  const branchKey = branchIds.join(',');
+  const { clients, regions, speeds, isLoading, regionsReady } = useRouteViewerLookups(value.runDate, true, branchIds);
+  // The Region list narrows to the picked branches. Once it is in for a new Branch selection, a
+  // picked region it no longer lists is dropped, so it cannot keep filtering from behind the control.
+  const prunedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!regionsReady || prunedForRef.current === branchKey) return;
+    prunedForRef.current = branchKey;
+    const kept = pruneRegionIdsForBranches(value.regionIds, regions, branchIds);
+    if (kept !== value.regionIds) onChange({ ...value, regionIds: kept });
+  }, [regionsReady, branchKey, regions, branchIds, value, onChange]);
   // Audit 7.4: courier filter. Fetch active couriers for the day so
   // operators can narrow the Run List to jobs assigned to a specific
   // courier. Only shown to admin (NP operators can't see other NPs).
@@ -78,6 +99,12 @@ export function RvFilterBar({ value, onChange, onRefresh, isRefreshing, extraAct
             options={clients.map((c) => ({ value: String(c.id), label: c.label ?? '(unnamed)' }))}
             selected={value.clientIds.map(String)}
             onChange={(vs) => onChange({ ...value, clientIds: vs.map(Number) })}
+          />
+          <BranchMultiSelect
+            enabled={branches.visible}
+            options={branches.options}
+            selected={branches.selected(value.branchIds)}
+            onChange={(ids) => onChange({ ...value, branchIds: ids })}
           />
           {/* Region is single-select per master spec (downstream metrics
               assume the "one region view at a time" invariant).

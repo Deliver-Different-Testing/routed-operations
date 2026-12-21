@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '@/test/renderWithProviders';
 import { routeViewerService } from '../../services/routeViewerService';
 import { RvOverviewBox } from './RvOverviewBox';
@@ -36,6 +36,34 @@ describe('RvOverviewBox', () => {
     expect(await screen.findByText('Palmerston North')).toBeInTheDocument();
     expect(screen.queryByText('Wellington')).not.toBeInTheDocument();
     expect(table()).not.toHaveAttribute('aria-busy', 'true');
+    spy.mockRestore();
+  });
+
+  // M4 (card kevin-route-runs-region-filter-2026-12-19): with branch names
+  // in the response the box groups depots under branch header rows. The box
+  // is the picker, so a pick must not remove the other rows.
+  it('groups by branch and reports a branch header pick and a depot pick', async () => {
+    const spy = vi.spyOn(routeViewerService, 'getRegionOverview').mockResolvedValue([
+      { ...row(7, 'Wellington', 3), branchId: 2, branchName: 'South' },
+      { ...row(8, 'Auckland', 4), branchId: 1, branchName: 'North' },
+      { ...row(999, 'Unknown', 1), branchId: null, branchName: 'No branch' },
+    ] as never);
+    const onPick = vi.fn();
+    renderWithProviders(
+      <RvOverviewBox runDate="2026-08-19" onPick={onPick} branchPickEnabled branchIds={[1]} regionIds={[]} />,
+    );
+    const north = await screen.findByRole('button', { name: 'North' });
+    expect(screen.getByRole('button', { name: 'South' })).toBeInTheDocument();
+    // "No branch" is a header but not a Branch filter option: not clickable.
+    expect(screen.getByText('No branch')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'No branch' })).toBeNull();
+    expect(north).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'South' }));
+    expect(onPick).toHaveBeenLastCalledWith({ kind: 'branch', branchId: 2 });
+    fireEvent.click(screen.getByRole('button', { name: 'Unknown' }));
+    expect(onPick).toHaveBeenLastCalledWith({ kind: 'region', regionId: 999, branchId: null, grouped: true });
+    expect(screen.getByRole('button', { name: 'Wellington' })).toBeInTheDocument();
     spy.mockRestore();
   });
 });

@@ -88,6 +88,16 @@
   font-weight: 600;
 }
 
+/* M4: branch header row in a grouped Overview, depot rows indented under it */
+.branchHeader {
+  background-color: color-mix(in srgb,var(--dd-surface-container) 40%,transparent);
+}
+
+.inGroup {
+  padding-left: 1rem;
+  font-weight: 500;
+}
+
 /* Use the actual resizable panel width. A track extending off screen
    makes a partially complete region look finished. */
 @container (max-width: 28rem) {

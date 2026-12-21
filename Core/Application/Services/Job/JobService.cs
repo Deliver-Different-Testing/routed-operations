@@ -21,12 +21,22 @@ namespace RoutedOperations.Core.Application.Services.Job;
 /// null/empty means "no filter". Excludes Done rows and Void rows to mirror the
 /// legacy SP's default behaviour.
 /// </summary>
-public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFactory, IBranchScopeGuard branchGuard)
+// branchFilter is optional so callers built without it (tests, older wiring) behave as the gate being OFF.
+public class JobService(
+    IDbContextFactory<DynamicDespatchDbContext> contextFactory,
+    IBranchScopeGuard branchGuard,
+    IBranchFilterNormaliser? branchFilter = null)
     : BaseService(contextFactory)
 {
     public async Task<List<BulkJobDto>> GetBulkJobsAsync(
-        DateTime? dateTime, string? clientIds, string? regionIds, string? ourRefs, string? speeds)
+        DateTime? dateTime, string? clientIds, string? regionIds, string? ourRefs, string? speeds,
+        string? branchIds = null)
     {
+        // Branch filter (card kevin-route-runs-region-filter-2026-12-19): gate OFF or no selection = no narrowing;
+        // a branch-limited caller asking only for branches outside their claim gets an empty list.
+        var branches = branchFilter is null ? BranchFilter.None : await branchFilter.NormaliseAsync(branchIds);
+        if (branches.NoRows) return [];
+
         // Parents are the pickup leg of a paired pickup/delivery booking;
         // only the delivery children need to appear in the run-build cockpit.
         // Matches the legacy RunBuilder behaviour where parents are auto-
@@ -70,6 +80,15 @@ public class JobService(IDbContextFactory<DynamicDespatchDbContext> contextFacto
         if (clientIdSet.Count > 0)
         {
             query = query.Where(j => clientIdSet.Contains(j.ClientId));
+        }
+
+        if (branches.Branches is not null)
+        {
+            // Same rule as the RVW procs' @Branches: the job's client is in a selected branch.
+            // A client with no branch (NULL) is not in any selection. TODO(RVR-D4)
+            var branchSet = BranchFilterNormaliser.Parse(branches.Branches);
+            query = query.Where(j => Context.TucClients.Any(c =>
+                c.UcclId == j.ClientId && c.BranchId != null && branchSet.Contains(c.BranchId.Value)));
         }
 
         var regionIdSet = ParseIntList(regionIds);

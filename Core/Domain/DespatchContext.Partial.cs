@@ -57,4 +57,8 @@ public partial class DespatchContext
 
     // Per-staff key/value preferences (shared with DespatchWeb). Table from dbmigrationsv2 20260914091500_AddStaffPreference.
     public virtual DbSet<StaffPreference> StaffPreferences { get; set; }
+
+    // Tenant feature flags (Configurator-owned, read only here). Route Viewer Branch filter gate reads
+    // ConfigKey 'RouteViewer.BranchFilter' (21 Dec 2026). SELECT grant: dbmigrationsv2 20261221160400.
+    public virtual DbSet<AppConfig> AppConfigs { get; set; }
 }

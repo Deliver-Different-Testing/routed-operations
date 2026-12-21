@@ -2,6 +2,8 @@ import { TextInput, Group, Box } from '@mantine/core';
 import type { JobFilters, Region, Speed } from '../../types';
 import { Button } from '../common/Button';
 import { MultiSelect } from '../common/MultiSelect';
+import { BranchMultiSelect } from '../common/BranchMultiSelect';
+import type { BranchOption } from '../../lib/branchFilter';
 import classes from './FiltersBar.module.css';
 
 interface ClientOption { id: number; label: string; }
@@ -15,9 +17,17 @@ interface Props {
   onChange: (patch: Partial<JobFilters>) => void;
   onRefresh: () => void;
   onSyncHd: () => void;
+  /** M3: Branch control. Hidden unless the switch is on and 2+ branches. */
+  branchVisible?: boolean;
+  branchOptions?: BranchOption[];
+  /** The branch ids in effect (saved ids still offered). */
+  branchIds?: number[];
 }
 
-export function FiltersBar({ filters, regions, speeds, clients, ourRefs, onChange, onRefresh, onSyncHd }: Props) {
+export function FiltersBar({
+  filters, regions, speeds, clients, ourRefs, onChange, onRefresh, onSyncHd,
+  branchVisible = false, branchOptions = [], branchIds = [],
+}: Props) {
   return (
     <Group gap={8} px="sm" py={6} fz="xs" className={classes.c1}>
       <label className={classes.c2}>
@@ -31,6 +41,13 @@ export function FiltersBar({ filters, regions, speeds, clients, ourRefs, onChang
           display="inline-block"
         />
       </label>
+
+      <BranchMultiSelect
+        enabled={branchVisible}
+        options={branchOptions}
+        selected={branchIds}
+        onChange={(ids) => onChange({ branchIds: ids })}
+      />
 
       <MultiSelect
         label="Regions"
