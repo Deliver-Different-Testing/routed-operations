@@ -489,6 +489,14 @@ builder.Services.AddScoped<
     RoutedOperations.Core.Application.Services.Branches.IBranchScopeGuard,
     RoutedOperations.Core.Application.Services.Branches.BranchScopeGuard>();
 builder.Services.AddScoped<RoutedOperations.Core.Application.Services.Np.NpScopeGuard>();
+// Route Viewer / Route Builder Branch filter (card kevin-route-runs-region-filter-2026-12-19): tenant switch in
+// dbo.AppConfig ('RouteViewer.BranchFilter', default OFF) and the branchIds -> @Branches normaliser.
+builder.Services.AddScoped<
+    RoutedOperations.Core.Application.Services.Branches.IBranchFilterGate,
+    RoutedOperations.Core.Application.Services.Branches.BranchFilterGate>();
+builder.Services.AddScoped<
+    RoutedOperations.Core.Application.Services.Branches.IBranchFilterNormaliser,
+    RoutedOperations.Core.Application.Services.Branches.BranchFilterNormaliser>();
 builder.Services.AddScoped<
     RoutedOperations.Core.Application.Services.Np.INpScopeGuard,
     RoutedOperations.Core.Application.Services.Branches.NpAndBranchScopeGuard>();

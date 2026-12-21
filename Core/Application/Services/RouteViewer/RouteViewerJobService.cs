@@ -34,7 +34,9 @@ public class RouteViewerJobService(
     INpScopeGuard scopeGuard,
     IBranchScopeGuard branchGuard,
     S3PhotoReader s3PhotoReader,
-    ILogger<RouteViewerJobService> logger) : BaseService(contextFactory)
+    ILogger<RouteViewerJobService> logger,
+    // Optional so callers built without it (tests) behave as the Branch filter switch being OFF.
+    IBranchFilterNormaliser? branchFilter = null) : BaseService(contextFactory)
 {
     /// <summary>
     /// GET /api/runviewer/jobs/{bulkJobId} - single job read. Feeds the
@@ -693,20 +695,25 @@ public class RouteViewerJobService(
         var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
+        // Branch filter (20261221160200): NULL when the switch is off or nothing is selected.
+        var branches = branchFilter is null ? BranchFilter.None : await branchFilter.NormaliseAsync(request.BranchIds);
+        if (branches.NoRows) return [];
+
         // Read into the proc's own 54-column shape: straight into BulkJobDto
         // EF threw "The required column 'AgentType' was not present" on every
         // call (the 500 on /jobs/linehaul), because the DTO has 83 properties.
         var linehaul = await Context.Database.SqlQueryRaw<RawLinehaulJobRow>(
             @"EXEC dbo.RVW_stpLinehaulJobs
                 @DepotID, @Name, @RunDate, @ClientID,
-                @SpeedIds, @ClientIds, @NpAgentId",
+                @SpeedIds, @ClientIds, @NpAgentId, @Branches",
             SpParam.Of("@DepotID", depotId),
             SpParam.Of("@Name", name),
             SpParam.Of("@RunDate", request.RunDate),
             SpParam.Of("@ClientID", effectiveClientId),
             SpParam.Of("@SpeedIds", request.SpeedIds),
             SpParam.Of("@ClientIds", effectiveClientIds),
-            SpParam.Of("@NpAgentId", scope.NpAgentId))
+            SpParam.Of("@NpAgentId", scope.NpAgentId),
+            SpParam.Of("@Branches", branches.Branches))
             .ToListAsync();
 
         // Branches B2: branch-limited staff see only the jobs whose family is theirs.

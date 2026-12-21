@@ -5,6 +5,7 @@ import { Icon } from '../common/icon/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkRun } from '../../services/routeViewerService';
 import { runRowKey } from '../../lib/runViewerSelection';
+import { runFilterHintText } from '../../lib/runFilterHint';
 import { Button } from '../common/Button';
 import { RvAssignCell, type PickedCourier } from './RvAssignCell';
 
@@ -65,6 +66,11 @@ interface Props {
   /** Courier picked in the Courier cell's inline search (RvAssignCell).
    *  Omitted = plain text. */
   onAssignCourier?: (run: BulkRun, courier: PickedCourier) => Promise<void>;
+  /** R4 (card kevin-route-runs-region-filter-2026-12-19): runs on the date
+   *  the region and branch filters hide (lib/runFilterHint). 0 or omitted = no hint. */
+  outsideFilterCount?: number;
+  /** "Clear filters" in the hint: clears the region filter and saves it. */
+  onClearFilters?: () => void;
 }
 
 type SortKey = 'Name' | 'area' | 'Jobs' | 'Status' | 'Velocity' | 'AgentName' | 'CourierName';
@@ -101,6 +107,8 @@ export function RvRunList({
   onDropRunJobs,
   onVisibleRunsChange,
   onAssignCourier,
+  outsideFilterCount = 0,
+  onClearFilters,
 }: Props) {
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('Name');
@@ -166,6 +174,9 @@ export function RvRunList({
     </Table.Th>
   );
 
+  // R4: null = no hint (nothing hidden, or no way to clear).
+  const outsideHint = outsideFilterCount > 0 && onClearFilters ? runFilterHintText(outsideFilterCount) : null;
+
   return (
     <Stack gap={0} h="100%" className={classes.panel}>
       <Group gap={4} wrap="wrap" px={6} py={4} className={classes.c6}>
@@ -185,6 +196,17 @@ export function RvRunList({
           {isLoading ? 'Loading...' : `${sorted.length} run${sorted.length === 1 ? '' : 's'}`}
         </Text>
       </Group>
+      {/* The status region stays mounted (empty, no height) so a screen
+          reader announces the hint when its text appears. */}
+      <Box role="status">
+        {outsideHint && (
+          <Text fz="xs" px={6} py={4} className={classes.filterHint}>
+            {outsideHint.before}{' '}
+            <UnstyledButton className={classes.filterHintClear} onClick={onClearFilters}>Clear filters</UnstyledButton>
+            {' '}{outsideHint.after}
+          </Text>
+        )}
+      </Box>
 
       <Box flex={1} className={classes.c7}>
         <Table className={`${listTable.table} ${classes.c8}`}>

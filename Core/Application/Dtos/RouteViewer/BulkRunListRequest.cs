@@ -28,6 +28,10 @@ public class BulkRunListRequest
 
     public string? SpeedIds { get; set; }
 
+    /// <summary>Branch filter: comma-separated tblBranch ids. Ignored (sent as NULL) unless the tenant's
+    /// RouteViewer.BranchFilter switch is on; narrowed to the caller's branches when they are branch-limited.</summary>
+    public string? BranchIds { get; set; }
+
     /// <summary>Direction filter (Combined / Inbound / Outbound), bound from
     /// the query string. The Run Viewer frontend sends it on /runs,
     /// /runs/{id}/jobs and /runs/overview.

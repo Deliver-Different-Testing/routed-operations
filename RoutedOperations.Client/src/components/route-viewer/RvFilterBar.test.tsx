@@ -18,6 +18,7 @@ const baseValue = (): FilterState => ({
   runDate: '2026-08-13',
   clientIds: [],
   regionIds: [],
+  branchIds: [],
   speedIds: [],
   courierId: null,
   activeRegionsOnly: false,

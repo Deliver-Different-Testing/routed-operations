@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { LoadingState } from '../../components/common/LoadingState';
 import { Icon } from '../../components/common/icon/Icon';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TextInput, Stack, Group, Box, Text, Table } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
@@ -15,6 +15,9 @@ import { RvJobDetail } from '../../components/route-viewer/RvJobDetail';
 import { RvScanDetailBox } from '../../components/route-viewer/RvScanDetailBox';
 import { AssignRouteDialog } from '../../components/route-viewer/AssignRouteDialog';
 import { MultiSelect } from '../../components/common/MultiSelect';
+import { BranchMultiSelect } from '../../components/common/BranchMultiSelect';
+import { useBranchFilterOptions } from '../../hooks/useBranchFilterOptions';
+import { pruneRegionIdsForBranches } from '../../lib/branchFilter';
 import { RowContextMenu, type ContextMenuItem } from '../../components/cockpit/RowContextMenu';
 import { nextSortDirection, sortIndicator } from '../../lib/sortLists';
 import type { ListSort } from '../../components/cockpit/CockpitState';
@@ -391,6 +394,9 @@ export default function Linehaul() {
   const [regionIds, setRegionIds] = useState<string[]>([]);
   const [courierIds, setCourierIds] = useState<string[]>([]);
   const [speedIds, setSpeedIds] = useState<string[]>([]);
+  // M3 Branch filter (decision Q6). Server-side like Region; the ids sent
+  // are [] while the control is hidden (switch off, < 2 branches, partner).
+  const [pickedBranchIds, setPickedBranchIds] = useState<number[]>([]);
   const [searchText, setSearchText] = useState('');
   const debouncedSearch = useDebounced(searchText, 200);
 
@@ -400,7 +406,19 @@ export default function Linehaul() {
   const [runSort, setRunSort] = useState<ListSort | null>(null);
   const [jobSort, setJobSort] = useState<ListSort | null>(null);
 
-  const { clients, regions, speeds } = useRouteViewerLookups(runDate);
+  const branchOptions = useBranchFilterOptions(!user.isNetworkPartner);
+  const branchIds = branchOptions.effective(pickedBranchIds);
+  const branchKey = branchIds.join(',');
+
+  // Region list narrows to the picked branches (NULL-branch depots always listed).
+  const { clients, regions, speeds, regionsReady } = useRouteViewerLookups(runDate, true, branchIds);
+  // Once the Region list is in for a new Branch selection, drop picked regions it no longer lists.
+  const prunedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!regionsReady || prunedForRef.current === branchKey) return;
+    prunedForRef.current = branchKey;
+    setRegionIds((cur) => pruneRegionIdsForBranches(cur, regions, branchIds));
+  }, [regionsReady, branchKey, regions, branchIds]);
 
   // Region + Speed narrow at the SP layer: getLinehaulRuns forwards
   // regionIds + speedIds to RVW_stpLineHaulRuns via LinehaulRunListRequest,
@@ -408,15 +426,18 @@ export default function Linehaul() {
   // Client-side courier + search narrowing still layers on top of the
   // server response.
   const runsQ = useQuery({
-    queryKey: ['lh-runs', runDate, regionIds, speedIds],
+    queryKey: ['lh-runs', runDate, regionIds, speedIds, branchKey],
     queryFn: () => routeViewerService.getLinehaulRuns(
       runDate,
       undefined,
       undefined,
       regionIds.length ? regionIds.map(Number) : undefined,
       speedIds.length ? speedIds.map(Number) : undefined,
+      branchIds.length ? branchIds : undefined,
     ),
-    enabled: !!runDate,
+    // Wait for the Branch answer so a saved / picked branch does not cost a first unfiltered fetch.
+    // A network partner never asks for branches, so their list fetches straight away.
+    enabled: !!runDate && (branchOptions.isSettled || !!user.isNetworkPartner),
     staleTime: 5_000,
   });
 
@@ -424,8 +445,8 @@ export default function Linehaul() {
   // absent from the Home overview - drives operator overview of load
   // balance across origin regions.
   const overviewQ = useQuery({
-    queryKey: ['lh-overview', runDate],
-    queryFn: () => routeViewerService.getLinehaulOverview(runDate),
+    queryKey: ['lh-overview', runDate, branchKey],
+    queryFn: () => routeViewerService.getLinehaulOverview(runDate, undefined, undefined, branchIds.length ? branchIds : undefined),
     enabled: !user.isNetworkPartner && !!runDate,
     staleTime: 15_000,
   });
@@ -523,6 +544,12 @@ export default function Linehaul() {
             onChange={setClientIds}
           />
         )}
+        <BranchMultiSelect
+          enabled={branchOptions.visible}
+          options={branchOptions.options}
+          selected={branchOptions.selected(pickedBranchIds)}
+          onChange={setPickedBranchIds}
+        />
         <MultiSelect
           label="Regions"
           options={regions.map((r) => ({ value: String(r.id), label: r.label }))}
@@ -717,6 +744,7 @@ export default function Linehaul() {
                   onAutoSelected={() => setAutoSelectRunId(null)}
                   clientIds={clientIds}
                   speedIds={speedIds}
+                  branchIds={branchIds}
                   onOpenContextMenu={openContextMenu}
                 />
               ))}
@@ -925,7 +953,7 @@ function SortableTh({
 function LinehaulRow({
   row, expanded, runDate, jobSort, onJobHeader, searchNeedle, clientLabelSet,
   onToggle, onSelectJob, selectedJobId, autoSelect, onAutoSelected,
-  clientIds, speedIds, onOpenContextMenu,
+  clientIds, speedIds, branchIds, onOpenContextMenu,
 }: {
   row: RunRow;
   expanded: boolean;
@@ -942,6 +970,8 @@ function LinehaulRow({
   onAutoSelected: () => void;
   clientIds: string[];
   speedIds: string[];
+  /** M3: Branch filter in effect, for the expanded job grid only. */
+  branchIds: number[];
   onOpenContextMenu: (target: LinehaulCtxTarget, x: number, y: number) => void;
 }) {
   const bar = row.class === 'green' ? classes.k6
@@ -955,8 +985,10 @@ function LinehaulRow({
   // operator (rare but real - master-only synthetic rows).
   const canLoad = row.toDepotId != null && !!row.name;
   const jobsQ = useQuery({
-    queryKey: ['lh-jobs', row.toDepotId, row.name, runDate],
-    queryFn: () => routeViewerService.getLinehaulJobs(row.toDepotId!, row.name!, runDate),
+    // The run-level Assign dialog keeps the unbranched ['lh-jobs', ...] key
+    // and request (decision Q3); only this grid narrows by branch.
+    queryKey: ['lh-jobs', row.toDepotId, row.name, runDate, branchIds.join(',')],
+    queryFn: () => routeViewerService.getLinehaulJobs(row.toDepotId!, row.name!, runDate, branchIds.length ? branchIds : undefined),
     enabled: expanded && canLoad,
     staleTime: 15_000,
   });

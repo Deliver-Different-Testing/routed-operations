@@ -1,5 +1,8 @@
-import { Checkbox, Stack, Group, Text, Box } from '@mantine/core';
+import { Checkbox, Stack, Group, Text, Box, UnstyledButton } from '@mantine/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useBranchFilterOptions } from '../../hooks/useBranchFilterOptions';
+import { countIdsOutsideFilter, jobFilterHintText } from '../../lib/runFilterHint';
 import { BoxShell } from '../common/box-shell/BoxShell';
 import { boxShellLayoutProps, useBoxLayout } from '../common/box-shell/useBoxLayout';
 import { LayoutsMenu } from '../common/box-shell/LayoutsMenu';
@@ -155,6 +158,16 @@ export function CockpitPage() {
   const filtersRef = useRef(state.filters);
   filtersRef.current = state.filters;
 
+  // M3 Branch filter. The ids sent are [] while the control is hidden
+  // (switch off, fewer than 2 branches, network partner, or the lookup
+  // failed), so a branch saved in a preset never narrows an unseen filter.
+  const branchOptions = useBranchFilterOptions(!auth.isNetworkPartner);
+  const branchIds = branchOptions.effective(state.filters.branchIds ?? []);
+  const branchKey = branchIds.join(',');
+  const branchEffectiveRef = useRef(branchOptions.effective);
+  branchEffectiveRef.current = branchOptions.effective;
+  const queryClient = useQueryClient();
+
   /**
    * Fetches jobs and runs for the filters on screen. `background` (after a
    * save that already patched the lists) skips the Loading overlay, so the
@@ -167,9 +180,12 @@ export function CockpitPage() {
       dispatch({ type: 'SET_LOADING', payload: true });
       dispatch({ type: 'SET_ERROR', payload: null });
     }
+    // The "jobs outside your filter" count compares against its own unfiltered list; refresh it
+    // with every reload so the count never sets fresh jobs against a stale list.
+    void queryClient.invalidateQueries({ queryKey: ['rb-jobs-outside-filter'] });
     try {
       const [jobs, runs] = await Promise.all([
-        jobService.getBulkJobs(filters),
+        jobService.getBulkJobs({ ...filters, branchIds: branchEffectiveRef.current(filters.branchIds ?? []) }),
         runService.getRuns(filters),
       ]);
       if (seq !== loadSeq.current) return;
@@ -189,7 +205,7 @@ export function CockpitPage() {
       // overlay can never stick.
       if (seq === loadSeq.current) dispatch({ type: 'SET_LOADING', payload: false });
     }
-  }, [dispatch, toast]);
+  }, [dispatch, toast, queryClient]);
 
   /**
    * #1018 C2: after a successful save, apply what changed at once and reload
@@ -236,7 +252,25 @@ export function CockpitPage() {
     void loadJobsAndRuns();
     // Reload when any of the filter dimensions change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.filters.date, state.filters.regionIds.join(','), state.filters.speeds.join(','), state.filters.clientIds.join(','), state.filters.ourRefs.join(',')]);
+  }, [state.filters.date, state.filters.regionIds.join(','), state.filters.speeds.join(','), state.filters.clientIds.join(','), state.filters.ourRefs.join(','), branchKey]);
+
+  // M3 / R4 on the Route Builder job list (decision Q7): the same job list
+  // without the Region and Branch filters, only while either is set, so the
+  // list can say how many jobs they hide.
+  const hasPlaceFilter = state.filters.regionIds.length > 0 || branchIds.length > 0;
+  const unfilteredJobsQuery = useQuery({
+    queryKey: [
+      'rb-jobs-outside-filter', state.filters.date, state.filters.clientIds.join(','),
+      state.filters.speeds.join(','), state.filters.ourRefs.join(','),
+    ],
+    queryFn: () => jobService.getBulkJobs({ ...state.filters, regionIds: [], branchIds: [] }),
+    enabled: hasPlaceFilter,
+    staleTime: 30_000,
+  });
+  const outsideJobsCount = hasPlaceFilter && unfilteredJobsQuery.isSuccess && !state.loading
+    ? countIdsOutsideFilter(state.jobs.map((j) => j.bulkJobId), unfilteredJobsQuery.data.bulkJobs.map((j) => j.bulkJobId))
+    : 0;
+  const outsideJobsHint = outsideJobsCount > 0 ? jobFilterHintText(outsideJobsCount) : null;
 
   // P1.4 global search: register / unregister the "jump to this job id" handler
   // so the Header's result dropdown can hop the cockpit to the matching row.
@@ -1361,6 +1395,8 @@ export function CockpitPage() {
         regionIds: preset.filters.regionIds,
         ourRefs: preset.filters.ourRefs,
         speeds: preset.filters.speeds,
+        // Presets saved before M3 have no branchIds: all branches.
+        branchIds: preset.filters.branchIds ?? [],
       },
     });
     toast.show(`Preset "${preset.name}" applied`, 'info');
@@ -2002,7 +2038,26 @@ export function CockpitPage() {
         onChange={(patch) => dispatch({ type: 'SET_FILTER', payload: patch })}
         onRefresh={() => loadJobsAndRuns()}
         onSyncHd={handleSyncHd}
+        branchVisible={branchOptions.visible}
+        branchOptions={branchOptions.options}
+        branchIds={branchOptions.selected(state.filters.branchIds ?? [])}
       />
+
+      {/* M3 / R4: jobs on the date the Region / Branch filter hides. */}
+      <Box role="status">
+        {outsideJobsHint && (
+          <Text fz="xs" px="sm" py={4} className={classes.filterHint}>
+            {outsideJobsHint.before}{' '}
+            <UnstyledButton
+              className={classes.filterHintClear}
+              onClick={() => dispatch({ type: 'SET_FILTER', payload: { regionIds: [], branchIds: [] } })}
+            >
+              Clear filters
+            </UnstyledButton>
+            {' '}{outsideJobsHint.after}
+          </Text>
+        )}
+      </Box>
 
       {/* Build mode indicator + Build Runs button. Mode button opens the
           config modal to tweak settings; Build Runs opens the same modal and
@@ -2205,7 +2260,7 @@ export function CockpitPage() {
 
 /** The filter dimensions that trigger a reload, as one comparable string. */
 function filtersKey(f: JobFilters): string {
-  return [f.date, f.regionIds.join(','), f.speeds.join(','), f.clientIds.join(','), f.ourRefs.join(',')].join('|');
+  return [f.date, f.regionIds.join(','), f.speeds.join(','), f.clientIds.join(','), f.ourRefs.join(','), (f.branchIds ?? []).join(',')].join('|');
 }
 
 /**

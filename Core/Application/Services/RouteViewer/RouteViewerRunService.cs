@@ -25,8 +25,15 @@ public class RouteViewerRunService(
     IBranchScopeGuard branchGuard,
     SqlTimeZoneNormalizer tzNormalizer,
     IHttpContextAccessor httpContextAccessor,
-    ILogger<RouteViewerRunService> logger) : BaseService(contextFactory)
+    ILogger<RouteViewerRunService> logger,
+    // Optional so callers built without it (tests) behave as the Branch filter switch being OFF.
+    IBranchFilterNormaliser? branchFilter = null) : BaseService(contextFactory)
 {
+    /// <summary>The @Branches value for a list proc (card kevin-route-runs-region-filter-2026-12-19).
+    /// NULL when the tenant switch is off or nothing is selected.</summary>
+    private Task<BranchFilter> BranchesAsync(string? branchIds) =>
+        branchFilter is null ? Task.FromResult(BranchFilter.None) : branchFilter.NormaliseAsync(branchIds);
+
     /// <summary>
     /// GET /api/runviewer/runs - primary read for the Route Viewer Home
     /// runList box. Returns the union of live bulk runs (RVW_stpBulkRuns_2)
@@ -67,6 +74,10 @@ public class RouteViewerRunService(
         var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
+        // Branch filter: a branch-limited caller asking only for branches outside their claim sees nothing.
+        var branches = await BranchesAsync(request.BranchIds);
+        if (branches.NoRows) return [];
+
         // Primary: RVW_stpBulkRuns_2. Tenant SP signature: 8 params as of
         // dbmigrationsv2 20260930170700 (Feature 5.4) - RunDate, ClientID,
         // Regions, ClientIDs, SpeedIDs, NpAgentId, TenantTimeZone, Group.
@@ -87,7 +98,8 @@ public class RouteViewerRunService(
                 @SpeedIDs = @SpeedIDs,
                 @NpAgentId = @NpAgentId,
                 @TenantTimeZone = @TenantTimeZone,
-                @Group = @Group",
+                @Group = @Group,
+                @Branches = @Branches",
             SpParam.Of("@RunDate", request.RunDate),
             SpParam.Of("@ClientID", effectiveClientId),
             SpParam.Of("@Regions", request.RegionIds),
@@ -95,7 +107,9 @@ public class RouteViewerRunService(
             SpParam.Of("@SpeedIDs", request.SpeedIds),
             SpParam.Of("@NpAgentId", scope.NpAgentId),
             SpParam.Of("@TenantTimeZone", normalizedTz),
-            SpParam.Of("@Group", request.Group))
+            SpParam.Of("@Group", request.Group),
+            // 20261221160100: client-branch filter, NULL = no narrowing. DEPLOY ORDER: migration first.
+            SpParam.Of("@Branches", branches.Branches))
             .ToListAsync();
 
         // Missing branch: RVW_stpGetMissingJobRuns.
@@ -123,13 +137,15 @@ public class RouteViewerRunService(
                 @Regions = @Regions,
                 @ClientIDs = @ClientIDs,
                 @SpeedIDs = @SpeedIDs,
-                @NpAgentId = @NpAgentId",
+                @NpAgentId = @NpAgentId,
+                @Branches = @Branches",
             SpParam.Of("@RunDate", request.RunDate),
             SpParam.Of("@ClientID", effectiveClientId),
             SpParam.Of("@Regions", request.RegionIds),
             SpParam.Of("@ClientIDs", effectiveClientIds),
             SpParam.Of("@SpeedIDs", request.SpeedIds),
-            SpParam.Of("@NpAgentId", scope.NpAgentId))
+            SpParam.Of("@NpAgentId", scope.NpAgentId),
+            SpParam.Of("@Branches", branches.Branches))
             .ToListAsync();
 
         rawPrimary = await branchGuard.FilterRunRowsAsync(rawPrimary, r => RunKey(r.ID));
@@ -297,6 +313,9 @@ public class RouteViewerRunService(
             "GetBulkRunJobsAsync runId={RunId} date={Date} NpAgentId={NpAgentId}",
             runId, request.RunDate, scope.NpAgentId);
 
+        var branches = await BranchesAsync(request.BranchIds);
+        if (branches.NoRows) return [];
+
         // Tenant SP signature (10 params): RunID, ClientID, CourierID,
         // PreAssigned, SpeedIDs, ClientIDs, RunDate, Regions, NpAgentId,
         // UnassignedOnly.
@@ -329,7 +348,8 @@ public class RouteViewerRunService(
                 @RunDate = @RunDate,
                 @Regions = @Regions,
                 @NpAgentId = @NpAgentId,
-                @UnassignedOnly = @UnassignedOnly",
+                @UnassignedOnly = @UnassignedOnly,
+                @Branches = @Branches",
             SpParam.Of("@RunID", runId),
             SpParam.Of("@ClientID", effectiveClientId),
             SpParam.Of("@CourierID", request.CourierId),
@@ -339,7 +359,8 @@ public class RouteViewerRunService(
             SpParam.Of("@RunDate", request.RunDate),
             SpParam.Of("@Regions", request.RegionIds),
             SpParam.Of("@NpAgentId", scope.NpAgentId),
-            SpParam.Of("@UnassignedOnly", request.UnassignedOnly))
+            SpParam.Of("@UnassignedOnly", request.UnassignedOnly),
+            SpParam.Of("@Branches", branches.Branches))
             .ToListAsync();
 
         // Branches B2: a run the caller can act on in full (its courier is theirs, or every job is) shows every job; any other
@@ -589,6 +610,9 @@ public class RouteViewerRunService(
         var effectiveClientId = scope.IsAdmin ? request.ClientId : null;
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
+        var branches = await BranchesAsync(request.BranchIds);
+        if (branches.NoRows) return [];
+
         // Tenant SP (7 params): RunDate, ClientID, FromRegions, Regions,
         // ClientIDs, SpeedIDs, NpAgentId. Result-set shape kept loose
         // via dynamic; strict-shape DTO lands when a linehaul-consuming
@@ -601,14 +625,16 @@ public class RouteViewerRunService(
                 @Regions = @Regions,
                 @ClientIDs = @ClientIDs,
                 @SpeedIDs = @SpeedIDs,
-                @NpAgentId = @NpAgentId",
+                @NpAgentId = @NpAgentId,
+                @Branches = @Branches",
             SpParam.Of("@RunDate", request.RunDate),
             SpParam.Of("@ClientID", effectiveClientId),
             SpParam.Of("@FromRegions", request.FromRegionIds),
             SpParam.Of("@Regions", request.RegionIds),
             SpParam.Of("@ClientIDs", effectiveClientIds),
             SpParam.Of("@SpeedIDs", request.SpeedIds),
-            SpParam.Of("@NpAgentId", scope.NpAgentId))
+            SpParam.Of("@NpAgentId", scope.NpAgentId),
+            SpParam.Of("@Branches", branches.Branches))
             .ToListAsync();
 
         return
@@ -896,20 +922,67 @@ public class RouteViewerRunService(
         // Result: ID, Label, Active, SortScan, PickedUp, RunScan, ToDo,
         // Total, Percent, class (verified 2026-08-07). Home variant does
         // NOT emit Pallet; linehaul variant does (Section 9.3).
-        var rows = await Context.Database.SqlQueryRaw<RawOverviewRow>(
+        // 20261221160300: @GroupByBranch splits each depot row per client branch. Only when the tenant's
+        // Branch filter switch is on AND it has 2 or more active branches; otherwise the M1 shape, unchanged.
+        // Never @Branches here (decision Q2): the Overview ignores the Branch selection.
+        if (!await ShouldGroupOverviewByBranchAsync())
+        {
+            var rows = await Context.Database.SqlQueryRaw<RawOverviewRow>(
+                @"EXEC dbo.RVW_stpRunOverview
+                    @RunDate = @RunDate,
+                    @ClientIds = @ClientIds,
+                    @SpeedIds = @SpeedIds,
+                    @NpAgentId = @NpAgentId",
+                SpParam.Of("@RunDate", request.RunDate),
+                SpParam.Of("@ClientIds", effectiveClientIds),
+                SpParam.Of("@SpeedIds", request.SpeedIds),
+                SpParam.Of("@NpAgentId", scope.NpAgentId))
+                .ToListAsync();
+
+            return [.. rows.Select(MapOverview)];
+        }
+
+        var grouped = await Context.Database.SqlQueryRaw<RawOverviewBranchRow>(
             @"EXEC dbo.RVW_stpRunOverview
                 @RunDate = @RunDate,
                 @ClientIds = @ClientIds,
                 @SpeedIds = @SpeedIds,
-                @NpAgentId = @NpAgentId",
+                @NpAgentId = @NpAgentId,
+                @GroupByBranch = @GroupByBranch",
             SpParam.Of("@RunDate", request.RunDate),
             SpParam.Of("@ClientIds", effectiveClientIds),
             SpParam.Of("@SpeedIds", request.SpeedIds),
-            SpParam.Of("@NpAgentId", scope.NpAgentId))
+            SpParam.Of("@NpAgentId", scope.NpAgentId),
+            SpParam.Of("@GroupByBranch", true))
             .ToListAsync();
 
-        return [.. rows.Select(MapOverview)];
+        // Scope guard on the grouped rows: a branch-limited caller keeps only their branches' rows, plus the
+        // 'No branch' rows when the default branch is theirs. Ungrouped rows carry no branch and stay as they
+        // were (pre-existing gap, FYI_FOR_STEVE).
+        var visible = OverviewRowsInScope(grouped, r => r.BranchId,
+            branchGuard.IsRestricted, branchGuard.BranchIds, branchGuard.DefaultBranchInScope);
+        return [.. visible.Select(r =>
+        {
+            var dto = MapOverview(r);
+            dto.BranchId = r.BranchId;
+            dto.BranchName = r.BranchName;
+            return dto;
+        })];
     }
+
+    /// <summary>Grouped Overview only when the switch is on and the tenant has 2 or more active branches.</summary>
+    private async Task<bool> ShouldGroupOverviewByBranchAsync()
+    {
+        if (branchFilter is null || !await branchFilter.IsEnabledAsync()) return false;
+        return await Context.TblBranches.CountAsync(b => b.Active) >= 2;
+    }
+
+    /// <summary>Overview rows a caller may see. Public static so the rule is unit-testable without the proc.</summary>
+    public static IEnumerable<T> OverviewRowsInScope<T>(
+        IEnumerable<T> rows, Func<T, int?> branchOf, bool restricted, IReadOnlyCollection<int> claim, bool defaultBranchInScope) =>
+        restricted
+            ? rows.Where(r => branchOf(r) is int b ? claim.Contains(b) : defaultBranchInScope)
+            : rows;
 
     private static RegionOverviewDto MapOverview(RawOverviewRow r) => new()
     {
@@ -943,6 +1016,13 @@ public class RouteViewerRunService(
         public string? @class { get; set; }
     }
 
+    // @GroupByBranch = 1 shape: the legacy columns followed by BranchId, BranchName.
+    private class RawOverviewBranchRow : RawOverviewRow
+    {
+        public int? BranchId { get; set; }
+        public string? BranchName { get; set; }
+    }
+
     // Linehaul overview has its OWN shape (verified 2026-08-07): no
     // SortScan / RunScan columns unlike the home variant. Standalone
     // (does NOT inherit RawOverviewRow) so EF's column-presence check
@@ -974,8 +1054,11 @@ public class RouteViewerRunService(
 
         var effectiveClientIds = scope.IsAdmin ? request.ClientIds : null;
 
+        var branches = await BranchesAsync(request.BranchIds);
+        if (branches.NoRows) return [];
+
         // Tenant SP (6 params, verified 2026-08-07): RunDate, ClientIds,
-        // SpeedIds, FromRegions, Regions, NpAgentId.
+        // SpeedIds, FromRegions, Regions, NpAgentId. Plus @Branches (20261221160200).
         var rows = await Context.Database.SqlQueryRaw<RawLinehaulOverviewRow>(
             @"EXEC dbo.RVW_stpLinehaulOverview
                 @RunDate = @RunDate,
@@ -983,13 +1066,15 @@ public class RouteViewerRunService(
                 @SpeedIds = @SpeedIds,
                 @FromRegions = @FromRegions,
                 @Regions = @Regions,
-                @NpAgentId = @NpAgentId",
+                @NpAgentId = @NpAgentId,
+                @Branches = @Branches",
             SpParam.Of("@RunDate", request.RunDate),
             SpParam.Of("@ClientIds", effectiveClientIds),
             SpParam.Of("@SpeedIds", request.SpeedIds),
             SpParam.Of("@FromRegions", request.FromRegionIds),
             SpParam.Of("@Regions", request.RegionIds),
-            SpParam.Of("@NpAgentId", scope.NpAgentId))
+            SpParam.Of("@NpAgentId", scope.NpAgentId),
+            SpParam.Of("@Branches", branches.Branches))
             .ToListAsync();
 
         return
