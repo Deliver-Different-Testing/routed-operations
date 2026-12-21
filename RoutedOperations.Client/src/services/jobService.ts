@@ -35,6 +35,8 @@ export const jobService = {
       regionIds: filters.regionIds.map(String),
       ourRefs: filters.ourRefs,
       speeds: filters.speeds.map(String),
+      // M3: ignored by the server while the tenant switch is off.
+      branchIds: (filters.branchIds ?? []).map(String),
     })}`),
 
   getClientFilters: () =>

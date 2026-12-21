@@ -33,4 +33,11 @@ public class RegionOverviewDto
     /// <summary>Active flag for the "Active Regions Only" filter
     /// checkbox client-side.</summary>
     public bool Active { get; set; }
+
+    /// <summary>Home overview grouped by branch (RouteViewer.BranchFilter on and 2 or more active branches):
+    /// the client branch of the row. NULL = no branch, or the overview is not grouped.</summary>
+    public int? BranchId { get; set; }
+
+    /// <summary>Branch label for a grouped row ('No branch' for NULL); NULL when not grouped.</summary>
+    public string? BranchName { get; set; }
 }

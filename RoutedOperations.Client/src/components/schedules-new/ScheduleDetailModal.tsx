@@ -497,7 +497,7 @@ export function ScheduleDetailModal({
 
   const [formName, setFormName] = useState('');
   const [formDescription, setFormDescription] = useState('');
-  const [formAutoBook, setFormAutoBook] = useState(true);
+  const [formAutoBook, setFormAutoBook] = useState(false);
   // F21 (Steve 2026-09-20): header-level bookable flag. Separate from
   // AutoBook - IsActive gates whether the schedule can be booked at all;
   // AutoBook gates book-immediately vs stage. Default true so freshly
@@ -674,7 +674,8 @@ export function ScheduleDetailModal({
     if (seededForId === data.scheduleId) return;
     const seedName = data.name ?? '';
     const seedDescription = data.description ?? '';
-    const seedAutoBook = data.autoBook ?? true;
+    // NULL AutoBook means off, matching the list toggle and booking (ISNULL(AutoBook,0)).
+    const seedAutoBook = data.autoBook === true;
     const seedIsActive = data.isActive ?? true;
     // Spec 6.1: the header's own flag. The fallback is the pre-6.1
     // derivation, kept only for a cached payload that pre-dates the field;

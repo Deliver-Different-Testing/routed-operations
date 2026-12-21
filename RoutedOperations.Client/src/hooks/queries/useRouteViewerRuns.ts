@@ -26,6 +26,7 @@ export function useRouteViewerRuns(filters: RunFilters, enabled: boolean = true)
       filters.speedIds ?? [],
       filters.group ?? 'Combined',
       filters.clientId ?? null,
+      filters.branchIds ?? [],
     ],
     queryFn: () => routeViewerService.getRuns(filters),
     enabled: enabled && !!filters.runDate,

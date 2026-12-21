@@ -28,4 +28,8 @@ public class BulkRunJobsRequest
     public string? SpeedIds { get; set; }
     public string? ClientIds { get; set; }
     public string? RegionIds { get; set; }
+
+    /// <summary>Branch filter: comma-separated tblBranch ids. Ignored (sent as NULL) unless the tenant's
+    /// RouteViewer.BranchFilter switch is on; narrowed to the caller's branches when they are branch-limited.</summary>
+    public string? BranchIds { get; set; }
 }

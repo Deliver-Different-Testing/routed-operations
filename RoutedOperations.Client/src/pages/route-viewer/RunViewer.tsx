@@ -26,6 +26,10 @@ import {
   buildRunFilterIdentity, pruneSelectedRunIds, rowKeyForJob, runIdOfKey, runRowJobFilters, runRowKey,
 } from '../../lib/runViewerSelection';
 import { resolveRunDropRoute } from '../../lib/runDropTarget';
+import { RV_FILTERS_VERSION, readStoredFilterIds, runFilterHintCount, sanitisedStoredFilter, shouldClearSavedFilters } from '../../lib/runFilterHint';
+import { dropStaleBranchIds } from '../../lib/branchFilter';
+import { filtersForOverviewPick } from '../../lib/overviewBranchGroups';
+import { useBranchFilterOptions } from '../../hooks/useBranchFilterOptions';
 import { formatRunAssignToast } from '../../lib/assignmentToast';
 import { RvJobDetail } from '../../components/route-viewer/RvJobDetail';
 import { RvRunContextMenu } from '../../components/route-viewer/RvRunContextMenu';
@@ -87,11 +91,22 @@ export default function RunViewer() {
     } catch { return {}; }
   };
   const stored = loadStoredFilters();
+  // M3/M4: v1/v2 JSON migrates with branchIds []; a saved Unknown region (999) is dropped.
+  const storedIds = readStoredFilterIds(stored as Record<string, unknown>);
+  // The read above drops a saved 999; write the cleaned JSON back so storage stops holding it.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(filterStorageKey);
+      const clean = raw ? sanitisedStoredFilter(JSON.parse(raw) as Record<string, unknown>) : null;
+      if (clean) window.localStorage.setItem(filterStorageKey, JSON.stringify(clean));
+    } catch { /* quota / disabled localStorage / bad JSON - skip */ }
+  }, [filterStorageKey]);
 
   const [filters, setFilters] = useState<FilterState>({
     runDate: searchParams.get('runDate') ?? initialDate,
     clientIds: stored.clientIds ?? [],
-    regionIds: stored.regionIds ?? [],
+    regionIds: storedIds.regionIds,
+    branchIds: storedIds.branchIds,
     speedIds: stored.speedIds ?? [],
     courierId: (stored as any).courierId ?? null,
     activeRegionsOnly: stored.activeRegionsOnly ?? true,
@@ -165,13 +180,37 @@ export default function RunViewer() {
   // homeView.html:128-138 getClientIntel(mobile) behaviour.
   const clientIntelRef = useRef<HTMLDivElement | null>(null);
 
+  // M3 Branch filter: the ids actually sent. [] while the Branch control is
+  // hidden (switch off, fewer than 2 branches, network partner), so a saved
+  // choice never narrows a list without a visible control.
+  const branchOptions = useBranchFilterOptions(!user.isNetworkPartner);
+  const branchIds = branchOptions.effective(filters.branchIds);
+  const branchKey = branchIds.join(',');
+  const hasPlaceFilter = filters.regionIds.length > 0 || branchIds.length > 0;
+  // Wait for the Branch answer before the runs fetch, so a saved branch does not cost a first
+  // unfiltered fetch. A network partner never asks for branches, so their runs fetch straight away.
+  const branchReady = branchOptions.isSettled || !!user.isNetworkPartner;
+
   const runsQuery = useRouteViewerRuns({
     runDate: filters.runDate,
     clientIds: filters.clientIds,
     regionIds: filters.regionIds,
     speedIds: filters.speedIds,
     group: viewMode,
-  });
+    branchIds,
+  }, branchReady);
+  // R4 / R5 (card kevin-route-runs-region-filter-2026-12-19): the same list
+  // without the region and branch filters, so the Run List can say how many
+  // runs they hide. Only fetched while a region or branch is picked; with
+  // neither the key is the same as runsQuery's and the cache is shared.
+  const unfilteredRunsQuery = useRouteViewerRuns({
+    runDate: filters.runDate,
+    clientIds: filters.clientIds,
+    regionIds: [],
+    speedIds: filters.speedIds,
+    group: viewMode,
+    branchIds: [],
+  }, hasPlaceFilter && branchReady);
 
   // Audit 7.4: client-side courier filter. Runs SP doesn't take a
   // courier param; look up the selected courier's code from the same
@@ -232,9 +271,11 @@ export default function RunViewer() {
     queryKey: [
       'rv-run-jobs', singleRunId, filters.runDate, viewMode,
       filters.regionIds.join(','), filters.speedIds.join(','), filters.clientIds.join(','),
-      filters.courierId ?? 0, singleRunKey,
+      filters.courierId ?? 0, singleRunKey, branchKey,
     ],
-    queryFn: () => routeViewerService.getRunJobs(singleRunId!, filters.runDate, runRowJobFilters(singleRun!, runJobsFilters)),
+    // Branch narrows the grid only; runJobsFilters (shared with the run-level
+    // Assign / Transfer flows) stays without it, decision Q3.
+    queryFn: () => routeViewerService.getRunJobs(singleRunId!, filters.runDate, { ...runRowJobFilters(singleRun!, runJobsFilters), branchIds }),
     // #1002: only fetch when the selected run is actually in the visible
     // Run List. No run = no fetch = empty grid.
     enabled: singleRun != null,
@@ -263,9 +304,9 @@ export default function RunViewer() {
       queryKey: [
         'rv-run-jobs', run.id, filters.runDate, viewMode,
         filters.regionIds.join(','), filters.speedIds.join(','), filters.clientIds.join(','),
-        filters.courierId ?? 0, runRowKey(run),
+        filters.courierId ?? 0, runRowKey(run), branchKey,
       ],
-      queryFn: () => routeViewerService.getRunJobs(run.id, filters.runDate, runRowJobFilters(run, runJobsFilters)),
+      queryFn: () => routeViewerService.getRunJobs(run.id, filters.runDate, { ...runRowJobFilters(run, runJobsFilters), branchIds }),
       staleTime: 5_000,
     })),
   });
@@ -276,6 +317,8 @@ export default function RunViewer() {
   useAutoPoll(
     () => {
       runsQuery.refetch();
+      // refetch() ignores `enabled`, so only poll the unfiltered list when it is in use.
+      if (hasPlaceFilter) unfilteredRunsQuery.refetch();
       queryClient.invalidateQueries({ queryKey: ['rv-overview', filters.runDate] });
       if (singleRunId != null) {
         queryClient.invalidateQueries({ queryKey: ['rv-run-jobs', singleRunId] });
@@ -322,7 +365,7 @@ export default function RunViewer() {
   // #1002 (2026-11-09): the identity now also covers view mode, speeds,
   // clients and courier (buildRunFilterIdentity), since each of those can
   // drop the selected run out of the Run List.
-  const filterIdentity = buildRunFilterIdentity(filters, viewMode);
+  const filterIdentity = `${buildRunFilterIdentity(filters, viewMode)}|b:${branchKey}`;
   const lastFilterIdentityRef = useRef(filterIdentity);
   useEffect(() => {
     if (lastFilterIdentityRef.current === filterIdentity) return;
@@ -351,6 +394,16 @@ export default function RunViewer() {
     setJobCtxMenu(null);
     if (runAnchorRef.current != null && !next.includes(runAnchorRef.current)) runAnchorRef.current = null;
   }, [runsQuery.isSuccess, courierFilterPending, visibleRuns, selectedRunKeys]);
+
+  // R4: runs on the date the region and branch filters hide (0 = no hint).
+  const outsideFilterCount = runFilterHintCount({
+    regionIds: filters.regionIds,
+    branchIds,
+    filtered: runsQuery,
+    unfiltered: unfilteredRunsQuery,
+    courierCode: selectedCourierCode,
+    courierPending: courierFilterPending,
+  });
   const onSelectRun = useCallback((id: string, mods: { ctrl: boolean; shift: boolean }) => {
     setSelectedRunKeys((prev) => {
       if (mods.shift && runAnchorRef.current != null) {
@@ -423,16 +476,16 @@ export default function RunViewer() {
     setCtxMenu({ x: e.clientX, y: e.clientY, run });
   }, []);
 
-  const onFiltersChange = useCallback((next: FilterState) => {
-    setFilters(next);
-    const params = new URLSearchParams(searchParams);
-    params.set('runDate', next.runDate);
-    setSearchParams(params, { replace: true });
-    // Tier-2 item 9: persist filter selections (not runDate).
+  // Tier-2 item 9: persist filter selections (not runDate). R5: every write
+  // carries v: RV_FILTERS_VERSION, so the one-off saved-filter clean-up below
+  // never runs on a filter the operator set after this change.
+  const persistFilters = useCallback((next: FilterState) => {
     try {
       window.localStorage.setItem(filterStorageKey, JSON.stringify({
+        v: RV_FILTERS_VERSION,
         clientIds: next.clientIds,
         regionIds: next.regionIds,
+        branchIds: next.branchIds,
         speedIds: next.speedIds,
         courierId: next.courierId,
         activeRegionsOnly: next.activeRegionsOnly,
@@ -440,7 +493,66 @@ export default function RunViewer() {
         viewMode,
       }));
     } catch { /* quota / disabled localStorage - skip */ }
-  }, [searchParams, setSearchParams, filterStorageKey, viewMode]);
+  }, [filterStorageKey, viewMode]);
+
+  // R5: the saved filter as it was on first load, and whether the one-off
+  // clean-up has been decided (or made moot by a filter change).
+  const savedAtLoadRef = useRef({
+    version: storedIds.version,
+    regionIds: storedIds.regionIds,
+    branchIds: storedIds.branchIds,
+  });
+  const regionCleanupDoneRef = useRef(false);
+
+  const onFiltersChange = useCallback((next: FilterState) => {
+    regionCleanupDoneRef.current = true;
+    setFilters(next);
+    const params = new URLSearchParams(searchParams);
+    params.set('runDate', next.runDate);
+    setSearchParams(params, { replace: true });
+    persistFilters(next);
+  }, [searchParams, setSearchParams, persistFilters]);
+
+  // R5: a region saved before route runs matched their route's depot can now
+  // hide the whole day. On first load (today's date only, see
+  // shouldClearSavedFilters) clear such a region and branch once; every outcome
+  // but 'wait' / 'skip' writes v: RV_FILTERS_VERSION so this never runs again
+  // for the operator.
+  useEffect(() => {
+    if (regionCleanupDoneRef.current) return;
+    const decision = shouldClearSavedFilters({
+      storedVersion: savedAtLoadRef.current.version,
+      savedRegionIds: savedAtLoadRef.current.regionIds,
+      savedBranchIds: savedAtLoadRef.current.branchIds,
+      isDeepLinkDate: filters.runDate !== initialDate,
+      filtered: runsQuery,
+      unfiltered: unfilteredRunsQuery,
+    });
+    if (decision === 'wait') return;
+    regionCleanupDoneRef.current = true;
+    if (decision === 'clear') {
+      const next = { ...filters, regionIds: [], branchIds: [] };
+      setFilters(next);
+      persistFilters(next);
+    } else if (decision === 'keep') {
+      try {
+        const cur = JSON.parse(window.localStorage.getItem(filterStorageKey) || '{}');
+        window.localStorage.setItem(filterStorageKey, JSON.stringify({ ...cur, v: RV_FILTERS_VERSION }));
+      } catch { /* skip */ }
+    }
+  }, [filters, initialDate, runsQuery, unfilteredRunsQuery, persistFilters, filterStorageKey]);
+
+  // M3: a saved branch that is no longer offered (retired, or out of the
+  // user's claim) is dropped once the Branch list is in. With the switch off
+  // the saved ids stay as they are (ignored, not erased).
+  useEffect(() => {
+    if (!branchOptions.isSettled || !branchOptions.enabled) return;
+    const kept = dropStaleBranchIds(filters.branchIds, branchOptions);
+    if (kept.length === filters.branchIds.length) return;
+    const next = { ...filters, branchIds: kept };
+    setFilters(next);
+    persistFilters(next);
+  }, [branchOptions, filters, persistFilters]);
 
   // Persist viewMode changes too since it lives in the same storage key.
   useEffect(() => {
@@ -756,7 +868,11 @@ export default function RunViewer() {
           return (
             <RvOverviewBox
               runDate={filters.runDate}
-              onRegionPick={(regionId) => onFiltersChange({ ...filters, regionIds: [regionId] })}
+              // M4: never stores the Unknown pseudo-region 999; a grouped
+              // row also sets the Branch filter (filtersForOverviewPick).
+              onPick={(pick) => onFiltersChange(filtersForOverviewPick(filters, pick, branchOptions.visible))}
+              branchPickEnabled={branchOptions.visible}
+              branchIds={branchIds}
               clientIds={filters.clientIds}
               regionIds={filters.regionIds}
               speedIds={filters.speedIds}
@@ -776,6 +892,8 @@ export default function RunViewer() {
                 isLoading={runsQuery.isLoading}
                 runColorMap={runColorMap}
                 onVisibleRunsChange={(ids) => { runListVisibleRef.current = ids; }}
+                outsideFilterCount={outsideFilterCount}
+                onClearFilters={() => onFiltersChange({ ...filters, regionIds: [], branchIds: [] })}
                 onDropCourier={(run, courierCode) => {
                   // #311/#326 + #816: `from` is the dropped-on ROW's
                   // courier, so only that half of a split run moves.

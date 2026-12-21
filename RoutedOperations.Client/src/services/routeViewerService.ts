@@ -9,6 +9,8 @@
 // six. If it grows past ~500 lines, split by controller.
 
 import { buildQuery, request } from './api';
+import type { BranchFilterOptions } from '../lib/branchFilter';
+import type { OverviewRow } from '../lib/overviewBranchGroups';
 import type { LabelPayload } from '../lib/labelPrint';
 import type { AssignmentOutcome } from '../lib/assignmentToast';
 import type { CourierPosition } from '../lib/runDriverMarker';
@@ -189,6 +191,8 @@ export interface RunFilters {
   regionIds?: number[];
   speedIds?: number[];
   group?: 'Combined' | 'Inbound' | 'Outbound';
+  /** Branch filter (M3). Only sent when the Branch control is shown; [] = all. */
+  branchIds?: number[];
 }
 
 function toCsv(ids: number[] | undefined): string | undefined {
@@ -221,8 +225,21 @@ export const routeViewerService = {
   getSpeeds: (runDate: string) =>
     unwrap<Lookup[]>(`/runviewer/filters/speeds${buildQuery({ runDate })}`),
 
-  getRegions: (runDate: string) =>
-    unwrap<RegionLookup[]>(`/runviewer/filters/regions${buildQuery({ runDate })}`),
+  /** Region dropdown. `branchIds` narrows to those branches' depots plus
+   *  depots with no branch (decision Q4); ignored server-side when the
+   *  tenant's Branch filter switch is off. */
+  getRegions: (runDate: string, branchIds?: number[]) =>
+    unwrap<RegionLookup[]>(`/runviewer/filters/regions${buildQuery({ runDate, branchIds: toCsv(branchIds) })}`),
+
+  /** Branch dropdown (M3). `{ enabled, response }`: enabled = the tenant's
+   *  RouteViewer.BranchFilter switch; the list is the caller's branches. A
+   *  missing `enabled` (older server) reads as off. */
+  getBranches: async (): Promise<BranchFilterOptions> => {
+    const r = await request<{ enabled?: boolean; response?: Lookup[] }>('/runviewer/filters/branches');
+    return r.enabled === true
+      ? { enabled: true, options: (r.response ?? []).map((b) => ({ id: b.id, label: b.label })) }
+      : { enabled: false, options: [] };
+  },
 
   getSuburbs: () => unwrap<SuburbLookup[]>('/runviewer/filters/suburbs'),
 
@@ -240,6 +257,7 @@ export const routeViewerService = {
         regionIds: toCsv(filters.regionIds),
         speedIds: toCsv(filters.speedIds),
         group: filters.group,
+        branchIds: toCsv(filters.branchIds),
       })}`,
     ),
 
@@ -265,6 +283,9 @@ export const routeViewerService = {
       preAssigned?: boolean;
       /** #311/#326: the NULL-courier row of a split run. */
       unassignedOnly?: boolean;
+      /** Branch filter (M3): only the Run Jobs grid sends it. Run-level
+       *  actions (assign, transfer) act on the whole run (decision Q3). */
+      branchIds?: number[];
     },
   ) =>
     unwrap<BulkJob[]>(
@@ -278,6 +299,7 @@ export const routeViewerService = {
         courierId: filters?.courierId ?? undefined,
         preAssigned: filters?.preAssigned ? 'true' : undefined,
         unassignedOnly: filters?.unassignedOnly ? 'true' : undefined,
+        branchIds: toCsv(filters?.branchIds),
       })}`,
     ),
 
@@ -304,19 +326,9 @@ export const routeViewerService = {
       regionIds?: number[];
     },
   ) =>
-    unwrap<Array<{
-      regionId: number;
-      region: string | null;
-      total: number;
-      sortScan: number;
-      runScan: number;
-      pickedUp: number;
-      toDo: number;
-      percent: number;
-      class: string | null;
-      pallet: string | null;
-      active: boolean;
-    }>>(
+    // M4: rows carry branchId / branchName when the server groups by branch
+    // (switch on, 2+ branches). The Branch selection is never sent (Q2).
+    unwrap<OverviewRow[]>(
       `/runviewer/runs/overview${buildQuery({
         runDate,
         group: filters?.group,
@@ -665,7 +677,7 @@ export const routeViewerService = {
   /** Linehaul region overview roll-up. Wraps
    *  `RVW_stpLinehaulOverview` (has Pallet column absent from the Home
    *  variant). NP-scoped server-side. */
-  getLinehaulOverview: (runDate: string, clientIds?: string, speedIds?: string) =>
+  getLinehaulOverview: (runDate: string, clientIds?: string, speedIds?: string, branchIds?: number[]) =>
     unwrap<Array<{
       regionId: number;
       region: string | null;
@@ -678,7 +690,7 @@ export const routeViewerService = {
       class: string | null;
       pallet: string | null;
       active: boolean;
-    }>>(`/runviewer/runs/linehaul/overview${buildQuery({ runDate, clientIds, speedIds })}`),
+    }>>(`/runviewer/runs/linehaul/overview${buildQuery({ runDate, clientIds, speedIds, branchIds: toCsv(branchIds) })}`),
 
   /** tucJob ids the Linehaul run-level Assign sends: today's master
    *  job(s) first, then the legs stamped with the run. */
@@ -701,7 +713,7 @@ export const routeViewerService = {
    *  job has no scans in the last 3 days. Consumed by the Linehaul jobs
    *  table Scanned cell which parses per row and renders one chip per
    *  entry. */
-  getLinehaulJobs: (depotId: number, name: string, runDate: string) =>
+  getLinehaulJobs: (depotId: number, name: string, runDate: string, branchIds?: number[]) =>
     unwrap<Array<{
       bulkJobId: number;
       jobId: number;
@@ -712,7 +724,7 @@ export const routeViewerService = {
       qty: number | null;
       pickedUp: string | null;
       scanHistory: string | null;
-    }>>(`/runviewer/jobs/linehaul${buildQuery({ depotId, name, runDate })}`),
+    }>>(`/runviewer/jobs/linehaul${buildQuery({ depotId, name, runDate, branchIds: toCsv(branchIds) })}`),
 
   /** Linehaul run list. Wraps RVW_stpLineHaulRuns. speedIds is passed
    *  through when set - backend already accepts it on LinehaulRunListRequest
@@ -723,6 +735,7 @@ export const routeViewerService = {
     fromRegionIds?: number[],
     regionIds?: number[],
     speedIds?: number[],
+    branchIds?: number[],
   ) =>
     unwrap<Array<{
       id: number;
@@ -749,6 +762,7 @@ export const routeViewerService = {
       fromRegionIds: (fromRegionIds ?? []).join(',') || undefined,
       regionIds: (regionIds ?? []).join(',') || undefined,
       speedIds: (speedIds ?? []).join(',') || undefined,
+      branchIds: toCsv(branchIds),
     })}`),
 
   /** Pre-assign an entire run to a courier. Backs the drag-drop
