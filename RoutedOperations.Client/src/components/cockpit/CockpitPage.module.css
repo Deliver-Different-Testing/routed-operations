@@ -52,3 +52,18 @@
     transform: rotate(360deg);
   }
 }
+
+/* M3 (card kevin-route-runs-region-filter-2026-12-19): jobs the Region /
+   Branch filter hides, same look as the Route Viewer Run List hint. */
+.filterHint {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-yellow-light);
+  color: var(--mantine-color-text);
+}
+
+.filterHintClear {
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--mantine-color-anchor);
+  text-decoration: underline;
+}

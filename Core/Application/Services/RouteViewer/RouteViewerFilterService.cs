@@ -23,7 +23,9 @@ public class RouteViewerFilterService(
     INpScopeResolver scopeResolver,
     IBranchScopeGuard branchGuard,
     IHttpContextAccessor httpContextAccessor,
-    ILogger<RouteViewerFilterService> logger) : BaseService(contextFactory)
+    ILogger<RouteViewerFilterService> logger,
+    // Optional so callers built without it (tests) behave as the Branch filter switch being OFF.
+    IBranchFilterNormaliser? branchFilter = null) : BaseService(contextFactory)
 {
     /// <summary>
     /// GET /api/runviewer/filters/clients - client dropdown for the
@@ -82,14 +84,52 @@ public class RouteViewerFilterService(
     /// SP returns siteID, Name, Active. Active is carried through as
     /// `active` so the frontend "Active regions only" box can hide
     /// inactive regions (Steve 2026-11-27, Cheetah Phoenix / Las Vegas).</summary>
-    public async Task<List<RegionLookupDto>> GetRegionListAsync(DateTime? runDate)
+    /// <remarks>branchIds (card kevin-route-runs-region-filter-2026-12-19): with the tenant switch on and
+    /// branches selected, only depots of those branches plus depots with no branch (decision Q4: a NULL-branch
+    /// depot shows under every branch). The proc returns BranchId from 20261221160100 onward.</remarks>
+    public async Task<List<RegionLookupDto>> GetRegionListAsync(DateTime? runDate, string? branchIds = null)
     {
+        var branches = branchFilter is null ? BranchFilter.None : await branchFilter.NormaliseAsync(branchIds);
+        if (branches.NoRows) return [];
+
         var raw = await Context.Database.SqlQueryRaw<RawRegionRow>(
             @"EXEC dbo.RVW_stpBulkRegions @RunDate = @RunDate",
             SpParam.Of("@RunDate", runDate))
             .ToListAsync();
 
-        return [.. raw.Select(r => ToRegionLookup(r.siteID, r.Name, r.Active))];
+        var set = BranchFilterNormaliser.Parse(branches.Branches);
+        return [.. raw
+            .Where(r => DepotInBranches(r.BranchId, set))
+            .Select(r => ToRegionLookup(r.siteID, r.Name, r.Active))];
+    }
+
+    /// <summary>Depot kept for a Branch selection: no selection, a depot with no branch, or a selected branch.</summary>
+    public static bool DepotInBranches(int? depotBranchId, IReadOnlyCollection<int> selected) =>
+        selected.Count == 0 || depotBranchId is null || selected.Contains(depotBranchId.Value);
+
+    /// <summary>
+    /// GET /api/runviewer/filters/branches - Branch dropdown. Enabled = the tenant's RouteViewer.BranchFilter
+    /// switch. Rows = active tblBranch rows by name; a branch-limited caller gets only their own branches.
+    /// Disabled = no rows (the screen hides the control).
+    /// </summary>
+    public async Task<(bool Enabled, List<LookupDto> Rows)> GetBranchListAsync()
+    {
+        if (branchFilter is null || !await branchFilter.IsEnabledAsync()) return (false, []);
+        // Network partners are never branch limited and never see the control, so they get no branch names either.
+        var user = httpContextAccessor.HttpContext?.User;
+        if (user is not null && CallerLane.IsNetworkPartner(user)) return (false, []);
+
+        var query = Context.TblBranches.AsNoTracking().Where(b => b.Active);
+        if (branchGuard.IsRestricted)
+        {
+            var claim = branchGuard.BranchIds;
+            query = query.Where(b => claim.Contains(b.BranchId));
+        }
+        var rows = await query
+            .OrderBy(b => b.Name)
+            .Select(b => new LookupDto { id = b.BranchId, label = b.Name })
+            .ToListAsync();
+        return (true, rows);
     }
 
     /// <summary>Maps one RVW_stpBulkRegions row to the region dropdown DTO.
@@ -103,7 +143,7 @@ public class RouteViewerFilterService(
     // binds correctly. Extra columns SP returns are ignored.
     private class RawClientRow { public int ClientID { get; set; } public string? ClientCode { get; set; } }
     private class RawSpeedRow  { public int SpeedId { get; set; }  public string? Name { get; set; } }
-    private class RawRegionRow { public int siteID { get; set; }   public string? Name { get; set; } public bool Active { get; set; } }
+    private class RawRegionRow { public int siteID { get; set; }   public string? Name { get; set; } public bool Active { get; set; } public int? BranchId { get; set; } }
     private class RawTopUpRow  { public int TopUpServiceID { get; set; } public string? TopUpServiceName { get; set; } }
 
     /// <summary>GET /api/runviewer/filters/suburbs - full suburb list

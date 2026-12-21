@@ -1,4 +1,5 @@
 import { completion } from '../../lib/routeProgress';
+import { overviewRowsByRegion } from '../../lib/overviewBranchGroups';
 import { useQuery } from '@tanstack/react-query';
 import { Box, Text } from '@mantine/core';
 import { routeViewerService, type BulkRun } from '../../services/routeViewerService';
@@ -47,7 +48,7 @@ export function RvSummaryStrip({ runDate, runs, clientIds, regionIds, speedIds }
     { label: 'To do', value: loaded ? sum((r) => r.toDo) : null, tone: 'plain' },
     { label: 'Runs with nobody assigned', value: summariseToday(runs, []).unassignedRuns, tone: 'warn' },
     { label: 'Regions complete', value: loaded
-      ? rows.filter((r) => completion(r.total, r.toDo).state === 'complete').length
+      ? overviewRowsByRegion(rows).filter((r) => completion(r.total, r.toDo).state === 'complete').length
       : null, tone: 'good' },
   ];
 

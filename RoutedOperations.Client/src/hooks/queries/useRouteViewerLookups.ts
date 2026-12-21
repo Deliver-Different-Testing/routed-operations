@@ -24,7 +24,11 @@ import { useAuth } from '../../context/AuthContext';
 // tenant switch on the shared cookie), which is how Steve saw NZ regions
 // on a US medical URL. Keying per tenant localises the cache and forces
 // a fresh fetch on tenant change.
-export function useRouteViewerLookups(runDate: string, enabled: boolean = true) {
+//
+// `branchIds` (M3 Branch filter) narrows the Region list to those branches'
+// depots plus depots with no branch. Callers pass only the ids actually sent
+// (useBranchFilterOptions().effective), so [] = the full list as before.
+export function useRouteViewerLookups(runDate: string, enabled: boolean = true, branchIds: number[] = []) {
   const user = useAuth();
   const tenantKey = user.currentTenantId ?? 0;
 
@@ -39,8 +43,8 @@ export function useRouteViewerLookups(runDate: string, enabled: boolean = true) 
         enabled: enabled && !!runDate,
       },
       {
-        queryKey: ['rv-lookups', 'regions', tenantKey, runDate],
-        queryFn: () => routeViewerService.getRegions(runDate),
+        queryKey: ['rv-lookups', 'regions', tenantKey, runDate, branchIds.join(',')],
+        queryFn: () => routeViewerService.getRegions(runDate, branchIds),
         enabled: enabled && !!runDate,
       },
       {
@@ -56,6 +60,8 @@ export function useRouteViewerLookups(runDate: string, enabled: boolean = true) 
     clients: clientsQ.data ?? [],
     regions: regionsQ.data ?? [],
     speeds: speedsQ.data ?? [],
+    /** The Region list is the answer for the current date + branches (the query has no placeholderData). */
+    regionsReady: regionsQ.isSuccess,
     isLoading: results.some((q) => q.isLoading),
     isFetching: results.some((q) => q.isFetching),
     errors: results.map((q) => q.error).filter(Boolean) as Error[],

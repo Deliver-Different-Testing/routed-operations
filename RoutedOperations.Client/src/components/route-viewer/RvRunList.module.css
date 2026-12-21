@@ -171,3 +171,17 @@
     padding-inline: 0.2rem;
   }
 }
+
+/* R4: "N runs on this date are outside your filter" hint above the run list. */
+.filterHint {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-yellow-light);
+  color: var(--mantine-color-text);
+}
+
+.filterHintClear {
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--mantine-color-anchor);
+  text-decoration: underline;
+}

@@ -264,4 +264,7 @@ export interface JobFilters {
   regionIds: number[];
   ourRefs: string[];
   speeds: number[];
+  /** M3 Branch filter (card kevin-route-runs-region-filter-2026-12-19). [] = all.
+   *  Optional so presets saved before it load as "all branches". */
+  branchIds?: number[];
 }

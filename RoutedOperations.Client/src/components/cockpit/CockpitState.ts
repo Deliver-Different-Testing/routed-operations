@@ -74,6 +74,7 @@ const initialState: CockpitState = {
     regionIds: [],
     ourRefs: [],
     speeds: [],
+    branchIds: [],
   },
   jobs: [],
   runs: [],

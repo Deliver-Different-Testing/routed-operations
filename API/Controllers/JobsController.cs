@@ -27,16 +27,18 @@ public class JobsController(
     HdJobSyncService hdJobSyncService,
     RunEtaService runEtaService) : BaseController
 {
-    // GET /api/jobs?date=&clientIds=&regionIds=&ourRefs=&speeds=
+    // GET /api/jobs?date=&clientIds=&regionIds=&ourRefs=&speeds=&branchIds=
+    // branchIds is ignored unless the tenant's RouteViewer.BranchFilter switch is on.
     [HttpGet]
     public async Task<IActionResult> Get(
         [FromQuery] DateTime? date,
         [FromQuery] string? clientIds,
         [FromQuery] string? regionIds,
         [FromQuery] string? ourRefs,
-        [FromQuery] string? speeds)
+        [FromQuery] string? speeds,
+        [FromQuery] string? branchIds = null)
     {
-        var jobs = await jobService.GetBulkJobsAsync(date, clientIds, regionIds, ourRefs, speeds);
+        var jobs = await jobService.GetBulkJobsAsync(date, clientIds, regionIds, ourRefs, speeds, branchIds);
         return Ok(new { BulkJobs = jobs, MaxJsonLength = int.MaxValue });
     }
 

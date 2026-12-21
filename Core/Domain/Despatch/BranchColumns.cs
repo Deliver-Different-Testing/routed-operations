@@ -21,6 +21,9 @@ public class TblBranch
 
     public bool Active { get; set; }
 
+    /// <summary>Display name (Route Viewer Branch filter dropdown).</summary>
+    public string Name { get; set; }
+
     /// <summary>The tblSite this branch maps to; a leg whose pickup or delivery suburb is on it belongs to the branch.</summary>
     public int? SiteId { get; set; }
 }

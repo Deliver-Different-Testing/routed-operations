@@ -44,12 +44,29 @@ public class RunViewerFilterController(
         return Ok(new { response = rows });
     }
 
-    /// <summary>GET /api/runviewer/filters/regions?runDate=</summary>
+    /// <summary>GET /api/runviewer/filters/regions?runDate=&amp;branchIds=
+    /// branchIds narrows to those branches' depots plus depots with no branch; ignored when the
+    /// tenant's Branch filter switch is off.</summary>
     [HttpGet("regions")]
-    public async Task<IActionResult> GetRegions([FromQuery] DateTime? runDate)
+    public async Task<IActionResult> GetRegions([FromQuery] DateTime? runDate, [FromQuery] string? branchIds = null)
     {
-        var rows = await filterService.GetRegionListAsync(runDate);
+        var rows = await filterService.GetRegionListAsync(runDate, branchIds);
         return Ok(new { response = rows });
+    }
+
+    /// <summary>GET /api/runviewer/filters/branches - Branch dropdown.
+    /// Shape: { enabled, response: [{ id, label }] }. Same `response` list as the other lookups, plus
+    /// `enabled` (the tenant's RouteViewer.BranchFilter switch) so the screen knows whether to show the
+    /// control; disabled always comes with an empty list.
+    /// Route Builder shows the same Branch control, so this action also admits ro-route-builder. The action-level
+    /// RequireFeature replaces the controller's list for this action only; the other lookups stay Route Viewer only.
+    /// RouteViewer.Read (staff or partner) already admits every RouteBuilder.Read caller (tenant staff).</summary>
+    [HttpGet("branches")]
+    [RequireFeature("ro-route-viewer-runs", "ro-scan-manager", "ro-print-manager", "ro-linehaul", "ro-route-builder")]
+    public async Task<IActionResult> GetBranches()
+    {
+        var (enabled, rows) = await filterService.GetBranchListAsync();
+        return Ok(new { enabled, response = rows });
     }
 
     /// <summary>GET /api/runviewer/filters/suburbs - full suburb list
