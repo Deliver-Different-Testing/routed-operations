@@ -448,6 +448,7 @@ public partial class BulkImportServiceV2
         List<int> createdJobIds = [];
         List<BulkImportJobCreateDto> failedJobs = [.. refusedByReference];
         var successfulJobCount = 0;
+        var bookedWarnings = new List<string>(); // UC #1194: booked rows whose follow-up step failed
 
         // NZ truck rows take the direct-insert path; everything else stays in
         // the loop below. US and files with no truck speed keep every row here.
@@ -644,15 +645,20 @@ public partial class BulkImportServiceV2
                     successfulJobCount++;
                     Log.Information("Successfully created NZ on-demand job: {JobJobNumber}", job.JobNumber);
 
-                    var tucJobId = await Context.TucJobs
-                        .Where(j => j.UcjbNumber == job.JobNumber)
-                        .OrderByDescending(j => j.UcjbId)
-                        .Select(j => j.UcjbId)
-                        .FirstOrDefaultAsync();
+                    // UC #1194: the SP has committed the job. Anything failing from
+                    // here on is a warning on an imported row, not a failed row.
+                    var tucJobId = 0;
+                    AddIfWarning(bookedWarnings, await RunAfterBookingAsync(job.JobNumber, "its delivery note and items were not saved", async () =>
+                        tucJobId = await Context.TucJobs
+                            .Where(j => j.UcjbNumber == job.JobNumber)
+                            .OrderByDescending(j => j.UcjbId)
+                            .Select(j => j.UcjbId)
+                            .FirstOrDefaultAsync()));
 
                     if (!string.IsNullOrWhiteSpace(job.Notes) && tucJobId > 0)
                     {
-                        await InsertJobDeliveryNote(tucJobId, job.Notes, contactId);
+                        AddIfWarning(bookedWarnings, await RunAfterBookingAsync(job.JobNumber, "the delivery note was not saved",
+                            () => InsertJobDeliveryNote(tucJobId, job.Notes, contactId)));
                     }
 
                     if (tucJobId > 0)
@@ -714,8 +720,10 @@ public partial class BulkImportServiceV2
                         @return: "0",
                         courierNotes: string.Empty,
                         clientNotes: job.Notes ?? string.Empty,
-                        pickupNotes: string.Empty,
-                        deliveryNotes: string.Empty,
+                        // UC #1194: NULL, not ''. The SP only tests IS NOT NULL, so ''
+                        // wrote an empty Pickup Notes and Delivery Notes row per job.
+                        pickupNotes: null,
+                        deliveryNotes: null,
                         fromContactName: job.FromContact ?? string.Empty,
                         fromPhoneNumber: string.Empty,
                         toContactName: job.ToContact ?? string.Empty,
@@ -796,43 +804,49 @@ public partial class BulkImportServiceV2
 
                         job.JobNumber = job.JobNumber;
 
+                        // UC #1194: the SP has committed the job. A failure in the
+                        // steps below is a warning on an imported row, not a failed row.
                         if (request.ImportAsCompleted)
                         {
-                            var tucJob = await Context.TucJobs.FindAsync(jobIdParam.Value.Value);
-                            if (tucJob != null)
+                            AddIfWarning(bookedWarnings, await RunAfterBookingAsync(job.JobNumber, "it was not marked completed", async () =>
                             {
-                                var contact = await Context.TucClientContacts
-                                    .Where(c => c.UcctId == contactId)
-                                    .Select(c => new { c.UcctFirstname, c.UcctSurname, c.UcctEmail })
-                                    .FirstOrDefaultAsync();
+                                var tucJob = await Context.TucJobs.FindAsync(jobIdParam.Value.Value);
+                                if (tucJob != null)
+                                {
+                                    var contact = await Context.TucClientContacts
+                                        .Where(c => c.UcctId == contactId)
+                                        .Select(c => new { c.UcctFirstname, c.UcctSurname, c.UcctEmail })
+                                        .FirstOrDefaultAsync();
 
-                                var userName = contact != null
-                                    ? $"{contact.UcctFirstname} {contact.UcctSurname} ({contact.UcctEmail})"
-                                    : $"ContactID: {contactId}";
+                                    var userName = contact != null
+                                        ? $"{contact.UcctFirstname} {contact.UcctSurname} ({contact.UcctEmail})"
+                                        : $"ContactID: {contactId}";
 
-                                var completedAt = TimeZoneUtility.GetTenantNow(_httpContextAccessor); // #881 F3
-                                var completionNote = $"\n[BulkImport] Job imported as completed by {userName} on {BulkImportNoteTime.Format(completedAt)}.";
+                                    var completedAt = TimeZoneUtility.GetTenantNow(_httpContextAccessor); // #881 F3
+                                    var completionNote = $"\n[BulkImport] Job imported as completed by {userName} on {BulkImportNoteTime.Format(completedAt)}.";
 
-                                tucJob.UcjbStatus = 6;
-                                tucJob.UcjbComplTime = completedAt;
-                                tucJob.UcjbPodname = userName;
-                                tucJob.UcjbNotes = string.IsNullOrEmpty(tucJob.UcjbNotes)
-                                    ? completionNote
-                                    : tucJob.UcjbNotes + completionNote;
-                                tucJob.UcjbJobDone = true;
-                                tucJob.TrackingMethod = null;
-                                tucJob.TrackingEmail = null;
-                                tucJob.TrackingMobile = null;
-                                tucJob.ProofOfDelivery = null;
-                                tucJob.ProofOfDeliveryEmail = null;
-                                tucJob.ProofOfDeliveryMobile = null;
+                                    tucJob.UcjbStatus = 6;
+                                    tucJob.UcjbComplTime = completedAt;
+                                    tucJob.UcjbPodname = userName;
+                                    tucJob.UcjbNotes = string.IsNullOrEmpty(tucJob.UcjbNotes)
+                                        ? completionNote
+                                        : tucJob.UcjbNotes + completionNote;
+                                    tucJob.UcjbJobDone = true;
+                                    tucJob.TrackingMethod = null;
+                                    tucJob.TrackingEmail = null;
+                                    tucJob.TrackingMobile = null;
+                                    tucJob.ProofOfDelivery = null;
+                                    tucJob.ProofOfDeliveryEmail = null;
+                                    tucJob.ProofOfDeliveryMobile = null;
 
-                                await Context.SaveChangesAsync();
-                                Log.Information("Marked US job {JobJobNumber} (ID: {Value}) as completed during import", job.JobNumber, jobIdParam.Value);
-                            }
+                                    await Context.SaveChangesAsync();
+                                    Log.Information("Marked US job {JobJobNumber} (ID: {Value}) as completed during import", job.JobNumber, jobIdParam.Value);
+                                }
+                            }));
                         }
 
-                        await InsertJobDeliveryNote(jobIdParam.Value.Value, job.Notes, contactId);
+                        AddIfWarning(bookedWarnings, await RunAfterBookingAsync(job.JobNumber, "the delivery note was not saved",
+                            () => InsertJobDeliveryNote(jobIdParam.Value.Value, job.Notes, contactId)));
 
                         itemJobs.Add(ToItemJob(jobIdParam.Value.Value, job));
 
@@ -862,6 +876,7 @@ public partial class BulkImportServiceV2
             response.Messages.Add(new MessageDto { Message = warning });
         foreach (var warning in await InsertP2PItems(itemJobs))
             response.Messages.Add(new MessageDto { Message = warning });
+        response.Warnings.AddRange(bookedWarnings);
 
         return ReportOnDemandOutcome(response, successfulJobCount, failedJobs);
     }

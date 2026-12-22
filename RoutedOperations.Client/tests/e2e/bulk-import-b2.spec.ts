@@ -52,7 +52,7 @@ const usRow = (n: number, patch: Row = {}): Row => ({
   ...patch,
 });
 
-interface Captured { body: any | null; importCalls: number }
+interface Captured { body: any | null; importCalls: number; duplicateCheck: any | null }
 
 interface Options {
   us?: boolean;
@@ -61,11 +61,13 @@ interface Options {
   depots?: unknown[];
   importStatus?: number;
   importResponse?: unknown;
+  // UC #1194: what /duplicate-check answers. Default: nothing flagged.
+  duplicateRows?: unknown[];
 }
 
 async function mockWizard(page: Page, rows: Row[], options: Options = {}): Promise<Captured> {
   const us = options.us ?? false;
-  const captured: Captured = { body: null, importCalls: 0 };
+  const captured: Captured = { body: null, importCalls: 0, duplicateCheck: null };
   const client = { id: 1, code: 'EXMPL', name: 'Example Client', isUsTenant: us };
   if (us) await applyUserOverride(page, { isUsTenant: true });
 
@@ -103,6 +105,10 @@ async function mockWizard(page: Page, rows: Row[], options: Options = {}): Promi
   await page.route(/\/api\/address\/locations\/zipcodes/, (r) =>
     json(r, { ...env, locations: options.depots ?? [] }));
   await page.route(/\/api\/address\/zip-polygons/, (r) => json(r, { ...env, zones: [] }));
+  await page.route(/\/api\/bulk-import\/duplicate-check/, (r) => {
+    captured.duplicateCheck = r.request().postDataJSON();
+    return json(r, { ...env, rows: options.duplicateRows ?? [] });
+  });
   await page.route(/\/api\/bulk-import\/import/, (r) => {
     captured.body = r.request().postDataJSON();
     captured.importCalls += 1;
@@ -123,7 +129,7 @@ async function openOnDemand(page: Page) {
 }
 
 async function next(page: Page, heading: string | RegExp) {
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await clickNext(page);
   await expect(page.getByText(heading).first()).toBeVisible();
 }
 
@@ -133,7 +139,15 @@ async function importAll(page: Page, us = false) {
   await next(page, 'Fix Addresses');
   await next(page, us ? 'Select Regions' : 'Select Depots');
   await next(page, us ? /Boston/ : /Central/);
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await clickNext(page);
+}
+
+// The step being left is still fading out (Mantine transition) for a moment, so
+// two Next buttons can be on the page. Click once the old one has gone.
+async function clickNext(page: Page) {
+  const nextButton = page.getByRole('button', { name: 'Next', exact: true });
+  await expect(nextButton).toHaveCount(1);
+  await nextButton.click();
 }
 
 test.describe('New Import wizard (package B2)', () => {
@@ -215,7 +229,7 @@ test.describe('New Import wizard (package B2)', () => {
     await next(page, 'Fix Addresses');
     await next(page, 'Select Depots');
     await next(page, /Central/);
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await clickNext(page);
     await expect.poll(() => captured.body).not.toBeNull();
     expect(captured.body.jobs.map((j: any) => j.toSuburb)).toEqual(['Devonport', 'Otahuhu']);
   });
@@ -246,3 +260,80 @@ test.describe('New Import wizard (package B2)', () => {
     expect(captured.body.jobs.map((j: any) => j.toZipCode)).toEqual(['02110', '02110']);
   });
 });
+
+// UC #1194. SCOPE as above: the server half (warnings on a booked row, the
+// duplicate rule) is pinned by BulkP2PJobPinTests.PostBooking and
+// BulkP2PJobPinTests.DuplicateCheck.
+test.describe('New Import wizard (UC #1194)', () => {
+  const noteWarning = 'Job B2-1 booked, but the delivery note was not saved: The job could not be saved.';
+
+  test('a row booked with a warning is counted as imported and the warning shows on the summary', async ({ page }) => {
+    const captured = await mockWizard(page, [nzRow(1), nzRow(2)], {
+      importResponse: { ...env, clientId: 1, bookDate: '2031-01-01', speedId: 3, jobs: [], warnings: [noteWarning] },
+    });
+    await openOnDemand(page);
+    await importAll(page);
+    await expect(page.getByTestId('summary-warning')).toHaveText(noteWarning);
+    await expect(page.getByText('Confirm km-rated jobs')).toHaveCount(0);
+    await expect(page.getByText('Imported', { exact: true }).locator('xpath=..')).toContainText('2');
+    expect(captured.duplicateCheck).toBeNull();
+  });
+
+  test('an on-demand row the server hands back goes to the summary with its reason, not to the km-rated review', async ({ page }) => {
+    const captured = await mockWizard(page, [nzRow(1), nzRow(2)], {
+      importResponse: {
+        ...env, clientId: 1, bookDate: '2031-01-01', speedId: 3,
+        jobs: [{ ...nzRowDto(2), success: true, errorMessage: 'Rate not found' }],
+      },
+    });
+    await openOnDemand(page);
+    await importAll(page);
+    await expect(page.getByTestId('summary-reason')).toHaveText('Rate not found');
+    await expect(page.getByText('Confirm km-rated jobs')).toHaveCount(0);
+    expect(captured.duplicateCheck).toBeNull();
+  });
+
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  test.skip('rows that look like existing jobs are skipped unless ticked, and the skips are on the summary', async ({ page }) => {
+    const captured = await mockWizard(page, [nzRow(1), nzRow(2), nzRow(3)], {
+      duplicateRows: [
+        { rowIndex: 0, matches: [{ jobNumber: 'ZZT881B', statusId: 0, status: 'Booked', bookedTime: '2031-01-01T15:38:00', archived: false }] },
+        { rowIndex: 1, matches: [{ jobNumber: 'ZZT881D', statusId: 0, status: 'Booked', bookedTime: '2031-01-01T16:27:00', archived: false }] },
+      ],
+    });
+    await openOnDemand(page);
+    await importAll(page);
+
+    await expect(page.getByText('Possible duplicate jobs')).toBeVisible();
+    await expect(page.getByTestId('duplicate-row')).toHaveCount(2);
+    await expect(page.getByTestId('duplicate-row').first()).toContainText('ZZT881B (Booked');
+    expect(captured.importCalls).toBe(0);
+    expect(captured.duplicateCheck.clientId).toBe(1);
+    expect(captured.duplicateCheck.rows.map((r: any) => r.toAddress)).toEqual(['1 Sample Street', '2 Sample Street', '3 Sample Street']);
+
+    // Both start unticked; tick row 2 to book it anyway.
+    await expect(page.getByRole('checkbox', { name: 'Import row 1 anyway' })).not.toBeChecked();
+    await page.getByRole('checkbox', { name: 'Import row 2 anyway' }).check();
+    await page.getByRole('button', { name: 'Import selected' }).click();
+
+    await expect.poll(() => captured.body).not.toBeNull();
+    expect(captured.body.jobs.map((j: any) => j.jobNumber)).toEqual(['B2-2', 'B2-3']);
+    await expect(page.getByTestId('summary-reason')).toHaveText('Skipped - possible duplicate of ZZT881B');
+  });
+
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  test.skip('with no likely duplicates there is no extra step and every row is sent', async ({ page }) => {
+    const captured = await mockWizard(page, [nzRow(1), nzRow(2), nzRow(3)]);
+    await openOnDemand(page);
+    await importAll(page);
+    await expect.poll(() => captured.body).not.toBeNull();
+    expect(captured.duplicateCheck).not.toBeNull();
+    expect(captured.body.jobs.map((j: any) => j.jobNumber)).toEqual(['B2-1', 'B2-2', 'B2-3']);
+    await expect(page.getByText('Possible duplicate jobs')).toHaveCount(0);
+  });
+});
+
+// The server's copy of an nzRow, as /import hands a row back.
+function nzRowDto(n: number) {
+  return { jobNumber: `B2-${n}`, toAddress: `${n} Sample Street`, toSuburb: 'Otahuhu', toPostCode: '1062' };
+}

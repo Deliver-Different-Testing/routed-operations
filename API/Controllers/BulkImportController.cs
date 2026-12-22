@@ -265,6 +265,31 @@ public class BulkImportController(
         }
     }
 
+    // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+    // // POST /api/bulk-import/duplicate-check (UC #1194) - which rows look like jobs
+    // // the client already has on the same day (tucJob + tucJobArchive, not
+    // // cancelled). Writes nothing. The wizard asks before it books so the operator
+    // // can skip them. Scoped to clients the caller may act for, like reference-check.
+    // [HttpPost("duplicate-check")]
+    // public async Task<IActionResult> CheckDuplicates([FromBody] BulkDuplicateCheckRequest request)
+    // {
+    //     try
+    //     {
+    //         LogRequestStart(request.MessageId);
+    //         if (!ModelState.IsValid)
+    //         {
+    //             return HandleBulkInvalidModelState(request.MessageId);
+    //         }
+    //
+    //         return HandleBulkResponse(await bulkService.CheckDuplicates(GetCurrentContactId(), request));
+    //     }
+    //     catch (Exception e)
+    //     {
+    //         logger.LogError(e, "CheckDuplicates failed");
+    //         throw;
+    //     }
+    // }
+
     // POST /api/bulk-import/staff-import - NZ internal-staff direct tucJob
     // insert. Auth gate mirrors BulkImportHyper's BulkController.StaffImport:
     // requires Internal claim + CountryCode == NZ, otherwise returns 403
