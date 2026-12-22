@@ -10,6 +10,9 @@ public class StaffImportResponse(Guid messageId) : BaseResponse(messageId)
     public int SuccessCount { get; set; }
     public int FailedCount { get; set; }
     public List<FailedJobDto> FailedJobs { get; set; } = new List<FailedJobDto>();
+
+    // UC #1194: booked rows whose follow-up step failed. Counted in SuccessCount, not FailedJobs.
+    public List<string> Warnings { get; set; } = new();
 }
 
 public class FailedJobDto

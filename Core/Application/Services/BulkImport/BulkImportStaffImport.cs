@@ -475,16 +475,20 @@ public partial class BulkImportServiceV2
                     successCount++;
                     Log.Information("({RequestMessageId}) [StaffImport] Row {RowNumber}: Successfully created NZ job {JobNumber}", request.MessageId, rowNumber, jobNumber);
 
-                    // Look up the created job ID for notes and job items
-                    var staffTucJobId = await Context.TucJobs
-                        .Where(j => j.UcjbNumber == jobNumber)
-                        .OrderByDescending(j => j.UcjbId)
-                        .Select(j => j.UcjbId)
-                        .FirstOrDefaultAsync();
+                    // Look up the created job ID for notes and job items.
+                    // UC #1194: the job is committed; a failure from here is a warning, not a failed row.
+                    var staffTucJobId = 0;
+                    AddIfWarning(response.Warnings, await RunAfterBookingAsync(jobNumber, "its delivery note and items were not saved", async () =>
+                        staffTucJobId = await Context.TucJobs
+                            .Where(j => j.UcjbNumber == jobNumber)
+                            .OrderByDescending(j => j.UcjbId)
+                            .Select(j => j.UcjbId)
+                            .FirstOrDefaultAsync()));
 
                     if (!string.IsNullOrWhiteSpace(notes) && staffTucJobId > 0)
                     {
-                        await InsertJobDeliveryNote(staffTucJobId, notes, contactId);
+                        AddIfWarning(response.Warnings, await RunAfterBookingAsync(jobNumber, "the delivery note was not saved",
+                            () => InsertJobDeliveryNote(staffTucJobId, notes, contactId)));
                     }
 
                     if (staffTucJobId > 0)
@@ -593,8 +597,9 @@ public partial class BulkImportServiceV2
                             @return: "0",
                             courierNotes: string.Empty,
                             clientNotes: notes ?? string.Empty,
-                            pickupNotes: string.Empty,
-                            deliveryNotes: string.Empty,
+                            // UC #1194: NULL, not '' (the SP writes a note row for any non-NULL value).
+                            pickupNotes: null,
+                            deliveryNotes: null,
                             fromContactName: contact ?? string.Empty,
                             fromPhoneNumber: string.Empty,
                             toContactName: toContact ?? string.Empty,
@@ -693,21 +698,28 @@ public partial class BulkImportServiceV2
 
                         if (!string.IsNullOrWhiteSpace(notes))
                         {
-                            await InsertJobDeliveryNote(jobIdParam.Value.Value, notes, contactId);
+                            // UC #1194: the job is committed; a failed note is a warning, not a failed row.
+                            AddIfWarning(response.Warnings, await RunAfterBookingAsync(jobNumber, "the delivery note was not saved",
+                                () => InsertJobDeliveryNote(jobIdParam.Value.Value, notes, contactId)));
                         }
 
                         // A speed of 4+ digits is a schedule booking: the proc returns a
                         // tblBulkJob id, not a tucJob id, so its items stay on the bulk
                         // proc. Same split as the booking page (JobRepository.cs:4861).
+                        // UC #1194: the items go in after the booking, so a failure here is a
+                        // warning too, not a failed row.
                         if (scheduleBooking)
                         {
-                            for (var qi = 0; qi < itemQuantity; qi++)
+                            AddIfWarning(response.Warnings, await RunAfterBookingAsync(jobNumber, "not all of its items were saved", async () =>
                             {
-                                await Context.Procedures.NET_stpBulkJobItems_InsertAsync(
-                                    jobIdParam.Value.Value, qi, 1, weight, null, null, null,
-                                    null, null, null, null, null,
-                                    notes, null, $"{jobNumber}-{qi + 1}");
-                            }
+                                for (var qi = 0; qi < itemQuantity; qi++)
+                                {
+                                    await Context.Procedures.NET_stpBulkJobItems_InsertAsync(
+                                        jobIdParam.Value.Value, qi, 1, weight, null, null, null,
+                                        null, null, null, null, null,
+                                        notes, null, $"{jobNumber}-{qi + 1}");
+                                }
+                            }));
                         }
                         else
                         {
