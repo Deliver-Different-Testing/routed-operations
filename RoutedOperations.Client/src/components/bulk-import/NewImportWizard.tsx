@@ -18,6 +18,9 @@ import { TruckPreviewModal } from './TruckPreviewModal';
 import { KmRatedReviewModal } from './KmRatedReviewModal';
 import { BookPickupModal } from './BookPickupModal';
 import { ImportSummaryModal } from './ImportSummaryModal';
+// UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+// import { DuplicateReviewModal, type DuplicateReviewRow } from './DuplicateReviewModal';
+import type { DuplicateReviewRow } from './DuplicateReviewModal';
 import {
   includedDepotBuckets,
   initialWizardState,
@@ -85,11 +88,23 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
   // updates); the ref is the source of truth for the "current known failed
   // rows" that the merge should append to.
   const failedImportJobsRef = useRef<BulkImportJobCreateDto[]>([]);
+  // UC #1194. Booked rows whose follow-up step failed (the server's
+  // response.warnings). They count as imported and are listed on the summary.
+  // Ref for the same stale-closure reason as above.
+  const importWarningsRef = useRef<string[]>([]);
+  const [importWarnings, setImportWarnings] = useState<string[]>([]);
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  // // UC #1194. Rows of the current depot that /duplicate-check flagged.
+  // const [duplicateRows, setDuplicateRows] = useState<DuplicateReviewRow[]>([]);
 
   function reset() {
     dispatch({ type: 'RESET' });
     perDepotResultsRef.current = [];
     failedImportJobsRef.current = [];
+    importWarningsRef.current = [];
+    setImportWarnings([]);
+    // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+    // setDuplicateRows([]);
   }
 
   function handleClose() {
@@ -173,12 +188,18 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
       });
   }
 
+  function firstPassCandidates(bucket: DepotBucket | undefined): { rowIndex: number; job: BulkImportJobCreateDto }[] {
+    // No bucket iteration (edge case: everything went to unmatched / empty).
+    return bucket ? bucketJobs(bucket) : buildJobs(state, isUs).map((job, rowIndex) => ({ rowIndex, job }));
+  }
+
   // Build the /import payload for a specific depot cursor. When
   // isKmRatedSecondPass is true, we ship state.kmRatedRows filtered by the
   // operator's selection (matches BulkImportHyper's re-fire path).
   function buildDepotPayload(
     depotIndex: number,
-    isKmRatedSecondPass: boolean
+    isKmRatedSecondPass: boolean,
+    skipRowIndexes: ReadonlySet<number> = new Set()
   ): BulkImportRequest | null {
     if (!state.client || !state.parsed) return null;
     const included = includedBuckets();
@@ -186,12 +207,12 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
     let jobs: BulkImportJobCreateDto[];
     if (isKmRatedSecondPass) {
       jobs = state.kmRatedRows.filter((_, i) => state.kmRatedSelected.has(i));
-    } else if (bucket) {
-      // Project only the rows belonging to this bucket.
-      jobs = bucketJobs(bucket).map((c) => c.job);
     } else {
-      // No bucket iteration (edge case: everything went to unmatched / empty).
-      jobs = buildJobs(state, isUs);
+      // Project only the rows belonging to this bucket (or every row when
+      // there is no bucket), less the duplicates the operator chose to skip.
+      jobs = firstPassCandidates(bucket)
+        .filter((c) => !skipRowIndexes.has(c.rowIndex))
+        .map((c) => c.job);
     }
     // Forward the previously-returned pickupJob back into the second-pass
     // /import so BulkImportJobFactory can accumulate PickupJob.Quantity += qty
@@ -267,7 +288,11 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
       && (state.clientSettings?.createBulkHomeDeliveryPickup ?? false);
     if (hasPickup) {
       dispatch({ type: 'GOTO', step: 'bookPickup' });
-    } else if (totalFailed > 0 || state.failedImportJobs.length > 0) {
+    } else if (
+      totalFailed > 0
+      || state.failedImportJobs.length > 0
+      || importWarningsRef.current.length > 0
+    ) {
       dispatch({ type: 'GOTO', step: 'summary' });
     } else {
       handleClose();
@@ -276,16 +301,44 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
 
   // Fire ONE /import call for the current depot cursor. isKmRatedSecondPass
   // switches to the re-fire payload (isKmRatedJobs=true + selected rows).
-  async function fireImportForCurrentDepot(isKmRatedSecondPass: boolean) {
-    const payload = buildDepotPayload(state.currentDepotIndex, isKmRatedSecondPass);
-    if (!payload) return;
+  //
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  // While parked, nothing calls /duplicate-check and `skipped` is always
+  // undefined. When the check was live, a first pass asked /duplicate-check
+  // first; DuplicateReviewModal called back with `skipped` (the rows the
+  // operator left unticked), which were left out of the payload and listed on
+  // the summary as skipped.
+  async function fireImportForCurrentDepot(
+    isKmRatedSecondPass: boolean,
+    skipped?: DuplicateReviewRow[]
+  ) {
     const included = includedBuckets();
     const bucket = included[state.currentDepotIndex];
+    // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+    // if (!isKmRatedSecondPass && !skipped && !(bucket && state.completedDepotIds.has(bucket.depotId))) {
+    //   const flagged = await findDuplicates(bucket);
+    //   if (flagged === null) return; // check failed; the error is already shown
+    //   if (flagged.length > 0) {
+    //     setDuplicateRows(flagged);
+    //     dispatch({ type: 'GOTO', step: 'duplicateReview' });
+    //     return;
+    //   }
+    // }
+    const skipRowIndexes = new Set((skipped ?? []).map((r) => r.rowIndex));
+    const payload = buildDepotPayload(state.currentDepotIndex, isKmRatedSecondPass, skipRowIndexes);
+    if (!payload) return;
     // Belt and braces for the Back / Next double-import: never re-send a
     // depot whose rows already went to /import. The km-rated second pass
     // is the one legitimate repeat for the same depot.
     if (!isKmRatedSecondPass && bucket && state.completedDepotIds.has(bucket.depotId)) {
       toast.show(`${bucket.depotName} has already been imported.`, 'warning');
+      return;
+    }
+    // Every row of this depot was a skipped duplicate: nothing to send.
+    if (skipped && skipped.length > 0 && payload.jobs.length === 0) {
+      if (bucket) dispatch({ type: 'MARK_DEPOT_DONE', depotId: bucket.depotId });
+      const result = recordSkippedDuplicates(skipped, bucket);
+      await advanceOrFinish(state.currentDepotIndex + 1, result, state.pickupJobPayload);
       return;
     }
     setImporting(true);
@@ -299,6 +352,7 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
       // listed with its reason on the summary, even when nothing else landed.
       if (!response.success && truckRejected.length > 0) {
         if (bucket) dispatch({ type: 'MARK_DEPOT_DONE', depotId: bucket.depotId });
+        if (skipped) recordSkippedDuplicates(skipped, bucket);
         const result = { depotId: bucket?.depotId ?? 0, imported: 0, failed: returned.length };
         dispatch({ type: 'ADD_PER_DEPOT_RESULT', result });
         perDepotResultsRef.current = [...perDepotResultsRef.current, result];
@@ -321,6 +375,11 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
       // which only go through the dedicated second pass). Mark it done so
       // navigating Back and Next again cannot import it a second time.
       if (bucket) dispatch({ type: 'MARK_DEPOT_DONE', depotId: bucket.depotId });
+      if (skipped) recordSkippedDuplicates(skipped, bucket);
+      if (response.warnings && response.warnings.length > 0) {
+        importWarningsRef.current = [...importWarningsRef.current, ...response.warnings];
+        setImportWarnings(importWarningsRef.current);
+      }
       // Accumulate earliest-cutoff pickup across depots (matches
       // homeControl.js:3226-3229 collapse).
       let effectivePickup = state.pickupJobPayload;
@@ -335,8 +394,12 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
           effectivePickup = response.pickupJob;
         }
       }
-      // Km-rated review branch: server returned rows to confirm.
-      if (!isKmRatedSecondPass && others.length > 0) {
+      // Km-rated review branch: server returned rows to confirm. Only the
+      // routed path rates by km (PriceAndSplitJobsAndReturnKmRatedJobs). An
+      // on-demand row that comes back did not book, so it goes to the summary
+      // with its reason (UC #1194: a booked row whose note failed used to land
+      // here as a km-rated row to confirm).
+      if (!isKmRatedSecondPass && payload.jobType === 'routed' && others.length > 0) {
         if (truckRejected.length > 0) {
           const merged = [...failedImportJobsRef.current, ...truckRejected];
           failedImportJobsRef.current = merged;
@@ -399,6 +462,77 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
       setImporting(false);
     }
   }
+
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  // // UC #1194. Ask the server which of this depot's rows look like jobs the
+  // // client already has that day. Null when the check could not run: nothing
+  // // is booked then (fail closed), the operator sees why and can retry.
+  // async function findDuplicates(bucket: DepotBucket | undefined): Promise<DuplicateReviewRow[] | null> {
+  //   if (!state.client) return [];
+  //   const candidates = firstPassCandidates(bucket);
+  //   if (candidates.length === 0) return [];
+  //   const batchDay = state.bookDate || null;
+  //   setImporting(true);
+  //   dispatch({ type: 'SET_IMPORT_ERROR', message: null });
+  //   try {
+  //     const { response } = await bulkImportService.checkDuplicates({
+  //       clientId: state.client.id,
+  //       autogenerateJobNumber: state.options.autogenerateJobNumber,
+  //       rows: candidates.map(({ rowIndex, job }) => ({
+  //         rowIndex,
+  //         jobNumber: job.jobNumber,
+  //         bookDate: parseBookDate(job.bookDate, isUs) ?? batchDay,
+  //         toCompany: job.toCompany,
+  //         toAddress: job.toAddress,
+  //         toSuburb: job.toSuburb,
+  //         toCity: job.toCity,
+  //         toPostCode: job.toPostCode,
+  //         toZipCode: job.toZipCode,
+  //         clientRefA: job.clientRefA,
+  //         clientRefB: job.clientRefB,
+  //       })),
+  //     });
+  //     if (response.success === false) {
+  //       throw new Error(response.messages?.[0]?.message ?? 'unknown error');
+  //     }
+  //     const byIndex = new Map(candidates.map((c) => [c.rowIndex, c.job]));
+  //     return (response.rows ?? []).flatMap((r) => {
+  //       const job = byIndex.get(r.rowIndex);
+  //       return job ? [{ rowIndex: r.rowIndex, job, matches: r.matches }] : [];
+  //     });
+  //   } catch (e) {
+  //     const text = `Duplicate check failed, nothing was imported: ${(e as Error).message}`;
+  //     toast.show(text, 'error');
+  //     dispatch({ type: 'SET_IMPORT_ERROR', message: text });
+  //     return null;
+  //   } finally {
+  //     setImporting(false);
+  //   }
+  // }
+
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  // List the duplicates the operator left unticked on the summary and count
+  // them against the depot. Returns the result it recorded.
+  function recordSkippedDuplicates(skipped: DuplicateReviewRow[], bucket: DepotBucket | undefined) {
+    const rows = skipped.map((r) => ({
+      ...r.job,
+      errorMessage: `Skipped - possible duplicate of ${r.matches.map((m) => m.jobNumber).join(', ')}`,
+    }));
+    const merged = [...failedImportJobsRef.current, ...rows];
+    failedImportJobsRef.current = merged;
+    dispatch({ type: 'SET_FAILED_IMPORT_JOBS', jobs: merged });
+    const result = { depotId: bucket?.depotId ?? 0, imported: 0, failed: rows.length };
+    dispatch({ type: 'ADD_PER_DEPOT_RESULT', result });
+    perDepotResultsRef.current = [...perDepotResultsRef.current, result];
+    return result;
+  }
+
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  // function onDuplicateImportSelected(selectedRowIndexes: Set<number>) {
+  //   const skipped = duplicateRows.filter((r) => !selectedRowIndexes.has(r.rowIndex));
+  //   setDuplicateRows([]);
+  //   fireImportForCurrentDepot(false, skipped);
+  // }
 
   // From SchedulePicker.onNext, decide whether to detour through the
   // Rate-by-Distance acknowledgement modal. Fires only when the CURRENT
@@ -569,6 +703,20 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
         onCancel={handleClose}
         importing={importing}
       />
+      {/* UC 1194 duplicate check parked, pending Steve's choice of approach (see MR). */}
+      {/*
+      <DuplicateReviewModal
+        open={open && state.step === 'duplicateReview'}
+        rows={duplicateRows}
+        onImportSelected={onDuplicateImportSelected}
+        onCancel={() => {
+          // Nothing of this depot was booked: back to the step before booking.
+          setDuplicateRows([]);
+          dispatch({ type: 'GOTO', step: 'schedulePicker' });
+        }}
+        importing={importing}
+      />
+      */}
       <BookPickupModal
         open={open && state.step === 'bookPickup'}
         state={state}
@@ -579,6 +727,7 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
           // unimported list AFTER pickup confirmation).
           state.failedImportJobs.length > 0
             || perDepotResultsRef.current.some((r) => r.failed > 0)
+            || importWarningsRef.current.length > 0
             ? dispatch({ type: 'GOTO', step: 'summary' })
             : handleClose()
         }
@@ -586,6 +735,7 @@ export function NewImportWizard({ open, onClose, onImported }: Props) {
       <ImportSummaryModal
         open={open && state.step === 'summary'}
         state={state}
+        warnings={importWarnings}
         onClose={handleClose}
       />
     </>

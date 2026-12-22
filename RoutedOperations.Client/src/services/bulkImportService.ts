@@ -325,6 +325,9 @@ export interface BulkImportResponse extends BulkBaseResponse {
   // The wizard advances to BookPickupModal when non-null after the loop
   // exits.
   pickupJob?: PickupJobToCreateResponse | null;
+  // UC #1194. Rows that were booked but whose follow-up step (delivery note,
+  // mark completed) failed. They count as imported; each line says what failed.
+  warnings?: string[];
 }
 
 // POST /api/bulk-import/truck-preview takes a BulkImportRequest. One row per
@@ -493,6 +496,17 @@ export const bulkImportService = {
       body: JSON.stringify({ rows }),
     }).then((raw) => ({ response: raw })),
 
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  // POST /api/bulk-import/duplicate-check (UC #1194) - which rows look like jobs
+  // the client already has on that day. Writes nothing.
+  checkDuplicates: (
+    payload: BulkDuplicateCheckRequest
+  ): Promise<{ response: BulkDuplicateCheckResponse }> =>
+    request<BulkDuplicateCheckResponse>('/bulk-import/duplicate-check', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }).then((raw) => ({ response: raw })),
+
   // POST /api/bulk-import/pickup-rate - price a pickup batch without
   // committing. Used by BookPickupModal to show a live rate as the operator
   // adjusts vehicle size / count / pickup time / weight.
@@ -658,6 +672,8 @@ export interface StaffImportResponse extends BulkBaseResponse {
   successCount: number;
   failedCount: number;
   failedJobs: FailedJobDto[];
+  // UC #1194. Booked rows whose follow-up step failed; they count as imported.
+  warnings?: string[];
 }
 
 export interface BulkReferenceCheckRow {
@@ -675,6 +691,46 @@ export interface BulkReferenceCheckError {
 
 export interface BulkReferenceCheckResponse extends BulkBaseResponse {
   errors: BulkReferenceCheckError[];
+}
+
+// UC #1194 duplicate check. rowIndex is the caller's own key, sent back as is.
+export interface BulkDuplicateCheckRow {
+  rowIndex: number;
+  jobNumber?: string | null;
+  // yyyy-MM-dd, the day the row books on.
+  bookDate: string | null;
+  toCompany?: string | null;
+  toAddress?: string | null;
+  toSuburb?: string | null;
+  toCity?: string | null;
+  toPostCode?: string | null;
+  toZipCode?: string | null;
+  clientRefA?: string | null;
+  clientRefB?: string | null;
+}
+
+export interface BulkDuplicateCheckRequest {
+  clientId: number;
+  autogenerateJobNumber: boolean;
+  rows: BulkDuplicateCheckRow[];
+}
+
+export interface BulkDuplicateJob {
+  jobNumber: string;
+  statusId: number | null;
+  status: string | null;
+  bookedTime: string | null;
+  archived: boolean;
+}
+
+export interface BulkDuplicateRow {
+  rowIndex: number;
+  matches: BulkDuplicateJob[];
+}
+
+export interface BulkDuplicateCheckResponse extends BulkBaseResponse {
+  // Only the rows that matched an existing job.
+  rows: BulkDuplicateRow[];
 }
 
 // -----------------------------------------------------------------------------

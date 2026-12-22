@@ -26,6 +26,9 @@ export type WizardStep =
   | 'rateByDistance'
   | 'truckPreview'
   | 'kmRatedReview'
+  // UC 1194 duplicate check parked, pending Steve's choice of approach (see MR).
+  // UC #1194: rows that look like jobs the client already has, before booking.
+  | 'duplicateReview'
   | 'bookPickup'
   | 'summary'
   | 'done';

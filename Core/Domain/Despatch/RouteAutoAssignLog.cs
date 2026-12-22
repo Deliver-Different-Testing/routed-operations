@@ -39,7 +39,8 @@ public partial class RouteAutoAssignLog
     public int? ResolvedAgentId { get; set; }
 
     /// <summary>Resolver outcome string; e.g. AssignedToRoute,
-    /// AssignedToRouteViaCustomPolygon, NoMatch, NoWindowMatch, Ambiguous.</summary>
+    /// AssignedToRouteViaCustomPolygon, NoMatch, NoWindowMatch, Ambiguous,
+    /// NotLinkedSchedule, OriginTestRequired.</summary>
     [Required]
     [MaxLength(40)]
     public string Outcome { get; set; }

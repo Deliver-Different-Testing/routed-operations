@@ -41,9 +41,14 @@ public partial class BulkP2PJobPinTests
     private const int ContactId = 1;
     private static readonly DateTime BookDate = new(2031, 3, 4, 9, 30, 15);
 
-    private static Rig NewRig(string country, int? usJobId = 900, string? usMessage = null, IBulkTruckPreflight? preflight = null)
+    private static Rig NewRig(string country, int? usJobId = 900, string? usMessage = null, IBulkTruckPreflight? preflight = null,
+        Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null)
     {
         var options = BulkImportTestHarness.NewOptions();
+        if (interceptor != null)
+        {
+            options = new DbContextOptionsBuilder<DespatchContext>(options).AddInterceptors(interceptor).Options;
+        }
         var procs = Substitute.For<IDespatchContextProcedures>();
         var factory = Substitute.For<IDbContextFactory<DynamicDespatchDbContext>>();
         factory.CreateDbContext().Returns(_ => new RecordingContext(options, procs));

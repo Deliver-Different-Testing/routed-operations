@@ -1461,6 +1461,46 @@ public partial class BulkImportServiceV2 : BaseService
         Log.Information("Inserted delivery note into tucNote for JobId: {JobId}", jobId);
     }
 
+    // UC #1194. Runs a step that follows a booking the SP has already
+    // committed (delivery note, mark completed, the NZ id lookup). The job
+    // exists whatever happens here, so a failure must not report the row as
+    // failed: the caller gets a warning line and counts the row as imported.
+    // The failed save leaves its entities tracked, and the next row's
+    // SaveChanges would try them again and fail too, so they are dropped.
+    private async Task<string> RunAfterBookingAsync(string jobNumber, string whatFailed, Func<Task> step)
+    {
+        try
+        {
+            await step();
+            return null;
+        }
+        catch (Exception ex)
+        {
+            // Detaches EVERY pending entry in the context, not just this step's, on
+            // purpose. That is safe because each post-booking step saves straight
+            // away, so nothing pending ever carries over from one row to the next:
+            // anything still pending here can only be from the step that just failed.
+            foreach (var entry in Context.ChangeTracker.Entries()
+                         .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                         .ToList())
+            {
+                entry.State = EntityState.Detached;
+            }
+
+            var warning = $"Job {jobNumber} booked, but {whatFailed}: {BuildFriendlyJobError(ex)}";
+            Log.Warning(ex, "Post-booking step failed: {Warning}", warning);
+            return warning;
+        }
+    }
+
+    private static void AddIfWarning(List<string> warnings, string warning)
+    {
+        if (warning != null)
+        {
+            warnings.Add(warning);
+        }
+    }
+
     private int EstimateVehicleSize(decimal length, decimal width, decimal height, decimal weight)
     {
         var totalVolume = length * width * height;

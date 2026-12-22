@@ -227,6 +227,48 @@ public class RecurringRouteServiceTests
     }
 
     [Fact]
+    public async Task CreateAsync_LinkedSchedulesOnlyWithoutScheduleThrows()
+    {
+        var svc = NewSvc(out _);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            svc.CreateAsync(new UpsertRouteRequest(
+                "R", "A", null, null, [], true, [], LinkedSchedulesOnly: true)));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_OmittedSwitchStaysOnAndStillNeedsASchedule()
+    {
+        var svc = NewSvc(out var seed);
+        seed.Routes.Add(new RouteEntity
+        {
+            RouteId = 1, Name = "R", Area = "", Active = true, LinkedSchedulesOnly = true,
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
+        });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            svc.UpdateAsync(1, new UpsertRouteRequest("R", "A", null, null, [], true, [])));
+    }
+
+    [Fact]
+    public async Task CopyAsync_WithoutSchedulesTurnsLinkedSchedulesOnlyOff()
+    {
+        var svc = NewSvc(out var seed);
+        seed.Routes.Add(new RouteEntity
+        {
+            RouteId = 1, Name = "Src", Area = "A", Active = true, LinkedSchedulesOnly = true,
+            CreatedAt = DateTime.UtcNow, CreatedBy = "sys"
+        });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var copy = await svc.CopyAsync(1, new CopyRouteRequest(
+            "Copy", null, null, [], CopyZipcodes: false));
+
+        Assert.False(copy!.LinkedSchedulesOnly);
+    }
+
+    [Fact]
     public async Task CopyAsync_MissingSourceReturnsNull()
     {
         var svc = NewSvc(out _);
