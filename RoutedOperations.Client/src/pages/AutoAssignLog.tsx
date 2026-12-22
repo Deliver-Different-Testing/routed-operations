@@ -179,6 +179,8 @@ function AutoAssignLogTab() {
                 <option value="AssignedToRouteViaCustomPolygon">Assigned via custom polygon</option>
                 <option value="NoMatch">No match</option>
                 <option value="NoWindowMatch">No window match</option>
+                <option value="NotLinkedSchedule">Not a linked schedule</option>
+                <option value="OriginTestRequired">Origin test required</option>
                 <option value="Ambiguous">Ambiguous</option>
                 <option value="LegAssigned">Leg: route + driver</option>
                 <option value="LegRouteOnly">Leg: route, no driver</option>
@@ -514,6 +516,8 @@ const OUTCOME_COLOURS: Record<string, string> = {
   AssignedToRouteViaCustomPolygon: 'brand',
   NoMatch: 'red',
   NoWindowMatch: 'orange',
+  NotLinkedSchedule: 'orange',
+  OriginTestRequired: 'orange',
   Ambiguous: 'orange',
   LegAssigned: 'green',
   LegRouteOnly: 'orange',

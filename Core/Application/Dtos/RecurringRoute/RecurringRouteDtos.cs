@@ -99,7 +99,8 @@ public record RouteDto(
     string MasterBookingLabel = null,
     // 1 = the lab accepts sealed totes, 2 = every item is scanned out. Lives
     // on the master booking; defaults to 1 when the route has no master yet.
-    byte FinalMileDeliveryMode = 1);
+    byte FinalMileDeliveryMode = 1,
+    bool LinkedSchedulesOnly = false);
 
 /// <summary>One live recurring booking bound to a route. Populated by the
 /// read-only "Bookings on this route" list in the Route editor modal.</summary>
@@ -161,7 +162,10 @@ public record UpsertRouteRequest(
     int? MasterBookingId = null,
     // Null means "leave the mode alone". Only written when the route has a
     // master to write it to, since the column lives on the booking.
-    byte? FinalMileDeliveryMode = null);
+    byte? FinalMileDeliveryMode = null,
+    // Null means "leave it alone", so a caller that predates the switch cannot
+    // turn it off by omission.
+    bool? LinkedSchedulesOnly = null);
 
 /// <summary>Copy an existing route's geometry + defaults into a new route.
 /// Null ScheduleIds means "keep the source's schedules"; empty list means
