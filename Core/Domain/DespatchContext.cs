@@ -264,8 +264,10 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
             entity.HasKey(e => e.UcjtId);
         });
 
+        // UC #1194: tucCourier has UTL_trgCourier_Update.
         modelBuilder.Entity<TucCourier>(entity =>
         {
+            entity.ToTable("tucCourier", t => t.HasTrigger("legacy_trigger"));
             entity.HasKey(e => e.UccrId);
         });
 
@@ -421,8 +423,10 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
                   .HasPrincipalKey<BulkRunScheduleHeader>(h => h.ScheduleId);
         });
 
+        // UC #1194: tblBulkJobItems has trg_UpdateBulkJobTotals.
         modelBuilder.Entity<TblBulkJobItems>(entity =>
         {
+            entity.ToTable("tblBulkJobItems", t => t.HasTrigger("legacy_trigger"));
             entity.HasKey(e => e.Id);
         });
 
@@ -431,8 +435,11 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
             entity.HasKey(e => e.VehicleSizeId);
         });
 
+        // UC #1194: tucClient has tucClient_Insert + UTL_trgClient_Update
+        // (both fire on UPDATE); without this the geocode save threw 334.
         modelBuilder.Entity<TucClient>(entity =>
         {
+            entity.ToTable("tucClient", t => t.HasTrigger("legacy_trigger"));
             entity.HasKey(e => e.UcclId);
         });
 
@@ -757,7 +764,8 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         modelBuilder.Entity<TucClientContact>(entity =>
         {
             entity.HasKey(e => e.UcctId);
-            entity.ToTable("tucClientContact");
+            // UC #1194: tucClientContact has UTL_trgContact_Update.
+            entity.ToTable("tucClientContact", t => t.HasTrigger("legacy_trigger"));
         });
 
         modelBuilder.Entity<TucJob>(entity =>
@@ -918,7 +926,10 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         modelBuilder.Entity<TucNote>(entity =>
         {
             entity.HasKey(e => e.NoteId);
-            entity.ToTable("tucNote");
+            // UC #1194: tucNote has tucNote_Insert_SendToDevices and
+            // tucNote_Update_SendToDevices. Without this the Bulk Import
+            // delivery-note insert threw SQL error 334 after the job was booked.
+            entity.ToTable("tucNote", t => t.HasTrigger("legacy_trigger"));
             // NoteType is unambiguous - lone nav on TucNote side and lone
             // TucNotes collection on TucNoteType side, EF resolves by
             // convention. Job / JobBooking are wired from the parent
@@ -961,7 +972,7 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         modelBuilder.Entity<TucClientContact>(entity =>
         {
             entity.HasKey(e => e.UcctId);
-            entity.ToTable("tucClientContact");
+            entity.ToTable("tucClientContact", t => t.HasTrigger("legacy_trigger"));
 
             // UcctClient -> TucClient, with TucClient.TucClientContacts as the
             // back-ref (ucctClientID), as legacy BulkImportHyper maps it

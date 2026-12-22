@@ -855,6 +855,12 @@ export function StaffImportModal({ open, onClose, onImported }: Props) {
         >
           <strong>Import complete.</strong> {r.successCount} succeeded, {r.failedCount} failed.
         </div>
+        {/* UC #1194: booked rows whose delivery note was not saved. Counted as succeeded. */}
+        {(r.warnings ?? []).map((w, i) => (
+          <Text key={i} component="p" fz="xs" c="orange" m={0} data-testid="staff-result-warning">
+            {w}
+          </Text>
+        ))}
         {r.failedJobs.length > 0 && (
           <RowErrorTable
             testId="staff-result-errors"

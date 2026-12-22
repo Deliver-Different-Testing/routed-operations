@@ -12,6 +12,8 @@ interface Props {
   open: boolean;
   state: WizardState;
   onClose: () => void;
+  // UC #1194. Rows that booked but whose follow-up step failed. Counted as imported.
+  warnings?: string[];
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * accumulated on state.perDepotResults.failed (count only - the row detail
  * comes back via the /import response body which the wizard toasts).
  */
-export function ImportSummaryModal({ open, state, onClose }: Props) {
+export function ImportSummaryModal({ open, state, onClose, warnings = [] }: Props) {
   const auth = useAuth();
   const isUs = auth.isUsTenant || state.client?.isUsTenant || false;
 
@@ -134,6 +136,19 @@ export function ImportSummaryModal({ open, state, onClose }: Props) {
                 })}
               </Table.Tbody>
             </Table>
+          </Box>
+        )}
+
+        {warnings.length > 0 && (
+          <Box bd="1px solid var(--dd-outline-variant)" bg="var(--mantine-color-yellow-light)" bdrs="sm" className={classes.box7} data-testid="summary-warnings">
+            <Box fz="xs" fw={500} px="sm" py={8} className={classes.box8}>
+              Imported with a warning ({warnings.length})
+            </Box>
+            {warnings.map((w, i) => (
+              <Text key={i} component="p" fz="xs" px="sm" pb={6} m={0} data-testid="summary-warning">
+                {w}
+              </Text>
+            ))}
           </Box>
         )}
 
