@@ -233,7 +233,8 @@ public class RecurringRouteService(
                     // 1 when the route has no master yet, which is what the column
                     // defaults to anyway, so the editor opens on "accept sealed
                     // totes" rather than on an empty radio pair.
-                    masters.TryGetValue(r.RouteId, out var fmm) ? fmm.Mode : (byte)1);
+                    masters.TryGetValue(r.RouteId, out var fmm) ? fmm.Mode : (byte)1,
+                    r.LinkedSchedulesOnly);
             })
         ];
     }
@@ -544,6 +545,7 @@ public class RecurringRouteService(
             DefaultCourierId = courierId,
             DefaultAgentId = agentId,
             Active = req.Active,
+            LinkedSchedulesOnly = req.LinkedSchedulesOnly ?? false,
             CreatedAt = DateTime.UtcNow,
             CreatedBy = CurrentUser()
         };
@@ -551,6 +553,7 @@ public class RecurringRouteService(
         await AttachZipsAsync(route, req.ZipPolygonIds);
         await AttachBulkPolygonsAsync(route, req.BulkPolygonIds ?? []);
         await AttachSchedulesAsync(route, req.ScheduleIds ?? []);
+        EnsureLinkedScheduleWhenRequired(route);
         Context.Routes.Add(route);
         await Context.SaveChangesAsync();
         // After the save, because the route needs an id before a booking can
@@ -584,6 +587,7 @@ public class RecurringRouteService(
         route.DefaultCourierId = courierId;
         route.DefaultAgentId = agentId;
         route.Active = req.Active;
+        route.LinkedSchedulesOnly = req.LinkedSchedulesOnly ?? route.LinkedSchedulesOnly;
         route.UpdatedAt = DateTime.UtcNow;
         route.UpdatedBy = CurrentUser();
         ApplyDirection(route, req.Direction, req.DepotId, req.Origin);
@@ -602,6 +606,7 @@ public class RecurringRouteService(
         // every bound schedule.
         route.Schedules.Clear();
         await AttachSchedulesAsync(route, req.ScheduleIds ?? []);
+        EnsureLinkedScheduleWhenRequired(route);
 
         // Throws on a booking that is already a linehaul master, so this sits
         // before the save: the route edit and the master move land together or
@@ -666,6 +671,8 @@ public class RecurringRouteService(
         var scheduleIds = req.ScheduleIds
             ?? [.. source.Schedules.Select(s => s.BulkRunScheduleId)];
         await AttachSchedulesAsync(copy, scheduleIds);
+        // A copy that starts with no schedules would otherwise take no jobs.
+        copy.LinkedSchedulesOnly = source.LinkedSchedulesOnly && copy.Schedules.Count > 0;
         Context.Routes.Add(copy);
         await Context.SaveChangesAsync();
         Log.Information("Route {SourceId} copied to {CopyId} ({Name})",
@@ -1439,6 +1446,14 @@ public class RecurringRouteService(
     /// drops ids that don't resolve to a real tblBulkRunSchedule row - the
     /// FK would fail at SaveChanges anyway, and the picker should never
     /// hand us a stale id in normal flow.</summary>
+    private static void EnsureLinkedScheduleWhenRequired(RouteEntity route)
+    {
+        if (route.LinkedSchedulesOnly && route.Schedules.Count == 0)
+        {
+            throw new InvalidOperationException("Link at least one schedule, or turn this off.");
+        }
+    }
+
     private async Task AttachSchedulesAsync(RouteEntity route, List<int> scheduleIds)
     {
         var distinct = scheduleIds.Distinct().ToList();

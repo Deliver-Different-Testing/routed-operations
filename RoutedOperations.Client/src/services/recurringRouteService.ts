@@ -80,6 +80,8 @@ export interface RecurringRoute {
   /** Full M:N list of bound schedules (may be empty). */
   schedules: RouteScheduleRef[];
   active: boolean;
+  /** The route only takes jobs booked on its linked schedules. */
+  linkedSchedulesOnly?: boolean;
   zipcodes: RouteZipcode[];
   bulkPolygons: RouteBulkPolygonRef[];
   rosterEntryCount: number;
@@ -162,6 +164,8 @@ export interface UpsertRouteBody {
   /** M:N bound schedules. Empty array clears every binding. */
   scheduleIds: number[];
   active: boolean;
+  /** Omit to leave it as it is. */
+  linkedSchedulesOnly?: boolean;
   zipPolygonIds: number[];
   /** Optional. Omit to keep existing bulk polygons untouched; empty array clears them. */
   bulkPolygonIds?: number[];

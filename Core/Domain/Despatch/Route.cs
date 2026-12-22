@@ -30,6 +30,10 @@ public partial class Route
 
     public bool Active { get; set; }
 
+    /// <summary>The route only takes jobs booked on its linked schedules.
+    /// Enforced by UTL_stpRouteAutoAssign_ResolveOneSide.</summary>
+    public bool LinkedSchedulesOnly { get; set; }
+
     [Column(TypeName = "datetime")]
     public DateTime CreatedAt { get; set; }
 

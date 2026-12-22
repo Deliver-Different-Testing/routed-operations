@@ -437,6 +437,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
   const [targetType, setTargetType] = useState<number | null>(initial?.defaultTargetType ?? null);
   const [targetId, setTargetId] = useState<number | null>(initial?.defaultTargetId ?? null);
   const [active, setActive] = useState(initial?.active ?? true);
+  const [linkedSchedulesOnly, setLinkedSchedulesOnly] = useState(initial?.linkedSchedulesOnly ?? false);
   const [zips, setZips] = useState<ZipcodeLookup[]>(
     initial?.zipcodes.map((z) => ({ zipPolygonId: z.zipPolygonId, zip: z.zip, latitude: null, longitude: null })) ?? []);
   const [zipSearch, setZipSearch] = useState('');
@@ -510,6 +511,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
     targetType: initial?.defaultTargetType ?? null,
     targetId: initial?.defaultTargetId ?? null,
     active: initial?.active ?? true,
+    linkedSchedulesOnly: initial?.linkedSchedulesOnly ?? false,
     zipIds: [...(initial?.zipcodes.map((z) => z.zipPolygonId) ?? [])].sort((a, b) => a - b),
     bulkPolygonIds: [...(initial?.bulkPolygons.map((p) => p.polygonId) ?? [])].sort((a, b) => a - b),
     direction: initial?.direction ?? RouteDirection.FirstMile,
@@ -535,6 +537,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
       targetType !== snap.targetType ||
       (targetType ? targetId : null) !== snap.targetId ||
       active !== snap.active ||
+      linkedSchedulesOnly !== snap.linkedSchedulesOnly ||
       !arraysEqual(currentZipIds, snap.zipIds) ||
       !arraysEqual(currentBulkPolygonIds, snap.bulkPolygonIds) ||
       direction !== snap.direction ||
@@ -555,7 +558,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
     );
   }, [name, area, scheduleIds, targetType, targetId, active, zips, bulkPolygonIds,
       direction, originKind, depotId, originName, originAddress, originZip,
-      originLat, originLng, originRadiusM]);
+      originLat, originLng, originRadiusM, linkedSchedulesOnly]);
 
   // Confirmation dialog when the operator tries to close with unsaved changes.
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
@@ -854,6 +857,9 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
   const commit = async () => {
     if (!name.trim()) { toast.show('Route name is required', 'error'); return; }
     if (targetType && !targetId) { toast.show('Pick a default target or clear the type', 'error'); return; }
+    if (linkedSchedulesOnly && scheduleIds.size === 0) {
+      toast.show('Link at least one schedule, or turn this off.', 'error'); return;
+    }
     // Mirror of CK_Routes_Direction and of the server's ValidateDirection, so
     // the operator finds out before the round-trip. The server still checks;
     // this is not the enforcement point, it is the fast feedback.
@@ -890,6 +896,7 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
         defaultTargetId: targetType ? targetId : null,
         scheduleIds: Array.from(scheduleIds),
         active,
+        linkedSchedulesOnly,
         zipPolygonIds: zips.map((z) => z.zipPolygonId),
         // Include the bulk polygon list on every save (empty array clears
         // the M:N binding; omitting would leave the server-side list
@@ -1086,6 +1093,13 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
               </ul>
             </Box>
           </Field>
+          <Box mb="xs">
+            <Switch size="xs" data-testid="linked-schedules-only-switch"
+              label="Only take jobs from linked schedules"
+              description="On: this route only takes jobs booked on the schedules listed here. Off: it takes any job in its area."
+              checked={linkedSchedulesOnly}
+              onChange={(e) => setLinkedSchedulesOnly(e.target.checked)} />
+          </Box>
           <SimpleGrid cols={2} spacing={8}>
             <Field label="Default target type">
               <NativeSelect value={targetType ?? ''}
