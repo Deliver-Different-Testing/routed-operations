@@ -643,11 +643,10 @@ public class ScheduleServiceTests : IDisposable
         Assert.Contains("DayOfWeek must be 1-7", ex.Message);
     }
 
-    // ─── Spec 2026-12-09 M6: Collect from / Collect by / Deliver by ───
+    // ─── Collection end and pickup time mode on the base day ───
     //
-    // The base day had only StartTime and EndTime, so a schedule could not
-    // say "collect 08:00-12:00, deliver by 17:00" without a client override.
-    // Collect by and the pickup time mode now live on tblBulkRunScheduleDay.
+    // StartTime / EndTime are the delivery window. The collection end and the
+    // pickup time mode are separate columns on tblBulkRunScheduleDay.
 
     [Fact]
     public async Task UpsertAsync_saves_collect_by_and_pickup_time_mode_and_reads_them_back()
@@ -720,17 +719,26 @@ public class ScheduleServiceTests : IDisposable
         }
     }
 
+    // UC #1149 (spec 2026-12-22 M1): StartTime is the delivery window start, so
+    // a collection time before it is normal and must save.
     [Theory]
-    [InlineData("08:00")]
-    [InlineData("07:30")]
-    public async Task UpsertAsync_collect_by_not_after_collect_from_is_rejected(string collectBy)
+    [InlineData("12:00")]
+    [InlineData("10:30")]
+    public async Task UpsertAsync_collection_time_at_or_before_delivery_start_saves(string collectionEnd)
     {
-        var svc = NewSvc();
-        var req = ValidRequest();
-        req.DayWindows[0].PickupWindowEnd = collectBy;
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(req));
-        Assert.Contains("Collect by", ex.Message);
-        Assert.Contains("must be after Collect from (08:00)", ex.Message);
+        var svc = NewSvcWithSeed(out var seed, out _, out _);
+        await using (seed)
+        {
+            var req = ValidRequest();
+            req.DayWindows[0].StartTime = "12:00";
+            req.DayWindows[0].EndTime = "18:00";
+            req.DayWindows[0].PickupWindowEnd = collectionEnd;
+
+            var dto = await svc.UpsertAsync(req);
+
+            var mon = dto.DayWindows.Single(w => w.DayOfWeek == 1);
+            Assert.Equal(("12:00", "18:00", collectionEnd), (mon.StartTime, mon.EndTime, mon.PickupWindowEnd));
+        }
     }
 
     [Fact]

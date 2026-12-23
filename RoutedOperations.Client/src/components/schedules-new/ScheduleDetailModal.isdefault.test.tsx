@@ -242,33 +242,40 @@ describe('Schedule detail modal - operating days (M12)', () => {
     ],
   };
 
-  // Spec 2026-12-09 M6: collection is now Collect from + an optional Collect
-  // by, and delivery reads Deliver by.
-  it('labels each day cut-off, then collect from / by, then deliver by', async () => {
+  // Spec 2026-12-22 M1: StartTime / EndTime are the delivery window, and the
+  // two collection fields are hidden until the booking procs read them.
+  it('labels each day cut-off, then delivery window start and end, with no collection fields', async () => {
     installHandlers(detail(twoDays));
     const user = userEvent.setup();
     renderModal();
     await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
 
-    const titles = screen.getAllByTitle(/^(Cut-off day|Cut-off time|Collect from|Collect by \(optional\)|Deliver by)$/)
-      .slice(0, 5)
+    const titles = screen.getAllByTitle(/^(Cut-off day|Cut-off time|Delivery window start|Delivery window end)$/)
+      .slice(0, 4)
       .map((el) => el.getAttribute('title'));
-    expect(titles).toEqual(['Cut-off day', 'Cut-off time', 'Collect from', 'Collect by (optional)', 'Deliver by']);
+    expect(titles).toEqual(['Cut-off day', 'Cut-off time', 'Delivery window start', 'Delivery window end']);
+    expect(screen.queryByText(/^(Collect from|Collect by|Deliver by|Pickup time)$/)).not.toBeInTheDocument();
   });
 
-  // Spec 2026-12-09 M6: a Collect by at or before Collect from is a window
-  // that closes before it opens; the day says so and Save stays off.
-  it('a Collect by before Collect from shows the error and blocks save', async () => {
-    installHandlers(detail(twoDays));
+  // UC #1149: a 10:30 collection on a 13:00 to 20:00 day was refused because
+  // it was compared with the delivery start. The hidden values go back out
+  // unchanged, since the server clears both when they are left off.
+  it('saves a day whose stored collection time is before the delivery start, and keeps it', async () => {
+    installHandlers(detail({
+      dayWindows: [{ ...twoDays.dayWindows[0], pickupWindowEnd: '10:30', pickupTimeMode: 'fixed' }, twoDays.dayWindows[1]],
+    }));
     const user = userEvent.setup();
     renderModal();
     await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
+    fireEvent.change(screen.getByTestId('days-tab-delivery-end-1'), { target: { value: '18:00' } });
 
-    const collectBy = screen.getByTestId('days-tab-collect-by-1');
-    fireEvent.change(collectBy, { target: { value: '12:00' } });
+    const save = screen.getByRole('button', { name: /^Save/ });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
 
-    expect(await screen.findByText('Collect by must be after Collect from (13:00).')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled();
+    await waitFor(() => expect(lastPut).not.toBeNull());
+    const mon = (lastPut!.dayWindows as Array<Record<string, unknown>>).find((d) => d.dayOfWeek === 1);
+    expect(mon).toMatchObject({ startTime: '13:00', endTime: '18:00', pickupWindowEnd: '10:30', pickupTimeMode: 'fixed' });
   });
 
   it('copies Monday onto Wednesday, shifting the cut-off day, and saves it', async () => {

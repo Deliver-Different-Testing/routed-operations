@@ -84,3 +84,13 @@ describe('tickMonToFri', () => {
     expect(out[2]).toMatchObject({ id: 13, enabled: true, cutoffDay: 4, startTime: '08:00' });
   });
 });
+
+describe('Copy Monday to other days and the hidden collection fields', () => {
+  it('leaves each day its own collection end and mode', () => {
+    const day = (startTime: string, pickupWindowEnd: string | null, pickupTimeMode: string | null) => ({
+      enabled: true, startTime, endTime: '17:00', cutoffDay: null, cutoffTime: null, pickupWindowEnd, pickupTimeMode,
+    });
+    const out = copyMondayToOtherDays([day('08:00', null, null), day('07:00', '14:00', 'fixed')]);
+    expect(out[1]).toMatchObject({ startTime: '08:00', pickupWindowEnd: '14:00', pickupTimeMode: 'fixed' });
+  });
+});

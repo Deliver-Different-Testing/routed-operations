@@ -218,9 +218,8 @@ public record DayWindowDto(
     /// as "HH:mm". NULL when the row still uses the legacy CutoffHours
     /// offset.</summary>
     string CutoffTime,
-    /// <summary>Spec 2026-12-09 M6. "Collect by" as "HH:mm"; null when the
-    /// day has none (the pickup window then ends at EndTime, as before).
-    /// StartTime is "Collect from", EndTime is "Deliver by".</summary>
+    /// <summary>End of the collection window as "HH:mm"; null when the day
+    /// has none. StartTime and EndTime are the delivery window.</summary>
     string? PickupWindowEnd = null,
     /// <summary>Spec 2026-12-09 M6. window / fixed / on_demand; null when
     /// not set. A client override's PickupTimeMode still wins.</summary>
