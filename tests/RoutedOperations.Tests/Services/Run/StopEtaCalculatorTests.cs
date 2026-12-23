@@ -21,7 +21,7 @@ public class StopEtaCalculatorTests
         // Basic 7, White Glove 30, Threshold 15 loaded as the rates' WaitTimeIncluded.
         // Start 07:00, 10 minutes' drive into each stop.
         var minutes = new[] { 7, 30, 15 }
-            .Select(m => StopEtaCalculator.ResolveStopMinutes(m, tenantDefault: 5).Minutes)
+            .Select(m => StopEtaCalculator.ResolveStopMinutes(m, serviceMinutes: null, tenantDefault: 5).Minutes)
             .ToArray();
         var stops = minutes.Select((m, i) => Stop(i + 1, m)).ToList();
 
@@ -46,15 +46,23 @@ public class StopEtaCalculatorTests
         Assert.Equal(Day.AddHours(9).AddMinutes(50), times[1].Arrival);
     }
 
+    // Order decided by Steve (R3): rate > service > tenant default > 5. The
+    // rate wins because a client-specific charge is the more specific promise;
+    // the service sits above the tenant default because it is what the
+    // operator set for that kind of job.
     [Theory]
-    [InlineData(12, 8, 12, "rate")]       // rate value wins
-    [InlineData(null, 8, 8, "default")]   // no extra charge -> tenant default
-    [InlineData(0, 8, 8, "default")]      // WaitTimeIncluded 0 is "not set"
-    [InlineData(null, null, 5, "default")] // no tenant default -> 5
-    [InlineData(0, 0, 5, "default")]      // DefaultStopMinutes 0 is "not set" too
-    public void Missing_rate_value_falls_to_tenant_default_then_5(int? rate, int? tenant, int expected, string source)
+    [InlineData(12, null, 8, 12, "rate")]       // rate value wins
+    [InlineData(20, 30, 8, 20, "rate")]         // rate beats the service
+    [InlineData(null, 30, 8, 30, "service")]    // no rate -> the service's minutes
+    [InlineData(0, 30, 8, 30, "service")]       // WaitTimeIncluded 0 is "not set"
+    [InlineData(null, 0, 8, 8, "default")]      // service 0 is "not set" -> tenant default
+    [InlineData(null, null, 8, 8, "default")]   // no service value -> tenant default
+    [InlineData(0, 8, 8, 8, "service")]         // same number, but it came from the service
+    [InlineData(null, null, null, 5, "default")] // nothing set -> 5
+    [InlineData(0, 0, 0, 5, "default")]         // DefaultStopMinutes 0 is "not set" too
+    public void Stop_minutes_resolve_rate_then_service_then_tenant_default_then_5(int? rate, int? service, int? tenant, int expected, string source)
     {
-        var (minutes, src) = StopEtaCalculator.ResolveStopMinutes(rate, tenant);
+        var (minutes, src) = StopEtaCalculator.ResolveStopMinutes(rate, service, tenant);
 
         Assert.Equal(expected, minutes);
         Assert.Equal(source, src);
@@ -73,6 +81,65 @@ public class StopEtaCalculatorTests
         Assert.Collection(stops,
             s => { Assert.True(s.IsPickupHalf); Assert.Equal(4, s.StopMinutes); },
             s => { Assert.False(s.IsPickupHalf); Assert.Equal(9, s.StopMinutes); });
+    }
+
+    [Fact]
+    public void Both_kind_job_uses_each_halfs_own_service_minutes_and_the_next_stop_moves_with_them()
+    {
+        // Why: a "both" job is a pickup and a delivery at two addresses. If the
+        // pickup half took the delivery's 9 minutes (or the tenant 8) the next
+        // stop's promised window would be wrong by the difference.
+        var both = StopEtaCalculator.ResolveJobStopMinutes(new JobStopMinutes(Rate: null, ServicePickup: 4, ServiceDelivery: 9), tenantDefault: 8);
+        Assert.Equal(new ResolvedStopMinutes(4, "service", 9, "service"), both);
+
+        // Pickup set, delivery blank: the delivery half falls to the tenant
+        // default and never copies the pickup value (D3).
+        var next = StopEtaCalculator.ResolveJobStopMinutes(new JobStopMinutes(null, ServicePickup: 3, ServiceDelivery: null), tenantDefault: 8);
+        Assert.Equal(new ResolvedStopMinutes(3, "service", 8, "default"), next);
+
+        var jobs = new List<EtaJob>
+        {
+            new(1, StopKind: 3, "32.70", "-97.10", "32.80", "-97.20", both.PickupMinutes, both.DeliveryMinutes),
+            new(2, StopKind: 1, "32.70", "-97.10", "32.90", "-97.30", next.PickupMinutes, next.DeliveryMinutes),
+        };
+        var stops = StopEtaCalculator.BuildStops(jobs, []);
+        var times = StopEtaCalculator.Compute(Day.AddHours(7), [600, 600, 600], stops);
+
+        Assert.Equal(Day.AddHours(7).AddMinutes(10), times[0].Arrival);   // job 1 pickup 07:10, +4
+        Assert.Equal(Day.AddHours(7).AddMinutes(24), times[1].Arrival);   // job 1 delivery 07:24, +9
+        Assert.Equal(Day.AddHours(7).AddMinutes(43), times[2].Arrival);   // job 2 07:43 (07:46 if both halves took 8)
+    }
+
+    [Fact]
+    public void A_job_the_proc_did_not_return_resolves_to_the_tenant_default_on_both_halves()
+    {
+        // No row = no speed, or a provider that cannot run the proc.
+        Assert.Equal(new ResolvedStopMinutes(8, "default", 8, "default"), StopEtaCalculator.ResolveJobStopMinutes(null, 8));
+        // A rate value covers both halves (one WaitTimeIncluded column).
+        Assert.Equal(new ResolvedStopMinutes(12, "rate", 12, "rate"),
+            StopEtaCalculator.ResolveJobStopMinutes(new JobStopMinutes(12, 4, 9), 8));
+    }
+
+    // Steve 23 Dec: an Appliance stop takes 20 minutes for each piece. Only the
+    // service's delivery value is per piece: a rate or the tenant default is
+    // for the whole stop, and so are the pickup minutes.
+    [Theory]
+    [InlineData(null, 20, true, 3, 60, "service", 3)]
+    [InlineData(null, 20, true, 1, 20, "service", 1)]
+    [InlineData(null, 20, true, null, 20, "service", 1)]     // no count = one piece
+    [InlineData(null, 20, true, 0, 20, "service", 1)]        // never a zero-minute stop
+    [InlineData(null, 20, true, -2, 20, "service", 1)]
+    [InlineData(null, 7, false, 9, 7, "service", null)]      // Basic, 9 pieces: still 7
+    [InlineData(25, 20, true, 3, 25, "rate", null)]          // the rate wins and stays flat
+    [InlineData(null, null, true, 3, 8, "default", null)]    // no minutes set: flat default
+    [InlineData(null, 0, true, 3, 8, "default", null)]
+    public void Per_piece_multiplies_only_the_services_delivery_minutes(
+        int? rate, int? delivery, bool perPiece, int? pieces, int expected, string source, int? shownPieces)
+    {
+        var r = StopEtaCalculator.ResolveJobStopMinutes(new JobStopMinutes(rate, ServicePickup: 5, delivery, perPiece, pieces), tenantDefault: 8);
+
+        Assert.Equal((expected, source, shownPieces), (r.DeliveryMinutes, r.DeliverySource, r.DeliveryPieces));
+        Assert.Equal(rate ?? 5, r.PickupMinutes);
     }
 
     // --- stop kind port (must match lib/stopKind.ts) --------------------------
