@@ -18,14 +18,20 @@ export interface JobDetailExtras {
   trackingMobile: string | null;
   proofOfDeliveryEmail: string | null;
   proofOfDeliveryMobile: string | null;
-  // Part 3 stop minutes (spec R1 rev 6): the rate's extra-charge
-  // WaitTimeIncluded, else tblSetting.DefaultStopMinutes, else 5. One column
-  // serves both ends today, so pickup and delivery are equal. Per job here so
-  // a list reload never rates the whole day.
+  // Part 3 stop minutes (spec R1 and R3), per half: the rate's extra-charge
+  // WaitTimeIncluded, else the service's pickup / delivery minutes, else
+  // tblSetting.DefaultStopMinutes, else 5. The halves can differ when the
+  // service sets them differently. Per job here so a list reload never rates
+  // the whole day.
   pickupStopMinutes?: number;
+  pickupStopMinutesSource?: StopMinutesSource;
   deliveryStopMinutes?: number;
-  stopMinutesSource?: 'rate' | 'default';
+  deliveryStopMinutesSource?: StopMinutesSource;
+  // Set when the service is per piece: the count deliveryStopMinutes was multiplied by.
+  deliveryStopPieces?: number | null;
 }
+
+export type StopMinutesSource = 'rate' | 'service' | 'default';
 
 export const jobService = {
   getBulkJobs: (filters: JobFilters) =>

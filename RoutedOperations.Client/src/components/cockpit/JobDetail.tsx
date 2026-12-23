@@ -6,6 +6,7 @@ import type { BulkJob, Speed } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { postcodeLabel } from '../../lib/tenantLabels';
 import { jobService, type JobDetailExtras } from '../../services/jobService';
+import { stopMinutesText } from '../../lib/stopMinutesText';
 import classes from './JobDetail.module.css';
 import { NoData } from '../../components/common/no-data';
 import { jobDockStatus, jobDockStateDetail } from '../../lib/jobDockState';
@@ -57,7 +58,8 @@ export function JobDetail(props: Props) {
       .then((res) => { if (!cancelled) setExtras(res); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [job?.bulkJobId]);
+    // Speed and Qty change the stop minutes, so an edit to either refetches.
+  }, [job?.bulkJobId, job?.speed, job?.qty]);
   const effectiveJob: BulkJob | null = job && extras && extras.bulkJobId === job.bulkJobId
     ? {
         ...job,
@@ -158,8 +160,9 @@ export function JobDetail(props: Props) {
               {etaSummaryText(job, isUsTenant) || '-'}
             </Box>
           </DetailMetricCell>
+          {/* Wraps: the per-half text is wider than the tile, and the tile cuts off one line. */}
           <DetailMetricCell label="Stop time">
-            <Box component="span" data-testid="job-detail-stop-minutes">
+            <Box component="span" style={{ whiteSpace: 'normal' }} data-testid="job-detail-stop-minutes">
               {stopMinutesText(extras && extras.bulkJobId === job.bulkJobId ? extras : null)}
             </Box>
           </DetailMetricCell>
@@ -337,17 +340,6 @@ function DockRows({
 }
 
 // ---------- Editors (unchanged behaviour) ----------------------
-
-// Part 3: "5 min (tenant default)" or "12 min (rate)". Pickup and delivery
-// share one WaitTimeIncluded column today, so one number usually shows. From
-// the per-job detail call (M19); "-" until it arrives.
-function stopMinutesText(extras: JobDetailExtras | null): string {
-  const p = extras?.pickupStopMinutes;
-  const d = extras?.deliveryStopMinutes;
-  if (p == null && d == null) return '-';
-  const mins = p != null && d != null && p !== d ? `${p} / ${d} min` : `${d ?? p} min`;
-  return `${mins} (${extras?.stopMinutesSource === 'rate' ? 'rate' : 'tenant default'})`;
-}
 
 function formatWindow(start: string | null, end: string | null): string {
   if (!start || !end) return '-';

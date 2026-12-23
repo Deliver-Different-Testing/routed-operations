@@ -609,17 +609,20 @@ public class JobService(
             return null;
         }
 
-        // Part 3 / spec R1 rev 6: stop minutes for this one job (single-job
-        // RO_stpBulkJobStopMinutes call). The rate's WaitTimeIncluded, else
-        // tblSetting.DefaultStopMinutes, else 5. RunEtaService reads the same
-        // values for the estimate; the /api/jobs list no longer does (M19).
-        var rate = await StopMinutesQuery.LoadAsync(Context, [jobId]);
-        var (minutes, source) = StopEtaCalculator.ResolveStopMinutes(
-            rate.TryGetValue(jobId, out var wti) ? wti : null,
+        // Part 3 / spec R1 and R3: stop minutes for this one job (single-job
+        // RO_stpBulkJobStopMinutes call), per half: the rate's WaitTimeIncluded,
+        // else the service's pickup / delivery minutes, else
+        // tblSetting.DefaultStopMinutes, else 5. RunEtaService resolves the
+        // estimate through the same helper; the /api/jobs list no longer does (M19).
+        var stopMinutes = await StopMinutesQuery.LoadAsync(Context, [jobId]);
+        var resolved = StopEtaCalculator.ResolveJobStopMinutes(
+            stopMinutes.GetValueOrDefault(jobId),
             await StopMinutesQuery.TenantDefaultAsync(Context));
-        extras.PickupStopMinutes = minutes;
-        extras.DeliveryStopMinutes = minutes;
-        extras.StopMinutesSource = source;
+        extras.PickupStopMinutes = resolved.PickupMinutes;
+        extras.PickupStopMinutesSource = resolved.PickupSource;
+        extras.DeliveryStopMinutes = resolved.DeliveryMinutes;
+        extras.DeliveryStopMinutesSource = resolved.DeliverySource;
+        extras.DeliveryStopPieces = resolved.DeliveryPieces;
         return extras;
     }
 

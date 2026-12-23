@@ -21,6 +21,24 @@ public sealed record EtaJob(
     int PickupStopMinutes,
     int DeliveryStopMinutes);
 
+/// <summary>
+/// One job's stop-minute inputs from dbo.RO_stpBulkJobStopMinutes: the rate's
+/// extra-charge WaitTimeIncluded (one value for both halves) and the service's
+/// tucJobType.PickupStopMinutes / DeliveryStopMinutes. NULL or 0 = not set.
+/// DeliveryPerPiece = ServiceDelivery is minutes per piece, for Pieces
+/// (tblBulkJob.Qty) pieces.
+/// </summary>
+public sealed record JobStopMinutes(
+    int? Rate, int? ServicePickup, int? ServiceDelivery, bool DeliveryPerPiece = false, int? Pieces = null);
+
+/// <summary>
+/// Resolved minutes and source ("rate" | "service" | "default") for each half of
+/// a job. DeliveryPieces is the piece count DeliveryMinutes was multiplied by,
+/// null when it is a flat value.
+/// </summary>
+public readonly record struct ResolvedStopMinutes(
+    int PickupMinutes, string PickupSource, int DeliveryMinutes, string DeliverySource, int? DeliveryPieces = null);
+
 public readonly record struct EtaPoint(double Lat, double Lng);
 
 /// <summary>One physical stop on the run. A "both" job gives two: pickup then delivery.</summary>
@@ -48,7 +66,7 @@ public sealed record JobEta(
 /// </summary>
 public static class StopEtaCalculator
 {
-    /// <summary>Stop minutes when neither the rate nor tblSetting.DefaultStopMinutes has a value.</summary>
+    /// <summary>Stop minutes when none of the rate, the service and tblSetting.DefaultStopMinutes has a value.</summary>
     public const int FallbackStopMinutes = 5;
 
     /// <summary>
@@ -64,6 +82,7 @@ public static class StopEtaCalculator
     public static readonly TimeSpan FallbackStartTime = new(7, 0, 0);
 
     public const string SourceRate = "rate";
+    public const string SourceService = "service";
     public const string SourceDefault = "default";
 
     // Same thresholds as RoutedOperations.Client/src/lib/stopKind.ts.
@@ -73,17 +92,46 @@ public static class StopEtaCalculator
     // ------------------------------------------------------------------ stop minutes
 
     /// <summary>
-    /// R1: the rate's extra-charge WaitTimeIncluded, else the tenant default,
+    /// Stop time per service (R3): the rate's extra-charge WaitTimeIncluded,
+    /// else the service's minutes for this half, else the tenant default,
     /// else 5. NULL and 0 both mean "not set" at each level.
     /// </summary>
-    public static (int Minutes, string Source) ResolveStopMinutes(int? rateMinutes, int? tenantDefault)
+    public static (int Minutes, string Source) ResolveStopMinutes(int? rateMinutes, int? serviceMinutes, int? tenantDefault)
     {
         if (rateMinutes is > 0)
         {
             return (rateMinutes.Value, SourceRate);
         }
 
+        if (serviceMinutes is > 0)
+        {
+            return (serviceMinutes.Value, SourceService);
+        }
+
         return (tenantDefault is > 0 ? tenantDefault.Value : FallbackStopMinutes, SourceDefault);
+    }
+
+    /// <summary>
+    /// Both halves of one job: the pickup half uses the service's pickup
+    /// minutes and the delivery half its delivery minutes. A half the service
+    /// leaves blank falls to the tenant default; the other half's value is
+    /// never copied (D3). A per-piece service multiplies its delivery minutes
+    /// by the job's pieces (no count = 1); a rate or default value is never
+    /// multiplied. Shared by RunEtaService (estimate) and JobService
+    /// (job detail) so the two cannot disagree. job is null when the proc
+    /// returned no row (no speed, or not SQL Server).
+    /// </summary>
+    public static ResolvedStopMinutes ResolveJobStopMinutes(JobStopMinutes? job, int? tenantDefault)
+    {
+        var (pickup, pickupSource) = ResolveStopMinutes(job?.Rate, job?.ServicePickup, tenantDefault);
+        var (delivery, deliverySource) = ResolveStopMinutes(job?.Rate, job?.ServiceDelivery, tenantDefault);
+        if (deliverySource != SourceService || job is not { DeliveryPerPiece: true })
+        {
+            return new ResolvedStopMinutes(pickup, pickupSource, delivery, deliverySource);
+        }
+
+        var pieces = Math.Max(job.Pieces ?? 1, 1);
+        return new ResolvedStopMinutes(pickup, pickupSource, delivery * pieces, deliverySource, pieces);
     }
 
     /// <summary>Pickup halves use the pickup value, delivery halves the delivery value.</summary>

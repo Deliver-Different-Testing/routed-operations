@@ -208,6 +208,25 @@ describe('JobDetail', () => {
     await waitFor(() => expect(onUpdateField).toHaveBeenCalledWith(55, 'Amount', '55'));
   });
 
+  it('refetches the stop minutes when the job quantity or speed changes', async () => {
+    let minutes = 20;
+    server.use(http.get('/api/jobs/:id/detail', () => HttpResponse.json({
+      bulkJobId: 55, notes: null, trackingEmail: null, trackingMobile: null, proofOfDeliveryEmail: null, proofOfDeliveryMobile: null,
+      pickupStopMinutes: minutes, pickupStopMinutesSource: 'service', deliveryStopMinutes: minutes, deliveryStopMinutesSource: 'service',
+    })));
+    const ui = (over: Partial<BulkJob>) => <JobDetail job={makeJob(over)} speeds={speeds} onUpdateField={vi.fn(async () => {})} />;
+    const { rerender } = renderWithProviders(ui({ qty: 1, speed: 10 }));
+    await waitFor(() => expect(screen.getByTestId('job-detail-stop-minutes')).toHaveTextContent('20 min (from service)'));
+
+    minutes = 60;
+    rerender(ui({ qty: 3, speed: 10 }));
+    await waitFor(() => expect(screen.getByTestId('job-detail-stop-minutes')).toHaveTextContent('60 min (from service)'));
+
+    minutes = 7;
+    rerender(ui({ qty: 3, speed: 11 }));
+    await waitFor(() => expect(screen.getByTestId('job-detail-stop-minutes')).toHaveTextContent('7 min (from service)'));
+  });
+
   it('escape cancels an active edit without calling onUpdateField', () => {
     const onUpdateField = vi.fn(async () => {});
     renderWithProviders(

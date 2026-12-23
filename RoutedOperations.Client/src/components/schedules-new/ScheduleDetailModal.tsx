@@ -47,7 +47,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { messageWithRef } from '../../services/api';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
-import { collectByError, PICKUP_TIME_MODES } from '../../lib/collectWindow';
 import { clientsService, type ClientGeocodeResult } from '../../services/clientsService';
 import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
 import { Button } from '../common/Button';
@@ -99,9 +98,9 @@ interface DayForm {
   /** F11 Phase C (2026-09-24). Absolute cutoff wall-clock time as
    *  "HH:mm". */
   cutoffTime: string | null;
-  /** Spec 2026-12-09 M6. "Collect by"; null = not set. */
+  /** End of the collection window; null = not set. Not shown, sent back as stored. */
   pickupWindowEnd: string | null;
-  /** Spec 2026-12-09 M6. window / fixed / on_demand; null = not set. */
+  /** window / fixed / on_demand; null = not set. Not shown, sent back as stored. */
   pickupTimeMode: string | null;
 }
 
@@ -1246,16 +1245,9 @@ export function ScheduleDetailModal({
       : null;
   })();
 
-  // Spec 2026-12-09 M6: a ticked day whose Collect by is not after its
-  // Collect from blocks the save; the day card says why.
-  const collectByBlock = formDays.flatMap((d, i) =>
-    d.enabled && collectByError(d.startTime, d.pickupWindowEnd) ? [DAY_NAMES[i + 1]] : []);
-  const collectByBlockReason = collectByBlock.length > 0
-    ? `Collect by must be after Collect from on ${collectByBlock.join(', ')}.`
-    : null;
   const saveDisabled = isOverride
     ? !data || ovSaveMut.isPending || !ovSeeded || ovOccurrencesError != null
-    : !data || saveMut.isPending || !isDirty || occurrencesAheadError != null || collectByBlockReason != null;
+    : !data || saveMut.isPending || !isDirty || occurrencesAheadError != null;
   const saveTitle = isOverride
     ? !data
       ? 'Loading schedule...'
@@ -1266,9 +1258,7 @@ export function ScheduleDetailModal({
       ? 'Loading schedule...'
       : occurrencesAheadError != null
         ? occurrencesAheadError
-        : collectByBlockReason != null
-          ? collectByBlockReason
-          : !isDirty
+        : !isDirty
           ? 'No changes to save.'
           : 'Save changes.';
 
@@ -2746,7 +2736,7 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
         <Text component="span" fz="xs" fs="italic" className={classes.text2}>
           {overrideMode
             ? 'toggle days to override which days this client can book; window + per-day cut-off are locked'
-            : 'cut-off is the exact day + time bookings close for this day\'s collection'}
+            : 'cut-off is the exact day + time bookings close for this day\'s delivery'}
         </Text>
       </Group>
       {!overrideMode && !readOnly && (
@@ -2767,7 +2757,7 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
             onClick={() => onChange(copyMondayToOtherDays(days))}
             disabled={!days[0]?.enabled || !days.some((d, i) => i > 0 && d.enabled)}
             title={days[0]?.enabled
-              ? 'Copy Monday\'s cut-off, collection and delivery onto the other ticked days. The cut-off day moves with each day.'
+              ? 'Copy Monday\'s cut-off and delivery window onto the other ticked days. The cut-off day moves with each day.'
               : 'Tick Monday first'}
             data-testid="days-tab-copy-monday"
           >
@@ -2832,55 +2822,30 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                     disabled={readOnly} size="xs"
                     title="Cut-off time"
                   />
-                  {/* M12 / R1: the day reads in the order things happen:
-                      cut-off, collection, delivery. StartTime is the
-                      collection instant (ScheduleAvailabilityService's
-                      NextCollectionAt is the day at StartTime).
-                      Spec 2026-12-09 M6: Collect by (PickupWindowEnd) is
-                      optional and closes the collection window; EndTime is
-                      Deliver by. A client override's window and mode still
-                      win over these. */}
-                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Collect from</Text>
+                  {/* StartTime / EndTime are the delivery window (spec
+                      2026-12-22). The collection columns, pickupWindowEnd and
+                      pickupTimeMode, are not shown until the booking procs
+                      read them; they stay on DayForm so a save sends the
+                      stored values back instead of clearing them. */}
+                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Delivery window</Text>
+                  <Text component="span" display="block" mt={4} className={classes.box9}>Start</Text>
                   <TextInput
                     type="time"
                     value={d.startTime}
                     onChange={(e) => patch(i, { startTime: e.target.value })}
                     disabled={readOnly} size="xs"
-                    title="Collect from"
-                    data-testid={`days-tab-collect-from-${n}`}
+                    title="Delivery window start"
+                    data-testid={`days-tab-delivery-start-${n}`}
                   />
-                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Collect by</Text>
-                  <TextInput
-                    type="time"
-                    value={d.pickupWindowEnd ?? ''}
-                    onChange={(e) => patch(i, { pickupWindowEnd: e.target.value === '' ? null : e.target.value })}
-                    disabled={readOnly} size="xs"
-                    title="Collect by (optional)"
-                    error={readOnly ? undefined : collectByError(d.startTime, d.pickupWindowEnd) ?? undefined}
-                    data-testid={`days-tab-collect-by-${n}`}
-                  />
-                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Deliver by</Text>
+                  <Text component="span" display="block" mt={4} className={classes.box9}>End</Text>
                   <TextInput
                     type="time"
                     value={d.endTime}
                     onChange={(e) => patch(i, { endTime: e.target.value })}
                     disabled={readOnly} size="xs"
-                    title="Deliver by"
-                    data-testid={`days-tab-deliver-by-${n}`}
+                    title="Delivery window end"
+                    data-testid={`days-tab-delivery-end-${n}`}
                   />
-                  <Text component="span" display="block" tt="uppercase" mt={4} className={classes.box9}>Pickup time</Text>
-                  <NativeSelect
-                    value={d.pickupTimeMode ?? ''}
-                    onChange={(e) => patch(i, { pickupTimeMode: e.target.value === '' ? null : e.target.value })}
-                    disabled={readOnly} size="xs"
-                    title="Pickup time mode"
-                    data-testid={`days-tab-pickup-time-mode-${n}`}
-                  >
-                    <option value="">- not set -</option>
-                    {PICKUP_TIME_MODES.map((m) => (
-                      <option key={m.value} value={m.value}>{m.label}</option>
-                    ))}
-                  </NativeSelect>
                 </Box>
               )}
             </div>

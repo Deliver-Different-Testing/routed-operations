@@ -13,8 +13,9 @@ namespace RoutedOperations.Core.Application.Services.Run;
 /// order came from RouteSavvy, HERE sequence or a manual drag (DESIGN 2.3).
 ///
 /// Steps: load jobs in order -> stop kinds (port of lib/stopKind.ts, hubs
-/// from the run's own jobs) -> stop minutes (rate WaitTimeIncluded, tenant
-/// default, 5) -> HERE Routing v8 leg seconds -> StopEtaCalculator -> write
+/// from the run's own jobs) -> stop minutes per half (rate WaitTimeIncluded,
+/// service pickup / delivery minutes, tenant default, 5) -> HERE Routing v8
+/// leg seconds -> StopEtaCalculator -> write
 /// tblBulkJob.Est* in one SaveChanges. On any HERE failure the old values stay.
 ///
 /// Estimates are staff only (RB-D3): nothing here feeds tracking pages or
@@ -66,8 +67,9 @@ public class RunEtaService(
         var byId = jobs.ToDictionary(j => j.BulkJobId);
         var ordered = orderedIds.Where(byId.ContainsKey).Select(id => byId[id]).ToList();
 
-        // Stop minutes: rate WaitTimeIncluded, else tenant default, else 5.
-        var rateMinutes = await StopMinutesQuery.LoadAsync(Context, orderedIds);
+        // Stop minutes per half: rate WaitTimeIncluded, else the service's
+        // pickup / delivery minutes, else tenant default, else 5.
+        var stopMinutes = await StopMinutesQuery.LoadAsync(Context, orderedIds);
         var settings = await Context.TblSettings.AsNoTracking()
             .Select(s => new { s.DefaultStopMinutes, s.TrackingEtaEarlyMinutesDefault, s.TrackingEtaLateMinutesDefault })
             .FirstOrDefaultAsync();
@@ -83,15 +85,15 @@ public class RunEtaService(
         var windows = new Dictionary<int, (int Early, int Late)>();
         foreach (var j in ordered)
         {
-            rateMinutes.TryGetValue(j.BulkJobId, out var wti);
-            var (minutes, _) = StopEtaCalculator.ResolveStopMinutes(wti > 0 ? wti : null, settings?.DefaultStopMinutes);
+            var resolved = StopEtaCalculator.ResolveJobStopMinutes(
+                stopMinutes.GetValueOrDefault(j.BulkJobId), settings?.DefaultStopMinutes);
             var sw = speedWindows.FirstOrDefault(s => s.ClientId == j.ClientId && s.SpeedId == j.Speed);
             windows[j.BulkJobId] = (
                 StopEtaCalculator.ResolveWindowMinutes(sw?.TrackingEtaEarlyMinutes, settings?.TrackingEtaEarlyMinutesDefault),
                 StopEtaCalculator.ResolveWindowMinutes(sw?.TrackingEtaLateMinutes, settings?.TrackingEtaLateMinutesDefault));
-            // One WaitTimeIncluded column, so pickup and delivery get the same value.
+            // Same helper as the job detail (JobService), so the two agree.
             etaJobs.Add(new EtaJob(j.BulkJobId, j.StopKind, j.PickUpLatitude, j.PickUpLongitude,
-                j.DeliveryLatitude, j.DeliveryLongitude, minutes, minutes));
+                j.DeliveryLatitude, j.DeliveryLongitude, resolved.PickupMinutes, resolved.DeliveryMinutes));
         }
 
         var hubs = StopEtaCalculator.FindHubs(etaJobs);
@@ -185,6 +187,29 @@ public class RunEtaService(
     }
 
     /// <summary>
+    /// As <see cref="RecalculateForJobsAsync"/>, for a job and its legs.
+    /// WS_stpBulkJob_Update copies a new quantity to the legs (ParentID = the
+    /// job), and they can sit on other runs. Never throws.
+    /// </summary>
+    public async Task RecalculateForJobAndLegsAsync(int bulkJobId)
+    {
+        List<int> ids = [bulkJobId];
+        try
+        {
+            ids.AddRange(await Context.TblBulkJobs.AsNoTracking()
+                .Where(j => j.ParentId == bulkJobId)
+                .Select(j => j.BulkJobId)
+                .ToListAsync());
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "RunEtaService: could not find the legs of job {JobId}", bulkJobId);
+        }
+
+        await RecalculateForJobsAsync(ids);
+    }
+
+    /// <summary>
     /// Recalc every run the given jobs sit on: Move Date (DESIGN 2.5, the date
     /// is in the estimate), and after a stop-kind, GPS or detail edit (review
     /// item 5, the stop point or its minutes changed). Never throws: a failure
@@ -234,7 +259,8 @@ public class RunEtaService(
     /// The run's ETA inputs read fresh from the DB (no tracking): ordered job
     /// ids with PickRunOrder, coordinates, StopKind, and the start time inputs
     /// (run PlannedStartTime, BookDate, BookTime, PickupReadyDateTime), plus
-    /// Speed and ClientId (stop minutes and window width, review 3 should-fix 3).
+    /// Speed and ClientId (stop minutes and window width, review 3 should-fix 3)
+    /// and Qty (stop minutes of a per-piece service).
     /// </summary>
     private async Task<string> InputFingerprintAsync(int runId)
     {
@@ -255,7 +281,7 @@ public class RunEtaService(
             .Select(j => new
             {
                 j.BulkJobId, j.PickUpLatitude, j.PickUpLongitude, j.DeliveryLatitude, j.DeliveryLongitude,
-                j.StopKind, j.BookDate, j.BookTime, j.PickupReadyDateTime, j.Speed, j.ClientId,
+                j.StopKind, j.BookDate, j.BookTime, j.PickupReadyDateTime, j.Speed, j.ClientId, j.Qty,
             })
             .ToListAsync();
 
@@ -271,7 +297,8 @@ public class RunEtaService(
             sb.Append('|').Append(j.BulkJobId).Append(';').Append(j.PickUpLatitude).Append(';').Append(j.PickUpLongitude)
                 .Append(';').Append(j.DeliveryLatitude).Append(';').Append(j.DeliveryLongitude).Append(';').Append(j.StopKind)
                 .Append(';').Append(j.BookDate.Ticks).Append(';').Append(j.BookTime.Ticks)
-                .Append(';').Append(j.PickupReadyDateTime?.Ticks).Append(';').Append(j.Speed).Append(';').Append(j.ClientId);
+                .Append(';').Append(j.PickupReadyDateTime?.Ticks).Append(';').Append(j.Speed).Append(';').Append(j.ClientId)
+                .Append(';').Append(j.Qty);
         }
 
         return sb.ToString();

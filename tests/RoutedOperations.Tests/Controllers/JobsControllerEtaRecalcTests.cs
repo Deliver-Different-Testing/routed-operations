@@ -181,7 +181,7 @@ public class JobsControllerEtaRecalcTests
     [InlineData("Notes", false)]
     [InlineData("Amount", false)]
     [InlineData("Weight", false)]
-    [InlineData("Qty", false)]
+    [InlineData("Qty", true)]   // a service's delivery minutes can be per piece
     [InlineData("OkToLeave", false)]
     [InlineData("toaddress", false)]   // EF property names are case-sensitive; a miscased field fails the save anyway
     [InlineData(null, false)]
@@ -196,6 +196,7 @@ public class JobsControllerEtaRecalcTests
     [Theory]
     [InlineData("DeliveryLatitude")]
     [InlineData("Speed")]
+    [InlineData("Qty")]        // stop minutes of a per-piece service
     [InlineData("ClientId")]   // Review 4 nit: the client picks the speed window
     public async Task Recalc_skips_the_write_when_the_run_changed_during_the_HERE_call(string changed)
     {
@@ -218,6 +219,10 @@ public class JobsControllerEtaRecalcTests
             if (changed == "Speed")
             {
                 job3.Speed = 7;
+            }
+            else if (changed == "Qty")
+            {
+                job3.Qty = 3;
             }
             else if (changed == "ClientId")
             {

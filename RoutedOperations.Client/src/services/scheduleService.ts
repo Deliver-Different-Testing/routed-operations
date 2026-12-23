@@ -21,8 +21,8 @@ export interface DayWindow {
   /** F11 Phase C (2026-09-24). Absolute cutoff wall-clock time as
    *  "HH:mm". NULL leaves the row on the legacy CutoffHours offset. */
   cutoffTime: string | null;
-  /** Spec 2026-12-09 M6. "Collect by" as "HH:mm", null when not set.
-   *  startTime is "Collect from", endTime is "Deliver by". */
+  /** End of the collection window as "HH:mm", null when not set. startTime
+   *  and endTime are the delivery window. */
   pickupWindowEnd?: string | null;
   /** Spec 2026-12-09 M6. window / fixed / on_demand, null when not set. A
    *  client override's mode still wins. */
@@ -381,7 +381,7 @@ export interface ScheduleGroupUpsertBody {
     /** F11 Phase C (2026-09-24). Absolute cutoff pair. */
     cutoffDay: number | null;
     cutoffTime: string | null;
-    /** Spec 2026-12-09 M6. Collect by + pickup time mode; null clears. */
+    /** Collection window end + pickup time mode; null clears. */
     pickupWindowEnd: string | null;
     pickupTimeMode: string | null;
   }>;
