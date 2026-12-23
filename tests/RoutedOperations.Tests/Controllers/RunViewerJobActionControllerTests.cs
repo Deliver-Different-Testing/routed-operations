@@ -14,6 +14,7 @@ using RoutedOperations.API.Controllers;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
+using RoutedOperations.Tests.Services.Routing;
 
 namespace RoutedOperations.Tests.Controllers;
 
@@ -38,7 +39,7 @@ public class RunViewerJobActionControllerTests
         accessor.HttpContext.Returns(ctx);
         var svc = new RouteViewerJobActionService(factory, resolver, guard, accessor,
             NullLogger<RouteViewerJobActionService>.Instance);
-        var controller = new RunViewerJobActionController(svc);
+        var controller = new RunViewerJobActionController(svc, RunViewerJobActionEtaRecalcTests.Eta(factory, new TestHttpMessageHandler()));
         ControllerTestHarness.AttachHttpContext(controller);
         return (controller, guard, resolver);
     }
@@ -312,7 +313,8 @@ public class RunViewerJobActionControllerTests
     public async Task MarkLost_Returns200WithWhatTheProcReported(int procUpdated, bool expected)
     {
         var (svc, _, _) = Services.RouteViewer.RouteViewerMarkLostTests.NewSvc(updatedRows: [procUpdated]);
-        var ctl = new RunViewerJobActionController(svc);
+        var ctl = new RunViewerJobActionController(svc,
+            RunViewerJobActionEtaRecalcTests.Eta(ControllerTestHarness.Factory(ControllerTestHarness.NewOptions()), new TestHttpMessageHandler()));
         ControllerTestHarness.AttachHttpContext(ctl);
 
         var ok = Assert.IsType<OkObjectResult>(await ctl.MarkLost(new JobActionRequest { JobId = 7 }));

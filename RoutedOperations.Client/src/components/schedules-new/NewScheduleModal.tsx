@@ -397,8 +397,8 @@ export function NewScheduleModal({ open, onClose }: Props) {
         endTime: d.endTime,
         cutoffDay: d.cutoffDay,
         cutoffTime: d.cutoffTime,
-        // Spec 2026-12-09 M6: Collect by and pickup time mode are set in
-        // the schedule editor after create, not on this form.
+        // The collection columns have no field on screen yet, so a new
+        // schedule starts with none.
         pickupWindowEnd: null,
         pickupTimeMode: null,
       })).filter((_d, i) => days[i].enabled),
@@ -622,7 +622,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               onClick={() => setDays(copyMondayToOtherDays)}
               disabled={!days[0]?.enabled || !days.some((d, i) => i > 0 && d.enabled)}
               title={days[0]?.enabled
-                ? 'Copy Monday\'s cut-off, collection and delivery onto the other ticked days. The cut-off day moves with each day.'
+                ? 'Copy Monday\'s cut-off and delivery window onto the other ticked days. The cut-off day moves with each day.'
                 : 'Tick Monday first'}
               data-testid="new-schedule-copy-monday"
             >
@@ -648,19 +648,23 @@ export function NewScheduleModal({ open, onClose }: Props) {
                 </label>
                 {d.enabled && (
                   <Box mt={4} className={classes.box6}>
-                    <Text component="span" display="block" tt="uppercase" mt={4} className={classes.text5}>Window</Text>
+                    <Text component="span" display="block" tt="uppercase" mt={4} className={classes.text5}>Delivery window</Text>
+                    <Text component="span" display="block" mt={4} className={classes.text5}>Start</Text>
                     <TextInput w="100%"
                       type="time"
                       value={d.startTime}
                       onChange={(e) => patchDay(i, { startTime: e.target.value })}
+                      title="Delivery window start"
                     />
+                    <Text component="span" display="block" mt={4} className={classes.text5}>End</Text>
                     <TextInput w="100%"
                       type="time"
                       value={d.endTime}
                       onChange={(e) => patchDay(i, { endTime: e.target.value })}
+                      title="Delivery window end"
                     />
                     {/* F11 Phase C (2026-09-24): absolute cutoff pair.
-                        Labelled + matched to the Window inputs' shape so
+                        Labelled + matched to the delivery window inputs so
                         operators know they're editing the cut-off day+time,
                         not a second window pair. */}
                     <Text component="span" display="block" tt="uppercase" mt={4} className={classes.text5}>Cut-off</Text>

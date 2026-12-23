@@ -8,12 +8,12 @@ import { applyUserOverride, mockEverything } from './fixtures/npSession';
 //
 // The arithmetic of test 7 (Basic 7 / White Glove 30 / Threshold 15 from the
 // rate's WaitTimeIncluded) is pinned server side by
-// StopEtaCalculatorTests.Spec_test_7_*. Here the server is mocked and the
-// page must show what it returns, refresh it after each change, flag it, and
-// not move it with the browser clock.
+// StopEtaCalculatorTests.Spec_test_7_*, and per-half service minutes by
+// StopEtaCalculatorTests.Both_kind_job_*. Here the server is mocked and the
+// page must show what it returns, label where it came from, refresh it after
+// each change, flag it, and not move it with the browser clock.
 //
-// SCOPE. Every /api call is intercepted; HERE is never called. Written for
-// M7, not yet run (card testing policy). The US override keys
+// SCOPE. Every /api call is intercepted; HERE is never called. The US override keys
 // (isUsTenant / countryCode) are unverified against the fixture.
 
 const env = { messageId: 'x', success: true, messages: [] };
@@ -98,7 +98,8 @@ test('spec 7: each stop shows the estimate the server worked out from the rate s
     return json(r, {
       bulkJobId: id, notes: null, trackingEmail: null, trackingMobile: null,
       proofOfDeliveryEmail: null, proofOfDeliveryMobile: null,
-      pickupStopMinutes: minutes[id], deliveryStopMinutes: minutes[id], stopMinutesSource: 'rate',
+      pickupStopMinutes: minutes[id], pickupStopMinutesSource: 'rate',
+      deliveryStopMinutes: minutes[id], deliveryStopMinutesSource: 'rate',
     });
   });
 
@@ -106,8 +107,47 @@ test('spec 7: each stop shows the estimate the server worked out from the rate s
   await expect(jobRow(page, 'J-3')).toContainText('07:30-08:30');
 
   await jobRow(page, 'J-2').first().click();
-  await expect(page.getByTestId('job-detail-stop-minutes')).toHaveText('30 min (rate)');
+  await expect(page.getByTestId('job-detail-stop-minutes')).toHaveText('30 min (from rate)');
   await expect(page.getByTestId('job-detail-est-window')).toHaveText('ETA 07:27 · 06:45-07:45');
+});
+
+test('stop time per service: each job shows where its minutes came from, per half when they differ', async ({ page }) => {
+  // Spec R3: rate > service > tenant default > 5, resolved per half on the
+  // server. Job 1 is a service with 30 minutes on both halves; job 2 a "both"
+  // job whose service sets pickup 4 and leaves delivery blank, so delivery
+  // takes the tenant default 8 (never the pickup value). The dispatcher must
+  // be able to tell which half used which setting.
+  // Job 3 is an Appliance stop: 20 minutes for each of its 3 pieces.
+  const jobs = [
+    job(1, est('07:10', '06:45', '07:45')), job(2, { ...est('07:50', '07:15', '08:15'), stopKind: 3 }),
+    job(3, est('08:30', '08:00', '09:00')),
+  ];
+  const detail: Record<number, Record<string, unknown>> = {
+    1: { pickupStopMinutes: 30, pickupStopMinutesSource: 'service', deliveryStopMinutes: 30, deliveryStopMinutesSource: 'service' },
+    2: { pickupStopMinutes: 4, pickupStopMinutesSource: 'service', deliveryStopMinutes: 8, deliveryStopMinutesSource: 'default' },
+    3: { pickupStopMinutes: 8, pickupStopMinutesSource: 'default', deliveryStopMinutes: 60, deliveryStopMinutesSource: 'service', deliveryStopPieces: 3 },
+  };
+  await open(page, { jobs: () => jobs, run: () => runOf(jobs) });
+  await page.route(/\/api\/jobs\/\d+\/detail$/, (r) => {
+    const id = Number(/\/jobs\/(\d+)\/detail$/.exec(r.request().url())![1]);
+    return json(r, {
+      bulkJobId: id, notes: null, trackingEmail: null, trackingMobile: null,
+      proofOfDeliveryEmail: null, proofOfDeliveryMobile: null, ...detail[id],
+    });
+  });
+
+  await jobRow(page, 'J-1').first().click();
+  await expect(page.getByTestId('job-detail-stop-minutes')).toHaveText('30 min (from service)');
+  await page.keyboard.press('Escape');
+
+  await jobRow(page, 'J-2').first().click();
+  await expect(page.getByTestId('job-detail-stop-minutes'))
+    .toHaveText('Pickup 4 min (from service) / Delivery 8 min (tenant default)');
+  await page.keyboard.press('Escape');
+
+  await jobRow(page, 'J-3').first().click();
+  await expect(page.getByTestId('job-detail-stop-minutes'))
+    .toHaveText('Pickup 8 min (tenant default) / Delivery 60 min (from service, 20 min x 3 pieces)');
 });
 
 test('spec 8: changing the run start reloads the estimates without a page refresh', async ({ page }) => {

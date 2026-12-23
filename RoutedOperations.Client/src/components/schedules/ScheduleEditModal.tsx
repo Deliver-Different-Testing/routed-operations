@@ -826,7 +826,7 @@ function toForm(g: ScheduleGroup | null): ScheduleGroupUpsertBody {
       // not clobber them.
       id: w.id, dayOfWeek: w.dayOfWeek, startTime: w.startTime, endTime: w.endTime,
       cutoffDay: w.cutoffDay, cutoffTime: w.cutoffTime,
-      // Spec 2026-12-09 M6: same reason. This editor has no Collect by or
+      // Spec 2026-12-09 M6: same reason. This editor has no collection end or
       // pickup time mode field, and the server clears both when they are
       // missing from the request.
       pickupWindowEnd: w.pickupWindowEnd ?? null, pickupTimeMode: w.pickupTimeMode ?? null,
