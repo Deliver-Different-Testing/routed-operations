@@ -18,14 +18,18 @@ public class JobDetailExtrasDto
     public string? TrackingMobile { get; set; }
     public string? ProofOfDeliveryEmail { get; set; }
     public string? ProofOfDeliveryMobile { get; set; }
-    // Part 3 stop minutes (spec R1 rev 6): the rate's extra-charge
-    // WaitTimeIncluded (RO_stpBulkJobStopMinutes for this one job), else
-    // tblSetting.DefaultStopMinutes, else 5. ExtraCharges has one
-    // WaitTimeIncluded column used by both pickup and delivery in
-    // UTL_fncJob_ExtraRate, so the two values are equal today. Fetched here,
-    // not on the /api/jobs list, so a list reload never rates the whole day.
+    // Part 3 stop minutes (spec R1 and R3), per half: the rate's extra-charge
+    // WaitTimeIncluded (RO_stpBulkJobStopMinutes for this one job, one value
+    // for both halves), else the service's tucJobType.PickupStopMinutes /
+    // DeliveryStopMinutes, else tblSetting.DefaultStopMinutes, else 5. So the
+    // two halves can differ when the service sets them differently. Fetched
+    // here, not on the /api/jobs list, so a list reload never rates the whole day.
     public int PickupStopMinutes { get; set; }
+    /// <summary>"rate", "service" or "default".</summary>
+    public string PickupStopMinutesSource { get; set; } = "default";
     public int DeliveryStopMinutes { get; set; }
-    /// <summary>"rate" or "default".</summary>
-    public string StopMinutesSource { get; set; } = "default";
+    /// <summary>"rate", "service" or "default".</summary>
+    public string DeliveryStopMinutesSource { get; set; } = "default";
+    /// <summary>Pieces DeliveryStopMinutes was multiplied by (per-piece service), else null.</summary>
+    public int? DeliveryStopPieces { get; set; }
 }

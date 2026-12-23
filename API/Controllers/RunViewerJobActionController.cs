@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
 using RoutedOperations.Core.Application.Services.RouteViewer;
+using RoutedOperations.Core.Application.Services.Run;
 
 namespace RoutedOperations.API.Controllers;
 
@@ -24,7 +25,8 @@ namespace RoutedOperations.API.Controllers;
 // Runs, Print Manager, Mobile, Customer Services and Linehaul (job actions, text fields, GPS) (spec step 3b).
 [RequireFeature("ro-route-viewer-runs", "ro-print-manager", "ro-mobile", "ro-customer-services", "ro-linehaul")]
 public class RunViewerJobActionController(
-    RouteViewerJobActionService actions) : BaseController
+    RouteViewerJobActionService actions,
+    RunEtaService runEtaService) : BaseController
 {
     [HttpPost("activate")]
     public Task<IActionResult> Activate([FromBody] JobActionRequest r) =>
@@ -89,7 +91,16 @@ public class RunViewerJobActionController(
     /// fields. See UpdateTextFieldsAsync for the SP round-trip.</summary>
     [HttpPost("{bulkJobId:int}/text-fields")]
     public Task<IActionResult> UpdateTextFields(int bulkJobId, [FromBody] UpdateJobTextFieldsRequest r) =>
-        Run(() => actions.UpdateTextFieldsAsync(bulkJobId, r));
+        Run(async () =>
+        {
+            await actions.UpdateTextFieldsAsync(bulkJobId, r);
+            if (r.Quantity is not (null or 0))
+            {
+                // A service's delivery minutes can be per piece, so the count
+                // moves the run's estimates. Never throws; the save stands.
+                await runEtaService.RecalculateForJobAndLegsAsync(bulkJobId);
+            }
+        });
 
     /// <summary>Update pickup OR delivery address + lat/lng. Body's
     /// `leg` field ("pickup" | "delivery") selects the target SP.</summary>

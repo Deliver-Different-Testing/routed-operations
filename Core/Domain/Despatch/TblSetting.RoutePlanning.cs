@@ -9,8 +9,9 @@ namespace RoutedOperations.Core.Domain.Despatch;
 public partial class TblSetting
 {
     /// <summary>
-    /// Tenant fallback stop minutes when the rate's extra charge has no
-    /// WaitTimeIncluded. NULL or 0 = the app uses 5.
+    /// Tenant fallback stop minutes when neither the rate's extra charge
+    /// (WaitTimeIncluded) nor the service (tucJobType pickup / delivery stop
+    /// minutes) has a value. NULL or 0 = the app uses 5.
     /// TODO(RB-D1-setting): edited on Kerran's Settings form, not built here.
     /// </summary>
     public int? DefaultStopMinutes { get; set; }

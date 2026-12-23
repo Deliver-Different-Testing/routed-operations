@@ -104,8 +104,9 @@ public class JobsController(
 
     /// <summary>
     /// Detail fields (tblBulkJob property names, as UpdateJobDetailAsync takes
-    /// them) that feed RunEtaService: stop point, start time, and speed (stop
-    /// minutes come from the speed's rate). Address text (address, suburb,
+    /// them) that feed RunEtaService: stop point, start time, speed (stop
+    /// minutes come from its rate or service) and Qty (a service's delivery
+    /// minutes can be per piece). Address text (address, suburb,
     /// postcode, AddressLine*) is left out on purpose: the recalc reads only
     /// coordinates and UpdateJobDetailAsync does not geocode (review 3 nit).
     /// </summary>
@@ -113,6 +114,7 @@ public class JobsController(
     {
         "PickUpLatitude", "PickUpLongitude", "DeliveryLatitude", "DeliveryLongitude",
         "BookDate", "BookTime", "PickupReadyDateTime", "Speed", "StopKind",
+        "Qty",
     };
 
     public static bool AffectsEta(string? field) => field != null && EtaFields.Contains(field);

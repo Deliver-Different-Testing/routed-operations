@@ -6,14 +6,16 @@ using RoutedOperations.Core.Domain;
 namespace RoutedOperations.Core.Application.Services.Run;
 
 /// <summary>
-/// Part 3 / spec R1 (rev 6): the rate's extra-charge WaitTimeIncluded per bulk
-/// job, from dbo.RO_stpBulkJobStopMinutes (DBMigrationV2 20261221100300). The
-/// SP re-runs UTL_fncJob_ExceleratorRate for each distinct input set, because
-/// neither tblBulkJob nor PricingBreakdownBulk keeps the RateID / ExtraChargeID.
+/// Part 3 / spec R1 and R3: the stop-minute inputs per bulk job, from one call
+/// to dbo.RO_stpBulkJobStopMinutes (DBMigrationV2 20261223130100). The SP
+/// re-runs UTL_fncJob_ExceleratorRate for each distinct input set, because
+/// neither tblBulkJob nor PricingBreakdownBulk keeps the RateID / ExtraChargeID,
+/// and reads the service's tucJobType.PickupStopMinutes / DeliveryStopMinutes
+/// on the job's speed (not mapped on the RO TucJobType entity on purpose).
 ///
 /// ExtraCharges has ONE WaitTimeIncluded column, applied to both pickup and
-/// delivery by UTL_fncJob_ExtraRate, so one number comes back per job and
-/// callers use it for both halves.
+/// delivery by UTL_fncJob_ExtraRate, so the rate value covers both halves; the
+/// service has one value per half, and its delivery value can be per piece.
 ///
 /// Shared by JobService (DTO fields) and RunEtaService (ETA arithmetic) so
 /// the list and the estimate never disagree.
@@ -25,14 +27,21 @@ public static class StopMinutesQuery
         public int BulkJobID { get; set; }
         public int? ExtraChargeID { get; set; }
         public int? WaitTimeIncluded { get; set; }
+        // Missing on a tenant still on an older proc: Dapper leaves them null,
+        // so those jobs resolve as before (rate, else default; no per piece).
+        public int? PickupStopMinutes { get; set; }
+        public int? DeliveryStopMinutes { get; set; }
+        public bool? DeliveryStopPerPiece { get; set; }
+        public int? Quantity { get; set; }
     }
 
     /// <summary>
-    /// BulkJobID -> WaitTimeIncluded (only jobs whose rate has an extra charge
-    /// with a positive value). Empty on every provider other than SQL Server
-    /// (EF InMemory and SQLite in tests).
+    /// BulkJobID -> the job's rate and service minutes, raw (NULL or 0 = not
+    /// set; StopEtaCalculator.ResolveJobStopMinutes decides). A job with no row
+    /// (no speed, unknown id) is absent. Empty on every provider other than SQL
+    /// Server (EF InMemory and SQLite in tests).
     /// </summary>
-    public static async Task<Dictionary<int, int>> LoadAsync(DynamicDespatchDbContext context, IEnumerable<int> bulkJobIds)
+    public static async Task<Dictionary<int, JobStopMinutes>> LoadAsync(DynamicDespatchDbContext context, IEnumerable<int> bulkJobIds)
     {
         var ids = bulkJobIds.Distinct().ToList();
         // ProviderName rather than IsRelational(): SQLite is relational too
@@ -48,10 +57,16 @@ public static class StopMinutesQuery
             "dbo.RO_stpBulkJobStopMinutes",
             new { BulkJobIDs = string.Join(",", ids) },
             commandType: CommandType.StoredProcedure);
+        // The old proc could return a job twice; keep the first row with a
+        // positive rate value, as before.
         return rows
-            .Where(r => r.WaitTimeIncluded is > 0)
             .GroupBy(r => r.BulkJobID)
-            .ToDictionary(g => g.Key, g => g.First().WaitTimeIncluded!.Value);
+            .ToDictionary(g => g.Key, g =>
+            {
+                var r = g.FirstOrDefault(x => x.WaitTimeIncluded is > 0) ?? g.First();
+                return new JobStopMinutes(r.WaitTimeIncluded, r.PickupStopMinutes, r.DeliveryStopMinutes,
+                    r.DeliveryStopPerPiece == true, r.Quantity);
+            });
     }
 
     /// <summary>tblSetting.DefaultStopMinutes (NULL when unset or no settings row).</summary>
