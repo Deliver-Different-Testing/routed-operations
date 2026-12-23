@@ -590,7 +590,7 @@ public class ScheduleService(
             .GroupBy(o => o.ScheduleId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        // Spec 2026-12-09 M6: the base day's Collect by and pickup time mode,
+        // Spec 2026-12-09 M6: the base day's collection end and pickup time mode,
         // for the override labels below. Only the day row each summary diffs
         // against (the first one), and only on schedules that have an
         // override, so most pages issue a query over a handful of ids.
@@ -2325,7 +2325,7 @@ public class ScheduleService(
             row.DayOfWeek = w.DayOfWeek;
             row.StartTime = ParseTime(w.StartTime);
             row.EndTime = ParseTime(w.EndTime);
-            // Spec 2026-12-09 M6: "Collect by" and pickup time mode on the
+            // Spec 2026-12-09 M6: Collection end and pickup time mode on the
             // base day. Both optional; null clears them.
             row.PickupWindowEnd = ParseNullableTime(w.PickupWindowEnd);
             row.PickupTimeMode = NormalisePickupTimeMode(w.PickupTimeMode);
@@ -3025,7 +3025,7 @@ public class ScheduleService(
         }
 
         sourceRows = CollapseDuplicateWeekdayRowsForCopy(source.ScheduleId, sourceRows);
-        // Spec 2026-12-09 M6: Collect by and pickup time mode are not on the
+        // Spec 2026-12-09 M6: collection end and pickup time mode are not on the
         // view, so read them from the day rows to carry onto the clones.
         var sourceCollectWindows = await LoadDayCollectWindowsAsync([source.ScheduleId]);
 
@@ -3744,7 +3744,7 @@ public class ScheduleService(
     }
 
     /// <summary>
-    /// "Collect by" and pickup time mode per day row (spec 2026-12-09 M6),
+    /// Collection end and pickup time mode per day row (spec 2026-12-09 M6),
     /// keyed by BulkRunScheduleId. Read from tblBulkRunScheduleDay because the
     /// tblBulkRunSchedule view does not carry them: re-emitting the view would
     /// put two new columns in front of every legacy SELECT * reader for no
@@ -3806,7 +3806,7 @@ public class ScheduleService(
         // The any-speed, any-client BulkLinehaulRate rows that bill these
         // legs. Null leaves the leg figures as stored.
         LinehaulPriceBook? linehaulPrices = null,
-        // Collect by + pickup time mode per day row (spec 2026-12-09 M6).
+        // Collection end + pickup time mode per day row (spec 2026-12-09 M6).
         // Not on the view; see LoadDayCollectWindowsAsync. Null = none known.
         Dictionary<int, DayCollectWindow>? collectWindows = null)
     {
@@ -4039,25 +4039,11 @@ public class ScheduleService(
                 throw new InvalidOperationException($"Day {w.DayOfWeek}: start + end time required.");
             }
 
-            // Spec 2026-12-09 M6. Collect by is optional; when given it has to
-            // be a time and come after Collect from (StartTime). It is not
-            // checked against Deliver by (EndTime): the spec only asks for the
-            // Collect from rule, and adding a second one would refuse saves
-            // nobody has said are wrong.
-            if (!string.IsNullOrWhiteSpace(w.PickupWindowEnd))
+            // Optional. Not compared with StartTime: that is the delivery
+            // window start, and a collection is normally before it (#1149).
+            if (!string.IsNullOrWhiteSpace(w.PickupWindowEnd) && ParseNullableTime(w.PickupWindowEnd) == null)
             {
-                var collectBy = ParseNullableTime(w.PickupWindowEnd);
-                if (collectBy == null)
-                {
-                    throw new InvalidOperationException($"Day {w.DayOfWeek}: Collect by '{w.PickupWindowEnd}' is not a time.");
-                }
-
-                var collectFrom = ParseNullableTime(w.StartTime);
-                if (collectFrom.HasValue && collectBy <= collectFrom)
-                {
-                    throw new InvalidOperationException(
-                        $"Day {w.DayOfWeek}: Collect by ({FormatTime(collectBy)}) must be after Collect from ({FormatTime(collectFrom)}).");
-                }
+                throw new InvalidOperationException($"Day {w.DayOfWeek}: collection end '{w.PickupWindowEnd}' is not a time.");
             }
 
             if (!string.IsNullOrWhiteSpace(w.PickupTimeMode) && NormalisePickupTimeMode(w.PickupTimeMode) == null)
@@ -4874,7 +4860,7 @@ public class ScheduleService(
         int? PickupPostcodeGroupId,
         int? DeliverySpeedId,
         int? DeliveryPostcodeGroupId,
-        // Spec 2026-12-09 M6: the base day's Collect by and pickup time mode.
+        // Spec 2026-12-09 M6: the base day's collection end and pickup time mode.
         TimeSpan? PickupWindowEnd = null,
         string? PickupTimeMode = null);
 
@@ -4915,7 +4901,7 @@ public class ScheduleService(
                             baseSpeedId: baseSnap.PickupRatingSpeed,
                             baseZoneGroupId: baseSnap.PickupPostcodeGroupId,
                             baseWindowStart: baseSnap.StartTime,
-                            // The base pickup window ends at Collect by when the
+                            // The base pickup window ends at its collection end when the
                             // day has one, else at EndTime as before M6.
                             baseWindowEnd: baseSnap.PickupWindowEnd ?? baseSnap.EndTime,
                             baseTimeMode: baseSnap.PickupTimeMode,

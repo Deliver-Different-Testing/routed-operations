@@ -9,7 +9,9 @@
  * before) becomes a Wednesday run cut off on Tuesday, and Monday's same-day
  * cut-off stays same-day everywhere. Wraps round the week.
  *
- * Unticked days, and each day's own id and enabled flag, are left alone.
+ * Unticked days, and each day's own id and enabled flag, are left alone. So
+ * are pickupWindowEnd and pickupTimeMode: they have no field on screen, and a
+ * copy must not change a value the operator cannot see.
  * When Monday is not ticked there is nothing to copy and the input comes
  * back unchanged.
  */
@@ -19,10 +21,6 @@ export interface CopyableDay {
   endTime: string;
   cutoffDay: number | null;
   cutoffTime: string | null;
-  /** Spec 2026-12-09 M6: Collect by and pickup time mode, copied with the
-   *  rest of Monday's window. Optional so callers without them still fit. */
-  pickupWindowEnd?: string | null;
-  pickupTimeMode?: string | null;
 }
 
 /** Index 0 = Monday, 6 = Sunday, the order the editor keeps its days in. */
@@ -35,8 +33,6 @@ export function copyMondayToOtherDays<T extends CopyableDay>(days: T[]): T[] {
       ...d,
       startTime: monday.startTime,
       endTime: monday.endTime,
-      pickupWindowEnd: monday.pickupWindowEnd,
-      pickupTimeMode: monday.pickupTimeMode,
       cutoffTime: monday.cutoffTime,
       cutoffDay: monday.cutoffDay == null ? null : ((monday.cutoffDay - 1 + i) % 7) + 1,
     };
