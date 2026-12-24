@@ -5,9 +5,11 @@ import { useConfirm } from '../../context/ConfirmContext';
 import {
   pricingService,
   type OfferedSpeed,
+  type PackageRate,
   type PackageRates,
   type PricingBootstrap,
   type RateCell,
+  type RateSpeedColumn,
   type Surcharge,
   type ZoneRateGrid,
 } from '../../services/pricingService';
@@ -50,10 +52,10 @@ function parseMoney(text: string): { value: number | null; error: string | null 
  *    or the default greyed when it has none. Typing into a grey cell creates
  *    the override; clearing a black one removes it and the default shows
  *    through again.
- *  * Dimension bands do NOT inherit that way. A client with any bands of its
- *    own uses only its own, with no merge against the default. That is the
- *    legacy behaviour and changing it would silently reprice, so the sub-view
- *    says which set is in force.
+ *  * Dimension bands fall back per item, not per cell. An item that one of
+ *    the client's own bands covers is priced on that band; any other item
+ *    uses the default bands (fncT_BulkZoneRate_WithLinehaul). The sub-view
+ *    says which list is shown and states that rule.
  */
 export function PricingTab() {
   const toast = useToast();
@@ -136,6 +138,12 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
   const [grid, setGrid] = useState<ZoneRateGrid | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [speeds, setSpeeds] = useState<OfferedSpeed[]>([]);
+  // Columns added here (UC #1106). Adding saves nothing: the row is written by
+  // upsertZoneRate when a price is typed. They stay added across reloads so the
+  // other zones keep their grey price, and are dropped on group or client change.
+  const [added, setAdded] = useState<RateSpeedColumn[]>([]);
+  useEffect(() => { setAdded([]); }, [groupId, clientId]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -148,11 +156,70 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
 
   useEffect(() => { void load(); }, [load]);
 
+  useEffect(() => {
+    // A late answer for the previous client must not replace this one's.
+    let stale = false;
+    (async () => {
+      try {
+        const res = await pricingService.speeds(clientId);
+        if (!stale) setSpeeds(res.response ?? []);
+      } catch (e) {
+        if (stale) return;
+        toast.show((e as Error).message, 'error');
+        setSpeeds([]);
+      }
+    })();
+    return () => { stale = true; };
+  }, [clientId, toast]);
+
   const cellAt = useMemo(() => {
     const m = new Map<string, RateCell>();
     for (const c of grid?.cells ?? []) m.set(`${c.zone}-${c.speedId}`, c);
     return m;
   }, [grid]);
+
+  const columns = useMemo(() => {
+    const own = grid?.speeds ?? [];
+    return [...own, ...added.filter((a) => !own.some((s) => s.speedId === a.speedId))];
+  }, [grid, added]);
+  const addedIds = useMemo(() => new Set(added.map((a) => a.speedId)), [added]);
+
+  const fallbackAt = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const p of grid?.anySpeedPrices ?? []) m.set(p.zone, p.amount);
+    return m;
+  }, [grid]);
+
+  // D1: every zone rated speed that is not already a column, offered ones
+  // first (globally or for this client), then by name.
+  const choices = useMemo(() => {
+    const offered = (s: OfferedSpeed) => s.offeredGlobally || s.offeredForClient;
+    return speeds
+      .filter((s) => s.zoneRated && !columns.some((c) => c.speedId === s.speedId))
+      .sort((a, b) => Number(offered(b)) - Number(offered(a)) || a.name.localeCompare(b.name))
+      .map((s) => ({ ...s, offered: offered(s) }));
+  }, [speeds, columns]);
+
+  const addSpeed = (value: string) => {
+    const s = speeds.find((x) => x.speedId === Number(value));
+    if (s) setAdded((prev) => [...prev, { speedId: s.speedId, name: s.name }]);
+  };
+
+  const speedPicker = choices.length > 0 && (
+    <NativeSelect w={220} size="xs"
+      aria-label="Add a speed"
+      data-testid="pricing-add-speed"
+      value=""
+      onChange={(e) => addSpeed(e.target.value)}
+    >
+      <option value="">Add a speed...</option>
+      {choices.map((s) => (
+        <option key={s.speedId} value={s.speedId}>
+          {s.name}{s.offered ? ' (offered)' : ''}
+        </option>
+      ))}
+    </NativeSelect>
+  );
 
   /** Resolves false when the server refused the save, so the box can show
    *  the price that still applies (review N1: a refused clear left it empty). */
@@ -192,14 +259,20 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
   if (loading) return <LoadingState>Loading rates...</LoadingState>;
   if (!grid) return null;
 
-  if (grid.speeds.length === 0) {
+  if (columns.length === 0) {
     return (
-      <Text component="p" fz="xs" fs="italic" className={styles.s2}>
-        No prices on "{grid.postcodeGroupName}" yet.
-        {!groupHasDepot && ' This group has no depot, and prices are still found by depot, so nothing can resolve to it until Phase 2 moves them onto the group.'}
-      </Text>
+      <Box className={styles.s6}>
+        <Text component="p" fz="xs" fs="italic" className={styles.s2}>
+          No prices on "{grid.postcodeGroupName}" yet.
+          {!groupHasDepot && ' This group has no depot, and prices are still found by depot, so nothing can resolve to it until Phase 2 moves them onto the group.'}
+          {speedPicker && ' Add a speed to start pricing its zones.'}
+        </Text>
+        {speedPicker}
+      </Box>
     );
   }
+
+  const showsFallback = columns.some((s) => addedIds.has(s.speedId)) && fallbackAt.size > 0;
 
   return (
     <Box className={styles.s6}>
@@ -226,6 +299,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
             )}
           </>
         )}
+        {speedPicker}
       </Group>
 
       {grid.resolvedByDepot && (
@@ -241,7 +315,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
           <Table.Thead className={styles.s12}>
             <Table.Tr className={styles.s13}>
               <Table.Th className={styles.s14}>Zone</Table.Th>
-              {grid.speeds.map((s) => (
+              {columns.map((s) => (
                 <Table.Th key={s.speedId} className={styles.s15}>
                   {s.name}
                 </Table.Th>
@@ -254,7 +328,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
                 <Table.Td className={styles.s17}>
                   Zone {zone}
                 </Table.Td>
-                {grid.speeds.map((s) => {
+                {columns.map((s) => {
                   const cell = cellAt.get(`${zone}-${s.speedId}`);
                   return (
                     <Table.Td key={s.speedId} className={styles.s18}>
@@ -263,6 +337,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
                         speedId={s.speedId}
                         speedName={s.name}
                         cell={cell ?? null}
+                        fallback={addedIds.has(s.speedId) && cell?.amount == null ? fallbackAt.get(zone) ?? null : null}
                         showingClient={clientId != null}
                         busy={busy === `${zone}-${s.speedId}`}
                         onCommit={commit}
@@ -276,7 +351,7 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
               <Table.Td className={styles.s20}>
                 Courier %
               </Table.Td>
-              {grid.speeds.map((s) => {
+              {columns.map((s) => {
                 // One figure per column: the courier percentage is set per
                 // cell in the data but is in practice the same down a column,
                 // so a footer reading several different values says so rather
@@ -304,15 +379,28 @@ function ZoneRatesView({ groupId, clientId, groupHasDepot }: {
           clearing the box removes it and the default applies again.
         </Text>
       )}
+
+      {showsFallback && (
+        <Text component="p" fs="italic" className={styles.s7} data-testid="any-speed-note">
+          A grey price in a new speed column is the any-speed price that rates this zone today.
+          {clientId == null
+            ? ' Typing a price replaces it for this zone group, including the size-specific prices. Clients with their own price keep it.'
+            : ' Typing a price replaces it for this client in this zone group, including the size-specific prices.'}
+        </Text>
+      )}
     </Box>
   );
 }
 
-function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onCommit }: {
+/** `fallback` is the any-speed price shown grey in an unpriced cell of an
+ *  added column (D3). It is only a placeholder: the draft stays empty, so a
+ *  blur never sends it and it is never read as an existing price. */
+function RateInput({ zone, speedId, speedName, cell, fallback, showingClient, busy, onCommit }: {
   zone: number;
   speedId: number;
   speedName: string;
   cell: RateCell | null;
+  fallback: number | null;
   showingClient: boolean;
   busy: boolean;
   onCommit: (zone: number, speedId: number, text: string) => Promise<boolean>;
@@ -336,13 +424,58 @@ function RateInput({ zone, speedId, speedName, cell, showingClient, busy, onComm
           if (draft === money(cell?.amount)) return;
           void onCommit(zone, speedId, draft).then((saved) => { if (!saved) setDraft(money(cell?.amount)); });
         }}
-        placeholder="-" size="xs" w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(inherited ? { color: 'var(--mantine-color-dimmed)' } : { color: 'var(--mantine-color-text)', fontWeight: 500 }) } }}
+        placeholder={fallback != null ? money(fallback) : '-'}
+        title={fallback != null ? 'Any-speed price used today. Type a price to set one for this speed.' : undefined}
+        size="xs" w={80} styles={{ input: { textAlign: 'right', fontVariantNumeric: 'tabular-nums', ...(inherited ? { color: 'var(--mantine-color-dimmed)' } : { color: 'var(--mantine-color-text)', fontWeight: 500 }) } }}
       />
     </Text>
   );
 }
 
 // ─── DIMENSIONS ────────────────────────────────────────────────────────────
+
+interface BandForm {
+  id: number | null;
+  setId: number | null;
+  name: string;
+  fromCubic: string;
+  toCubic: string;
+  fromWeight: string;
+  toWeight: string;
+  rate: string;
+}
+
+/** Mirrors PricingService.ValidateBand (D7), same order and wording, so most
+ *  mistakes are caught before a round trip. The server still checks, and is
+ *  the only one that can see an overlap with another band. */
+function validateBand(f: BandForm): string | null {
+  const t = (s: string) => s.trim();
+  // Plain decimals only: Number() also reads 0x10 and 1e2.
+  const toNumber = (text: string) => (/^-?(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN);
+  const fits = (text: string, whole: number, places: number, label: string): string | null => {
+    const n = toNumber(text);
+    if (!Number.isFinite(n)) return `${label} is not a number.`;
+    if (n < 0) return `${label} cannot be negative.`;
+    const frac = text.includes('.') ? text.split('.')[1].replace(/0+$/, '') : '';
+    if (frac.length > places) return `${label} can have at most ${places} decimal places.`;
+    if (n >= 10 ** whole) return `${label} has to be below ${10 ** whole}.`;
+    return null;
+  };
+  if (t(f.name).length > 30) return 'A band name can be at most 30 characters.';
+  if (!t(f.fromCubic) || !t(f.toCubic)) return 'A band needs a cubic from and a cubic to.';
+  const cubic = fits(t(f.fromCubic), 6, 2, 'Cubic from') ?? fits(t(f.toCubic), 6, 2, 'Cubic to');
+  if (cubic) return cubic;
+  if (Number(t(f.fromCubic)) >= Number(t(f.toCubic))) return 'The cubic band has to start below where it ends.';
+  if (!t(f.fromWeight) !== !t(f.toWeight)) return 'Give both weight from and weight to, or leave both empty.';
+  if (t(f.fromWeight)) {
+    const weight = fits(t(f.fromWeight), 4, 2, 'Weight from') ?? fits(t(f.toWeight), 4, 2, 'Weight to');
+    if (weight) return weight;
+    if (Number(t(f.fromWeight)) >= Number(t(f.toWeight))) return 'The weight band has to start below where it ends.';
+  }
+  const rate = toNumber(t(f.rate));
+  if (!t(f.rate) || !Number.isFinite(rate) || rate <= 0) return 'The cubic rate has to be above 0.';
+  return fits(t(f.rate), 1, 4, 'Cubic rate');
+}
 
 function DimensionsView({ clientId }: { clientId: number | null }) {
   const toast = useToast();
@@ -375,18 +508,97 @@ function DimensionsView({ clientId }: { clientId: number | null }) {
     } catch (e) { toast.show((e as Error).message, 'error'); }
   };
 
+  const [form, setForm] = useState<BandForm | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setForm(null); setFormError(null); }, [clientId]);
+
+  const openForm = (r: PackageRate | null) => {
+    const s = (v: number | null | undefined) => (v == null ? '' : String(v));
+    setFormError(null);
+    setForm(r == null
+      ? { id: null, setId: null, name: '', fromCubic: '', toCubic: '', fromWeight: '', toWeight: '', rate: '' }
+      : {
+        id: r.id, setId: r.setId, name: r.name ?? '',
+        fromCubic: s(r.fromCubic), toCubic: s(r.toCubic),
+        fromWeight: s(r.fromWeight), toWeight: s(r.toWeight), rate: s(r.cubicRate),
+      });
+  };
+
+  const save = async () => {
+    if (!form) return;
+    const error = validateBand(form);
+    setFormError(error);
+    if (error) return;
+    const num = (t: string) => (t.trim() ? Number(t.trim()) : null);
+    setSaving(true);
+    try {
+      // An edit keeps the stored ClientId and SetId on the server (D6); a new
+      // band belongs to the client in view, so the first one starts its own list.
+      await pricingService.upsertPackageRate({
+        id: form.id, clientId, setId: form.setId,
+        name: form.name.trim() || null,
+        fromCubic: num(form.fromCubic), toCubic: num(form.toCubic),
+        fromWeight: num(form.fromWeight), toWeight: num(form.toWeight),
+        cubicRate: Number(form.rate.trim()),
+      });
+      setForm(null);
+      toast.show('Band saved', 'success');
+      await load();
+    } catch (e) { setFormError((e as Error).message); }
+    finally { setSaving(false); }
+  };
+
   if (loading) return <LoadingState>Loading bands...</LoadingState>;
   if (!data) return null;
 
+  const field = (key: keyof Omit<BandForm, 'id' | 'setId'>, label: string, testId: string, w = 112) => (
+    <TextInput w={w} size="xs" type="text"
+      value={form?.[key] ?? ''}
+      onChange={(e) => { const v = e.target.value; setForm((f) => (f ? { ...f, [key]: v } : f)); }}
+      placeholder={label} aria-label={label} data-testid={testId}
+      styles={key === 'name' ? undefined : { input: { textAlign: 'right' } }}
+    />
+  );
+
   return (
     <Box className={styles.s6}>
-      <Text component="p" className={styles.s7} data-testid="dimensions-rule">
-        {clientId == null
-          ? 'The default bands. Every client without bands of its own uses these.'
-          : data.usingOwnRows
-            ? `${data.clientLabel} has its own bands and uses only these. The default bands do not apply to them at all.`
-            : `${data.clientLabel} has no bands of its own, so the default bands below apply. Adding one here means only their own bands apply from then on, with no merge.`}
-      </Text>
+      <Group gap={8} justify="space-between" wrap="nowrap">
+        <Text component="p" className={styles.s7} data-testid="dimensions-rule">
+          {clientId == null
+            ? 'The default bands. An item that none of a client\'s own bands covers is priced on these.'
+            : data.usingOwnRows
+              ? `${data.clientLabel} has its own bands below. An item one of them covers is priced on that band, and any other item uses the default bands.`
+              : `${data.clientLabel} has no bands of its own, so the default bands below apply. A band added here prices the items it covers, and any other item uses the default bands.`}
+        </Text>
+        <Button variant="primary" size="sm" type="button" disabled={form != null} onClick={() => openForm(null)}>
+          Add band
+        </Button>
+      </Group>
+
+      {form && (
+        <Box>
+          <Group gap={8}>
+            {field('name', 'Name (optional)', 'band-name', 144)}
+            {field('fromCubic', 'Cubic from', 'band-from-cubic')}
+            {field('toCubic', 'Cubic to', 'band-to-cubic')}
+            {field('fromWeight', 'Weight from', 'band-from-weight')}
+            {field('toWeight', 'Weight to', 'band-to-weight')}
+            {field('rate', 'Cubic rate', 'band-rate')}
+            <Button variant="primary" size="sm" type="button" disabled={saving} onClick={save} data-testid="band-save">
+              {saving ? 'Saving...' : form.id == null ? 'Add' : 'Save'}
+            </Button>
+            <Button variant="ghost" size="sm" type="button" disabled={saving} onClick={() => { setForm(null); setFormError(null); }}>
+              Cancel
+            </Button>
+          </Group>
+          {formError && (
+            <Text component="p" fz="xs" c="red" mt={4} data-testid="band-error">
+              {formError}
+            </Text>
+          )}
+        </Box>
+      )}
 
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={styles.s10}>
         <Table className={styles.s11}>
@@ -418,8 +630,15 @@ function DimensionsView({ clientId }: { clientId: number | null }) {
                 <Table.Td className={styles.s30}>{r.toWeight ?? '-'}</Table.Td>
                 <Table.Td className={styles.s31}>{r.cubicRate}</Table.Td>
                 <Table.Td className={styles.s18}>
+                  {/* Edit only on a band this view owns (D5): a client view
+                      showing the default bands cannot change them. */}
+                  {r.clientId === clientId && (
+                    <Button variant="ghost" size="sm" type="button" disabled={form != null} onClick={() => openForm(r)}>
+                      Edit
+                    </Button>
+                  )}
                   {(clientId == null || data.usingOwnRows) && (
-                    <Button variant="ghost" size="sm" type="button" onClick={() => remove(r.id)}>
+                    <Button variant="ghost" size="sm" type="button" disabled={form != null} onClick={() => remove(r.id)}>
                       Delete
                     </Button>
                   )}

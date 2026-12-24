@@ -43,7 +43,20 @@ public record ZoneRateGridDto(
     /// <summary>True while BulkZoneRate.PostcodeGroupId is still unfilled and
     /// the grid is resolving through the group's depot instead. The screen
     /// says so rather than implying the rates are group-scoped already.</summary>
-    bool ResolvedByDepot);
+    bool ResolvedByDepot,
+    /// <summary>UC #1106: per zone, the any-speed price (SpeedId NULL, no
+    /// stock size) that prices a speed with no row of its own. The grid shows
+    /// it greyed in a speed column the user has just added. A zone is left out
+    /// when no such price applies.</summary>
+    List<AnySpeedPriceDto> AnySpeedPrices);
+
+/// <summary>
+/// The any-speed price that applies to one zone today, picked in the order
+/// fncT_BulkZoneRate_WithLinehaul uses. <paramref name="ClientOwn"/> true means
+/// it is the client's own any-speed row rather than the default one. Shown
+/// only, never saved back: typing a price writes a row for the speed.
+/// </summary>
+public record AnySpeedPriceDto(int Zone, int RateId, decimal Amount, bool ClientOwn);
 
 public class ZoneRateUpsertRequest
 {
@@ -70,10 +83,10 @@ public record PackageRateDto(
     decimal CubicRate);
 
 /// <summary>
-/// The dimension bands for a client, plus which rule applied. A client with
-/// any rows of its own uses ONLY its own rows; there is no merge with the
-/// default. <paramref name="UsingOwnRows"/> is what the screen says out loud,
-/// because the alternative reading (bands merge) silently misprices.
+/// The dimension bands listed for a client. <paramref name="UsingOwnRows"/>
+/// true means the client has bands of its own and those are the rows listed.
+/// Pricing then takes a matching client band first and, per item, falls back
+/// to the default bands when none of the client's matches.
 /// </summary>
 public record PackageRatesDto(
     int? ClientId,
@@ -118,7 +131,10 @@ public record OfferedSpeedDto(
     string Name,
     bool OfferedGlobally,
     bool OfferedForClient,
-    int? ClientRowId);
+    int? ClientRowId,
+    /// <summary>tucJobType.ZoneRated: the speed is priced from zone rates, so
+    /// it can be a column in the zone rates grid.</summary>
+    bool ZoneRated);
 
 // ─── BOOTSTRAP ─────────────────────────────────────────────────────────────
 
