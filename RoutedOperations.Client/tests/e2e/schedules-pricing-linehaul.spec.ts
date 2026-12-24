@@ -14,9 +14,9 @@ import { test, expect, type Page, type Route } from '@playwright/test';
  *   * A client's inherited price renders grey and their own renders bold with
  *     a dot. Swap those and the screen reads as the opposite of the truth,
  *     and the figures are identical either way.
- *   * The Dimensions sub-view has to say that a client with its own bands
- *     uses ONLY those. It is the opposite of the rule one pill to its left,
- *     and both views show a list of numbers.
+ *   * The Dimensions sub-view has to state the real rule: a client band is
+ *     used for the items it covers, and any other item falls back to the
+ *     default bands. The earlier "own bands only" text said the opposite.
  *   * The map names the postcodes it could not draw. A map quietly missing
  *     two of ten zones looks like a map.
  */
@@ -51,6 +51,8 @@ const DEFAULT_GRID = {
   ],
   overriddenCellCount: 0,
   resolvedByDepot: true,
+  /** The any-speed (SpeedId NULL) price on zone 1 only. */
+  anySpeedPrices: [{ zone: 1, rateId: 50, amount: 13.38, clientOwn: false }],
 };
 
 /** Woop overrides exactly one cell; the other three are inherited. */
@@ -196,10 +198,25 @@ test.describe('Pricing tab', () => {
       }));
     await page.route('**/api/pricing/surcharges**', (r) => json(r, []));
     await page.route('**/api/pricing/speeds**', (r) =>
-      json(r, SPEEDS.map((s) => ({
-        speedId: s.speedId, name: s.name,
-        offeredGlobally: true, offeredForClient: false, clientRowId: null,
-      }))));
+      json(r, [
+        ...SPEEDS.map((s) => ({
+          speedId: s.speedId, name: s.name,
+          offeredGlobally: true, offeredForClient: false, clientRowId: null, zoneRated: true,
+        })),
+        // Zone rated but not yet a column, so the Add speed picker offers it.
+        { speedId: 164, name: 'Morning Delivery', offeredGlobally: false, offeredForClient: false, clientRowId: null, zoneRated: true },
+      ]));
+  }
+
+  /** Captures the PUT body of one pricing endpoint and answers with `reply`. */
+  async function capturePut(page: Page, url: string, reply: unknown) {
+    const seen: { body: Record<string, unknown> | null } = { body: null };
+    await page.route(url, (route: Route) => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      seen.body = route.request().postDataJSON();
+      return json(route, reply);
+    });
+    return seen;
   }
 
   test('zone rates render as zones down and speeds across, with a courier footer', async ({ page }) => {
@@ -342,16 +359,99 @@ test.describe('Pricing tab', () => {
     expect(sent).toBe(false);
   });
 
-  test('Dimensions states the rule, which is the opposite of the zone rates rule', async ({ page }) => {
+  test('adding a speed then typing a price sends a first price for that speed', async ({ page }) => {
+    // UC #1106: adding the column saves nothing; the PUT on the first typed
+    // price is what writes the row, through the existing upsertZoneRate.
+    await stubPricing(page);
+    const put = await capturePut(page, '**/api/pricing/zone-rates', {
+      zone: 2, speedId: 164, rateId: 77, amount: 18, courierPercentage: null, inherited: false, defaultAmount: null,
+    });
+    await page.goto('/schedules-new?tab=pricing');
+    await expect(page.getByTestId('rate-1-112')).toHaveValue('12.50');
+
+    await page.getByRole('combobox', { name: 'Add a speed' }).selectOption('164');
+    const grid = page.getByTestId('pricing-grid');
+    await expect(grid.getByRole('columnheader', { name: 'Morning Delivery' })).toBeVisible();
+    // Zone 1 shows the any-speed price grey, as a placeholder only; zone 2 has none.
+    await expect(page.getByTestId('rate-1-164')).toHaveValue('');
+    await expect(page.getByTestId('rate-1-164')).toHaveAttribute('placeholder', '13.38');
+    await expect(page.getByTestId('rate-2-164')).toHaveAttribute('placeholder', '-');
+    await expect(page.getByTestId('any-speed-note')).toBeVisible();
+    // Passing through the grey cell must not save it.
+    await page.getByTestId('rate-1-164').focus();
+    await page.getByTestId('rate-1-164').blur();
+
+    const cell = page.getByTestId('rate-2-164');
+    await cell.fill('18');
+    await cell.blur();
+    await expect.poll(() => put.body).not.toBeNull();
+    expect(put.body).toEqual({ postcodeGroupId: 62, zone: 2, speedId: 164, clientId: null, amount: 18, courierPercentage: null });
+  });
+
+  test('a zone group with no prices can be started by adding a speed', async ({ page }) => {
+    await stubPricing(page, { ...DEFAULT_GRID, speeds: [], cells: [], anySpeedPrices: [] });
+    await page.goto('/schedules-new?tab=pricing');
+    await expect(page.getByText(/No prices on "Auckland AH Zones" yet/)).toBeVisible();
+
+    await page.getByRole('combobox', { name: 'Add a speed' }).selectOption('120');
+    await expect(page.getByTestId('rate-1-120')).toBeVisible();
+    await expect(page.getByTestId('rate-2-120')).toBeVisible();
+    await expect(page.getByTestId('any-speed-note')).toHaveCount(0);
+  });
+
+  test('Dimensions states the real rule: a client band first, the default bands for the rest', async ({ page }) => {
     await stubPricing(page);
     await page.goto('/schedules-new?tab=pricing');
     await page.getByTestId('pricing-view-dimensions').click();
 
     await expect(page.getByTestId('dimensions-rule'))
-      .toHaveText(/Every client without bands of its own uses these/);
+      .toHaveText(/An item that none of a client's own bands covers is priced on these/);
   });
 
-  test('Dimensions says when a client is on its own bands only', async ({ page }) => {
+  test('Dimensions adds a band', async ({ page }) => {
+    await stubPricing(page);
+    const put = await capturePut(page, '**/api/pricing/package-rates', { id: 2 });
+    await page.goto('/schedules-new?tab=pricing');
+    await page.getByTestId('pricing-view-dimensions').click();
+
+    await page.getByRole('button', { name: 'Add band' }).click();
+    await page.getByTestId('band-name').fill('Large');
+    await page.getByTestId('band-from-cubic').fill('1');
+    await page.getByTestId('band-to-cubic').fill('2');
+    await page.getByTestId('band-rate').fill('1.75');
+    await page.getByTestId('band-save').click();
+
+    await expect.poll(() => put.body).not.toBeNull();
+    expect(put.body).toEqual({
+      id: null, clientId: null, setId: null, name: 'Large',
+      fromCubic: 1, toCubic: 2, fromWeight: null, toWeight: null, cubicRate: 1.75,
+    });
+    await expect(page.getByText('Band saved')).toBeVisible();
+  });
+
+  test('Dimensions edits a band and shows a server refusal', async ({ page }) => {
+    const refusal = 'This band overlaps the band from 1 to 2 cubic. Bands can touch but not overlap.';
+    await stubPricing(page);
+    let body: Record<string, unknown> | null = null;
+    await page.route('**/api/pricing/package-rates', (route: Route) => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      body = route.request().postDataJSON();
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: refusal }) });
+    });
+    await page.goto('/schedules-new?tab=pricing');
+    await page.getByTestId('pricing-view-dimensions').click();
+
+    await page.getByRole('button', { name: 'Edit' }).click();
+    await expect(page.getByTestId('band-to-cubic')).toHaveValue('1');
+    await page.getByTestId('band-to-cubic').fill('1.5');
+    await page.getByTestId('band-save').click();
+
+    await expect.poll(() => body).not.toBeNull();
+    expect(body).toMatchObject({ id: 1, clientId: null, name: 'Standard', fromCubic: 0, toCubic: 1.5, fromWeight: 0, toWeight: 25, cubicRate: 1.5 });
+    await expect(page.getByTestId('band-error')).toHaveText(refusal);
+  });
+
+  test('Dimensions says a client band is used for what it covers, the default for the rest', async ({ page }) => {
     await stubPricing(page);
     await page.route('**/api/pricing/package-rates**', (r) =>
       json(r, {
@@ -367,7 +467,9 @@ test.describe('Pricing tab', () => {
     await page.getByTestId('pricing-view-dimensions').click();
 
     await expect(page.getByTestId('dimensions-rule'))
-      .toHaveText(/uses only these.*do not apply to them at all/);
+      .toHaveText(/has its own bands below.*any other item uses the default bands/);
+    // The band is the client's own, so this view may edit it.
+    await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
   });
 });
 
