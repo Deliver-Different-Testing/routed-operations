@@ -315,6 +315,27 @@ public class BulkImportServiceV2CoreTests
         Assert.Contains("[DELETED]", job.UcjbNotes ?? string.Empty);
     }
 
+    // UC #1257: a schedule parent with Qty > 1 has ParentId = its own id.
+    [Fact]
+    public async Task DeleteTucJob_ParentPointingAtItself_IsAnnotatedOnce()
+    {
+        var svc = NewSvc(out var seed, out _, clientTypeId: "4");
+        seed.TucJobs.AddRange(
+            new TucJob { UcjbId = 10, UcjbNumber = "P", ParentId = 10, UcjbStatus = 0 },
+            new TucJob { UcjbId = 11, UcjbNumber = "P-1", ParentId = 10, UcjbStatus = 0 });
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var resp = await svc.DeleteTucJob(contactId: 1, new IdRequest { Id = 10 });
+
+        Assert.True(resp.Success);
+        seed.ChangeTracker.Clear();
+        var jobs = seed.TucJobs.ToDictionary(j => j.UcjbId);
+        Assert.True(jobs[10].UcjbVoid);
+        Assert.True(jobs[11].UcjbVoid);
+        Assert.Equal(2, jobs[10].UcjbNotes!.Split("[DELETED]").Length);
+        Assert.Equal(2, jobs[11].UcjbNotes!.Split("[DELETED]").Length);
+    }
+
     [Fact]
     public async Task DeleteTucJob_RowWithHighStatus_NotAllowed()
     {
