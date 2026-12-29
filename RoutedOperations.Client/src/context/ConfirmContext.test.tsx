@@ -122,6 +122,37 @@ describe('ConfirmContext', () => {
     expect(primary).not.toHaveAttribute('data-variant', 'outline');
   });
 
+  it('requireText keeps confirm disabled, Enter included, until the text is typed', async () => {
+    const { result } = renderHook(() => useConfirm(), { wrapper });
+    let promise!: Promise<boolean>;
+    act(() => {
+      promise = result.current({ message: 'Gone for good.', confirmLabel: 'Delete', requireText: 'AKL  Medical ' });
+    });
+    const user = userEvent.setup();
+    const box = await screen.findByLabelText('Type "AKL Medical" to confirm');
+    const primary = screen.getByRole('button', { name: 'Delete' });
+    expect(primary).toBeDisabled();
+    await user.type(box, 'akl medical{Enter}');
+    expect(primary).toBeDisabled();
+    expect(screen.getByText('Gone for good.')).toBeInTheDocument();
+    await user.clear(box);
+    await user.type(box, 'AKL Medical');
+    expect(primary).toBeEnabled();
+    await user.type(box, '{Enter}');
+    await expect(promise).resolves.toBe(true);
+  });
+
+  it('requireText starts empty again on the next confirm', async () => {
+    const { result } = renderHook(() => useConfirm(), { wrapper });
+    const user = userEvent.setup();
+    act(() => { void result.current({ message: 'One', requireText: 'abc' }); });
+    await user.type(await screen.findByLabelText('Type "abc" to confirm'), 'abc');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    act(() => { void result.current({ message: 'Two', requireText: 'abc' }); });
+    expect(await screen.findByLabelText('Type "abc" to confirm')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
+  });
+
   it('confirm honours a custom title', async () => {
     const { result } = renderHook(() => useConfirm(), { wrapper });
     act(() => {

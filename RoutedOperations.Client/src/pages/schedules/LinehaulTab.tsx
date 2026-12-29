@@ -481,8 +481,7 @@ function ScheduleRow({ row, runId, clientId, sameNameAs, busyKey, onCommit }: {
           <Text component="span" ml={6} className={styles.tag} title={owner.title}
             data-testid={`lh-sched-custom-${row.scheduleId}`}>{owner.text}</Text>
         )}
-        {row.isRetired && <Text component="span" ml={6} className={styles.tag}>retired</Text>}
-        {!row.isRetired && !row.isActive && <Text component="span" ml={6} className={styles.tag}>off</Text>}
+        {!row.isActive && <Text component="span" ml={6} className={styles.tag}>off</Text>}
         <Text component="div" className={styles.ids} data-testid={`lh-sched-ids-${row.scheduleId}`}>
           Schedule ID {row.scheduleId}
           {row.bulkRunScheduleIds.length > 0 && ` (day rows ${row.bulkRunScheduleIds.join(', ')})`}

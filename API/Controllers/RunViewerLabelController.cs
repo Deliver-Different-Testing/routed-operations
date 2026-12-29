@@ -115,6 +115,15 @@ public class RunViewerLabelController(
                 StatusCode = StatusCodes.Status403Forbidden
             };
         }
+        // UC #1257: the job's parent is void, so the package would print
+        // that void job's label. Refused before the package is called.
+        catch (LabelParentLinkException ex)
+        {
+            return new ObjectResult(new { message = ex.Message })
+            {
+                StatusCode = StatusCodes.Status409Conflict
+            };
+        }
         // The selection matched no jobs. Nothing is broken; there is just
         // nothing to print, so say that rather than an error (#855). Must sit
         // above the InvalidOperationException branch, which it derives from.

@@ -348,6 +348,33 @@ export interface ScheduleLookups {
   pickupBoxDiscounts: StateOption[];
 }
 
+/** UC #1206 retest. Body of a 400 from a schedule save whose weekdays have
+ *  live day rows that book differently: `{ message, code, conflict }`.
+ *  Mirrors DuplicateDayRowDtos.cs. */
+export interface DuplicateDayRowField { field: string; value: string }
+export interface DuplicateDayRow {
+  id: number;
+  dayOfWeek: number;
+  lastJobDate: string | null;
+  dayDifferences: DuplicateDayRowField[];
+}
+export interface DuplicateDayRowSet {
+  setNumber: number;
+  rows: DuplicateDayRow[];
+  coversAllDays: boolean;
+  notPickableReason: string | null;
+  differences: DuplicateDayRowField[];
+  detail: ScheduleGroup | null;
+}
+export interface DuplicateDayRowConflict {
+  scheduleId: number;
+  token: string;
+  conflictDays: number[];
+  pickPerDay: boolean;
+  sets: DuplicateDayRowSet[];
+}
+export interface DuplicateDayRowPick { rowIds: number[]; token: string }
+
 export interface ScheduleGroupUpsertBody {
   /** Present = update existing header; absent = create fresh header +
    *  day rows. Populate from ScheduleGroup.scheduleId on edit. */
@@ -464,6 +491,10 @@ export interface ScheduleGroupUpsertBody {
    *  it alone. Only kept on a non-default schedule; the server clears it
    *  when the schedule is (or becomes) a default. */
   blockDefaults?: boolean;
+  /** UC #1206 retest: the rows the operator chose to keep when the save was
+   *  refused with code 'duplicateDayRows'. Token is the conflict's, so the
+   *  server can tell the rows have not changed since the list was shown. */
+  rowPick?: DuplicateDayRowPick | null;
 }
 
 export interface ScheduleCopyBody {

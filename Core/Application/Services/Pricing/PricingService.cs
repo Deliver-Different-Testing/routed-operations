@@ -28,9 +28,9 @@ namespace RoutedOperations.Core.Application.Services.Pricing;
 /// are already group-scoped.
 ///
 /// **Inheritance.** A client cell shows the client's own row when it has one
-/// (rendered black by the grid) and the default row otherwise (grey). This is
-/// the opposite of the dimension-band rule below, which is why the two are
-/// never described with the same words on screen.
+/// (rendered black by the grid) and the default row otherwise (grey).
+/// Dimension bands are listed per client but priced per item: a matching
+/// client band is used, else the default bands apply.
 /// </summary>
 public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextFactory)
     : BaseService(contextFactory)
@@ -168,7 +168,55 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             speeds,
             cells,
             overridden,
-            byDepot);
+            byDepot,
+            await AnySpeedPricesAsync(postcodeGroupId, group.DepotId, clientId, zones));
+    }
+
+    /// <summary>
+    /// UC #1106. The price a speed with no row of its own gets today, per
+    /// zone: the active SpeedId NULL rows the grid otherwise leaves out.
+    /// Filter and order copy fncT_BulkZoneRate_WithLinehaul
+    /// (dbmigrationsv2 20261127171000:193-202, same order in fncBulkZoneRate
+    /// and fncT_BulkZoneRate, 20261030154000:196, :326): ClientId DESC (the
+    /// client's row before the default), PostcodeGroupId DESC (this group
+    /// before none), DepotId DESC (the group's depot before all depots).
+    /// Only the no-size row (StockSizeId NULL), because a sized row prices
+    /// jobs of that size only. Rows on a rate sheet are left out; no tenant
+    /// has any today.
+    ///
+    /// The SQL prices a row by COALESCE(Amount, rate code amount). The app
+    /// login has no SELECT on tucRateCode, so a winning row that only holds a
+    /// rate code shows nothing rather than the next row down, which the SQL
+    /// would not use. No such any-speed row is active on any prod tenant
+    /// (checked 2026-12-24).
+    /// </summary>
+    private async Task<List<AnySpeedPriceDto>> AnySpeedPricesAsync(
+        int postcodeGroupId, int? depotId, int? clientId, List<int> zones)
+    {
+        var rows = await Context.BulkZoneRates.AsNoTracking()
+            .Where(r => r.Active && r.SpeedId == null && r.StockSizeId == null && r.SheetId == null)
+            .Where(r => zones.Contains(r.Zone))
+            .Where(r => r.ClientId == null || (clientId != null && r.ClientId == clientId))
+            .Where(r => r.PostcodeGroupId == null || r.PostcodeGroupId == postcodeGroupId)
+            .Where(r => r.DepotId == null || (depotId != null && r.DepotId == depotId))
+            .Where(r => r.Amount >= 0 || (r.Amount == null && r.RateCodeId != null))
+            .Select(r => new { r.Id, r.Zone, r.ClientId, r.PostcodeGroupId, r.DepotId, r.Amount })
+            .ToListAsync();
+
+        return
+        [
+            .. rows
+                .GroupBy(r => r.Zone)
+                .Select(g => g
+                    .OrderByDescending(r => r.ClientId != null)
+                    .ThenByDescending(r => r.PostcodeGroupId != null)
+                    .ThenByDescending(r => r.DepotId != null)
+                    .ThenBy(r => r.Id)
+                    .First())
+                .Where(r => r.Amount != null)
+                .OrderBy(r => r.Zone)
+                .Select(r => new AnySpeedPriceDto(r.Zone, r.Id, r.Amount!.Value, r.ClientId != null))
+        ];
     }
 
     /// <summary>
@@ -442,9 +490,11 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
     // ─── DIMENSIONS ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Dimension bands. A client with any rows of its own uses ONLY its own:
-    /// there is no merge with the default, which is how the legacy screen
-    /// behaves and what UsingOwnRows reports so the tab can say it out loud.
+    /// Dimension bands. A client with any rows of its own is shown those;
+    /// otherwise the default bands, which UsingOwnRows reports. Pricing works
+    /// per item: a client band that matches is used, and when none matches
+    /// the default bands apply (fncT_BulkZoneRate_WithLinehaul,
+    /// dbmigrationsv2 20261127171000:127-149).
     /// </summary>
     public async Task<PackageRatesDto> GetPackageRatesAsync(int? clientId = null)
     {
@@ -482,31 +532,60 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
             ]);
     }
 
+    /// <summary>
+    /// Add or edit one band (UC #1080). The checks keep every pricing reader
+    /// agreeing on the band: fncBulkZoneRate and fncT_BulkZoneRate match on
+    /// cubic only, take TOP 1 with no ORDER BY and skip CubicRate 0, while the
+    /// other readers match cubic or weight and take MAX. So a band needs a
+    /// complete cubic range, a rate above 0, and no cubic overlap with another
+    /// band of the same client (half-open [From, To), so touching is fine).
+    /// Values must fit the columns (CubicRate numeric(5,4), cubic
+    /// decimal(8,2), weight decimal(6,2), Name nvarchar(30)) so nothing is
+    /// rounded on save. Every stored band on the four prod tenants passes
+    /// these checks (2026-12-24).
+    ///
+    /// An edit keeps the row's ClientId and SetId and is refused when the
+    /// request's ClientId is not the row's: saving a default band from a
+    /// client's view used to move it onto that client.
+    /// </summary>
     public async Task<PackageRateDto> UpsertPackageRateAsync(PackageRateUpsertRequest req)
     {
-        if (req.CubicRate < 0)
-        {
-            throw new InvalidOperationException("A cubic rate cannot be negative.");
-        }
-
-        if (req is { FromCubic: not null, ToCubic: not null } && req.FromCubic > req.ToCubic)
-        {
-            throw new InvalidOperationException("The cubic band starts above where it ends.");
-        }
-
-        if (req is { FromWeight: not null, ToWeight: not null } && req.FromWeight > req.ToWeight)
-        {
-            throw new InvalidOperationException("The weight band starts above where it ends.");
-        }
+        var name = string.IsNullOrWhiteSpace(req.Name) ? null : req.Name.Trim();
+        ValidateBand(req, name);
 
         var row = req.Id.HasValue
             ? await Context.BulkZonePackageRates.FirstOrDefaultAsync(r => r.Id == req.Id.Value)
               ?? throw new InvalidOperationException($"Dimension band {req.Id} not found.")
-            : new Domain.Despatch.BulkZonePackageRate { Created = DateTime.UtcNow };
+            : new Domain.Despatch.BulkZonePackageRate
+            {
+                Created = DateTime.UtcNow,
+                ClientId = req.ClientId,
+                SetId = req.SetId,
+            };
 
-        row.ClientId = req.ClientId;
-        row.SetId = req.SetId;
-        row.Name = req.Name;
+        if (req.Id.HasValue && row.ClientId != req.ClientId)
+        {
+            throw new InvalidOperationException(row.ClientId == null
+                ? "This is a default band, so it cannot be changed from a client's view. Add a band for this client instead."
+                : "This band belongs to another client, so it cannot be changed from this view.");
+        }
+
+        var (ownerId, rowId) = (row.ClientId, row.Id);
+        var (fromCubic, toCubic) = (req.FromCubic!.Value, req.ToCubic!.Value);
+        var overlap = await Context.BulkZonePackageRates.AsNoTracking()
+            .Where(r => r.ClientId == ownerId && r.Id != rowId
+                        && r.FromCubic != null && r.ToCubic != null
+                        && r.FromCubic < toCubic && fromCubic < r.ToCubic)
+            .OrderBy(r => r.FromCubic)
+            .FirstOrDefaultAsync();
+        if (overlap != null)
+        {
+            throw new InvalidOperationException(
+                $"This band overlaps the band from {overlap.FromCubic:0.##} to {overlap.ToCubic:0.##} cubic. "
+                + "Bands can touch but not overlap.");
+        }
+
+        row.Name = name;
         row.FromCubic = req.FromCubic;
         row.ToCubic = req.ToCubic;
         row.FromWeight = req.FromWeight;
@@ -523,6 +602,69 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
         return new PackageRateDto(
             row.Id, row.SetId, null, row.ClientId, row.Name,
             row.FromCubic, row.ToCubic, row.FromWeight, row.ToWeight, row.CubicRate);
+    }
+
+    private static void ValidateBand(PackageRateUpsertRequest req, string name)
+    {
+        if (name is { Length: > 30 })
+        {
+            throw new InvalidOperationException("A band name can be at most 30 characters.");
+        }
+
+        if (req.FromCubic == null || req.ToCubic == null)
+        {
+            throw new InvalidOperationException("A band needs a cubic from and a cubic to.");
+        }
+
+        CheckFits(req.FromCubic.Value, 6, 2, "Cubic from");
+        CheckFits(req.ToCubic.Value, 6, 2, "Cubic to");
+        if (req.FromCubic >= req.ToCubic)
+        {
+            throw new InvalidOperationException("The cubic band has to start below where it ends.");
+        }
+
+        if ((req.FromWeight == null) != (req.ToWeight == null))
+        {
+            throw new InvalidOperationException("Give both weight from and weight to, or leave both empty.");
+        }
+
+        if (req is { FromWeight: not null, ToWeight: not null })
+        {
+            CheckFits(req.FromWeight.Value, 4, 2, "Weight from");
+            CheckFits(req.ToWeight.Value, 4, 2, "Weight to");
+            if (req.FromWeight >= req.ToWeight)
+            {
+                throw new InvalidOperationException("The weight band has to start below where it ends.");
+            }
+        }
+
+        if (req.CubicRate <= 0)
+        {
+            throw new InvalidOperationException("The cubic rate has to be above 0.");
+        }
+
+        CheckFits(req.CubicRate, 1, 4, "Cubic rate");
+    }
+
+    /// <summary>A value fits a decimal(p, s) column with p = whole + places,
+    /// and is never below 0 (no stored band is).</summary>
+    private static void CheckFits(decimal value, int wholeDigits, int places, string label)
+    {
+        if (value < 0)
+        {
+            throw new InvalidOperationException($"{label} cannot be negative.");
+        }
+
+        if (decimal.Round(value, places) != value)
+        {
+            throw new InvalidOperationException($"{label} can have at most {places} decimal places.");
+        }
+
+        var limit = (decimal)Math.Pow(10, wholeDigits);
+        if (value >= limit)
+        {
+            throw new InvalidOperationException($"{label} has to be below {limit:0}.");
+        }
     }
 
     public async Task DeletePackageRateAsync(int id)
@@ -607,7 +749,7 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
     {
         var speeds = await Context.TucJobTypes.AsNoTracking()
             .Where(t => t.UcjtName != null)
-            .Select(t => new { t.UcjtId, t.UcjtName })
+            .Select(t => new { t.UcjtId, t.UcjtName, t.ZoneRated })
             .ToListAsync();
 
         var offered = await Context.BulkImportSpeeds.AsNoTracking()
@@ -626,7 +768,8 @@ public class PricingService(IDbContextFactory<DynamicDespatchDbContext> contextF
                     t.UcjtId, t.UcjtName,
                     globally.Contains(t.UcjtId),
                     clientId == null ? globally.Contains(t.UcjtId) : mine.ContainsKey(t.UcjtId),
-                    mine.TryGetValue(t.UcjtId, out var id) ? id : null))
+                    mine.TryGetValue(t.UcjtId, out var id) ? id : null,
+                    t.ZoneRated == true))
                 .OrderBy(s => s.Name)
         ];
     }

@@ -45,7 +45,6 @@ export interface LinehaulRunSchedule {
   scheduleName: string;
   bulkRunScheduleIds: number[];
   isDefault: boolean;
-  isRetired: boolean;
   isActive: boolean;
   speedId: number | null;
   speedName: string;
