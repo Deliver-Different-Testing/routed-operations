@@ -29,7 +29,8 @@ public record LinehaulRunRateDto(
     /// <summary>Any-speed, any-schedule price for the client being viewed.</summary>
     LinehaulSpeedCellDto AnySpeed,
     List<LinehaulSpeedCellDto> SpeedCells,
-    /// <summary>How many schedules carry their own price on this run.</summary>
+    /// <summary>How many schedules carry their own price on this run,
+    /// retired ones left out.</summary>
     int ScheduleRateCount,
     decimal? ScheduleMinAmount,
     decimal? ScheduleMaxAmount,
@@ -74,7 +75,6 @@ public record LinehaulRunScheduleDto(
     string ScheduleName,
     List<int> BulkRunScheduleIds,
     bool IsDefault,
-    bool IsRetired,
     bool IsActive,
     int? SpeedId,
     string SpeedName,

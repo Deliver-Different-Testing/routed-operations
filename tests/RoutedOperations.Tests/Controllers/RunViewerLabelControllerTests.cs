@@ -20,7 +20,8 @@ namespace RoutedOperations.Tests.Controllers;
 
 public class RunViewerLabelControllerTests
 {
-    private static RunViewerLabelController NewCtl(IAlertLabelService alert, bool seedTemplate = true)
+    private static RunViewerLabelController NewCtl(IAlertLabelService alert, bool seedTemplate = true,
+        Action<RoutedOperations.Core.Domain.DynamicDespatchDbContext>? seed = null)
     {
         var opts = ControllerTestHarness.NewOptions();
         if (seedTemplate)
@@ -28,6 +29,7 @@ public class RunViewerLabelControllerTests
             using var ctx = ControllerTestHarness.Context(opts);
             ctx.AlertTemplates.Add(new AlertTemplate { Id = 1, Name = "Label", TemplateType = 2, PageSizeId = 4 });
             ctx.TblSettings.Add(new TblSetting { SettingId = 1 });
+            seed?.Invoke(ctx);
             ctx.SaveChanges();
         }
         var resolver = Substitute.For<INpScopeResolver>();
@@ -115,5 +117,40 @@ public class RunViewerLabelControllerTests
         var obj = Assert.IsType<ObjectResult>(result);
         Assert.Equal(StatusCodes.Status500InternalServerError, obj.StatusCode);
         Assert.Equal("FormatException: boom", Message(obj));
+    }
+
+    // UC #1257: a job whose parent is void is refused with 409 and a plain
+    // message, not the 501 an InvalidOperationException gets or the bare
+    // 500 of an unhandled one. RunViewer.tsx shows the message as is.
+    private static void SeedVoidParent(RoutedOperations.Core.Domain.DynamicDespatchDbContext ctx)
+    {
+        ctx.TucJobs.Add(new TucJob { UcjbId = 500, UcjbNumber = "E500", UcjbVoid = true });
+        ctx.TucJobs.Add(new TucJob { UcjbId = 501, UcjbNumber = "E501DEL", ParentId = 500, UcjbVoid = false });
+    }
+
+    [Fact]
+    public async Task SingleJob_ParentVoid_Returns409WithMessage()
+    {
+        var alert = Substitute.For<IAlertLabelService>();
+
+        var result = await NewCtl(alert, seed: SeedVoidParent).GetSingleJobLabel(501);
+
+        var obj = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status409Conflict, obj.StatusCode);
+        Assert.Equal("This job's parent link looks wrong. No label printed.", Message(obj));
+        await alert.DidNotReceive().GeneratePdfAsync(Arg.Any<AlertLabelRequest>());
+    }
+
+    [Fact]
+    public async Task LhpJob_ParentVoid_Returns409WithMessage()
+    {
+        var alert = Substitute.For<IAlertLabelService>();
+
+        var result = await NewCtl(alert, seed: SeedVoidParent).GetLhpJobLabel(501);
+
+        var obj = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status409Conflict, obj.StatusCode);
+        Assert.Equal("This job's parent link looks wrong. No label printed.", Message(obj));
+        await alert.DidNotReceive().GeneratePdfAsync(Arg.Any<AlertLabelRequest>());
     }
 }

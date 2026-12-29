@@ -244,6 +244,27 @@ public class BulkImportBulkCompleteTests
         Assert.False(jobs[14].UcjbJobDone);
     }
 
+    // UC #1257: a schedule parent with Qty > 1 has ParentId = its own id.
+    [Fact]
+    public async Task OnDemand_parent_that_points_at_itself_is_completed_once_with_its_courier()
+    {
+        var (svc, db) = NewSvc(s =>
+        {
+            s.TucCouriers.Add(new TucCourier { UccrId = 77, Code = "DRV1", Active = true });
+            s.TucJobs.AddRange(
+                new TucJob { UcjbId = 10, UcjbNumber = "P", UcjbClientId = ClientId, ParentId = 10 },
+                new TucJob { UcjbId = 11, UcjbNumber = "P-1", UcjbClientId = ClientId, ParentId = 10 });
+        });
+
+        var resp = await svc.BulkCompleteJobs(1, Req("ondemand", Item(10, courier: "DRV1")));
+
+        Assert.Equal("Successfully completed 2 job(s).", resp.Messages.Single().Message);
+        var jobs = db.TucJobs.ToDictionary(j => j.UcjbId);
+        Assert.Equal(77, jobs[10].UcjbCourierId);
+        Assert.True(jobs[10].UcjbJobDone);
+        Assert.True(jobs[11].UcjbJobDone);
+    }
+
     [Fact]
     public async Task OnDemand_mixed_outcomes_report_each_failure_and_stay_successful_when_some_completed()
     {

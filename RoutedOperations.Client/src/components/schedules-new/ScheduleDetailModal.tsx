@@ -2,12 +2,12 @@ import { ExternalLink, UserPlus } from 'lucide-react';
 import { LoadingState } from '../common/LoadingState';
 import { IconPlane } from '@tabler/icons-react';
 import { Icon } from '../common/icon/Icon';
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Modal } from '../common/Modal';
 import { legBooksNothing, schedulesV2Keys, useLegCheck, useScheduleOccurrences, useSchedulesV2Detail } from '../../hooks/queries/useSchedulesV2';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
-import { scheduleService, type ScheduleGroup, type ScheduleGroupUpsertBody, type ScheduleLinehaul } from '../../services/scheduleService';
+import { scheduleService, type DuplicateDayRowConflict, type DuplicateDayRowPick, type ScheduleGroup, type ScheduleGroupUpsertBody, type ScheduleLinehaul } from '../../services/scheduleService';
 import {
   recurringRouteService,
   type RecurringRoute,
@@ -21,7 +21,7 @@ import {
 } from '../../services/linehaulService';
 import { bulkPolygonService, type BulkPolygon } from '../../services/bulkPolygonService';
 import { polygonsForApp } from '../../lib/polygonAppFilter';
-import { deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
+import { advancedOwnsPickupGroup, deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
 import { ChainBuilderWithPicture } from './chain-picture/ChainBuilderWithPicture';
 import { hasInactiveDepot, INACTIVE_DEPOT_MESSAGE, INACTIVE_DEPOT_OVERRIDE_MESSAGE } from '../../lib/depotOptions';
 import { firstLinehaulPricingError } from '../../lib/linehaulLegRules';
@@ -45,7 +45,8 @@ import { PostcodeLookupInput } from './PostcodeLookupInput';
 import { ScheduleCoverageMap } from '../schedules/ScheduleCoverageMap';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { messageWithRef } from '../../services/api';
+import { ApiError, messageWithRef } from '../../services/api';
+import { DuplicateRowPicker } from './DuplicateRowPicker';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
 import { clientsService, type ClientGeocodeResult } from '../../services/clientsService';
 import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
@@ -605,6 +606,16 @@ export function ScheduleDetailModal({
   // without it.
   const [applyZonesToAllDays, setApplyZonesToAllDays] = useState(false);
   const [seededLinehaulsJson, setSeededLinehaulsJson] = useState<string | null>(null);
+  // UC #1206 retest: the row sets of a duplicate-row refusal, and the pick
+  // loaded into the form, sent with the next Save.
+  const [dupConflict, setDupConflict] = useState<DuplicateDayRowConflict | null>(null);
+  const [pendingPick, setPendingPick] = useState<DuplicateDayRowPick | null>(null);
+  // The schedule whose save was refused for duplicate rows. Its cached
+  // detail may name rows that are gone.
+  const refusedDetailId = useRef<number | null>(null);
+  // The rows of one set all have the same zones, so once a set is loaded the
+  // days no longer differ, whatever the first load said.
+  const zonesDifferByDay = !pendingPick && !!data?.zonesDifferByDay;
 
   const currentSnapshot = useMemo(
     () => JSON.stringify({
@@ -668,9 +679,12 @@ export function ScheduleDetailModal({
   // return a fresh reference and would otherwise blow away mid-edit
   // state. Close+reopen (scheduleId changes back through null) is the
   // signal to reseed.
-  useEffect(() => {
-    if (!data) return;
-    if (seededForId === data.scheduleId) return;
+  // UC #1206 retest: the seed body, shared by the first load and by a row
+  // set the operator picks after a duplicate-row refusal. `keepRowIds`
+  // limits the days to those rows; the picked set becomes the baseline, so
+  // an untouched save sends zones and legs as null and each kept row keeps
+  // its own.
+  const seedForm = useCallback((data: ScheduleGroup, keepRowIds?: number[]) => {
     const seedName = data.name ?? '';
     const seedDescription = data.description ?? '';
     // NULL AutoBook means off, matching the list toggle and booking (ISNULL(AutoBook,0)).
@@ -685,7 +699,9 @@ export function ScheduleDetailModal({
     const seedDisplayName = data.displayName ?? '';
     const seedDisplayDescription = data.displayDescription ?? '';
     const seedLegs = seedLegsFromDto(data);
-    const seedDays = seedDaysFromDto(data.dayWindows);
+    const seedDays = seedDaysFromDto(keepRowIds
+      ? data.dayWindows.filter((d) => d.id != null && keepRowIds.includes(d.id))
+      : data.dayWindows);
     // F7 (Steve 2026-09-20): run the same derivation the render memo
     // uses so the seeded canonical string and the first-render current
     // canonical string agree. Any mismatch after seed = the operator
@@ -725,7 +741,6 @@ export function ScheduleDetailModal({
     setFormPostcodeIds(seedPostcodeIds);
     setFormPolygonIds(seedPolygonIds);
     setSaveError(null);
-    setSeededForId(data.scheduleId);
     // F7: cache canonical seed for zones + linehauls. Compared against
     // current derived on save to decide null (preserve) vs [...] (replace).
     setSeededZonesJson(JSON.stringify(initialDerived.zones));
@@ -749,7 +764,16 @@ export function ScheduleDetailModal({
       postcodeIds: seedPostcodeIds,
       polygonIds: seedPolygonIds,
     }));
-  }, [data, seededForId]);
+  }, []);
+
+  useEffect(() => {
+    if (!data) return;
+    if (seededForId === data.scheduleId) return;
+    seedForm(data);
+    setSeededForId(data.scheduleId);
+    setDupConflict(null);
+    setPendingPick(null);
+  }, [data, seededForId, seedForm]);
 
   // Reset the seed key on close so reopening the same scheduleId
   // reseeds from the (possibly refetched) data.
@@ -765,6 +789,16 @@ export function ScheduleDetailModal({
       setConvertNotice(null);
     }
   }, [scheduleId]);
+
+  // After a duplicate-row refusal, drop the cached detail when the modal
+  // closes or moves on, so opening the schedule again waits for the server.
+  // A form seeded from the old copy would save the old row ids, and the
+  // server would replace the rows that are live now.
+  useEffect(() => () => {
+    if (refusedDetailId.current == null) return;
+    qc.removeQueries({ queryKey: schedulesV2Keys.detail(tenantId, refusedDetailId.current) });
+    refusedDetailId.current = null;
+  }, [scheduleId, qc, tenantId]);
 
   // Reset the override-mode seed flag when the modal transitions in or
   // out of override mode, or the target client changes, so the next
@@ -924,6 +958,8 @@ export function ScheduleDetailModal({
         ? schedulesV2Service.update(body.scheduleId, body)
         : schedulesV2Service.create(body),
     onSuccess: (saved) => {
+      setDupConflict(null);
+      setPendingPick(null);
       qc.invalidateQueries({ queryKey: schedulesV2Keys.listAll(tenantId) });
       const refetchDetail = data?.scheduleId != null
         ? qc.invalidateQueries({ queryKey: schedulesV2Keys.detail(tenantId, data.scheduleId) })
@@ -949,7 +985,36 @@ export function ScheduleDetailModal({
       onClose();
     },
     // n1: a refusal (F1) carries a messageId; show it so it can be quoted.
-    onError: (e: Error) => setSaveError(messageWithRef(e)),
+    onError: (e: Error, sent) => {
+      // UC #1206 retest D3: a duplicate-row refusal carries the row sets;
+      // show the picker instead of the support-only message. A stale pick
+      // comes back the same way with a fresh list.
+      const body = e instanceof ApiError
+        ? (e.body as { code?: unknown; conflict?: DuplicateDayRowConflict } | null)
+        : null;
+      if (body?.code === 'duplicateDayRows' && body.conflict) {
+        const refusedId = sent.scheduleId ?? null;
+        if (refusedId !== scheduleId) {
+          // Closed before the refusal arrived, so the cleanup above has
+          // already run and there is no form left to show the picker on.
+          if (refusedId != null) {
+            qc.removeQueries({ queryKey: schedulesV2Keys.detail(tenantId, refusedId) });
+          }
+          toast.show(`Schedule #${refusedId} was not saved: some days have more than one row. Open it again to choose which to keep.`, 'error');
+          return;
+        }
+        setDupConflict(body.conflict);
+        setPendingPick(null);
+        refusedDetailId.current = refusedId;
+        setSaveError(body.conflict.conflictDays.length === 0
+          ? 'Nothing was saved. The rows on this schedule changed after you made your choice.'
+          : pendingPick
+          ? `${e.message} Choose again below.`
+          : 'Nothing was saved. Some days have more than one row and they book differently; choose which to keep below.');
+        return;
+      }
+      setSaveError(messageWithRef(e));
+    },
   });
 
   // Override-mode save: PUT the delta rather than upserting the base.
@@ -1119,7 +1184,7 @@ export function ScheduleDetailModal({
     // M4/B4: the days have different delivery zones and the operator changed
     // the zone picker. Saving would give every day the same set, so require
     // the explicit choice. The server enforces the same rule.
-    if (data.zonesDifferByDay && zonesDirty && !applyZonesToAllDays) {
+    if (zonesDifferByDay && zonesDirty && !applyZonesToAllDays) {
       setSaveError(
         'The days of this schedule have different delivery zones. Tick "Apply this zone set to all days" on the Route tab, or undo the zone change.',
       );
@@ -1211,6 +1276,7 @@ export function ScheduleDetailModal({
       clientCodes: [...data.clientCodes],
       postcodeIds: [...formPostcodeIds],
       polygonIds: [...formPolygonIds],
+      ...(pendingPick ? { rowPick: pendingPick } : {}),
     };
     saveMut.mutate(body);
   };
@@ -1247,7 +1313,7 @@ export function ScheduleDetailModal({
 
   const saveDisabled = isOverride
     ? !data || ovSaveMut.isPending || !ovSeeded || ovOccurrencesError != null
-    : !data || saveMut.isPending || !isDirty || occurrencesAheadError != null;
+    : !data || saveMut.isPending || (!isDirty && !pendingPick) || occurrencesAheadError != null;
   const saveTitle = isOverride
     ? !data
       ? 'Loading schedule...'
@@ -1258,7 +1324,7 @@ export function ScheduleDetailModal({
       ? 'Loading schedule...'
       : occurrencesAheadError != null
         ? occurrencesAheadError
-        : !isDirty
+        : !isDirty && !pendingPick
           ? 'No changes to save.'
           : 'Save changes.';
 
@@ -1312,6 +1378,26 @@ export function ScheduleDetailModal({
 
       {data && (
         <>
+          {dupConflict && !isOverride && (
+            <DuplicateRowPicker
+              key={dupConflict.token}
+              conflict={dupConflict}
+              formDirty={isDirty}
+              onLoad={(set, rowIds) => {
+                if (!set.detail) return;
+                seedForm(set.detail, rowIds);
+                setPendingPick({ rowIds, token: dupConflict.token });
+                setDupConflict(null);
+                setSaveError(null);
+                setConvertNotice(null);
+              }}
+            />
+          )}
+          {pendingPick && !dupConflict && (
+            <Text fz="xs" mb="md" data-testid="dup-row-pick-pending">
+              Loaded rows {pendingPick.rowIds.join(', ')}. Press Save to keep them; the other rows on those days are dropped.
+            </Text>
+          )}
           <Group gap="sm" wrap="nowrap" mb="md">
             <Text component="span" fz="xs" className={classes.text2}>Schedule #{data.scheduleId}</Text>
             {isOverride && (
@@ -1651,6 +1737,7 @@ export function ScheduleDetailModal({
           {tab === 'route' && (
             <RouteTab
               data={data}
+              zonesDifferByDay={zonesDifferByDay}
               isDefault={formIsDefault}
               legs={formLegs}
               onLegsChange={setFormLegs}
@@ -2201,6 +2288,7 @@ interface RouteTabProps {
    *  whole route + Advanced block is disabled, and the "Override values"
    *  panel renders below for the collection + delivery leg-scope deltas. */
   readOnly?: boolean;
+  zonesDifferByDay?: boolean;
   /** M4/B4: operator's explicit choice to flatten differing day zones. */
   applyZonesToAllDays?: boolean;
   onApplyZonesToAllDaysChange?: (v: boolean) => void;
@@ -2264,7 +2352,7 @@ function DayZonesDifferBanner({
   );
 }
 
-function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, readOnly = false, overrideMode = null, applyZonesToAllDays = false, onApplyZonesToAllDaysChange }: RouteTabProps) {
+function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, readOnly = false, overrideMode = null, zonesDifferByDay = false, applyZonesToAllDays = false, onApplyZonesToAllDaysChange }: RouteTabProps) {
   const [advOpen, setAdvOpen] = useState(false);
   return (
     <Box className={classes.box7}>
@@ -2285,7 +2373,7 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
           (legs.find((l) => l.type === 'depot') as DepotLeg | undefined)?.clientAddress === true
         }
       />
-      {data?.zonesDifferByDay && (
+      {zonesDifferByDay && (
         <DayZonesDifferBanner
           sets={data.dayZoneSets ?? []}
           applyAll={applyZonesToAllDays}
@@ -2310,6 +2398,7 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
             scheduleId: data.scheduleId,
           } : undefined}
           senderAreaGroupId={advanced.pickupPostcodeGroupId}
+          onSenderAreaGroupIdChange={advanced.onPickupPostcodeGroupIdChange}
         />
       </div>
 
@@ -2471,18 +2560,24 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
                 )}
               </Text>
             </Box>
-            <label className={classes.label6}>
-              Collection zone group
-              <NativeSelect mt={4} w="100%"
-                value={advanced.pickupPostcodeGroupId ?? ''}
-                onChange={(e) => advanced.onPickupPostcodeGroupIdChange(e.target.value ? Number(e.target.value) : null)}
-              >
-                <option value="">- default pickup group -</option>
-                {lookups.postcodeGroups
-                  .filter((g) => !advanced.pickupDepotId || g.depotId === advanced.pickupDepotId)
-                  .map((g) => (<option key={g.id} value={g.id}>{g.name}</option>))}
-              </NativeSelect>
-            </label>
+            {/* UC 1208 retest E4. The origin Depot card edits this as
+                "Sender area" and the Collection card as its zone group, so
+                it stays here only where neither card exists: client origin,
+                or a chain with no Depot leg. */}
+            {advancedOwnsPickupGroup(legs) && (
+              <label className={classes.label6}>
+                Collection zone group
+                <NativeSelect mt={4} w="100%"
+                  value={advanced.pickupPostcodeGroupId ?? ''}
+                  onChange={(e) => advanced.onPickupPostcodeGroupIdChange(e.target.value ? Number(e.target.value) : null)}
+                >
+                  <option value="">- default pickup group -</option>
+                  {lookups.postcodeGroups
+                    .filter((g) => !advanced.pickupDepotId || g.depotId === advanced.pickupDepotId)
+                    .map((g) => (<option key={g.id} value={g.id}>{g.name}</option>))}
+                </NativeSelect>
+              </label>
+            )}
             <label className={classes.label7}>
               <Checkbox size="xs" checked={advanced.bookPickupDerived} disabled />
               Book collection job (derived: set by adding a Collection leg to the route)

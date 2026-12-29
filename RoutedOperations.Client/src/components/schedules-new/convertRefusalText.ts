@@ -96,8 +96,10 @@ export function convertNoticeText(raw: string | null | undefined): string | null
   if (codes.every((c) => c.startsWith(`${KEPT_BLANK}:`))) {
     const days = [...new Set(codes.map((c) => dayName(c.split(':')[1])))];
     return `Saved. ${joinWithAnd(days)} ${days.length === 1 ? 'keeps' : 'keep'} an emptied row `
-      + 'that past jobs or bookings still point at, so this schedule stays one row per day; '
-      + 'it books normally.';
+      + 'that past jobs or bookings still point at, so this schedule stays one row per day and '
+      // UC #1206 retest D8: the field lives on the collapsed schedule's
+      // detail row, and this code is only sent when the convert refused.
+      + '"Occurrences ahead" is not available; it books normally.';
   }
   return 'Your changes are saved. The days could not be merged into one weekly pattern, so this '
     + `schedule keeps one row per day because ${describeConvertRefusal(raw)}.`;

@@ -173,9 +173,10 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
   const handleDelete = async () => {
     const ok = await confirm({
       title: 'Delete bundle?',
-      message: `Delete "${d?.name}" (${members.length} schedule${members.length === 1 ? '' : 's'})? The underlying schedules and their link rows are NOT touched - only the bundle is removed.`,
+      message: `Delete "${d?.name}" (${members.length} schedule${members.length === 1 ? '' : 's'}, ${clients.length} client${clients.length === 1 ? '' : 's'})? This cannot be undone. The underlying schedules and their client links are NOT touched - only the bundle is removed.`,
       confirmLabel: 'Delete',
       danger: true,
+      requireText: d?.name ?? undefined,
     });
     if (ok) deleteMut.mutate();
   };
@@ -246,9 +247,6 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                 <Group gap={8} align="stretch" wrap="nowrap" className={classes.group1}>
                   <Button variant="neutral" size="sm" type="button" onClick={startEdit}>
                     Rename
-                  </Button>
-                  <Button variant="danger" size="sm" type="button" onClick={handleDelete} disabled={busy}>
-                    Delete bundle
                   </Button>
                 </Group>
               </>
@@ -420,6 +418,15 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
               </Text>
             </section>
           </SimpleGrid>
+
+          {/* #1121: kept at the bottom, away from Rename, so it is not hit by accident. */}
+          {!editing && (
+            <Group justify="flex-end">
+              <Button variant="danger" size="sm" type="button" onClick={handleDelete} disabled={busy}>
+                Delete bundle
+              </Button>
+            </Group>
+          )}
         </Box>
       )}
     </Modal>

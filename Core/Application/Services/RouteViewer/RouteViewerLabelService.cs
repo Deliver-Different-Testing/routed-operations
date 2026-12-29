@@ -68,6 +68,7 @@ public class RouteViewerLabelService(
     public async Task<byte[]> GetSingleJobLabelAsync(int jobId)
     {
         await npScopeGuard.EnsureTucJobInScopeAsync(jobId);
+        await EnsureParentLinkIsSafeAsync(jobId);
         var templateId = await GetTemplateIdForJobAsync(jobId);
         return await alertLabelService.GeneratePdfAsync(new AlertLabelRequest
         {
@@ -85,6 +86,7 @@ public class RouteViewerLabelService(
     public async Task<byte[]> GetLhpJobLabelAsync(int jobId)
     {
         await npScopeGuard.EnsureTucJobInScopeAsync(jobId);
+        await EnsureParentLinkIsSafeAsync(jobId);
         var templateId = await GetClientTemplateIdForJobAsync(jobId)
             ?? await GetDefaultBulkTemplateIdAsync();
         return await alertLabelService.GeneratePdfAsync(new AlertLabelRequest
@@ -300,6 +302,78 @@ public class RouteViewerLabelService(
     }
 
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+    // -----------------------------------------------------------------
+    // Parent link guard (UC #1257). Mode 7 prints the items of
+    // ISNULL(ParentID, JobID) and only void-checks the printed job, so a
+    // job whose parent is void prints that void job's label. Refuse when
+    // the parent exists and is void. No parent, ParentID = own id, parent
+    // not found and printed job not found all go on to the package as
+    // before.
+    // -----------------------------------------------------------------
+    protected sealed record ParentLink(int? ParentId, bool? ParentVoid);
+
+    // Read through dbo.tblJob (live + archive), the same source the package
+    // uses. The view can hold the same JobID twice (live and archive) and
+    // carries no source column, so where a live dbo.tucJob row exists it
+    // decides, for the printed job's ParentID and for the parent's void
+    // flag. ParentVoid is NULL when the parent is not found.
+    private const string ParentLinkSql = @"
+            DECLARE @ParentId INT =
+                CASE WHEN EXISTS (SELECT 1 FROM dbo.tucJob WHERE ucjbID = @JobId)
+                     THEN (SELECT TOP 1 ParentID FROM dbo.tucJob WHERE ucjbID = @JobId)
+                     ELSE (SELECT TOP 1 ParentID FROM dbo.tblJob WHERE JobID = @JobId)
+                END;
+
+            SELECT
+                @ParentId AS ParentId,
+                CASE WHEN EXISTS (SELECT 1 FROM dbo.tucJob WHERE ucjbID = @ParentId)
+                     THEN (SELECT TOP 1 ucjbVoid FROM dbo.tucJob WHERE ucjbID = @ParentId)
+                     ELSE (SELECT TOP 1 Void FROM dbo.tblJob WHERE JobID = @ParentId)
+                END AS ParentVoid;";
+
+    private async Task EnsureParentLinkIsSafeAsync(int jobId)
+    {
+        var link = await LoadParentLinkAsync(jobId);
+        if (link?.ParentId is not int parentId || parentId == jobId || link.ParentVoid != true)
+        {
+            return;
+        }
+
+        logger.LogWarning(
+            "Label print refused for job {JobId}: parent {ParentId} is void (UC #1257)",
+            jobId, parentId);
+        throw new LabelParentLinkException();
+    }
+
+    protected virtual async Task<ParentLink?> LoadParentLinkAsync(int jobId)
+    {
+        if (IsSqlServer())
+        {
+            await using var conn = new SqlConnection(TenantConnectionString);
+            await conn.OpenAsync();
+            return await conn.QueryFirstOrDefaultAsync<ParentLink>(ParentLinkSql, new { JobId = jobId });
+        }
+
+        var parentId = await Context.TucJobs
+            .Where(j => j.UcjbId == jobId)
+            .Select(j => j.ParentId)
+            .FirstOrDefaultAsync();
+        if (parentId is null)
+        {
+            return null;
+        }
+
+        var parentVoid = await Context.TucJobs
+            .Where(j => j.UcjbId == parentId)
+            .Select(j => (bool?)j.UcjbVoid)
+            .FirstOrDefaultAsync();
+        return new ParentLink(parentId, parentVoid);
+    }
+
+    // IsRelational() is not enough: the xUnit SQLite provider is relational.
+    private bool IsSqlServer() =>
+        Context.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
 
     // -----------------------------------------------------------------
     // Template ID lookup. AlertTemplate.TemplateType: 1 = order

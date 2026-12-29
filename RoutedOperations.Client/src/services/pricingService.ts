@@ -28,6 +28,18 @@ export interface ZoneRateGrid {
   /** True while BulkZoneRate.PostcodeGroupId is unfilled and the grid is
    *  resolving through the group's depot instead. */
   resolvedByDepot: boolean;
+  /** Per zone, the any-speed price (SpeedId NULL) that rates a job on a speed
+   *  with no price of its own. Zones where none applies are left out. Shown
+   *  grey under a newly added speed column, never saved from there. */
+  anySpeedPrices: AnySpeedPrice[];
+}
+
+export interface AnySpeedPrice {
+  zone: number;
+  rateId: number;
+  amount: number;
+  /** True when the row is the client's own rather than the default. */
+  clientOwn: boolean;
 }
 
 export interface ZoneRateUpsertBody {
@@ -52,8 +64,9 @@ export interface PackageRate {
   cubicRate: number;
 }
 
-/** `usingOwnRows` is the rule said out loud: a client with any rows of its own
- *  uses only its own, with no merge against the default. */
+/** `usingOwnRows` says whether `rows` are the client's own bands. Pricing works
+ *  per item: a client band that matches is used, and an item none of them
+ *  matches falls back to the default bands. */
 export interface PackageRates {
   clientId: number | null;
   clientLabel: string;
@@ -96,6 +109,9 @@ export interface OfferedSpeed {
   offeredGlobally: boolean;
   offeredForClient: boolean;
   clientRowId: number | null;
+  /** tucJobType.ZoneRated = 1: the speed is priced by zone, so it can be a
+   *  column on the zone rates grid. */
+  zoneRated: boolean;
 }
 
 export interface RateSheet {

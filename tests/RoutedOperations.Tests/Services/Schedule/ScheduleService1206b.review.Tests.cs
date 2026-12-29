@@ -120,7 +120,7 @@ public class ScheduleService1206bReviewTests : IDisposable
         var (svc, opts, id, mon, tue) = await NewAsync();
         var extra = await PlantCopyAsync(opts, mon, r => r.PickupWindowEnd = new TimeSpan(11, 0, 0));
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(Save(id, mon, tue)));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(Save(id, mon, tue)));
         Assert.Contains($"row {extra}", ex.Message);
     }
 
@@ -130,7 +130,7 @@ public class ScheduleService1206bReviewTests : IDisposable
         var (svc, opts, id, mon, tue) = await NewAsync();
         var extra = await PlantCopyAsync(opts, mon, r => r.PickupDepotId = (r.PickupDepotId ?? 0) + 7);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(Save(id, mon, tue)));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(Save(id, mon, tue)));
         Assert.Contains($"row {extra}", ex.Message);
     }
 
@@ -141,7 +141,7 @@ public class ScheduleService1206bReviewTests : IDisposable
         var extra = await PlantCopyAsync(opts, mon, extraChild: (newId, _) =>
             new BulkPickupZoneSchedule { ScheduleId = newId, Zone = 42, Active = true });
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(Save(id, mon, tue)));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(Save(id, mon, tue)));
         Assert.Contains($"row {extra}", ex.Message);
     }
 
@@ -158,7 +158,7 @@ public class ScheduleService1206bReviewTests : IDisposable
         var extra = await PlantCopyAsync(opts, mon, extraChild: (newId, _) =>
             new TblBulkScheduleLinehaul { BulkRunScheduleId = newId, Active = true, Name = "leg", Amount = 5.15m, LegOrder = 1 });
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(Save(id, mon, tue)));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(Save(id, mon, tue)));
         Assert.Contains($"row {extra}", ex.Message);
     }
 
@@ -183,7 +183,7 @@ public class ScheduleService1206bReviewTests : IDisposable
         var identical = await PlantCopyAsync(opts, mon);
         var differing = await PlantCopyAsync(opts, mon, r => r.MaxJobs = (r.MaxJobs ?? 0) + 1);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(Save(id, mon, tue)));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(Save(id, mon, tue)));
         Assert.Contains($"row {differing} books differently", ex.Message);
 
         await using var read = CockpitTestHarness.Context(opts);
@@ -201,7 +201,7 @@ public class ScheduleService1206bReviewTests : IDisposable
         var monCopy = await PlantCopyAsync(opts, mon);
         var tueOther = await PlantCopyAsync(opts, tue, r => r.StartTime = new TimeSpan(18, 0, 0));
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(Save(id, mon, tue)));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(Save(id, mon, tue)));
         Assert.Contains("Tuesday", ex.Message);
         Assert.Contains($"row {tueOther}", ex.Message);
         Assert.DoesNotContain("Monday:", ex.Message);

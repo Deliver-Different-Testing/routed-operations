@@ -789,7 +789,8 @@ public partial class BulkImportServiceV2 : BaseService
             : $"ContactID: {contactId}";
 
         var tenantNow = TimeZoneUtility.GetTenantNow(_httpContextAccessor); // #881 F3
-        var children = tucJobsToVoid.Where(j => j.ParentId == request.Id).ToList();
+        // UC #1257: a schedule parent with Qty > 1 has ParentId = its own id; it is not its own child.
+        var children = tucJobsToVoid.Where(j => j.ParentId == request.Id && j.UcjbId != request.Id).ToList();
         var parents = tucJobsToVoid.Where(j => j.UcjbId == request.Id).ToList();
 
         foreach (var child in children)
@@ -978,7 +979,8 @@ public partial class BulkImportServiceV2 : BaseService
             var cdRefusedJobIds = request.Jobs
                 .Where(j => cdRefusedCodes.Contains(j.CourierCode?.Trim().ToUpperInvariant() ?? string.Empty))
                 .Select(j => j.JobId).ToHashSet();
-            var children = allJobs.Where(j => j.ParentId.HasValue && jobIds.Contains(j.ParentId.Value)
+            // UC #1257: a schedule parent with Qty > 1 has ParentId = its own id; it is not its own child.
+            var children = allJobs.Where(j => j.ParentId.HasValue && j.ParentId != j.UcjbId && jobIds.Contains(j.ParentId.Value)
                 && !cdRefusedJobIds.Contains(j.ParentId.Value)).ToList();
             var parents = allJobs.Where(j => jobIds.Contains(j.UcjbId)).ToList();
 

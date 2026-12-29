@@ -6,10 +6,9 @@ namespace RoutedOperations.Core.Domain.Despatch;
 /// Belongs to a rule set (SetId, spec 11.2) or, on the older rows, directly to
 /// a client.
 ///
-/// The inheritance rule here is NOT the one the zone grid uses: a client with
-/// any rows of its own uses only its own rows, with no merge against the
-/// default. That is how the legacy screen behaves and the Pricing tab says so
-/// on screen rather than quietly changing it.
+/// Pricing works per item: a client band that matches the item is used, and
+/// when none of the client's bands matches, the default bands apply
+/// (fncT_BulkZoneRate_WithLinehaul and the *_stpBulkScheduleJob_Insert procs).
 /// </summary>
 public partial class BulkZonePackageRate
 {
