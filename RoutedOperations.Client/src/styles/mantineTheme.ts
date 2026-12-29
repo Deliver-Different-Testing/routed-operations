@@ -320,8 +320,8 @@ export function createDfrntTheme(appearance: ThemeAppearance = STANDARD_APPEARAN
       },
       styles: { content: { backgroundColor: 'var(--dd-surface-container-high)' } },
     },
-    // Same glass scrim as Modal: a blurred overlay behind the sheet, never on persistent chrome.
-    Drawer: { defaultProps: { overlayProps: { backgroundOpacity: 0.35, blur: 3 } } },
+    // Dim only, no blur: the page behind a drawer stays readable (drawer redesign M2).
+    Drawer: { defaultProps: { overlayProps: { backgroundOpacity: 0.35 } } },
     TextInput: { defaultProps: { radius: 'sm' } },
     Textarea: { defaultProps: { radius: 'sm' } },
     Select: { defaultProps: { radius: 'sm' } },

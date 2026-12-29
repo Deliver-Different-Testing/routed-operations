@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Modal } from '../components/common/Modal';
 import { Button } from '../components/common/Button';
-import { Group, Box } from '@mantine/core';
+import { Group, Box, TextInput } from '@mantine/core';
 import styles from './ConfirmContext.module.css';
 
 // Promise-based Confirm + Alert dialogs. Replacement for window.confirm /
@@ -22,7 +22,14 @@ interface ConfirmOptions {
   /** When true, the confirm button uses the danger (red) variant.
    *  Use for destructive actions - delete, void, remove, discard. */
   danger?: boolean;
+  /** When set, the confirm button stays disabled until the operator types
+   *  this text (case-sensitive, extra spaces ignored). For deletes that
+   *  cannot be undone. */
+  requireText?: string;
 }
+
+/** HTML collapses runs of spaces, so the operator cannot see to copy them. */
+const normaliseSpaces = (s: string) => s.trim().replace(/\s+/g, ' ');
 
 interface AlertOptions {
   /** Body text (or React node). Required. */
@@ -56,6 +63,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   // Ref mirrors state so the confirm/alert functions in the API object
   // (memoized once, see below) can peek at pending without needing to
   // be recreated on every render.
+  const [typed, setTyped] = useState('');
   const pendingRef = useRef<PendingRequest | null>(null);
   pendingRef.current = pending;
 
@@ -70,6 +78,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         if (pendingRef.current.kind === 'confirm') pendingRef.current.resolve(false);
         else pendingRef.current.resolve();
       }
+      setTyped('');
       setPending({ kind: 'confirm', opts: resolved, resolve });
     });
   }, []);
@@ -95,8 +104,10 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     pending.resolve(false);
     setPending(null);
   };
+  const requiredText = pending?.kind === 'confirm' ? normaliseSpaces(pending.opts.requireText ?? '') : '';
+  const canConfirm = requiredText === '' || normaliseSpaces(typed) === requiredText;
   const acceptConfirm = () => {
-    if (!pending || pending.kind !== 'confirm') return;
+    if (!pending || pending.kind !== 'confirm' || !canConfirm) return;
     pending.resolve(true);
     setPending(null);
   };
@@ -123,6 +134,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               <Button
                 variant={pending.opts.danger ? 'danger' : 'secondary'}
                 data-primary="true"
+                disabled={!canConfirm}
                 onClick={acceptConfirm}
               >
                 {pending.opts.confirmLabel ?? 'OK'}
@@ -133,6 +145,21 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           <Box fz="sm" className={styles.s1}>
             {pending.opts.message}
           </Box>
+          {requiredText !== '' && (
+            <TextInput
+              mt="md"
+              data-autofocus
+              autoComplete="off"
+              label={`Type "${requiredText}" to confirm`}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                acceptConfirm();
+              }}
+            />
+          )}
         </Modal>
       )}
       {pending?.kind === 'alert' && (

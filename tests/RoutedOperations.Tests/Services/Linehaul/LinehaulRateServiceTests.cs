@@ -483,9 +483,8 @@ public class LinehaulRateServiceTests
     [Fact]
     public async Task An_opened_run_lists_every_schedule_on_it_with_its_id_and_what_it_is_charged()
     {
-        // Spec A4 (no client) / A5 / D5. Old per-schedule prices are the
-        // schedules' default prices, so a retired schedule that still holds
-        // one stays in the list (tagged) rather than vanishing.
+        // Spec A4 (no client) / A5 / D5. A retired schedule is hidden even
+        // when it still holds a price (#1270); a switched-off one is not.
         var opts = Seed();
         await using (var pre = new DynamicDespatchDbContext(opts))
         {
@@ -493,7 +492,8 @@ public class LinehaulRateServiceTests
                 Header(800, "BOP 11am"),
                 Header(801, "BOP 11am"),
                 Header(802, "Old BOP", retired: DateTime.UtcNow),
-                Header(803, "TNG leg only"));
+                Header(803, "TNG leg only"),
+                Header(804, "Off BOP", isActive: false));
             pre.TblBulkRunSchedules.AddRange(
                 Day(1800, 800, 112), Day(1801, 800, 112, day: 2), Day(1810, 801, 112),
                 Day(1820, 803, 112));
@@ -502,14 +502,15 @@ public class LinehaulRateServiceTests
             pre.BulkLinehaulRates.AddRange(
                 new BulkLinehaulRate { Id = 1, LinehaulRunId = 1, Amount = 18.00m, Active = true },
                 new BulkLinehaulRate { Id = 2, LinehaulRunId = 1, ScheduleId = 800, Amount = 37.70m, Active = true },
-                new BulkLinehaulRate { Id = 3, LinehaulRunId = 1, ScheduleId = 802, Amount = 12m, Active = true });
+                new BulkLinehaulRate { Id = 3, LinehaulRunId = 1, ScheduleId = 802, Amount = 12m, Active = true },
+                new BulkLinehaulRate { Id = 4, LinehaulRunId = 1, ScheduleId = 804, Amount = 14m, Active = true });
             await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var svc = Svc(opts);
         var list = await svc.GetRunSchedulesAsync(1);
 
-        Assert.Equal(new[] { 800, 801, 802 }, list.Select(x => x.ScheduleId).OrderBy(x => x).ToArray());
+        Assert.Equal(new[] { 800, 801, 804 }, list.Select(x => x.ScheduleId).OrderBy(x => x).ToArray());
         var own = list.Single(x => x.ScheduleId == 800);
         Assert.Equal(37.70m, own.OwnAmount);
         Assert.Equal(new[] { 1800, 1801 }, own.BulkRunScheduleIds.ToArray());
@@ -522,7 +523,7 @@ public class LinehaulRateServiceTests
         Assert.Equal(18.00m, inherits.InheritedAmount);
         Assert.Equal("runDefault", inherits.InheritedFrom);
 
-        Assert.True(list.Single(x => x.ScheduleId == 802).IsRetired);
+        Assert.False(list.Single(x => x.ScheduleId == 804).IsActive);
 
         var legOnly = Assert.Single(await svc.GetRunSchedulesAsync(2));
         Assert.Equal(9m, legOnly.InheritedAmount);
@@ -1028,13 +1029,13 @@ public class LinehaulRateServiceTests
     }
 
     [Fact]
-    public async Task Used_by_counts_only_live_schedules_while_the_opened_run_still_lists_retired_and_off_ones()
+    public async Task Used_by_counts_only_live_schedules_while_the_opened_run_still_lists_off_ones()
     {
         // Kevin 11 Dec (review R1): Used by answers "who uses this run", so a
         // client whose only schedule on the run is retired or switched off is
         // not a user, and a retired default is not an all-client user. The
-        // drill-down keeps listing them, tagged retired / off, so existing
-        // prices stay in sight.
+        // drill-down keeps listing the off ones, tagged, and hides the retired
+        // ones (#1270).
         var opts = SeedOwners();
         using (var db = new DynamicDespatchDbContext(opts))
         {
@@ -1072,16 +1073,54 @@ public class LinehaulRateServiceTests
         Assert.Equal(1, run.UsedByAllClientCount);   // 900 only, not 922 / 923
         Assert.Equal(1, run.UsedByNoClientCount);    // 904 only, not 924
 
-        // The drill-down is unchanged: it still lists and names them.
+        // The drill-down lists and names the off ones, never the retired.
         var list = (await Svc(opts).GetRunSchedulesAsync(1)).ToDictionary(x => x.ScheduleId);
-        Assert.True(list[920].IsRetired);
-        Assert.Equal(new[] { "Credit Card", "Retired Only Client" }, list[920].Clients.Select(c => c.Name).ToArray());
+        Assert.DoesNotContain(920, list.Keys);
         Assert.False(list[921].IsActive);
         Assert.Equal(new[] { "Switched Off Client" }, list[921].Clients.Select(c => c.Name).ToArray());
-        Assert.True(list[922].IsRetired);
+        Assert.DoesNotContain(922, list.Keys);
         Assert.False(list[923].IsActive);
-        Assert.True(list[924].IsRetired);
-        Assert.Empty(list[924].Clients);
+        Assert.DoesNotContain(924, list.Keys);
+    }
+
+    [Fact]
+    public async Task Schedule_prices_leave_out_retired_schedules_but_keep_off_and_headerless_ones()
+    {
+        // #1270: with no client picked, the count and range match what the
+        // opened run lists. A client's own price on a retired schedule is left out too, though
+        // that schedule is on no leg of the run.
+        var opts = SeedOwners();
+        using (var db = new DynamicDespatchDbContext(opts))
+        {
+            var retired = new DateTime(2026, 1, 1);
+            db.BulkRunScheduleHeaders.AddRange(
+                Header(930, "retired, priced", isDefault: false, retired: retired),
+                Header(931, "off, priced", isDefault: false, isActive: false),
+                Header(932, "retired, Zeta price only", isDefault: false, retired: retired));
+            db.BulkLinehaulRates.AddRange(
+                new BulkLinehaulRate { Id = 10, LinehaulRunId = 1, ScheduleId = 930, Amount = 1m, Active = true },
+                new BulkLinehaulRate { Id = 11, LinehaulRunId = 1, ScheduleId = 931, Amount = 50m, Active = true },
+                // 933 has no header row.
+                new BulkLinehaulRate { Id = 12, LinehaulRunId = 1, ScheduleId = 933, Amount = 10m, Active = true },
+                new BulkLinehaulRate
+                { Id = 13, LinehaulRunId = 1, ScheduleId = 932, ClientId = 501, Amount = 99m, Active = true },
+                // Run 2's only schedule price is on a retired schedule.
+                new BulkLinehaulRate { Id = 14, LinehaulRunId = 2, ScheduleId = 930, Amount = 87.64m, Active = true });
+            db.SaveChanges();
+        }
+
+        // Seeded: 905 at 20, 901 at 30, and 906 at 40 for client 501 only.
+        var runs = (await Svc(opts).GetRunsAsync()).ToDictionary(r => r.RunId);
+        Assert.Equal(4, runs[1].ScheduleRateCount);
+        Assert.Equal(10m, runs[1].ScheduleMinAmount);
+        Assert.Equal(50m, runs[1].ScheduleMaxAmount);
+        Assert.Equal(0, runs[2].ScheduleRateCount);
+        Assert.Null(runs[2].ScheduleMinAmount);
+        Assert.Null(runs[2].ScheduleMaxAmount);
+
+        var asZeta = (await Svc(opts).GetRunsAsync(clientId: 501)).Single(r => r.RunId == 1);
+        Assert.Equal(5, asZeta.ScheduleRateCount);
+        Assert.Equal(50m, asZeta.ScheduleMaxAmount);
     }
 
     [Fact]

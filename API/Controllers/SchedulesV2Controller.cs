@@ -152,7 +152,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                 }
 
                 filtered = filtered.Where(s =>
-                    MatchesSearch(s.ScheduleId, s.Name, s.LegacyClientCode, needle, linkedIds));
+                    MatchesSearch(s.ScheduleId, s.Name, s.LegacyClientCode, s.SpeedName, needle, linkedIds));
             }
 
             // SP2: only a client view hides the "All clients" schedules; the
@@ -210,15 +210,16 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
         ];
     }
 
-    /// <summary>S2: list search. Name, legacy per-client code, or any linked
-    /// client code (<paramref name="linkedScheduleIds"/>, resolved from the
+    /// <summary>S2: list search. Name, speed name
+    /// (#1119), legacy per-client code, or any linked client code (<paramref name="linkedScheduleIds"/>, resolved from the
     /// link table, plus SP1's owners of a matching day-row id). SP1: an id
     /// needle (<see cref="ParseIdNeedle"/>) also matches the header id the
     /// list shows as "#id", exactly.</summary>
-    public static bool MatchesSearch(int scheduleId, string? name, string? legacyClientCode, string needle, ISet<int> linkedScheduleIds) =>
+    public static bool MatchesSearch(int scheduleId, string? name, string? legacyClientCode, string? speedName, string needle, ISet<int> linkedScheduleIds) =>
         ParseIdNeedle(needle) == scheduleId
         || (name != null && name.Contains(needle, StringComparison.OrdinalIgnoreCase))
         || (legacyClientCode != null && legacyClientCode.Contains(needle, StringComparison.OrdinalIgnoreCase))
+        || (speedName != null && speedName.Contains(needle, StringComparison.OrdinalIgnoreCase))
         || linkedScheduleIds.Contains(scheduleId);
 
     /// <summary>SP1: a needle that is only digits, optionally prefixed with
