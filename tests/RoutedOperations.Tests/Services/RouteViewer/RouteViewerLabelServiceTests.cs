@@ -13,6 +13,7 @@
 
 using DeliverDifferent.AlertLabel.Data.Services;
 using DeliverDifferent.AlertLabel.Data.Models;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RoutedOperations.Core.Application.Dtos.RouteViewer;
 using RoutedOperations.Core.Application.Services.Np;
@@ -41,7 +42,9 @@ public class RouteViewerLabelServiceTests
         int? defaultJobLabelId = null,
         int? defaultBulkLabelId = null,
         Action<DynamicDespatchDbContext>? seed = null,
-        Dictionary<int, int>? clientTemplates = null)
+        Dictionary<int, int>? clientTemplates = null,
+        INpScopeGuard? npScopeGuard = null,
+        ILogger<RouteViewerLabelService>? logger = null)
     {
         var opts = RouteViewerTestHarness.NewOptions();
         using (var ctx = RouteViewerTestHarness.Context(opts))
@@ -74,9 +77,9 @@ public class RouteViewerLabelServiceTests
                 alert,
                 new FakeLabelTemplateResolver(factory, clientTemplates),
                 resolver,
-                Substitute.For<INpScopeGuard>(),
+                npScopeGuard ?? Substitute.For<INpScopeGuard>(),
                 new HttpClient(),
-                NullLogger<RouteViewerLabelService>.Instance)
+                logger ?? NullLogger<RouteViewerLabelService>.Instance)
         };
         return fx;
     }
@@ -355,6 +358,140 @@ public class RouteViewerLabelServiceTests
         // Mode 9 makes a rel 20 leg its own parent; legs have no items, so it prints the leg number.
         Assert.NotEqual(9, fx.Captured.Mode);
         Assert.Equal(29707, fx.Captured.JobId);
+    }
+
+    // ── Parent link guard (UC #1257) ────────────────────────────────────
+    //
+    // Mode 7 prints the items of ISNULL(ParentID, JobID) and only checks the
+    // printed job for void. A job whose ParentID points at a void job printed
+    // that void job's label, with no warning, and the driver scanned the
+    // wrong barcodes. The service now refuses before the package is called.
+    // Everything that is not "parent exists and is void" must still print,
+    // or valid jobs stop getting labels.
+
+    private static Fixture ParentLinkFixture(
+        INpScopeGuard? npScopeGuard = null, ILogger<RouteViewerLabelService>? logger = null) =>
+        NewFixture([(1, TemplateTypeLabel)], npScopeGuard: npScopeGuard, logger: logger, seed: ctx =>
+        {
+            // 500 is void; 501 and 502 point at it (502 for the LHP endpoint).
+            ctx.TucJobs.Add(new TucJob { UcjbId = 500, UcjbNumber = "E500", UcjbVoid = true });
+            ctx.TucJobs.Add(new TucJob { UcjbId = 501, UcjbNumber = "E501DEL", ParentId = 500, UcjbVoid = false });
+            ctx.TucJobs.Add(new TucJob { UcjbId = 502, UcjbNumber = "E501LHP", ParentId = 500, UcjbVoid = false });
+            // Valid parent and its leg.
+            ctx.TucJobs.Add(new TucJob { UcjbId = 600, UcjbNumber = "E600", UcjbVoid = false });
+            ctx.TucJobs.Add(new TucJob { UcjbId = 601, UcjbNumber = "E600DEL", ParentId = 600, UcjbVoid = false });
+            // Urgent return leg: a different number prefix under a valid parent.
+            ctx.TucJobs.Add(new TucJob { UcjbId = 10411, UcjbNumber = "E10411O", UcjbVoid = false });
+            ctx.TucJobs.Add(new TucJob { UcjbId = 10412, UcjbNumber = "E10411T2", ParentId = 10411, UcjbVoid = false });
+            // No parent, self parent, parent that is in neither table.
+            ctx.TucJobs.Add(new TucJob { UcjbId = 700, UcjbNumber = "J700", UcjbVoid = false });
+            ctx.TucJobs.Add(new TucJob { UcjbId = 701, UcjbNumber = "J701", ParentId = 701, UcjbVoid = false });
+            ctx.TucJobs.Add(new TucJob { UcjbId = 702, UcjbNumber = "J702", ParentId = 99999, UcjbVoid = false });
+        });
+
+    [Fact]
+    public async Task SingleJob_ParentVoid_Refuses_NothingSentToPackage()
+    {
+        var fx = ParentLinkFixture();
+
+        var ex = await Assert.ThrowsAsync<LabelParentLinkException>(() => fx.Sut.GetSingleJobLabelAsync(501));
+
+        Assert.Equal("This job's parent link looks wrong. No label printed.", ex.Message);
+        await fx.Alert.DidNotReceive().GeneratePdfAsync(Arg.Any<AlertLabelRequest>());
+    }
+
+    [Fact]
+    public async Task Lhp_ParentVoid_Refuses_NothingSentToPackage()
+    {
+        var fx = ParentLinkFixture();
+
+        var ex = await Assert.ThrowsAsync<LabelParentLinkException>(() => fx.Sut.GetLhpJobLabelAsync(502));
+
+        Assert.Equal("This job's parent link looks wrong. No label printed.", ex.Message);
+        await fx.Alert.DidNotReceive().GeneratePdfAsync(Arg.Any<AlertLabelRequest>());
+    }
+
+    [Fact]
+    public async Task ParentVoid_Refusal_LogsWarningWithJobIdAndParentId()
+    {
+        // Ops need both ids to find and fix the bad link.
+        var log = new ListLogger();
+        var fx = ParentLinkFixture(logger: log);
+
+        await Assert.ThrowsAsync<LabelParentLinkException>(() => fx.Sut.GetSingleJobLabelAsync(501));
+
+        var warning = Assert.Single(log.Entries, e => e.Level == LogLevel.Warning);
+        Assert.Contains("501", warning.Message);
+        Assert.Contains("500", warning.Message);
+    }
+
+    [Fact]
+    public async Task ParentVoid_NpOutOfScope_ScopeRefusalWins()
+    {
+        // The scope check runs first, so an NP never learns anything about a
+        // job outside their scope, not even that its parent link is bad.
+        var guard = Substitute.For<INpScopeGuard>();
+        guard.EnsureTucJobInScopeAsync(Arg.Any<int>()).Returns<Task>(_ => throw new NpLabelScopeException());
+        var fx = ParentLinkFixture(npScopeGuard: guard);
+
+        await Assert.ThrowsAsync<NpLabelScopeException>(() => fx.Sut.GetSingleJobLabelAsync(501));
+        await Assert.ThrowsAsync<NpLabelScopeException>(() => fx.Sut.GetLhpJobLabelAsync(502));
+        await fx.Alert.DidNotReceive().GeneratePdfAsync(Arg.Any<AlertLabelRequest>());
+    }
+
+    [Theory]
+    [InlineData(601)]   // valid parent
+    [InlineData(10412)] // return leg E10411T2 under E10411O
+    [InlineData(700)]   // no parent
+    [InlineData(701)]   // parent is itself
+    [InlineData(702)]   // parent in neither table: package prints nothing, as today
+    public async Task SingleJob_ParentLinkNotVoid_StillReachesThePackage(int jobId)
+    {
+        var fx = ParentLinkFixture();
+
+        await fx.Sut.GetSingleJobLabelAsync(jobId);
+
+        Assert.Equal(jobId, fx.Captured!.JobId);
+        Assert.Equal(7, fx.Captured.Mode);
+    }
+
+    [Theory]
+    [InlineData(601)]
+    [InlineData(10412)]
+    [InlineData(700)]
+    [InlineData(701)]
+    [InlineData(702)]
+    public async Task Lhp_ParentLinkNotVoid_StillReachesThePackage(int jobId)
+    {
+        var fx = ParentLinkFixture();
+
+        await fx.Sut.GetLhpJobLabelAsync(jobId);
+
+        Assert.Equal(jobId, fx.Captured!.JobId);
+        Assert.Equal(7, fx.Captured.Mode);
+    }
+
+    [Fact]
+    public async Task SingleJob_PrintedJobNotFound_StillReachesThePackage()
+    {
+        var fx = ParentLinkFixture();
+
+        await fx.Sut.GetSingleJobLabelAsync(424242);
+
+        Assert.Equal(424242, fx.Captured!.JobId);
+    }
+
+    private sealed class ListLogger : ILogger<RouteViewerLabelService>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
     }
 
     [Fact]
