@@ -2323,7 +2323,7 @@ public class ScheduleServiceTests : IDisposable
         // Before the guard this save returned normally and left the second
         // Monday blanked (StartTime/EndTime NULL) with its zone row and leg
         // deleted; that was pinned first and is what the guard now refuses.
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(save));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(save));
         Assert.Contains("more than one live day row for Monday", ex.Message);
 
         // Nothing changed: the second Monday keeps its window, zone and leg,
@@ -2502,7 +2502,7 @@ public class ScheduleServiceTests : IDisposable
             await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(
             () => svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday)));
         Assert.Contains($"row {secondMonday}", ex.Message);
 
@@ -2517,7 +2517,7 @@ public class ScheduleServiceTests : IDisposable
         var (svc, _, scheduleId, firstMonday, tuesday, secondMonday) =
             await NewScheduleWithDuplicateMondayAsync();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(
             () => svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday)));
 
         Assert.Contains("more than one live day row for Monday", ex.Message);
@@ -2677,7 +2677,7 @@ public class ScheduleServiceTests : IDisposable
 
         var save = ModalSave(scheduleId, firstMonday, tuesday);
         save.DayWindows = [.. save.DayWindows.Where(w => w.DayOfWeek == 2)];
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(save));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(save));
 
         Assert.Contains($"Monday: rows {firstMonday} and {secondMonday} book differently.", ex.Message);
         Assert.Contains("Nothing was saved.", ex.Message);
@@ -2695,7 +2695,7 @@ public class ScheduleServiceTests : IDisposable
             await NewScheduleWithDuplicateMondayAsync();
         var secondTuesday = await AddCopyOfDayRowAsync(opts, tuesday, new TimeSpan(19, 0, 0));
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(
             () => svc.UpsertAsync(ModalSave(scheduleId, firstMonday, tuesday)));
 
         Assert.Equal(

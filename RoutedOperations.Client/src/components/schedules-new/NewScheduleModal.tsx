@@ -6,7 +6,7 @@ import { schedulesV2Service } from '../../services/schedulesV2Service';
 import { bulkPolygonService } from '../../services/bulkPolygonService';
 import { polygonsForApp } from '../../lib/polygonAppFilter';
 import { ClientMultiPicker } from './ClientMultiPicker';
-import { deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
+import { advancedOwnsPickupGroup, deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
 import { ChainBuilderWithPicture } from './chain-picture/ChainBuilderWithPicture';
 import { firstLinehaulPricingError } from '../../lib/linehaulLegRules';
 import { hasInactiveDepot, INACTIVE_DEPOT_MESSAGE } from '../../lib/depotOptions';
@@ -584,7 +584,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               lookups={{
                 depots: lookupsQuery.data?.depots ?? [],
                 speeds: lookupsQuery.data?.speeds ?? [],
-                postcodeGroups: (lookupsQuery.data?.postcodeGroups ?? []).map((g) => ({ id: g.id, name: g.name })),
+                postcodeGroups: (lookupsQuery.data?.postcodeGroups ?? []).map((g) => ({ id: g.id, name: g.name, depotId: g.depotId ?? null })),
                 storageStates: lookupsQuery.data?.storageStates ?? [],
                 linehaulRuns: (lookupsQuery.data?.linehaulRuns ?? []).map((r) => ({
                   id: r.id, runName: r.runName, fromDepotId: r.fromDepotId, toDepotId: r.toDepotId, mode: r.mode,
@@ -598,6 +598,8 @@ export function NewScheduleModal({ open, onClose }: Props) {
               onPickupBoxDiscountChange={setPickupBoxDiscount}
               dropOffLocationId={dropOffLocationId}
               onDropOffLocationIdChange={setDropOffLocationId}
+              senderAreaGroupId={pickupPostcodeGroupId}
+              onSenderAreaGroupIdChange={setPickupPostcodeGroupId}
               pricing={{ clientIds: clientMode === 'specific' ? clientIds : [], scheduleId: null }}
             />
           </Box>
@@ -748,20 +750,23 @@ export function NewScheduleModal({ open, onClose }: Props) {
                   )}
                 </Text>
               </Box>
-              <label className={classes.label6}>
-                Collection zone group
-                <NativeSelect mt={4} w="100%"
-                  value={pickupPostcodeGroupId ?? ''}
-                  onChange={(e) => setPickupPostcodeGroupId(e.target.value ? Number(e.target.value) : null)}
-                >
-                  <option value="">- default pickup group -</option>
-                  {(lookupsQuery.data?.postcodeGroups ?? [])
-                    .filter((g) => !derived.pickupDepotId || g.depotId === derived.pickupDepotId)
-                    .map((g) => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                </NativeSelect>
-              </label>
+              {/* UC 1208 retest E4/E6: same rule as the detail modal. */}
+              {advancedOwnsPickupGroup(legs) && (
+                <label className={classes.label6}>
+                  Collection zone group
+                  <NativeSelect mt={4} w="100%"
+                    value={pickupPostcodeGroupId ?? ''}
+                    onChange={(e) => setPickupPostcodeGroupId(e.target.value ? Number(e.target.value) : null)}
+                  >
+                    <option value="">- default pickup group -</option>
+                    {(lookupsQuery.data?.postcodeGroups ?? [])
+                      .filter((g) => !derived.pickupDepotId || g.depotId === derived.pickupDepotId)
+                      .map((g) => (
+                        <option key={g.id} value={g.id}>{g.name}</option>
+                      ))}
+                  </NativeSelect>
+                </label>
+              )}
               <label className={classes.label7}>
                 <Checkbox size="xs" checked={derived.bookPickup} disabled />
                 Book collection job (derived: set by adding a Collection leg to the route)

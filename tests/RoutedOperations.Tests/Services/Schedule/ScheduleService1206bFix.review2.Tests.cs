@@ -132,7 +132,7 @@ public class ScheduleService1206bFixReview2Tests : IDisposable
         var differing = await PlantCopyAsync(opts, mon, r => r.StartTime = new TimeSpan(18, 0, 0));
         await JobOnAsync(opts, "R2-2", differing);
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(Save(id, mon, tue)));
+        var ex = await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(Save(id, mon, tue)));
 
         Assert.Contains($"Monday: this screen shows row {mon}; row {differing} books differently.", ex.Message);
         await using var read = CockpitTestHarness.Context(opts);
@@ -148,7 +148,7 @@ public class ScheduleService1206bFixReview2Tests : IDisposable
         await JobOnAsync(opts, "R2-3", copy);
         var differing = await PlantCopyAsync(opts, mon, r => r.StartTime = new TimeSpan(18, 0, 0));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.UpsertAsync(Save(id, mon, tue)));
+        await Assert.ThrowsAsync<ScheduleDuplicateDayRowsException>(() => svc.UpsertAsync(Save(id, mon, tue)));
 
         await using var read = CockpitTestHarness.Context(opts);
         foreach (var rowId in new[] { mon, copy, differing })
