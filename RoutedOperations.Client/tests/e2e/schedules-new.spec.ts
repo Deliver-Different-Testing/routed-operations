@@ -769,12 +769,26 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // bundle itself now, as "Delete bundle".
     await page.getByRole('row').filter({ hasText: 'AKL medical overnight bundle' })
       .getByRole('button', { name: 'Open' }).click();
-    await page.getByRole('button', { name: 'Delete bundle' }).click();
+    const deleteBundle = page.getByRole('button', { name: 'Delete bundle' });
+    // #1121: well below Rename, not beside it.
+    const renameBox = await page.getByRole('button', { name: 'Rename' }).boundingBox();
+    const deleteBox = await deleteBundle.boundingBox();
+    expect(deleteBox!.y).toBeGreaterThan(renameBox!.y + renameBox!.height + 40);
+    await deleteBundle.click();
 
     await expect(page.getByRole('heading', { name: 'Delete bundle?' })).toBeVisible();
     // The confirm's own danger button reads just "Delete", so exact match
     // keeps it apart from "Delete bundle" behind it.
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    const confirmDelete = page.getByRole('button', { name: 'Delete', exact: true });
+    // #1121: the bundle's name has to be typed first.
+    await expect(confirmDelete).toBeDisabled();
+    const nameBox = page.getByLabel('Type "AKL medical overnight bundle" to confirm');
+    await expect(nameBox).toBeFocused();
+    await nameBox.fill('AKL medical');
+    await expect(confirmDelete).toBeDisabled();
+    expect(deleteHit).toBe(false);
+    await nameBox.fill('AKL medical overnight bundle');
+    await confirmDelete.click();
     await expect.poll(() => deleteHit, { timeout: 5000 }).toBe(true);
   });
 

@@ -583,7 +583,7 @@ function SchedulesTab({
         </Text>
         <TextInput w="100%"
           type="search"
-          placeholder="Search schedules by name, ID, route, client or run..."
+          placeholder="Search schedules by name, ID, speed, route, client or run..."
           value={q}
           onChange={(e) => { setQ(e.target.value); setPage(0); }}
         />

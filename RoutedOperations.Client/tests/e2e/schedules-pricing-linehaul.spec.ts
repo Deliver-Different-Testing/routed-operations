@@ -103,13 +103,13 @@ const RUNS = [
 const RUN_SCHEDULES = [
   {
     scheduleId: 694, scheduleName: 'BOP Regional Home Delivery 11am', bulkRunScheduleIds: [5001, 5002],
-    isDefault: true, isRetired: false, isActive: true, speedId: 112, speedName: 'Overnight',
+    isDefault: true, isActive: true, speedId: 112, speedName: 'Overnight',
     ownRateId: 101, ownAmount: 37.7044, ownAmountPercentage: null,
     inheritedAmount: 18, inheritedAmountPercentage: null, inheritedFrom: 'runDefault',
   },
   {
     scheduleId: 697, scheduleName: 'BOP Regional Home Delivery 5am', bulkRunScheduleIds: [5003],
-    isDefault: true, isRetired: false, isActive: true, speedId: 112, speedName: 'Overnight',
+    isDefault: true, isActive: true, speedId: 112, speedName: 'Overnight',
     ownRateId: 102, ownAmount: 17.0201, ownAmountPercentage: null,
     inheritedAmount: 18, inheritedAmountPercentage: null, inheritedFrom: 'runDefault',
   },

@@ -159,16 +159,26 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             .GroupBy(x => x.RunId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.ScheduleId).ToList());
         var onRunIds = schedulesOnRun.Values.SelectMany(x => x).Distinct().ToList();
+        // The viewed client's own schedule prices can sit on schedules that
+        // are not in onRunIds, and the price summary needs their flags too.
+        var flagIds = onRunIds
+            .Union(rates.Where(x => x.ScheduleId != null).Select(x => x.ScheduleId!.Value))
+            .ToList();
         // Live schedules only (Kevin, 11 Dec 2026): a retired or switched-off
-        // schedule does not use the run, though the drill-down still lists it
-        // with its tag. Live is the same test the bookable list applies
+        // schedule does not use the run, though the drill-down still lists a
+        // switched-off one with its tag. Live is the same test the bookable list applies
         // (Candidate below): RetiredUtc IS NULL AND IsActive. A schedule with
         // no header row is not known to be either, so it stays, as a custom.
         var headerFlags = await Context.BulkRunScheduleHeaders.AsNoTracking()
-            .Where(h => onRunIds.Contains(h.ScheduleId))
-            .Select(h => new { h.ScheduleId, h.IsDefault, Live = h.RetiredUtc == null && h.IsActive })
+            .Where(h => flagIds.Contains(h.ScheduleId))
+            .Select(h => new
+            {
+                h.ScheduleId, h.IsDefault, Retired = h.RetiredUtc != null,
+                Live = h.RetiredUtc == null && h.IsActive
+            })
             .ToListAsync();
         var defaultIds = headerFlags.Where(h => h.IsDefault).Select(h => h.ScheduleId).ToHashSet();
+        var retiredIds = headerFlags.Where(h => h.Retired).Select(h => h.ScheduleId).ToHashSet();
         var notLive = headerFlags.Where(h => !h.Live).Select(h => h.ScheduleId).ToHashSet();
         schedulesOnRun = schedulesOnRun.ToDictionary(
             kv => kv.Key, kv => kv.Value.Where(id => !notLive.Contains(id)).ToList());
@@ -190,7 +200,11 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 .OrderBy(id => speedNames.TryGetValue(id, out var n) ? n : $"#{id}")
                 .ToList();
 
-            var scheduleRates = mine.Where(x => x.ScheduleId != null).ToList();
+            // Retired schedules are hidden from the opened run (#1270), so their
+            // prices are not counted here either.
+            var scheduleRates = mine
+                .Where(x => x.ScheduleId != null && !retiredIds.Contains(x.ScheduleId.Value))
+                .ToList();
 
             var onRun = schedulesOnRun.TryGetValue(run.Id, out var on) ? on : [];
             var customs = onRun.Where(id => !defaultIds.Contains(id)).ToList();
@@ -455,9 +469,9 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
     /// The schedules in an opened run (spec A4, A5, D5).
     ///
     /// No client: every schedule with an active leg on the run, plus any
-    /// schedule still holding an all-client price on it (retired or switched
-    /// off ones included and flagged), so no existing price drops out of
-    /// sight.
+    /// schedule still holding an all-client price on it. Switched-off ones
+    /// are included and flagged; retired ones are left out even when they
+    /// still hold a price (#1270). Their rate rows are not touched.
     ///
     /// A client: the schedules that client could book, as
     /// UTL_fncJob_GetClientAvailableBulkRunScheduleAt decides it (latest body
@@ -528,6 +542,9 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
         var headers = await Context.BulkRunScheduleHeaders.AsNoTracking()
             .Where(h => ids.Contains(h.ScheduleId))
             .ToDictionaryAsync(h => h.ScheduleId);
+        // No header row = not known to be retired, so it stays.
+        listed = [.. listed.Where(r => !(headers.TryGetValue(r.ScheduleId, out var hd) && hd.RetiredUtc != null))];
+        ids = [.. listed.Select(r => r.ScheduleId).Distinct()];
         var speedNames = await Context.TucJobTypes.AsNoTracking()
             .ToDictionaryAsync(t => t.UcjtId, t => t.UcjtName);
         // Whose each custom is (Nisa, 11 Dec 2026). A default is everyone's.
@@ -549,7 +566,6 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                         string.IsNullOrWhiteSpace(h?.Name) ? $"Schedule #{g.Key}" : h.Name,
                         [.. g.Select(r => r.BulkRunScheduleId).Where(id => id != 0).Distinct().Order()],
                         isDefault,
-                        h?.RetiredUtc != null,
                         h?.IsActive ?? false,
                         speeds.Count == 1 ? speeds[0] : null,
                         speeds.Count switch

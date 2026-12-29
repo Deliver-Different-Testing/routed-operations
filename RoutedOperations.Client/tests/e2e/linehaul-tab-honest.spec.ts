@@ -48,7 +48,7 @@ const RUN_2 = {
 
 const sched = (over: Record<string, unknown>) => ({
   scheduleId: 694, scheduleName: 'BOP Regional', bulkRunScheduleIds: [5001, 5002],
-  isDefault: true, isRetired: false, isActive: true, speedId: 112, speedName: 'Overnight',
+  isDefault: true, isActive: true, speedId: 112, speedName: 'Overnight',
   ownRateId: null, ownAmount: null, ownAmountPercentage: null,
   inheritedAmount: 21.5, inheritedAmountPercentage: null, inheritedFrom: 'runSpeed',
   clients: [],
