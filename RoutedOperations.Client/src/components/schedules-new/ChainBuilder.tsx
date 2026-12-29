@@ -195,6 +195,17 @@ export function deriveOriginFromLegs(legs: Leg[]): {
   return { originType: 'depot', originRegionId: null };
 }
 
+/** UC #1208 retest E4. Both modals keep the old "Collection zone group"
+ *  field under Advanced only for chains whose cards have no editor for it:
+ *  client origin (no Collection leg allowed, no Sender area) or no Depot leg
+ *  at all. A Collection leg edits it on its card, a depot or Direct origin
+ *  as the Depot card's Sender area. */
+export function advancedOwnsPickupGroup(legs: Leg[]): boolean {
+  if (legs.some((l) => l.type === 'collection')) return false;
+  const firstDepot = legs.find((l) => l.type === 'depot') as DepotLeg | undefined;
+  return !firstDepot || firstDepot.clientAddress === true;
+}
+
 const LEG_STYLE: Record<LegType, { tag: string; tone: string; dot: string; chevron: string }> = {
   collection: { tag: 'COLLECTION', tone: classes.toneBlue,    dot: classes.dotBlue,    chevron: classes.chevronBlue },
   depot:      { tag: 'DEPOT',      tone: classes.toneNeutral, dot: classes.dotNeutral, chevron: classes.chevronNeutral },
@@ -205,7 +216,9 @@ const LEG_STYLE: Record<LegType, { tag: string; tone: string; dot: string; chevr
 interface LookupCatalogue {
   depots: DepotLookupItem[];
   speeds: LookupItem[];
-  postcodeGroups: LookupItem[];
+  /** depotId scopes the Sender area options (UC #1208). Optional so the
+   *  callers that pass only id + name still type-check. */
+  postcodeGroups: Array<LookupItem & { depotId?: number | null }>;
   storageStates: Array<{ id: number; label: string }>;
   linehaulRuns: Array<{ id: number; runName: string; fromDepotId: number | null; toDepotId: number | null; mode?: number }>;
   /** Available zone numbers this tenant supports. Optional.
@@ -261,8 +274,12 @@ interface Props {
   /** UC #1208: the schedule's stored pickup zone group
    *  (tblBulkRunSchedule.PickupPostcodeGroupId). With no Collection leg it
    *  books no collection but still limits which sender postcodes are offered
-   *  a depot-origin schedule, so the origin Depot card names it. Display only. */
+   *  a depot-origin schedule, so the origin Depot card names it. */
   senderAreaGroupId?: number | null;
+  /** UC #1208 retest E2. When given, the origin Depot card of a chain with
+   *  no Collection leg edits the sender area, and removing that Depot leg or
+   *  changing its depot resets it to null (E5). Omitted = display only. */
+  onSenderAreaGroupIdChange?: (v: number | null) => void;
   /** Drive the open card from outside (the route picture). Omit to keep the card's own state. */
   expanded?: number | null;
   onExpandedChange?: (i: number | null) => void;
@@ -297,6 +314,7 @@ export function ChainBuilder({
   onDropOffLocationIdChange,
   pricing,
   senderAreaGroupId = null,
+  onSenderAreaGroupIdChange,
   expanded: expandedProp,
   onExpandedChange,
   legIcon,
@@ -364,7 +382,15 @@ export function ChainBuilder({
     onChange(next);
     setExpanded(insertAt);
   };
+  // UC #1208 retest E5. The sender area is a zone group of the origin depot,
+  // so it cannot outlive that depot. Adding or removing a Collection leg does
+  // not touch it: while a Collection leg exists the save sends the leg's
+  // group instead, and once the leg is gone the stored sender area is back.
+  const clearSenderArea = () => {
+    if (senderAreaGroupId != null) onSenderAreaGroupIdChange?.(null);
+  };
   const removeLeg = (i: number) => {
+    if (i === firstDepotIndex) clearSenderArea();
     const next = legs.filter((_, idx) => idx !== i);
     onChange(next);
     setExpanded(null);
@@ -384,12 +410,24 @@ export function ChainBuilder({
     // toDepotId.
     if (patch && Object.prototype.hasOwnProperty.call(patch, 'depotId')) {
       const movedFirstDepot = next.findIndex((l) => l.type === 'depot') === i;
+      const was = legs[i] as DepotLeg;
+      const now = next[i] as DepotLeg;
+      if (movedFirstDepot && (was.depotId !== now.depotId
+          || was.directOrigin !== now.directOrigin || was.clientAddress !== now.clientAddress)) {
+        clearSenderArea();
+      }
       if (movedFirstDepot && dropOffLocationId != null && onDropOffLocationIdChange) {
         const depotId = (next[i] as DepotLeg).depotId ?? null;
         const stillValid = (lookups.dropOffLocations ?? [])
           .some((d) => d.id === dropOffLocationId && d.depotId === depotId);
         if (!stillValid) onDropOffLocationIdChange(null);
       }
+    }
+    // UC #1208 retest E5: a Direct schedule's sender area is a group of the
+    // delivery depot, so it goes when that depot changes.
+    if (originIsDirect && legs[i].type === 'delivery'
+        && (legs[i] as DeliveryLeg).regionId !== (next[i] as DeliveryLeg).regionId) {
+      clearSenderArea();
     }
     if (patch && Object.prototype.hasOwnProperty.call(patch, 'toDepotId')
         && next[i].type === 'linehaul') {
@@ -607,6 +645,15 @@ export function ChainBuilder({
                       onPickupBoxDiscountChange={onPickupBoxDiscountChange}
                       dropOffLocationId={dropOffLocationId ?? null}
                       onDropOffLocationIdChange={onDropOffLocationIdChange}
+                      senderArea={i === firstDepotIndex && !hasCollection && !originIsClientAddress && onSenderAreaGroupIdChange
+                        ? {
+                            value: senderAreaGroupId,
+                            onChange: onSenderAreaGroupIdChange,
+                            // E2: a Direct schedule has no depot of its own, so
+                            // its sender area is a group of the delivery depot.
+                            depotId: originIsDirect ? (deliveryLeg?.regionId || null) : (originLeg?.depotId ?? null),
+                          }
+                        : null}
                       pricing={pricing ? {
                         ...pricing,
                         // Job creation prices legs at the schedule (delivery) speed.
@@ -1076,6 +1123,7 @@ function LegEditor({
   onPickupBoxDiscountChange,
   dropOffLocationId,
   onDropOffLocationIdChange,
+  senderArea = null,
   pricing,
 }: {
   leg: Leg;
@@ -1099,6 +1147,9 @@ function LegEditor({
   onPickupBoxDiscountChange?: (v: number | null) => void;
   dropOffLocationId?: number | null;
   onDropOffLocationIdChange?: (v: number | null) => void;
+  /** UC #1208 retest E2: set only on the origin Depot card of a depot or
+   *  Direct chain with no Collection leg. depotId scopes the options. */
+  senderArea?: { value: number | null; onChange: (v: number | null) => void; depotId: number | null } | null;
   pricing?: { clientIds: number[]; scheduleId: number | null; speedId: number | null };
 }) {
   if (leg.type === 'collection') {
@@ -1266,6 +1317,35 @@ function LegEditor({
             the chain; the delivery region still comes from the Delivery leg.
           </Text>
         )}
+        {senderArea && (() => {
+          // UC #1208 retest E2/E3. tblBulkRunSchedule.PickupPostcodeGroupId
+          // with BookPickup off: booking still offers the schedule only to
+          // senders in this group, and empty means the depot's default zone
+          // group, not everyone. A stored group from another depot is listed
+          // rather than dropped, so an untouched save keeps it (E5).
+          const options = lookups.postcodeGroups.filter((g) => senderArea.depotId != null && g.depotId === senderArea.depotId);
+          const stored = senderArea.value != null && !options.some((g) => g.id === senderArea.value)
+            ? (lookups.postcodeGroups.find((g) => g.id === senderArea.value) ?? { id: senderArea.value, name: `#${senderArea.value}` })
+            : null;
+          return (
+            <label className={classes.label5}>
+              Sender area
+              <NativeSelect mt={4} w="100%" data-testid="sender-area-select"
+                value={senderArea.value ?? ''}
+                onChange={(e) => senderArea.onChange(e.target.value ? Number(e.target.value) : null)}
+              >
+                <option value="">Default zone group</option>
+                {stored && <option value={stored.id}>{stored.name} (another depot)</option>}
+                {options.map((g) => (
+                  <option key={g.id} value={g.id}>{g.name}</option>
+                ))}
+              </NativeSelect>
+              <Text component="span" display="block" mt={4} className={classes.text9}>
+                Only senders in this area are offered this schedule; no collection is booked.
+              </Text>
+            </label>
+          );
+        })()}
         <label className={classes.label5}>
           Storage state
           <NativeSelect mt={4} w="100%"

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { deriveOriginFromLegs, type Leg, type DepotLeg } from './ChainBuilder';
+import { advancedOwnsPickupGroup, deriveOriginFromLegs, type Leg, type DepotLeg } from './ChainBuilder';
 
 // Pure-logic test (repo testing policy: vitest for pure modules, Playwright
 // for the user flow). What is under test is the THREE-WAY origin resolution
@@ -69,5 +69,26 @@ describe('deriveOriginFromLegs', () => {
 
   it('falls back to depot origin when the chain has no Depot leg at all', () => {
     expect(deriveOriginFromLegs([delivery])).toEqual({ originType: 'depot', originRegionId: null });
+  });
+});
+
+// UC #1208 retest E4: the pickup zone group has exactly one editor. If this
+// says false where no card edits it, that schedule's group can no longer be
+// changed at all; if it says true where a card does, the two disagree.
+describe('advancedOwnsPickupGroup', () => {
+  const collection = { type: 'collection', speedId: null, postcodeGroupId: null, zones: [] } as Leg;
+
+  it('is false for depot and Direct origin, whose Depot card edits it as Sender area', () => {
+    expect(advancedOwnsPickupGroup([depotLeg({ depotId: 4 }), delivery])).toBe(false);
+    expect(advancedOwnsPickupGroup([depotLeg({ directOrigin: true }), delivery])).toBe(false);
+  });
+
+  it('is false once a Collection leg exists, whose card edits it', () => {
+    expect(advancedOwnsPickupGroup([collection, depotLeg({ depotId: 4 }), delivery])).toBe(false);
+  });
+
+  it('is true for client origin and for a chain with no Depot leg, where no card edits it', () => {
+    expect(advancedOwnsPickupGroup([depotLeg({ clientAddress: true }), delivery])).toBe(true);
+    expect(advancedOwnsPickupGroup([delivery])).toBe(true);
   });
 });

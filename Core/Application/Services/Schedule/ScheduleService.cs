@@ -955,7 +955,11 @@ public class ScheduleService(
         return await GetDetailByHeaderAsync(header);
     }
 
-    private async Task<ScheduleGroupDto> GetDetailByHeaderAsync(BulkRunScheduleHeader header)
+    /// <param name="onlyDayRowIds">UC #1206 retest: map only these day rows,
+    /// so a duplicate-row refusal can show each row set as the form would
+    /// load it. Null maps every row.</param>
+    private async Task<ScheduleGroupDto> GetDetailByHeaderAsync(BulkRunScheduleHeader header,
+        IReadOnlyCollection<int>? onlyDayRowIds = null)
     {
         var depotNames = await Context.TblBulkRegions.AsNoTracking()
             .ToDictionaryAsync(r => r.BulkRegionId, r => r.Name);
@@ -1002,6 +1006,7 @@ public class ScheduleService(
             .Include(s => s.BulkPickupZoneSchedules)
             .Include(s => s.TblBulkScheduleLinehauls)
             .Where(s => s.ScheduleId == header.ScheduleId)
+            .Where(s => onlyDayRowIds == null || onlyDayRowIds.Contains(s.BulkRunScheduleId))
             .OrderBy(s => s.DayOfWeek)
             // UC #1206 (b) F3: a deterministic order for a weekday with two
             // live rows; the modal keeps the first (lowest id).
@@ -1775,9 +1780,21 @@ public class ScheduleService(
 
             // Only now, so EF compares against what the unconvert really left
             // in the database. See SyncDayRowsAsync.
-            var (existing, guardDays, zoneSeed) = await SyncDayRowsAsync(header, req, name);
+            var (existing, guardDays, zoneSeed, rowsToDelete) = await SyncDayRowsAsync(header, req, name);
 
             await Context.SaveChangesAsync();
+
+            // The dropped day rows go in a save of their own, after the one
+            // that deleted their zones and legs. Those children have NO ACTION
+            // foreign keys to tblBulkRunScheduleDay that the EF model does not
+            // map, so in one save EF may delete the day row first and SQL
+            // Server refuses it (547). Unticking a day with a linehaul leg
+            // failed that way (2026-12-24).
+            if (rowsToDelete.Count > 0)
+            {
+                Context.TblBulkRunScheduleDays.RemoveRange(rowsToDelete);
+                await Context.SaveChangesAsync();
+            }
 
             // Phase 2: children, now that every day row has an id.
             foreach (var row in existing)
@@ -1969,11 +1986,12 @@ public class ScheduleService(
     /// makes the convert refuse; before that it refused with
     /// WindowVariesByDay on its own.
     /// </summary>
-    private async Task<(List<TblBulkRunScheduleDay> Rows, List<ScheduleConvertGuard.Day> GuardDays, AddedDayZoneSeed ZoneSeed)> SyncDayRowsAsync(
+    private async Task<(List<TblBulkRunScheduleDay> Rows, List<ScheduleConvertGuard.Day> GuardDays, AddedDayZoneSeed ZoneSeed, List<TblBulkRunScheduleDay> RowsToDelete)> SyncDayRowsAsync(
         BulkRunScheduleHeader header, ScheduleGroupUpsertRequest req, string name)
     {
         var guardDays = new List<ScheduleConvertGuard.Day>();
         var addedRows = new List<TblBulkRunScheduleDay>();
+        var rowsToDelete = new List<TblBulkRunScheduleDay>();
         // The WRITE entity, not the view. 20261009177000 turned
         // dbo.tblBulkRunSchedule into a view (IS_UPDATABLE = NO), so every
         // write in this method targets tblBulkRunScheduleDay. Reads elsewhere
@@ -2041,6 +2059,23 @@ public class ScheduleService(
             zonesByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? [],
             pickupZonesByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? [],
             linehaulsByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? []);
+        string TemplateKeyOf(TblBulkRunScheduleDay r) => DayRowTemplateKey(r,
+            zonesByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? [],
+            pickupZonesByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? [],
+            linehaulsByDayRow.GetValueOrDefault(r.BulkRunScheduleId) ?? []);
+        var liveRows = existing.Where(r => r.StartTime != null).ToList();
+        Task<DuplicateDayRowConflictDto> Conflict() => BuildDuplicateDayRowConflictAsync(
+            header, liveRows, KeyOf, TemplateKeyOf,
+            zonesByDayRow, pickupZonesByDayRow, linehaulsByDayRow);
+
+        // UC #1206 retest D3 / D4 (2026-12-24): the operator picked which
+        // rows to keep. Checked here, before the F3 swaps move any id, and
+        // against the rows as they are now, never the client's copy. The
+        // weekdays it settles skip the differing-row refusal below; the rows
+        // not picked there are unclaimed, so the drop path takes them (D6).
+        var pickedDays = req.RowPick == null
+            ? []
+            : await ValidateRowPickAsync(header, req, req.RowPick, liveRows, Claimed, KeyOf, TemplateKeyOf, Conflict);
 
         // UC #1206 (b) F3 (2026-12-15): keep the referenced copy. The modal
         // sends whichever of two identical rows it happened to show. If that
@@ -2120,7 +2155,9 @@ public class ScheduleService(
                 // dropped, which is only safe when they are copies of one
                 // run; the screen showed one of them, so a row that books
                 // differently is one the operator never saw. Refused like D4.
-                if (day.Select(KeyOf).Distinct(StringComparer.Ordinal).Count() > 1)
+                // Not when the operator saw both rows in the picker first.
+                if (!pickedDays.Contains(day.Key)
+                    && day.Select(KeyOf).Distinct(StringComparer.Ordinal).Count() > 1)
                 {
                     conflictingDays.Add(day.Key);
                     conflictDetails.Add(
@@ -2129,6 +2166,12 @@ public class ScheduleService(
                         + " book differently.");
                 }
 
+                continue;
+            }
+
+            if (pickedDays.Contains(day.Key))
+            {
+                // UC #1206 retest: the operator chose this weekday's row.
                 continue;
             }
 
@@ -2151,13 +2194,17 @@ public class ScheduleService(
 
         if (conflictingDays.Count > 0)
         {
-            throw new InvalidOperationException(
+            // UC #1206 retest D1 / D2: same refusal and same words for every
+            // caller; the exception also carries the row sets, which
+            // ScheduleSaveRefusal puts in the 400 body for the modal's picker.
+            throw new ScheduleDuplicateDayRowsException(
                 $"Schedule #{header.ScheduleId} has more than one live day row for "
                 + JoinWithAnd([.. conflictingDays.Select(WeekdayName)])
                 + ", and those rows book differently. "
                 + string.Join(" ", conflictDetails)
                 + " This screen shows only one row per day and cannot choose between them. "
-                + "Nothing was saved. Ask support to merge the duplicate rows first.");
+                + "Nothing was saved. Ask support to merge the duplicate rows first.",
+                await Conflict());
         }
 
         // M4 / B4 (2026-11-10): refuse to flatten days whose delivery zones
@@ -2227,8 +2274,9 @@ public class ScheduleService(
                 // blank row with NULL StartTime / Region, which
                 // ClientService.GetSettings cannot map (500 on every upload,
                 // schedules 2920 / 2921). With the row gone the remaining
-                // days agree and the convert goes through.
-                Context.TblBulkRunScheduleDays.Remove(row);
+                // days agree and the convert goes through. UpsertAsync does
+                // the delete, once the children above are gone.
+                rowsToDelete.Add(row);
             }
             else
             {
@@ -2400,7 +2448,7 @@ public class ScheduleService(
             zoneSource != null && pickupZonesByDayRow.TryGetValue(zoneSource.BulkRunScheduleId, out var srcP)
                 ? srcP.Select(z => (z.Zone, z.Active)).ToList()
                 : new List<(int, bool)>());
-        return (existing, guardDays, seed);
+        return (existing, guardDays, seed, rowsToDelete);
     }
 
     /// <summary>
@@ -2753,6 +2801,445 @@ public class ScheduleService(
         5 => "Friday", 6 => "Saturday", 7 => "Sunday",
         _ => $"day {dayOfWeek}"
     };
+
+    // ─── UC #1206 retest: picking which duplicate day rows to keep ───
+
+    /// <summary>
+    /// D4. The pick the modal sent, checked against the rows as they are.
+    /// Refuses (nothing is written, the caller's transaction rolls back) when
+    /// the rows changed since the list was made (token), a picked id is not a
+    /// live row of this schedule, a weekday has more or fewer than one pick,
+    /// a picked row is not the one the save keeps, the kept rows are not one
+    /// set, the set does not cover every day of the schedule (D5), or a row
+    /// the pick drops is still in use (D7). Returns the weekdays it settled.
+    /// </summary>
+    private async Task<HashSet<short>> ValidateRowPickAsync(
+        BulkRunScheduleHeader header, ScheduleGroupUpsertRequest req, DuplicateDayRowPickRequest pick,
+        List<TblBulkRunScheduleDay> liveRows, Func<TblBulkRunScheduleDay, bool> claimed,
+        Func<TblBulkRunScheduleDay, string> keyOf, Func<TblBulkRunScheduleDay, string> templateKeyOf,
+        Func<Task<DuplicateDayRowConflictDto>> conflict)
+    {
+        const string nothingSaved = " Nothing was saved.";
+        // Every refusal carries the current sets, so the modal can offer the
+        // choice again instead of leaving only the message.
+        async Task<ScheduleDuplicateDayRowsException> Refusal(string message) => new(message, await conflict());
+
+        if (!string.Equals(pick.Token, RowSetToken(liveRows, keyOf), StringComparison.Ordinal))
+        {
+            throw await Refusal(
+                $"The day rows of schedule #{header.ScheduleId} changed since the choice was shown, so it no "
+                + "longer matches them." + nothingSaved + " Pick again from the updated list.");
+        }
+
+        var picked = new List<TblBulkRunScheduleDay>();
+        foreach (var id in pick.RowIds.Distinct())
+        {
+            var row = liveRows.FirstOrDefault(r => r.BulkRunScheduleId == id)
+                ?? throw await Refusal(
+                    $"The choice names row {id}, which is not a live day row of schedule #{header.ScheduleId}."
+                    + nothingSaved);
+            // The picker names a row for every day of the set. A day unticked
+            // after the pick has no window at all, which is fine.
+            if (!claimed(row) && req.DayWindows.Any(w => w.DayOfWeek == row.DayOfWeek))
+            {
+                throw await Refusal(
+                    $"The choice keeps {WeekdayName(row.DayOfWeek)} row {id}, but the save does not." + nothingSaved);
+            }
+
+            picked.Add(row);
+        }
+
+        foreach (var day in picked.GroupBy(r => r.DayOfWeek).Where(g => g.Count() > 1))
+        {
+            throw await Refusal(
+                $"The choice keeps more than one row for {WeekdayName(day.Key)}." + nothingSaved);
+        }
+
+        var pickedDays = picked.Select(r => r.DayOfWeek).ToHashSet();
+        var unpicked = liveRows
+            .GroupBy(r => r.DayOfWeek)
+            .Where(g => g.Select(keyOf).Distinct(StringComparer.Ordinal).Count() > 1
+                        && req.DayWindows.Any(w => w.DayOfWeek == g.Key)
+                        && !pickedDays.Contains(g.Key))
+            .Select(g => g.Key)
+            .Order()
+            .ToList();
+        if (unpicked.Count > 0)
+        {
+            throw await Refusal(
+                "The choice picks no row for " + JoinWithAnd([.. unpicked.Select(WeekdayName)]) + "." + nothingSaved);
+        }
+
+        // One whole set (D3): every live row the save keeps has the same
+        // schedule-wide settings, and that set has a row on every weekday
+        // the schedule runs (D5), even one this save unticks.
+        var keptKeys = liveRows.Where(claimed).Select(templateKeyOf).Distinct(StringComparer.Ordinal).ToList();
+        if (keptKeys.Count > 1)
+        {
+            throw await Refusal(
+                "The rows chosen come from different sets, and this screen saves one set onto every day. "
+                + "Pick one whole set." + nothingSaved);
+        }
+
+        if (keptKeys.Count == 1)
+        {
+            var missing = liveRows.Select(r => r.DayOfWeek).Distinct()
+                .Where(d => !liveRows.Any(r => r.DayOfWeek == d
+                    && string.Equals(templateKeyOf(r), keptKeys[0], StringComparison.Ordinal)))
+                .Order()
+                .ToList();
+            if (missing.Count > 0)
+            {
+                throw await Refusal(
+                    "The set chosen has no row for " + JoinWithAnd([.. missing.Select(WeekdayName)])
+                    + ", so it cannot be used for the whole schedule." + nothingSaved);
+            }
+        }
+
+        // D7: a pick must not drop a row that still books or shows something
+        // from today on. Only rows that book differently from the row kept on
+        // their weekday; identical copies keep today's merge (D3 of #1206 b).
+        var dropping = liveRows
+            .Where(r => pickedDays.Contains(r.DayOfWeek) && !claimed(r)
+                        && !string.Equals(keyOf(r),
+                            keyOf(picked.Single(p => p.DayOfWeek == r.DayOfWeek)), StringComparison.Ordinal))
+            .OrderBy(r => r.DayOfWeek).ThenBy(r => r.BulkRunScheduleId)
+            .ToList();
+        var holders = await FutureHoldersAsync(
+            [.. dropping.Select(r => r.BulkRunScheduleId)], TimeZoneUtility.GetTenantToday(httpContextAccessor));
+        var held = dropping
+            .Where(r => holders.ContainsKey(r.BulkRunScheduleId))
+            .Select(r => $"{WeekdayName(r.DayOfWeek)} row {r.BulkRunScheduleId}, which is still used by "
+                         + JoinWithAnd(holders[r.BulkRunScheduleId]))
+            .ToList();
+        if (held.Count > 0)
+        {
+            throw await Refusal(
+                "This choice would drop " + JoinWithAnd(held) + "." + nothingSaved
+                + " Pick the set that keeps that row, or move what still uses it first.");
+        }
+
+        return pickedDays;
+    }
+
+    /// <summary>D4: a fingerprint of every live day row of the schedule, by
+    /// id and booking payload. Any change to a row, a new row or a removed
+    /// row changes it.</summary>
+    private static string RowSetToken(IEnumerable<TblBulkRunScheduleDay> liveRows,
+        Func<TblBulkRunScheduleDay, string> keyOf) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+            string.Join("\n", liveRows.OrderBy(r => r.BulkRunScheduleId)
+                .Select(r => $"{r.BulkRunScheduleId}={keyOf(r)}")))));
+
+    /// <summary>
+    /// D7. What still uses each day row from today on, in words: a job in
+    /// tblBulkJob that is not void and books today (tenant-local) or later,
+    /// a shop delivery window, a route, a recurring booking. Past and void
+    /// jobs do not count; those rows go through the drop path, which blanks
+    /// rather than deletes a row anything still points at.
+    /// </summary>
+    private async Task<Dictionary<int, List<string>>> FutureHoldersAsync(IReadOnlyCollection<int> dayRowIds, DateTime today)
+    {
+        var ids = dayRowIds.Where(id => id > 0).Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        List<(int Id, string Kind)> found;
+        try
+        {
+            found = await QueryFutureHoldersAsync(ids, today);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            var messageId = Guid.NewGuid();
+            _logger.LogError(ex,
+                "Day-row holder check failed ({MessageId}) for day rows {DayRowIds}; save refused",
+                messageId, ids);
+            throw new ScheduleReferenceCheckUnavailableException(messageId, ex);
+        }
+
+        static string Words(string kind) => kind switch
+        {
+            "bulkjob" => "a booked job dated today or later",
+            "shopwindow" => "a shop delivery window",
+            "route" => "a route",
+            _ => "a recurring booking"
+        };
+        return found
+            .GroupBy(f => f.Id)
+            .ToDictionary(g => g.Key, g => g.Select(f => f.Kind).Distinct().Order(StringComparer.Ordinal)
+                .Select(Words).ToList());
+    }
+
+    private sealed class DayRowHolder
+    {
+        public int Id { get; set; }
+        public string Kind { get; set; } = "";
+    }
+
+    private async Task<List<(int Id, string Kind)>> QueryFutureHoldersAsync(List<int> ids, DateTime today)
+    {
+        var isSqlServer = Context.Database.ProviderName?
+            .Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
+        if (isSqlServer)
+        {
+            // Integer ids only, so the literal list cannot inject anything;
+            // the date is a parameter. Same IN-per-table shape as
+            // QueryReferencedDayRowIdsAsync, for the same reason.
+            var list = string.Join(",", ids);
+            var sql = $$"""
+                SELECT ScheduleId AS Id, 'shopwindow' AS Kind FROM dbo.ShopWindow WHERE ScheduleId IN ({{list}})
+                UNION SELECT ScheduleId, 'route' FROM dbo.tblRouteSchedule WHERE ScheduleId IN ({{list}})
+                UNION SELECT ScheduleID, 'bulkjob' FROM dbo.tblBulkJob
+                      WHERE ScheduleID IN ({{list}}) AND Void = 0 AND BookDate >= {0}
+                UNION SELECT ScheduleID, 'booking' FROM dbo.tucJobBooking WHERE ScheduleID IN ({{list}})
+                """;
+            return [.. (await Context.Database.SqlQueryRaw<DayRowHolder>(sql, today).ToListAsync())
+                .Select(h => (h.Id, h.Kind))];
+        }
+
+        // SQLite (tests): EF for the mapped tables; ShopWindow is not in the
+        // model, so it and tblRouteSchedule are read by name when present.
+        var found = new List<(int, string)>();
+        found.AddRange((await Context.TblBulkJobs
+                .Where(j => j.ScheduleId != null && ids.Contains(j.ScheduleId.Value) && !j.Void && j.BookDate >= today)
+                .Select(j => j.ScheduleId!.Value).ToListAsync())
+            .Select(id => (id, "bulkjob")));
+        found.AddRange((await Context.TucJobBookings
+                .Where(b => b.ScheduleId != null && ids.Contains(b.ScheduleId.Value))
+                .Select(b => b.ScheduleId!.Value).ToListAsync())
+            .Select(id => (id, "booking")));
+        var list2 = string.Join(",", ids);
+        foreach (var (table, kind) in new[] { ("ShopWindow", "shopwindow"), ("tblRouteSchedule", "route") })
+        {
+            var exists = await Context.Database.SqlQueryRaw<int>(
+                $"SELECT COUNT(*) AS Value FROM sqlite_master WHERE type = 'table' AND name = '{table}'").SingleAsync();
+            if (exists > 0)
+            {
+                found.AddRange((await Context.Database.SqlQueryRaw<int>(
+                        $"SELECT ScheduleId AS Value FROM {table} WHERE ScheduleId IN ({list2})").ToListAsync())
+                    .Select(id => (id, kind)));
+            }
+        }
+
+        return found;
+    }
+
+    private sealed class DayRowLastJob
+    {
+        public int Id { get; set; }
+        public DateTime? LastDate { get; set; }
+    }
+
+    /// <summary>D2: the latest date of a job booked on each day row, from
+    /// tblBulkJob (not void), tucJob and tucJobArchive (not void). Shown in
+    /// the picker so the operator can tell which rows are really in use.</summary>
+    private async Task<Dictionary<int, DateTime>> LastJobDatesAsync(List<int> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        List<(int Id, DateTime Date)> dates;
+        try
+        {
+            var isSqlServer = Context.Database.ProviderName?
+                .Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
+            if (isSqlServer)
+            {
+                var list = string.Join(",", ids);
+                var sql = $"""
+                    SELECT ScheduleID AS Id, MAX(BookDate) AS LastDate FROM dbo.tblBulkJob
+                           WHERE Void = 0 AND ScheduleID IN ({list}) GROUP BY ScheduleID
+                    UNION ALL SELECT ScheduleID, MAX(ucjbDate) FROM dbo.tucJob
+                           WHERE ucjbVoid = 0 AND ScheduleID IN ({list}) GROUP BY ScheduleID
+                    UNION ALL SELECT ScheduleID, MAX(ucjbDate) FROM dbo.tucJobArchive
+                           WHERE ucjbVoid = 0 AND ScheduleID IN ({list}) GROUP BY ScheduleID
+                    """;
+                dates = [.. (await Context.Database.SqlQueryRaw<DayRowLastJob>(sql).ToListAsync())
+                    .Where(d => d.LastDate.HasValue)
+                    .Select(d => (d.Id, d.LastDate!.Value))];
+            }
+            else
+            {
+                // SQLite (tests): the archive entity does not map ScheduleID,
+                // the same gap QueryReferencedDayRowIdsAsync has there.
+                dates = [];
+                dates.AddRange((await Context.TblBulkJobs
+                        .Where(j => j.ScheduleId != null && ids.Contains(j.ScheduleId.Value) && !j.Void)
+                        .Select(j => new { Id = j.ScheduleId!.Value, j.BookDate }).ToListAsync())
+                    .Select(j => (j.Id, j.BookDate)));
+                dates.AddRange((await Context.TucJobs
+                        .Where(j => j.ScheduleId != null && ids.Contains(j.ScheduleId.Value) && !j.UcjbVoid)
+                        .Select(j => new { Id = j.ScheduleId!.Value, j.UcjbDate }).ToListAsync())
+                    .Select(j => (j.Id, j.UcjbDate)));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            var messageId = Guid.NewGuid();
+            _logger.LogError(ex,
+                "Day-row last-job lookup failed ({MessageId}) for day rows {DayRowIds}; save refused",
+                messageId, ids);
+            throw new ScheduleReferenceCheckUnavailableException(messageId, ex);
+        }
+
+        return dates.GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.Max(d => d.Date));
+    }
+
+    /// <summary>
+    /// D2 / D5. The live rows of the schedule grouped into sets by what the
+    /// form edits once for the whole schedule (DayRowTemplateKey), with what
+    /// differs between the sets, what differs between the rows of each
+    /// weekday, each row's last job date, and for a set that covers every
+    /// day the detail the form reloads from.
+    /// </summary>
+    private async Task<DuplicateDayRowConflictDto> BuildDuplicateDayRowConflictAsync(
+        BulkRunScheduleHeader header, List<TblBulkRunScheduleDay> liveRows,
+        Func<TblBulkRunScheduleDay, string> keyOf, Func<TblBulkRunScheduleDay, string> templateKeyOf,
+        Dictionary<int, List<BulkZoneSchedule>> zonesByDayRow,
+        Dictionary<int, List<BulkPickupZoneSchedule>> pickupZonesByDayRow,
+        Dictionary<int, List<TblBulkScheduleLinehaul>> linehaulsByDayRow)
+    {
+        var depotNames = await Context.TblBulkRegions.AsNoTracking()
+            .ToDictionaryAsync(r => r.BulkRegionId, r => r.Name);
+        var speedNames = await Context.TucJobTypes.AsNoTracking()
+            .ToDictionaryAsync(t => t.UcjtId, t => t.UcjtName);
+        var lastJobs = await LastJobDatesAsync([.. liveRows.Select(r => r.BulkRunScheduleId)]);
+
+        var liveDays = liveRows.Select(r => r.DayOfWeek).Distinct().Order().ToList();
+        var conflictDays = liveRows.GroupBy(r => r.DayOfWeek)
+            .Where(g => g.Select(keyOf).Distinct(StringComparer.Ordinal).Count() > 1)
+            .Select(g => g.Key).Order().ToList();
+        var groups = liveRows.GroupBy(templateKeyOf, StringComparer.Ordinal)
+            .Select(g => g.OrderBy(r => r.DayOfWeek).ThenBy(r => r.BulkRunScheduleId).ToList())
+            .OrderBy(g => g.Min(r => r.BulkRunScheduleId))
+            .ToList();
+
+        var templates = groups.Select(g => TemplateFields(g[0],
+                zonesByDayRow.GetValueOrDefault(g[0].BulkRunScheduleId) ?? [],
+                pickupZonesByDayRow.GetValueOrDefault(g[0].BulkRunScheduleId) ?? [],
+                linehaulsByDayRow.GetValueOrDefault(g[0].BulkRunScheduleId) ?? [],
+                depotNames, speedNames))
+            .ToList();
+        var differingFields = templates.SelectMany(t => t.Keys).Distinct()
+            .Where(f => templates.Select(t => t.GetValueOrDefault(f) ?? "none").Distinct().Count() > 1)
+            .ToList();
+
+        var dayFields = liveRows.ToDictionary(r => r.BulkRunScheduleId, DayFields);
+        var differingDayFields = liveRows.GroupBy(r => r.DayOfWeek).ToDictionary(g => g.Key,
+            g => dayFields[g.First().BulkRunScheduleId].Keys
+                .Where(f => g.Select(r => dayFields[r.BulkRunScheduleId][f]).Distinct().Count() > 1)
+                .ToList());
+
+        var sets = new List<DuplicateDayRowSetDto>();
+        for (var i = 0; i < groups.Count; i++)
+        {
+            var g = groups[i];
+            var missing = liveDays.Where(d => g.All(r => r.DayOfWeek != d)).ToList();
+            var covers = missing.Count == 0;
+            sets.Add(new DuplicateDayRowSetDto(
+                i + 1,
+                [.. g.Select(r => new DuplicateDayRowDto(
+                    r.BulkRunScheduleId, r.DayOfWeek, lastJobs.TryGetValue(r.BulkRunScheduleId, out var d) ? d : null,
+                    [.. differingDayFields[r.DayOfWeek]
+                        .Select(f => new DuplicateDayRowFieldDto(f, dayFields[r.BulkRunScheduleId][f]))]))],
+                covers,
+                covers ? null : "Has no row for " + JoinWithAnd([.. missing.Select(WeekdayName)])
+                                + ", so it cannot be used for the whole schedule.",
+                [.. differingFields.Select(f => new DuplicateDayRowFieldDto(f, templates[i].GetValueOrDefault(f) ?? "none"))],
+                covers ? await GetDetailByHeaderAsync(header, [.. g.Select(r => r.BulkRunScheduleId)]) : null));
+        }
+
+        return new DuplicateDayRowConflictDto(
+            header.ScheduleId, RowSetToken(liveRows, keyOf), conflictDays, groups.Count == 1, sets);
+    }
+
+    private static string Show(object? v) => v switch
+    {
+        null => "none",
+        TimeSpan t => t.ToString(@"hh\:mm"),
+        decimal m => m.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        bool b => b ? "yes" : "no",
+        _ => Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "none"
+    };
+
+    /// <summary>The per-day fields the form edits on each weekday (D5).</summary>
+    private static Dictionary<string, string> DayFields(TblBulkRunScheduleDay r) => new(StringComparer.Ordinal)
+    {
+        ["Start"] = Show(r.StartTime),
+        ["End"] = Show(r.EndTime),
+        ["Cutoff day"] = r.CutoffDay.HasValue ? WeekdayName(r.CutoffDay.Value) : "none",
+        ["Cutoff time"] = Show(r.CutoffTime),
+        ["Cutoff hours"] = Show(r.CutoffHours),
+        ["Collection end"] = Show(r.PickupWindowEnd),
+        ["Pickup time mode"] = Show(r.PickupTimeMode),
+    };
+
+    /// <summary>The schedule-wide fields of one row, by label, for the
+    /// differences list (D2). Legs by position, each attribute on its own so
+    /// only the one that differs (e.g. Amount) is shown.</summary>
+    private static Dictionary<string, string> TemplateFields(TblBulkRunScheduleDay r,
+        IEnumerable<BulkZoneSchedule> zones, IEnumerable<BulkPickupZoneSchedule> pickupZones,
+        IEnumerable<TblBulkScheduleLinehaul> legs,
+        Dictionary<int, string> depotNames, Dictionary<int, string> speedNames)
+    {
+        string Depot(int? id) => id.HasValue
+            ? (depotNames.TryGetValue(id.Value, out var n) ? $"{n} (#{id})" : $"#{id}") : "none";
+        string Speed(int? id) => id.HasValue
+            ? (speedNames.TryGetValue(id.Value, out var n) ? $"{n} (#{id})" : $"#{id}") : "none";
+        var f = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Region"] = Depot(r.Region),
+            ["Speed"] = Speed(r.SpeedId),
+            ["Parent speed"] = Speed(r.ParentSpeedId),
+            ["Max jobs"] = Show(r.MaxJobs),
+            ["Book pickup"] = Show(r.BookPickup),
+            ["Apply pickup cutoff"] = Show(r.ApplyPickupCutoff),
+            ["Pickup cutoff"] = Show(r.PickupCutoff),
+            ["Delivery zone group"] = Show(r.PostcodeGroupId),
+            ["Sender area (collection zone group)"] = Show(r.PickupPostcodeGroupId),
+            ["Pickup depot"] = Depot(r.PickupDepotId),
+            ["Pickup rating speed"] = Speed(r.PickupRatingSpeed),
+            ["Storage state"] = Show(r.StorageState),
+            ["Delivery state"] = Show(r.DeliveryState),
+            ["Pickup box discount"] = Show(r.PickupBoxDiscount),
+            ["Drop-off location"] = Show(r.DropOffLocationId),
+            ["Delivery zones"] = string.Join(", ", zones.OrderBy(z => z.Zone)
+                .Select(z => z.Active == false ? $"{z.Zone} (off)" : $"{z.Zone}")),
+            ["Pickup zones"] = string.Join(", ", pickupZones.OrderBy(z => z.Zone)
+                .Select(z => z.Active ? $"{z.Zone}" : $"{z.Zone} (off)")),
+        };
+        var ordered = legs.OrderBy(l => l.LegOrder).ThenBy(l => l.Id).ToList();
+        f["Legs"] = Show(ordered.Count);
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var l = ordered[i];
+            var p = $"Leg {i + 1} ";
+            f[p + "name"] = Show(l.Name);
+            f[p + "active"] = Show(l.Active);
+            f[p + "Amount"] = Show(l.Amount);
+            f[p + "Amount %"] = Show(l.AmountPercentage);
+            f[p + "from depot"] = Depot(l.FromDepotId);
+            f[p + "to depot"] = Depot(l.ToDepotId);
+            f[p + "insert to bulk"] = Show(l.InsertToBulk);
+            f[p + "minutes"] = Show(l.Minutes);
+            f[p + "linehaul run"] = Show(l.LinehaulRunId);
+            f[p + "apply discount"] = Show(l.ApplyDiscount);
+            f[p + "apply add-on %"] = Show(l.ApplyAddOnPercentage);
+            f[p + "weekday"] = Show(l.WeekDay);
+            f[p + "departure advance days"] = Show(l.DepartureAdvanceDays);
+            f[p + "from client address"] = Show(l.FromClientAddress);
+            f[p + "drop-off location"] = Show(l.DropOffLocationId);
+            f[p + "speed"] = Speed(l.SpeedId);
+            f[p + "charge per consignment"] = Show(l.ChargePerConsignment);
+        }
+
+        return f;
+    }
 
     /// <summary>
     /// The next <paramref name="count"/> runs this schedule would offer,
@@ -3460,6 +3947,19 @@ public class ScheduleService(
          r.PickupCutoff, r.PostcodeGroupId, r.PickupPostcodeGroupId, r.PickupDepotId,
          r.PickupRatingSpeed, r.StorageState, r.DeliveryState, r.PickupBoxDiscount,
          r.DropOffLocationId, r.PickupWindowEnd, r.PickupTimeMode],
+        zones, pickupZones, legs);
+
+    /// <summary>UC #1206 retest D5: DayRowPayloadKey without the fields the
+    /// form edits per weekday (start, end, the cutoff pair and hours,
+    /// collection end, pickup time mode). Two rows with the same template
+    /// key are one set: picking between them is per weekday.</summary>
+    private static string DayRowTemplateKey(TblBulkRunScheduleDay r,
+        IEnumerable<BulkZoneSchedule> zones, IEnumerable<BulkPickupZoneSchedule> pickupZones,
+        IEnumerable<TblBulkScheduleLinehaul> legs) => PayloadKey(
+        [r.MaxJobs, r.Region, r.SpeedId, r.ParentSpeedId, r.BookPickup, r.ApplyPickupCutoff,
+         r.PickupCutoff, r.PostcodeGroupId, r.PickupPostcodeGroupId, r.PickupDepotId,
+         r.PickupRatingSpeed, r.StorageState, r.DeliveryState, r.PickupBoxDiscount,
+         r.DropOffLocationId],
         zones, pickupZones, legs);
 
     /// <summary>Linehaul legs compare by content, never by id: #521's two

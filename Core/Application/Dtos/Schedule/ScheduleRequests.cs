@@ -170,6 +170,25 @@ public class ScheduleGroupUpsertRequest
     /// clears it.
     /// </summary>
     public bool? BlockDefaults { get; set; }
+
+    /// <summary>
+    /// UC #1206: the operator's answer to a duplicate-day-row refusal. Null
+    /// on every ordinary save. See <see cref="DuplicateDayRowPickRequest"/>.
+    /// </summary>
+    public DuplicateDayRowPickRequest? RowPick { get; set; }
+}
+
+/// <summary>
+/// UC #1206: which live day row to keep on each weekday that has rows booking
+/// differently, chosen from the sets a refused save returned
+/// (DuplicateDayRowConflictDto). The other rows on those weekdays are dropped
+/// through the ordinary dropped-day path. Token is the conflict's Token, so a
+/// pick made against rows that have changed since is refused.
+/// </summary>
+public class DuplicateDayRowPickRequest
+{
+    public List<int> RowIds { get; set; } = [];
+    public string Token { get; set; } = string.Empty;
 }
 
 /// <summary>
