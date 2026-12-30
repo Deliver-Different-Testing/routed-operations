@@ -126,7 +126,11 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                     on l.BulkRunScheduleId equals (int?)s.BulkRunScheduleId
                 where l.Active == true && l.LinehaulRunId != null
                       && runIds.Contains(l.LinehaulRunId.Value)
-                select new { RunId = l.LinehaulRunId.Value, s.ScheduleId, s.SpeedId })
+                select new
+                {
+                    RunId = l.LinehaulRunId.Value, s.ScheduleId, s.SpeedId, s.BulkRunScheduleId,
+                    s.Region, s.PostcodeGroupId, s.PickupDepotId, s.PickupPostcodeGroupId
+                })
             .Distinct()
             .ToListAsync();
 
@@ -159,18 +163,13 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             .GroupBy(x => x.RunId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.ScheduleId).ToList());
         var onRunIds = schedulesOnRun.Values.SelectMany(x => x).Distinct().ToList();
-        // The viewed client's own schedule prices can sit on schedules that
-        // are not in onRunIds, and the price summary needs their flags too.
-        var flagIds = onRunIds
-            .Union(rates.Where(x => x.ScheduleId != null).Select(x => x.ScheduleId!.Value))
-            .ToList();
         // Live schedules only (Kevin, 11 Dec 2026): a retired or switched-off
         // schedule does not use the run, though the drill-down still lists a
         // switched-off one with its tag. Live is the same test the bookable list applies
         // (Candidate below): RetiredUtc IS NULL AND IsActive. A schedule with
         // no header row is not known to be either, so it stays, as a custom.
         var headerFlags = await Context.BulkRunScheduleHeaders.AsNoTracking()
-            .Where(h => flagIds.Contains(h.ScheduleId))
+            .Where(h => onRunIds.Contains(h.ScheduleId))
             .Select(h => new
             {
                 h.ScheduleId, h.IsDefault, Retired = h.RetiredUtc != null,
@@ -184,6 +183,27 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
             kv => kv.Key, kv => kv.Value.Where(id => !notLive.Contains(id)).ToList());
         onRunIds = [.. onRunIds.Where(id => !notLive.Contains(id))];
         var owners = await ClientsByScheduleAsync([.. onRunIds.Where(id => !defaultIds.Contains(id))]);
+
+        // With a client picked, the schedules the opened run lists for them
+        // (GetRunSchedulesAsync), per run. One call for all the runs: the
+        // bookable test is per day row and does not depend on the run.
+        HashSet<(int RunId, int ScheduleId)> bookable = null;
+        if (clientId.HasValue)
+        {
+            var dayRows = legRows
+                .DistinctBy(x => x.BulkRunScheduleId)
+                .Select(x => new DayRow(
+                    x.BulkRunScheduleId, x.ScheduleId, x.SpeedId, x.Region, x.PostcodeGroupId,
+                    x.PickupDepotId, x.PickupPostcodeGroupId, null, null))
+                .ToList();
+            var bookableRowIds = (await BookableByClientAsync(dayRows, clientId.Value))
+                .Select(r => r.BulkRunScheduleId)
+                .ToHashSet();
+            bookable = legRows
+                .Where(x => bookableRowIds.Contains(x.BulkRunScheduleId))
+                .Select(x => (x.RunId, x.ScheduleId))
+                .ToHashSet();
+        }
 
         var result = new List<LinehaulRunRateDto>(runs.Count);
         foreach (var run in runs)
@@ -200,10 +220,12 @@ public class LinehaulRateService(IDbContextFactory<DynamicDespatchDbContext> con
                 .OrderBy(id => speedNames.TryGetValue(id, out var n) ? n : $"#{id}")
                 .ToList();
 
-            // Retired schedules are hidden from the opened run (#1270), so their
-            // prices are not counted here either.
+            // Only prices on schedules the opened run lists: the ones the
+            // picked client could book, or with no client every schedule that
+            // is not retired (#1270).
             var scheduleRates = mine
-                .Where(x => x.ScheduleId != null && !retiredIds.Contains(x.ScheduleId.Value))
+                .Where(x => x.ScheduleId is { } id
+                            && (bookable?.Contains((run.Id, id)) ?? !retiredIds.Contains(id)))
                 .ToList();
 
             var onRun = schedulesOnRun.TryGetValue(run.Id, out var on) ? on : [];

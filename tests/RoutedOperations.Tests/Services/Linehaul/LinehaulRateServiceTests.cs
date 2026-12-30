@@ -601,6 +601,83 @@ public class LinehaulRateServiceTests
     }
 
     [Fact]
+    public async Task Schedule_prices_for_a_client_count_only_the_schedules_they_could_book()
+    {
+        // The run row must agree with the run opened for the same client
+        // (see the test above for why each schedule is in or out).
+        var opts = SeedClientRun();
+        await using (var pre = new DynamicDespatchDbContext(opts))
+        {
+            pre.BulkLinehaulRates.AddRange(
+                new BulkLinehaulRate { Id = 3, LinehaulRunId = 1, ScheduleId = 810, Amount = 5m, Active = true },
+                new BulkLinehaulRate { Id = 4, LinehaulRunId = 1, ScheduleId = 813, Amount = 60m, Active = true },
+                new BulkLinehaulRate { Id = 5, LinehaulRunId = 1, ScheduleId = 814, Amount = 99m, Active = true },
+                new BulkLinehaulRate
+                { Id = 6, LinehaulRunId = 1, ScheduleId = 815, ClientId = 9196, Amount = 1m, Active = true },
+                // Bookable on run 1, but no leg on run 2: opening run 2 does not list it.
+                new BulkLinehaulRate { Id = 7, LinehaulRunId = 2, ScheduleId = 812, Amount = 77m, Active = true });
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var svc = Svc(opts);
+        var asClient = (await svc.GetRunsAsync(clientId: 9196)).ToDictionary(r => r.RunId);
+        Assert.Equal(2, asClient[1].ScheduleRateCount);   // 811 and 812
+        Assert.Equal(14m, asClient[1].ScheduleMinAmount);
+        Assert.Equal(20m, asClient[1].ScheduleMaxAmount);
+        Assert.Equal(0, asClient[2].ScheduleRateCount);
+        Assert.Null(asClient[2].ScheduleMinAmount);
+        Assert.Null(asClient[2].ScheduleMaxAmount);
+        Assert.Empty(await svc.GetRunSchedulesAsync(2, 9196));
+    }
+
+    [Theory]
+    [InlineData(false, 2, 90)]
+    [InlineData(true, 1, 14)]
+    public async Task A_clients_price_on_a_retired_schedule_is_not_counted(bool retired, int count, int max)
+    {
+        // 816 is this client's own schedule, bookable in every other way.
+        var opts = SeedClientRun();
+        await using (var pre = new DynamicDespatchDbContext(opts))
+        {
+            pre.BulkRunScheduleHeaders.Add(Header(816, "CRECA HAM two", isDefault: false,
+                retired: retired ? new DateTime(2026, 12, 1) : null));
+            pre.TblBulkRunSchedules.Add(Day(1836, 816, 112));
+            pre.TblBulkScheduleLinehauls.Add(Leg(7, 1836));
+            pre.ScheduleClients.Add(Link(816, 9196));
+            pre.BulkLinehaulRates.Add(new BulkLinehaulRate
+            { Id = 3, LinehaulRunId = 1, ScheduleId = 816, ClientId = 9196, Amount = 90m, Active = true });
+            // Leaves only the client's own prices on the run.
+            pre.BulkLinehaulRates.Remove(await pre.BulkLinehaulRates.SingleAsync(
+                r => r.Id == 1, TestContext.Current.CancellationToken));
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var svc = Svc(opts);
+        var run = (await svc.GetRunsAsync(clientId: 9196)).Single(r => r.RunId == 1);
+        Assert.Equal(count, run.ScheduleRateCount);
+        Assert.Equal(max, run.ScheduleMaxAmount);
+        Assert.Equal(!retired, (await svc.GetRunSchedulesAsync(1, 9196)).Any(s => s.ScheduleId == 816));
+    }
+
+    [Fact]
+    public async Task Schedule_prices_with_no_client_picked_still_count_every_all_client_price()
+    {
+        var opts = SeedClientRun();
+        await using (var pre = new DynamicDespatchDbContext(opts))
+        {
+            pre.BulkLinehaulRates.AddRange(
+                new BulkLinehaulRate { Id = 3, LinehaulRunId = 1, ScheduleId = 810, Amount = 5m, Active = true },
+                new BulkLinehaulRate { Id = 5, LinehaulRunId = 1, ScheduleId = 814, Amount = 99m, Active = true });
+            await pre.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var run = (await Svc(opts).GetRunsAsync()).Single(r => r.RunId == 1);
+        Assert.Equal(3, run.ScheduleRateCount);   // 810, 812, 814
+        Assert.Equal(5m, run.ScheduleMinAmount);
+        Assert.Equal(99m, run.ScheduleMaxAmount);
+    }
+
+    [Fact]
     public async Task A_client_with_no_speeds_of_their_own_is_listed_at_the_web_template_speeds()
     {
         var list = await Svc(SeedClientRun(ownSpeeds: false)).GetRunSchedulesAsync(1, 9196);
@@ -1007,15 +1084,17 @@ public class LinehaulRateServiceTests
             Assert.Equal(listed.Count(x => !x.IsDefault && x.Clients.Count == 0), run.UsedByNoClientCount);
         }
 
-        // ScheduleRateCount and the range are still the schedule price rows
-        // for the viewed client, untouched by who uses the run.
+        // ScheduleRateCount and the range are still the schedule price rows,
+        // untouched by who uses the run. Zeta books no speed with schedules
+        // here, so the opened run lists none for them and none is counted.
         var asDefault = (await svc.GetRunsAsync()).Single(r => r.RunId == 1);
         Assert.Equal(2, asDefault.ScheduleRateCount);
         Assert.Equal(20m, asDefault.ScheduleMinAmount);
         Assert.Equal(30m, asDefault.ScheduleMaxAmount);
         var asZeta = (await svc.GetRunsAsync(clientId: 501)).Single(r => r.RunId == 1);
-        Assert.Equal(3, asZeta.ScheduleRateCount);
-        Assert.Equal(40m, asZeta.ScheduleMaxAmount);
+        Assert.Empty(await svc.GetRunSchedulesAsync(1, 501));
+        Assert.Equal(0, asZeta.ScheduleRateCount);
+        Assert.Null(asZeta.ScheduleMaxAmount);
     }
 
     [Fact]
@@ -1087,23 +1166,19 @@ public class LinehaulRateServiceTests
     public async Task Schedule_prices_leave_out_retired_schedules_but_keep_off_and_headerless_ones()
     {
         // #1270: with no client picked, the count and range match what the
-        // opened run lists. A client's own price on a retired schedule is left out too, though
-        // that schedule is on no leg of the run.
+        // opened run lists.
         var opts = SeedOwners();
         using (var db = new DynamicDespatchDbContext(opts))
         {
             var retired = new DateTime(2026, 1, 1);
             db.BulkRunScheduleHeaders.AddRange(
                 Header(930, "retired, priced", isDefault: false, retired: retired),
-                Header(931, "off, priced", isDefault: false, isActive: false),
-                Header(932, "retired, Zeta price only", isDefault: false, retired: retired));
+                Header(931, "off, priced", isDefault: false, isActive: false));
             db.BulkLinehaulRates.AddRange(
                 new BulkLinehaulRate { Id = 10, LinehaulRunId = 1, ScheduleId = 930, Amount = 1m, Active = true },
                 new BulkLinehaulRate { Id = 11, LinehaulRunId = 1, ScheduleId = 931, Amount = 50m, Active = true },
                 // 933 has no header row.
                 new BulkLinehaulRate { Id = 12, LinehaulRunId = 1, ScheduleId = 933, Amount = 10m, Active = true },
-                new BulkLinehaulRate
-                { Id = 13, LinehaulRunId = 1, ScheduleId = 932, ClientId = 501, Amount = 99m, Active = true },
                 // Run 2's only schedule price is on a retired schedule.
                 new BulkLinehaulRate { Id = 14, LinehaulRunId = 2, ScheduleId = 930, Amount = 87.64m, Active = true });
             db.SaveChanges();
@@ -1117,10 +1192,6 @@ public class LinehaulRateServiceTests
         Assert.Equal(0, runs[2].ScheduleRateCount);
         Assert.Null(runs[2].ScheduleMinAmount);
         Assert.Null(runs[2].ScheduleMaxAmount);
-
-        var asZeta = (await Svc(opts).GetRunsAsync(clientId: 501)).Single(r => r.RunId == 1);
-        Assert.Equal(5, asZeta.ScheduleRateCount);
-        Assert.Equal(50m, asZeta.ScheduleMaxAmount);
     }
 
     [Fact]

@@ -29,8 +29,9 @@ public record LinehaulRunRateDto(
     /// <summary>Any-speed, any-schedule price for the client being viewed.</summary>
     LinehaulSpeedCellDto AnySpeed,
     List<LinehaulSpeedCellDto> SpeedCells,
-    /// <summary>How many schedules carry their own price on this run,
-    /// retired ones left out.</summary>
+    /// <summary>How many schedule prices this run has on the schedules the
+    /// opened run lists: retired ones left out, and with a client picked only
+    /// the ones they could book.</summary>
     int ScheduleRateCount,
     decimal? ScheduleMinAmount,
     decimal? ScheduleMaxAmount,
