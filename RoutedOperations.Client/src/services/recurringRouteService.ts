@@ -186,6 +186,14 @@ export interface UpsertRouteBody {
   finalMileDeliveryMode?: FinalMileDeliveryModeValue | null;
 }
 
+/** Body of PUT /recurring-routes/{id}/master-booking. 0 clears the master. */
+export interface SetRouteMasterBookingBody {
+  /** The master the caller saw; null when the route had none. */
+  expectedMasterBookingId: number | null;
+  masterBookingId: number;
+  finalMileDeliveryMode: FinalMileDeliveryModeValue | null;
+}
+
 export interface RouteBulkPolygonRef {
   polygonId: number;
   name: string;
@@ -337,7 +345,16 @@ export const recurringRouteService = {
     request<{ response: RecurringRoute; jobsUpdated?: number | null; jobsPending?: number | null }>(`/recurring-routes/${id}`, {
       method: 'PUT', body: JSON.stringify(body),
     }),
-  copy: (sourceId: number, body: CopyRouteBody) =>
+  /**
+   * Changes only the tote master + delivery mode of a final-mile route. 409
+   * when the route's master is no longer `expectedMasterBookingId`, 400 for a
+   * first-mile route or a linehaul master.
+   */
+  setMasterBooking: (id: number, body: SetRouteMasterBookingBody) =>
+    request<{ response: RecurringRoute }>(`/recurring-routes/${id}/master-booking`, {
+      method: 'PUT', body: JSON.stringify(body),
+    }),
+  copy:(sourceId: number, body: CopyRouteBody) =>
     request<{ response: RecurringRoute }>(`/recurring-routes/${sourceId}/copy`, {
       method: 'POST', body: JSON.stringify(body),
     }),

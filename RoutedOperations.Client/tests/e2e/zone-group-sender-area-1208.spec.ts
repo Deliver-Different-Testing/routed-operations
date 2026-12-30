@@ -115,7 +115,7 @@ test.describe('UC #1208 - a pickup zone group with no collection booked', () => 
     await stubSchedule(page);
     await page.goto('/schedules-new');
     await page.getByText('Hamilton Local Chilled').first().click();
-    await page.getByRole('tab', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
 
     await expect(page.getByText(
       'From Hamilton, offered to senders in STD regional z1&2 (no collection booked)', { exact: true },

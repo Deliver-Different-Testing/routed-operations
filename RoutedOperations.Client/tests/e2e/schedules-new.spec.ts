@@ -155,7 +155,8 @@ const V2_ROUTES = [
     scheduleId: 1042,
     scheduleName: 'AKL > CHCH Pre 8am Medical',
     scheduleWindow: '06:00 - 08:00',
-    schedules: [{ scheduleId: 1042, name: 'AKL > CHCH Pre 8am Medical' }],
+    // RosterTab matches on the HEADER id since N3 (df925811), not scheduleId.
+    schedules: [{ scheduleId: 1042, headerId: 1042, name: 'AKL > CHCH Pre 8am Medical' }],
     active: true,
     zipcodes: [{ zipPolygonId: 1, code: '0620' }, { zipPolygonId: 2, code: '0630' }],
     bulkPolygons: [],
@@ -381,12 +382,15 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await expect(page.getByRole('link', { name: /^Schedules$/ })).toHaveCount(1);
     await expect(page.getByRole('link', { name: /^Schedules$/ })).toHaveAttribute('href', /\/schedules-new$/);
 
-    // Page header + 3 tabs. Tab buttons now carry a count pill so their
+    // Page header + tabs. Tab buttons now carry a count pill so their
     // accessible name is like "Schedules 14" - use a startsWith regex.
     await expect(page.getByRole('heading', { name: 'Schedules', level: 1 })).toBeVisible();
     await expect(page.getByRole('tab', { name: /^Schedules\b/ })).toBeVisible();
     await expect(page.getByRole('tab', { name: /^Schedule Bundles\b/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Recurring Routes\b/ })).toBeVisible();
+    // S6 (df925811, 2026-11-10) removed the read-only Recurring Routes tab;
+    // routes now show per schedule on its Roster tab.
+    await expect(page.getByRole('tab', { name: /^Recurring Routes\b/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Recurring Routes\b/ })).toHaveCount(0);
   });
 
   test('Schedules tab renders table with day pills + client chips', async ({ page }) => {
@@ -409,14 +413,16 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // Click the base row.
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
 
-    // Modal header + 4 tabs.
-    await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Clients', exact: true })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Route', exact: true })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Operating days', exact: true })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Roster', exact: true })).toBeVisible();
+    // Modal header + 4 tabs. The title is an h2 since 78705db9.
+    await expect(page.getByRole('heading', { level: 2, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
+    // Spec C: four tabs, Route schedule first and selected; operating days
+    // sit above the tabs and the Roster moved into the legs.
+    await expect(page.getByRole('dialog').getByRole('tab'))
+      .toHaveText(['Route schedule', 'Clients', 'Coverage', 'More settings']);
+    await expect(page.getByTestId('operating-days-block')).toBeVisible();
+    await page.getByRole('tab', { name: 'Clients', exact: true }).click();
 
-    // Clients tab is default. The chip reads "configured", not "linked":
+    // On the Clients tab. The chip reads "configured", not "linked":
     // spec 6.1 rule 2 renamed it because a link row means the schedule is
     // configured FOR that client, not that only they may book it.
     await expect(page.getByText('9 configured')).toBeVisible();
@@ -427,8 +433,9 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     const save = page.getByRole('button', { name: 'Save', exact: true });
     await expect(save).toBeDisabled();
 
-    // Edit the name; Save becomes enabled.
-    const nameInput = page.locator('input[type=text]').first();
+    // Edit the name; Save becomes enabled. Scoped to the dialog: the page's
+    // "View as clients" MultiSelect (dfbb92a5) is the first text input now.
+    const nameInput = page.getByRole('dialog').getByRole('textbox', { name: 'Name', exact: true });
     await nameInput.fill('Renamed by test');
     await expect(save).toBeEnabled();
 
@@ -436,12 +443,14 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // badge span so the editable ChainBuilder chooser at the bottom
     // (which also renders COLLECTION / DELIVERY add buttons) doesn't
     // trip strict-mode.
-    await page.getByRole('tab', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
     await expect(page.locator('span').filter({ hasText: /^COLLECTION$/ }).first()).toBeVisible();
     await expect(page.locator('span').filter({ hasText: /^DELIVERY$/ }).first()).toBeVisible();
 
-    // Operating days tab: editable time + cut-off inputs.
-    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+    // Operating days block: editable time + cut-off inputs.
+    // Operating days sit above the tabs now, so there is no tab to click.
+    // FE5: a schedule with days opens with the Operating days block folded.
+    await page.getByTestId('operating-days-toggle').click();
     await expect(page.getByText('Mon').first()).toBeVisible();
     await expect(page.locator('input[type=time]').first()).toBeVisible();
 
@@ -470,7 +479,9 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     });
     await page.goto('/schedules-new');
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+    // Operating days sit above the tabs now, so there is no tab to click.
+    // FE5: a schedule with days opens with the Operating days block folded.
+    await page.getByTestId('operating-days-toggle').click();
 
     await expect(page.getByText('Delivery window', { exact: true }).first()).toBeVisible();
     for (const gone of ['Collect from', 'Collect by', 'Deliver by', 'Pickup time']) {
@@ -490,24 +501,22 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     expect(days.find((d) => d.dayOfWeek === 2)).toMatchObject({ pickupWindowEnd: null, pickupTimeMode: null });
   });
 
-  test('Recurring Routes tab renders routes with schedule chip + type filter', async ({ page }) => {
+  // S6 (df925811, 2026-11-10) removed the read-only Recurring Routes tab and
+  // its type filter and table. Spec C then moved the Roster tab into the legs:
+  // a schedule's routes show inside the leg they serve on Route schedule, and
+  // are edited on the Recurring Routes page, so check them there.
+  test('Route schedule lists the bound recurring route with its courier and a link to edit it', async ({ page }) => {
     await stubApis(page);
     await page.goto('/schedules-new');
 
-    await page.getByRole('button', { name: /^Recurring Routes\b/ }).click();
+    await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
 
-    await expect(page.getByText('AKL Medical AM - North Shore')).toBeVisible();
-    await expect(page.getByText('V. Patel')).toBeVisible();
-    // Schedule chip on the route row.
-    await expect(page.getByTitle('AKL > CHCH Pre 8am Medical').first()).toBeVisible();
-    // Type filter pills (Middle mile now live).
-    await expect(page.getByRole('button', { name: 'All types' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'First mile' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Middle mile' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Final mile' })).toBeVisible();
-    // New columns per Steve's §2 brief.
-    await expect(page.getByRole('columnheader', { name: 'Master job' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Clients via schedule' })).toBeVisible();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('AKL Medical AM - North Shore')).toBeVisible();
+    await expect(dialog.getByTestId('leg-route-card')).toHaveCount(1);
+    await expect(dialog.getByText('V. Patel').first()).toBeVisible();
+    await expect(dialog.getByTitle('Open the Route Roster in a new tab'))
+      .toHaveAttribute('href', '/recurring-routes?edit=501');
   });
 
   test('Schedule Bundles tab lists a bundle and Open shows its members', async ({ page }) => {
@@ -556,7 +565,9 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     // Live server-side search (server route stubbed above returns the
     // seeded clients when q is a substring match).
     await picker.fill('med');
-    const option = page.getByRole('option', { name: /MedLab Central (MLC)/ });
+    // Parentheses escaped: unescaped they were a regex group and never
+    // matched the literal "(MLC)" in the option name.
+    const option = page.getByRole('option', { name: /MedLab Central \(MLC\)/ });
     await expect(option).toBeVisible();
 
     // Tick; the selection shows as a pill.
@@ -565,7 +576,9 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await expect(page.getByText('MedLab Central (MLC)').first()).toBeVisible();
 
     // Deselect via the clear button.
-    await page.getByRole('button', { name: 'Clear selection' }).click();
+    // Mantine 9's Combobox.ClearButton is aria-hidden with tabIndex -1
+    // (dfbb92a5 moved the picker onto MultiSelect), so it has no role name.
+    await page.locator('button[aria-label="Clear selection"]').click();
     await expect(picker).toHaveAttribute('placeholder', 'All schedules');
   });
 
@@ -1016,7 +1029,9 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await expect(dialog.getByText('Changes save as you make them.')).toBeVisible();
     const notice = dialog.getByTestId('bundle-empty-notice');
     await expect(notice).toContainText('Add a schedule to this bundle first. Clients can only be added once it has one.');
-    const picker = dialog.getByRole('button', { name: 'Add a schedule first' });
+    // The picker trigger is an input with a placeholder since dfbb92a5, not a
+    // button (same lookup as the enabled picker below and BundleModal.test).
+    const picker = dialog.getByPlaceholder('Add a schedule first');
     await expect(picker).toBeDisabled();
 
     await notice.getByRole('button', { name: '+ Schedule' }).click();
@@ -1037,5 +1052,343 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
     await expect.poll(() => attachPayload).not.toBeNull();
     expect(attachPayload).toMatchObject({ clientIds: [100] });
     await expect(page.getByText(/Client added to bundle/)).toBeVisible();
+  });
+});
+
+// ─── FE1: side panel (DrawerShell) + discard guard, on the real Copy and ───
+// ─── Attach panels. Every way out asks once when dirty, never when clean. ───
+
+test.describe('Side panel: shell and discard guard (FE1)', () => {
+  const COPY_PANEL = '[data-drawer-panel="copy-schedule"]';
+  const ATTACH_PANEL = '[data-drawer-panel="attach-clients"]';
+  const QUESTION = 'Discard unsaved changes?';
+
+  async function openCopy(page: import('@playwright/test').Page) {
+    await page.getByTitle('Copy schedule').first().click();
+    const panel = page.locator(COPY_PANEL);
+    await expect(panel.getByRole('heading', { name: /Copy schedule #1042/ })).toBeVisible();
+    const name = panel.getByRole('textbox', { name: /New name/ });
+    await expect(name).toHaveValue('AKL > CHCH Pre 8am Medical (copy)');
+    // Wait for the slide-in to finish: the panel's right edge on the window's.
+    const vw = page.viewportSize()!.width;
+    await expect.poll(async () => {
+      const b = await panel.boundingBox();
+      return b ? Math.round(b.x + b.width) : -1;
+    }).toBe(vw);
+    return { panel, name };
+  }
+
+  async function openDirtyCopy(page: import('@playwright/test').Page) {
+    const opened = await openCopy(page);
+    await opened.name.fill('Edited by test');
+    return opened;
+  }
+
+  async function expectAskedOnce(page: import('@playwright/test').Page) {
+    await expect(page.getByText(QUESTION)).toHaveCount(1);
+    await expect(page.getByText(QUESTION)).toBeVisible();
+  }
+
+  async function discard(page: import('@playwright/test').Page) {
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.locator(COPY_PANEL)).toHaveCount(0);
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await stubApis(page);
+  });
+
+  // The five ways out (plus Cancel), dirty: one question, Discard closes.
+  const ways: Array<[string, (page: import('@playwright/test').Page) => Promise<void>]> = [
+    ['Esc', (page) => page.keyboard.press('Escape')],
+    ['the X', (page) => page.locator(COPY_PANEL).getByRole('button', { name: 'Close' }).click()],
+    ['Cancel', (page) => page.locator(COPY_PANEL).getByRole('button', { name: 'Cancel' }).click()],
+    // The tint left of the panel.
+    ['the backdrop', (page) => page.mouse.click(300, 400)],
+  ];
+  for (const [way, leave] of ways) {
+    test(`dirty: ${way} asks once, Discard closes`, async ({ page }) => {
+      await page.goto('/schedules-new');
+      await openDirtyCopy(page);
+      await leave(page);
+      await expectAskedOnce(page);
+      await discard(page);
+      await expect(page).toHaveURL(/\/schedules-new$/);
+    });
+
+    test(`clean: ${way} closes without asking`, async ({ page }) => {
+      await page.goto('/schedules-new');
+      await openCopy(page);
+      await leave(page);
+      await expect(page.locator(COPY_PANEL)).toHaveCount(0);
+      await expect(page.getByText(QUESTION)).toHaveCount(0);
+    });
+  }
+
+  // The scrim covers the side menu: a click on a menu link lands on the
+  // tint, so it is a way out, not a navigation.
+  test('dirty: a click on the side menu asks and does not navigate', async ({ page }) => {
+    await page.goto('/schedules-new');
+    const link = page.getByRole('link', { name: /^Schedules$/ });
+    const box = await link.boundingBox();
+    expect(box).not.toBeNull();
+    await openDirtyCopy(page);
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expectAskedOnce(page);
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.locator(COPY_PANEL).getByRole('textbox', { name: /New name/ })).toHaveValue('Edited by test');
+    await expect(page).toHaveURL(/\/schedules-new$/);
+  });
+
+  test('clean: a click on the side menu closes without asking', async ({ page }) => {
+    await page.goto('/schedules-new');
+    const link = page.getByRole('link', { name: /^Schedules$/ });
+    const box = await link.boundingBox();
+    await openCopy(page);
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    await expect(page.locator(COPY_PANEL)).toHaveCount(0);
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+  });
+
+  // Back needs an in-app entry to go back to: land elsewhere, then open
+  // Schedules from the menu.
+  async function arriveFromAnotherPage(page: import('@playwright/test').Page) {
+    await page.goto('/recurring-routes');
+    await page.getByRole('link', { name: /^Schedules$/ }).click();
+    await expect(page).toHaveURL(/\/schedules-new$/);
+  }
+
+  test('dirty: browser Back asks; Keep editing stays, Discard goes back', async ({ page }) => {
+    await arriveFromAnotherPage(page);
+    await openDirtyCopy(page);
+    await page.goBack();
+    await expectAskedOnce(page);
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page).toHaveURL(/\/schedules-new$/);
+    await expect(page.locator(COPY_PANEL).getByRole('textbox', { name: /New name/ })).toHaveValue('Edited by test');
+
+    await page.goBack();
+    await expectAskedOnce(page);
+    await discard(page);
+    await expect(page).toHaveURL(/\/recurring-routes$/);
+  });
+
+  test('clean: browser Back leaves without asking', async ({ page }) => {
+    await arriveFromAnotherPage(page);
+    await openCopy(page);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/recurring-routes$/);
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+  });
+
+  test('Keep editing leaves the panel, its values and the URL unchanged', async ({ page }) => {
+    await page.goto('/schedules-new');
+    const { panel, name } = await openDirtyCopy(page);
+    await panel.getByRole('checkbox', { name: /Activate the copy now/ }).check();
+    const url = page.url();
+    await page.keyboard.press('Escape');
+    await expectAskedOnce(page);
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+    await expect(name).toHaveValue('Edited by test');
+    await expect(panel.getByRole('checkbox', { name: /Activate the copy now/ })).toBeChecked();
+    expect(page.url()).toBe(url);
+  });
+
+  test('Esc on the question means keep editing; a second Esc asks again', async ({ page }) => {
+    await page.goto('/schedules-new');
+    const { name } = await openDirtyCopy(page);
+    await page.keyboard.press('Escape');
+    await expectAskedOnce(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+    await expect(name).toHaveValue('Edited by test');
+    await name.focus();
+    await page.keyboard.press('Escape');
+    await expectAskedOnce(page);
+  });
+
+  test('two ways out at once ask only once', async ({ page }) => {
+    await page.goto('/schedules-new');
+    await openDirtyCopy(page);
+    // Both in one task, so the click reaches the panel's tint before the
+    // question renders. Two separate Playwright steps raced: when the
+    // question was already up, the click landed on the question's own tint,
+    // which rightly means Keep editing, and the question was gone.
+    await page.evaluate(() => {
+      const tint = document.elementFromPoint(300, 400)!;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      tint.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await expectAskedOnce(page);
+  });
+
+  test('a save in progress is not interrupted, and a successful save closes without asking', async ({ page }) => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    let posts = 0;
+    await page.route('**/api/v2/schedules/1042/copy', async (route) => {
+      posts += 1;
+      await held;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ response: { scheduleId: 9999 } }) });
+    });
+    await page.goto('/schedules-new');
+    const { panel } = await openDirtyCopy(page);
+    await panel.getByRole('button', { name: 'Copy', exact: true }).click();
+    await expect(panel.getByText('Copying schedule...')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.mouse.click(300, 400);
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+    await expect(panel).toBeVisible();
+    release();
+    await expect(page.locator(COPY_PANEL)).toHaveCount(0);
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+    expect(posts).toBe(1);
+  });
+
+  test('a dirty panel asks the browser before a reload', async ({ page }) => {
+    await page.goto('/schedules-new');
+    await openDirtyCopy(page);
+    let asked = false;
+    page.once('dialog', async (d) => { asked = d.type() === 'beforeunload'; await d.dismiss(); });
+    // beforeunload only fires after a user gesture on the page.
+    await page.locator(COPY_PANEL).getByRole('textbox', { name: /New name/ }).click();
+    await page.reload({ waitUntil: 'commit', timeout: 3000 }).catch(() => {});
+    expect(asked).toBe(true);
+  });
+
+  // Attach stacked over the schedule modal: Esc in the top panel reaches
+  // only the top panel, the schedule modal underneath stays open.
+  test('stacked: Attach over the schedule modal, only the top panel reacts to Esc', async ({ page }) => {
+    await page.goto('/schedules-new');
+    await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
+    const detailHeading = page.getByRole('heading', { level: 2, name: /AKL > CHCH Pre 8am Medical/ });
+    await expect(detailHeading).toBeVisible();
+    // Spec C: the drawer opens on Route schedule; Configure is on Clients.
+    await page.getByRole('tab', { name: 'Clients', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Configure for client', exact: true }).click();
+    const attach = page.locator(ATTACH_PANEL);
+    await expect(attach.getByRole('heading', { name: /Configure #1042 for clients/ })).toBeVisible();
+
+    // Clean: Esc closes Attach only.
+    await page.keyboard.press('Escape');
+    await expect(attach).toHaveCount(0);
+    await expect(detailHeading).toBeVisible();
+
+    // Dirty: Esc asks; Keep editing keeps both.
+    await page.getByRole('dialog').getByRole('button', { name: 'Configure for client', exact: true }).click();
+    await attach.getByPlaceholder('Search clients by name or code...').fill('fresh');
+    await attach.locator('label').filter({ hasText: 'Fresh Attach Test (FAT)' }).click();
+    await page.keyboard.press('Escape');
+    await expectAskedOnce(page);
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(attach.getByText('1 to attach')).toBeVisible();
+    await expect(detailHeading).toBeVisible();
+  });
+
+  test('Attach keeps the same payload through the panel', async ({ page }) => {
+    let attachPayload: any = null;
+    await page.route('**/api/v2/schedules/1042/clients', async (route) => {
+      attachPayload = await route.request().postDataJSON();
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ response: { added: 1 } }) });
+    });
+    await page.goto('/schedules-new');
+    await page.getByTitle('Configure for client').first().click();
+    const attach = page.locator(ATTACH_PANEL);
+    await attach.getByPlaceholder('Search clients by name or code...').fill('fresh');
+    await attach.locator('label').filter({ hasText: 'Fresh Attach Test (FAT)' }).click();
+    await attach.getByRole('button', { name: 'Attach', exact: true }).click();
+    await expect(attach).toHaveCount(0);
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+    expect(attachPayload).toEqual({ clientIds: [1001] });
+  });
+
+  // ─── Width ───
+  test('opens at two thirds, slides from the right, light tint without blur', async ({ page }) => {
+    await page.goto('/schedules-new');
+    const { panel } = await openCopy(page);
+    const vw = page.viewportSize()!.width;
+    const box = (await panel.boundingBox())!;
+    expect(Math.round(box.width)).toBe(Math.round((vw * 2) / 3));
+    expect(Math.round(box.x + box.width)).toBe(vw);
+    const overlay = page.locator('.mantine-Drawer-overlay');
+    await expect(overlay).toHaveCSS('backdrop-filter', 'none');
+    const sep = panel.getByRole('separator');
+    await expect(sep).toHaveAttribute('aria-valuenow', '67');
+  });
+
+  test('drag widens the panel, the width survives a reload, double-click resets', async ({ page }) => {
+    await page.goto('/schedules-new');
+    const { panel } = await openCopy(page);
+    const vw = page.viewportSize()!.width;
+    const sep = panel.getByRole('separator');
+    const s = (await sep.boundingBox())!;
+    await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(200, s.y + s.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(vw - 200);
+
+    await page.reload();
+    const again = await openCopy(page);
+    await expect.poll(async () => Math.round((await again.panel.boundingBox())!.width)).toBe(vw - 200);
+
+    await again.panel.getByRole('separator').dblclick();
+    await expect.poll(async () => Math.round((await again.panel.boundingBox())!.width)).toBe(Math.round((vw * 2) / 3));
+    expect(await page.evaluate(() => localStorage.getItem('dd-drawer-width:copy-schedule'))).toBeNull();
+  });
+
+  test('the handle works from the keyboard', async ({ page }) => {
+    await page.goto('/schedules-new');
+    const { panel } = await openCopy(page);
+    const sep = panel.getByRole('separator');
+    const before = Math.round((await panel.boundingBox())!.width);
+    await sep.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(before + 16);
+    await page.keyboard.press('End');
+    const vw = page.viewportSize()!.width;
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(vw - 12);
+  });
+
+  test('a narrower window clamps a saved width so the handle stays reachable; a bad saved value falls back', async ({ page }) => {
+    await page.goto('/schedules-new');
+    await page.evaluate(() => localStorage.setItem('dd-drawer-width:copy-schedule', '1200'));
+    await page.setViewportSize({ width: 1000, height: 720 });
+    const { panel } = await openCopy(page);
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(1000 - 12);
+    const sep = (await panel.getByRole('separator').boundingBox())!;
+    expect(sep.x).toBeGreaterThanOrEqual(12 - 1);
+
+    // Shrinking with the panel open re-clamps.
+    await page.setViewportSize({ width: 900, height: 720 });
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(900 - 12);
+
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await page.evaluate(() => localStorage.setItem('dd-drawer-width:copy-schedule', 'not-a-number'));
+    const again = await openCopy(page);
+    await expect.poll(async () => Math.round((await again.panel.boundingBox())!.width)).toBe(600);
+  });
+
+  test('phone: full width and no handle', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/schedules-new');
+    await page.evaluate(() => localStorage.setItem('dd-drawer-width:copy-schedule', '700'));
+    const { panel } = await openCopy(page);
+    await expect.poll(async () => Math.round((await panel.boundingBox())!.width)).toBe(390);
+    await expect(panel.getByRole('separator')).toHaveCount(0);
+  });
+
+  test('focus is trapped in the panel and returns to the opener', async ({ page }) => {
+    await page.goto('/schedules-new');
+    const opener = page.getByTitle('Copy schedule').first();
+    const { panel } = await openCopy(page);
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab');
+      expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator(COPY_PANEL)).toHaveCount(0);
+    await expect(opener).toBeFocused();
   });
 });

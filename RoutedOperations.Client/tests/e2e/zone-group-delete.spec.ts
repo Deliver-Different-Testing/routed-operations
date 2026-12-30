@@ -270,4 +270,28 @@ test.describe('UC #1207 - one delete at a time (review F6)', () => {
     await expect(row(page, UNUSED.name)).toHaveCount(0);
     await expect(row(page, USED.name)).toHaveCount(1);
   });
+
+  // FE6: the edit drawers toasted the raw error, so the server's reference was
+  // lost and support could not find the refusal in the log. They now use the
+  // same messageWithRef as the delete next to them.
+  test('a refused save in the edit drawer shows the server message with its reference', async ({ page }) => {
+    await stub(page);
+    let puts = 0;
+    await page.route('**/api/territory/postcode-groups/58', (route) => {
+      if (route.request().method() !== 'PUT') return route.fallback();
+      puts++;
+      return route.fulfill({
+        status: 400, contentType: 'application/json',
+        body: JSON.stringify({ message: 'That name is already used.', messageId: 'abcdef12-3456-7890-abcd-ef1234567890' }),
+      });
+    });
+    await openGroups(page);
+    await row(page, UNUSED.name).getByRole('button', { name: 'Row actions' }).click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    const drawer = page.getByRole('dialog').filter({ hasText: `Edit "${UNUSED.name}"` });
+    await drawer.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.poll(() => puts).toBe(1);
+    await expect(page.getByText('That name is already used. (ref abcdef12)')).toBeVisible();
+    await expect(drawer).toBeVisible();
+  });
 });

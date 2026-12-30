@@ -117,9 +117,10 @@ const V2_ROUTES = [
     scheduleId: SCHEDULE_ID,
     scheduleName: V2_DETAIL.name,
     scheduleWindow: '06:00 - 08:00',
-    // Batch-2 wiring: RosterTab filters this array by scheduleId.
+    // RosterTab matches the schedule header to each entry's headerId (N3,
+    // df925811); scheduleId on an entry is a day-row id.
     schedules: [
-      { scheduleId: SCHEDULE_ID, name: V2_DETAIL.name, window: '06:00 - 08:00', days: [1, 2, 3, 4, 5] },
+      { scheduleId: SCHEDULE_ID, headerId: SCHEDULE_ID, name: V2_DETAIL.name, window: '06:00 - 08:00', days: [1, 2, 3, 4, 5] },
     ],
     active: true,
     zipcodes: [],
@@ -143,7 +144,7 @@ const V2_ROUTES = [
     scheduleName: 'Unrelated schedule',
     scheduleWindow: '13:00 - 17:00',
     schedules: [
-      { scheduleId: 9999, name: 'Unrelated schedule', window: '13:00 - 17:00', days: [1, 2, 3, 4, 5] },
+      { scheduleId: 9999, headerId: 9999, name: 'Unrelated schedule', window: '13:00 - 17:00', days: [1, 2, 3, 4, 5] },
     ],
     active: true,
     zipcodes: [],
@@ -240,16 +241,20 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('tab', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
 
     // Auckland depot (id=1) resolves on the DEPOT card as name, not #1.
     // Scope to the leg card badge span; the editable ChainBuilder
     // chooser at the bottom now also renders a "DEPOT" add button.
     await expect(page.locator('span').filter({ hasText: /^DEPOT$/ }).first()).toBeVisible();
-    await expect(page.getByText('Auckland').first()).toBeVisible();
+    // The card reads "From Auckland ..." (a4eed2e5 added the lane-origin
+    // note); the first bare "Auckland" text on the page is a hidden span, so
+    // check the DEPOT card itself.
+    await expect(page.getByRole('button', { name: /^DEPOT From Auckland \(/ })).toBeVisible();
 
     // Linehaul run (id=41) → "Qantas Courier". Was raw "run #41" pre-fix.
-    await expect(page.getByText(/Qantas Courier/)).toBeVisible();
+    // Spec C: the run card nested in the leg repeats the name; the leg header comes first.
+    await expect(page.getByText(/Qantas Courier/).first()).toBeVisible();
     // Postcode group (id=67) → "Christchurch AH". Was "zone group #67".
     await expect(page.getByText(/zone group Christchurch AH/)).toBeVisible();
     // Delivery region (id=3) → Christchurch.
@@ -264,7 +269,7 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('tab', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
 
     // DEPOT card summary uses the backend seed mapping for storage
     // state. Backend seed 1=Ambient; the earlier bug was that the
@@ -274,27 +279,30 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     // Delivery state (id=1 -> Ambient) now surfaces in the editable
     // "Advanced" collapsible section under the ChainBuilder. Expand it
     // and assert the select's selected option is "Ambient".
+    // Spec C: Advanced lives on More settings.
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();
     await page.getByRole('button', { name: /Advanced \(schedule speed/ }).click();
     const deliveryStateSelect = page.locator('label').filter({ hasText: 'Delivery state' }).locator('select');
     await expect(deliveryStateSelect).toHaveValue('1');
   });
 
-  test('Roster tab surfaces the recurring route bound to this schedule', async ({ page }) => {
+  // Spec C: the Roster tab is gone; bound routes sit inside their leg on
+  // Route schedule (or under the legs when no leg fits).
+  test('Route schedule surfaces the recurring route bound to this schedule', async ({ page }) => {
     await stubApis(page);
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('tab', { name: 'Roster', exact: true }).click();
 
     // Bound route surfaces.
     await expect(page.getByText('AKL Medical AM - Christchurch')).toBeVisible();
-    // "1 route" counter (only route with matching scheduleId).
-    await expect(page.getByText('1 route', { exact: true })).toBeVisible();
+    // One card (only the route with a matching schedule).
+    await expect(page.getByTestId('leg-route-card')).toHaveCount(1);
     // The other route (scheduleId=9999) is filtered out.
     await expect(page.getByText('AKL Standard PM - Wellington')).toHaveCount(0);
   });
 
-  test('Roster tab empty state renders when nothing is bound', async ({ page }) => {
+  test('a leg with nothing bound says so', async ({ page }) => {
     await stubApis(page);
     await page.route('**/api/recurring-routes', (route: Route) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ response: [] }) }),
@@ -302,10 +310,9 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await page.getByRole('tab', { name: 'Roster', exact: true }).click();
 
-    await expect(page.getByText('No recurring routes bound to this schedule.')).toBeVisible();
-    await expect(page.getByText('0 routes')).toBeVisible();
+    await expect(page.getByText('No recurring route on this leg.').first()).toBeVisible();
+    await expect(page.getByTestId('leg-route-card')).toHaveCount(0);
   });
 
   test('New Schedule Linehaul leg exposes Speed override + Amount + % of delivery zone rate + 3 charging flags', async ({ page }) => {
@@ -365,15 +372,16 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
 
     // Open the detail modal on schedule #2042.
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
 
-    // Edit the name in the header input.
-    const nameInput = page.locator('input[type=text]').filter({ hasNot: page.locator('[type=search]') }).first();
+    // Edit the name in the modal. Scoped to the dialog: since dfbb92a5 the
+    // page's "View as clients" MultiSelect is the first text input on the page.
+    const nameInput = page.getByRole('dialog').getByRole('textbox', { name: 'Name', exact: true });
     await nameInput.fill('Renamed by test');
 
     // Save. Modal closes on success.
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: /AKL > CHCH Pre 8am Medical/ })).toHaveCount(0);
 
     // Server received the expected body.
     expect(putBody).not.toBeNull();
@@ -427,8 +435,8 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto(`/schedules-new?edit=${SCHEDULE_ID}`);
 
     // Detail modal header + tabs render.
-    await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Route', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Route schedule', exact: true })).toBeVisible();
 
     // Closing clears the query param so the URL isn't stuck on ?edit.
     //
@@ -440,7 +448,7 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     // accessible name so a future relabel fails loudly on the name
     // rather than hanging.
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: /AKL > CHCH Pre 8am Medical/ })).toHaveCount(0);
     await expect(page).toHaveURL(/\/schedules-new(?!\?edit=)/);
   });
 
@@ -449,7 +457,7 @@ test.describe('Schedules NEW - batch-2 (lookups, storage state, recurring routes
     await page.goto('/schedules-new');
 
     await page.getByText('AKL > CHCH Pre 8am Medical').first().click();
-    await expect(page.getByRole('heading', { level: 3, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: /AKL > CHCH Pre 8am Medical/ })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`edit=${SCHEDULE_ID}`));
   });
 });

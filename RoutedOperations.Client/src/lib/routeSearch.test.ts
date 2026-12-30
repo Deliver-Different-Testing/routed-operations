@@ -21,3 +21,12 @@ describe('filterRoutes', () => {
     expect(filterRoutes(routes, 'north south')).toHaveLength(0);
   });
 });
+
+describe('filterRoutes with a * wildcard', () => {
+  it('matches the pieces in order inside one field', () => {
+    expect(filterRoutes(routes, 'no*op').map((r) => r.routeId)).toEqual([1]);
+    expect(filterRoutes(routes, 'op*no')).toHaveLength(0);
+  });
+  it('treats a lone * as no search', () => expect(filterRoutes(routes, ' * ')).toHaveLength(2));
+  it('does not join two fields into one match', () => expect(filterRoutes(routes, 'loop*auck')).toHaveLength(0));
+});

@@ -1,0 +1,57 @@
+/* DrawerShell: a right-hand panel on the dialog look (header bar / scrolling
+   body / footer bar) with a drag handle on its inner (left) edge. */
+
+.content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--dd-dialog-body);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.padded {
+  padding: var(--mantine-spacing-md);
+}
+
+.handle {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 20;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  border-left: 2px solid transparent;
+  transition: border-color 120ms ease;
+
+  &:hover,
+  &[data-dragging='true'] {
+    border-left-color: var(--mantine-primary-color-filled);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.focusStart {
+  position: absolute;
+  outline: none;
+}

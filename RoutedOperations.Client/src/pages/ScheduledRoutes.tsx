@@ -16,6 +16,7 @@ import { Panel } from '../components/common/Panel';
 import { Modal } from '../components/common/Modal';
 import { RowActionsMenu } from '../components/tenant/RowActionsMenu';
 import { MappedStopsDrilldown } from './recurring-routes/MappedStopsDrilldown';
+import { FinalMileToteFields } from '../components/recurring-routes/FinalMileToteFields';
 // Feature 5.1: depot list for the final-mile origin picker and HERE
 // forward-geocode for the address origin. Both already exist; there is no
 // shared depot-picker component in the codebase to reuse.
@@ -39,15 +40,19 @@ import {
   type RouteBooking,
   FinalMileDeliveryMode,
   type FinalMileDeliveryModeValue,
-  type RouteLinkableBooking,
   type CoverageMatchResponse,
   mayOfferHardDelete,
 } from '../services/recurringRouteService';
 import { bulkPolygonService, type BulkPolygon } from '../services/bulkPolygonService';
 import { MarkerClusterer, SuperClusterAlgorithm, type Renderer } from '@googlemaps/markerclusterer';
-import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid, Table, Tooltip } from '@mantine/core';
+import { ActionIcon, Checkbox, NativeSelect, Switch, TextInput, UnstyledButton, Group, Text, Box, Stack, SimpleGrid, Table, Tooltip, SegmentedControl } from '@mantine/core';
 import classes from './ScheduledRoutes.module.css';
 import { NoData } from '../components/common/no-data';
+import { useSearchParams } from 'react-router';
+import { FilterLabel, ListFrame } from '../components/common/list-frame/ListFrame';
+import { DepotMultiPicker } from '../components/schedules-new/DepotMultiPicker';
+import { useListFilters } from '../hooks/useListFilters';
+import { hasActiveFilters, type ActiveFilter } from './schedulesFilters';
 import { DropdownChevron } from '../components/common/DropdownChevron';
 
 /** Zoom threshold at which we render INDIVIDUAL zip pills. Below this the
@@ -73,7 +78,14 @@ export default function ScheduledRoutes() {
   const zipLongLabel = postcodeLabel(user.isUsTenant, false);
   const [routes, setRoutes] = useState<RecurringRoute[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showInactive, setShowInactive] = useState(false);
+  // FE3: search, Active / Inactive / All and depot live in the URL (?q=,
+  // ?active=, ?depot=; schedulesFilters.ts). Active is the default view.
+  const { filters, patch: patchFilters, q: query, setQ: setQuery, clear: clearFilters } = useListFilters();
+  // The list is filtered on every keystroke, as before; only the URL write is debounced.
+  const liveQ = query.trim();
+  const activeFilter = filters.active;
+  const depotFilter = filters.depots;
+  const [, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<RecurringRoute | 'new' | null>(null);
   const [rosterOpen, setRosterOpen] = useState<RecurringRoute | null>(null);
   const [drillRoute, setDrillRoute] = useState<RecurringRoute | null>(null);
@@ -104,22 +116,37 @@ export default function ScheduledRoutes() {
     if (target) {
       setEditing(target);
       // Clear the param so a refresh doesn't re-open + so subsequent
-      // deep-links can be re-fired without a full page load.
-      params.delete('edit');
-      const newSearch = params.toString();
-      const newUrl = window.location.pathname + (newSearch ? `?${newSearch}` : '') + window.location.hash;
-      window.history.replaceState({}, '', newUrl);
+      // deep-links can be re-fired without a full page load. Through the
+      // router (not history.replaceState) so it stays in step with the
+      // filter keys, which are written through the router too.
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('edit');
+        return next;
+      }, { replace: true });
     } else {
       toast.show(`Route #${editId} not found or inactive - can't open editor.`, 'error');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routes]);
 
-  const [query, setQuery] = useState('');
   const shown = useMemo(
-    () => showInactive ? routes : routes.filter((r) => r.active),
-    [routes, showInactive]);
-  const visible = useMemo(() => filterRoutes(shown, query), [shown, query]);
+    () => activeFilter === 'all' ? routes : routes.filter((r) => (activeFilter === 'active' ? r.active : !r.active)),
+    [routes, activeFilter]);
+  // Depot is on final-mile routes only (RecurringRoute.depotName); a route
+  // without a depot never matches a depot pick. The route row has no client
+  // or speed, so those filters are not offered.
+  const depotOptions = useMemo(
+    () => Array.from(new Set(routes.map((r) => r.depotName).filter((n): n is string => !!n))).sort((a, b) => a.localeCompare(b)),
+    [routes]);
+  const visible = useMemo(() => {
+    const byDepot = depotFilter.length === 0 ? shown : shown.filter((r) => !!r.depotName && depotFilter.includes(r.depotName));
+    return filterRoutes(byDepot, liveQ);
+  }, [shown, depotFilter, liveQ]);
+  const viewWord = activeFilter === 'inactive' ? 'inactive ' : '';
+  const viewSuffix = activeFilter === 'all' ? ' (active and inactive)' : '';
+  const anyFilter = hasActiveFilters({ ...filters, q: liveQ });
+  const onlySearch = anyFilter && activeFilter === 'active' && depotFilter.length === 0;
 
   const doDelete = async (r: RecurringRoute) => {
     if (!(await askConfirm({
@@ -199,33 +226,74 @@ export default function ScheduledRoutes() {
 
   return (
     <div>
-      {/* Configurator-style header row: route count left, cyan Add Route
-          button right. The outer RecurringRoutes shell already renders the
-          page title + tab bar, so no separate app-header stripe here. */}
-      <Group gap={0} justify="space-between" wrap="nowrap" mb={8}>
-        <Text component="p" fz="xs" className={classes.text1}>
-          <span role="status" aria-live="polite">
-            {query.trim()
-              ? `Showing ${visible.length} of ${shown.length} route${shown.length === 1 ? '' : 's'}`
-              : `${visible.length} route${visible.length === 1 ? '' : 's'} configured`}
-          </span>
-        </Text>
-        <Group gap={8} wrap="nowrap">
-          <TextInput size="xs" type="search" value={query} aria-label="Search routes"
-            placeholder="Search routes" w={220}
-            onChange={(e) => setQuery(e.target.value)} />
-          <label className={classes.label1}>
-            <Checkbox size="xs" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
-            Show inactive
-          </label>
-          <Button variant="primary" size="sm"
-            onClick={() => setEditing('new')}
-          >
-            + Add Route
-          </Button>
-        </Group>
+      {/* Configurator-style header row: Add Route button right. The outer
+          RecurringRoutes shell already renders the page title + tab bar, so
+          no separate app-header stripe here. */}
+      <Group gap={0} justify="flex-end" wrap="nowrap" mb={8}>
+        <Button variant="primary" size="sm"
+          onClick={() => setEditing('new')}
+        >
+          + Add Route
+        </Button>
       </Group>
 
+      <ListFrame
+        label="Recurring routes list"
+        testId="routes-list"
+        search={{
+          value: query,
+          onChange: setQuery,
+          label: 'Search routes',
+          placeholder: 'Search routes by name, area, target, master or schedule... (* = any text)',
+        }}
+        filters={
+          <>
+            <SegmentedControl
+              size="xs"
+              aria-label="Active filter"
+              data-testid="routes-active-filter"
+              value={activeFilter}
+              onChange={(v) => patchFilters({ active: v as ActiveFilter })}
+              data={[
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+                { value: 'all', label: 'All' },
+              ]}
+            />
+            {depotOptions.length > 0 && (
+              <Group gap={8} wrap="nowrap">
+                <FilterLabel>Depot</FilterLabel>
+                <DepotMultiPicker
+                  selected={depotFilter}
+                  options={depotOptions}
+                  onChange={(names) => patchFilters({ depots: names })}
+                  placeholder="All depots"
+                  panelTitle="Filter routes by depot"
+                />
+              </Group>
+            )}
+          </>
+        }
+        status={loading && routes.length === 0 ? '' : liveQ || depotFilter.length > 0
+          ? `Showing ${visible.length} of ${shown.length} ${viewWord}route${shown.length === 1 ? '' : 's'}${viewSuffix}`
+          : `${visible.length} ${viewWord}route${visible.length === 1 ? '' : 's'} configured${viewSuffix}`}
+        loading={loading && routes.length === 0}
+        skeleton={
+          <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={classes.box1}>
+            <Table className={classes.el1}><Table.Tbody><TableSkeletonRows colSpan={9} rows={5} /></Table.Tbody></Table>
+          </Box>
+        }
+        empty={visible.length === 0}
+        filtered={anyFilter}
+        emptyTitle="No routes yet"
+        emptyMessage="Add a route to start building rosters and mapped stops."
+        emptyActionText="Add route"
+        onEmptyAction={() => setEditing('new')}
+        filteredEmptyTitle="No routes match"
+        filteredEmptyMessage={onlySearch ? `Nothing matches "${liveQ}".` : 'Nothing matches these filters.'}
+        onClearFilters={clearFilters}
+        clearFiltersText={onlySearch ? 'Clear search' : 'Clear filters'}
+      >
       <Box bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" className={classes.box1}>
           <Table className={classes.el1}>
             <Table.Thead className={classes.el2}>
@@ -368,26 +436,10 @@ export default function ScheduledRoutes() {
                   </Table.Tr>
                 );
               })}
-              {visible.length === 0 && (
-                loading ? <TableSkeletonRows colSpan={9} rows={5} /> : (
-                  <Table.Tr>
-                    <Table.Td colSpan={9}>
-                      {query.trim() ? (
-                        <NoData compact title="No routes match"
-                          message={`Nothing matches "${query.trim()}".`}
-                          showAction actionText="Clear search" onAction={() => setQuery('')} />
-                      ) : (
-                        <NoData compact title="No routes yet"
-                          message="Add a route to start building rosters and mapped stops."
-                          showAction actionText="Add route" onAction={() => setEditing('new')} />
-                      )}
-                    </Table.Td>
-                  </Table.Tr>
-                )
-              )}
             </Table.Tbody>
           </Table>
       </Box>
+      </ListFrame>
 
       {editing && (
         <RouteEditor
@@ -476,9 +528,6 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
   const [masterLabel, setMasterLabel] = useState<string | null>(initial?.masterBookingLabel ?? null);
   const [deliveryMode, setDeliveryMode] = useState<FinalMileDeliveryModeValue>(
     initial?.finalMileDeliveryMode ?? FinalMileDeliveryMode.SealedTotes);
-  const [bookingQuery, setBookingQuery] = useState('');
-  const [bookingResults, setBookingResults] = useState<RouteLinkableBooking[]>([]);
-  const [searchingBookings, setSearchingBookings] = useState(false);
   const [depots, setDepots] = useState<RegionDto[]>([]);
   const [geocoding, setGeocoding] = useState(false);
   // K6: recent pickup addresses for the origin box. Fetched once when the
@@ -786,26 +835,6 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
   }, [targets, targetType]);
 
   // K6: load the suggestion list the first time the address tab is shown.
-  // Booking search for the master picker. Two characters minimum and
-  // debounced, the same shape the linehaul picker uses, because this searches
-  // every active parent booking rather than a route-scoped list.
-  useEffect(() => {
-    const term = bookingQuery.trim();
-    if (direction !== RouteDirection.FinalMile || term.length < 2) {
-      setBookingResults([]);
-      return;
-    }
-    let cancelled = false;
-    setSearchingBookings(true);
-    const t = window.setTimeout(() => {
-      recurringRouteService.getLinkableBookings(initial?.routeId ?? 0, term)
-        .then((r) => { if (!cancelled) setBookingResults(r.response ?? []); })
-        .catch(() => { if (!cancelled) setBookingResults([]); })
-        .finally(() => { if (!cancelled) setSearchingBookings(false); });
-    }, 250);
-    return () => { cancelled = true; window.clearTimeout(t); };
-  }, [bookingQuery, direction, initial?.routeId]);
-
   useEffect(() => {
     if (direction !== RouteDirection.FinalMile || originKind !== 'address') return;
     if (addressSuggestions !== null) return;
@@ -1220,108 +1249,14 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
               the picker and the mode buttons apply at all. */}
           {direction === RouteDirection.FinalMile && (
             <FieldGroup label="Tote scanning">
-              <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} className={classes.box7}>
-                <label className={classes.label7}>
-                  <Switch size="xs" data-testid="final-mile-tote-switch"
-                    checked={toteScanning}
-                    onChange={(e) => setToteScanning(e.target.checked)} />
-                  Use tote scanning on this route
-                </label>
-                {!toteScanning && (
-                  <Text component="p" className={classes.text8}>Drivers get each delivery as its own job.</Text>
-                )}
-                {toteScanning && (<>
-                <div>
-                  <Text component="span" display="block" fw={500} mb={4} className={classes.text8}>
-                    Master job
-                  </Text>
-                  {masterBookingId ? (
-                    <Group gap={8} justify="space-between" wrap="nowrap" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px={8} py={6} fz="xs" className={classes.group3}>
-                      <Text component="span" truncate fw={500} className={classes.group1}>
-                        {masterLabel ?? `Booking #${masterBookingId}`}
-                      </Text>
-                      <Button className={classes.button1} variant="ghost" size="sm" type="button" data-testid="clear-final-mile-master"
-                        onClick={() => { setMasterBookingId(null); setMasterLabel(null); }}>Clear</Button>
-                    </Group>
-                  ) : (
-                    <>
-                      <TextInput value={bookingQuery} onChange={(e) => setBookingQuery(e.target.value)}
-                        data-testid="final-mile-master-search"
-                        placeholder="Search by job number, name, client or address..." />
-                      {bookingQuery.trim().length >= 2 && (
-                        <Box mt={4} bd="1px solid var(--dd-outline-variant)" bdrs="sm" mah={160} className={classes.box8}>
-                          {searchingBookings && (
-                            <LoadingState>Searching...</LoadingState>
-                          )}
-                          {!searchingBookings && bookingResults.length === 0 && (
-                            <Box px={8} py={6} className={classes.text8}>No matching bookings.</Box>
-                          )}
-                          {!searchingBookings && bookingResults.map((b) => (
-                            <UnstyledButton key={b.bookingId} type="button"
-                              disabled={b.isLinehaulMasterElsewhere}
-                              title={b.isLinehaulMasterElsewhere
-                                ? 'This booking is the master job of a linehaul run. Clear it there first.'
-                                : undefined}
-                              onClick={() => {
-                                setMasterBookingId(b.bookingId);
-                                setMasterLabel(b.jobName || b.clientName
-                                  ? `${b.jobNumber} - ${b.jobName ?? b.clientName}`
-                                  : b.jobNumber);
-                                setBookingQuery('');
-                                setBookingResults([]);
-                              }}
-                              w="100%" ta="left" px={8} py={6} fz="xs" display="flex" className={classes.unstyledbutton2}>
-                              <Text component="span" truncate>
-                                <Text component="span" fw={500} className={classes.group1}>{b.jobNumber}</Text>
-                                {(b.jobName || b.clientName) && (
-                                  <Text component="span" className={classes.text1}> - {b.jobName ?? b.clientName}</Text>
-                                )}
-                              </Text>
-                              {b.isLinehaulMasterElsewhere && (
-                                <Text component="span" c="orange" bg="var(--mantine-color-orange-light)" px={6} py={2} className={classes.text9}>
-                                  linehaul master
-                                </Text>
-                              )}
-                              {!b.isLinehaulMasterElsewhere && b.linkedRouteId != null && !b.linkedToThisRoute && (
-                                <Text component="span" className={classes.text10}>on another route</Text>
-                              )}
-                            </UnstyledButton>
-                          ))}
-                        </Box>
-                      )}
-                    </>
-                  )}
-                  <Text component="p" mt={4} className={classes.text3}>
-                    The booking whose daily job the driver opens to scan totes on at the
-                    depot and off at the destination.
-                  </Text>
-                </div>
-
-                <div>
-                  <Text component="span" display="block" fw={500} mb={4} className={classes.text8}>
-                    Delivery scanning
-                  </Text>
-                  <Group gap={8} align="stretch" wrap="nowrap">
-                    {([
-                      [FinalMileDeliveryMode.SealedTotes, 'Accept sealed totes', 'Scan the tote; everything inside is delivered.'],
-                      [FinalMileDeliveryMode.ScanEachItem, 'Scan each item out', 'Scan the tote, then every item out of it.'],
-                    ] as const).map(([value, label, hint]) => (
-                      <Button variant="neutral" size="sm" active={deliveryMode === value} key={value} type="button" title={hint}
-                        data-testid={`delivery-mode-${value}`}
-                        disabled={masterBookingId == null}
-                        onClick={() => setDeliveryMode(value)}>
-                        {label}
-                      </Button>
-                    ))}
-                  </Group>
-                  <Text component="p" mt={4} className={classes.text3}>
-                    {masterBookingId == null
-                      ? 'Set a master job first: the mode is stored on it.'
-                      : 'What the destination expects. The lab decides, not the driver.'}
-                  </Text>
-                </div>
-                </>)}
-              </Box>
+              <FinalMileToteFields routeId={initial?.routeId ?? 0}
+                toteScanning={toteScanning}
+                masterBookingId={masterBookingId}
+                masterLabel={masterLabel}
+                deliveryMode={deliveryMode}
+                onToteScanningChange={setToteScanning}
+                onMasterChange={(id, label) => { setMasterBookingId(id); setMasterLabel(label); }}
+                onDeliveryModeChange={setDeliveryMode} />
             </FieldGroup>
           )}
 

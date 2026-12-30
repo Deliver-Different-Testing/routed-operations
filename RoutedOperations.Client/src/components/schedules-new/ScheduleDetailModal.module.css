@@ -99,6 +99,25 @@
   align-items: center;
   gap: 0.5rem;
 }
+/* Who the client is on the first line, date and buttons on the second. On one
+   line the half-width column squeezed the buttons until their labels vanished. */
+.clientCard {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0.25rem;
+}
+.clientCard > button {
+  flex-shrink: 0;
+}
+.clientCardText {
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.clientCardSince {
+  margin-right: auto;
+  white-space: nowrap;
+}
 .text11 {
   color: var(--mantine-color-text);
 }

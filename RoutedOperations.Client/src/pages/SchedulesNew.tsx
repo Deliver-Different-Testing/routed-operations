@@ -1,5 +1,4 @@
-import { Copy, Search, Trash2, User as UserIcon, X } from 'lucide-react';
-import { LoadingState } from '../components/common/LoadingState';
+import { Copy, Trash2, User as UserIcon, X } from 'lucide-react';
 import { Pager } from '../components/common/Pager';
 import { Icon } from '../components/common/icon/Icon';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,6 +8,7 @@ import {
   schedulesV2Keys,
   useSchedulesV2Bundles,
   useSchedulesV2List,
+  scheduleRowSwitchKey,
 } from '../hooks/queries/useSchedulesV2';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -42,8 +42,12 @@ import { ZonesTab } from './schedules/ZonesTab';
 import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
-import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch, Table } from '@mantine/core';
-import { EMPTY_FILTERS, hasActiveFilters, parseFilters, writeFilters, type ScheduleFilters } from './schedulesFilters';
+import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch, Table, SegmentedControl, MultiSelect, Tooltip, Stack } from '@mantine/core';
+import { EMPTY_FILTERS, hasActiveFilters, parseFilters, writeFilters, type ActiveFilter, type ScheduleFilters } from './schedulesFilters';
+import { useListFilters, useOptimisticSearchParams } from '../hooks/useListFilters';
+import { FilterLabel, ListFrame } from '../components/common/list-frame/ListFrame';
+import { anyFieldMatches } from '../lib/wildcardMatch';
+import { tenantDateTime } from '../lib/tenantDate';
 import { Button } from '../components/common/Button';
 import classes from './SchedulesNew.module.css';
 
@@ -124,8 +128,9 @@ export default function SchedulesNew() {
   const setTab = (next: Tab) => {
     setSearchParams(
       (prev) => {
-        // Leaving Schedules drops its filters so a shared Pricing or Bundles link stays clean.
-        const nextParams = next === 'schedules' ? new URLSearchParams(prev) : writeFilters(prev, EMPTY_FILTERS);
+        // A tab change drops every list filter (schedulesFilters keys), so one
+        // tab's search or picks never leak into another and a shared link stays clean.
+        const nextParams = next === tab ? new URLSearchParams(prev) : writeFilters(prev, EMPTY_FILTERS);
         if (next === 'schedules') nextParams.delete('tab');
         else nextParams.set('tab', next);
         // Spec A6: run= and client= open a run on the Linehaul tab; they mean nothing elsewhere.
@@ -135,15 +140,23 @@ export default function SchedulesNew() {
       { replace: true },
     );
   };
-  // Sub-view inside the Zone groups tab. Local state only: the spec asks for
-  // ?tab= on the tab, not on the sub-view.
-  const [zoneGroupsView, setZoneGroupsView] = useState<ZoneGroupsView>('groups');
+  // Sub-view inside the Zone groups tab, in the URL as ?view=zones (absent =
+  // groups) so a pasted link opens the same sub-view.
+  // Optimistic so the radio shows the pick on the click (FE6).
+  const [viewParams, setViewParams] = useOptimisticSearchParams();
+  const zoneGroupsView: ZoneGroupsView = parseFilters(viewParams).view;
+  const setZoneGroupsView = (next: ZoneGroupsView) =>
+    setViewParams((prev) => {
+      // A sub-view switch starts that sub-view with no filters.
+      const p = writeFilters(prev, { ...EMPTY_FILTERS, view: next });
+      return p;
+    });
   // Keep-alive for the territory sub-views. ZoneGroupsTab and ZonesTab each
   // bootstrap the whole territory payload on mount, which on a NZ tenant is
   // every BulkZonePostcode row; unmounting on every sub-view switch would
   // refetch it each time. The schedule tabs stay conditionally rendered -
   // they are React Query backed, so their cache already survives a switch.
-  const [mountedViews, setMountedViews] = useState<Set<ZoneGroupsView>>(() => new Set(['groups']));
+  const [mountedViews, setMountedViews] = useState<Set<ZoneGroupsView>>(() => new Set([zoneGroupsView]));
   const selectZoneGroupsView = (next: ZoneGroupsView) => {
     setZoneGroupsView(next);
     setMountedViews((prev) => (prev.has(next) ? prev : new Set(prev).add(next)));
@@ -204,7 +217,10 @@ export default function SchedulesNew() {
   //   pageSize=50, so this doesn't duplicate work meaningfully).
   // - Schedule Bundles: full-list length. Small enough
   //   (dozens, not thousands) that this is cheap.
-  const schedulesCountQuery = useSchedulesV2List({ page: 0, pageSize: 1 });
+  // FE3: the badge counts ACTIVE schedules, the list's default view. The
+  // status line under the filters names the view it counts, so an Inactive
+  // or All view is never read against this number.
+  const schedulesCountQuery = useSchedulesV2List({ page: 0, pageSize: 1, active: 'active' });
   const bundlesCountQuery = useSchedulesV2Bundles();
   const schedulesCount = schedulesCountQuery.data?.total ?? null;
   const bundlesCount = bundlesCountQuery.data?.length ?? null;
@@ -244,8 +260,8 @@ export default function SchedulesNew() {
       <Box className={classes.box3}>
         <Tabs value={tab} onChange={(v) => v && setTab(v as Tab)}>
           <Tabs.List aria-label="Schedules sections">
-            <Tabs.Tab value="schedules" rightSection={<CountBadge count={schedulesCount} />}>Schedules</Tabs.Tab>
-            <Tabs.Tab value="bundles" rightSection={<CountBadge count={bundlesCount} />}>Schedule Bundles</Tabs.Tab>
+            <Tabs.Tab value="schedules" rightSection={<CountBadge count={schedulesCount} label="active schedules" />}>Schedules</Tabs.Tab>
+            <Tabs.Tab value="bundles" rightSection={<CountBadge count={bundlesCount} label="bundles" />}>Schedule Bundles</Tabs.Tab>
             {/* Territory maintenance (pricing spec 3.1). No count: the
                 sub-views own their own fetch, and prefetching the territory
                 payload just to render a number is the fan-out the note at
@@ -336,46 +352,26 @@ function SchedulesTab({
   // then filter the returned rows client-side to those with at least
   // one override row (same client-side-over-current-page pattern as
   // the depot filter below). Kevin 2026-09-25.
-  // Filters live in the URL (?type=&q=&depot=&clients=) so a view survives
-  // opening a modal, a refresh and sharing the link.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
+  // Filters live in the URL (?type=&q=&depot=&clients=&active=&speeds=
+  // &allclients=&page=, see schedulesFilters.ts) so a view survives opening a
+  // modal, a refresh and sharing the link. Any filter change goes back to page 1.
+  const { filters, patch: patchFilters, q, setQ, debouncedQ, clear: clearListFilters, clearSearch } = useListFilters();
   const type = filters.type;
   const depotFilter = filters.depots;
   const viewAsClientIds = filters.clientIds;
-  const patchFilters = (patch: Partial<ScheduleFilters>) =>
-    setSearchParams((prev) => writeFilters(prev, { ...parseFilters(prev), ...patch }), { replace: true });
+  const activeFilter = filters.active;
+  const speedFilter = filters.speedIds;
+  const page = filters.page;
+  const setPage = (p: number) => patchFilters({ page: p });
   const setType = (t: ScheduleFilters['type']) => patchFilters({ type: t });
   const setDepotFilter = (depots: string[]) => patchFilters({ depots });
   const setViewAsClientIds = (clientIds: number[]) => patchFilters({ clientIds });
-  const [q, setQ] = useState(filters.q);
-  // Debounced mirror of q, fed to the query key. Fires the backend
-  // 250ms after the last keystroke instead of on every character.
-  // Audit HIGH #13 (2026-09-17): the pickers already debounce, the
-  // main list search did not.
-  const [debouncedQ, setDebouncedQ] = useState(filters.q.trim());
-  useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedQ(q.trim()), 250);
-    return () => window.clearTimeout(t);
-  }, [q]);
-  // Follow the URL when it changes from outside (a pasted link, back/forward).
-  useEffect(() => {
-    if (filters.q.trim() !== debouncedQ) { setQ(filters.q); setDebouncedQ(filters.q.trim()); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.q]);
-  // Mirror the settled search text into the URL.
-  useEffect(() => {
-    if (debouncedQ !== parseFilters(searchParams).q.trim()) patchFilters({ q: debouncedQ });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQ]);
-  // Multi-select depot filter. Empty array = "All depots" (no filter).
-  // Was previously a single string 'all' | depot-name; changed to
-  // string[] so operators can filter by multiple depots at once
-  // (Kevin 2026-09-17).
-  const [page, setPage] = useState(0);
   // SP2 (Nisa 2.2): a client view hides the "All clients" schedules unless
   // the operator asks for them, so the client's own schedules stand out.
-  const [showAllClientsSchedules, setShowAllClientsSchedules] = useState(false);
+  // Local mirror of ?allclients= so the checkbox flips on the click itself;
+  // the data router applies the URL write a tick later.
+  const [showAllClientsSchedules, setShowAllClientsSchedules] = useState(filters.showAllClients);
+  useEffect(() => { setShowAllClientsSchedules(filters.showAllClients); }, [filters.showAllClients]);
   const [copySource, setCopySource] = useState<ScheduleGroupSummary | null>(null);
   const query = useSchedulesV2List({
     // 'overrides' is a client-side filter (not a backend value); ask
@@ -387,6 +383,10 @@ function SchedulesTab({
     // count reflect the depot choice.
     depots: depotFilter.length > 0 ? depotFilter : undefined,
     hideAllClients: viewAsClientIds.length > 0 && !showAllClientsSchedules,
+    // FE3: Active view and speeds are filtered on the server before total
+    // and paging, like depots. `*` in q is a wildcard on the server.
+    active: activeFilter,
+    speedIds: speedFilter.length > 0 ? speedFilter : undefined,
     page,
     pageSize: PAGE_SIZE,
   });
@@ -426,8 +426,12 @@ function SchedulesTab({
   // Optimistic - flip the cache immediately so the pill feels
   // instant, then invalidate on settle so the server value wins.
   const autoBookMut = useMutation({
+    mutationKey: scheduleRowSwitchKey,
     mutationFn: ({ id }: { id: number; name: string | null }) => scheduleService.toggleAutoBook(id),
     onMutate: async ({ id }) => {
+      // Drop the cached detail: a drawer seeded from the old copy would write
+      // the old switch back on Save. Its next read waits for this request.
+      qc.removeQueries({ queryKey: schedulesV2Keys.detail(tenantId, id) });
       await qc.cancelQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
       const previous = qc.getQueriesData<{ rows: ScheduleGroupSummary[]; total: number }>(
         { queryKey: schedulesV2Keys.listAll(tenantId)},
@@ -458,9 +462,13 @@ function SchedulesTab({
   // AutoBook toggle above. Optimistic pattern mirrors AutoBook: flip
   // the cache immediately, roll back on failure, invalidate on settle.
   const isActiveMut = useMutation({
+    mutationKey: scheduleRowSwitchKey,
     mutationFn: ({ id, isActive }: { id: number; isActive: boolean; name: string | null }) =>
       schedulesV2Service.toggleIsActive(id, isActive),
     onMutate: async ({ id, isActive }) => {
+      // Drop the cached detail: a drawer seeded from the old copy would write
+      // the old switch back on Save. Its next read waits for this request.
+      qc.removeQueries({ queryKey: schedulesV2Keys.detail(tenantId, id) });
       await qc.cancelQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
       const previous = qc.getQueriesData<{ rows: ScheduleGroupSummary[]; total: number }>(
         { queryKey: schedulesV2Keys.listAll(tenantId)},
@@ -476,9 +484,10 @@ function SchedulesTab({
       }
       return { previous };
     },
-    onError: (e: Error, vars, ctx) => {
+    onError: (_e: Error, vars, ctx) => {
       if (ctx?.previous) for (const [key, data] of ctx.previous) qc.setQueryData(key, data);
-      toast.show(`Couldn’t change Active on "${vars.name ?? `#${vars.id}`}": ${e.message}`, 'error');
+      // Plain message, no raw server text; the switch is already back as it was.
+      toast.show(`Couldn't change Active on "${vars.name ?? `#${vars.id}`}". It is back as it was; please try again.`, 'error');
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: schedulesV2Keys.listAll(tenantId)});
@@ -552,6 +561,16 @@ function SchedulesTab({
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [lookupsQuery.data, serverRows]);
 
+  // Speed filter options: every tenant speed from the same lookups call.
+  const speedOptions = useMemo(
+    () => (lookupsQuery.data?.speeds ?? [])
+      .filter((sp) => !!sp.name)
+      .map((sp) => ({ value: String(sp.id), label: sp.name }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+    [lookupsQuery.data],
+  );
+  const speedName = (id: number) => lookupsQuery.data?.speeds?.find((sp) => sp.id === id)?.name ?? `#${id}`;
+
   const filtered = useMemo(() => {
     let rows = serverRows;
     // Overrides-only chip: keep just base schedules that have at least
@@ -563,12 +582,12 @@ function SchedulesTab({
     return rows;
   }, [serverRows, type]);
 
-  const clearFilters = () => {
-    setQ('');
-    setDebouncedQ('');
-    patchFilters(EMPTY_FILTERS);
-    setPage(0);
-  };
+  const clearFilters = clearListFilters;
+  const anyFilter = hasActiveFilters({ ...filters, q: debouncedQ });
+  // Active is the default view and the switch above says so; the caption
+  // names the other two views in words.
+  const viewWord = activeFilter === 'inactive' ? 'inactive ' : '';
+  const viewSuffix = activeFilter === 'all' ? ' (active and inactive)' : '';
 
   // Server pagination: total from server, page rows from current fetch.
   const pageCount = Math.max(1, Math.ceil(serverTotal / PAGE_SIZE));
@@ -577,137 +596,165 @@ function SchedulesTab({
 
   return (
     <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="md" className={classes.box5}>
-      <Box pos="relative">
-        <Text component="span" pos="absolute" left={10} className={classes.text2}>
-          <Icon lucide={Search} size={14} />
-        </Text>
-        <TextInput w="100%"
-          type="search"
-          placeholder="Search schedules by name, ID, speed, route, client or run..."
-          value={q}
-          onChange={(e) => { setQ(e.target.value); setPage(0); }}
-        />
-      </Box>
-
-      <Group gap="md">
-        <Group gap={8} wrap="nowrap">
-          <Text component="span" fz="xs" className={classes.text3}>View as</Text>
-          <ClientMultiPicker
-            selected={viewAsClientIds}
-            onChange={(ids) => { setViewAsClientIds(ids); setPage(0); }}
-            placeholder="All schedules"
-            panelTitle="View as clients"
-            compact
-          />
-          {viewAsClientIds.length > 0 && (
-            <label className={classes.showAllClients}>
-              <Checkbox
-                size="xs"
-                checked={showAllClientsSchedules}
-                onChange={(e) => { setShowAllClientsSchedules(e.currentTarget.checked); setPage(0); }}
+      <ListFrame
+        label="Schedules list"
+        testId="schedules-list"
+        search={{
+          value: q,
+          onChange: setQ,
+          label: 'Search schedules',
+          placeholder: 'Search schedules by name, ID, speed, route, client or run... (* = any text)',
+        }}
+        filters={
+          <>
+            <SegmentedControl
+              size="xs"
+              aria-label="Active filter"
+              data-testid="schedules-active-filter"
+              value={activeFilter}
+              onChange={(v) => patchFilters({ active: v as ActiveFilter })}
+              data={[
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+                { value: 'all', label: 'All' },
+              ]}
+            />
+            <Group gap={8} wrap="nowrap">
+              <FilterLabel>View as</FilterLabel>
+              <ClientMultiPicker
+                selected={viewAsClientIds}
+                onChange={(ids) => setViewAsClientIds(ids)}
+                placeholder="All schedules"
+                panelTitle="View as clients"
+                compact
               />
-              Show All clients schedules
-            </label>
-          )}
-        </Group>
+              {viewAsClientIds.length > 0 && (
+                <label className={classes.showAllClients}>
+                  <Checkbox
+                    size="xs"
+                    checked={showAllClientsSchedules}
+                    onChange={(e) => {
+                      const on = e.currentTarget.checked;
+                      setShowAllClientsSchedules(on);
+                      patchFilters({ showAllClients: on });
+                    }}
+                  />
+                  Show All clients schedules
+                </label>
+              )}
+            </Group>
 
-        <Radio.Group
-          value={type}
-          onChange={(v) => { setType(v as ScheduleFilters['type']); setPage(0); }}
-          aria-label="Schedule type"
-        >
-          <Group gap="md" wrap="nowrap">
-            <Radio value="all" label="All" />
-            <Radio value="default" label="Defaults" />
-            <Radio value="shared" label="Shared" />
-            <Radio value="overrides" label="Overrides" />
+            <Radio.Group
+              value={type}
+              onChange={(v) => setType(v as ScheduleFilters['type'])}
+              aria-label="Schedule type"
+            >
+              <Group gap="md" wrap="nowrap">
+                <Radio value="all" label="All" />
+                <Radio value="default" label="Defaults" />
+                <Radio value="shared" label="Shared" />
+                <Radio value="overrides" label="Overrides" />
+              </Group>
+            </Radio.Group>
+
+            <Group gap={8} wrap="nowrap">
+              <FilterLabel>Speed</FilterLabel>
+              <MultiSelect
+                size="xs"
+                w={200}
+                aria-label="Filter by speed"
+                data={speedOptions}
+                value={speedFilter.map(String)}
+                onChange={(v) => patchFilters({ speedIds: v.map(Number).filter((n) => Number.isInteger(n) && n > 0) })}
+                placeholder={speedFilter.length === 0 ? 'All speeds' : undefined}
+                searchable
+                clearable
+                nothingFoundMessage={speedOptions.length === 0 ? 'No speeds defined.' : 'No speeds match.'}
+                comboboxProps={{ withinPortal: true }}
+                data-testid="speed-multi-picker"
+              />
+            </Group>
+
+            <Group gap={8} wrap="nowrap">
+              <FilterLabel>Depot</FilterLabel>
+              <DepotMultiPicker
+                selected={depotFilter}
+                options={depotOptions}
+                onChange={(names) => setDepotFilter(names)}
+                placeholder="All depots"
+                panelTitle="Filter by depot"
+                inactive={inactiveDepotNames}
+              />
+            </Group>
+          </>
+        }
+        status={query.data
+          ? viewAsClientIds.length > 0
+            ? `View as ${viewAsClientIds.length} client${viewAsClientIds.length === 1 ? '' : 's'} - ${serverTotal} ${viewWord}bookable${viewSuffix}`
+            : `Showing ${pageRows.length} of ${serverTotal} ${viewWord}schedule${serverTotal === 1 ? '' : 's'}${viewSuffix}`
+          : ''}
+        chips={anyFilter && (
+          <Group gap={8} wrap="wrap" aria-label="Applied filters" role="group">
+            {activeFilter !== 'active' && (
+              <FilterChip label={`Showing: ${activeFilter === 'inactive' ? 'Inactive' : 'All'}`} onRemove={() => patchFilters({ active: 'active' })} />
+            )}
+            {type !== 'all' && (
+              <FilterChip label={`Type: ${type === 'default' ? 'Defaults' : type === 'shared' ? 'Shared' : 'Overrides'}`} onRemove={() => setType('all')} />
+            )}
+            {debouncedQ && (
+              <FilterChip label={`Search: "${debouncedQ}"`} onRemove={clearSearch} />
+            )}
+            {viewAsClientIds.length > 0 && (
+              <FilterChip label={`View as ${viewAsClientIds.length} client${viewAsClientIds.length === 1 ? '' : 's'}`} onRemove={() => setViewAsClientIds([])} />
+            )}
+            {speedFilter.map((id) => (
+              <FilterChip key={`speed-${id}`} label={`Speed: ${speedName(id)}`} onRemove={() => patchFilters({ speedIds: speedFilter.filter((x) => x !== id) })} />
+            ))}
+            {depotFilter.map((d) => (
+              <FilterChip key={d} label={`Depot: ${d}`} onRemove={() => setDepotFilter(depotFilter.filter((x) => x !== d))} />
+            ))}
+            <UnstyledButton type="button" fz="xs" c="var(--mantine-color-brand-text, inherit)" td="underline" onClick={clearFilters}>
+              Clear all
+            </UnstyledButton>
           </Group>
-        </Radio.Group>
-
-        <Group gap={8} wrap="nowrap">
-          <Text component="span" fz="xs" className={classes.text3}>Depot</Text>
-          <DepotMultiPicker
-            selected={depotFilter}
-            options={depotOptions}
-            onChange={(names) => { setDepotFilter(names); setPage(0); }}
-            placeholder="All depots"
-            panelTitle="Filter by depot"
-            inactive={inactiveDepotNames}
-          />
-        </Group>
-
-        <Text component="span" ml="auto" fz="xs" className={classes.text1} role="status" aria-live="polite">
-          {query.data
-            ? viewAsClientIds.length > 0
-              ? `View as ${viewAsClientIds.length} client${viewAsClientIds.length === 1 ? '' : 's'} - ${serverTotal} bookable`
-              : `Showing ${pageRows.length} of ${serverTotal} schedule${serverTotal === 1 ? '' : 's'}`
-            : ''}
-        </Text>
-      </Group>
-
-      {hasActiveFilters({ type, q: debouncedQ, depots: depotFilter, clientIds: viewAsClientIds }) && (
-        <Group gap={8} wrap="wrap" aria-label="Applied filters" role="group">
-          {type !== 'all' && (
-            <FilterChip label={`Type: ${type === 'default' ? 'Defaults' : type === 'shared' ? 'Shared' : 'Overrides'}`} onRemove={() => { setType('all'); setPage(0); }} />
-          )}
-          {debouncedQ && (
-            <FilterChip label={`Search: "${debouncedQ}"`} onRemove={() => { setQ(''); setDebouncedQ(''); patchFilters({ q: '' }); setPage(0); }} />
-          )}
-          {viewAsClientIds.length > 0 && (
-            <FilterChip label={`View as ${viewAsClientIds.length} client${viewAsClientIds.length === 1 ? '' : 's'}`} onRemove={() => { setViewAsClientIds([]); setPage(0); }} />
-          )}
-          {depotFilter.map((d) => (
-            <FilterChip key={d} label={`Depot: ${d}`} onRemove={() => { setDepotFilter(depotFilter.filter((x) => x !== d)); setPage(0); }} />
-          ))}
-          <UnstyledButton type="button" fz="xs" c="var(--mantine-color-brand-text, inherit)" td="underline" onClick={clearFilters}>
-            Clear all
-          </UnstyledButton>
-        </Group>
-      )}
-      {query.isLoading && (
-        <LoadingState>Loading schedules...</LoadingState>
-      )}
-      {query.isError && (
-        <Box fz="sm" c="red" py="xl" ta="center">
-          Couldn’t load schedules: {(query.error as Error).message}
-        </Box>
-      )}
-      {query.data && filtered.length === 0 && (
-        <Box fz="sm" py="xl" ta="center" className={classes.text1}>
-          {hasActiveFilters({ type, q: debouncedQ, depots: depotFilter, clientIds: viewAsClientIds }) ? 'No schedules match these filters.' : 'No schedules yet.'}
-          {hasActiveFilters({ type, q: debouncedQ, depots: depotFilter, clientIds: viewAsClientIds }) && (
-            <Box mt={8}>
-              <Button variant="neutral" size="sm" type="button" onClick={clearFilters}>Clear filters</Button>
-            </Box>
-          )}
-        </Box>
-      )}
-      {pageRows.length > 0 && (
-        <>
-          <SchedulesTable
-            rows={pageRows}
-            sourceByScheduleId={singleClientId ? sourceByScheduleId : null}
-            onRowClick={onRowClick}
-            onOverrideRowClick={onOverrideRowClick}
-            onAttachClients={onAttachClients}
-            onRetire={handleRetire}
-            onCopy={handleCopy}
-            onToggleAutoBook={handleToggleAutoBook}
-            // Audit HIGH #4 (2026-09-17): rapid clicks on the toggle
-            // fire concurrent mutations that race. Disable the toggle
-            // for whichever id is currently in flight.
-            autoBookPendingId={autoBookMut.isPending ? autoBookMut.variables?.id ?? null : null}
-            onToggleIsActive={handleToggleIsActive}
-            isActivePendingId={isActiveMut.isPending ? isActiveMut.variables?.id ?? null : null}
-          />
+        )}
+        loading={query.isLoading}
+        loadingText="Loading schedules..."
+        error={query.isError}
+        errorText="Couldn't load the schedules."
+        onRetry={() => { void query.refetch(); }}
+        empty={!!query.data && filtered.length === 0}
+        filtered={anyFilter}
+        emptyTitle="No schedules yet."
+        emptyMessage="Use + New Schedule to add one."
+        filteredEmptyTitle="No schedules match these filters."
+        onClearFilters={clearFilters}
+        footer={
           <Pager
             page={boundedPage + 1}
             pageCount={pageCount}
             summary={`${boundedPage * PAGE_SIZE + 1}-${Math.min((boundedPage + 1) * PAGE_SIZE, serverTotal)} of ${serverTotal}`}
             onChange={(p) => setPage(p - 1)}
           />
-        </>
-      )}
+        }
+      >
+        <SchedulesTable
+          rows={pageRows}
+          sourceByScheduleId={singleClientId ? sourceByScheduleId : null}
+          onRowClick={onRowClick}
+          onOverrideRowClick={onOverrideRowClick}
+          onAttachClients={onAttachClients}
+          onRetire={handleRetire}
+          onCopy={handleCopy}
+          onToggleAutoBook={handleToggleAutoBook}
+          // Audit HIGH #4 (2026-09-17): rapid clicks on the toggle
+          // fire concurrent mutations that race. Disable the toggle
+          // for whichever id is currently in flight.
+          autoBookPendingId={autoBookMut.isPending ? autoBookMut.variables?.id ?? null : null}
+          onToggleIsActive={handleToggleIsActive}
+          isActivePendingId={isActiveMut.isPending ? isActiveMut.variables?.id ?? null : null}
+        />
+      </ListFrame>
       <CopyScheduleModal
         source={copySource}
         onClose={() => setCopySource(null)}
@@ -770,17 +817,19 @@ function SchedulesTable({
           {/* Column widths sum to 100%. Active column (Steve F21) added
               alongside AutoBook: Active gates whether the schedule is
               bookable at all; AutoBook gates book-now vs stage. Sizes
-              trimmed from Name / Clients / Roster to make room. */}
-          <col style={{ width: '22%' }} />
+              trimmed from Name / Clients / Roster to make room. At 1366 px
+              the AutoBook, Actions and Active headers ran past their cells,
+              so they took 5% from Name, Route and Clients. */}
+          <col style={{ width: '19%' }} />
           <col style={{ width: '9%' }} />
-          <col style={{ width: '17%' }} />
+          <col style={{ width: '16%' }} />
           <col style={{ width: '8%' }} />
           <col style={{ width: '7%' }} />
+          <col style={{ width: '9%' }} />
+          <col style={{ width: '7%' }} />
+          <col style={{ width: '7%' }} />
           <col style={{ width: '10%' }} />
-          <col style={{ width: '7%' }} />
-          <col style={{ width: '6%' }} />
-          <col style={{ width: '7%' }} />
-          <col style={{ width: '7%' }} />
+          <col style={{ width: '8%' }} />
         </colgroup>
         {/* Sticky header per audit HIGH #2 (2026-09-17). Was scrolling
             out of view once operators paged past ~15 rows. Wrapper div
@@ -856,6 +905,11 @@ function ScheduleRow({
   // Overrides tab is one click away. Falls through to [] on legacy
   // rows that pre-date the field.
   const overrides = s.overrides ?? [];
+  // FE3: last change, tenant local time. Empty for rows nobody has changed
+  // since the audit columns arrived.
+  const auth = useAuth();
+  const modifiedAt = tenantDateTime(s.updatedUtc ?? null, { isUsTenant: auth.isUsTenant, timeZone: auth.timeZone });
+  const modifiedText = modifiedAt ? `Modified ${modifiedAt}${s.updatedBy ? ` by ${s.updatedBy}` : ''}` : '';
   return (
     <>
     <Table.Tr
@@ -918,12 +972,20 @@ function ScheduleRow({
         onClick={(e) => e.stopPropagation()}
         data-testid={`schedule-active-cell-${s.scheduleId}`}
       >
-        <ToggleSwitch
-          label={`Active: ${s.name ?? `#${s.scheduleId}`}`}
-          on={s.isActive === true}
-          onClick={() => onToggleIsActive(s)}
-          disabled={isActivePending}
-        />
+        <Tooltip label={modifiedText} disabled={!modifiedText} events={{ hover: true, focus: true, touch: true }} withinPortal>
+          <Stack gap={2} align="flex-start" data-testid={`schedule-active-state-${s.scheduleId}`}>
+            <ToggleSwitch
+              label={`Active: ${s.name ?? `#${s.scheduleId}`}`}
+              on={s.isActive === true}
+              onClick={() => onToggleIsActive(s)}
+              disabled={isActivePending}
+            />
+            {s.isActive !== true && (
+              <Text component="span" fz="xs" className={classes.text1}>Inactive</Text>
+            )}
+          </Stack>
+        </Tooltip>
+        {modifiedText && <VisuallyHidden>{modifiedText}</VisuallyHidden>}
       </Table.Td>
       <Table.Td className={classes.cell1} onClick={(e) => e.stopPropagation()}>
         <ToggleSwitch
@@ -1274,9 +1336,9 @@ function ActionIcon({
 // ─── Tab + pill bits ────────────────────────────────────────────────
 
 /** Row-count badge beside a tab label. Null hides it (count still loading). */
-function CountBadge({ count }: { count: number | null }) {
+function CountBadge({ count, label }: { count: number | null; label: string }) {
   if (count == null) return null;
-  return <Badge size="sm" variant="light">{count.toLocaleString()}</Badge>;
+  return <Badge size="sm" variant="light" title={`${count.toLocaleString()} ${label}`}>{count.toLocaleString()}</Badge>;
 }
 
 // ─── Schedule Bundles tab ───────────────────────────────────────────
@@ -1290,6 +1352,16 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
   const query = useSchedulesV2Bundles();
   const [createOpen, setCreateOpen] = useState(false);
   const [openBundleId, setOpenBundleId] = useState<number | null>(null);
+  // FE3: search only. The bundle row carries no client, speed or depot, so
+  // those filters would need server work (reported); no Active filter (Kevin
+  // 30 Dec). `*` is a wildcard, same rule as the server (lib/wildcardMatch).
+  const { q, setQ, clear } = useListFilters();
+  const allBundles = query.data ?? [];
+  const bundles = useMemo(
+    () => allBundles.filter((b) => anyFieldMatches([b.name, b.description, ...b.scheduleNames], q)),
+    [allBundles, q],
+  );
+  const searching = q.trim() !== '';
 
   return (
     <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="lg" className={classes.box8}>
@@ -1307,20 +1379,29 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
         </Button>
       </Group>
 
-      {query.isLoading && (
-        <LoadingState>Loading bundles...</LoadingState>
-      )}
-      {query.isError && (
-        <Box fz="sm" c="red" py="xl" ta="center">
-          Couldn’t load bundles: {(query.error as Error).message}
-        </Box>
-      )}
-      {query.data && query.data.length === 0 && (
-        <Box fz="sm" py="xl" ta="center" className={classes.text1}>
-          No schedule bundles yet. Click <strong>+ New bundle</strong> to create one.
-        </Box>
-      )}
-      {query.data && query.data.length > 0 && (
+      <ListFrame
+        label="Schedule bundles list"
+        testId="bundles-list"
+        search={{
+          value: q,
+          onChange: setQ,
+          label: 'Search bundles',
+          placeholder: 'Search bundles by name, description or schedule... (* = any text)',
+        }}
+        status={query.data ? `Showing ${bundles.length} of ${allBundles.length} bundle${allBundles.length === 1 ? '' : 's'}` : ''}
+        loading={query.isLoading}
+        loadingText="Loading bundles..."
+        error={query.isError}
+        errorText="Couldn't load the bundles."
+        onRetry={() => { void query.refetch(); }}
+        empty={!!query.data && bundles.length === 0}
+        filtered={searching}
+        emptyTitle="No schedule bundles yet."
+        emptyMessage="Click + New bundle to create one."
+        filteredEmptyTitle="No bundles match this search."
+        onClearFilters={clear}
+        clearFiltersText="Clear search"
+      >
         <Table className={classes.el6}>
           <Table.Thead className={classes.el7}>
             <Table.Tr>
@@ -1332,7 +1413,7 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {query.data.map((b) => (
+            {bundles.map((b) => (
               <Table.Tr
                 key={b.bundleId}
                 className={classes.row3}
@@ -1372,7 +1453,7 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
             ))}
           </Table.Tbody>
         </Table>
-      )}
+      </ListFrame>
 
       <CreateBundleModal
         open={createOpen}

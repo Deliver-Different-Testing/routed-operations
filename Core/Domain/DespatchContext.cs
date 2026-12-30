@@ -331,6 +331,8 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         modelBuilder.Entity<BulkRunScheduleHeader>(entity =>
         {
             entity.HasKey(e => e.ScheduleId);
+            entity.Property(e => e.UpdatedUtc).HasColumnType("datetime2(0)");
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
         });
         // Day rows link to header via ScheduleId (day-row FK column,
         // renamed from BulkRunScheduleGroupId on 2026-09-09). Not to be

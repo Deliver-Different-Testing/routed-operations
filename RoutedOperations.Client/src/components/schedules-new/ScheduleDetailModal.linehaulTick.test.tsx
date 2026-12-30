@@ -97,8 +97,9 @@ async function openLeg() {
     <ScheduleDetailModal scheduleId={SCHEDULE_ID} onClose={() => {}}
       onAttachClients={() => {}} onOpenSchedule={() => {}} onOpenOverride={() => {}} />,
   );
-  await user.click(await screen.findByRole('tab', { name: 'Route' }));
-  await user.click(await screen.findByText('WLG to Mainfreight AKL'));
+  await user.click(await screen.findByRole('tab', { name: 'Route schedule' }));
+  // The run card nested in the leg repeats the name; the leg card header comes first.
+  await user.click((await screen.findAllByText('WLG to Mainfreight AKL'))[0]);
   return user;
 }
 
@@ -227,13 +228,15 @@ describe('Schedule detail modal: Linehaul tab check, client-only row (UC #1115 F
     await expectEditable();
     await user.click(screen.getByRole('tab', { name: 'Clients' }));
     await user.click(await screen.findByTestId('who-can-book-specific-clients'));
-    await user.click(screen.getByRole('tab', { name: 'Route' }));
-    await user.click(await screen.findByText('WLG to Mainfreight AKL'));
+    await user.click(screen.getByRole('tab', { name: 'Route schedule' }));
+    // The run card nested in the leg repeats the name; the leg card header comes first.
+  await user.click((await screen.findAllByText('WLG to Mainfreight AKL'))[0]);
     await expectLocked(LINEHAUL_LABELS.amountFromLinehaulTabNoFigure);
     await user.click(screen.getByRole('tab', { name: 'Clients' }));
     await user.click(await screen.findByTestId('who-can-book-all-clients'));
-    await user.click(screen.getByRole('tab', { name: 'Route' }));
-    await user.click(await screen.findByText('WLG to Mainfreight AKL'));
+    await user.click(screen.getByRole('tab', { name: 'Route schedule' }));
+    // The run card nested in the leg repeats the name; the leg card header comes first.
+  await user.click((await screen.findAllByText('WLG to Mainfreight AKL'))[0]);
     await expectEditable();
   });
 });

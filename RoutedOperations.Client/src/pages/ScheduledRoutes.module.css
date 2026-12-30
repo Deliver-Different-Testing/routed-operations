@@ -232,22 +232,6 @@
 .unstyledbutton1:hover {
   background-color: var(--mantine-primary-color-light);
 }
-.box7 {
-  border-color: var(--dd-outline-variant);
-  background-color: var(--dd-surface-container);
-}
-.box7 > * + * {
-  margin-top: 0.75rem;
-}
-.label7 {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 500;
-  color: var(--mantine-color-text);
-  cursor: pointer;
-}
 .text8 {
   font-size: var(--mantine-font-size-xs);
   color: var(--mantine-color-dimmed);
@@ -256,37 +240,6 @@
   border-color: var(--dd-outline-variant);
 }
 .button1 {
-  flex-shrink: 0;
-}
-.box8 {
-  border-color: var(--dd-outline-variant);
-  overflow-y: auto;
-}
-.box8 > * + * {
-  border-top-width: 1px;
-  border-top-style: solid;
-  border-top-color: var(--dd-outline-variant);
-}
-.unstyledbutton2:hover {
-  background-color: var(--dd-surface);
-}
-.unstyledbutton2:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.unstyledbutton2 {
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.text9 {
-  font-size: var(--mantine-font-size-xs);
-  flex-shrink: 0;
-  border-radius: var(--mantine-radius-sm);
-}
-.text10 {
-  font-size: var(--mantine-font-size-xs);
-  color: var(--mantine-color-dimmed);
   flex-shrink: 0;
 }
 .text11 {

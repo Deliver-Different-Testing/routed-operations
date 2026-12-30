@@ -85,7 +85,7 @@ async function openRoute(page: Page, detail?: Record<string, unknown>) {
   await stub(page, detail);
   await page.goto('/schedules-new');
   await page.getByText('Hamilton Local Chilled').first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
 }
 
 /** Opens leg card i if it is shut. */
@@ -197,12 +197,16 @@ test.describe('UC #1208 retest: Sender area on the origin Depot card', () => {
 
   test('E4 Advanced has no duplicate "Collection zone group" when the Depot card covers it', async ({ page }) => {
     await openRoute(page);
+    // Spec C: Advanced lives on More settings.
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();
     await page.getByRole('button', { name: /^Advanced/ }).click();
     await expect(page.getByLabel('Collection zone group')).toHaveCount(0);
   });
 
   test('E4 client origin keeps the Advanced editor, since it is the only one', async ({ page }) => {
     await openRoute(page, { ...DETAIL, originType: 'client', pickupDepotId: null, pickupDepotName: null, originRegionId: 4, originRegionName: 'Hamilton' });
+    // Spec C: Advanced lives on More settings.
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();
     await page.getByRole('button', { name: /^Advanced/ }).click();
     await expect(page.getByLabel('Collection zone group')).toHaveValue('54');
   });

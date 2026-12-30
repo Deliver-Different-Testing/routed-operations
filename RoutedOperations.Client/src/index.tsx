@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router';
+import { createBrowserRouter, RouterProvider } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import { AuthProvider } from './context/AuthContext';
@@ -9,6 +9,7 @@ import { ConfirmProvider } from './context/ConfirmContext';
 import { GlobalSearchProvider } from './context/GlobalSearchContext';
 import { PwaUpdatePrompt } from './components/common/PwaUpdatePrompt';
 import { AssistantMount } from './components/common/AssistantMount';
+import { DiscardGuardHost } from './components/dialog/discardGuard';
 // Plus Jakarta Sans, the DFRNT brand font, bundled like the Settings app
 // (Configurator) so no Google Fonts request is needed. 300 is the light body
 // text of the home page and menu.
@@ -55,28 +56,38 @@ if (container) {
   loadBootstrap().then(() => mount(container), (e: unknown) => showStartupError(container, e instanceof Error ? e.message : 'The app could not start.'));
 }
 
+function Root() {
+  return (
+    <AuthProvider>
+      <ColorModeProvider>
+        <BrandedApp>
+          <ToastProvider>
+            <ConfirmProvider>
+              <GlobalSearchProvider>
+                <App />
+                <PwaUpdatePrompt />
+                <AssistantMount />
+                <DiscardGuardHost />
+              </GlobalSearchProvider>
+            </ConfirmProvider>
+          </ToastProvider>
+        </BrandedApp>
+      </ColorModeProvider>
+    </AuthProvider>
+  );
+}
+
 function mount(container: HTMLElement) {
+  // A data router with one catch-all route, only so the side-panel discard
+  // guard can use useBlocker for the browser Back button. App keeps its own
+  // <Routes>; no loaders, actions or basename, as with the BrowserRouter
+  // this replaces.
+  const router = createBrowserRouter([{ path: '*', element: <Root /> }]);
   const root = createRoot(container);
   root.render(
     <React.StrictMode>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          <AuthProvider>
-            <ColorModeProvider>
-              <BrandedApp>
-                <ToastProvider>
-                  <ConfirmProvider>
-                    <GlobalSearchProvider>
-                      <App />
-                      <PwaUpdatePrompt />
-                      <AssistantMount />
-                    </GlobalSearchProvider>
-                  </ConfirmProvider>
-                </ToastProvider>
-              </BrandedApp>
-            </ColorModeProvider>
-          </AuthProvider>
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </QueryClientProvider>
     </React.StrictMode>
   );

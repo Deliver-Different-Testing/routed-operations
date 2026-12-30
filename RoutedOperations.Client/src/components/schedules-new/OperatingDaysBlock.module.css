@@ -1,0 +1,6 @@
+/* The block's own toggle already says "Operating days", so the day card's
+   heading is hidden here rather than removed there. Hidden with visibility so
+   the hint beside it stays on the right. */
+.body h3 {
+  visibility: hidden;
+}

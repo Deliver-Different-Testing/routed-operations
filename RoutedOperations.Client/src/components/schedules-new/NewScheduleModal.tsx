@@ -1,6 +1,6 @@
-﻿import { useMemo, useState } from 'react';
+﻿import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Modal } from '../common/Modal';
+import { DrawerShell } from '../dialog/DrawerShell';
 import { scheduleService, type ScheduleGroupUpsertBody } from '../../services/scheduleService';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
 import { bulkPolygonService } from '../../services/bulkPolygonService';
@@ -184,6 +184,17 @@ export function NewScheduleModal({ open, onClose }: Props) {
     setPolygonIds([]);
     onClose();
   };
+
+  // Dirty = any field Create sends differs from the untouched form. The
+  // first render holds the defaults (resetAndClose restores them), so it is
+  // the baseline. Advanced being open is layout, not input.
+  const snapshot = JSON.stringify({
+    name, description, autoBook, isActive, displayName, displayDescription, bookingMode, legs, days,
+    clientMode, clientIds, parentSpeedId, deliveryState, pickupBoxDiscount, dropOffLocationId,
+    applyPickupCutoff, pickupCutoff, pickupPostcodeGroupId, postcodeIds, polygonIds,
+  });
+  const pristine = useRef(snapshot);
+  const dirty = snapshot !== pristine.current;
 
   const togglePolygon = (id: number) =>
     setPolygonIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].sort((a, b) => a - b));
@@ -424,18 +435,19 @@ export function NewScheduleModal({ open, onClose }: Props) {
   };
 
   return (
-    <Modal
-      open={open}
+    <DrawerShell
+      opened={open}
       onClose={resetAndClose}
+      panelKey="new-schedule"
       title="New Schedule"
-      size="4xl"
-      loading={createMut.isPending}
+      dirty={dirty}
+      saving={createMut.isPending}
       loadingMessage="Creating schedule..."
-      footer={
+      footer={(requestClose) => (
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
           <Button variant="neutral" size="sm"
             type="button"
-            onClick={resetAndClose}
+            onClick={requestClose}
           >
             Cancel
           </Button>
@@ -447,7 +459,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
             Create schedule
           </Button>
         </Group>
-      }
+      )}
     >
       {error && (
         <Box mb="sm" fz="xs" c="red" bd="1px solid var(--dd-outline-variant)" bdrs="sm" px="sm" py={8} className={classes.box1}>
@@ -461,6 +473,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
           <TextInput mt={4} w="100%"
             type="text"
             autoFocus
+            data-autofocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="AKL > CHCH Pre 10am Medical"
@@ -917,6 +930,6 @@ export function NewScheduleModal({ open, onClose }: Props) {
         leg (with its per-leg speed override + amount + % of delivery zone
         rate + charging flags), and the Delivery leg's region + speed + zone group + zones.
       </Text>
-    </Modal>
+    </DrawerShell>
   );
 }

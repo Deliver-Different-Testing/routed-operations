@@ -182,7 +182,9 @@ test.describe('UC #1209 / #1206: schedule save feedback', () => {
     await page.goto('/schedules-new');
     await page.getByText(GUARDED.name).first().click();
 
-    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+    // Operating days sit above the tabs now, so there is no tab to click.
+    // FE5: a schedule with days opens with the Operating days block folded.
+    await page.getByTestId('operating-days-toggle').click();
     await page.getByTestId('days-tab-toggle-3').uncheck();
     await page.getByTestId('schedule-modal-save').click();
     await expect(page.getByText('more than one live day row')).toBeVisible();
@@ -191,6 +193,8 @@ test.describe('UC #1209 / #1206: schedule save feedback', () => {
     // been tried, so nothing in the footer may say it failed.
     await page.getByRole('tab', { name: 'Clients', exact: true }).click();
     await page.getByTestId(`configure-override-${OV_CLIENT.clientId}`).click();
+    // Spec C: the unsaved day edit is dropped on the way in, so it asks first.
+    await page.getByRole('button', { name: 'Discard changes' }).click();
     await expect(page.getByTestId('override-modal-save')).toBeVisible();
     await expect(page.getByText('more than one live day row')).toHaveCount(0);
   });
@@ -204,7 +208,9 @@ test.describe('UC #1209 / #1206: schedule save feedback', () => {
     await page.goto('/schedules-new');
     await page.getByText(PER_DAY.name).first().click();
 
-    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+    // Operating days sit above the tabs now, so there is no tab to click.
+    // FE5: a schedule with days opens with the Operating days block folded.
+    await page.getByTestId('operating-days-toggle').click();
     await page.getByTestId('days-tab-toggle-3').uncheck();
     await page.getByTestId('schedule-modal-save').click();
 
@@ -230,7 +236,7 @@ test.describe('UC #1209 / #1206: schedule save feedback', () => {
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page.getByTestId('schedule-modal-save')).toHaveCount(0);
     await page.getByText(PER_DAY.name).first().click();
-    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+    // Operating days sit above the tabs now, so there is no tab to click.
     await expect(page.getByTestId('days-tab-toggle-1')).toBeChecked();
     await expect(page.getByTestId('days-tab-toggle-3')).not.toBeChecked();
     await expect(page.getByTestId('schedule-convert-notice')).toHaveCount(0);
@@ -243,12 +249,16 @@ test.describe('UC #1209 / #1206: schedule save feedback', () => {
     });
     await page.goto('/schedules-new');
     await page.getByText(GUARDED.name).first().click();
-    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+    // Operating days sit above the tabs now, so there is no tab to click.
+    // FE5: a schedule with days opens with the Operating days block folded.
+    await page.getByTestId('operating-days-toggle').click();
     await page.getByTestId('days-tab-toggle-3').uncheck();
     await page.getByTestId('schedule-modal-save').click();
     await expect(page.getByText('more than one live day row')).toBeVisible();
     await page.getByRole('tab', { name: 'Clients', exact: true }).click();
     await page.getByTestId(`configure-override-${OV_CLIENT.clientId}`).click();
+    // Spec C: the unsaved day edit is dropped on the way in, so it asks first.
+    await page.getByRole('button', { name: 'Discard changes' }).click();
     await expect(page.getByTestId('override-modal-save')).toBeVisible();
     await expect(page.getByText('more than one live day row')).toHaveCount(0);
     // make the override dirty if Save is disabled, then save
@@ -270,7 +280,9 @@ test.describe('UC #1209 / #1206: schedule save feedback', () => {
     });
     await page.goto('/schedules-new');
     await page.getByText(GUARDED.name).first().click();
-    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+    // Operating days sit above the tabs now, so there is no tab to click.
+    // FE5: a schedule with days opens with the Operating days block folded.
+    await page.getByTestId('operating-days-toggle').click();
     await page.getByTestId('days-tab-toggle-3').uncheck();
     const before = detailGets.get(GUARDED.id) ?? 0;
     await page.getByTestId('schedule-modal-save').click();
@@ -296,7 +308,9 @@ test.describe('UC #1209 / #1206: schedule save feedback', () => {
     await page.goto('/schedules-new');
     await page.getByText(GUARDED.name).first().click();
 
-    await page.getByRole('tab', { name: 'Operating days', exact: true }).click();
+    // Operating days sit above the tabs now, so there is no tab to click.
+    // FE5: a schedule with days opens with the Operating days block folded.
+    await page.getByTestId('operating-days-toggle').click();
     await page.getByTestId('days-tab-toggle-3').uncheck();
     await page.getByTestId('schedule-modal-save').click();
 

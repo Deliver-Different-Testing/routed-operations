@@ -65,3 +65,79 @@ export function toteSavePayload(
   }
   return { masterBookingId, finalMileDeliveryMode: deliveryMode };
 }
+
+// --- Schedule drawer (FE5) -------------------------------------------------
+// The drawer edits a final-mile route's tote state in place and saves it with
+// PUT /recurring-routes/{id}/master-booking, which changes nothing else on
+// the route. These keep the dirty check, the request body and the failure
+// wording out of the drawer component.
+
+/** One final-mile route's tote state as the drawer shows it. */
+export interface RouteToteDraft {
+  toteScanning: boolean;
+  masterBookingId: number | null;
+  masterLabel: string | null;
+  deliveryMode: FinalMileDeliveryModeValue;
+}
+
+/** The drawer's starting state for a route, the same rule the editor uses. */
+export function toteDraftFromRoute(route: {
+  masterBookingId?: number | null;
+  masterBookingLabel?: string | null;
+  finalMileDeliveryMode?: FinalMileDeliveryModeValue;
+}): RouteToteDraft {
+  return {
+    toteScanning: initialToteScanning(route.masterBookingId),
+    masterBookingId: route.masterBookingId ?? null,
+    masterLabel: route.masterBookingLabel ?? null,
+    deliveryMode: route.finalMileDeliveryMode ?? 1,
+  };
+}
+
+/** True when the operator changed something on this route. The mode only
+ *  counts while a master is picked: without one it is not sent at all. */
+export function isToteDraftChanged(baseline: RouteToteDraft, draft: RouteToteDraft): boolean {
+  if (baseline.toteScanning !== draft.toteScanning) return true;
+  if (baseline.masterBookingId !== draft.masterBookingId) return true;
+  return draft.masterBookingId != null && baseline.deliveryMode !== draft.deliveryMode;
+}
+
+/** Body for the narrow master endpoint. The expected master is the one the
+ *  drawer loaded, so a change made elsewhere since is refused, not overwritten. */
+export function toteMasterBody(baseline: RouteToteDraft, draft: RouteToteDraft): {
+  expectedMasterBookingId: number | null;
+  masterBookingId: number;
+  finalMileDeliveryMode: FinalMileDeliveryModeValue | null;
+} {
+  return {
+    expectedMasterBookingId: baseline.masterBookingId,
+    ...toteSavePayload(draft.toteScanning, draft.masterBookingId, draft.deliveryMode),
+  };
+}
+
+/** Plain words for a route save the server refused. The endpoint's own 400
+ *  and 409 messages are written for operators; anything else (a 500, a
+ *  dropped connection) gets a fixed sentence rather than raw error text. */
+export function routeToteFailureReason(status: number | undefined, serverMessage: string | undefined): string {
+  if ((status === 400 || status === 409) && serverMessage) return serverMessage;
+  if (status === 403) return 'You do not have permission to change routes.';
+  if (status === 404) return 'The route no longer exists.';
+  return 'The server could not save it right now.';
+}
+
+/** A 409 means the route changed elsewhere: saving again would be refused
+ *  the same way, so the drawer does not offer it. */
+export function canRetryRouteTote(status: number | undefined): boolean {
+  return status !== 409 && status !== 404 && status !== 403;
+}
+
+/** The drawer footer message after one or more route saves failed. */
+export function routeToteFailureMessage(
+  scheduleSaved: boolean,
+  failures: { routeName: string; reason: string; canRetry: boolean }[],
+): string {
+  const lead = scheduleSaved ? 'The schedule was saved. ' : '';
+  const parts = failures.map((f) => `Tote scanning on ${f.routeName} was not saved: ${f.reason}`);
+  const retry = failures.some((f) => f.canRetry) ? ' Save again to retry.' : '';
+  return `${lead}${parts.join(' ')}${retry}`;
+}

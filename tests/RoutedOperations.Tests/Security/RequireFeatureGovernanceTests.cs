@@ -158,6 +158,8 @@ public class RequireFeatureGovernanceTests
         (typeof(RecurringRoutesController), nameof(RecurringRoutesController.MatchScheduleCoverage), ["ro-recurring-routes", "ro-polygon-builder"]),   // filters the lookup above, final-mile route setup 4.2
         (typeof(RecurringRoutesController), nameof(RecurringRoutesController.GetAll), ["ro-recurring-routes", "ro-schedules-new", "ro-client-overrides"]),
         (typeof(RecurringRoutesController), nameof(RecurringRoutesController.GetRoster), ["ro-recurring-routes", "ro-schedules-new", "ro-client-overrides"]),
+        // Called from the schedule drawer, but deliberately NOT open to ro-schedules-new: without Recurring Routes the tote state is read-only there.
+        (typeof(RecurringRoutesController), nameof(RecurringRoutesController.SetMasterBooking), ["ro-recurring-routes"]),
         (typeof(RecurringRoutesController), nameof(RecurringRoutesController.GetPolygonShapes), ["ro-recurring-routes", "ro-polygon-builder", "ro-schedules", "ro-schedules-new", "ro-client-overrides"]),
         (typeof(RecurringLinehaulJobsController), "", ["ro-recurring-routes"]),
         (typeof(RecurringLinehaulRostersController), "", ["ro-recurring-routes"]),
@@ -171,6 +173,8 @@ public class RequireFeatureGovernanceTests
         (typeof(SchedulesController), "", ["ro-schedules"]),
         (typeof(SchedulesController), nameof(SchedulesController.GetLookups), ["ro-schedules", "ro-schedules-new", "ro-client-overrides"]),
         (typeof(SchedulesController), nameof(SchedulesController.SearchClients), ["ro-schedules", "ro-schedules-new", "ro-client-overrides"]),
+        (typeof(SchedulesController), nameof(SchedulesController.SearchClientGroups), ["ro-schedules", "ro-schedules-new", "ro-client-overrides"]),
+        (typeof(SchedulesController), nameof(SchedulesController.ListActiveClients), ["ro-schedules", "ro-schedules-new", "ro-client-overrides"]),
         (typeof(SchedulesController), nameof(SchedulesController.ToggleAutoBook), ["ro-schedules", "ro-schedules-new"]),
         (typeof(SchedulesV2Controller), "", ["ro-schedules-new", "ro-client-overrides"]),
         (typeof(SchedulesV2Controller), nameof(SchedulesV2Controller.ListClientOverrides), ["ro-client-overrides"]),

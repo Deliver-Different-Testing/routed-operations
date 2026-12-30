@@ -93,7 +93,7 @@ const refuseDup = (r: Route) => r.fulfill({
 async function openRoute(page: Page) {
   await page.goto('/schedules-new');
   await page.getByText('Hamilton Local Chilled').first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
 }
 
 async function openCard(page: Page, i: number) {
@@ -284,7 +284,7 @@ test('UC #1206: when no set is left to load, opening the schedule again shows an
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(picker).toHaveCount(0);
   await page.getByText('Hamilton Local Chilled').first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
   const reopened = await openCard(page, 0);
   await expect(reopened.getByLabel('Storage state')).toHaveValue('3');
   await reopened.getByLabel('Storage state').selectOption('2');
@@ -306,19 +306,24 @@ test('UC #1206: a refusal that lands after the modal is closed still drops the c
   await depot.getByLabel('Storage state').selectOption('3');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(() => saves.length).toBe(1);
-  // The overlay blocks Cancel and Escape during a save; a click outside still closes.
+  // Spec C: the drawer cannot be closed while its save is in flight (the
+  // DrawerShell rule), so a click outside leaves it open.
   await page.mouse.click(5, 300);
-  await expect(page.getByTestId('schedule-modal-save')).toHaveCount(0);
+  await expect(page.getByTestId('schedule-modal-save')).toHaveCount(1);
 
   // Somebody else changed the rows; only then does the refusal arrive.
   Object.assign(server, { storageState: 3, dayWindows: [day(21, 1), day(22, 2)] });
   const refused = page.waitForResponse((res) => res.status() === 400);
   release();
   await refused;
-  await expect(page.getByText(/Schedule #\d+ was not saved/)).toBeVisible();
+  await expect(page.getByTestId('dup-row-picker')).toBeVisible();
+  // Leave without picking; the cached schedule must not survive the refusal.
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(page.getByTestId('schedule-modal-save')).toHaveCount(0);
 
   await page.getByText('Hamilton Local Chilled').first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
   const reopened = await openCard(page, 0);
   await expect(reopened.getByLabel('Storage state')).toHaveValue('3');
   await expect(page.getByTestId('dup-row-picker')).toHaveCount(0);

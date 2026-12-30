@@ -167,6 +167,20 @@ public record UpsertRouteRequest(
     // turn it off by omission.
     bool? LinkedSchedulesOnly = null);
 
+/// <summary>Change only the tote scanning of a final-mile route: its master
+/// booking and delivery mode. Used by the schedule drawer's delivery leg, so a
+/// tote change there cannot replace the rest of the route the way the full PUT
+/// does.
+///
+/// ExpectedMasterBookingId is the master the caller saw (null or 0 = none).
+/// When the route has another master by now, nothing is changed.
+/// MasterBookingId follows the PUT's rules: 0 clears, a booking id promotes it.
+/// Null FinalMileDeliveryMode leaves the mode alone.</summary>
+public record SetRouteMasterBookingRequest(
+    int? ExpectedMasterBookingId,
+    int MasterBookingId,
+    byte? FinalMileDeliveryMode = null);
+
 /// <summary>Copy an existing route's geometry + defaults into a new route.
 /// Null ScheduleIds means "keep the source's schedules"; empty list means
 /// "start with no schedules".</summary>

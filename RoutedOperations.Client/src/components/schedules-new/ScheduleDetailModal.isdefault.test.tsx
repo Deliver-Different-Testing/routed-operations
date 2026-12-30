@@ -135,6 +135,12 @@ function renderModal() {
   );
 }
 
+
+// Spec C: the drawer opens on Route schedule, so "Who can book" (Clients tab)
+// is one click away.
+async function showClientsTab() {
+  await userEvent.click(await screen.findByRole('tab', { name: 'Clients' }));
+}
 describe('Schedule detail modal - who can book this schedule (spec 6.1)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -145,6 +151,7 @@ describe('Schedule detail modal - who can book this schedule (spec 6.1)', () => 
     // "Specific clients" here, which contradicted the header.
     installHandlers(detail());
     renderModal();
+    await showClientsTab();
 
     const all = await screen.findByTestId('who-can-book-all-clients');
     const specific = screen.getByTestId('who-can-book-specific-clients');
@@ -157,6 +164,7 @@ describe('Schedule detail modal - who can book this schedule (spec 6.1)', () => 
   it('selects Specific clients when the header says so, with the same client count', async () => {
     installHandlers(detail({ isDefault: false }));
     renderModal();
+    await showClientsTab();
 
     expect(await screen.findByTestId('who-can-book-specific-clients')).toBeChecked();
     expect(screen.getByTestId('who-can-book-all-clients')).not.toBeChecked();
@@ -166,6 +174,7 @@ describe('Schedule detail modal - who can book this schedule (spec 6.1)', () => 
     installHandlers(detail());
     const user = userEvent.setup();
     renderModal();
+    await showClientsTab();
 
     const specific = await screen.findByTestId('who-can-book-specific-clients');
     expect(specific).toBeEnabled();      // it was `disabled` before 6.1
@@ -190,6 +199,7 @@ describe('Schedule detail modal - who can book this schedule (spec 6.1)', () => 
     installHandlers(detail({ clientIds: [], clientCodes: [], clientNames: [], clientLinkedUtcs: [] }));
     const user = userEvent.setup();
     renderModal();
+    await showClientsTab();
 
     await user.click(await screen.findByTestId('who-can-book-specific-clients'));
     const save = screen.getByRole('button', { name: /^Save/ });
@@ -209,6 +219,7 @@ describe('Schedule detail modal - hide default schedules (D2)', () => {
   it('is not offered on a default schedule', async () => {
     installHandlers(detail());
     renderModal();
+    await showClientsTab();
     await screen.findByTestId('who-can-book-all-clients');
     expect(screen.queryByTestId('block-defaults-checkbox')).toBeNull();
   });
@@ -217,6 +228,7 @@ describe('Schedule detail modal - hide default schedules (D2)', () => {
     installHandlers(detail({ isDefault: false, blockDefaults: true }));
     const user = userEvent.setup();
     renderModal();
+    await showClientsTab();
 
     const box = await screen.findByTestId('block-defaults-checkbox');
     expect(box).toBeChecked();
@@ -248,7 +260,10 @@ describe('Schedule detail modal - operating days (M12)', () => {
     installHandlers(detail(twoDays));
     const user = userEvent.setup();
     renderModal();
-    await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
+    // Operating days sit above the tabs and open folded for a schedule with
+    // days (FE5), so unfold the block first; no tab click.
+    await user.click(await screen.findByTestId('operating-days-toggle'));
+    await screen.findByTestId('days-tab-tick-mon-fri');
 
     const titles = screen.getAllByTitle(/^(Cut-off day|Cut-off time|Delivery window start|Delivery window end)$/)
       .slice(0, 4)
@@ -266,7 +281,10 @@ describe('Schedule detail modal - operating days (M12)', () => {
     }));
     const user = userEvent.setup();
     renderModal();
-    await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
+    // Operating days sit above the tabs and open folded for a schedule with
+    // days (FE5), so unfold the block first; no tab click.
+    await user.click(await screen.findByTestId('operating-days-toggle'));
+    await screen.findByTestId('days-tab-tick-mon-fri');
     fireEvent.change(screen.getByTestId('days-tab-delivery-end-1'), { target: { value: '18:00' } });
 
     const save = screen.getByRole('button', { name: /^Save/ });
@@ -282,7 +300,10 @@ describe('Schedule detail modal - operating days (M12)', () => {
     installHandlers(detail(twoDays));
     const user = userEvent.setup();
     renderModal();
-    await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
+    // Operating days sit above the tabs and open folded for a schedule with
+    // days (FE5), so unfold the block first; no tab click.
+    await user.click(await screen.findByTestId('operating-days-toggle'));
+    await screen.findByTestId('days-tab-tick-mon-fri');
     await user.click(screen.getByTestId('days-tab-copy-monday'));
 
     const save = screen.getByRole('button', { name: /^Save/ });
@@ -302,7 +323,10 @@ describe('Schedule detail modal - operating days (M12)', () => {
     installHandlers(detail(twoDays));
     const user = userEvent.setup();
     renderModal();
-    await user.click(await screen.findByRole('tab', { name: 'Operating days' }));
+    // Operating days sit above the tabs and open folded for a schedule with
+    // days (FE5), so unfold the block first; no tab click.
+    await user.click(await screen.findByTestId('operating-days-toggle'));
+    await screen.findByTestId('days-tab-tick-mon-fri');
     await user.click(screen.getByRole('button', { name: 'Tick Mon to Fri' }));
 
     const save = screen.getByRole('button', { name: /^Save/ });

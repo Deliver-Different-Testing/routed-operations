@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   TOTE_NEEDS_MASTER_MESSAGE,
+  canRetryRouteTote,
   checkToteSave,
   initialToteScanning,
+  isToteDraftChanged,
+  routeToteFailureMessage,
+  routeToteFailureReason,
+  toteDraftFromRoute,
+  toteMasterBody,
   toteSavePayload,
 } from './finalMileTote';
 
@@ -99,5 +105,66 @@ describe('switch on, master changed', () => {
 
   it('a route that never had a master still sends masterBookingId 0 with the switch off: same payload as develop', () => {
     expect(toteSavePayload(false, null, 1)).toEqual({ masterBookingId: 0, finalMileDeliveryMode: null });
+  });
+});
+
+// FE5: the schedule drawer edits a route's tote state and saves it through the
+// narrow master endpoint. Dirty decides whether Save sends the route at all;
+// the body's expected master is what stops a stale drawer overwriting a
+// change made on the route since it was opened.
+describe('drawer tote draft', () => {
+  const withMaster = toteDraftFromRoute({ masterBookingId: 900, masterBookingLabel: 'J900 - Lab', finalMileDeliveryMode: 2 });
+  const without = toteDraftFromRoute({ masterBookingId: null });
+
+  it('starts from the route the same way the editor does', () => {
+    expect(withMaster).toEqual({ toteScanning: true, masterBookingId: 900, masterLabel: 'J900 - Lab', deliveryMode: 2 });
+    expect(without).toEqual({ toteScanning: false, masterBookingId: null, masterLabel: null, deliveryMode: 1 });
+  });
+
+  it('is not dirty until something changes, so an untouched route is never sent', () => {
+    expect(isToteDraftChanged(withMaster, { ...withMaster })).toBe(false);
+    expect(isToteDraftChanged(without, { ...without })).toBe(false);
+  });
+
+  it('is dirty when the switch, the master or the mode with a master changes', () => {
+    expect(isToteDraftChanged(withMaster, { ...withMaster, toteScanning: false })).toBe(true);
+    expect(isToteDraftChanged(withMaster, { ...withMaster, masterBookingId: 901 })).toBe(true);
+    expect(isToteDraftChanged(withMaster, { ...withMaster, deliveryMode: 1 })).toBe(true);
+  });
+
+  it('ignores the mode while no master is picked, since it is not sent', () => {
+    expect(isToteDraftChanged(without, { ...without, deliveryMode: 2 })).toBe(false);
+  });
+
+  it('sends the master the drawer loaded as the expected one', () => {
+    expect(toteMasterBody(withMaster, { ...withMaster, toteScanning: false }))
+      .toEqual({ expectedMasterBookingId: 900, masterBookingId: 0, finalMileDeliveryMode: null });
+    expect(toteMasterBody(without, { ...without, toteScanning: true, masterBookingId: 950, deliveryMode: 2 }))
+      .toEqual({ expectedMasterBookingId: null, masterBookingId: 950, finalMileDeliveryMode: 2 });
+  });
+});
+
+describe('drawer route save failure wording', () => {
+  it('passes the endpoint own 400 and 409 words through', () => {
+    expect(routeToteFailureReason(409, 'Changed by someone else.')).toBe('Changed by someone else.');
+    expect(routeToteFailureReason(400, 'Only final-mile.')).toBe('Only final-mile.');
+  });
+
+  it('never shows raw error text for anything else', () => {
+    expect(routeToteFailureReason(500, 'HTTP 500 at /recurring-routes/7/master-booking'))
+      .toBe('The server could not save it right now.');
+    expect(routeToteFailureReason(undefined, 'Failed to fetch')).toBe('The server could not save it right now.');
+  });
+
+  it('says the schedule was saved and the route was not, and offers a retry', () => {
+    expect(routeToteFailureMessage(true, [{ routeName: 'North', reason: 'The server could not save it right now.', canRetry: true }]))
+      .toBe('The schedule was saved. Tote scanning on North was not saved: The server could not save it right now. Save again to retry.');
+  });
+
+  it('does not offer a retry that would be refused the same way', () => {
+    expect(canRetryRouteTote(409)).toBe(false);
+    expect(canRetryRouteTote(500)).toBe(true);
+    expect(routeToteFailureMessage(false, [{ routeName: 'North', reason: 'Changed by someone else.', canRetry: false }]))
+      .toBe('Tote scanning on North was not saved: Changed by someone else.');
   });
 });

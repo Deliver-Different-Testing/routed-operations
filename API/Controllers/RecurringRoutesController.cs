@@ -120,6 +120,59 @@ public class RecurringRoutesController(RecurringRouteService routes) : BaseContr
         }
     }
 
+    /// <summary>
+    /// Tote scanning only (schedule drawer, delivery leg): changes the master
+    /// booking and delivery mode of a final-mile route and nothing else on it
+    /// but UpdatedAt / UpdatedBy. The full PUT replaces the whole route, so the
+    /// drawer cannot use it without risking someone else's route edit.
+    ///
+    /// No roster re-apply: the PUT does that only when the default target or
+    /// Active changes, and this action changes neither, so there are no
+    /// jobsUpdated / jobsPending counts to report.
+    ///
+    /// 400 for a first-mile route or a linehaul master, 409 when the route's
+    /// master is no longer the one the caller saw, 404 for no route.
+    /// </summary>
+    [HttpPut("{id:int}/master-booking")]
+    // Only the route owners' switch: the schedule drawer calls this, but a user
+    // without Recurring Routes sees the state read-only there.
+    [RequireFeature("ro-recurring-routes")]
+    [Authorize(Policy = "RouteBuilder.Admin")]
+    public async Task<IActionResult> SetMasterBooking(int id, [FromBody] SetRouteMasterBookingRequest req)
+    {
+        var messageId = Guid.NewGuid();
+        if (!ModelState.IsValid)
+        {
+            return HandleInvalidModelState(messageId);
+        }
+
+        Log.Information("({Method} {Path})({MessageId}) expected={Expected} master={Master} mode={Mode}",
+            Request.Method, Request.Path, messageId, req.ExpectedMasterBookingId, req.MasterBookingId, req.FinalMileDeliveryMode);
+        try
+        {
+            var updated = await routes.SetMasterBookingAsync(id, req);
+            if (updated is null)
+            {
+                Log.Warning("Response ({MessageId}): route {Id} not found", messageId, id);
+                return NotFound();
+            }
+
+            Log.Information("Response ({MessageId}): route {Id} master={Master} mode={Mode}",
+                messageId, id, updated.MasterBookingId, updated.FinalMileDeliveryMode);
+            return Ok(new { response = updated });
+        }
+        catch (RouteMasterChangedException ex)
+        {
+            Log.Warning("Response ({MessageId}): {Message}", messageId, ex.Message);
+            return Conflict(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            Log.Warning("Response ({MessageId}): {Message}", messageId, ex.Message);
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpPost("{sourceRouteId:int}/copy")]
     [Authorize(Policy = "RouteBuilder.Admin")]
     public async Task<IActionResult> Copy(int sourceRouteId, [FromBody] CopyRouteRequest req)

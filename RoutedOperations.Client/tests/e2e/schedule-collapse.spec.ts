@@ -277,6 +277,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page);
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     const input = page.getByTestId('schedule-occurrences-ahead-input');
     await expect(input).toBeVisible();
@@ -293,6 +294,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page);
     await page.goto('/schedules-new');
     await page.getByText('Old Shape Varying Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     await expect(page.getByTestId('schedule-occurrences-ahead-input')).toHaveCount(0);
     await expect(page.getByTestId('schedule-occurrences-ahead-unavailable'))
@@ -306,6 +308,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page);
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     const input = page.getByTestId('schedule-occurrences-ahead-input');
     await input.fill('61');
@@ -323,6 +326,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page, { onSave: (b) => saves.push(b) });
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     await page.getByTestId('schedule-occurrences-ahead-input').fill('9');
     await page.getByTestId('schedule-modal-save').click();
@@ -342,6 +346,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page, { onSave: (b) => saves.push(b) });
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     await page.getByTestId('schedule-occurrences-ahead-input').fill('');
     await page.getByTestId('schedule-modal-save').click();
@@ -357,6 +362,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page);
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     const preview = page.getByTestId('schedule-occurrences-preview');
     await expect(preview).toContainText('Next runs offered');
@@ -373,6 +379,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page, { onPreview: (n) => asked.push(n) });
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
     await expect(page.getByTestId('schedule-occurrences-preview')).toContainText('Tue, 13 Oct');
 
     await page.getByTestId('schedule-occurrences-ahead-input').fill('2');
@@ -396,6 +403,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page);
     await page.goto('/schedules-new');
     await page.getByText('Old Shape Varying Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     await expect(page.getByTestId('schedule-occurrences-ahead-input')).toHaveCount(0);
     await expect(page.getByTestId('schedule-occurrences-preview')).toContainText('Tue, 13 Oct');
@@ -405,6 +413,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page, { emptyPreview: true });
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     await expect(page.getByTestId('schedule-occurrences-preview'))
       .toContainText('No runs in the next 60 days');
@@ -419,6 +428,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page, { refusalOnSave: 'WindowVariesByDay;' });
     await page.goto('/schedules-new');
     await page.getByText('Collapsed Weekday Run').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     await page.getByTestId('schedule-occurrences-ahead-input').fill('4');
     await page.getByTestId('schedule-modal-save').click();
@@ -444,6 +454,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page, { withOverride: true });
     await page.goto('/schedules-new');
     await page.getByText('ACME').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     // The client's own number, editable, seeded from their override.
     const clientInput = page.getByTestId('override-occurrences-ahead');
@@ -471,6 +482,7 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await stubApis(page, { withOverride: true });
     await page.goto('/schedules-new');
     await page.getByText('ACME').first().click();
+    await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     const clientInput = page.getByTestId('override-occurrences-ahead');
     await clientInput.fill('61');

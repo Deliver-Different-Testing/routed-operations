@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Modal } from '../common/Modal';
+import { DrawerShell } from '../dialog/DrawerShell';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
 import type { ScheduleGroupSummary } from '../../services/scheduleService';
 import { schedulesV2Keys } from '../../hooks/queries/useSchedulesV2';
@@ -32,16 +32,19 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
   const [activate, setActivate] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const seedName = source ? `${source.name ?? `Schedule #${source.scheduleId}`} (copy)` : '';
+
   useEffect(() => {
-    if (source) {
-      setNewName(`${source.name ?? `Schedule #${source.scheduleId}`} (copy)`);
-    } else {
-      setNewName('');
-    }
+    setNewName(seedName);
     setCopyClientLinks(false);
     setActivate(false);
     setError(null);
+    // seedName follows source.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source]);
+
+  // Anything the operator changed would be lost by closing.
+  const dirty = source != null && (newName !== seedName || copyClientLinks || activate);
 
   const copyMut = useMutation({
     mutationFn: (name: string) =>
@@ -64,19 +67,20 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
   };
 
   return (
-    <Modal
-      open={source != null}
+    <DrawerShell
+      opened={source != null}
       onClose={onClose}
+      panelKey="copy-schedule"
       title={source ? `Copy schedule #${source.scheduleId}` : 'Copy schedule'}
-      size="2xl"
-      loading={copyMut.isPending}
+      dirty={dirty}
+      saving={copyMut.isPending}
       loadingMessage="Copying schedule..."
-      footer={
+      footer={(requestClose) => (
         <Group gap={8} justify="flex-end" wrap="nowrap" w="100%">
           {error && <Text component="span" fz="xs" c="red" mr="auto">{error}</Text>}
           <Button variant="neutral" size="sm"
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
           >
             Cancel
           </Button>
@@ -88,7 +92,7 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
             Copy
           </Button>
         </Group>
-      }
+      )}
     >
       {source && (
         <Box className={classes.box1}>
@@ -109,6 +113,7 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
             <TextInput mt={4} w="100%"
               type="text"
               autoFocus
+              data-autofocus
               value={newName}
               onChange={(e) => { setNewName(e.target.value); setError(null); }}
               onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
@@ -144,6 +149,6 @@ export function CopyScheduleModal({ source, onClose, onSuccess }: Props) {
           </Text>
         </Box>
       )}
-    </Modal>
+    </DrawerShell>
   );
 }

@@ -1,0 +1,63 @@
+.box {
+  border-color: var(--dd-outline-variant);
+  background-color: var(--dd-surface-container);
+}
+.box > * + * {
+  margin-top: 0.75rem;
+}
+.switchLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+  color: var(--mantine-color-text);
+  cursor: pointer;
+}
+.hint {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+.masterRow {
+  border-color: var(--dd-outline-variant);
+}
+.textColour {
+  color: var(--mantine-color-text);
+}
+.dimmed {
+  color: var(--mantine-color-dimmed);
+}
+.noShrink {
+  flex-shrink: 0;
+}
+.results {
+  border-color: var(--dd-outline-variant);
+  overflow-y: auto;
+}
+.results > * + * {
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: var(--dd-outline-variant);
+}
+.result:hover {
+  background-color: var(--dd-surface);
+}
+.result:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.result {
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.badge {
+  font-size: var(--mantine-font-size-xs);
+  flex-shrink: 0;
+  border-radius: var(--mantine-radius-sm);
+}
+.otherRoute {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  flex-shrink: 0;
+}

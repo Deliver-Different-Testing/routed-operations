@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import {
   schedulesV2Service,
@@ -52,7 +52,9 @@ export const schedulesV2Keys = {
     pageSize: number,
     depots = '',
     hideAllClients = false,
-  ) => ['schedules-v2-list', tenantId, type, q, clientId, clientIds, page, pageSize, depots, hideAllClients] as const,
+    active = '',
+    speedIds = '',
+  ) => ['schedules-v2-list', tenantId, type, q, clientId, clientIds, page, pageSize, depots, hideAllClients, active, speedIds] as const,
   bundles: (tenantId: string | number) => ['schedules-v2-bundles', tenantId] as const,
   bundle: (tenantId: string | number, bundleId: number) => ['schedules-v2-bundle', tenantId, bundleId] as const,
   detail: (tenantId: string | number, scheduleId: number) =>
@@ -93,6 +95,8 @@ export function useSchedulesV2List(filters?: SchedulesV2Filters) {
       filters?.pageSize ?? 0,
       (filters?.depots ?? []).join('|'),
       filters?.hideAllClients ?? false,
+      filters?.active ?? '',
+      (filters?.speedIds ?? []).join(','),
     ),
     queryFn: () => schedulesV2Service.list(filters),
     // Schedule state changes at operator pace, not machine pace. 30s
@@ -126,14 +130,37 @@ export function useSchedulesV2Bundle(bundleId: number | null) {
   });
 }
 
+/** Key of the list's row switches (Active, AutoBook); variables carry `id`. */
+export const scheduleRowSwitchKey = ['schedules-v2-row-switch'] as const;
+
+/** Resolves once no row switch is still saving for this schedule. The drawer's
+ *  Save sends both switches, so a detail read before the switch lands would
+ *  write the old value back. */
+function rowSwitchSettled(qc: QueryClient, scheduleId: number): Promise<void> {
+  const saving = () => qc.isMutating({
+    mutationKey: scheduleRowSwitchKey,
+    predicate: (m) => (m.state.variables as { id: number } | undefined)?.id === scheduleId,
+  }) > 0;
+  return new Promise((resolve) => {
+    if (!saving()) { resolve(); return; }
+    const stop = qc.getMutationCache().subscribe(() => {
+      if (!saving()) { stop(); resolve(); }
+    });
+  });
+}
+
 /** Full detail for one schedule, used by the read-only edit modal.
  *  Enabled only when scheduleId is a positive integer so opening the
  *  page without a row selected doesn't fire a bogus fetch. */
 export function useSchedulesV2Detail(scheduleId: number | null) {
   const user = useAuth();
+  const qc = useQueryClient();
   return useQuery({
     queryKey: schedulesV2Keys.detail(user.currentTenantId ?? 0, scheduleId ?? 0),
-    queryFn: () => schedulesV2Service.getById(scheduleId!),
+    queryFn: async () => {
+      await rowSwitchSettled(qc, scheduleId!);
+      return schedulesV2Service.getById(scheduleId!);
+    },
     enabled: scheduleId != null && scheduleId > 0,
     // Detail is opened on demand and modal is short-lived; keep the
     // cache long enough to survive a close+reopen loop without a

@@ -285,6 +285,9 @@ interface Props {
   onExpandedChange?: (i: number | null) => void;
   /** The route picture's icon for this leg, drawn before its text. */
   legIcon?: (leg: Leg, index: number) => ReactNode;
+  /** Extra content shown under a leg card, inside its frame (the schedule
+   *  drawer nests the leg's recurring routes here). Display only. */
+  legExtra?: (leg: Leg, index: number) => ReactNode;
 }
 
 const NEW_LEG: Record<LegType, Leg> = {
@@ -318,6 +321,7 @@ export function ChainBuilder({
   expanded: expandedProp,
   onExpandedChange,
   legIcon,
+  legExtra,
 }: Props) {
   const [expandedOwn, setExpandedOwn] = useState<number | null>(0);
   const expanded = expandedProp !== undefined ? expandedProp : expandedOwn;
@@ -662,6 +666,7 @@ export function ChainBuilder({
                     />
                   </Box>
                 )}
+                {legExtra?.(leg, i)}
               </Box>
             </div>
             {/* Chevron connector between legs (Steve's mockup shows a

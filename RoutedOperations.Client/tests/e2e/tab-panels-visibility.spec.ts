@@ -30,6 +30,8 @@ async function stubApi(page: Page) {
       postcodeGroups: [], linehaulRuns: [], zoneNumbers: [], storageStates: [],
       deliveryStates: [], pickupBoxDiscounts: [],
     }));
+  // Coming back to Postcode Groups reloads the group list (UC 1207).
+  await page.route('**/api/territory/postcode-groups', (r) => json(r, [GROUP]));
   await page.route('**/api/territory/bootstrap', (r) =>
     json(r, {
       countryCode: 'NZ',
