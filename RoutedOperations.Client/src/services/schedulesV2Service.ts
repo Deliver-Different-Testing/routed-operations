@@ -27,6 +27,11 @@ export interface SchedulesV2Filters {
   /** SP2: with clientIds/clientId set, the server drops the base "All
    *  clients" schedules before paging. Ignored without a client view. */
   hideAllClients?: boolean;
+  /** Active view, filtered on the server before total and paging. Omitted =
+   *  all, so callers that do not pass it keep getting every schedule. */
+  active?: 'active' | 'inactive' | 'all';
+  /** Speed ids (the summary row's SpeedId). Sent as CSV. */
+  speedIds?: number[];
   /** 0-indexed page number. Only applies when `pageSize > 0`. */
   page?: number;
   /** Server-side pagination window. `0` = return everything (back-
@@ -54,6 +59,8 @@ export interface ScheduleBundle {
   clientCount: number;
   scheduleIds: number[];
   scheduleNames: string[];
+  createdUtc?: string | null;
+  createdBy?: string | null;
 }
 
 /** One member row of GET /api/v2/schedule-bundles/{id}. */
@@ -118,6 +125,10 @@ export const schedulesV2Service = {
           ? filters.depots.join('|')
           : undefined,
         hideAllClients: filters?.hideAllClients ? 'true' : undefined,
+        active: filters?.active,
+        speedIds: filters?.speedIds && filters.speedIds.length > 0
+          ? filters.speedIds.join(',')
+          : undefined,
         page: filters?.page ?? undefined,
         pageSize: filters?.pageSize ?? undefined,
       })}`,

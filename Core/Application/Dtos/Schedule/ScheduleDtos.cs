@@ -153,7 +153,14 @@ public record ScheduleGroupDto(
     List<DayZoneSetDto> DayZoneSets = null,
     /// <summary>D2: header BlockDefaults. True on a non-default schedule
     /// hides same-lane defaults from its linked clients.</summary>
-    bool BlockDefaults = false);
+    bool BlockDefaults = false,
+    /// <summary>BE1: header audit, UTC (serialised with Z). UpdatedUtc /
+    /// UpdatedBy are NULL until the first change after the migration, and
+    /// on a new or copied schedule.</summary>
+    DateTime? CreatedUtc = null,
+    string CreatedBy = null,
+    DateTime? UpdatedUtc = null,
+    string UpdatedBy = null);
 
 /// <summary>One live day row's active delivery zones (M4 / B4).</summary>
 public record DayZoneSetDto(
@@ -353,7 +360,11 @@ public record ScheduleGroupSummaryDto(
     /// </summary>
     bool IsDefault = true,
     /// <summary>D2: header BlockDefaults, for the list badge.</summary>
-    bool BlockDefaults = false);
+    bool BlockDefaults = false,
+    /// <summary>BE1: last change to the schedule, UTC (Z). NULL = not
+    /// changed since the migration.</summary>
+    DateTime? UpdatedUtc = null,
+    string UpdatedBy = null);
 
 /// <summary>
 /// One nested override-row entry under a base schedule in the Schedules
@@ -389,7 +400,10 @@ public record ScheduleBundleDto(
     int[] ScheduleIds,
     /// <summary>Names of the bundle's members in ID order. Same length as
     /// ScheduleIds. Useful for the Bundles tab expanded-row chips.</summary>
-    string[] ScheduleNames);
+    string[] ScheduleNames,
+    /// <summary>BE1: tblBulkRunScheduleBundle.CreatedUtc, UTC (Z).</summary>
+    DateTime? CreatedUtc = null,
+    string CreatedBy = null);
 
 /// <summary>
 /// One member schedule inside a bundle, for the bundle modal (Steve
@@ -431,7 +445,22 @@ public record ScheduleBundleDetailDto(
     string Description,
     bool IsActive,
     List<ScheduleBundleMemberDto> Members,
-    List<ScheduleBundleClientDto> Clients);
+    List<ScheduleBundleClientDto> Clients,
+    /// <summary>BE1: tblBulkRunScheduleBundle.CreatedUtc, UTC (Z).</summary>
+    DateTime? CreatedUtc = null,
+    string CreatedBy = null);
+
+/// <summary>
+/// BE1: one client group for the Attach clients picker
+/// (GET /api/schedules/client-groups). GroupId is tucClient.ucclGroupID,
+/// which is the head client's ucclID; Name and Code are the head client's.
+/// ClientIds are the group's active clients the caller can see, ascending.
+/// </summary>
+public record ClientGroupDto(
+    int GroupId,
+    string Name,
+    string Code,
+    int[] ClientIds);
 
 /// <summary>
 /// One row of "the schedules this client can actually book" per Steve's

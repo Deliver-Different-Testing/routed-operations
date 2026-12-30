@@ -2,17 +2,35 @@ import { ExternalLink, UserPlus } from 'lucide-react';
 import { LoadingState } from '../common/LoadingState';
 import { IconPlane } from '@tabler/icons-react';
 import { Icon } from '../common/icon/Icon';
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Modal } from '../common/Modal';
+import { DrawerShell } from '../dialog/DrawerShell';
+import { DISCARD_QUESTION } from '../dialog/discardGuard';
+import { useConfirm } from '../../context/ConfirmContext';
+import { ScheduleAuditLine } from './ScheduleAuditLine';
+import { OperatingDaysBlock, operatingDaysSummary } from './OperatingDaysBlock';
 import { legBooksNothing, schedulesV2Keys, useLegCheck, useScheduleOccurrences, useSchedulesV2Detail } from '../../hooks/queries/useSchedulesV2';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
 import { scheduleService, type DuplicateDayRowConflict, type DuplicateDayRowPick, type ScheduleGroup, type ScheduleGroupUpsertBody, type ScheduleLinehaul } from '../../services/scheduleService';
 import {
   recurringRouteService,
+  RouteDirection,
   type RecurringRoute,
+  type RouteDirectionValue,
   type RouteRosterEntry,
 } from '../../services/recurringRouteService';
+import {
+  canRetryRouteTote,
+  checkToteSave,
+  isToteDraftChanged,
+  routeToteFailureMessage,
+  routeToteFailureReason,
+  toteDraftFromRoute,
+  toteMasterBody,
+  type RouteToteDraft,
+} from '../../lib/finalMileTote';
+import { FinalMileToteFields } from '../recurring-routes/FinalMileToteFields';
+import { usePageAccess } from '../../hooks/queries/useVisibleFeatures';
 import {
   linehaulService,
   LinehaulMode,
@@ -21,8 +39,8 @@ import {
 } from '../../services/linehaulService';
 import { bulkPolygonService, type BulkPolygon } from '../../services/bulkPolygonService';
 import { polygonsForApp } from '../../lib/polygonAppFilter';
-import { advancedOwnsPickupGroup, deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
-import { ChainBuilderWithPicture } from './chain-picture/ChainBuilderWithPicture';
+import { advancedOwnsPickupGroup, ChainBuilder, deriveOriginFromLegs, legDepotIds, type Leg, type DepotLeg, type LinehaulLeg } from './ChainBuilder';
+import { useRoutePicture, type RoutePicture } from './chain-picture/ChainBuilderWithPicture';
 import { hasInactiveDepot, INACTIVE_DEPOT_MESSAGE, INACTIVE_DEPOT_OVERRIDE_MESSAGE } from '../../lib/depotOptions';
 import { firstLinehaulPricingError } from '../../lib/linehaulLegRules';
 // Kevin 2026-09-25: `<ClientOverrideEditor>` popup is retired as an
@@ -49,7 +67,7 @@ import { ApiError, messageWithRef } from '../../services/api';
 import { DuplicateRowPicker } from './DuplicateRowPicker';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
 import { clientsService, type ClientGeocodeResult } from '../../services/clientsService';
-import { Checkbox, NativeSelect, Radio, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
+import { Checkbox, NativeSelect, Radio, Switch, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
 import { Button } from '../common/Button';
 import classes from './ScheduleDetailModal.module.css';
 import { convertNoticeText } from './convertRefusalText';
@@ -72,9 +90,15 @@ import { convertNoticeText } from './convertRefusalText';
 // LINEHAUL legs; recurring routes are edited on the Recurring Routes
 // page).
 
-type ModalTab = 'clients' | 'route' | 'days' | 'coverage' | 'roster';
+// Drawer redesign (spec part C): Route schedule / Clients / Coverage / More
+// settings. Operating days moved above the tabs and the Roster tab's cards
+// moved into the legs they belong to.
+type ModalTab = 'route' | 'clients' | 'coverage' | 'more';
 
 const DAY_NAMES = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** The save refusal that concerns the Operating days block, so a folded block opens to show it. */
+const NO_DAYS_ERROR = 'Enable at least one operating day.';
 
 
 /**
@@ -467,7 +491,7 @@ export function ScheduleDetailModal({
   overrideMode = null,
 }: Props) {
   const isOverride = overrideMode != null;
-  const [tab, setTab] = useState<ModalTab>('clients');
+  const [tab, setTab] = useState<ModalTab>('route');
   const query = useSchedulesV2Detail(scheduleId);
   const data = query.data;
   const qc = useQueryClient();
@@ -533,6 +557,17 @@ export function ScheduleDetailModal({
   // Not an error: the save succeeded, the schedule just stayed on one row
   // per day. Held so the modal can say so instead of closing silently.
   const [convertNotice, setConvertNotice] = useState<string | null>(null);
+  // FE5: tote scanning edits on the delivery leg's final-mile routes, keyed by
+  // route id. The baseline is the route as it was at the first edit, so a
+  // background refetch cannot move the master the save says it expects.
+  const [toteEdits, setToteEdits] = useState<Record<number, { baseline: RouteToteDraft; draft: RouteToteDraft }>>({});
+  // Its own slot, not saveError: the reseed after a saved schedule clears
+  // saveError, and this message has to outlive that.
+  const [routeSaveError, setRouteSaveError] = useState<string | null>(null);
+  /** Routes whose tote save the server refused for good (changed elsewhere,
+   *  gone, no access). Sending the same edit again would be refused again. */
+  const [refusedToteRoutes, setRefusedToteRoutes] = useState<ReadonlySet<number>>(new Set());
+  const [routesSaving, setRoutesSaving] = useState(false);
   const [seededForId, setSeededForId] = useState<number | null>(null);
   // Tier 2 - Collection zone group + individual postcodes + coverage
   // polygons. Editable on the detail modal write-side, mirroring the
@@ -644,6 +679,63 @@ export function ScheduleDetailModal({
      formPickupCutoff, formPostcodeIds, formPolygonIds],
   );
   const isDirty = initialSnapshot !== '' && currentSnapshot !== initialSnapshot;
+  // Override mode saves the ov* fields (the override PUT), which isDirty does
+  // not see. Their baseline is taken once the override seed has landed, so
+  // opening an override and touching nothing is clean.
+  const ovSnapshot = useMemo(
+    () => JSON.stringify({
+      ovIsActive, ovDisplayName, ovOccurrencesAhead, ovDisplayDescription,
+      ovWeekDays, ovCutoffDay, ovCutoffTime,
+      ovCollSpeedId, ovCollZoneGroupId, ovCollPickupTimeMode, ovCollPickupWindowStart, ovCollPickupWindowEnd,
+      ovDelSpeedId, ovDelZoneGroupId,
+    }),
+    [ovIsActive, ovDisplayName, ovOccurrencesAhead, ovDisplayDescription,
+     ovWeekDays, ovCutoffDay, ovCutoffTime,
+     ovCollSpeedId, ovCollZoneGroupId, ovCollPickupTimeMode, ovCollPickupWindowStart, ovCollPickupWindowEnd,
+     ovDelSpeedId, ovDelZoneGroupId],
+  );
+  const [ovInitialSnapshot, setOvInitialSnapshot] = useState('');
+  useEffect(() => {
+    if (!ovSeeded) { setOvInitialSnapshot(''); return; }
+    setOvInitialSnapshot((prev) => (prev === '' ? ovSnapshot : prev));
+  }, [ovSeeded, ovSnapshot]);
+  const ovDirty = ovInitialSnapshot !== '' && ovSnapshot !== ovInitialSnapshot;
+  const roster = useScheduleRoster(data);
+  // FE5: the routes whose tote state the operator changed. Only these are
+  // sent, each on its own narrow request after the schedule.
+  const routeAccess = usePageAccess(['ro-recurring-routes']);
+  const toteReadOnlyReason = isOverride
+    ? 'Tote scanning belongs to the route, so a client override cannot change it.'
+    : routeAccess !== 'allowed'
+      ? 'Changing tote scanning needs access to Recurring Routes.'
+      : null;
+  const changedToteRoutes = roster.routes.flatMap((r) => {
+    const e = toteEdits[r.routeId];
+    return e && isToteDraftChanged(e.baseline, e.draft) ? [{ route: r, ...e }] : [];
+  });
+  const routesDirty = !isOverride && changedToteRoutes.length > 0;
+  // Undoing the refused change on the card clears this, so other edits can
+  // still be saved without reopening the schedule.
+  const toteRefused = !isOverride && changedToteRoutes.some((c) => refusedToteRoutes.has(c.route.routeId));
+  const toteEditor: RouteToteEditor = {
+    draftFor: (r) => toteEdits[r.routeId]?.draft ?? toteDraftFromRoute(r),
+    onChange: (r, draft) => setToteEdits((prev) => ({
+      ...prev,
+      [r.routeId]: { baseline: prev[r.routeId]?.baseline ?? toteDraftFromRoute(r), draft },
+    })),
+    readOnlyReason: toteReadOnlyReason,
+  };
+  // What closing the drawer would lose: everything the mode's Save sends,
+  // including a loaded duplicate-row pick and changed route tote state.
+  const drawerDirty = isOverride ? ovDirty : isDirty || pendingPick != null || routesDirty;
+  // Moves inside the editor (another schedule, into or out of override mode)
+  // drop the edits too, so they ask the same question first. They change the
+  // ?edit= search only, which the drawer's navigation guard leaves alone.
+  const confirm = useConfirm();
+  const guardMove = (go: () => void) => {
+    if (!drawerDirty) { go(); return; }
+    void confirm(DISCARD_QUESTION).then((ok) => { if (ok) go(); });
+  };
 
   // Only ask for a preview once the typed value is usable. An out-of-range
   // number has no answer worth showing, and blank means "the schedule's own
@@ -790,6 +882,13 @@ export function ScheduleDetailModal({
     }
   }, [scheduleId]);
 
+  // FE5: route tote edits belong to the schedule they were made on.
+  useEffect(() => {
+    setToteEdits({});
+    setRouteSaveError(null);
+    setRefusedToteRoutes(new Set());
+  }, [scheduleId]);
+
   // After a duplicate-row refusal, drop the cached detail when the modal
   // closes or moves on, so opening the schedule again waits for the server.
   // A form seeded from the old copy would save the old row ids, and the
@@ -933,6 +1032,12 @@ export function ScheduleDetailModal({
   // derivation on the seeded legs and cache the initial output for
   // F7 dirty-detection.
   const derived = useMemo(() => deriveFromLegs(formLegs, formDays), [formLegs, formDays]);
+  // The route picture sits at the top of the drawer; picking a leg in it
+  // shows the Route schedule tab and opens that leg's card.
+  const picture = useRoutePicture({
+    legs: formLegs, lookups, scheduleName: data?.name ?? undefined,
+    onPickLeg: () => setTab('route'),
+  });
   // UC #1152/#1153: the availability function offers a postcode only from a
   // row whose depot is the schedule's Region. When none of the group's rows
   // are, the dates below would never be offered, so the preview says so.
@@ -969,17 +1074,30 @@ export function ScheduleDetailModal({
       // here would throw that away: the operator would see a successful
       // save and no hint that the occurrences field is still unavailable,
       // or that two of their days disagree. So stay open and show it.
+      // UC #1209: reseed from the server once the refetch lands, so new
+      // day rows get their ids, removed days stay removed and the dirty
+      // snapshot matches what was saved. Clearing the seed key before the
+      // refetch resolves would reseed from the stale copy instead. Only
+      // the schedule that was saved is reseeded: if the operator has moved
+      // on to another one by the time the refetch lands, leave it alone.
+      const savedId = data?.scheduleId ?? null;
+      const reseed = () => void refetchDetail?.then(() =>
+        setSeededForId((current) => (current === savedId ? null : current)));
       if (saved?.convertRefusalReasons) {
         setConvertNotice(convertNoticeText(saved.convertRefusalReasons));
-        // UC #1209: reseed from the server once the refetch lands, so new
-        // day rows get their ids, removed days stay removed and the dirty
-        // snapshot matches what was saved. Clearing the seed key before the
-        // refetch resolves would reseed from the stale copy instead. Only
-        // the schedule that was saved is reseeded: if the operator has moved
-        // on to another one by the time the refetch lands, leave it alone.
-        const savedId = data?.scheduleId ?? null;
-        void refetchDetail?.then(() =>
-          setSeededForId((current) => (current === savedId ? null : current)));
+      }
+      // FE5: the schedule is saved; now the routes. A route that fails keeps
+      // the drawer open on a reseeded (clean) schedule, so Save sends only
+      // the route again.
+      if (toteQueue.current.length > 0) {
+        void saveToteRoutes(true).then((ok) => {
+          if (!ok || saved?.convertRefusalReasons) { reseed(); return; }
+          onClose();
+        });
+        return;
+      }
+      if (saved?.convertRefusalReasons) {
+        reseed();
         return;
       }
       onClose();
@@ -1016,6 +1134,49 @@ export function ScheduleDetailModal({
       setSaveError(messageWithRef(e));
     },
   });
+
+  // FE5: the route tote saves of one Save press, taken when it was pressed.
+  const toteQueue = useRef<typeof changedToteRoutes>([]);
+  /** Sends each changed route on its own request. Saved routes drop their
+   *  edit; failed ones keep it so the next Save retries only them. Resolves
+   *  true when every route saved. */
+  const saveToteRoutes = async (scheduleSaved: boolean): Promise<boolean> => {
+    const queue = toteQueue.current;
+    toteQueue.current = [];
+    setRoutesSaving(true);
+    const failures: { routeId: number; routeName: string; reason: string; canRetry: boolean }[] = [];
+    const savedIds: number[] = [];
+    await Promise.all(queue.map(async ({ route, baseline, draft }) => {
+      try {
+        await recurringRouteService.setMasterBooking(route.routeId, toteMasterBody(baseline, draft));
+        savedIds.push(route.routeId);
+      } catch (e) {
+        const status = e instanceof ApiError ? e.status : undefined;
+        const message = e instanceof ApiError ? (e.body as { message?: unknown } | null)?.message : undefined;
+        failures.push({
+          routeId: route.routeId,
+          routeName: route.name,
+          reason: routeToteFailureReason(status, typeof message === 'string' ? message : undefined),
+          canRetry: canRetryRouteTote(status),
+        });
+      }
+    }));
+    if (savedIds.length > 0) {
+      // Refetch before dropping the edits, so the card goes from the edit
+      // straight to the saved route without showing the old state between.
+      await qc.invalidateQueries({ queryKey: ['schedules-v2-recurring-routes-for-schedule'] });
+      setToteEdits((prev) => {
+        const next = { ...prev };
+        for (const id of savedIds) delete next[id];
+        return next;
+      });
+    }
+    setRoutesSaving(false);
+    if (failures.length === 0) return true;
+    setRefusedToteRoutes(new Set(failures.filter((f) => !f.canRetry).map((f) => f.routeId)));
+    setRouteSaveError(routeToteFailureMessage(scheduleSaved, failures));
+    return false;
+  };
 
   // Override-mode save: PUT the delta rather than upserting the base.
   // Body is computed by comparing current override state against the
@@ -1159,12 +1320,42 @@ export function ScheduleDetailModal({
       ovSaveMut.mutate(buildOverridePutBody());
       return;
     }
+    // FE5: the tote rules the route editor applies, per changed route.
+    const toteConfirms: string[] = [];
+    for (const c of changedToteRoutes) {
+      const check = checkToteSave({
+        toteScanning: c.draft.toteScanning,
+        masterBookingId: c.draft.masterBookingId,
+        initialMasterBookingId: c.baseline.masterBookingId,
+        initialMasterLabel: c.baseline.masterLabel,
+      });
+      if (check.kind === 'refuse') { setSaveError(`${c.route.name}: ${check.message}`); return; }
+      if (check.kind === 'confirm') toteConfirms.push(`${c.route.name}: ${check.message}`);
+    }
+    if (toteConfirms.length > 0) {
+      void confirm({ title: 'Turn tote scanning off?', message: toteConfirms.join(' '), confirmLabel: 'Turn off' })
+        .then((ok) => { if (ok) submitSchedule(); });
+      return;
+    }
+    submitSchedule();
+  };
+
+  const submitSchedule = () => {
+    if (!data) return;
+    setRouteSaveError(null);
+    toteQueue.current = changedToteRoutes;
+    // Only routes changed: the schedule is not sent at all.
+    if (!isDirty && pendingPick == null) {
+      setSaveError(null);
+      void saveToteRoutes(false).then((ok) => { if (ok) onClose(); });
+      return;
+    }
     if (!formName.trim()) { setSaveError('Name is required.'); return; }
     if (!derived.regionId || derived.regionId <= 0) {
       setSaveError('Add a Delivery leg with a region to set the destination.'); return;
     }
     const enabledDays = formDays.filter((d) => d.enabled);
-    if (enabledDays.length === 0) { setSaveError('Enable at least one operating day.'); return; }
+    if (enabledDays.length === 0) { setSaveError(NO_DAYS_ERROR); return; }
     if (hasInactiveDepot(lookupsQuery.data?.depots ?? [], legDepotIds(formLegs))) { setSaveError(INACTIVE_DEPOT_MESSAGE); return; }
     // UC #1115: only legs that will be sent. Untouched legs go as null and the
     // server leaves them alone, so an old stored value cannot block this save.
@@ -1186,7 +1377,7 @@ export function ScheduleDetailModal({
     // the explicit choice. The server enforces the same rule.
     if (zonesDifferByDay && zonesDirty && !applyZonesToAllDays) {
       setSaveError(
-        'The days of this schedule have different delivery zones. Tick "Apply this zone set to all days" on the Route tab, or undo the zone change.',
+        'The days of this schedule have different delivery zones. Tick "Apply this zone set to all days" on the Route schedule tab, or undo the zone change.',
       );
       return;
     }
@@ -1298,7 +1489,7 @@ export function ScheduleDetailModal({
   //    backend will clear any existing override row for this client
   //    (semantically equivalent to Delete). Operators expect Save to
   //    persist that intent even without a "change", so no dirty gate.
-  const savePending = isOverride ? ovSaveMut.isPending : saveMut.isPending;
+  const savePending = isOverride ? ovSaveMut.isPending : saveMut.isPending || routesSaving;
   // 1 to 60, the same range the CHECK on the column enforces. Was 1 to 14
   // under decision D2 until Steve raised it on 2026-10-14. Blank is valid
   // and means inherit, so only a typed value is checked.
@@ -1313,7 +1504,7 @@ export function ScheduleDetailModal({
 
   const saveDisabled = isOverride
     ? !data || ovSaveMut.isPending || !ovSeeded || ovOccurrencesError != null
-    : !data || saveMut.isPending || (!isDirty && !pendingPick) || occurrencesAheadError != null;
+    : !data || saveMut.isPending || routesSaving || (!isDirty && !pendingPick && !routesDirty) || occurrencesAheadError != null || toteRefused;
   const saveTitle = isOverride
     ? !data
       ? 'Loading schedule...'
@@ -1324,25 +1515,50 @@ export function ScheduleDetailModal({
       ? 'Loading schedule...'
       : occurrencesAheadError != null
         ? occurrencesAheadError
-        : !isDirty && !pendingPick
+        : toteRefused
+        ? 'A tote scanning change was refused. Undo it, or close and open the schedule again.'
+        : !isDirty && !pendingPick && !routesDirty
           ? 'No changes to save.'
           : 'Save changes.';
 
+  const advancedProps: RouteTabProps['advanced'] = {
+    parentSpeedId: formParentSpeedId, onParentSpeedIdChange: setFormParentSpeedId,
+    deliveryState: formDeliveryState, onDeliveryStateChange: setFormDeliveryState,
+    pickupBoxDiscount: formPickupBoxDiscount, onPickupBoxDiscountChange: setFormPickupBoxDiscount,
+    dropOffLocationId: formDropOffLocationId, onDropOffLocationIdChange: setFormDropOffLocationId,
+    pickupPostcodeGroupId: formPickupPostcodeGroupId, onPickupPostcodeGroupIdChange: setFormPickupPostcodeGroupId,
+    applyPickupCutoff: formApplyPickupCutoff, onApplyPickupCutoffChange: setFormApplyPickupCutoff,
+    pickupCutoff: formPickupCutoff, onPickupCutoffChange: setFormPickupCutoff,
+    pickupDepotId: derived.pickupDepotId,
+    bookPickupDerived: derived.bookPickup,
+  };
+
+  // Recurring routes and linehaul run details, shown inside the legs they
+  // belong to (they used to fill the Roster tab).
+  const legExtra = (leg: Leg) => (
+    <LegRoutes leg={leg} roster={roster} tote={leg.type === 'delivery' ? toteEditor : undefined} />
+  );
+
   return (
     <>
-    <Modal
-      open={scheduleId != null}
+    <DrawerShell
+      opened={scheduleId != null}
       onClose={onClose}
+      panelKey="schedule-detail"
       title={title}
-      size="6xl"
-      loading={query.isLoading || savePending}
+      dirty={drawerDirty}
+      saving={savePending}
+      loading={query.isLoading}
       loadingMessage={savePending ? 'Saving...' : 'Loading schedule detail...'}
-      footer={
+      footer={(requestClose) => (
         <Group gap={8} justify="flex-end" wrap="nowrap" w="100%">
           {saveError && (
             <Text component="span" fz="xs" c="red" mr="auto">{saveError}</Text>
           )}
-          {!saveError && convertNotice && (
+          {!saveError && routeSaveError && (
+            <Text component="span" fz="xs" c="red" mr="auto" data-testid="route-tote-save-error">{routeSaveError}</Text>
+          )}
+          {!saveError && !routeSaveError && convertNotice && (
             <Text
               component="span" fz="xs" mr="auto" className={classes.text1}
               data-testid="schedule-convert-notice"
@@ -1353,7 +1569,7 @@ export function ScheduleDetailModal({
           <Button variant="neutral" size="sm"
             type="button"
             className={classes.footerButton}
-            onClick={onClose}
+            onClick={requestClose}
           >
             Cancel
           </Button>
@@ -1368,7 +1584,7 @@ export function ScheduleDetailModal({
             Save
           </Button>
         </Group>
-      }
+      )}
     >
       {query.isError && (
         <Box fz="sm" c="red" py="xl" ta="center">
@@ -1414,6 +1630,7 @@ export function ScheduleDetailModal({
               </Text>
             )}
           </Group>
+          <ScheduleAuditLine schedule={data} isUsTenant={auth.isUsTenant} timeZone={auth.timeZone} />
 
           {isOverride && overrideMode && (
             // Orange info banner spanning the full width per the mockup.
@@ -1446,7 +1663,14 @@ export function ScheduleDetailModal({
             </Box>
           )}
 
-          <SimpleGrid cols={2} spacing="md" mb="md">
+          {/* Spec C 2.1: the route picture comes first. Its cards live on the
+              Route schedule tab; picking a leg here opens that tab. */}
+          <Box data-testid="schedule-route-picture">
+            {picture.toggle}
+            {picture.picture}
+          </Box>
+
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" mb="md">
             <label className={classes.label1}>
               <Text component="span" fz="xs" tt="uppercase" className={classes.text5}>Name</Text>
               <TextInput
@@ -1464,7 +1688,7 @@ export function ScheduleDetailModal({
                   In override mode this checkbox is bound to ovIsActive
                   (the delta value) instead of formIsActive. */}
               <label className={classes.label2}>
-                <Checkbox
+                <Switch
                   size="xs"
                   checked={isOverride ? (ovIsActive ?? data.isActive) : formIsActive}
                   onChange={(e) =>
@@ -1549,6 +1773,107 @@ export function ScheduleDetailModal({
                 data-testid="schedule-display-description-input"
               />
             </label>
+          </SimpleGrid>
+
+          {/* Operating days sit above the tabs (spec C 2.3). DaysTab itself is
+              unchanged; the block around it can fold to one line, and opens
+              again on a days error so the error is never hidden. */}
+          <OperatingDaysBlock
+            key={data.scheduleId}
+            defaultOpen={data.dayWindows.length === 0}
+            summary={operatingDaysSummary(isOverride ? ovWeekDays : formDays.flatMap((d, i) => (d.enabled ? [i + 1] : [])))}
+            forceOpen={saveError === NO_DAYS_ERROR}
+          >
+            <DaysTab
+              days={formDays}
+              onChange={setFormDays}
+              scheduleId={data.scheduleId}
+              readOnly={isOverride}
+              overrideMode={isOverride ? {
+                ovWeekDays, setOvWeekDays,
+                ovCutoffDay, setOvCutoffDay,
+                ovCutoffTime, setOvCutoffTime,
+              } : null}
+            />
+          </OperatingDaysBlock>
+
+          <Tabs value={tab} onChange={(v) => v && setTab(v as ModalTab)} mt="md">
+            <Tabs.List aria-label="Schedule detail tabs">
+              <Tabs.Tab value="route">Route schedule</Tabs.Tab>
+              <Tabs.Tab value="clients">Clients</Tabs.Tab>
+              <Tabs.Tab value="coverage">Coverage</Tabs.Tab>
+              <Tabs.Tab value="more">More settings</Tabs.Tab>
+            </Tabs.List>
+          </Tabs>
+
+          {tab === 'route' && (
+            <RouteTab
+              data={data}
+              zonesDifferByDay={zonesDifferByDay}
+              isDefault={formIsDefault}
+              legs={formLegs}
+              onLegsChange={setFormLegs}
+              lookups={lookups}
+              picture={picture}
+              legExtra={legExtra}
+              roster={roster}
+              readOnly={isOverride}
+              applyZonesToAllDays={applyZonesToAllDays}
+              onApplyZonesToAllDaysChange={setApplyZonesToAllDays}
+              overrideMode={isOverride ? {
+                ovCollSpeedId, setOvCollSpeedId,
+                ovCollZoneGroupId, setOvCollZoneGroupId,
+                ovCollPickupTimeMode, setOvCollPickupTimeMode,
+                ovCollPickupWindowStart, setOvCollPickupWindowStart,
+                ovCollPickupWindowEnd, setOvCollPickupWindowEnd,
+                ovDelSpeedId, setOvDelSpeedId,
+                ovDelZoneGroupId, setOvDelZoneGroupId,
+              } : null}
+              advanced={advancedProps}
+            />
+          )}
+          {tab === 'clients' && (
+            <ClientsTab
+              data={data}
+              onAttachClients={onAttachClients}
+              onOpenSchedule={(id) => guardMove(() => onOpenSchedule(id))}
+              onOpenOverride={(id, client) => guardMove(() => onOpenOverride(id, client))}
+              overrideMode={overrideMode}
+              isDefault={formIsDefault}
+              onIsDefaultChange={setFormIsDefault}
+              blockDefaults={formBlockDefaults}
+              onBlockDefaultsChange={setFormBlockDefaults}
+            />
+          )}
+          {tab === 'coverage' && (
+            <div className={isOverride ? classes.box2 : undefined}>
+              <CoverageTab
+                postcodeIds={formPostcodeIds}
+                onPostcodeIdsChange={setFormPostcodeIds}
+                polygonIds={formPolygonIds}
+                onTogglePolygon={togglePolygon}
+                polygons={schedulePolygons}
+                polygonsError={polygonsQuery.error ? (polygonsQuery.error as Error).message : null}
+                polygonsLoading={polygonsQuery.isLoading}
+                // destinationDepotId here MUST be a depot id (used by the
+                // /territory/postcodesForSchedule resolver for zone-derived
+                // zip polygons). derived.regionId is a REGION id, not a
+                // depot - on US tenants the two differ and the zone layer
+                // silently returned wrong/empty data. Until we plumb a
+                // proper delivery-depot id through, prefer pickupDepotId
+                // (which IS a depot fk); null when both are absent. Audit
+                // CRITICAL #5 in the 2026-09-17 review.
+                destinationDepotId={derived.pickupDepotId ?? null}
+                activeZones={derived.zones}
+                isUsTenant={auth.isUsTenant}
+                googleMapsKey={auth.googleMapsKey}
+                scheduleKey={data.scheduleId}
+              />
+            </div>
+          )}
+          {tab === 'more' && (
+            <Box mt="md" data-testid="schedule-more-settings">
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" mb="md">
             {/* Occurrences ahead. Only meaningful on a collapsed schedule,
                 because the value lives on its detail row, so an old-shape
                 schedule gets the explanation instead of an input it cannot
@@ -1636,7 +1961,7 @@ export function ScheduleDetailModal({
                     </Text>
                   ) : legBooksNothing(legCheckQuery.data) ? (
                     <Text component="span" fz="xs" c="red.8">
-                      No runs will be offered: none of this zone group&apos;s postcodes are on the delivery leg&apos;s region. See the Route tab.
+                      No runs will be offered: none of this zone group&apos;s postcodes are on the delivery leg&apos;s region. See the Route schedule tab.
                     </Text>
                   ) : (occurrencesQuery.data?.length ?? 0) === 0 ? (
                     <Text component="span" fz="xs" className={classes.text2}>
@@ -1709,111 +2034,18 @@ export function ScheduleDetailModal({
                 </span>
               </label>
             )}
-          </SimpleGrid>
-
-          <Tabs value={tab} onChange={(v) => v && setTab(v as ModalTab)}>
-            <Tabs.List aria-label="Schedule detail tabs">
-              <Tabs.Tab value="clients">Clients</Tabs.Tab>
-              <Tabs.Tab value="route">Route</Tabs.Tab>
-              <Tabs.Tab value="days">Operating days</Tabs.Tab>
-              <Tabs.Tab value="coverage">Coverage</Tabs.Tab>
-              <Tabs.Tab value="roster">Roster</Tabs.Tab>
-            </Tabs.List>
-          </Tabs>
-
-          {tab === 'clients' && (
-            <ClientsTab
-              data={data}
-              onAttachClients={onAttachClients}
-              onOpenSchedule={onOpenSchedule}
-              onOpenOverride={onOpenOverride}
-              overrideMode={overrideMode}
-              isDefault={formIsDefault}
-              onIsDefaultChange={setFormIsDefault}
-              blockDefaults={formBlockDefaults}
-              onBlockDefaultsChange={setFormBlockDefaults}
-            />
-          )}
-          {tab === 'route' && (
-            <RouteTab
-              data={data}
-              zonesDifferByDay={zonesDifferByDay}
-              isDefault={formIsDefault}
-              legs={formLegs}
-              onLegsChange={setFormLegs}
-              lookups={lookups}
-              readOnly={isOverride}
-              applyZonesToAllDays={applyZonesToAllDays}
-              onApplyZonesToAllDaysChange={setApplyZonesToAllDays}
-              overrideMode={isOverride ? {
-                ovCollSpeedId, setOvCollSpeedId,
-                ovCollZoneGroupId, setOvCollZoneGroupId,
-                ovCollPickupTimeMode, setOvCollPickupTimeMode,
-                ovCollPickupWindowStart, setOvCollPickupWindowStart,
-                ovCollPickupWindowEnd, setOvCollPickupWindowEnd,
-                ovDelSpeedId, setOvDelSpeedId,
-                ovDelZoneGroupId, setOvDelZoneGroupId,
-              } : null}
-              advanced={{
-                parentSpeedId: formParentSpeedId, onParentSpeedIdChange: setFormParentSpeedId,
-                deliveryState: formDeliveryState, onDeliveryStateChange: setFormDeliveryState,
-                pickupBoxDiscount: formPickupBoxDiscount, onPickupBoxDiscountChange: setFormPickupBoxDiscount,
-                dropOffLocationId: formDropOffLocationId, onDropOffLocationIdChange: setFormDropOffLocationId,
-                pickupPostcodeGroupId: formPickupPostcodeGroupId, onPickupPostcodeGroupIdChange: setFormPickupPostcodeGroupId,
-                applyPickupCutoff: formApplyPickupCutoff, onApplyPickupCutoffChange: setFormApplyPickupCutoff,
-                pickupCutoff: formPickupCutoff, onPickupCutoffChange: setFormPickupCutoff,
-                pickupDepotId: derived.pickupDepotId,
-                bookPickupDerived: derived.bookPickup,
-              }}
-            />
-          )}
-          {tab === 'days' && (
-            <DaysTab
-              days={formDays}
-              onChange={setFormDays}
-              scheduleId={data.scheduleId}
-              readOnly={isOverride}
-              overrideMode={isOverride ? {
-                ovWeekDays, setOvWeekDays,
-                ovCutoffDay, setOvCutoffDay,
-                ovCutoffTime, setOvCutoffTime,
-              } : null}
-            />
-          )}
-          {tab === 'coverage' && (
-            <div className={isOverride ? classes.box2 : undefined}>
-              <CoverageTab
-                postcodeIds={formPostcodeIds}
-                onPostcodeIdsChange={setFormPostcodeIds}
-                polygonIds={formPolygonIds}
-                onTogglePolygon={togglePolygon}
-                polygons={schedulePolygons}
-                polygonsError={polygonsQuery.error ? (polygonsQuery.error as Error).message : null}
-                polygonsLoading={polygonsQuery.isLoading}
-                // destinationDepotId here MUST be a depot id (used by the
-                // /territory/postcodesForSchedule resolver for zone-derived
-                // zip polygons). derived.regionId is a REGION id, not a
-                // depot - on US tenants the two differ and the zone layer
-                // silently returned wrong/empty data. Until we plumb a
-                // proper delivery-depot id through, prefer pickupDepotId
-                // (which IS a depot fk); null when both are absent. Audit
-                // CRITICAL #5 in the 2026-09-17 review.
-                destinationDepotId={derived.pickupDepotId ?? null}
-                activeZones={derived.zones}
-                isUsTenant={auth.isUsTenant}
-                googleMapsKey={auth.googleMapsKey}
-                scheduleKey={data.scheduleId}
+              </SimpleGrid>
+              <AdvancedSection
+                legs={formLegs}
+                lookups={lookups}
+                readOnly={isOverride}
+                advanced={advancedProps}
               />
-            </div>
-          )}
-          {tab === 'roster' && (
-            <div className={isOverride ? classes.box2 : undefined}>
-              <RosterTab data={data} />
-            </div>
+            </Box>
           )}
         </>
       )}
-    </Modal>
+    </DrawerShell>
     </>
   );
 }
@@ -2127,9 +2359,9 @@ function ClientsTab({
             return (
               <li
                 key={`${code}-${i}`}
-                className={classes.item1}
+                className={`${classes.item1} ${classes.clientCard}`}
               >
-                <Text component="span" flex={1} display="flex" className={classes.text10}>
+                <Text component="span" display="flex" className={`${classes.text10} ${classes.clientCardText}`}>
                   {name && (
                     <Text component="span" fw={500} className={classes.text11}>{name}</Text>
                   )}
@@ -2176,7 +2408,7 @@ function ClientsTab({
                   })()}
                 </Text>
                 {sinceLabel && (
-                  <Text component="span" fz="xs" mr="sm" className={classes.text2}>since {sinceLabel}</Text>
+                  <Text component="span" fz="xs" className={`${classes.text2} ${classes.clientCardSince}`}>since {sinceLabel}</Text>
                 )}
                 <Button className={classes.button2} variant="ghost" size="sm"
                   type="button"
@@ -2248,6 +2480,11 @@ function formatSinceDate(iso: string): string {
 
 interface RouteTabProps {
   data: ScheduleGroup;
+  /** The route picture drawn at the top of the drawer; the cards here share its open leg. */
+  picture: RoutePicture;
+  /** Content nested under each leg card (its recurring routes). */
+  legExtra: (leg: Leg, index: number) => ReactNode;
+  roster: ScheduleRoster;
   /** UC #1115 F2: the form's IsDefault (all clients can book). */
   isDefault: boolean;
   legs: Leg[];
@@ -2352,17 +2589,16 @@ function DayZonesDifferBanner({
   );
 }
 
-function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, readOnly = false, overrideMode = null, zonesDifferByDay = false, applyZonesToAllDays = false, onApplyZonesToAllDaysChange }: RouteTabProps) {
-  const [advOpen, setAdvOpen] = useState(false);
+function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChange, lookups, advanced, readOnly = false, overrideMode = null, zonesDifferByDay = false, applyZonesToAllDays = false, onApplyZonesToAllDaysChange }: RouteTabProps) {
   return (
     <Box className={classes.box7}>
       <Group gap={0} justify="space-between" wrap="nowrap">
         <h3 className={classes.el5}>Route</h3>
-        <Text component="span" fz="xs" fs="italic" className={classes.text2}>
-          {readOnly
-            ? 'Structure is locked - edit the override values below'
-            : 'Dane\'s vertical leg builder - edit inline; Save persists via /api/schedules'}
-        </Text>
+        {readOnly && (
+          <Text component="span" fz="xs" fs="italic" className={classes.text2}>
+            Structure is locked - edit the override values below
+          </Text>
+        )}
       </Group>
       {/* Reads the LIVE chain, not data.originType: the warning should appear
           the moment the operator switches the Depot leg to Client address,
@@ -2381,9 +2617,10 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
           readOnly={readOnly}
         />
       )}
-      <div className={readOnly ? classes.box2 : undefined}>
-        <ChainBuilderWithPicture
-          scheduleName={data.name ?? undefined}
+      <div ref={picture.legsRef} className={readOnly ? classes.box2 : undefined}>
+        <ChainBuilder
+          {...picture.builderProps}
+          legExtra={legExtra}
           legs={legs}
           onChange={onLegsChange}
           lookups={lookups}
@@ -2401,6 +2638,7 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
           onSenderAreaGroupIdChange={advanced.onPickupPostcodeGroupIdChange}
         />
       </div>
+      <UnplacedRoutes legs={legs} roster={roster} />
 
       {overrideMode && (
         <section className={classes.section1} data-testid="override-route-deltas">
@@ -2509,106 +2747,117 @@ function RouteTab({ data, isDefault, legs, onLegsChange, lookups, advanced, read
           </Box>
         </section>
       )}
-
-
-      <section className={`${classes.section2} ${readOnly ? classes.box2 : ''}`}>
-        <Button className={classes.button4} variant="neutral" size="sm"
-          type="button"
-          onClick={() => setAdvOpen((v) => !v)}
-        >
-          <span>Advanced (schedule speed, cutoffs, delivery state, drop-off, collection group)</span>
-          <span>{advOpen ? '−' : '+'}</span>
-        </Button>
-        {advOpen && (
-          <SimpleGrid cols={2} spacing="sm" mt="sm" bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box8}>
-            <label className={classes.label6}>
-              Schedule speed (parent)
-              <NativeSelect mt={4} w="100%"
-                value={advanced.parentSpeedId ?? ''}
-                onChange={(e) => advanced.onParentSpeedIdChange(e.target.value ? Number(e.target.value) : null)}
-              >
-                <option value="">- inherit -</option>
-                {lookups.speeds.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
-              </NativeSelect>
-            </label>
-            <label className={classes.label6}>
-              Delivery state
-              <NativeSelect mt={4} w="100%"
-                value={advanced.deliveryState ?? ''}
-                onChange={(e) => advanced.onDeliveryStateChange(e.target.value ? Number(e.target.value) : null)}
-              >
-                <option value="">- default -</option>
-                {lookups.deliveryStates.map((s) => (<option key={s.id} value={s.id}>{s.label}</option>))}
-              </NativeSelect>
-            </label>
-            {/* F22. The select moved to the Collection card, where whoever
-                sets up a collection actually looks. A trace stays here
-                because this panel is where people have been finding it,
-                and a field that silently vanishes reads as a regression. */}
-            <Box display="block" fz="xs" data-testid="advanced-drop-off-moved">
-              Drop-off location (schedule)
-              <Text component="p" mt={4} className={classes.text2}>
-                Set on the Collection card.
-                {advanced.dropOffLocationId != null && (
-                  <>
-                    {' '}Currently{' '}
-                    <Text component="span" className={classes.text11}>
-                      {lookups.dropOffLocations.find((d) => d.id === advanced.dropOffLocationId)?.name
-                        ?? `#${advanced.dropOffLocationId}`}
-                    </Text>.
-                  </>
-                )}
-              </Text>
-            </Box>
-            {/* UC 1208 retest E4. The origin Depot card edits this as
-                "Sender area" and the Collection card as its zone group, so
-                it stays here only where neither card exists: client origin,
-                or a chain with no Depot leg. */}
-            {advancedOwnsPickupGroup(legs) && (
-              <label className={classes.label6}>
-                Collection zone group
-                <NativeSelect mt={4} w="100%"
-                  value={advanced.pickupPostcodeGroupId ?? ''}
-                  onChange={(e) => advanced.onPickupPostcodeGroupIdChange(e.target.value ? Number(e.target.value) : null)}
-                >
-                  <option value="">- default pickup group -</option>
-                  {lookups.postcodeGroups
-                    .filter((g) => !advanced.pickupDepotId || g.depotId === advanced.pickupDepotId)
-                    .map((g) => (<option key={g.id} value={g.id}>{g.name}</option>))}
-                </NativeSelect>
-              </label>
-            )}
-            <label className={classes.label7}>
-              <Checkbox size="xs" checked={advanced.bookPickupDerived} disabled />
-              Book collection job (derived: set by adding a Collection leg to the route)
-            </label>
-            <label className={classes.label8}>
-              <Checkbox
-                size="xs"
-                checked={advanced.applyPickupCutoff}
-                onChange={(e) => advanced.onApplyPickupCutoffChange(e.target.checked)}
-              />
-              {/* N5 (2026-11-10): the booking procs apply this as MINUTES,
-                  DATEADD(MINUTE, -@PickupCutoff, @ScheduleDateTime), the
-                  same as Client Manager's "Pickup Minutes Before Start
-                  Time". It was labelled hours, so 3 meant 3 minutes. */}
-              Apply pickup cutoff (collection is set N minutes before the run start time)
-            </label>
-            {advanced.applyPickupCutoff && (
-              <label className={classes.label6}>
-                Pickup cutoff (minutes before start time)
-                <TextInput mt={4} w="100%"
-                  type="number"
-                  min={0}
-                  value={advanced.pickupCutoff ?? ''}
-                  onChange={(e) => advanced.onPickupCutoffChange(e.target.value === '' ? null : Number(e.target.value))}
-                />
-              </label>
-            )}
-          </SimpleGrid>
-        )}
-      </section>
     </Box>
+  );
+}
+
+/** The Advanced settings, once at the foot of the Route tab, now on the More
+ *  settings tab. Same fields, same collapse, same save. */
+function AdvancedSection({ legs, lookups, advanced, readOnly }: {
+  legs: Leg[];
+  lookups: RouteTabProps['lookups'];
+  advanced: RouteTabProps['advanced'];
+  readOnly: boolean;
+}) {
+  const [advOpen, setAdvOpen] = useState(false);
+  return (
+    <section className={`${classes.section2} ${readOnly ? classes.box2 : ''}`}>
+      <Button className={classes.button4} variant="neutral" size="sm"
+        type="button"
+        onClick={() => setAdvOpen((v) => !v)}
+      >
+        <span>Advanced (schedule speed, cutoffs, delivery state, drop-off, collection group)</span>
+        <span>{advOpen ? '−' : '+'}</span>
+      </Button>
+      {advOpen && (
+        <SimpleGrid cols={2} spacing="sm" mt="sm" bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box8}>
+          <label className={classes.label6}>
+            Schedule speed (parent)
+            <NativeSelect mt={4} w="100%"
+              value={advanced.parentSpeedId ?? ''}
+              onChange={(e) => advanced.onParentSpeedIdChange(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">- inherit -</option>
+              {lookups.speeds.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
+            </NativeSelect>
+          </label>
+          <label className={classes.label6}>
+            Delivery state
+            <NativeSelect mt={4} w="100%"
+              value={advanced.deliveryState ?? ''}
+              onChange={(e) => advanced.onDeliveryStateChange(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">- default -</option>
+              {lookups.deliveryStates.map((s) => (<option key={s.id} value={s.id}>{s.label}</option>))}
+            </NativeSelect>
+          </label>
+          {/* F22. The select moved to the Collection card, where whoever
+              sets up a collection actually looks. A trace stays here
+              because this panel is where people have been finding it,
+              and a field that silently vanishes reads as a regression. */}
+          <Box display="block" fz="xs" data-testid="advanced-drop-off-moved">
+            Drop-off location (schedule)
+            <Text component="p" mt={4} className={classes.text2}>
+              Set on the Collection card.
+              {advanced.dropOffLocationId != null && (
+                <>
+                  {' '}Currently{' '}
+                  <Text component="span" className={classes.text11}>
+                    {lookups.dropOffLocations.find((d) => d.id === advanced.dropOffLocationId)?.name
+                      ?? `#${advanced.dropOffLocationId}`}
+                  </Text>.
+                </>
+              )}
+            </Text>
+          </Box>
+          {/* UC 1208 retest E4. The origin Depot card edits this as
+              "Sender area" and the Collection card as its zone group, so
+              it stays here only where neither card exists: client origin,
+              or a chain with no Depot leg. */}
+          {advancedOwnsPickupGroup(legs) && (
+            <label className={classes.label6}>
+              Collection zone group
+              <NativeSelect mt={4} w="100%"
+                value={advanced.pickupPostcodeGroupId ?? ''}
+                onChange={(e) => advanced.onPickupPostcodeGroupIdChange(e.target.value ? Number(e.target.value) : null)}
+              >
+                <option value="">- default pickup group -</option>
+                {lookups.postcodeGroups
+                  .filter((g) => !advanced.pickupDepotId || g.depotId === advanced.pickupDepotId)
+                  .map((g) => (<option key={g.id} value={g.id}>{g.name}</option>))}
+              </NativeSelect>
+            </label>
+          )}
+          <label className={classes.label7}>
+            <Checkbox size="xs" checked={advanced.bookPickupDerived} disabled />
+            Book collection job (derived: set by adding a Collection leg to the route)
+          </label>
+          <label className={classes.label8}>
+            <Checkbox
+              size="xs"
+              checked={advanced.applyPickupCutoff}
+              onChange={(e) => advanced.onApplyPickupCutoffChange(e.target.checked)}
+            />
+            {/* N5 (2026-11-10): the booking procs apply this as MINUTES,
+                DATEADD(MINUTE, -@PickupCutoff, @ScheduleDateTime), the
+                same as Client Manager's "Pickup Minutes Before Start
+                Time". It was labelled hours, so 3 meant 3 minutes. */}
+            Apply pickup cutoff (collection is set N minutes before the run start time)
+          </label>
+          {advanced.applyPickupCutoff && (
+            <label className={classes.label6}>
+              Pickup cutoff (minutes before start time)
+              <TextInput mt={4} w="100%"
+                type="number"
+                min={0}
+                value={advanced.pickupCutoff ?? ''}
+                onChange={(e) => advanced.onPickupCutoffChange(e.target.value === '' ? null : Number(e.target.value))}
+              />
+            </label>
+          )}
+        </SimpleGrid>
+      )}
+    </section>
   );
 }
 
@@ -3056,26 +3305,37 @@ function WeeklyStrip({
   );
 }
 
-/** Steve's Roster tab redesign (screenshot 2026-09-16). Two sections:
- *  Recurring Routes bound to this schedule, each with a per-day
- *  courier assignment strip fetched from the route roster endpoint;
- *  and Linehaul Legs on the schedule, each augmented with details
- *  from /recurring-linehaul-runs + a per-day carrier strip from
- *  /recurring-linehaul-rosters. */
-function RosterTab({ data }: { data: ScheduleGroup }) {
+/** What the old Roster tab fetched, now shown inside the legs: the
+ *  recurring routes bound to this schedule with their weekly roster, and the
+ *  details of each linehaul run on it. */
+interface ScheduleRoster {
+  scheduleId: number;
+  routesLoading: boolean;
+  routesError: Error | null;
+  routes: RecurringRoute[];
+  rosterFor: (routeId: number) => RouteRosterEntry[] | undefined;
+  linehauls: ScheduleLinehaul[];
+  runsById: Map<number, TenantLinehaulRun>;
+  rosterByRunId: Map<number, LinehaulRosterRow>;
+}
+
+function useScheduleRoster(data: ScheduleGroup | undefined): ScheduleRoster {
+  const scheduleId = data?.scheduleId ?? 0;
+  const linehauls = useMemo(() => data?.linehauls ?? [], [data?.linehauls]);
   // ─── Recurring routes bound to this schedule ────────────────────────
   const routesQuery = useQuery({
-    queryKey: ['schedules-v2-recurring-routes-for-schedule', data.scheduleId],
+    queryKey: ['schedules-v2-recurring-routes-for-schedule', scheduleId],
     queryFn: () => recurringRouteService.list().then((r) => r.response),
     staleTime: 30_000,
+    enabled: data != null,
   });
   // data.scheduleId is the HEADER id; a route binding holds a DAY-ROW id,
   // so comparing those two only matched by accident (N3). Header to header.
   const boundRoutes = useMemo<RecurringRoute[]>(
     () => (routesQuery.data ?? []).filter((r) =>
-      r.schedules.some((s) => s.headerId === data.scheduleId),
+      r.schedules.some((s) => s.headerId === scheduleId),
     ),
-    [routesQuery.data, data.scheduleId],
+    [routesQuery.data, scheduleId],
   );
   // Parallel-fetch each bound route's roster so the weekly courier
   // strip on every card is populated.
@@ -3092,13 +3352,13 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
     queryKey: ['linehauls-list'],
     queryFn: () => linehaulService.list(),
     staleTime: 60_000,
-    enabled: data.linehauls.length > 0,
+    enabled: linehauls.length > 0,
   });
   const linehaulRosterQuery = useQuery({
     queryKey: ['linehauls-roster-grid'],
     queryFn: () => linehaulService.rosterGrid(),
     staleTime: 60_000,
-    enabled: data.linehauls.length > 0,
+    enabled: linehauls.length > 0,
   });
   const runsById = useMemo(() => {
     const map = new Map<number, TenantLinehaulRun>();
@@ -3111,264 +3371,335 @@ function RosterTab({ data }: { data: ScheduleGroup }) {
     return map;
   }, [linehaulRosterQuery.data]);
 
-  return (
-    <Box className={classes.box10}>
-      <Box bdrs="sm" bd="1px solid var(--dd-outline-variant)" px="sm" py={8} fz="xs" className={classes.box20}>
-        <Text component="span" fw={600} className={classes.text11}>Roster.</Text>{' '}
-        The schedule owns the time window, days and cut-off. Recurring routes own the
-        pickup / delivery geography and who runs it; a middle-mile run owns the trunk
-        leg and its <Text component="span" fw={500}>master job</Text>, the one booking
-        a linehaul driver picks up so every item on the run is marked picked up
-        together. All of it is read from the Recurring Routes tables and edited there.
-      </Box>
+  return {
+    scheduleId,
+    routesLoading: routesQuery.isLoading,
+    routesError: routesQuery.error as Error | null,
+    routes: boundRoutes,
+    rosterFor: (routeId) => routeRosterQueries[boundRoutes.findIndex((r) => r.routeId === routeId)]?.data,
+    linehauls,
+    runsById,
+    rosterByRunId,
+  };
+}
 
-      {/* ─── Section 1: Recurring routes bound to this schedule ─── */}
-      <section className={classes.box3}>
-        <Group gap={0} justify="space-between" wrap="nowrap">
-          <h3 className={classes.el10}>
-            Recurring routes bound to this schedule
-          </h3>
-          {routesQuery.data && (
-            <Text component="span" fz="xs" className={classes.text2}>
-              {boundRoutes.length} route{boundRoutes.length === 1 ? '' : 's'}
+/** Which leg a bound route belongs to: first mile in the collection leg,
+ *  final mile in the delivery leg. */
+const ROUTE_LEG: Record<RouteDirectionValue, Leg['type']> = {
+  [RouteDirection.FirstMile]: 'collection',
+  [RouteDirection.FinalMile]: 'delivery',
+};
+/** A route with no direction is first mile, as the column default says. One
+ *  rule for both the leg list and the outside-the-legs list, so a route is
+ *  always on exactly one of them. */
+const routeLeg = (r: RecurringRoute): Leg['type'] => ROUTE_LEG[r.direction] ?? 'collection';
+
+/** The recurring routes (collection, delivery) or the run details (linehaul)
+ *  nested under one leg card. Display only; edited on Recurring Routes. */
+function LegRoutes({ leg, roster, tote }: { leg: Leg; roster: ScheduleRoster; tote?: RouteToteEditor }) {
+  if (leg.type === 'linehaul') {
+    const lh = leg.linehaulRunId != null
+      ? roster.linehauls.find((x) => x.linehaulRunId === leg.linehaulRunId)
+      : undefined;
+    if (!lh) return null;
+    return (
+      <Box px="md" pb="sm" data-testid="leg-nested-routes">
+        <LinehaulRunCard lh={lh} roster={roster} />
+      </Box>
+    );
+  }
+  if (leg.type !== 'collection' && leg.type !== 'delivery') return null;
+  const routes = roster.routes.filter((r) => routeLeg(r) === leg.type);
+  return (
+    <Box px="md" pb="sm" data-testid="leg-nested-routes">
+      <Text fz="xs" fw={600} mb={4} className={classes.text2}>
+        {leg.type === 'collection' ? 'First-mile recurring routes' : 'Final-mile recurring routes'}
+        {roster.routes.length > 0 && ` (${routes.length})`}
+      </Text>
+      {roster.routesLoading && <LoadingState>Loading routes...</LoadingState>}
+      {roster.routesError && (
+        <Box fz="xs" c="red" fs="italic">
+          Couldn&apos;t load the recurring routes. Try again in a moment.
+        </Box>
+      )}
+      {!roster.routesLoading && !roster.routesError && routes.length === 0 && (
+        <Text fz="xs" fs="italic" className={classes.text2}>
+          No recurring route on this leg.
+        </Text>
+      )}
+      <Stack gap="xs">
+        {routes.map((r) => <RouteCard key={r.routeId} r={r} roster={roster} tote={tote} />)}
+      </Stack>
+    </Box>
+  );
+}
+
+/** Routes and runs that no leg of the chain holds (e.g. a final-mile route
+ *  on a schedule with no delivery leg, or a run whose leg was removed). They
+ *  are still bound to the schedule, so they stay on screen. */
+function UnplacedRoutes({ legs, roster }: { legs: Leg[]; roster: ScheduleRoster }) {
+  const legTypes = new Set(legs.map((l) => l.type));
+  const legRunIds = new Set(legs.flatMap((l) => (l.type === 'linehaul' && l.linehaulRunId != null ? [l.linehaulRunId] : [])));
+  const routes = roster.routes.filter((r) => !legTypes.has(routeLeg(r)));
+  const runs = roster.linehauls.filter((lh) => lh.linehaulRunId == null || !legRunIds.has(lh.linehaulRunId));
+  if (routes.length === 0 && runs.length === 0) return null;
+  return (
+    <Box mt="md" data-testid="unplaced-routes">
+      <h3 className={classes.el10}>Bound to this schedule, outside the legs above</h3>
+      <Stack gap="xs" mt={4}>
+        {routes.map((r) => <RouteCard key={r.routeId} r={r} roster={roster} />)}
+        {runs.map((lh) => <LinehaulRunCard key={lh.id} lh={lh} roster={roster} />)}
+      </Stack>
+    </Box>
+  );
+}
+
+/** How the drawer edits a final-mile route's tote state (FE5). Only the
+ *  delivery leg's route cards get one; anywhere else the state is shown. */
+interface RouteToteEditor {
+  draftFor: (r: RecurringRoute) => RouteToteDraft;
+  onChange: (r: RecurringRoute, draft: RouteToteDraft) => void;
+  /** Why it cannot be changed here; null when it can. */
+  readOnlyReason: string | null;
+}
+
+/** Final-mile tote scanning on a route card: the route editor's own fields.
+ *  The save goes through the route's narrow master endpoint, which changes
+ *  nothing else on the route and refuses when the route's master changed
+ *  since the drawer loaded it. Without an editor it is shown, not edited. */
+function RouteToteState({ route, scheduleId, tote }: { route: RecurringRoute; scheduleId: number; tote?: RouteToteEditor }) {
+  const others = new Set(route.schedules.map((x) => x.headerId).filter((h) => h !== scheduleId)).size;
+  const draft = tote ? tote.draftFor(route) : toteDraftFromRoute(route);
+  const readOnly = !tote || tote.readOnlyReason != null;
+  const set = (patch: Partial<RouteToteDraft>) => tote?.onChange(route, { ...draft, ...patch });
+  return (
+    <Box mt={8} fz="xs" data-testid="route-tote-state">
+      <FinalMileToteFields
+        routeId={route.routeId}
+        toteScanning={draft.toteScanning}
+        masterBookingId={draft.masterBookingId}
+        masterLabel={draft.masterLabel}
+        deliveryMode={draft.deliveryMode}
+        onToteScanningChange={(on) => set({ toteScanning: on })}
+        onMasterChange={(id, label) => set({ masterBookingId: id, masterLabel: label })}
+        onDeliveryModeChange={(mode) => set({ deliveryMode: mode })}
+        readOnly={readOnly}
+        readOnlyReason={tote?.readOnlyReason ?? (tote ? undefined : 'Change it on the route.')}
+      />
+      {readOnly && (
+        <a
+          href={`/recurring-routes?edit=${route.routeId}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={classes.el11}
+          title="Tote scanning is set on the route. Opens the route in a new tab."
+        >
+          Change on the route
+          <Icon lucide={ExternalLink} size={14} />
+        </a>
+      )}
+      {others > 0 && (
+        <Text fz="xs" c="orange" mt={2} data-testid="route-tote-shared">
+          {others === 1
+            ? '1 other schedule uses this route, so a change there reaches it too.'
+            : `${others} other schedules use this route, so a change there reaches them too.`}
+        </Text>
+      )}
+    </Box>
+  );
+}
+
+function RouteCard({ r, roster, tote }: { r: RecurringRoute; roster: ScheduleRoster; tote?: RouteToteEditor }) {
+  const rosterEntries = roster.rosterFor(r.routeId);
+  const scheduleId = roster.scheduleId;
+  const week = buildRouteWeek(rosterEntries).map(
+    (e) => e ? e.targetName : null,
+  );
+  const zipCount = r.zipcodes.length;
+  const sharedCount = r.schedules.length;
+  return (
+  <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box22} data-testid="leg-route-card">
+    <Group gap="sm" align="flex-start" justify="space-between" wrap="nowrap">
+      <Box flex={1} miw={0}>
+        <Group gap={8}>
+          <Text component="span" fz="sm" fw={600} className={classes.text11}>
+            {r.name}
+          </Text>
+          {r.area && (
+            <Text component="span" fw={500} px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text18}>
+              {r.area}
             </Text>
           )}
+          {!r.active && (
+            <Text component="span" c="orange" tt="uppercase" className={classes.simplegrid2}>inactive</Text>
+          )}
         </Group>
-
-        {routesQuery.isLoading && (
-          <LoadingState>Loading routes...</LoadingState>
-        )}
-        {routesQuery.isError && (
-          <Box fz="xs" c="red" fs="italic">
-            Couldn’t load routes: {(routesQuery.error as Error).message}
+        {sharedCount > 1 && (
+          <Box mt={4}>
+            <Text component="span" display="inline-block" px={6} py={2} fw={500} className={classes.text19}>
+              shared by {sharedCount} schedules
+            </Text>
           </Box>
         )}
-        {!routesQuery.isLoading && boundRoutes.length === 0 && (
-          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="md" ta="center" fz="xs" className={classes.box21}>
-            No recurring routes bound to this schedule.
-          </Box>
-        )}
+      </Box>
+      <a
+        href={`/recurring-routes?edit=${r.routeId}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={classes.el11}
+        title="Open the Route Roster in a new tab"
+      >
+        Roster
+        <Icon lucide={ExternalLink} size={14} />
+      </a>
+    </Group>
 
-        <Box className={classes.box3}>
-          {boundRoutes.map((r, idx) => {
-            const rosterEntries = routeRosterQueries[idx]?.data;
-            const week = buildRouteWeek(rosterEntries).map(
-              (e) => e ? e.targetName : null,
-            );
-            const zipCount = r.zipcodes.length;
-            const sharedCount = r.schedules.length;
-            return (
-              <Box key={r.routeId} bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="sm" className={classes.box22}>
-                <Group gap="sm" align="flex-start" justify="space-between" wrap="nowrap">
-                  <Box flex={1} miw={0}>
-                    <Group gap={8}>
-                      <Text component="span" fz="sm" fw={600} className={classes.text11}>
-                        {r.name}
-                      </Text>
-                      {r.area && (
-                        <Text component="span" fw={500} px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text18}>
-                          {r.area}
-                        </Text>
-                      )}
-                      {!r.active && (
-                        <Text component="span" c="orange" tt="uppercase" className={classes.simplegrid2}>inactive</Text>
-                      )}
-                    </Group>
-                    {sharedCount > 1 && (
-                      <Box mt={4}>
-                        <Text component="span" display="inline-block" px={6} py={2} fw={500} className={classes.text19}>
-                          shared by {sharedCount} schedules
-                        </Text>
-                      </Box>
-                    )}
-                  </Box>
-                  <a
-                    href={`/recurring-routes?edit=${r.routeId}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={classes.el11}
-                    title="Open the Route Roster in a new tab"
-                  >
-                    Roster
-                    <Icon lucide={ExternalLink} size={14} />
-                  </a>
-                </Group>
+    <Group gap="sm" mt={8} fz="xs" className={classes.text2}>
+      <span>
+        <Text component="span" fw={500} className={classes.text11}>{zipCount}</Text> zips
+      </span>
+      <span>
+        <Text component="span" fw={500} className={classes.text11}>{r.mappedStopsCount}</Text> mapped stops
+      </span>
+      <span>
+        Default:{' '}
+        <Text component="span" fw={500} className={classes.text11}>{r.defaultTargetName || 'unassigned'}</Text>
+      </span>
+      {r.defaultTargetType != null && (
+        <TargetTypeChip type={r.defaultTargetType} />
+      )}
+    </Group>
 
-                <Group gap="sm" mt={8} fz="xs" className={classes.text2}>
-                  <span>
-                    <Text component="span" fw={500} className={classes.text11}>{zipCount}</Text> zips
-                  </span>
-                  <span>
-                    <Text component="span" fw={500} className={classes.text11}>{r.mappedStopsCount}</Text> mapped stops
-                  </span>
-                  <span>
-                    Default:{' '}
-                    <Text component="span" className={classes.text11}>{r.defaultTargetName || 'unassigned'}</Text>
-                  </span>
-                  {r.defaultTargetType != null && (
-                    <TargetTypeChip type={r.defaultTargetType} />
-                  )}
-                </Group>
+    {r.direction === RouteDirection.FinalMile && <RouteToteState route={r} scheduleId={scheduleId} tote={tote} />}
 
-                <WeeklyStrip
-                  cells={week}
-                  colour="blue"
-                  defaultText={`Use default (${r.defaultTargetName || 'unassigned'})`}
-                />
-              </Box>
-            );
-          })}
-        </Box>
-      </section>
+    <WeeklyStrip
+      cells={week}
+      colour="blue"
+      defaultText={`Use default (${r.defaultTargetName || 'unassigned'})`}
+    />
+  </Box>
+  );
+}
 
-      {/* ─── Section 2: Linehaul legs ─── */}
-      <section className={classes.box3}>
-        <Group gap={0} justify="space-between" wrap="nowrap">
-          <h3 className={classes.el10}>
-            Linehaul legs
-          </h3>
-          <Text component="span" fz="xs" className={classes.text2}>
-            {data.linehauls.length} run{data.linehauls.length === 1 ? '' : 's'}
+function LinehaulRunCard({ lh, roster }: { lh: ScheduleLinehaul; roster: ScheduleRoster }) {
+  const run = lh.linehaulRunId != null ? roster.runsById.get(lh.linehaulRunId) : undefined;
+  const rosterRow = lh.linehaulRunId != null ? roster.rosterByRunId.get(lh.linehaulRunId) : undefined;
+  const week = buildLinehaulWeek(rosterRow).map(
+    (c) => c ? (c.targetName ?? c.courierName) : null,
+  );
+  const isFlight = run?.mode === LinehaulMode.Flight;
+  const legName = lh.name ?? run?.runName ?? `Linehaul run ${lh.linehaulRunId ?? '?'}`;
+  return (
+  <div
+    data-testid="leg-linehaul-run"
+    className={`${classes.box23} ${
+      lh.active === false ? classes.box8 : classes.box22
+    }`}
+  >
+    <Group gap="sm" align="flex-start" justify="space-between" wrap="nowrap">
+      <Box flex={1} miw={0}>
+        <Group gap={8}>
+          <Text component="span" fz="sm" fw={600} className={classes.text11}>
+            {legName}
           </Text>
+          {lh.linehaulRunId != null && (
+            <Text component="span" fw={500} px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text20}>
+              Middle mile · run {lh.linehaulRunId}
+            </Text>
+          )}
+          {isFlight && (
+            <Text component="span" display="inline-flex" fw={500} px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text21}>
+              <Icon tabler={IconPlane} size={10} />
+              Flight
+            </Text>
+          )}
+          {lh.active === false && (
+            <Text component="span" c="orange" tt="uppercase" className={classes.simplegrid2}>inactive</Text>
+          )}
         </Group>
-
-        {data.linehauls.length === 0 && (
-          <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="md" ta="center" fz="xs" className={classes.box21}>
-            No linehaul legs bound to this schedule.
+        {run && (
+          <Box mt={4} fz="xs" className={classes.text2}>
+            {run.fromDepotName} → {run.toDepotName}
           </Box>
         )}
+      </Box>
+      <a
+        href={`/recurring-routes?linehaul=${lh.linehaulRunId ?? ''}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={classes.el11}
+        title="Open the Linehaul Roster in a new tab"
+      >
+        Roster
+        <Icon lucide={ExternalLink} size={14} />
+      </a>
+    </Group>
 
-        <Box className={classes.box3}>
-          {data.linehauls.map((lh) => {
-            const run = lh.linehaulRunId != null ? runsById.get(lh.linehaulRunId) : undefined;
-            const rosterRow = lh.linehaulRunId != null ? rosterByRunId.get(lh.linehaulRunId) : undefined;
-            const week = buildLinehaulWeek(rosterRow).map(
-              (c) => c ? (c.targetName ?? c.courierName) : null,
-            );
-            const isFlight = run?.mode === LinehaulMode.Flight;
-            const legName = lh.name ?? run?.runName ?? `Linehaul run ${lh.linehaulRunId ?? '?'}`;
-            return (
-              <div
-                key={lh.id}
-                className={`${classes.box23} ${
-                  lh.active === false ? classes.box8 : classes.box22
-                }`}
-              >
-                <Group gap="sm" align="flex-start" justify="space-between" wrap="nowrap">
-                  <Box flex={1} miw={0}>
-                    <Group gap={8}>
-                      <Text component="span" fz="sm" fw={600} className={classes.text11}>
-                        {legName}
-                      </Text>
-                      {lh.linehaulRunId != null && (
-                        <Text component="span" fw={500} px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text20}>
-                          Middle mile · run {lh.linehaulRunId}
-                        </Text>
-                      )}
-                      {isFlight && (
-                        <Text component="span" display="inline-flex" fw={500} px={6} py={2} bdrs="sm" bd="1px solid var(--dd-outline-variant)" className={classes.text21}>
-                          <Icon tabler={IconPlane} size={10} />
-                          Flight
-                        </Text>
-                      )}
-                      {lh.active === false && (
-                        <Text component="span" c="orange" tt="uppercase" className={classes.simplegrid2}>inactive</Text>
-                      )}
-                    </Group>
-                    {run && (
-                      <Box mt={4} fz="xs" className={classes.text2}>
-                        {run.fromDepotName} → {run.toDepotName}
-                      </Box>
-                    )}
-                  </Box>
-                  <a
-                    href={`/recurring-routes?linehaul=${lh.linehaulRunId ?? ''}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={classes.el11}
-                    title="Open the Linehaul Roster in a new tab"
-                  >
-                    Roster
-                    <Icon lucide={ExternalLink} size={14} />
-                  </a>
-                </Group>
+    <Group gap="sm" mt={8} fz="xs" className={classes.text2}>
+      {run?.despatchTime && (
+        <span>Despatch {run.despatchTime}</span>
+      )}
+      {run?.startTime && (
+        <span>· depart {run.startTime}</span>
+      )}
+      {(run?.despatchTime || run?.startTime) && (run?.defaultTargetName || lh.speedName != null || (run?.usedBySchedulesCount ?? 0) > 0) && (
+        <Text component="span" className={classes.text22}>·</Text>
+      )}
+      {run?.defaultTargetName && (
+        <>
+          <span>
+            Default:{' '}
+            <Text component="span" className={classes.text11}>{run.defaultTargetName}</Text>
+          </span>
+          {run.defaultTargetType != null && (
+            <TargetTypeChip type={run.defaultTargetType} />
+          )}
+        </>
+      )}
+      <span>
+        Speed:{' '}
+        <Text component="span" className={classes.text11}>
+          {lh.speedName ?? 'Use schedule default'}
+        </Text>
+      </span>
+      {run && run.usedBySchedulesCount > 0 && (
+        <span>
+          Used by <Text component="span" fw={500} className={classes.text11}>{run.usedBySchedulesCount}</Text>{' '}
+          schedule{run.usedBySchedulesCount === 1 ? '' : 's'}
+        </span>
+      )}
+    </Group>
 
-                <Group gap="sm" mt={8} fz="xs" className={classes.text2}>
-                  {run?.despatchTime && (
-                    <span>Despatch {run.despatchTime}</span>
-                  )}
-                  {run?.startTime && (
-                    <span>· depart {run.startTime}</span>
-                  )}
-                  {(run?.despatchTime || run?.startTime) && (run?.defaultTargetName || lh.speedName != null || (run?.usedBySchedulesCount ?? 0) > 0) && (
-                    <Text component="span" className={classes.text22}>·</Text>
-                  )}
-                  {run?.defaultTargetName && (
-                    <>
-                      <span>
-                        Default:{' '}
-                        <Text component="span" className={classes.text11}>{run.defaultTargetName}</Text>
-                      </span>
-                      {run.defaultTargetType != null && (
-                        <TargetTypeChip type={run.defaultTargetType} />
-                      )}
-                    </>
-                  )}
-                  <span>
-                    Speed:{' '}
-                    <Text component="span" className={classes.text11}>
-                      {lh.speedName ?? 'Use schedule default'}
-                    </Text>
-                  </span>
-                  {run && run.usedBySchedulesCount > 0 && (
-                    <span>
-                      Used by <Text component="span" fw={500} className={classes.text11}>{run.usedBySchedulesCount}</Text>{' '}
-                      schedule{run.usedBySchedulesCount === 1 ? '' : 's'}
-                    </span>
-                  )}
-                </Group>
+    {run?.masterBookingLabel ? (
+      <Group gap="sm" mt={4} fz="xs" className={classes.text2}>
+        <span>
+          Master job{' '}
+          <Text component="span" className={classes.text23}>{run.masterBookingLabel}</Text>
+        </span>
+        {run.mappedStopsCount > 0 && (
+          <span>
+            · <Text component="span" fw={500} className={classes.text11}>{run.mappedStopsCount}</Text> items linked
+          </span>
+        )}
+      </Group>
+    ) : (
+      run && (
+        <Group
+          gap={8} wrap="nowrap" mt={4} fz="xs" c="red"
+          title="Without a master job the driver sees every item as its own job."
+        >
+          <Text component="span" w={8} h={8} bg="var(--mantine-color-red-filled)" display="inline-block" className={classes.text24} />
+          <Text component="span" fw={500}>No master job set</Text>
+        </Group>
+      )
+    )}
 
-                {run?.masterBookingLabel ? (
-                  <Group gap="sm" mt={4} fz="xs" className={classes.text2}>
-                    <span>
-                      Master job{' '}
-                      <Text component="span" className={classes.text23}>{run.masterBookingLabel}</Text>
-                    </span>
-                    {run.mappedStopsCount > 0 && (
-                      <span>
-                        · <Text component="span" fw={500} className={classes.text11}>{run.mappedStopsCount}</Text> items linked
-                      </span>
-                    )}
-                  </Group>
-                ) : (
-                  run && (
-                    <Group
-                      gap={8} wrap="nowrap" mt={4} fz="xs" c="red"
-                      title="Without a master job the driver sees every item as its own job."
-                    >
-                      <Text component="span" w={8} h={8} bg="var(--mantine-color-red-filled)" display="inline-block" className={classes.text24} />
-                      <Text component="span" fw={500}>No master job set</Text>
-                    </Group>
-                  )
-                )}
-
-                <WeeklyStrip
-                  cells={week}
-                  colour="orange"
-                  defaultText={`Use default (${run?.defaultTargetName ?? 'unassigned'})`}
-                />
-              </div>
-            );
-          })}
-        </Box>
-      </section>
-
-      <Text component="p" fz="xs" fs="italic" maw="48rem" className={classes.text2}>
-        Binding today is one schedule per route (Routes.ScheduleId). Routes shown as
-        "shared by n schedules" illustrate the multi-binding proposal of 2026-08-03;
-        the effective window is the tightest across the bound schedules.
-      </Text>
-    </Box>
+    <WeeklyStrip
+      cells={week}
+      colour="orange"
+      defaultText={`Use default (${run?.defaultTargetName ?? 'unassigned'})`}
+    />
+  </div>
   );
 }
 

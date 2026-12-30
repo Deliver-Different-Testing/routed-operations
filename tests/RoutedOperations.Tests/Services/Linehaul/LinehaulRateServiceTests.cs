@@ -180,6 +180,31 @@ public class LinehaulRateServiceTests
     }
 
     [Fact]
+    public async Task A_price_change_does_not_replace_who_last_changed_the_schedule()
+    {
+        // UpdatedBy is there to show who switched a schedule off. A price typed
+        // on the Linehaul tab must not put another name over it.
+        var opts = Seed();
+        var switchedOff = new DateTime(2026, 12, 1, 3, 0, 0, DateTimeKind.Utc);
+        await using (var seed = new DynamicDespatchDbContext(opts))
+        {
+            var header = await seed.BulkRunScheduleHeaders.SingleAsync(
+                h => h.ScheduleId == 694, TestContext.Current.CancellationToken);
+            header.UpdatedBy = "ann@urgent.co.nz";
+            header.UpdatedUtc = switchedOff;
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await Svc(opts).UpsertAsync(new LinehaulRateUpsertRequest { LinehaulRunId = 1, ScheduleId = 694, Amount = 21.50m });
+
+        await using var db = new DynamicDespatchDbContext(opts);
+        var after = await db.BulkRunScheduleHeaders.AsNoTracking().SingleAsync(
+            h => h.ScheduleId == 694, TestContext.Current.CancellationToken);
+        Assert.Equal("ann@urgent.co.nz", after.UpdatedBy);
+        Assert.Equal(switchedOff, after.UpdatedUtc);
+    }
+
+    [Fact]
     public async Task Clearing_a_price_deactivates_the_row_rather_than_leaving_a_zero()
     {
         // A zero is a real price, and a run that costs nothing is a different

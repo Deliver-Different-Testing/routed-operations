@@ -67,6 +67,18 @@ public class ScheduleService(
             "US",
             StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// SQL Server hands datetime2 back as Kind=Unspecified, which
+    /// RoundtripKind writes without a Z. Every audit column here is UTC, so
+    /// say so (same as AutoAssignLogService.AsUtc).
+    /// </summary>
+    private static DateTime? AsUtc(DateTime? value) =>
+        value.HasValue ? DateTime.SpecifyKind(value.Value, DateTimeKind.Utc) : null;
+
+    /// <summary>The signed-in user for Created/Updated/RetiredBy.</summary>
+    private string CurrentUser() =>
+        ScheduleHeaderStamp.UserName(httpContextAccessor.HttpContext?.User);
+
     private readonly ILogger<ScheduleService> _logger = logger;
 
     // Collapses a saved schedule onto its detail row. See IScheduleConverter
@@ -138,7 +150,7 @@ public class ScheduleService(
     /// the row is dropped rather than re-added. Any failure falls through to
     /// the old behaviour, which is correct but slow, never wrong.
     /// </summary>
-    private async Task RefreshListSummaryEntryAsync(int scheduleId)
+    internal async Task RefreshListSummaryEntryAsync(int scheduleId)
     {
         try
         {
@@ -794,7 +806,9 @@ public class ScheduleService(
                     det?.OccurrencesAhead,
                     header.OriginType ?? "depot",
                     header.IsDefault,
-                    header.BlockDefaults);
+                    header.BlockDefaults,
+                    AsUtc(header.UpdatedUtc),
+                    header.UpdatedBy);
             });
 
         // "All live headers" mode. Used by /api/v2/schedules (Steve's
@@ -927,7 +941,8 @@ public class ScheduleService(
                     .ToArray();
                 return new ScheduleBundleDto(
                     b.BundleId, b.Name, b.Description, b.IsActive,
-                    liveMembers.Length, uniqueClients, liveMembers, names);
+                    liveMembers.Length, uniqueClients, liveMembers, names,
+                    AsUtc(b.CreatedUtc), b.CreatedBy);
             })
         ];
     }
@@ -1236,12 +1251,18 @@ public class ScheduleService(
             return [];
         }
 
-        var pattern = $"%{needle.Trim()}%";
-        var ids = await (
+        // BE1: a needle with * goes through the shared wildcard rule, escaped
+        // so % _ [ stay literal. Without * the query is exactly as before.
+        var wildcard = WildcardMatcher.HasWildcard(needle);
+        var pattern = wildcard ? WildcardMatcher.ToLikePattern(needle.Trim()) : $"%{needle.Trim()}%";
+        var links =
             from sc in Context.ScheduleClients.AsNoTracking()
             join c in Context.TucClients.AsNoTracking() on sc.ClientId equals c.UcclId
-            where EF.Functions.Like(c.UcclCode, pattern)
-            select sc.ScheduleId).Distinct().ToListAsync();
+            select new { sc.ScheduleId, c.UcclCode };
+        links = wildcard
+            ? links.Where(x => EF.Functions.Like(x.UcclCode, pattern, WildcardMatcher.LikeEscape))
+            : links.Where(x => EF.Functions.Like(x.UcclCode, pattern));
+        var ids = await links.Select(x => x.ScheduleId).Distinct().ToListAsync();
         return [.. ids];
     }
 
@@ -1301,6 +1322,96 @@ public class ScheduleService(
             .Select(c => new LookupItemDto(c.UcclId,
                 (c.UcclCode ?? "") + " " + (c.UcclName ?? "") + (c.UcclActive == true ? "" : " (inactive)")))
             .ToListAsync();
+    }
+
+    /// <summary>
+    /// FE6: every active client the caller can see, with no cap, for "All
+    /// except" on Configure for clients and for naming picked clients. Same
+    /// active and branch rules and the same label as SearchClientsAsync
+    /// (always active here, so never the " (inactive)" suffix). Sending a
+    /// partial "all" would configure a schedule for some clients and silently
+    /// skip the rest, so this must never be cut short.
+    /// </summary>
+    public async Task<List<LookupItemDto>> ListActiveClientsAsync()
+    {
+        var query = Context.TucClients.AsNoTracking()
+            .Where(c => c.UcclActive == true);
+        if (branchGuard is not null)
+        {
+            query = await branchGuard.WhereClientVisibleAsync(query);
+        }
+
+        return await query
+            .OrderBy(c => c.UcclCode)
+            .ThenBy(c => c.UcclId)
+            .Select(c => new LookupItemDto(c.UcclId, (c.UcclCode ?? "") + " " + (c.UcclName ?? "")))
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// BE1: client groups for the Attach clients picker. There is no group
+    /// table: tucClient.ucclGroupID holds the ucclID of the group's head
+    /// client, so the group's name and code are the head client's. Members
+    /// follow SearchClientsAsync: active (ucclActive) and visible to the
+    /// caller's branches. Only groups with at least two such members are
+    /// returned; every standalone client is the head of its own group of one.
+    /// A group whose head row is missing has no name and is left out.
+    /// </summary>
+    public async Task<List<ClientGroupDto>> SearchClientGroupsAsync(string q, int limit = 50)
+    {
+        var members = Context.TucClients.AsNoTracking()
+            .Where(c => c.UcclActive == true && c.UcclGroupId > 0);
+        if (branchGuard is not null)
+        {
+            members = await branchGuard.WhereClientVisibleAsync(members);
+        }
+
+        var groupIds = members
+            .GroupBy(c => c.UcclGroupId)
+            .Where(g => g.Count() >= 2)
+            .Select(g => g.Key);
+
+        var heads = Context.TucClients.AsNoTracking()
+            .Where(h => groupIds.Contains(h.UcclId));
+        if (branchGuard is not null)
+        {
+            // The label is the head client's name, so it needs the same check.
+            heads = await branchGuard.WhereClientVisibleAsync(heads);
+        }
+
+        if (!WildcardMatcher.IsMatchAll(q))
+        {
+            var needle = q.Trim();
+            var pattern = WildcardMatcher.ToLikePattern(needle);
+            heads = heads.Where(h =>
+                EF.Functions.Like(h.UcclCode, pattern, WildcardMatcher.LikeEscape)
+                || EF.Functions.Like(h.UcclName, pattern, WildcardMatcher.LikeEscape));
+        }
+
+        var groups = await heads
+            .OrderBy(h => h.UcclName)
+            .Take(Math.Clamp(limit, 1, 200))
+            .Select(h => new { h.UcclId, h.UcclName, h.UcclCode })
+            .ToListAsync();
+        if (groups.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = groups.Select(g => (int?)g.UcclId).ToList();
+        var memberRows = await members
+            .Where(c => ids.Contains(c.UcclGroupId))
+            .Select(c => new { c.UcclId, c.UcclGroupId })
+            .ToListAsync();
+        var byGroup = memberRows
+            .GroupBy(m => m.UcclGroupId!.Value)
+            .ToDictionary(g => g.Key, g => g.Select(m => m.UcclId).Order().ToArray());
+
+        return
+        [
+            .. groups.Select(g => new ClientGroupDto(
+                g.UcclId, g.UcclName, g.UcclCode, byGroup.GetValueOrDefault(g.UcclId, [])))
+        ];
     }
 
     public async Task<ScheduleLookupsDto> GetLookupsAsync()
@@ -1627,7 +1738,7 @@ public class ScheduleService(
                 BlockDefaults = req.BlockDefaults == true && !(req.IsDefault ?? true),
                 LegacyClientId = null,
                 CreatedUtc = DateTime.UtcNow,
-                CreatedBy = "RoutedOps",
+                CreatedBy = CurrentUser(),
                 DisplayName = displayName,
                 DisplayDescription = displayDescription,
                 IsActive = isActive,
@@ -1936,9 +2047,22 @@ public class ScheduleService(
                 {
                     detailRow.OccurrencesAhead = req.OccurrencesAhead.Value;
                     detailRow.UpdatedUtc = DateTime.UtcNow;
-                    detailRow.UpdatedBy = "RoutedOps";
+                    detailRow.UpdatedBy = CurrentUser();
                     await Context.SaveChangesAsync();
                 }
+            }
+
+            // BE1: an update stamps the header on every successful save. The
+            // save cannot cheaply tell whether anything changed (the convert
+            // procedures rewrite rows, zones and legs are re-added), so a save
+            // with no change still moves Modified. A create leaves it NULL.
+            if (req.ScheduleId is > 0)
+            {
+                var stampedAt = ScheduleHeaderStamp.NowUtc();
+                var stampedBy = CurrentUser();
+                await ScheduleHeaderStamp.StampAsync(Context, [header.ScheduleId], stampedBy, stampedAt);
+                header.UpdatedUtc = stampedAt;
+                header.UpdatedBy = stampedBy;
             }
 
             if (tx != null)
@@ -3435,7 +3559,7 @@ public class ScheduleService(
             .FirstOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null)
             ?? throw new InvalidOperationException($"Schedule id {scheduleId} not found or already retired.");
         header.RetiredUtc = DateTime.UtcNow;
-        header.RetiredBy = "RoutedOps";
+        header.RetiredBy = CurrentUser();
         await Context.SaveChangesAsync();
         // Retiring REMOVES the row: the recompute filters on RetiredUtc being
         // null, comes back empty, and the patch drops the entry.
@@ -3451,7 +3575,7 @@ public class ScheduleService(
     {
         var header = await ResolveHeaderByTupleAsync(name, legacyClientId);
         header.RetiredUtc = DateTime.UtcNow;
-        header.RetiredBy = "RoutedOps";
+        header.RetiredBy = CurrentUser();
         await Context.SaveChangesAsync();
         // Retiring REMOVES the row: the recompute filters on RetiredUtc being
         // null, comes back empty, and the patch drops the entry.
@@ -3602,7 +3726,7 @@ public class ScheduleService(
             IsDefault = copyIsDefault,
             LegacyClientId = null,
             CreatedUtc = DateTime.UtcNow,
-            CreatedBy = "RoutedOps",
+            CreatedBy = CurrentUser(),
             DisplayName = source.DisplayName,
             DisplayDescription = source.DisplayDescription,
             // D4 (decided 2026-11-12): a copy starts inactive unless the
@@ -3776,7 +3900,7 @@ public class ScheduleService(
                 {
                     copyDetail.OccurrencesAhead = sourceDetail.OccurrencesAhead;
                     copyDetail.UpdatedUtc = DateTime.UtcNow;
-                    copyDetail.UpdatedBy = "RoutedOps";
+                    copyDetail.UpdatedBy = CurrentUser();
                     await Context.SaveChangesAsync();
                 }
             }
@@ -3819,9 +3943,10 @@ public class ScheduleService(
         {
             var toggled = !(detail.AutoBook ?? false);
             detail.AutoBook = toggled;
-            detail.UpdatedUtc = DateTime.UtcNow;
-            detail.UpdatedBy = "RoutedOps";
-            await Context.SaveChangesAsync();
+            var detailAt = ScheduleHeaderStamp.NowUtc();
+            detail.UpdatedUtc = detailAt;
+            detail.UpdatedBy = CurrentUser();
+            await ScheduleHeaderStamp.SaveAndStampAsync(Context, [header.ScheduleId], detail.UpdatedBy, detailAt);
             await RefreshListSummaryEntryAsync(scheduleId);
             return toggled;
         }
@@ -3836,7 +3961,7 @@ public class ScheduleService(
 
         var newValue = !(rows[0].AutoBook ?? false);
         foreach (var r in rows) r.AutoBook = newValue;
-        await Context.SaveChangesAsync();
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [header.ScheduleId], CurrentUser(), ScheduleHeaderStamp.NowUtc());
         await RefreshListSummaryEntryAsync(scheduleId);
         return newValue;
     }
@@ -3861,12 +3986,24 @@ public class ScheduleService(
             .FirstOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null)
             ?? throw new InvalidOperationException("Schedule not found.");
         var previous = header.IsActive;
+        if (previous == isActive)
+        {
+            // BE1: no change, no stamp. Modified keeps naming whoever
+            // really switched it.
+            return isActive;
+        }
+
+        // A real header-field edit: one tracked save, so the rowversion check
+        // behaves exactly as before.
+        var user = CurrentUser();
         header.IsActive = isActive;
+        header.UpdatedUtc = ScheduleHeaderStamp.NowUtc();
+        header.UpdatedBy = user;
         await Context.SaveChangesAsync();
         await RefreshListSummaryEntryAsync(header.ScheduleId);
         _logger.LogInformation(
-            "ToggleIsActive: scheduleId={ScheduleId} {Previous} -> {Next}",
-            scheduleId, previous, isActive);
+            "ToggleIsActive: scheduleId={ScheduleId} {Previous} -> {Next} by {User}",
+            scheduleId, previous, isActive, user);
         return isActive;
     }
 
@@ -4439,7 +4576,11 @@ public class ScheduleService(
             header.IsDefault,
             ZoneSetsDiffer(dayZoneSets),
             dayZoneSets,
-            header.BlockDefaults);
+            header.BlockDefaults,
+            AsUtc(header.CreatedUtc),
+            header.CreatedBy,
+            AsUtc(header.UpdatedUtc),
+            header.UpdatedBy);
 
         string LookupClientCode(int id) =>
             clientCodes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c : $"#{id}";
@@ -4760,7 +4901,7 @@ public class ScheduleService(
         }
 
         Context.ScheduleClients.AddRange(toAdd);
-        await Context.SaveChangesAsync();
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentUser(), ScheduleHeaderStamp.NowUtc());
         await RefreshListSummaryEntryAsync(scheduleId);
         return toAdd.Count;
     }
@@ -4833,7 +4974,7 @@ public class ScheduleService(
 
         if (toAdd.Count > 0 || toRemove.Count > 0)
         {
-            await Context.SaveChangesAsync();
+            await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentUser(), ScheduleHeaderStamp.NowUtc());
         }
 
         await RefreshListSummaryEntryAsync(scheduleId);
@@ -4874,7 +5015,7 @@ public class ScheduleService(
         }
 
         Context.ScheduleClients.Remove(row);
-        await Context.SaveChangesAsync();
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentUser(), ScheduleHeaderStamp.NowUtc());
         await RefreshListSummaryEntryAsync(scheduleId);
         return 1;
     }
@@ -5049,6 +5190,9 @@ public class ScheduleService(
 
         Context.BulkRunScheduleBundleMembers.AddRange(toAdd);
 
+        // BE1: membership alone does not stamp; a member that gains client
+        // links does.
+        var gainedLinks = new HashSet<int>();
         if (clientsOnBundle.Count > 0)
         {
             // toAdd ids are all live (checked above).
@@ -5063,6 +5207,7 @@ public class ScheduleService(
                 foreach (var cid in clientsOnBundle)
                     if (!linkedSet.Contains((sid, cid)))
                     {
+                        gainedLinks.Add(sid);
                         Context.ScheduleClients.Add(new ScheduleClient
                         {
                             ScheduleId = sid,
@@ -5073,7 +5218,7 @@ public class ScheduleService(
                     }
         }
 
-        await Context.SaveChangesAsync();
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, gainedLinks, CurrentUser(), ScheduleHeaderStamp.NowUtc());
         InvalidateListSummaryCache();
         return toAdd.Count;
     }
@@ -5168,7 +5313,8 @@ public class ScheduleService(
             .ToList();
 
         return new ScheduleBundleDetailDto(
-            bundle.BundleId, bundle.Name, bundle.Description, bundle.IsActive, members, clients);
+            bundle.BundleId, bundle.Name, bundle.Description, bundle.IsActive, members, clients,
+            AsUtc(bundle.CreatedUtc), bundle.CreatedBy);
     }
 
     /// <summary>
@@ -5233,7 +5379,7 @@ public class ScheduleService(
         }
 
         Context.ScheduleClients.RemoveRange(rows);
-        await Context.SaveChangesAsync();
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, linkedIds, CurrentUser(), ScheduleHeaderStamp.NowUtc());
         InvalidateListSummaryCache();
         return rows.Count;
     }
@@ -5332,7 +5478,8 @@ public class ScheduleService(
         if (toAdd.Count > 0)
         {
             Context.ScheduleClients.AddRange(toAdd);
-            await Context.SaveChangesAsync();
+            await ScheduleHeaderStamp.SaveAndStampAsync(
+                Context, toAdd.Select(a => a.ScheduleId).Distinct().ToList(), CurrentUser(), ScheduleHeaderStamp.NowUtc());
         InvalidateListSummaryCache();
         }
         return toAdd.Count;

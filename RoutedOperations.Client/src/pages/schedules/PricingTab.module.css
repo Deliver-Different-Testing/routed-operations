@@ -13,10 +13,6 @@
   color:var(--mantine-color-dimmed);
   margin-left:8px;
 }
-.s5 {
-  background:var(--dd-surface-container);
-  box-shadow:var(--mantine-shadow-xs);
-}
 .s6 {
   & > :not(:first-child) {
     margin-top:8px;

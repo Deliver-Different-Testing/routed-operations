@@ -219,3 +219,17 @@
 .unstyledbutton3:hover {
   background-color: var(--dd-surface);
 }
+
+/* FE6: below this width the clients block goes under the schedules table, so
+   schedule names get the full row instead of wrapping to four or five lines
+   (the 1366px default drawer is about 900px wide). */
+.panes {
+  container-type: inline-size;
+}
+
+@container (max-width: 1100px) {
+  .section1,
+  .section2 {
+    grid-column: 1 / -1;
+  }
+}

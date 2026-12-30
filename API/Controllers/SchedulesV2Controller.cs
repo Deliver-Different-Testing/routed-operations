@@ -4,6 +4,7 @@ using DeliverDifferent.AccessControl.Authorization;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.Schedule;
 using RoutedOperations.Core.Application.Services.Schedule;
+using RoutedOperations.Core.Application.Utilities;
 
 namespace RoutedOperations.API.Controllers;
 
@@ -70,6 +71,12 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     ///           paging (S1); it used to run in the browser on one page only.
     ///   hideAllClients = SP2. With clientIds/clientId set, drop the base
     ///           "All clients" schedules before paging. Ignored otherwise.
+    ///   active = BE1. active | inactive | all (header IsActive). Missing
+    ///           means all, so callers that do not send it are unchanged.
+    ///   speedIds = BE1. CSV of speed ids, same style as clientIds. Matches
+    ///           the row's SpeedId (first live day row's speed).
+    ///   q with * = BE1. * is any run of characters (WildcardMatcher); a q
+    ///           of only * is no search. Without * q behaves as before.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> List(
@@ -80,7 +87,9 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
         [FromQuery] int page = 0,
         [FromQuery] int pageSize = 0,
         [FromQuery] string depots = null,
-        [FromQuery] bool hideAllClients = false)
+        [FromQuery] bool hideAllClients = false,
+        [FromQuery] string? active = null,
+        [FromQuery] string speedIds = null)
     {
         try
         {
@@ -136,7 +145,21 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                 _          => all
             };
 
-            if (!string.IsNullOrWhiteSpace(q))
+            filtered = active?.Trim().ToLowerInvariant() switch
+            {
+                null or "" or "all" => filtered,
+                "active"   => filtered.Where(s => s.IsActive),
+                "inactive" => filtered.Where(s => !s.IsActive),
+                _ => throw new InvalidOperationException("active must be active, inactive or all."),
+            };
+
+            var wantedSpeeds = ParseClientIds(speedIds);
+            if (wantedSpeeds.Count > 0)
+            {
+                filtered = filtered.Where(s => s.SpeedId is { } sp && wantedSpeeds.Contains(sp));
+            }
+
+            if (!WildcardMatcher.IsMatchAll(q))
             {
                 var needle = q.Trim();
                 var linkedIds = await svc.ScheduleIdsLinkedToClientCodeAsync(needle);
@@ -217,9 +240,9 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     /// list shows as "#id", exactly.</summary>
     public static bool MatchesSearch(int scheduleId, string? name, string? legacyClientCode, string? speedName, string needle, ISet<int> linkedScheduleIds) =>
         ParseIdNeedle(needle) == scheduleId
-        || (name != null && name.Contains(needle, StringComparison.OrdinalIgnoreCase))
-        || (legacyClientCode != null && legacyClientCode.Contains(needle, StringComparison.OrdinalIgnoreCase))
-        || (speedName != null && speedName.Contains(needle, StringComparison.OrdinalIgnoreCase))
+        || WildcardMatcher.Matches(name, needle)
+        || WildcardMatcher.Matches(legacyClientCode, needle)
+        || WildcardMatcher.Matches(speedName, needle)
         || linkedScheduleIds.Contains(scheduleId);
 
     /// <summary>SP1: a needle that is only digits, optionally prefixed with
@@ -420,7 +443,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
         try
         {
             var payload = req ?? new ScheduleOverridePutRequest(null, null, null);
-            var actor = User?.Identity?.Name ?? "RoutedOps";
+            var actor = ScheduleHeaderStamp.UserName(User);
             await overrides.PutAsync(scheduleId, clientId, payload, actor);
             var list = await overrides.ListForScheduleAsync(scheduleId);
             var entry = list.FirstOrDefault(o => o.ClientId == clientId);
@@ -444,7 +467,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     {
         try
         {
-            await overrides.DeleteAsync(scheduleId, clientId);
+            await overrides.DeleteAsync(scheduleId, clientId, ScheduleHeaderStamp.UserName(User));
             return Ok(new { response = new { deleted = true } });
         }
         catch (InvalidOperationException ex)

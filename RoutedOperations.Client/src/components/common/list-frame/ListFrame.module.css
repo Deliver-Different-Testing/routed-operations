@@ -1,0 +1,27 @@
+.frame {
+  min-width: 0;
+}
+.bar {
+  row-gap: var(--mantine-spacing-xs);
+}
+.bar > * {
+  min-width: 0;
+}
+.status {
+  margin-left: auto;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+.filterLabel {
+  letter-spacing: 0.025em;
+  color: var(--mantine-color-dimmed);
+}
+.error {
+  border: 1px solid var(--dd-outline-variant);
+  border-radius: var(--mantine-radius-sm);
+  background-color: var(--dd-surface);
+}
+.rowMeta {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+}

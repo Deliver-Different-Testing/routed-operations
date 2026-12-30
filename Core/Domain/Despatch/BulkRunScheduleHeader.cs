@@ -125,6 +125,16 @@ public partial class BulkRunScheduleHeader
     public bool BlockDefaults { get; set; }
 
     /// <summary>
+    /// Last change to the schedule (header, days, legs, zones, clients or
+    /// overrides) and who made it. NULL until the first change after
+    /// 20261230110000_ScheduleHeaderUpdatedAudit. Holds the LAST change only.
+    /// </summary>
+    public DateTime? UpdatedUtc { get; set; }
+
+    [MaxLength(100)]
+    public string UpdatedBy { get; set; }
+
+    /// <summary>
     /// SQL rowversion, ticks on any change to the header row or its
     /// override rows. App-side cache keyed on
     /// (ScheduleId, ClientId, OverridesVersion) survives across

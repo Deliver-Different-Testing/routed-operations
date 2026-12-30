@@ -444,7 +444,9 @@ test.describe('ZG1 - the zone group drawer is four tabs', () => {
     await stubAucklandGroup(page);
     await openAuckland(page);
 
-    const tabs = page.getByRole('tab');
+    // The page's own tab strip is role="tab" too since f1f9f805 (TabStrip on
+    // Mantine Tabs), so count only the drawer's tabs.
+    const tabs = page.getByRole('dialog').getByRole('tab');
     await expect(tabs).toHaveText(['Zones', 'Schedules using this group', 'Map', 'Polygons']);
     await expect(page.getByRole('tab', { name: 'Zones' })).toHaveAttribute('aria-selected', 'true');
     // The banner of headline numbers is gone; the zone count is not a headline.

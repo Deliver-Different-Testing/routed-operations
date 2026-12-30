@@ -13,6 +13,10 @@ using RouteEntity = RoutedOperations.Core.Domain.Despatch.Route;
 
 namespace RoutedOperations.Core.Application.Services.RecurringRoute;
 
+/// <summary>The route's master booking is not the one the caller saw, so a
+/// tote change was refused with nothing written. The controller answers 409.</summary>
+public sealed class RouteMasterChangedException(string message) : InvalidOperationException(message);
+
 /// <summary>
 /// Recurring routes module. Reuses the Configurator's existing Route /
 /// ZipPolygon / Dispatch_RouteRoster tables so a route created here shows
@@ -616,6 +620,55 @@ public class RecurringRouteService(
         await Context.SaveChangesAsync();
         Log.Information("Route {Id} updated ({Zips} zip(s), {Custom} bulk polygon(s), {Scheds} schedule(s))",
             id, route.ZipPolygons.Count, route.BulkRunPolygons.Count, route.Schedules.Count);
+        return await GetByIdAsync(id);
+    }
+
+    /// <summary>Tote scanning only: the master booking and delivery mode of a
+    /// final-mile route, through the same ApplyMasterBookingAsync rules the
+    /// full update uses. The route row itself gets nothing but UpdatedAt and
+    /// UpdatedBy; zips, polygons, schedules, depot, origin, target and Active
+    /// are not loaded for writing, so they cannot change.
+    ///
+    /// Refused, with nothing written: a first-mile route
+    /// (InvalidOperationException), and a route whose master is no longer the
+    /// one the caller saw (RouteMasterChangedException). Null when the route
+    /// does not exist.</summary>
+    public async Task<RouteDto?> SetMasterBookingAsync(int id, SetRouteMasterBookingRequest req)
+    {
+        var route = await Context.Routes.FirstOrDefaultAsync(r => r.RouteId == id);
+        if (route is null)
+        {
+            return null;
+        }
+
+        if (route.Direction != RouteDirections.FinalMile)
+        {
+            throw new InvalidOperationException(
+                "Tote scanning is only for final-mile routes. This route collects from customers.");
+        }
+
+        // The master the list shows is the lowest booking id (GetAllAsync), so
+        // the stale check compares against the same one.
+        var currentMaster = await Context.TucJobBookings.AsNoTracking()
+            .Where(b => b.RouteId == id && b.IsLinehaulMaster && b.LinehaulRunId == null)
+            .OrderBy(b => b.UcbkId)
+            .Select(b => (int?)b.UcbkId)
+            .FirstOrDefaultAsync();
+        if ((currentMaster ?? 0) != (req.ExpectedMasterBookingId ?? 0))
+        {
+            throw new RouteMasterChangedException(
+                "Tote scanning on this route was changed by someone else after you opened it. "
+                + "Nothing was saved. Close the schedule and open it again to see the route as it is now.");
+        }
+
+        // Throws on a booking that is a linehaul master, before anything is saved.
+        await ApplyMasterBookingAsync(id, req.MasterBookingId, req.FinalMileDeliveryMode);
+
+        route.UpdatedAt = DateTime.UtcNow;
+        route.UpdatedBy = CurrentUser();
+        await Context.SaveChangesAsync();
+        Log.Information("Route {Id} tote scanning set (master {Master}, mode {Mode})",
+            id, req.MasterBookingId, req.FinalMileDeliveryMode);
         return await GetByIdAsync(id);
     }
 

@@ -81,7 +81,7 @@ test('review 1208: an untouched save keeps pickupPostcodeGroupId 54 and bookPick
 
   await page.goto('/schedules-new');
   await page.getByText('Hamilton Local Chilled').first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
   await expect(page.getByText(
     'From Hamilton, offered to senders in STD regional z1&2 (no collection booked)', { exact: true },
   )).toBeVisible();
@@ -103,7 +103,7 @@ test('review 1208: no pickup group stored -> the F24 lane-origin wording, no sen
     json(r, { ...DETAIL_1139, pickupPostcodeGroupId: null, pickupPostcodeGroupName: null }));
   await page.goto('/schedules-new');
   await page.getByText('Hamilton Local Chilled').first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
   await expect(page.getByText('From Hamilton (lane origin, no collection booked)', { exact: true })).toBeVisible();
   await expect(page.getByText(/offered to senders in/)).toHaveCount(0);
 });

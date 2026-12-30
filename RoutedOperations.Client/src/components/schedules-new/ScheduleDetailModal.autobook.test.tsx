@@ -131,6 +131,12 @@ async function bookImmediatelyBox() {
   return screen.findByRole('checkbox', { name: /Book immediately/ });
 }
 
+
+// Spec C: the drawer opens on Route schedule, so "Who can book" (Clients tab)
+// is one click away.
+async function showClientsTab() {
+  await userEvent.click(await screen.findByRole('tab', { name: 'Clients' }));
+}
 describe('Schedule detail modal - Book immediately seed (AutoBook NULL = off)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -149,6 +155,7 @@ describe('Schedule detail modal - Book immediately seed (AutoBook NULL = off)', 
     const user = userEvent.setup();
     renderModal();
 
+    await showClientsTab();
     await user.click(await screen.findByTestId('who-can-book-specific-clients'));
     const save = screen.getByRole('button', { name: /^Save/ });
     await waitFor(() => expect(save).toBeEnabled());

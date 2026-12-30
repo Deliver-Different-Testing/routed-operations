@@ -103,7 +103,7 @@ test('UC #1206 retest: a refused save shows the row sets, the pick reloads the f
   await stub(page);
   await page.goto('/schedules-new');
   await page.getByText('Hamilton Local Chilled').first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
 
   // An unsaved edit the pick will replace.
   const depot = page.locator('[data-leg-card="0"]');

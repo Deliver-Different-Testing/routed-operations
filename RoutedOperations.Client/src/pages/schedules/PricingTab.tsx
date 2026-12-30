@@ -103,7 +103,7 @@ export function PricingTab() {
         />
       </Group>
 
-      <Group gap={2} align="stretch" wrap="nowrap" bdrs="var(--mantine-radius-card)" bd="1px solid var(--dd-outline-variant)" p={2} w="fit-content" className={styles.s5}>
+      <Group gap={8} align="stretch" wrap="nowrap">
         {SUB_VIEWS.map((v) => (
           <Button variant="neutral" size="sm" active={view === v.key}
             key={v.key}

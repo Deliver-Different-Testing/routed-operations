@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { Modal } from '../components/common/Modal';
 import { Button } from '../components/common/Button';
-import { Group, Box, TextInput } from '@mantine/core';
+import { Group, Box, Modal as MantineModal, TextInput } from '@mantine/core';
+import { DialogShell } from '../components/dialog/DialogShell';
+import { DialogHeader } from '../components/dialog/DialogHeader';
+import { DialogFooter } from '../components/dialog/DialogFooter';
 import styles from './ConfirmContext.module.css';
 
 // Promise-based Confirm + Alert dialogs. Replacement for window.confirm /
@@ -47,6 +49,33 @@ interface ConfirmApi {
   /** Show an informational alert dialog. Returns a promise that
    *  resolves when the operator dismisses. */
   alert: (opts: AlertOptions | string) => Promise<void>;
+}
+
+/** The common Modal's frame (md width, header, padded body, footer), but as
+ *  its own Esc layer: Esc answers this dialog only, never a modal or drawer
+ *  open underneath it. */
+function ConfirmDialog({ title, onClose, footer, children }: {
+  title: string;
+  onClose: () => void;
+  footer: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <DialogShell
+      opened
+      onClose={onClose}
+      onEscape={onClose}
+      closeOnEscape={false}
+      size={448}
+      label={title}
+      trapFocus
+      styles={{ content: { position: 'relative' } }}
+    >
+      <DialogHeader title={<MantineModal.Title>{title}</MantineModal.Title>} onClose={onClose} />
+      <div style={{ padding: 'var(--mantine-spacing-md)' }}>{children}</div>
+      <DialogFooter>{footer}</DialogFooter>
+    </DialogShell>
+  );
 }
 
 const ConfirmContext = createContext<ConfirmApi>({
@@ -121,10 +150,8 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     <ConfirmContext.Provider value={api}>
       {children}
       {pending?.kind === 'confirm' && (
-        <Modal
-          open={true}
+        <ConfirmDialog
           onClose={closeConfirm}
-          size="md"
           title={pending.opts.title ?? 'Confirm'}
           footer={
             <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
@@ -160,13 +187,11 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               }}
             />
           )}
-        </Modal>
+        </ConfirmDialog>
       )}
       {pending?.kind === 'alert' && (
-        <Modal
-          open={true}
+        <ConfirmDialog
           onClose={closeAlert}
-          size="md"
           title={pending.opts.title ?? 'Notice'}
           footer={
             <Group gap={0} align="stretch" justify="flex-end" wrap="nowrap">
@@ -179,7 +204,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
           <Box fz="sm" className={styles.s1}>
             {pending.opts.message}
           </Box>
-        </Modal>
+        </ConfirmDialog>
       )}
     </ConfirmContext.Provider>
   );

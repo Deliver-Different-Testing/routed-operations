@@ -41,6 +41,13 @@ public partial class TucClient
     [Column("ucclActive")]
     public bool UcclActive { get; set; }
 
+    /// <summary>
+    /// Client group: the ucclID of the group's head client (no group table;
+    /// the name is the head client's ucclName). NULL or 0 = no group.
+    /// </summary>
+    [Column("ucclGroupID")]
+    public int? UcclGroupId { get; set; }
+
     public decimal? Longitude { get; set; }
     public decimal? Latitude { get; set; }
 

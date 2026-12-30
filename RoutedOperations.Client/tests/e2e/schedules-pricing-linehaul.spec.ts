@@ -208,6 +208,16 @@ test.describe('Pricing tab', () => {
       ]));
   }
 
+  test('the sub-view buttons sit straight on the page, with no box behind them', async ({ page }) => {
+    await stubPricing(page);
+    await page.goto('/schedules-new?tab=pricing');
+    const box = await page.getByTestId('pricing-view-rates').evaluate((b) => {
+      const cs = getComputedStyle(b.parentElement!);
+      return { background: cs.backgroundColor, border: cs.borderTopWidth, shadow: cs.boxShadow };
+    });
+    expect(box).toEqual({ background: 'rgba(0, 0, 0, 0)', border: '0px', shadow: 'none' });
+  });
+
   /** Captures the PUT body of one pricing endpoint and answers with `reply`. */
   async function capturePut(page: Page, url: string, reply: unknown) {
     const seen: { body: Record<string, unknown> | null } = { body: null };
@@ -252,14 +262,65 @@ test.describe('Pricing tab', () => {
     await expect(page.getByTestId('pricing-override-chip'))
       .toHaveText(/Differs from default: 1 cell$/);
 
+    // c31bb1cc (Tailwind to Mantine) moved the styling from the font-medium /
+    // text-text-muted classes to inline styles, so check what is rendered:
+    // their own price is weight 500 in the text colour, an inherited one is
+    // normal weight in the dimmed colour.
     const own = page.getByTestId('rate-1-112');
     await expect(own).toHaveValue('9.95');
-    await expect(own).toHaveClass(/font-medium/);
+    await expect(own).toHaveCSS('font-weight', '500');
     await expect(page.locator('span[title="This client\'s own price"]')).toHaveCount(1);
 
     const inherited = page.getByTestId('rate-2-112');
     await expect(inherited).toHaveValue('14.00');
-    await expect(inherited).toHaveClass(/text-text-muted/);
+    await expect(inherited).toHaveCSS('font-weight', '400');
+    const colours = await page.evaluate(() => {
+      const probe = (v: string) => {
+        const el = document.createElement('span');
+        el.style.color = v;
+        document.body.appendChild(el);
+        const c = getComputedStyle(el).color;
+        el.remove();
+        return c;
+      };
+      return { dimmed: probe('var(--mantine-color-dimmed)'), text: probe('var(--mantine-color-text)') };
+    });
+    expect(colours.dimmed).not.toBe(colours.text);
+    await expect(inherited).toHaveCSS('color', colours.dimmed);
+    await expect(own).toHaveCSS('color', colours.text);
+  });
+
+  test('typing a client and pressing Enter picks that client, not Default', async ({ page }) => {
+    await stubPricing(page);
+    await page.goto('/schedules-new?tab=pricing');
+    const picker = page.getByTestId('pricing-client');
+    await picker.fill('ASURE');
+    await expect(page.getByRole('option', { name: 'WOOP Woop Ltd' })).toHaveCount(0);
+    await expect(page.getByRole('option', { name: 'ASURE Asure Quality' })).toBeVisible();
+    const asked = page.waitForRequest((r) => r.url().includes('/api/pricing/zone-rates?') && r.url().includes('clientId=9673'));
+    await picker.press('Enter');
+    await asked;
+    await expect(picker).toHaveValue('ASURE Asure Quality');
+  });
+
+  test('typing into the closed client box keeps every character, also after a pick', async ({ page }) => {
+    await stubPricing(page);
+    await page.goto('/schedules-new?tab=pricing');
+    const picker = page.getByTestId('pricing-client');
+    await picker.focus();
+    await page.keyboard.type('ASURE', { delay: 40 });
+    await expect(picker).toHaveValue('ASURE');
+    await expect(page.getByRole('option', { name: 'WOOP Woop Ltd' })).toHaveCount(0);
+    await picker.press('Enter');
+    await expect(picker).toHaveValue('ASURE Asure Quality');
+
+    // Still in the box, now closed and showing the name: a new search starts clean.
+    await page.keyboard.type('WOOP', { delay: 40 });
+    await expect(picker).toHaveValue('WOOP');
+    // The current pick stays listed; Enter still takes the first match below it.
+    await expect(page.getByRole('option', { name: 'WOOP Woop Ltd' })).toBeVisible();
+    await picker.press('Enter');
+    await expect(picker).toHaveValue('WOOP Woop Ltd');
   });
 
   test('editing a cell sends the group, zone, speed and client', async ({ page }) => {
@@ -500,6 +561,18 @@ test.describe('Linehaul tab', () => {
     await expect(page.getByText('AKL to HAM 5am - 285')).toBeVisible();
     await expect(page.getByTestId('lh-cell-1-any')).toHaveValue('18.00');
     await expect(page.getByTestId('lh-cell-2-any')).toHaveValue('');
+  });
+
+  test('typing a client and pressing Enter filters by that client, not All clients', async ({ page }) => {
+    await stubLinehaul(page);
+    await page.goto('/schedules-new?tab=linehaul');
+    const picker = page.getByTestId('lh-client');
+    await picker.fill('ASURE');
+    await expect(page.getByRole('option', { name: 'WOOP Woop Ltd' })).toHaveCount(0);
+    await expect(page.getByRole('option', { name: 'ASURE Asure Quality' })).toBeVisible();
+    await picker.press('Enter');
+    await expect(page).toHaveURL(/client=9673/);
+    await expect(picker).toHaveValue('ASURE Asure Quality');
   });
 
   test('the row reports how many schedules price the run, and the spread', async ({ page }) => {

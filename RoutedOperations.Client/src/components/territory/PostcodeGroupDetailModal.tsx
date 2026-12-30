@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Modal } from '../common/Modal';
+import { DrawerShell } from '../dialog/DrawerShell';
+import { DISCARD_QUESTION } from '../dialog/discardGuard';
 import { Button } from '../common/Button';
 import { StatusBadge } from '../common/StatusBadge';
 import { pickupUseLabel, scheduleTotalsText } from '../../lib/pickupGroupLabels';
@@ -388,19 +389,32 @@ export function PostcodeGroupDetailModal({
   const shownSchedules = (detail?.schedules ?? []).filter((s) =>
     side === 'all' || (side === 'delivery' ? s.usedForDelivery : s.usedForPickup));
 
+  // Every edit here saves when its own button is pressed. Unsaved input is
+  // text typed into a paste box and an uploaded file not yet applied.
+  const dirty = pasteText.trim() !== ''
+    || (newZoneOpen && newZoneText.trim() !== '')
+    || importing != null;
+  // Edit details, Bind polygons and opening a schedule leave this panel the
+  // way they always did; with unsaved input they ask first.
+  const leaveThen = async (go: () => void) => {
+    if (dirty && !(await askConfirm(DISCARD_QUESTION))) return;
+    go();
+  };
+
   return (
-    <Modal
-      open={true}
+    <DrawerShell
+      opened={true}
       onClose={onClose}
+      panelKey="zone-group"
       title={g?.name ? `${groupSingular}: ${g.name}` : groupSingular}
-      size="4xl"
+      dirty={dirty}
       loading={loading}
       loadingMessage="Loading group..."
-      footer={
-        <Group gap={8} align="stretch" justify="space-between" wrap="nowrap">
+      footer={(requestClose) => (
+        <Group gap={8} align="stretch" justify="space-between" wrap="nowrap" w="100%">
           <Group gap={8} align="stretch" wrap="nowrap">
-            <Button variant="neutral" onClick={onEdit}>Edit details</Button>
-            <Button variant="neutral" onClick={onBindPolygons}>Bind polygons</Button>
+            <Button variant="neutral" onClick={() => { void leaveThen(onEdit); }}>Edit details</Button>
+            <Button variant="neutral" onClick={() => { void leaveThen(onBindPolygons); }}>Bind polygons</Button>
             {/* UC 1207: only on the same fresh condition as the "No schedule
                 references this group" banner. The server still refuses a
                 group with prices or bindings and says why. */}
@@ -408,9 +422,9 @@ export function PostcodeGroupDetailModal({
               <Button variant="danger" disabled={deleting} onClick={() => onDelete(zoneMemberTotal)}>Delete</Button>
             )}
           </Group>
-          <Button variant="secondary" data-primary="true" onClick={onClose}>Close</Button>
+          <Button variant="secondary" data-primary="true" onClick={requestClose}>Close</Button>
         </Group>
-      }
+      )}
     >
       {g && (
         <Box className={classes.c2}>
@@ -770,7 +784,7 @@ export function PostcodeGroupDetailModal({
                         key={s.scheduleId}
                         data-testid={`pg-schedule-${s.scheduleId}`}
                         className={cx(classes.c17, onOpenSchedule && classes.c34)}
-                        onClick={onOpenSchedule ? () => { onClose(); onOpenSchedule(s.scheduleId); } : undefined}
+                        onClick={onOpenSchedule ? () => { void leaveThen(() => { onClose(); onOpenSchedule(s.scheduleId); }); } : undefined}
                         title={onOpenSchedule ? 'Open this schedule' : undefined}
                       >
                         <Table.Td className={classes.c16}>
@@ -897,6 +911,6 @@ export function PostcodeGroupDetailModal({
           )}
         </Box>
       )}
-    </Modal>
+    </DrawerShell>
   );
 }

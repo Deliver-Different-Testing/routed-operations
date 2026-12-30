@@ -41,3 +41,7 @@
 .text4 {
   font-size: var(--mantine-font-size-xs);
 }
+.picks {
+  max-height: 7.5rem;
+  overflow-y: auto;
+}

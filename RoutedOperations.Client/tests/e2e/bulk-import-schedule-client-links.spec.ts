@@ -85,6 +85,15 @@ async function mockWizard(page: Page, client: typeof efw, schedules: unknown[]) 
   return () => importCalls;
 }
 
+// The step being left is still fading out (Mantine transition) for a moment, so
+// two Next buttons can be on the page. Click once the old one has gone. Same
+// helper as bulk-import-b2.spec.ts (5cb1741).
+async function clickNext(page: Page) {
+  const nextButton = page.getByRole('button', { name: 'Next', exact: true });
+  await expect(nextButton).toHaveCount(1);
+  await nextButton.click();
+}
+
 async function openScheduledToPicker(page: Page, clientName: string) {
   await page.goto('/bulk-import');
   await page.getByRole('button', { name: 'New Import' }).click();
@@ -95,10 +104,10 @@ async function openScheduledToPicker(page: Page, clientName: string) {
   await page.getByRole('button', { name: 'Upload File', exact: true }).last().click();
   await expect(page.getByText('Map the Columns')).toBeVisible();
   for (const heading of ['Fix Suburbs', 'Fix Addresses', 'Select Depots']) {
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await clickNext(page);
     await expect(page.getByText(heading).first()).toBeVisible();
   }
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await clickNext(page);
   await expect(page.getByText('Import Type:')).toBeVisible();
   await expect(page.getByText('Scheduled', { exact: true })).toBeVisible();
 }
@@ -119,7 +128,10 @@ test.describe('New Import schedule picker: only the client\'s own schedules', ()
     await expect(select).toBeDisabled();
     // Only the placeholder option: no other client's schedule leaks in.
     await expect(select.locator('option')).toHaveCount(1);
-    await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
+    // Wait for the faded-out step's Next to go (see clickNext) before reading it.
+    const nextButton = page.getByRole('button', { name: 'Next', exact: true });
+    await expect(nextButton).toHaveCount(1);
+    await expect(nextButton).toBeDisabled();
     expect(importCalls()).toBe(0);
   });
 

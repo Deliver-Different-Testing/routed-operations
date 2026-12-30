@@ -22,7 +22,8 @@ import {
 } from '../../services/territoryService';
 import { messageWithRef } from '../../services/api';
 import { RowActionsMenu } from '../../components/tenant/RowActionsMenu';
-import { Modal } from '../../components/common/Modal';
+import { DrawerPresence } from '../../components/dialog/DrawerPresence';
+import { DrawerShell } from '../../components/dialog/DrawerShell';
 import { Button } from '../../components/common/Button';
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
@@ -30,6 +31,13 @@ import { BindPolygonsModal } from '../../components/territory/BindPolygonsModal'
 import { PostcodeGroupDetailModal, type ScheduleSide } from '../../components/territory/PostcodeGroupDetailModal';
 import { Anchor, Checkbox, NativeSelect, Textarea, TextInput, Box, Group, Text } from '@mantine/core';
 import styles from './ZoneGroupsTab.module.css';
+import { Select } from '@mantine/core';
+import { FilterLabel, ListFrame } from '../../components/common/list-frame/ListFrame';
+import { DepotMultiPicker } from '../../components/schedules-new/DepotMultiPicker';
+import { ClientMultiPicker } from '../../components/schedules-new/ClientMultiPicker';
+import { useListFilters } from '../../hooks/useListFilters';
+import { anyFieldMatches } from '../../lib/wildcardMatch';
+import { hasActiveFilters, type ScopeFilter } from '../schedulesFilters';
 
 // Zone Groups tab. Three sub-grids. Same shell as SchedulesTab /
 // ZonesTab: white rounded-xl container, surface-cream header row,
@@ -72,7 +80,11 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
   const [editingPg, setEditingPg] = useState<PostcodeGroup | 'new' | null>(null);
   // Z1: name / depot / client search over the loaded group list. The list is
   // already fully loaded by the territory bootstrap, so this stays client-side.
-  const [pgSearch, setPgSearch] = useState('');
+  // FE3: the search and filters live in the URL (?q=, ?depot=, ?clients=,
+  // ?scope=; schedulesFilters.ts) and `*` is a wildcard (lib/wildcardMatch).
+  // No Active filter: zone groups have no Active column (Kevin, 30 Dec).
+  const { filters, patch: patchFilters, q: pgSearch, setQ: setPgSearch, clear: clearFilters } = useListFilters();
+  const [loadFailed, setLoadFailed] = useState(false);
   // ZG6: a needle that looks like a postcode (digits, * as the wildcard) also
   // asks the server which groups hold a matching member. The members are not
   // in the bootstrap, so this one part cannot stay client-side.
@@ -126,6 +138,7 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
     try {
       const res = await territoryService.bootstrap();
       setBootstrap(res.response);
+      setLoadFailed(false);
       if (!hasZoneGroups) {
         // Optional extra: a failure here must not fail the whole tab.
         try {
@@ -139,7 +152,12 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
           setClearListAreas(areas.response ?? []);
         } catch { setClearListAreas([]); }
       }
-    } catch (e) { toast.show((e as Error).message, 'error'); }
+    } catch {
+      // The frame shows a plain error with Try again; no raw server text.
+      // A failed refresh over a loaded list keeps the rows and says so.
+      setLoadFailed(true);
+      toast.show("Couldn't refresh the list. Please try again.", 'error');
+    }
     finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
@@ -205,8 +223,121 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
     catch (e) { toast.show((e as Error).message, 'error'); }
   };
 
+  // FE3 filters over the fully loaded bootstrap (no paging, so nothing is
+  // filtered over one page only).
+  const needle = pgSearch.trim();
+  const depotPick = filters.depots;
+  const clientPick = filters.clientIds;
+  const scopePick: ScopeFilter = filters.scope;
+  const allPg = bootstrap?.postcodeGroups ?? [];
+  const shownPg = allPg.filter((g) => {
+    if (scopePick !== 'any' && postcodeGroupScope(g) !== scopePick) return false;
+    if (depotPick.length > 0 && !(g.depotName && depotPick.includes(g.depotName))) return false;
+    if (clientPick.length > 0 && !(g.clientId && clientPick.includes(g.clientId))) return false;
+    if (!needle) return true;
+    if (memberHitIds?.has(g.id)) return true;
+    return anyFieldMatches([g.name, g.depotName, g.clientCode], needle);
+  });
+  const allZg = bootstrap?.zoneGroups ?? [];
+  // Zone groups carry no depot, so a depot pick hides them all.
+  const shownZg = allZg.filter((g) => depotPick.length === 0
+    && anyFieldMatches([g.name, clearListAreaLabel(clearListAreas, g.clearListAreaId)], needle));
+  const allZn = bootstrap?.zoneNames ?? [];
+  const shownZn = allZn.filter((n) => (depotPick.length === 0 || (!!n.locationName && depotPick.includes(n.locationName)))
+    && anyFieldMatches([n.name, n.zoneGroupName, n.locationName], needle));
+  const shownRz = ratingZoneNames.filter((n) => depotPick.length === 0 && anyFieldMatches([n.name], needle));
+  const anyFilter = hasActiveFilters({ ...filters, q: pgSearch });
+  const onlySearch = needle !== '' && depotPick.length === 0 && clientPick.length === 0 && scopePick === 'any';
+  const depotChoices = Array.from(new Set(
+    (tenantIsUs || hasZoneGroups ? allZn.map((n) => n.locationName) : allPg.map((g) => g.depotName))
+      .filter((n): n is string => !!n),
+  )).sort((a, b) => a.localeCompare(b));
+  const nothingShown = !tenantIsUs
+    ? shownPg.length === 0 && (hasZoneGroups ? shownZg.length === 0 && shownZn.length === 0 : shownRz.length === 0)
+    : shownZg.length === 0 && shownZn.length === 0;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const statusParts: string[] = [];
+  if (!tenantIsUs) statusParts.push(`${shownPg.length} of ${plural(allPg.length, groupSingular.toLowerCase(), groupPlural.toLowerCase())}`);
+  if (hasZoneGroups) {
+    statusParts.push(`${shownZg.length} of ${plural(allZg.length, 'zone group', 'zone groups')}`);
+    statusParts.push(`${shownZn.length} of ${plural(allZn.length, 'zone name', 'zone names')}`);
+  } else if (ratingZoneNames.length > 0) {
+    statusParts.push(`${shownRz.length} of ${plural(ratingZoneNames.length, 'rating zone', 'rating zones')}`);
+  }
+
   return (
     <Box className={styles.s1}>
+      <ListFrame
+        label="Zone groups list"
+        testId="zonegroups-list"
+        search={{
+          value: pgSearch,
+          onChange: setPgSearch,
+          label: tenantIsUs ? 'Search zone groups and zone names' : `Search ${groupPlural.toLowerCase()}`,
+          placeholder: tenantIsUs
+            ? 'Search by name, zone group, location or clear-list area (* = any text)'
+            : 'Name, depot, client or postcode (21*); * = any text',
+        }}
+        filters={
+          <>
+            {!tenantIsUs && (
+              <Group gap={8} wrap="nowrap">
+                <FilterLabel>Type</FilterLabel>
+                <Select
+                  size="xs"
+                  w={140}
+                  aria-label={`${groupSingular} type`}
+                  data-testid="zonegroups-scope-filter"
+                  value={scopePick}
+                  onChange={(v) => patchFilters({ scope: (v ?? 'any') as ScopeFilter })}
+                  allowDeselect={false}
+                  data={[
+                    { value: 'any', label: 'All types' },
+                    { value: 'client', label: 'Client' },
+                    { value: 'default', label: 'Default' },
+                  ]}
+                  comboboxProps={{ withinPortal: true }}
+                />
+              </Group>
+            )}
+            {depotChoices.length > 0 && (
+              <Group gap={8} wrap="nowrap">
+                <FilterLabel>{depotSingular}</FilterLabel>
+                <DepotMultiPicker
+                  selected={depotPick}
+                  options={depotChoices}
+                  onChange={(names) => patchFilters({ depots: names })}
+                  placeholder={`All ${depotLabel(tenantIsUs, true).toLowerCase()}`}
+                  panelTitle={`Filter by ${depotSingular.toLowerCase()}`}
+                />
+              </Group>
+            )}
+            {!tenantIsUs && (
+              <Group gap={8} wrap="nowrap">
+                <FilterLabel>Client</FilterLabel>
+                <ClientMultiPicker
+                  selected={clientPick}
+                  onChange={(ids) => patchFilters({ clientIds: ids })}
+                  placeholder="All clients"
+                  panelTitle={`Filter ${groupPlural.toLowerCase()} by client`}
+                  compact
+                />
+              </Group>
+            )}
+          </>
+        }
+        status={loading && !bootstrap ? '' : `Showing ${statusParts.join(', ')}`}
+        error={loadFailed && !bootstrap}
+        errorText={`Couldn't load the ${tenantIsUs ? 'zone groups' : groupPlural.toLowerCase()}.`}
+        onRetry={() => { void load(); }}
+        empty={!loading && !!bootstrap && anyFilter && nothingShown}
+        filtered={anyFilter}
+        filteredEmptyTitle={onlySearch
+          ? `No ${tenantIsUs ? 'zone groups or zone names' : groupPlural.toLowerCase()} match "${needle}".`
+          : 'Nothing matches these filters.'}
+        clearFiltersText={onlySearch ? 'Clear search' : 'Clear filters'}
+        onClearFilters={clearFilters}
+      >
       {/* ── Postcode groups (NZ only) ───────────────────────────────────
              Hidden on US, per Steve 23 Oct. A US schedule resolves
              zip -> ZoneName -> LocationId and never reads
@@ -234,14 +365,6 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
               A schedule can point at a group for its delivery coverage, its pickup coverage, or both, which is why the two are counted apart.
             </Text>
           </div>
-          <TextInput ml="auto" w={224}
-            type="search"
-            value={pgSearch}
-            onChange={(e) => setPgSearch(e.target.value)}
-            placeholder="Name, depot, client or postcode (21*)"
-            title="A postcode finds the groups holding it; * is a wildcard, e.g. 21* or *10."
-            aria-label={`Search ${groupPlural.toLowerCase()}`}
-          />
           <Button variant="primary" size="sm"
             onClick={() => setEditingPg('new')}
           >
@@ -249,12 +372,7 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
           </Button>
         </Group>
         <DataTable
-          rows={(bootstrap?.postcodeGroups ?? []).filter((g) => {
-            const n = pgSearch.trim().toLowerCase();
-            if (!n) return true;
-            if (memberHitIds?.has(g.id)) return true;
-            return [g.name, g.depotName, g.clientCode].some((v) => v != null && v.toLowerCase().includes(n));
-          })}
+          rows={shownPg}
           columns={[
             { key: 'name', label: 'Name', sortable: true, sortValue: (g) => g.name ?? '',
               render: (g) => <Text component="span" fw={500} className={styles.s3}>{g.name}</Text> },
@@ -321,8 +439,10 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
           rowKey={(g) => g.id}
           onRowClick={(g) => openDetail(g.id)}
           loading={loading}
-          emptyMessage={pgSearch.trim()
-            ? `No ${groupPlural.toLowerCase()} match "${pgSearch.trim()}".`
+          emptyMessage={onlySearch
+            ? `No ${groupPlural.toLowerCase()} match "${needle}".`
+            : anyFilter
+            ? `No ${groupPlural.toLowerCase()} match these filters.`
             : `No ${groupPlural.toLowerCase()} yet. Click "+ Add ${groupSingular}" to create one.`}
           minWidth="min-w-[1000px]"
           defaultSort={{ key: 'name', dir: 'asc' }}
@@ -357,7 +477,7 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
             </Button>
           </Group>
           <DataTable
-            rows={bootstrap?.zoneGroups ?? []}
+            rows={shownZg}
             columns={[
               { key: 'name', label: 'Name', sortable: true, sortValue: (g) => g.name ?? '',
                 render: (g) => <Text component="span" fw={500} className={styles.s3}>{g.name}</Text> },
@@ -380,7 +500,7 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
             rowKey={(g) => g.id}
             onRowClick={(g) => setEditingZg(g)}
             loading={loading}
-            emptyMessage="No zone groups yet."
+            emptyMessage={anyFilter ? 'No zone groups match these filters.' : 'No zone groups yet.'}
             minWidth="min-w-[600px]"
             defaultSort={{ key: 'name', dir: 'asc' }}
           />
@@ -408,7 +528,7 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
             </Text>
           </Box>
           <DataTable
-            rows={ratingZoneNames}
+            rows={shownRz}
             columns={[
               { key: 'name', label: 'Name', sortable: true, sortValue: (n) => n.name ?? '',
                 render: (n) => <Text component="span" fw={500} className={styles.s3}>{n.name}</Text> },
@@ -453,7 +573,7 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
             </Button>
           </Group>
           <DataTable
-            rows={bootstrap?.zoneNames ?? []}
+            rows={shownZn}
             columns={[
               { key: 'name', label: 'Name', sortable: true, sortValue: (n) => n.name ?? '',
                 render: (n) => <Text component="span" fw={500} className={styles.s3}>{n.name}</Text> },
@@ -481,80 +601,93 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
             rowKey={(n) => n.id}
             onRowClick={(n) => setEditingZn(n)}
             loading={loading}
-            emptyMessage="No zone names yet."
+            emptyMessage={anyFilter ? 'No zone names match these filters.' : 'No zone names yet.'}
             minWidth="min-w-[700px]"
             defaultSort={{ key: 'name', dir: 'asc' }}
           />
         </section>
       )}
+      </ListFrame>
 
-      {detailPg !== null && (
-        <PostcodeGroupDetailModal
-          groupId={detailPg.id}
-          initialSide={detailPg.side}
-          onClose={() => {
-            setDetailPg(null);
-            // The modal reads fresh counts; reload so the row agrees with it.
-            void reloadGroups();
-          }}
-          onOpenSchedule={onOpenSchedule}
-          deleting={deletingPg}
-          onDelete={async (memberCount) => {
-            const row = (bootstrap?.postcodeGroups ?? []).find((g) => g.id === detailPg.id);
-            if (row && (await deletePg(row, memberCount))) setDetailPg(null);
-          }}
-          onEdit={() => {
-            const row = (bootstrap?.postcodeGroups ?? []).find((g) => g.id === detailPg.id);
-            setDetailPg(null);
-            if (row) setEditingPg(row);
-          }}
-          onBindPolygons={() => {
-            const row = (bootstrap?.postcodeGroups ?? []).find((g) => g.id === detailPg.id);
-            setDetailPg(null);
-            if (row) setBindingTarget({ kind: 'postcodeGroup', id: row.id, label: row.name ?? '' });
-          }}
-        />
-      )}
-      {editingPg !== null && (
-        <PostcodeGroupEditModal
-          row={editingPg === 'new' ? null : editingPg}
-          bootstrap={bootstrap}
-          onClose={() => setEditingPg(null)}
-          onSaved={async () => { setEditingPg(null); await load(); }}
-        />
-      )}
-      {duplicatingPg !== null && (
-        <PostcodeGroupDuplicateModal
-          row={duplicatingPg}
-          bootstrap={bootstrap}
-          onClose={() => setDuplicatingPg(null)}
-          onSaved={async () => { setDuplicatingPg(null); await load(); }}
-        />
-      )}
-      {editingZn !== null && (
-        <ZoneNameEditModal
-          row={editingZn === 'new' ? null : editingZn}
-          bootstrap={bootstrap}
-          onClose={() => setEditingZn(null)}
-          onSaved={async () => { setEditingZn(null); await load(); }}
-        />
-      )}
-      {editingZg !== null && (
-        <ZoneGroupEditModal
-          row={editingZg === 'new' ? null : editingZg}
-          areas={clearListAreas}
-          onClose={() => setEditingZg(null)}
-          onSaved={async () => { setEditingZg(null); await load(); }}
-        />
-      )}
-      {pastingZips !== null && (
-        <ZoneZipPasteModal
-          row={pastingZips}
-          bootstrap={bootstrap}
-          onClose={() => setPastingZips(null)}
-          onSaved={async () => { await load(); }}
-        />
-      )}
+      <DrawerPresence value={detailPg}>
+        {(group) => (
+          <PostcodeGroupDetailModal
+            groupId={group.id}
+            initialSide={group.side}
+            onClose={() => {
+              setDetailPg(null);
+              // The modal reads fresh counts; reload so the row agrees with it.
+              void reloadGroups();
+            }}
+            onOpenSchedule={onOpenSchedule}
+            deleting={deletingPg}
+            onDelete={async (memberCount) => {
+              const row = (bootstrap?.postcodeGroups ?? []).find((g) => g.id === group.id);
+              if (row && (await deletePg(row, memberCount))) setDetailPg(null);
+            }}
+            onEdit={() => {
+              const row = (bootstrap?.postcodeGroups ?? []).find((g) => g.id === group.id);
+              setDetailPg(null);
+              if (row) setEditingPg(row);
+            }}
+            onBindPolygons={() => {
+              const row = (bootstrap?.postcodeGroups ?? []).find((g) => g.id === group.id);
+              setDetailPg(null);
+              if (row) setBindingTarget({ kind: 'postcodeGroup', id: row.id, label: row.name ?? '' });
+            }}
+          />
+        )}
+      </DrawerPresence>
+      <DrawerPresence value={editingPg}>
+        {(target) => (
+          <PostcodeGroupEditModal
+            row={target === 'new' ? null : target}
+            bootstrap={bootstrap}
+            onClose={() => setEditingPg(null)}
+            onSaved={async () => { setEditingPg(null); await load(); }}
+          />
+        )}
+      </DrawerPresence>
+      <DrawerPresence value={duplicatingPg}>
+        {(source) => (
+          <PostcodeGroupDuplicateModal
+            row={source}
+            bootstrap={bootstrap}
+            onClose={() => setDuplicatingPg(null)}
+            onSaved={async () => { setDuplicatingPg(null); await load(); }}
+          />
+        )}
+      </DrawerPresence>
+      <DrawerPresence value={editingZn}>
+        {(target) => (
+          <ZoneNameEditModal
+            row={target === 'new' ? null : target}
+            bootstrap={bootstrap}
+            onClose={() => setEditingZn(null)}
+            onSaved={async () => { setEditingZn(null); await load(); }}
+          />
+        )}
+      </DrawerPresence>
+      <DrawerPresence value={editingZg}>
+        {(target) => (
+          <ZoneGroupEditModal
+            row={target === 'new' ? null : target}
+            areas={clearListAreas}
+            onClose={() => setEditingZg(null)}
+            onSaved={async () => { setEditingZg(null); await load(); }}
+          />
+        )}
+      </DrawerPresence>
+      <DrawerPresence value={pastingZips}>
+        {(zone) => (
+          <ZoneZipPasteModal
+            row={zone}
+            bootstrap={bootstrap}
+            onClose={() => setPastingZips(null)}
+            onSaved={async () => { await load(); }}
+          />
+        )}
+      </DrawerPresence>
       {bindingTarget !== null && (
         <BindPolygonsModal
           open={true}
@@ -592,6 +725,8 @@ function PostcodeGroupDuplicateModal({
     clientCode: row.clientCode ?? undefined,
   }));
 
+  const [initial] = useState(form);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const save = async () => {
     if (hasInactiveDepot(bootstrap?.depots ?? [], [form.depotId])) { toast.show(INACTIVE_DEPOT_MESSAGE, 'error'); return; }
     setSaving(true);
@@ -609,19 +744,22 @@ function PostcodeGroupDuplicateModal({
         + `across ${r.zonesCopied} zone${r.zonesCopied === 1 ? '' : 's'} into "${r.group.name}".`,
         'success');
       onSaved();
-    } catch (e) { toast.show((e as Error).message, 'error'); }
+    } catch (e) { toast.show(messageWithRef(e), 'error'); }
     finally { setSaving(false); }
   };
 
   return (
-    <Modal
-      open={true}
+    <DrawerShell
+      opened={true}
       onClose={onClose}
+      panelKey="zone-group-duplicate"
       title={`Duplicate "${row.name}"`}
-      size="md"
-      footer={
+      dirty={dirty}
+      saving={saving}
+      loadingMessage="Copying..."
+      footer={(requestClose) => (
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
-          <Button variant="neutral" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="neutral" onClick={requestClose} disabled={saving}>Cancel</Button>
           <Button
             variant="secondary"
             data-primary="true"
@@ -632,7 +770,7 @@ function PostcodeGroupDuplicateModal({
             {saving ? 'Copying...' : 'Duplicate'}
           </Button>
         </Group>
-      }
+      )}
     >
       <Box fz="sm" className={styles.s5}>
         <Text component="p" fz="xs" className={styles.s2}>
@@ -657,7 +795,7 @@ function PostcodeGroupDuplicateModal({
             onChange={(e) => setForm({ ...form, clientCode: e.target.value })} />
         </Fld>
       </Box>
-    </Modal>
+    </DrawerShell>
   );
 }
 
@@ -719,6 +857,8 @@ function PostcodeGroupEditModal({
     clientCode: row?.clientCode ?? null,
     clientId: null,
   }));
+  const [initial] = useState(form);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const askConfirm = useConfirm();
   const confirmDepotChange = async (groupId: number, depotId: number) => {
     const { response: p } = await territoryService.depotChangePreview(groupId, depotId);
@@ -759,23 +899,26 @@ function PostcodeGroupEditModal({
       else await territoryService.createPostcodeGroup(form);
       toast.show(row ? 'Group updated' : 'Group created', 'success');
       onSaved();
-    } catch (e) { toast.show((e as Error).message, 'error'); }
+    } catch (e) { toast.show(messageWithRef(e), 'error'); }
     finally { setSaving(false); }
   };
   return (
-    <Modal
-      open={true}
+    <DrawerShell
+      opened={true}
       onClose={onClose}
+      panelKey="zone-group-edit"
       title={row ? `Edit "${row.name}"` : `New ${groupSingular.toLowerCase()}`}
-      size="md"
-      footer={
+      dirty={dirty}
+      saving={saving}
+      loadingMessage="Saving..."
+      footer={(requestClose) => (
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
-          <Button variant="neutral" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="neutral" onClick={requestClose} disabled={saving}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={save} disabled={saving}>
             {saving ? 'Saving...' : (row ? 'Save' : 'Create')}
           </Button>
         </Group>
-      }
+      )}
     >
       <Box fz="sm" className={styles.s5}>
         <Fld label="Name" required>
@@ -795,7 +938,7 @@ function PostcodeGroupEditModal({
             onChange={(e) => setForm({ ...form, clientCode: e.target.value || null })} />
         </Fld>
       </Box>
-    </Modal>
+    </DrawerShell>
   );
 }
 
@@ -809,6 +952,8 @@ function ZoneNameEditModal({
     zoneGroupId: row?.zoneGroupId ?? null,
     locationId: row?.locationId ?? null,
   }));
+  const [initial] = useState(form);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const save = async () => {
     if (hasInactiveDepot(bootstrap?.depots ?? [], [form.locationId])) { toast.show(INACTIVE_DEPOT_MESSAGE, 'error'); return; }
     setSaving(true);
@@ -817,23 +962,26 @@ function ZoneNameEditModal({
       else await territoryService.createZoneName(form);
       toast.show(row ? 'Zone name updated' : 'Zone name created', 'success');
       onSaved();
-    } catch (e) { toast.show((e as Error).message, 'error'); }
+    } catch (e) { toast.show(messageWithRef(e), 'error'); }
     finally { setSaving(false); }
   };
   return (
-    <Modal
-      open={true}
+    <DrawerShell
+      opened={true}
       onClose={onClose}
+      panelKey="zone-name-edit"
       title={row ? `Edit "${row.name}"` : 'New zone name'}
-      size="md"
-      footer={
+      dirty={dirty}
+      saving={saving}
+      loadingMessage="Saving..."
+      footer={(requestClose) => (
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
-          <Button variant="neutral" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="neutral" onClick={requestClose} disabled={saving}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={save} disabled={saving}>
             {saving ? 'Saving...' : (row ? 'Save' : 'Create')}
           </Button>
         </Group>
-      }
+      )}
     >
       <Box fz="sm" className={styles.s5}>
         <Fld label="Name" required>
@@ -856,7 +1004,7 @@ function ZoneNameEditModal({
           {form.locationId != null && <SettingsLink href={depotSettingsUrl(form.locationId)} label="Open depot in Settings" />}
         </Fld>
       </Box>
-    </Modal>
+    </DrawerShell>
   );
 }
 
@@ -878,6 +1026,8 @@ export function ZoneGroupEditModal({
     name: row?.name ?? '',
     clearListAreaId: row?.clearListAreaId ?? null,
   }));
+  const [initial] = useState(form);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   const save = async () => {
     setSaving(true);
     try {
@@ -885,23 +1035,26 @@ export function ZoneGroupEditModal({
       else await territoryService.createZoneGroup(form);
       toast.show(row ? 'Zone group updated' : 'Zone group created', 'success');
       onSaved();
-    } catch (e) { toast.show((e as Error).message, 'error'); }
+    } catch (e) { toast.show(messageWithRef(e), 'error'); }
     finally { setSaving(false); }
   };
   return (
-    <Modal
-      open={true}
+    <DrawerShell
+      opened={true}
       onClose={onClose}
+      panelKey="us-zone-group-edit"
       title={row ? `Edit "${row.name}"` : 'New zone group'}
-      size="md"
-      footer={
+      dirty={dirty}
+      saving={saving}
+      loadingMessage="Saving..."
+      footer={(requestClose) => (
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
-          <Button variant="neutral" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="neutral" onClick={requestClose} disabled={saving}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={save} disabled={saving}>
             {saving ? 'Saving...' : (row ? 'Save' : 'Create')}
           </Button>
         </Group>
-      }
+      )}
     >
       <Box fz="sm" className={styles.s5}>
         <Fld label="Name" required>
@@ -926,7 +1079,7 @@ export function ZoneGroupEditModal({
           )}
         </Fld>
       </Box>
-    </Modal>
+    </DrawerShell>
   );
 }
 
@@ -1005,6 +1158,9 @@ function ZoneZipPasteModal({
   const [allowShared, setAllowShared] = useState(false);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<ZoneZipPasteResult | null>(null);
+  // Unsaved input: ZIPs typed since the last successful add.
+  const [sentText, setSentText] = useState('');
+  const dirty = text.trim() !== '' && text !== sentText;
 
   const submit = async () => {
     const n = Number(zoneNumber);
@@ -1022,29 +1178,33 @@ function ZoneZipPasteModal({
         allowSharedNumber: allowShared,
       });
       setResult(res.response);
+      setSentText(text);
       toast.show(
         `${res.response.added.length} zip${res.response.added.length === 1 ? '' : 's'} added`,
         'success',
       );
       onSaved();
-    } catch (e) { toast.show((e as Error).message, 'error'); }
+    } catch (e) { toast.show(messageWithRef(e), 'error'); }
     finally { setSaving(false); }
   };
 
   return (
-    <Modal
-      open={true}
+    <DrawerShell
+      opened={true}
       onClose={onClose}
+      panelKey="zone-zip-paste"
       title={`Paste ZIPs into "${row.name}"`}
-      size="2xl"
-      footer={
+      dirty={dirty}
+      saving={saving}
+      loadingMessage="Adding..."
+      footer={(requestClose) => (
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
-          <Button variant="neutral" onClick={onClose} disabled={saving}>Close</Button>
+          <Button variant="neutral" onClick={requestClose} disabled={saving}>Close</Button>
           <Button variant="secondary" data-primary="true" onClick={submit} disabled={saving}>
             {saving ? 'Adding...' : 'Add ZIPs'}
           </Button>
         </Group>
-      }
+      )}
     >
       <Box fz="sm" className={styles.s5}>
         <Fld label="Zone number" required>
@@ -1109,6 +1269,6 @@ function ZoneZipPasteModal({
           </Box>
         )}
       </Box>
-    </Modal>
+    </DrawerShell>
   );
 }

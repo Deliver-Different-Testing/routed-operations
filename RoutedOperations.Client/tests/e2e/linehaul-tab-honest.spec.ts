@@ -346,7 +346,7 @@ test('A6: the locked leg price in the schedule editor links to the run on the Li
 
   await page.goto('/schedules-new');
   await page.getByText(DETAIL.name).first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
   await page.getByText('AKL to HAM leg').first().click();
 
   const link = page.getByRole('link', { name: /^Set on the Linehaul tab.* \(AKL to HAM 5am - 285\)$/ });

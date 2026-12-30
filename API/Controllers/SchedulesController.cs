@@ -132,6 +132,35 @@ public class SchedulesController(ScheduleService svc) : BaseController
     }
 
     /// <summary>
+    /// BE1: client groups (tucClient.ucclGroupID) for the Attach clients
+    /// picker. q matches the group's head client code or name; * is a
+    /// wildcard. Read-only.
+    /// </summary>
+    [HttpGet("client-groups")]
+    [RequireFeature("ro-schedules", "ro-schedules-new", "ro-client-overrides")]
+    public async Task<IActionResult> SearchClientGroups(
+        [FromQuery] string q = null,
+        [FromQuery] int limit = 50)
+    {
+        var list = await svc.SearchClientGroupsAsync(q, limit);
+        return Ok(new { response = list });
+    }
+
+    /// <summary>
+    /// FE6: every active client the caller can see, uncapped, as id and the
+    /// same "CODE Name" label as GET clients. Used by "All except" on
+    /// Configure for clients, which must never send a partial "all".
+    /// Read-only.
+    /// </summary>
+    [HttpGet("active-clients")]
+    [RequireFeature("ro-schedules", "ro-schedules-new", "ro-client-overrides")]
+    public async Task<IActionResult> ListActiveClients()
+    {
+        var list = await svc.ListActiveClientsAsync();
+        return Ok(new { response = list });
+    }
+
+    /// <summary>
     /// Upsert a schedule group. Name identifies the group; the request
     /// body carries every day-window + junction id-list needed to bring
     /// the group into its target state.

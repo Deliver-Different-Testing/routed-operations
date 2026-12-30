@@ -1,10 +1,13 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Modal } from '../common/Modal';
+import { DrawerShell } from '../dialog/DrawerShell';
+import { DISCARD_QUESTION } from '../dialog/discardGuard';
 import { StatusBadge } from '../common/StatusBadge';
 import { ClientMultiPicker, type ClientHint } from './ClientMultiPicker';
+import { BundleAuditLine } from './BundleAuditLine';
 import { schedulesV2Service, type ScheduleBundleMember } from '../../services/schedulesV2Service';
-import { schedulesV2Keys, useSchedulesV2Bundle } from '../../hooks/queries/useSchedulesV2';
+import { messageWithRef } from '../../services/api';
+import { schedulesV2Keys, useSchedulesV2Bundle, useSchedulesV2Bundles } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -52,6 +55,8 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
   const toast = useToast();
   const confirm = useConfirm();
   const detail = useSchedulesV2Bundle(bundleId);
+  // Created / created by come from the list row (already cached by the tab).
+  const listRow = useSchedulesV2Bundles().data?.find((b) => b.bundleId === bundleId);
 
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -75,7 +80,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
     qc.invalidateQueries({ queryKey: schedulesV2Keys.listAll(tenantId) });
     qc.invalidateQueries({ queryKey: schedulesV2Keys.detailAll(tenantId) });
   };
-  const fail = (what: string) => (e: Error) => toast.show(`${what} failed: ${e.message}`, 'error');
+  const fail = (what: string) => (e: Error) => toast.show(`${what} failed: ${messageWithRef(e)}`, 'error');
 
   const renameMut = useMutation({
     mutationFn: () => schedulesV2Service.updateBundle(bundleId!, { name: name.trim(), description: description.trim() }),
@@ -184,18 +189,38 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
   const busy = renameMut.isPending || addMemberMut.isPending || removeMemberMut.isPending
     || attachMut.isPending || detachMut.isPending || deleteMut.isPending;
 
+  // Every action here saves on its own. Only two things wait for a button:
+  // the rename editor (Save) and clients picked but not yet added (Add N).
+  // Those are what closing, or opening a schedule, would lose.
+  const renameDirty = editing && d != null
+    && (name.trim() !== (d.name ?? '').trim() || description.trim() !== (d.description ?? '').trim());
+  const dirty = renameDirty || pickedClients.length > 0;
+
+  // Today's behaviour: the schedule opens over the bundle. With unsaved
+  // input it asks first; Discard drops that input and opens the schedule.
+  const openSchedule = async (scheduleId: number) => {
+    if (dirty) {
+      if (!(await confirm(DISCARD_QUESTION))) return;
+      setEditing(false);
+      setPickedClients([]);
+    }
+    onScheduleClick(scheduleId);
+  };
+
   return (
-    <Modal
-      open={bundleId != null}
+    <DrawerShell
+      opened={bundleId != null}
       onClose={onClose}
+      panelKey="bundle"
       title={d ? d.name : 'Schedule bundle'}
-      size="6xl"
+      dirty={dirty}
+      saving={deleteMut.isPending}
       loading={detail.isLoading}
-      loadingMessage="Loading bundle..."
+      loadingMessage={deleteMut.isPending ? 'Deleting bundle...' : 'Loading bundle...'}
     >
       {detail.isError && (
         <Box fz="sm" c="red" py={24} ta="center">
-          Couldn’t load bundle: {(detail.error as Error).message}
+          Couldn’t load bundle: {messageWithRef(detail.error)}
         </Box>
       )}
       {d && (
@@ -243,6 +268,12 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   <Text component="p" fz="sm" mt={4} className={classes.text1}>
                     {d.description || <Text component="span" fs="italic">No description.</Text>}
                   </Text>
+                  <BundleAuditLine
+                    createdUtc={listRow?.createdUtc}
+                    createdBy={listRow?.createdBy}
+                    isUsTenant={auth.isUsTenant}
+                    timeZone={auth.timeZone}
+                  />
                 </Box>
                 <Group gap={8} align="stretch" wrap="nowrap" className={classes.group1}>
                   <Button variant="neutral" size="sm" type="button" onClick={startEdit}>
@@ -253,6 +284,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
             )}
           </Group>
 
+          <div className={classes.panes}>
           <SimpleGrid cols={5} spacing="md">
             {/* Schedules */}
             <section className={classes.section1}>
@@ -292,7 +324,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                       <Table.Td className={classes.headCell2}>
                         <UnstyledButton
                           type="button"
-                          onClick={() => onScheduleClick(m.scheduleId)}
+                          onClick={() => { void openSchedule(m.scheduleId); }}
                           fw={500} ta="left" className={classes.unstyledbutton1}
                           title={`Open schedule #${m.scheduleId}`}
                         >
@@ -418,6 +450,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
               </Text>
             </section>
           </SimpleGrid>
+          </div>
 
           {/* #1121: kept at the bottom, away from Rename, so it is not hit by accident. */}
           {!editing && (
@@ -429,7 +462,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
           )}
         </Box>
       )}
-    </Modal>
+    </DrawerShell>
   );
 }
 
@@ -485,7 +518,8 @@ export function SchedulePicker({ excludeIds, onPick, onCancel }: {
             autoFocus
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); }}
+            // preventDefault keeps the Esc here: the drawer under the picker stays open.
+            onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onCancel(); } }}
             placeholder="Search schedules by name..."
           />
         </Box>

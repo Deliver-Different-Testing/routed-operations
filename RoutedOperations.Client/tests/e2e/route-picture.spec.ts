@@ -66,7 +66,7 @@ test('route picture: hidden by default, shown on request, and an icon opens its 
 
   await page.goto('/schedules-new');
   await page.getByText(DETAIL.name).first().click();
-  await page.getByRole('tab', { name: 'Route', exact: true }).click();
+  await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
 
   const picture = page.getByRole('region', { name: `The plan for ${DETAIL.name}` });
   await expect(picture).toHaveCount(0);

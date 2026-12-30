@@ -192,6 +192,7 @@ test.describe('Zone group depot - K4 delivery leg check', () => {
     await stubSchedule(page, { applicable: true, postcodeTotal: 45, postcodeBookable: 0, zonesWithoutRate: [2] });
     await page.goto('/schedules-new');
     await page.getByText('Wrong Depot Run').first().click();
+    await page.getByRole('tab', { name: 'More settings' }).click();
 
     // The dates list is what the booking screen would show if the leg could
     // reach anything. It cannot, so listing dates would be a lie.
@@ -199,7 +200,7 @@ test.describe('Zone group depot - K4 delivery leg check', () => {
     await expect(preview).toContainText('No runs will be offered');
     await expect(preview).not.toContainText('Next runs offered');
 
-    await page.getByRole('tab', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
     const warn = page.getByTestId('leg-depot-warning');
     await expect(warn).toContainText('0 of 45 postcodes in Metro AKL can be booked on this leg');
     await expect(warn).toContainText('Zone 2 has no rate');
@@ -209,8 +210,9 @@ test.describe('Zone group depot - K4 delivery leg check', () => {
     await stubSchedule(page, { applicable: true, postcodeTotal: 45, postcodeBookable: 45, zonesWithoutRate: [] });
     await page.goto('/schedules-new');
     await page.getByText('Wrong Depot Run').first().click();
+    await page.getByRole('tab', { name: 'More settings' }).click();
     await expect(page.getByTestId('schedule-occurrences-preview')).toContainText('Next runs offered');
-    await page.getByRole('tab', { name: 'Route', exact: true }).click();
+    await page.getByRole('tab', { name: 'Route schedule', exact: true }).click();
     await expect(page.getByTestId('leg-depot-warning')).toHaveCount(0);
   });
 });

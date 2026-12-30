@@ -95,11 +95,21 @@ test('(a) a long polygon name wraps to two 14px / 600 lines, is clamped there, a
   const m = await name.evaluate((el) => {
     const cs = getComputedStyle(el);
     const lineHeight = parseFloat(cs.lineHeight);
+    // Count the lines whose middle sits inside the visible box. Since the
+    // Mantine 9 upgrade (96df5ef1) the clamped box measures about 1.6 line
+    // heights in this Chromium while still showing two whole lines, so its
+    // height alone no longer says how many lines the operator sees.
+    const box = el.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const mids = new Set<number>();
+    for (const r of Array.from(range.getClientRects())) mids.add(Math.round(r.top + r.height / 2));
+    const visibleLines = [...mids].filter((y) => y > box.top && y < box.bottom).length;
     return {
       fontSize: cs.fontSize,
       fontWeight: cs.fontWeight,
       lineHeight,
-      height: el.getBoundingClientRect().height,
+      visibleLines,
       clientHeight: el.clientHeight,
       scrollHeight: el.scrollHeight,
     };
@@ -108,9 +118,8 @@ test('(a) a long polygon name wraps to two 14px / 600 lines, is clamped there, a
   expect(m.fontSize).toBe('14px');
   expect(m.fontWeight).toBe('600');
   expect(Number.isFinite(m.lineHeight)).toBe(true);
-  // Two lines tall, not one and not the five or so the full name needs.
-  expect(m.height).toBeGreaterThan(m.lineHeight * 2 - 2);
-  expect(m.height).toBeLessThan(m.lineHeight * 2 + 2);
+  // Two lines showing, not one and not the five or so the full name needs.
+  expect(m.visibleLines).toBe(2);
   // Clamped: the rest of the name is there but hidden.
   expect(m.scrollHeight).toBeGreaterThan(m.clientHeight + m.lineHeight / 2);
 });

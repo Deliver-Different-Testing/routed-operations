@@ -32,10 +32,17 @@ namespace RoutedOperations.Core.Application.Services.Schedule;
 /// </summary>
 public class ScheduleOverrideService(
     IDbContextFactory<DynamicDespatchDbContext> contextFactory,
-    ILogger<ScheduleOverrideService> logger)
+    ILogger<ScheduleOverrideService> logger,
+    ScheduleService? scheduleService = null)
     : BaseService(contextFactory)
 {
     private readonly ILogger<ScheduleOverrideService> _logger = logger;
+
+    // BE1: refreshes the schedule's list cache entry after a write, so the
+    // list shows the new Modified at once instead of up to 30 s late.
+    // ScheduleService does not depend on this service, so there is no cycle.
+    // Optional so the unit tests can build this service on its own.
+    private readonly ScheduleService? _scheduleService = scheduleService;
 
     private static readonly string[] ValidScopes =
     [
@@ -195,7 +202,7 @@ public class ScheduleOverrideService(
             .ToListAsync();
 
         var now = DateTime.UtcNow;
-        var actor = string.IsNullOrWhiteSpace(user) ? "RoutedOps" : user;
+        var actor = string.IsNullOrWhiteSpace(user) ? ScheduleHeaderStamp.Fallback : user;
 
         // Whichever rows exist for this client on this schedule, replace
         // them wholesale with what the request describes. Simpler and
@@ -235,7 +242,11 @@ public class ScheduleOverrideService(
         // SaveChanges commits.
         header.OverrideCount = await CalculateOverrideCountAsync(scheduleId, clientId, addingRows: newRows.Count > 0);
 
-        await Context.SaveChangesAsync();
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], actor, ScheduleHeaderStamp.NowUtc());
+        if (_scheduleService != null)
+        {
+            await _scheduleService.RefreshListSummaryEntryAsync(scheduleId);
+        }
 
         _logger.LogInformation(
             "Override upserted schedule={ScheduleId} client={ClientId} rows={RowCount} by {User}",
@@ -247,7 +258,7 @@ public class ScheduleOverrideService(
     /// client returns to the base schedule in full. Header.OverrideCount
     /// is decremented in the same transaction.
     /// </summary>
-    public async Task DeleteAsync(int scheduleId, int clientId)
+    public async Task DeleteAsync(int scheduleId, int clientId, string? user = null)
     {
         var header = await Context.BulkRunScheduleHeaders
             .SingleOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null);
@@ -266,11 +277,16 @@ public class ScheduleOverrideService(
 
         Context.BulkRunScheduleOverrides.RemoveRange(existing);
         header.OverrideCount = await CalculateOverrideCountAsync(scheduleId, clientId, addingRows: false);
-        await Context.SaveChangesAsync();
+        var actor = string.IsNullOrWhiteSpace(user) ? ScheduleHeaderStamp.Fallback : user;
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], actor, ScheduleHeaderStamp.NowUtc());
+        if (_scheduleService != null)
+        {
+            await _scheduleService.RefreshListSummaryEntryAsync(scheduleId);
+        }
 
         _logger.LogInformation(
-            "Override deleted schedule={ScheduleId} client={ClientId}",
-            scheduleId, clientId);
+            "Override deleted schedule={ScheduleId} client={ClientId} by {User}",
+            scheduleId, clientId, actor);
     }
 
     // ─── Internal helpers ───────────────────────────────────────────────
