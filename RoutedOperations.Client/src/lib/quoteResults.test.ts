@@ -4,7 +4,7 @@ import { defaultRateAt, progressText, resultsToCsvRows, sortFailuresFirst } from
 
 const job = (id: number, over: Partial<QuoteJobResult> = {}): QuoteJobResult => ({
   quoteJobId: id, customer: 'Acme', toAddress: '1 Main St', toSuburb: 'Darwin', toPostCode: '0800',
-  amount: 12.5, speedId: 3, error: null, pending: false, ...over,
+  toContact: null, amount: 12.5, speedId: 3, error: null, pending: false, ...over,
 });
 
 describe('sortFailuresFirst', () => {

@@ -22,10 +22,11 @@ import {
   type QuoteSimulateResult,
 } from '../services/quoteService';
 import type { VehicleSize } from '../types';
-import { parseQuoteCsv } from '../lib/quoteCsv';
+import { analyseQuoteCsvHeader, parseQuoteCsv } from '../lib/quoteCsv';
 import { downloadCsv } from '../lib/csvExport';
 import { formatCurrency } from '../lib/formatters';
 import { defaultRateAt, progressText, resultsToCsvRows, sortFailuresFirst } from '../lib/quoteResults';
+import classes from './Quoting.module.css';
 
 const POLL_MS = 2000;
 
@@ -131,6 +132,7 @@ export default function Quoting() {
   }, [selectedSet, refreshResults, stopPolling]);
 
   const parsedRows = useMemo(() => parseQuoteCsv(csvText), [csvText]);
+  const headerCheck = useMemo(() => analyseQuoteCsvHeader(csvText, user.isUsTenant), [csvText, user.isUsTenant]);
   const speedName = speeds.find((s) => String(s.id) === speedId)?.name ?? '';
   const selectedCount = sets.find((s) => s.quoteSetCode === selectedSet)?.jobCount ?? 0;
   const canPrice = !!selectedSet && !!client && !!speedId && !!rateAt && !starting && !polling;
@@ -138,6 +140,10 @@ export default function Quoting() {
   const doUpload = async () => {
     if (!csvSetCode.trim()) { toast.show('Enter a quote set code.', 'error'); return; }
     if (parsedRows.length === 0) { toast.show('No jobs found. Check the file has a header row and at least one job.', 'error'); return; }
+    if (headerCheck.missingRequired.length > 0) {
+      toast.show(`The file is missing ${headerCheck.missingRequired.join(', ')}. Add those columns and upload again.`, 'error');
+      return;
+    }
     setUploading(true);
     try {
       const res = await quoteService.upload({ quoteSetCode: csvSetCode.trim(), rows: parsedRows });
@@ -236,11 +242,21 @@ export default function Quoting() {
             <Textarea
               label="Or paste CSV" size="xs" minRows={4} autosize maxRows={8} value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
-              description="Columns: Customer, FromAddress, ToAddress, FromPostCode, ToPostCode, FromSuburb, ToSuburb, FromState, ToState, ToCompany, ToContact, Items, Reference, WeightKg"
+              description="Columns: Customer, FromAddress, ToAddress, FromPostCode, ToPostCode, FromSuburb, ToSuburb, FromState, ToState, ToCompany, ToContact, Items, Reference, WeightKg. Spaces, underscores and case are ignored (To Address works), and To City / To Zip are accepted for suburb and postcode."
             />
+            {headerCheck.unrecognised.length > 0 && (
+              <Text size="xs" c="dimmed" data-testid="quote-csv-unrecognised">
+                Not recognised: {headerCheck.unrecognised.join(', ')}
+              </Text>
+            )}
+            {headerCheck.missingRequired.length > 0 && (
+              <Text size="xs" className={classes.warnText} data-testid="quote-csv-missing">
+                Missing required: {headerCheck.missingRequired.join(', ')}. Prices can't be worked out without them.
+              </Text>
+            )}
             <Group justify="space-between">
               <Text size="xs" c="dimmed">{parsedRows.length} row{parsedRows.length === 1 ? '' : 's'} parsed</Text>
-              <Button size="sm" onClick={doUpload} disabled={uploading || parsedRows.length === 0}>
+              <Button size="sm" onClick={doUpload} disabled={uploading || parsedRows.length === 0 || headerCheck.missingRequired.length > 0}>
                 {uploading ? 'Uploading...' : 'Upload'}
               </Button>
             </Group>
@@ -337,6 +353,7 @@ export default function Quoting() {
                     <Table.Tr>
                       <Table.Th>Customer</Table.Th>
                       <Table.Th>To</Table.Th>
+                      <Table.Th>Contact</Table.Th>
                       <Table.Th>Postcode</Table.Th>
                       <Table.Th>Service</Table.Th>
                       <Table.Th ta="right">Price</Table.Th>
@@ -348,6 +365,7 @@ export default function Quoting() {
                       <Table.Tr key={j.quoteJobId}>
                         <Table.Td>{j.customer}</Table.Td>
                         <Table.Td>{[j.toAddress, j.toSuburb].filter(Boolean).join(', ')}</Table.Td>
+                        <Table.Td>{j.toContact}</Table.Td>
                         <Table.Td>{j.toPostCode}</Table.Td>
                         <Table.Td>{j.amount != null ? speedName : ''}</Table.Td>
                         <Table.Td ta="right">{j.amount != null ? money(j.amount) : ''}</Table.Td>

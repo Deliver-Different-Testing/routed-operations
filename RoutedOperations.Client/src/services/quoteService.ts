@@ -71,6 +71,7 @@ export interface QuoteJobResult {
   toAddress: string | null;
   toSuburb: string | null;
   toPostCode: string | null;
+  toContact: string | null;
   amount: number | null;
   speedId: number | null;
   error: string | null;

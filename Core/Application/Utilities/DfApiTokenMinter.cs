@@ -22,6 +22,50 @@ public static class DfApiTokenMinter
 {
     private const int MinimumKeyLengthBytes = 32;
 
+    /// <summary>
+    /// Names of the token settings that are missing or unusable on this server.
+    /// Returns names only, never values, and never throws, so callers can log
+    /// the result and refuse early instead of failing inside the worker.
+    /// </summary>
+    public static IReadOnlyList<string> MissingSettings()
+    {
+        var missing = new List<string>();
+
+        var secret = Environment.GetEnvironmentVariable("JWTSecretKey");
+        if (string.IsNullOrEmpty(secret) || Encoding.UTF8.GetByteCount(secret) < MinimumKeyLengthBytes)
+        {
+            missing.Add("JWTSecretKey");
+        }
+
+        if (!IsValidAesKey(Environment.GetEnvironmentVariable("ClaimsKey")))
+        {
+            missing.Add("ClaimsKey");
+        }
+
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("Issuer")))
+        {
+            missing.Add("Issuer");
+        }
+
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("Audience")))
+        {
+            missing.Add("Audience");
+        }
+
+        return missing;
+    }
+
+    private static bool IsValidAesKey(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return false;
+        }
+
+        var buffer = new byte[key.Length];
+        return Convert.TryFromBase64String(key, buffer, out var written) && written is 16 or 24 or 32;
+    }
+
     public static string Mint(DfApiTokenClaims c)
     {
         var secret = Environment.GetEnvironmentVariable("JWTSecretKey");
@@ -69,7 +113,14 @@ public static class DfApiTokenMinter
         }
 
         using var aes = Aes.Create();
-        aes.Key = Convert.FromBase64String(key);
+        try
+        {
+            aes.Key = Convert.FromBase64String(key);
+        }
+        catch (Exception e) when (e is FormatException or CryptographicException)
+        {
+            throw new InvalidOperationException("ClaimsKey is not a valid base64 AES key. Cannot create tokens for the rating API.", e);
+        }
         aes.GenerateIV();
 
         using var ms = new MemoryStream();

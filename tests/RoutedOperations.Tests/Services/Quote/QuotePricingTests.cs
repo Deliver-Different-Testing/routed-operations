@@ -7,9 +7,20 @@ using RoutedOperations.Infrastructure;
 
 namespace RoutedOperations.Tests.Services.Quote;
 
+// Joins the NwShip collection: pricing reads WebAPIUrl, which the Route Viewer
+// booking tests null on purpose, and env vars are process-global.
+[Collection(RouteViewer.NwShipEnvironment.CollectionName)]
 public class QuotePricingTests
 {
     private static readonly DateTime RateAt = new(2026, 12, 7, 9, 0, 0);
+
+    // StartAsync refuses to queue unless every pricing setting is present, so
+    // every test starts from a fully configured server.
+    public QuotePricingTests()
+    {
+        SetTokenEnv();
+        Environment.SetEnvironmentVariable("WebAPIUrl", "https://api.example.test/api");
+    }
 
     private static TblQuoteJob AuJob(int id = 1, string toPostCode = "0800") => new()
     {
@@ -577,5 +588,136 @@ public class QuotePricingTests
         Assert.Equal("0800", res.Jobs[0].ToPostCode);
         Assert.Equal(1, res.Summary.Priced);
         Assert.Equal(1, res.Summary.Pending);
+    }
+
+    // ── Pricing settings: refuse early, plain message, names only in logs ──
+
+    private static void WithEnv(string name, string? value, Action body)
+    {
+        var old = Environment.GetEnvironmentVariable(name);
+        Environment.SetEnvironmentVariable(name, value);
+        try { body(); }
+        finally { Environment.SetEnvironmentVariable(name, old); }
+    }
+
+    private static async Task WithEnvAsync(string name, string? value, Func<Task> body)
+    {
+        var old = Environment.GetEnvironmentVariable(name);
+        Environment.SetEnvironmentVariable(name, value);
+        try { await body(); }
+        finally { Environment.SetEnvironmentVariable(name, old); }
+    }
+
+    [Theory]
+    [InlineData("JWTSecretKey")]
+    [InlineData("WebAPIUrl")]
+    [InlineData("ClaimsKey")]
+    [InlineData("Issuer")]
+    [InlineData("Audience")]
+    public async Task Start_WhenASettingIsMissing_FailsWithoutQueuing(string setting)
+    {
+        var opts = CockpitTestHarness.NewInMemoryOptions();
+        var priced = AuJob();
+        priced.QuotedAmount = 9m;
+        priced.QuotedUtc = DateTime.UtcNow.AddMinutes(-10);
+        await SeedClientAndJobs(opts, priced);
+        var queue = new QuotePriceQueue();
+
+        await WithEnvAsync(setting, null, async () =>
+        {
+            var r = await NewService(opts, mayAct: true, queue)
+                .StartAsync(new QuotePriceRequest("S", 5, 3, null, RateAt), Caller());
+
+            Assert.Null(r.Started);
+            Assert.Equal(QuotePricingService.PricingNotConfigured, r.Error);
+        });
+
+        await using var verify = CockpitTestHarness.Context(opts);
+        var job = verify.TblQuoteJobs.Single();
+        Assert.Equal(9m, job.QuotedAmount);
+        Assert.Null(job.QueuedUtc);
+        // Nothing was queued: a marker batch is the first thing read back.
+        var marker = Batch() with { QuoteSetCode = "marker" };
+        Assert.True(queue.TryEnqueue(marker));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        await foreach (var b in queue.ReadAllAsync(cts.Token))
+        {
+            Assert.Equal("marker", b.QuoteSetCode);
+            break;
+        }
+    }
+
+    [Fact]
+    public void MissingSettings_AllPresent_IsEmpty()
+    {
+        Assert.Empty(RoutedOperations.Core.Application.Utilities.DfApiTokenMinter.MissingSettings());
+    }
+
+    [Fact]
+    public void MissingSettings_ReportsShortSecretBadClaimsKeyAndBlankIssuer()
+    {
+        WithEnv("JWTSecretKey", "short", () =>
+        WithEnv("ClaimsKey", "not base64!", () =>
+        WithEnv("Issuer", " ", () =>
+        {
+            var missing = RoutedOperations.Core.Application.Utilities.DfApiTokenMinter.MissingSettings();
+            Assert.Equal(["JWTSecretKey", "ClaimsKey", "Issuer"], missing);
+        })));
+        // Valid base64 but not an AES key length.
+        WithEnv("ClaimsKey", Convert.ToBase64String(new byte[10]), () =>
+            Assert.Equal(["ClaimsKey"], RoutedOperations.Core.Application.Utilities.DfApiTokenMinter.MissingSettings()));
+    }
+
+    private static async Task<TblQuoteJob[]> RunProcessorWith(string setting, string? value)
+    {
+        var opts = CockpitTestHarness.NewInMemoryOptions();
+        await using (var seed = CockpitTestHarness.Context(opts))
+        {
+            seed.TblQuoteJobs.AddRange(AuJob(1), AuJob(2, toPostCode: "0801"));
+            await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        var rates = Substitute.For<IQuoteRatesClient>();
+        await WithEnvAsync(setting, value, () =>
+            new QuotePriceProcessor(rates, new FakeTenantFactory(opts)).ProcessAsync(Batch(), CancellationToken.None));
+        await rates.DidNotReceiveWithAnyArgs().GetRatesAsync(default!, default!, Arg.Any<CancellationToken>());
+        await using var verify = CockpitTestHarness.Context(opts);
+        return [.. verify.TblQuoteJobs.OrderBy(j => j.QuoteJobId)];
+    }
+
+    [Fact]
+    public async Task Processor_ClaimsKeyNotBase64_MarksEveryRowFailed()
+    {
+        var jobs = await RunProcessorWith("ClaimsKey", "not base64!");
+
+        Assert.All(jobs, j =>
+        {
+            Assert.NotNull(j.QuotedUtc);
+            Assert.Equal(QuotePricingService.PricingNotConfigured, j.QuoteError);
+        });
+    }
+
+    [Fact]
+    public async Task Processor_MintFails_StoresPlainMessageNotVariableName()
+    {
+        var jobs = await RunProcessorWith("JWTSecretKey", null);
+
+        Assert.All(jobs, j =>
+        {
+            Assert.Equal(QuotePricingService.PricingNotConfigured, j.QuoteError);
+            Assert.DoesNotContain("JWTSecretKey", j.QuoteError);
+        });
+    }
+
+    [Fact]
+    public async Task GetResults_ReturnsToContact()
+    {
+        var opts = CockpitTestHarness.NewInMemoryOptions();
+        var job = AuJob();
+        job.ToContact = "Front desk";
+        await SeedClientAndJobs(opts, job);
+
+        var res = await NewService(opts, mayAct: true).GetResultsAsync("S");
+
+        Assert.Equal("Front desk", Assert.Single(res.Jobs).ToContact);
     }
 }

@@ -57,7 +57,8 @@ public record QuoteJobResult(
     decimal? Amount,
     int? SpeedId,
     string? Error,
-    bool Pending);
+    bool Pending,
+    string? ToContact = null);
 
 public record QuoteResultsSummary(
     int Total,
