@@ -12,6 +12,7 @@ import {
 } from '../../services/territoryService';
 import { RowActionsMenu } from '../../components/tenant/RowActionsMenu';
 import { Modal } from '../../components/common/Modal';
+import { useDiscardGuard } from '../../components/dialog/discardGuard';
 import { Button } from '../../components/common/Button';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { depotLabel, postcodeLabel, postcodeGroupLabel } from '../../lib/tenantLabels';
@@ -247,6 +248,11 @@ function NzPostcodeEditModal({
     name: row?.name ?? '',
     fromLatLng: row?.fromLatLng ?? '',
   }));
+  // Rule 13: every way out asks once when the form was changed.
+  const [initialForm] = useState(form);
+  const guard = useDiscardGuard({
+    opened: true, dirty: JSON.stringify(form) !== JSON.stringify(initialForm), saving, onClose,
+  });
 
   const save = async () => {
     if (hasInactiveDepot(bootstrap?.depots ?? [], [form.depotId])) { toast.show(INACTIVE_DEPOT_MESSAGE, 'error'); return; }
@@ -263,12 +269,12 @@ function NzPostcodeEditModal({
   return (
     <Modal
       open={true}
-      onClose={onClose}
+      onClose={guard.requestClose}
       title={row ? `Edit ${postcodeSingular.toLowerCase()} ${row.postCode}` : `New ${postcodeSingular.toLowerCase()}`}
       size="2xl"
       footer={
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
-          <Button variant="neutral" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="neutral" onClick={guard.requestClose} disabled={saving}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={save} disabled={saving}>
             {saving ? 'Saving...' : (row ? 'Save' : 'Create')}
           </Button>
@@ -348,6 +354,11 @@ function UsZipZoneEditModal({
   const toast = useToast();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<UsZipZoneUpsertBody>(() => usZipFormFrom(row));
+  // Rule 13: every way out asks once when the form was changed.
+  const [initialForm] = useState(form);
+  const guard = useDiscardGuard({
+    opened: true, dirty: JSON.stringify(form) !== JSON.stringify(initialForm), saving, onClose,
+  });
 
   const save = async () => {
     setSaving(true);
@@ -363,12 +374,12 @@ function UsZipZoneEditModal({
   return (
     <Modal
       open={true}
-      onClose={onClose}
+      onClose={guard.requestClose}
       title={row ? `Edit zip ${row.zip}` : 'New zip'}
       size="2xl"
       footer={
         <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
-          <Button variant="neutral" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button variant="neutral" onClick={guard.requestClose} disabled={saving}>Cancel</Button>
           <Button variant="secondary" data-primary="true" onClick={save} disabled={saving}>
             {saving ? 'Saving...' : (row ? 'Save' : 'Create')}
           </Button>

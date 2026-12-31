@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { EMPTY_FILTERS, parseFilters, patchFilterParams, type ScheduleFilters } from '../pages/schedulesFilters';
 
 // URL-backed filter state for the Schedules lists. Every write uses
@@ -14,11 +14,15 @@ import { EMPTY_FILTERS, parseFilters, patchFilterParams, type ScheduleFilters } 
  * a radio even undid the browser's own tick (FE6, zone-group-delete 184). The
  * written params are shown until the URL has them, and any later URL change
  * (Back, a pasted link) replaces them. Writes use { replace: true }.
+ * The location is watched as well as the params: if the URL returns to the same
+ * search text before the click has settled, the params keep their identity and
+ * only the location (its key) changes.
  */
 export function useOptimisticSearchParams() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const [pending, setPending] = useState<URLSearchParams | null>(null);
-  useEffect(() => { setPending(null); }, [searchParams]);
+  useEffect(() => { setPending(null); }, [searchParams, location]);
   const current = pending ?? searchParams;
   const update = useCallback(
     (fn: (prev: URLSearchParams) => URLSearchParams) => {
@@ -54,11 +58,14 @@ export function useListFilters() {
     if (debouncedQ !== filters.q.trim()) patch({ q: debouncedQ });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedQ]);
-  /** Clears every filter and the search; the sub-view is not a filter and stays. */
+  /** Clears every filter and the search; the sub-view and sort are not filters and stay. */
   const clear = useCallback(() => {
     setQ('');
     setDebouncedQ('');
-    update((prev) => patchFilterParams(prev, { ...EMPTY_FILTERS, view: parseFilters(prev).view }));
+    update((prev) => {
+      const { view, sort, dir } = parseFilters(prev);
+      return patchFilterParams(prev, { ...EMPTY_FILTERS, view, sort, dir });
+    });
   }, [update]);
   const clearSearch = useCallback(() => {
     setQ('');

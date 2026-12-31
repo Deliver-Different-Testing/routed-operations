@@ -3,7 +3,8 @@
 // server; Bundles, Zone groups and Recurring routes run this one in the browser
 // so `*` means the same thing on all four lists.
 //
-// Without `*` the needle is a case-insensitive contains (the old search).
+// Without `*` the needle is a case-insensitive contains (the old search);
+// anyFieldMatches splits a multi-word query into words first.
 // With `*` the needle is split on `*` (empty pieces dropped) and every piece
 // must appear, case-insensitive and literal, in order, unanchored.
 
@@ -35,8 +36,13 @@ export function wildcardMatches(text: string | null | undefined, needle: string)
   return true;
 }
 
-/** True when any of the given fields matches. A match-all needle passes every row. */
+/** The list search rule. Without `*` the query is split on whitespace and
+ *  every word must be found in some field (words may hit different fields).
+ *  With `*` the whole query is one pattern matched against each field.
+ *  A match-all query passes every row. */
 export function anyFieldMatches(fields: ReadonlyArray<string | null | undefined>, needle: string): boolean {
   if (isMatchAll(needle)) return true;
-  return fields.some((f) => wildcardMatches(f, needle));
+  const q = needle.trim();
+  if (hasWildcard(q)) return fields.some((f) => wildcardMatches(f, q));
+  return q.split(/\s+/).every((w) => fields.some((f) => wildcardMatches(f, w)));
 }

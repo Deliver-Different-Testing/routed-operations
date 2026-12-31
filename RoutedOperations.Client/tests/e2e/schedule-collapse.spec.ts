@@ -338,10 +338,11 @@ test.describe('Schedule collapse - what the operator sees', () => {
     expect(saves[0].occurrencesAhead).toBe(9);
   });
 
-  test('blank occurrences sends null rather than a number', async ({ page }) => {
-    // Blank means "leave it alone", which is different from any number the
-    // operator could type: the converter has already written one week's
-    // worth, and sending 0 or 1 instead would quietly change the schedule.
+  test('clearing a stored occurrences number blocks the save instead of sending null', async ({ page }) => {
+    // The server reads null as "leave it alone", so clearing a stored 3 and
+    // saving kept 3 while the field showed blank (rule 11). FE8: the save is
+    // blocked with a reason. Blank with nothing stored still sends null
+    // (schedules-fe8.spec.ts).
     const saves: Record<string, unknown>[] = [];
     await stubApis(page, { onSave: (b) => saves.push(b) });
     await page.goto('/schedules-new');
@@ -349,10 +350,9 @@ test.describe('Schedule collapse - what the operator sees', () => {
     await page.getByRole('tab', { name: 'More settings', exact: true }).click();  // Spec C: occurrences ahead lives on More settings.
 
     await page.getByTestId('schedule-occurrences-ahead-input').fill('');
-    await page.getByTestId('schedule-modal-save').click();
-
-    expect(saves).toHaveLength(1);
-    expect(saves[0].occurrencesAhead).toBeNull();
+    await expect(page.getByTestId('schedule-modal-save')).toBeDisabled();
+    await expect(page.getByTestId('schedule-save-reason')).toContainText('A saved number cannot be cleared');
+    expect(saves).toHaveLength(0);
   });
 
   test('the occurrences field is backed by the dates it will actually offer', async ({ page }) => {

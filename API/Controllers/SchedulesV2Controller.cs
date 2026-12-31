@@ -76,7 +76,14 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     ///   speedIds = BE1. CSV of speed ids, same style as clientIds. Matches
     ///           the row's SpeedId (first live day row's speed).
     ///   q with * = BE1. * is any run of characters (WildcardMatcher); a q
-    ///           of only * is no search. Without * q behaves as before.
+    ///           of only * is no search.
+    ///   q words = BE2. Without * every whitespace-separated word must be
+    ///           found in some field (MatchesSearch). With * the whole q is
+    ///           one pattern.
+    ///   type=overrides = BE2. Schedules with at least one client override.
+    ///   sort / dir = BE2. ScheduleListSort keys, asc (default) or desc,
+    ///           applied before paging. No sort = the order as before.
+    /// Page rows carry linkedClients (BE2), never the cached summary.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> List(
@@ -89,8 +96,15 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
         [FromQuery] string depots = null,
         [FromQuery] bool hideAllClients = false,
         [FromQuery] string? active = null,
-        [FromQuery] string speedIds = null)
+        [FromQuery] string speedIds = null,
+        [FromQuery] string? sort = null,
+        [FromQuery] string? dir = null)
     {
+        if (ScheduleListSort.Validate(sort, dir) is { } sortError)
+        {
+            return BadRequest(new { message = sortError });
+        }
+
         try
         {
             // View-as-client resolution. `clientIds` (CSV of int) takes
@@ -142,6 +156,8 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
                 "default"  => all.Where(s => s.BaseScheduleId == null && s.IsDefault),
                 "shared"   => all.Where(s => s.BaseScheduleId == null && !s.IsDefault),
                 "override" => all.Where(s => s.BaseScheduleId != null),
+                // BE2: bases with at least one nested client override row.
+                "overrides" => all.Where(s => s.Overrides is { Count: > 0 }),
                 _          => all
             };
 
@@ -162,20 +178,20 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
             if (!WildcardMatcher.IsMatchAll(q))
             {
                 var needle = q.Trim();
-                var linkedIds = await svc.ScheduleIdsLinkedToClientCodeAsync(needle);
+                var linkedByWord = await svc.ScheduleIdsLinkedToClientWordsAsync(WildcardMatcher.Words(needle));
                 // SP1: legacy RunBuilder and Bulk Import name a schedule by its
                 // day-row id, so that id finds the schedule that owns the row.
                 // A header id wins: most header ids are also the day-row id of
                 // a different schedule, so the day row is only a fallback when
                 // no live header has that id, in this list or (checked in the
                 // service, F5) anywhere in the tenant.
+                var idHits = new HashSet<int>();
                 if (ParseIdNeedle(needle) is { } idNeedle && !all.Any(s => s.ScheduleId == idNeedle))
                 {
-                    linkedIds.UnionWith(await svc.ScheduleIdsOwningDayRowAsync(idNeedle));
+                    idHits.UnionWith(await svc.ScheduleIdsOwningDayRowAsync(idNeedle));
                 }
 
-                filtered = filtered.Where(s =>
-                    MatchesSearch(s.ScheduleId, s.Name, s.LegacyClientCode, s.SpeedName, needle, linkedIds));
+                filtered = filtered.Where(s => MatchesSearch(s, needle, linkedByWord, idHits));
             }
 
             // SP2: only a client view hides the "All clients" schedules; the
@@ -198,11 +214,15 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
             // set). `pageSize > 0` triggers the paged shape which the
             // frontend now consumes so tenants with 10k+ schedules do
             // not fetch the whole list on every filter change.
-            var full = filtered.ToList();
+            var full = ScheduleListSort.Apply(filtered.ToList(), sort, dir);
             var total = full.Count;
-            var pageRows = pageSize <= 0
+            List<ScheduleGroupSummaryDto> pageRows = pageSize <= 0
                 ? full
                 : [.. full.Skip(Math.Max(0, page) * pageSize).Take(pageSize)];
+            // BE2: every linked client, for the returned rows only. `with`
+            // copies, so the cached summary rows are left untouched.
+            var linked = await svc.LinkedClientsForAsync([.. pageRows.Select(s => s.ScheduleId)]);
+            pageRows = [.. pageRows.Select(s => s with { LinkedClients = linked.GetValueOrDefault(s.ScheduleId) ?? [] })];
             return Ok(new { response = new
             {
                 rows = pageRows,
@@ -233,17 +253,26 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
         ];
     }
 
-    /// <summary>S2: list search. Name, speed name
-    /// (#1119), legacy per-client code, or any linked client code (<paramref name="linkedScheduleIds"/>, resolved from the
-    /// link table, plus SP1's owners of a matching day-row id). SP1: an id
-    /// needle (<see cref="ParseIdNeedle"/>) also matches the header id the
-    /// list shows as "#id", exactly.</summary>
-    public static bool MatchesSearch(int scheduleId, string? name, string? legacyClientCode, string? speedName, string needle, ISet<int> linkedScheduleIds) =>
-        ParseIdNeedle(needle) == scheduleId
-        || WildcardMatcher.Matches(name, needle)
-        || WildcardMatcher.Matches(legacyClientCode, needle)
-        || WildcardMatcher.Matches(speedName, needle)
-        || linkedScheduleIds.Contains(scheduleId);
+    /// <summary>S2 / BE2: list search. Every word of the query
+    /// (<see cref="WildcardMatcher.Words"/>) must be found in a field: name,
+    /// display name, description, speed name (#1119), origin depot, delivery
+    /// region, legacy client code, or a linked client's code or name
+    /// (<paramref name="linkedByWord"/>, per word from the link table). SP1:
+    /// the whole query as an id (<see cref="ParseIdNeedle"/>) matches the
+    /// header id exactly, or the owners of that day-row id (<paramref name="idHits"/>).</summary>
+    public static bool MatchesSearch(
+        ScheduleGroupSummaryDto s, string needle, IReadOnlyDictionary<string, HashSet<int>> linkedByWord, ISet<int> idHits) =>
+        ParseIdNeedle(needle) == s.ScheduleId
+        || idHits.Contains(s.ScheduleId)
+        || WildcardMatcher.MatchesAllWords(needle, w =>
+            WildcardMatcher.Matches(s.Name, w)
+            || WildcardMatcher.Matches(s.DisplayName, w)
+            || WildcardMatcher.Matches(s.Description, w)
+            || WildcardMatcher.Matches(s.SpeedName, w)
+            || WildcardMatcher.Matches(s.PickupDepotName, w)
+            || WildcardMatcher.Matches(s.RegionName, w)
+            || WildcardMatcher.Matches(s.LegacyClientCode, w)
+            || (linkedByWord.TryGetValue(w, out var ids) && ids.Contains(s.ScheduleId)));
 
     /// <summary>SP1: a needle that is only digits, optionally prefixed with
     /// one <c>#</c> ("2746" or "#2746"), is also a schedule id. Anything else,
@@ -444,7 +473,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
         {
             var payload = req ?? new ScheduleOverridePutRequest(null, null, null);
             var actor = ScheduleHeaderStamp.UserName(User);
-            await overrides.PutAsync(scheduleId, clientId, payload, actor);
+            await overrides.PutAsync(scheduleId, clientId, payload, actor, ScheduleHeaderStamp.ContactId(User));
             var list = await overrides.ListForScheduleAsync(scheduleId);
             var entry = list.FirstOrDefault(o => o.ClientId == clientId);
             return Ok(new { response = entry });
@@ -467,7 +496,7 @@ public class SchedulesV2Controller(ScheduleService svc, ScheduleOverrideService 
     {
         try
         {
-            await overrides.DeleteAsync(scheduleId, clientId, ScheduleHeaderStamp.UserName(User));
+            await overrides.DeleteAsync(scheduleId, clientId, ScheduleHeaderStamp.UserName(User), ScheduleHeaderStamp.ContactId(User));
             return Ok(new { response = new { deleted = true } });
         }
         catch (InvalidOperationException ex)

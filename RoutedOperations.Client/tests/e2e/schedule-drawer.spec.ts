@@ -51,7 +51,7 @@ function detail(id = SCHEDULE.id, name = SCHEDULE.name, audit = true) {
     displayName: null, displayDescription: null, isActive: true, isDefault: false,
     isCollapsed: false, occurrencesAhead: null, convertRefusalReasons: null,
     createdUtc: audit ? '2026-12-01T01:00:00Z' : null, createdBy: audit ? 'Kevin' : null,
-    updatedUtc: null, updatedBy: null,
+    modifiedDate: audit ? '2026-12-02T01:00:00Z' : null, modifiedBy: audit ? 501 : null, modifiedByName: audit ? 'Kevin' : null,
   };
 }
 
@@ -212,8 +212,8 @@ test.describe('Schedule drawer: the save body is unchanged by the redesign', () 
 test.describe('Schedule drawer: layout', () => {
   test('audit line, operating days above the tabs, four tabs, Route schedule first', async ({ page }) => {
     await openEditor(page);
-    await expect(page.getByTestId('schedule-audit-line')).toContainText('by Kevin');
-    await expect(page.getByTestId('schedule-audit-line')).toContainText('Modified: not recorded');
+    await expect(page.getByTestId('schedule-changed-by')).toContainText(/^Changed by Kevin on .+/);
+    await expect(drawer(page).getByText(/not recorded/i)).toHaveCount(0);
     await expect(page.getByTestId('operating-days-block')).toBeVisible();
     const tabs = drawer(page).getByRole('tab');
     await expect(tabs).toHaveText(['Route schedule', 'Clients', 'Coverage', 'More settings']);

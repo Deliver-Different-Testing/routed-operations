@@ -11,6 +11,14 @@ public partial class BulkZonePostcodeGroup
     public int? ClientId { get; set; }
     public int? DepotId { get; set; }
 
+    /// <summary>Who made the group and who last changed it or its members:
+    /// ContactID (tucClientContact.ucctID) and UTC. NULL on rows from before
+    /// 20261230120000 and on writes with no signed-in user.</summary>
+    public int? CreatedBy { get; set; }
+    public DateTime? CreatedDate { get; set; }
+    public int? ModifiedBy { get; set; }
+    public DateTime? ModifiedDate { get; set; }
+
     public virtual TblBulkRegion Depot { get; set; }
     public virtual ICollection<BulkZonePostcode> BulkZonePostcodes { get; set; } = new List<BulkZonePostcode>();
 }

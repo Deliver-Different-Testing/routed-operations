@@ -101,6 +101,8 @@ export interface ScheduleGroupSummary {
    *  `clientCount > linkedClientCodes.length`. Empty on default
    *  schedules that no client has been explicitly bound to. */
   linkedClientCodes: string[];
+  /** Every linked client, sorted by code. Filled for page rows only. */
+  linkedClients?: { id: number; code: string; name: string }[];
   /** Self-FK from tblBulkRunScheduleHeader.BaseScheduleId. Non-null on
    *  override headers, pointing at the base they refine. NULL on base
    *  headers. The Schedules NEW view nests overrides under their base
@@ -177,10 +179,12 @@ export interface ScheduleGroupSummary {
   /** D2: this non-default schedule hides same-lane defaults (same delivery
    *  depot, origin depot and speed) from its linked clients. Absent = false. */
   blockDefaults?: boolean;
-  /** Last change to the header (UTC with Z) and who made it. Null on rows
-   *  nobody has changed since the audit columns arrived. */
-  updatedUtc?: string | null;
-  updatedBy?: string | null;
+  /** Part F: last change to the header (UTC with Z), the ContactID who made
+   *  it and their name. Null on rows nobody has changed since the columns
+   *  arrived; the name is null when the contact is not found. */
+  modifiedDate?: string | null;
+  modifiedBy?: number | null;
+  modifiedByName?: string | null;
 }
 
 export interface ScheduleGroup {
@@ -258,12 +262,13 @@ export interface ScheduleGroup {
   /** Whether the schedule can be booked at all. Independent of
    *  `autoBook` (book-immediately vs stage). Steve F21 (2026-09-22). */
   isActive: boolean;
-  /** Header audit, UTC with Z. Updated* stay null until the first change
+  /** Header audit, UTC with Z. Modified* stay null until the first change
    *  (old rows were not backfilled). Optional so an older API still loads. */
   createdUtc?: string | null;
   createdBy?: string | null;
-  updatedUtc?: string | null;
-  updatedBy?: string | null;
+  modifiedDate?: string | null;
+  modifiedBy?: number | null;
+  modifiedByName?: string | null;
   /** True when the schedule has been collapsed onto a single row
    *  (it has a tblBulkRunScheduleDetail row). False is NOT a problem to
    *  fix: an old-shape schedule is correct and bookable. Schedules

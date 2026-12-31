@@ -86,3 +86,39 @@ bundle it with unrelated work. (The 30 Nov 2026 M0a StaffID backfill on Cheetah/
 was a sanctioned one-off under this exception.)
 
 Source: staff identity spec (Steve, 30 Nov 2026), Appendix A / milestone M0c.
+
+## DFRNT usability rules (apply to every new or changed page)
+
+These are requirements, not suggestions. If a task conflicts with one, stop and ask before building. When you finish a page, list each rule below and state how the page meets it.
+
+### Selectors
+1. One to many by default. Any rule or setting that applies to a client, speed, vehicle, depot, site or day must accept many values and an "All" option. Never design one record per client, per speed or per day. Use a junction table, not a single nullable foreign key.
+2. Scope by combination. Rules are scoped by client + speed + region (plus vehicle and day where relevant). Each empty dimension means "all". Support "all except" exclusions. Show the precedence order on the page (most specific wins).
+3. One box to search and select. Use a single combobox: type, see matches underneath, pick. Never render a text input beside a separate select for the same choice. Do not reuse the two-control ClientPicker pattern.
+4. Many options use a searchable multi-select dropdown with checkboxes, Select all and Clear, summarised as "A, B +3". Pills or chips are only for a fixed set of 7 or fewer options.
+
+### Lists
+5. Show linked names on the row: client, speed, vehicle, depot, schedule. Up to 3 names then "+N" with the full list on hover. Never a bare count, "Unnamed" or "default". Return the names from the list endpoint.
+6. The whole row opens the record. Linked names are links to that exact item. Keep Edit, Copy and Delete as explicit actions too.
+7. Search is a true wildcard. One box that matches every column shown plus linked client, speed and depot names. All typed words must match. Support * as a wildcard. Never search the name only.
+8. Ship search and standard filters on first release: Active/Inactive (default Active), Client, Speed, Depot or region (From and To for lanes), Vehicle. Filters are multi-select, persist across reload, and drive counts and actions as well as rows.
+9. Search, sort, counts, export and bulk actions run server-side over the whole result set, never only the loaded page. Every column sorts. Show "x to y of z".
+10. Every record has Copy, and the copy keeps its links. Lists support multi-row selection for activate, deactivate, delete and assign.
+
+### Forms, saving and wording
+11. 0, blank and inherited are different. Use nullable columns. Never coalesce null to 0 on save or show 0 as "Default". Show inherited values greyed with their source.
+12. Never surface a raw error (HTTP status, SQL or exception text). Return a plain message saying what went wrong and how to fix it. If Save is disabled, show the reason beside it. Do not block a save on a field the user did not change.
+13. Unsaved changes: Esc, close X, backdrop click, side navigation and browser back all go through the same "Discard unsaved changes?" check.
+14. Audit: write CreatedBy, Created, LastModifiedBy, LastModified on create and edit. Record copy and delete in history.
+15. Dates and times: display in the tenant's local zone and label the zone where ambiguous. Never display placeholder dates such as 1899-12-30 or 1900-01-01. Use the product's standard date format.
+16. Nothing is cut off. Wrap or tooltip long names. Dropdowns and dialogs must fit a 1366px wide laptop with Save reachable.
+17. Labels are plain language and say what the control does. Icons do what they look like: a trash can deletes, a switch sets active/inactive. Status uses a word plus a colour.
+18. One home per setting. When replacing a screen, match everything the old one did, and remove or make the old one read-only in the same release. List the old screen's fields and confirm each has a home.
+
+### Page layout
+19. The left-hand menu collapses with one click to a narrow icon strip and expands again. Show the item name as a tooltip when collapsed. Persist the state per user. Follow the Settings app's useSidebarCollapsed pattern.
+20. Side panels and drawers are resizable. Put a drag handle on the inner edge; dragging widens the panel up to the full page width. Persist the width per panel and reset it on double-click. Never ship a fixed-width drawer.
+
+### Groups and names
+21. Groups. Support named groups of clients, and of speeds, services and depots where relevant. Any selector that accepts clients or speeds also accepts groups. Rates, schedules, available speeds and services, after hours rules and similar settings can target a group. Resolve membership at runtime, so adding a client to a group applies every setting on that group. Show a record's group memberships on its page.
+22. Internal and display names. Client-visible records (rates, rules, speeds, services, schedules) store InternalName and DisplayName. Staff screens show InternalName. Anything a client sees (portal, booking, labels, tracking, invoices, emails) shows DisplayName, falling back to InternalName when blank. Search matches both.

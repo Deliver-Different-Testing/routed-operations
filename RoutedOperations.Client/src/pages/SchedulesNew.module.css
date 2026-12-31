@@ -280,13 +280,6 @@
   padding-bottom: 0.5rem;
   font-size: var(--mantine-font-size-xs);
 }
-.box9 {
-  font-size: var(--mantine-font-size-xs);
-  color: var(--mantine-color-dimmed);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .text20 {
   font-size: var(--mantine-font-size-xs);
   padding-left: 0.5rem;

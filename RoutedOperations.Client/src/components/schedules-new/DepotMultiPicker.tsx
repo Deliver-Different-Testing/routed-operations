@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { MultiSelect } from '@mantine/core';
+import { CheckMultiSelect } from '../common/CheckMultiSelect';
 
 // Multi-select depot filter for the Schedules list. Options are a local
-// string[] (depot names), so Mantine's built-in search is enough. A schedule
+// string[] (depot names), searched in the browser. A schedule
 // row passes if pickupDepotName OR regionName matches ANY selected depot;
 // an empty selection means all depots (no filter).
 
@@ -37,18 +37,15 @@ export function DepotMultiPicker({
     [options, inactive],
   );
   return (
-    <MultiSelect
+    <CheckMultiSelect
       size="xs"
       w={width}
       aria-label={panelTitle}
       data={data}
       value={selected}
       onChange={onChange}
-      placeholder={selected.length === 0 ? placeholder : undefined}
-      searchable
-      clearable
+      placeholder={placeholder}
       nothingFoundMessage={options.length === 0 ? 'No depots defined.' : 'No depots match.'}
-      comboboxProps={{ withinPortal: true }}
       data-testid="depot-multi-picker"
     />
   );

@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using RoutedOperations.Core.Application.Dtos.Territory;
 using RoutedOperations.Core.Application.Services.BulkPolygon;
+using RoutedOperations.Core.Application.Utilities;
+using AuditStamp = RoutedOperations.Core.Application.Services.Schedule.ScheduleHeaderStamp;
 using RoutedOperations.Core.Domain.Despatch;
 using RoutedOperations.Core.Domain;
 using Serilog;
@@ -186,12 +188,14 @@ public class TerritoryService(
         var rows = await query.OrderBy(g => g.Name).ToListAsync();
 
         var counts = await LoadGroupCountsAsync([.. rows.Select(g => g.Id)]);
+        var modifiedNames = await AuditNames.ResolveAsync(Context, rows.Select(g => g.ModifiedBy));
         return
         [
             .. rows.Select(g => ToDto(
                 g,
                 g.ClientId.HasValue && clientCodes.TryGetValue(g.ClientId.Value, out var code) ? code : null,
-                counts))
+                counts,
+                modifiedNames))
         ];
     }
 
@@ -375,24 +379,32 @@ public class TerritoryService(
                     p.CentroidLatitude, p.CentroidLongitude, zp.Zone, zp.Id))
             .ToListAsync();
 
-        return new PostcodeGroupDetailDto(ToDto(g, clientCode, counts), zones, schedules, polygons);
+        var modifiedNames = await AuditNames.ResolveAsync(Context, [g.ModifiedBy]);
+        return new PostcodeGroupDetailDto(ToDto(g, clientCode, counts, modifiedNames), zones, schedules, polygons);
     }
 
     /// <summary>Per-group member / zone / polygon / schedule counts.</summary>
     private sealed record GroupCounts(
-        int Members, int Zones, int Polygons, int DeliverySchedules, int PickupSchedules);
+        int Members, int Zones, int Polygons, int DeliverySchedules, int PickupSchedules,
+        string[] DeliveryNames, string[] PickupNames);
 
-    private static readonly GroupCounts EmptyCounts = new(0, 0, 0, 0, 0);
+    private static readonly GroupCounts EmptyCounts = new(0, 0, 0, 0, 0, [], []);
 
     private PostcodeGroupDto ToDto(
         BulkZonePostcodeGroup g,
         string clientCode,
-        IReadOnlyDictionary<int, GroupCounts> counts)
+        IReadOnlyDictionary<int, GroupCounts> counts,
+        IReadOnlyDictionary<int, string> modifiedNames)
     {
         var c = counts.TryGetValue(g.Id, out var hit) ? hit : EmptyCounts;
         return new PostcodeGroupDto(
             g.Id, g.Name, g.DepotId, g.Depot?.Name, g.ClientId, clientCode,
-            c.Members, c.Zones, c.Polygons, c.DeliverySchedules, c.PickupSchedules);
+            c.Members, c.Zones, c.Polygons, c.DeliverySchedules, c.PickupSchedules,
+            g.ModifiedDate.HasValue ? DateTime.SpecifyKind(g.ModifiedDate.Value, DateTimeKind.Utc) : null,
+            g.ModifiedBy,
+            AuditNames.Lookup(modifiedNames, g.ModifiedBy),
+            c.DeliveryNames,
+            c.PickupNames);
     }
 
     /// <summary>
@@ -439,10 +451,22 @@ public class TerritoryService(
         var dayRows = await Context.TblBulkRunSchedules.AsNoTracking()
             .Where(d => (d.PostcodeGroupId != null && ids.Contains(d.PostcodeGroupId.Value))
                      || (d.PickupPostcodeGroupId != null && ids.Contains(d.PickupPostcodeGroupId.Value)))
-            .Select(d => new { d.ScheduleId, d.PostcodeGroupId, d.PickupPostcodeGroupId })
+            .Select(d => new { d.ScheduleId, d.Name, d.PostcodeGroupId, d.PickupPostcodeGroupId })
             .ToListAsync();
         var retired = await RetiredScheduleIdsAsync(dayRows.Select(d => d.ScheduleId));
         dayRows = [.. dayRows.Where(d => !retired.Contains(d.ScheduleId))];
+
+        // BE2: the view's Name is the header name. One name per schedule, so
+        // the names describe exactly the schedules the counts count.
+        var nameBySchedule = dayRows
+            .GroupBy(d => d.ScheduleId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Name).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? $"#{g.Key}");
+        string[] Names(List<int> scheduleIds) =>
+        [
+            .. scheduleIds.Select(id => nameBySchedule[id])
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Order(StringComparer.OrdinalIgnoreCase)
+        ];
 
         var memberByGroup = members.GroupBy(m => m.GroupId)
             .ToDictionary(g => g.Key, g => (Count: g.Count(), Zones: g.Select(x => x.Zone).Distinct().Count()));
@@ -451,11 +475,11 @@ public class TerritoryService(
         var delByGroup = dayRows
             .Where(d => d.PostcodeGroupId.HasValue && idSet.Contains(d.PostcodeGroupId.Value))
             .GroupBy(d => d.PostcodeGroupId!.Value)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.ScheduleId).Distinct().Count());
+            .ToDictionary(g => g.Key, g => g.Select(x => x.ScheduleId).Distinct().ToList());
         var pickByGroup = dayRows
             .Where(d => d.PickupPostcodeGroupId.HasValue && idSet.Contains(d.PickupPostcodeGroupId.Value))
             .GroupBy(d => d.PickupPostcodeGroupId!.Value)
-            .ToDictionary(g => g.Key, g => g.Select(x => x.ScheduleId).Distinct().Count());
+            .ToDictionary(g => g.Key, g => g.Select(x => x.ScheduleId).Distinct().ToList());
 
         return ids.Distinct().ToDictionary(id => id, id =>
         {
@@ -464,8 +488,10 @@ public class TerritoryService(
                 hasMembers ? m.Count : 0,
                 hasMembers ? m.Zones : 0,
                 polyByGroup.TryGetValue(id, out var p) ? p : 0,
-                delByGroup.TryGetValue(id, out var d) ? d : 0,
-                pickByGroup.TryGetValue(id, out var k) ? k : 0);
+                delByGroup.TryGetValue(id, out var d) ? d.Count : 0,
+                pickByGroup.TryGetValue(id, out var k) ? k.Count : 0,
+                d is null ? [] : Names(d),
+                k is null ? [] : Names(k));
         });
     }
 
@@ -623,6 +649,7 @@ public class TerritoryService(
             DepotId = req.DepotId,
             ClientId = await ResolveClientAsync(req.ClientCode, req.ClientId)
         };
+        StampNewGroup(entity);
         Context.BulkZonePostcodeGroups.Add(entity);
         await Context.SaveChangesAsync();
         return await GetPostcodeGroupAsync(entity.Id);
@@ -645,6 +672,11 @@ public class TerritoryService(
         entity.Name = req.Name.Trim();
         entity.DepotId = req.DepotId;
         entity.ClientId = await ResolveClientAsync(req.ClientCode, req.ClientId);
+        if (IsModified(entity))
+        {
+            await StampGroupsAsync(id);
+        }
+
         // A change to "no depot" leaves the rows where they are.
         // A NULL DepotId on a rate row matches every depot in the rating
         // function, so clearing it would spread this group's prices tenant-wide.
@@ -801,6 +833,8 @@ public class TerritoryService(
             DepotId = depotId,
             ClientId = clientId
         };
+        // Only the copy is new; the source is read, not changed.
+        StampNewGroup(copy);
         Context.BulkZonePostcodeGroups.Add(copy);
         await Context.SaveChangesAsync();
 
@@ -1096,7 +1130,8 @@ public class TerritoryService(
         }
         // Same counts as the list, so a row does not change shape the
         // moment it is edited.
-        return ToDto(g, clientCode, await LoadGroupCountsAsync([id]));
+        return ToDto(g, clientCode, await LoadGroupCountsAsync([id]),
+            await AuditNames.ResolveAsync(Context, [g.ModifiedBy]));
     }
 
     // ─── NZ POSTCODE WRITES ────────────────────────────────────────────────
@@ -1181,6 +1216,7 @@ public class TerritoryService(
             Created = DateTime.UtcNow
         };
         Context.BulkZonePostcodes.Add(entity);
+        await StampGroupsAsync(req.PostcodeGroupId);
         await Context.SaveChangesAsync();
         var dto = await GetNzPostcodeAsync(entity.Id);
         await CommitGroupWriteAsync(tx);
@@ -1196,6 +1232,7 @@ public class TerritoryService(
         var entity = await Context.BulkZonePostcodes
             .FirstOrDefaultAsync(p => p.Id == id)
             ?? throw new InvalidOperationException("Postcode not found.");
+        var fromGroup = entity.PostcodeGroupId;
         var depotId = await DepotForGroupedRowAsync(req.PostcodeGroupId, req.DepotId, entity.DepotId);
         await RefuseDuplicateInGroupAsync(req.PostcodeGroupId, req.PostCode, id);
         entity.PostCode = req.PostCode;
@@ -1205,6 +1242,12 @@ public class TerritoryService(
         entity.FromSiteId = req.FromSiteId;
         entity.Name = req.Name;
         entity.FromLatLng = req.FromLatLng;
+        if (IsModified(entity))
+        {
+            // A move between groups changes both.
+            await StampGroupsAsync(fromGroup, req.PostcodeGroupId);
+        }
+
         await Context.SaveChangesAsync();
         var dto = await GetNzPostcodeAsync(id);
         await CommitGroupWriteAsync(tx);
@@ -1219,6 +1262,7 @@ public class TerritoryService(
             .FirstOrDefaultAsync(p => p.Id == id)
             ?? throw new InvalidOperationException("Postcode not found.");
         Context.BulkZonePostcodes.Remove(entity);
+        await StampGroupsAsync(entity.PostcodeGroupId);
         await Context.SaveChangesAsync();
         await CommitGroupWriteAsync(tx);
     }
@@ -1344,6 +1388,7 @@ public class TerritoryService(
                 Name = supplied ?? (inherited.TryGetValue(code, out var n) ? n : string.Empty),
                 Created = now
             }));
+            await StampGroupsAsync(groupId);
             await Context.SaveChangesAsync();
         }
         await CommitGroupWriteAsync(tx);
@@ -1479,6 +1524,11 @@ public class TerritoryService(
             }));
         }
 
+        if (preview.Added.Count > 0 || moveTo.Count > 0 || removeIds.Count > 0)
+        {
+            await StampGroupsAsync(groupId);
+        }
+
         await Context.SaveChangesAsync();
         await tx.CommitAsync();
 
@@ -1516,6 +1566,42 @@ public class TerritoryService(
         }
 
         await ZoneGroupLocks.LockGroupForImportAsync(Context.Database, groupId, IsUsTenant());
+    }
+
+    // Part F: who last changed a zone group (migration 20261230120000).
+
+    /// <summary>The signed-in user's ContactID, or null (no stamp).</summary>
+    private int? CurrentContactId() => AuditStamp.ContactId(httpContextAccessor.HttpContext?.User);
+
+    /// <summary>
+    /// A new group (create, or the copy a duplicate makes): CreatedDate is
+    /// the time it was made; CreatedBy and the Modified pair are the
+    /// ContactID and stay NULL without one.
+    /// </summary>
+    private void StampNewGroup(BulkZonePostcodeGroup group)
+    {
+        var now = AuditStamp.NowUtc();
+        group.CreatedDate = now;
+        var contactId = CurrentContactId();
+        if (contactId.HasValue)
+        {
+            group.CreatedBy = contactId;
+            group.ModifiedBy = contactId;
+            group.ModifiedDate = now;
+        }
+    }
+
+    /// <summary>Stamps the given groups with the signed-in ContactID (see
+    /// ZoneGroupStamp); the caller's next SaveChanges commits it.</summary>
+    private Task StampGroupsAsync(params int?[] groupIds) =>
+        ZoneGroupStamp.StampAsync(Context, CurrentContactId(), groupIds);
+
+    /// <summary>True when a tracked row now differs from what was read, so a
+    /// save that sends back the same values does not stamp.</summary>
+    private bool IsModified(object entity)
+    {
+        Context.ChangeTracker.DetectChanges();
+        return Context.Entry(entity).Properties.Any(p => p.IsModified);
     }
 
     /// <summary>The transaction a single member write runs in, the same rule
@@ -1862,6 +1948,7 @@ public class TerritoryService(
         await using var tx = await BeginGroupWriteAsync();
         await LockGroupRowsAsync(req.ZoneZipGroupId);
         Context.ZoneZips.Add(entity);
+        await StampGroupsAsync(req.ZoneZipGroupId);
         await Context.SaveChangesAsync();
         var dto = await GetUsZipZoneAsync(entity.ZoneZipId);
         await CommitGroupWriteAsync(tx);
@@ -1876,12 +1963,19 @@ public class TerritoryService(
         var entity = await Context.ZoneZips
             .FirstOrDefaultAsync(z => z.ZoneZipId == id)
             ?? throw new InvalidOperationException("Zip zone not found.");
+        var fromGroup = entity.ZoneZipGroupId;
         entity.Zip = req.Zip;
         entity.ZoneNumber = req.ZoneNumber;
         entity.ZoneNameId = req.ZoneNameId;
         entity.ZoneZipGroupId = req.ZoneZipGroupId;
         entity.ApplyCongestion = req.ApplyCongestion;
         entity.ClientId = req.ClientId;
+        // Checked before LastModified, which moves on every save.
+        if (IsModified(entity))
+        {
+            await StampGroupsAsync(fromGroup, req.ZoneZipGroupId);
+        }
+
         entity.LastModified = DateTime.UtcNow;
         entity.LastModifiedBy = CurrentUser();
         await Context.SaveChangesAsync();
@@ -1898,6 +1992,7 @@ public class TerritoryService(
             .FirstOrDefaultAsync(z => z.ZoneZipId == id)
             ?? throw new InvalidOperationException("Zip zone not found.");
         Context.ZoneZips.Remove(entity);
+        await StampGroupsAsync(entity.ZoneZipGroupId);
         await Context.SaveChangesAsync();
         await CommitGroupWriteAsync(tx);
     }

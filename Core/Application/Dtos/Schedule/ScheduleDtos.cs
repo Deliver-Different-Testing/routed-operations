@@ -154,13 +154,16 @@ public record ScheduleGroupDto(
     /// <summary>D2: header BlockDefaults. True on a non-default schedule
     /// hides same-lane defaults from its linked clients.</summary>
     bool BlockDefaults = false,
-    /// <summary>BE1: header audit, UTC (serialised with Z). UpdatedUtc /
-    /// UpdatedBy are NULL until the first change after the migration, and
-    /// on a new or copied schedule.</summary>
+    /// <summary>BE1: header audit, UTC (serialised with Z). ModifiedDate /
+    /// ModifiedBy (ContactID) are NULL until a signed-in user first creates,
+    /// copies or changes the schedule after 20261230120000.
+    /// ModifiedByName is the contact's name, NULL when the contact is not
+    /// found.</summary>
     DateTime? CreatedUtc = null,
     string CreatedBy = null,
-    DateTime? UpdatedUtc = null,
-    string UpdatedBy = null);
+    DateTime? ModifiedDate = null,
+    int? ModifiedBy = null,
+    string ModifiedByName = null);
 
 /// <summary>One live day row's active delivery zones (M4 / B4).</summary>
 public record DayZoneSetDto(
@@ -361,10 +364,18 @@ public record ScheduleGroupSummaryDto(
     bool IsDefault = true,
     /// <summary>D2: header BlockDefaults, for the list badge.</summary>
     bool BlockDefaults = false,
-    /// <summary>BE1: last change to the schedule, UTC (Z). NULL = not
-    /// changed since the migration.</summary>
-    DateTime? UpdatedUtc = null,
-    string UpdatedBy = null);
+    /// <summary>Last change to the schedule, UTC (Z), and who (ContactID +
+    /// name, name NULL when the contact is not found). NULL = not changed by
+    /// a signed-in user since 20261230120000.</summary>
+    DateTime? ModifiedDate = null,
+    int? ModifiedBy = null,
+    string ModifiedByName = null,
+    /// <summary>BE2: every linked client, sorted by code. Filled by the list
+    /// endpoint for the returned page rows only; null in the cached summary.</summary>
+    ScheduleClientRefDto[] LinkedClients = null);
+
+/// <summary>BE2: a client named on a list row (id, code, name).</summary>
+public record ScheduleClientRefDto(int Id, string Code, string Name);
 
 /// <summary>
 /// One nested override-row entry under a base schedule in the Schedules
@@ -403,7 +414,14 @@ public record ScheduleBundleDto(
     string[] ScheduleNames,
     /// <summary>BE1: tblBulkRunScheduleBundle.CreatedUtc, UTC (Z).</summary>
     DateTime? CreatedUtc = null,
-    string CreatedBy = null);
+    string CreatedBy = null,
+    /// <summary>Last change to the bundle row or its members, UTC (Z),
+    /// ContactID and name (NULL when the contact is not found).</summary>
+    DateTime? ModifiedDate = null,
+    int? ModifiedBy = null,
+    string ModifiedByName = null,
+    /// <summary>BE2: the clients ClientCount counts, sorted by name.</summary>
+    ScheduleClientRefDto[] Clients = null);
 
 /// <summary>
 /// One member schedule inside a bundle, for the bundle modal (Steve
@@ -448,7 +466,12 @@ public record ScheduleBundleDetailDto(
     List<ScheduleBundleClientDto> Clients,
     /// <summary>BE1: tblBulkRunScheduleBundle.CreatedUtc, UTC (Z).</summary>
     DateTime? CreatedUtc = null,
-    string CreatedBy = null);
+    string CreatedBy = null,
+    /// <summary>Last change to the bundle row or its members, UTC (Z),
+    /// ContactID and name (NULL when the contact is not found).</summary>
+    DateTime? ModifiedDate = null,
+    int? ModifiedBy = null,
+    string ModifiedByName = null);
 
 /// <summary>
 /// BE1: one client group for the Attach clients picker

@@ -91,6 +91,9 @@ export interface RecurringRoute {
   mappedStopsCount: number;
   createdAt: string;
   updatedAt: string | null;
+  /** Part F: signed-in email of whoever made / last saved the route. */
+  createdBy?: string | null;
+  updatedBy?: string | null;
   /** Feature 5.1. 1 = first mile, 2 = final mile. Every pre-existing route
    *  reads 1 because the column defaults to it. */
   direction: RouteDirectionValue;

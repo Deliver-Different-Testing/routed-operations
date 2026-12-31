@@ -9,7 +9,11 @@ import type { ScheduleGroup, ScheduleGroupSummary, ScheduleGroupUpsertBody } fro
 // endpoints will live here too - the legacy /api/schedules controller
 // stays frozen at its current surface.
 
-export type SchedulesV2Type = 'all' | 'default' | 'shared';
+export type SchedulesV2Type = 'all' | 'default' | 'shared' | 'overrides';
+
+/** Server sort keys for GET /api/v2/schedules. Absent = today's order. */
+export type SchedulesV2Sort =
+  'name' | 'days' | 'route' | 'window' | 'cutoff' | 'clients' | 'roster' | 'active' | 'autobook';
 
 export interface SchedulesV2Filters {
   type?: SchedulesV2Type;
@@ -38,6 +42,8 @@ export interface SchedulesV2Filters {
    *  compat pre-2026-09-15). Setting a positive number switches the
    *  backend to the paged envelope. */
   pageSize?: number;
+  sort?: SchedulesV2Sort;
+  dir?: 'asc' | 'desc';
 }
 
 /** Server-paginated envelope returned by /api/v2/schedules?pageSize=. */
@@ -57,10 +63,16 @@ export interface ScheduleBundle {
   isActive: boolean;
   scheduleCount: number;
   clientCount: number;
+  /** The clients clientCount counts, sorted by name. */
+  clients?: { id: number; code: string; name: string }[];
   scheduleIds: number[];
   scheduleNames: string[];
   createdUtc?: string | null;
   createdBy?: string | null;
+  /** Part F: last change (UTC with Z), ContactID and name. */
+  modifiedDate?: string | null;
+  modifiedBy?: number | null;
+  modifiedByName?: string | null;
 }
 
 /** One member row of GET /api/v2/schedule-bundles/{id}. */
@@ -94,6 +106,9 @@ export interface ScheduleBundleDetail {
   isActive: boolean;
   members: ScheduleBundleMember[];
   clients: ScheduleBundleClient[];
+  modifiedDate?: string | null;
+  modifiedBy?: number | null;
+  modifiedByName?: string | null;
 }
 
 export const schedulesV2Service = {
@@ -131,6 +146,8 @@ export const schedulesV2Service = {
           : undefined,
         page: filters?.page ?? undefined,
         pageSize: filters?.pageSize ?? undefined,
+        sort: filters?.sort,
+        dir: filters?.sort ? filters?.dir : undefined,
       })}`,
     ).then((r) => r.response),
 

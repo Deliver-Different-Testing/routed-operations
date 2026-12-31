@@ -73,7 +73,17 @@ public record PostcodeGroupDto(
     /// separately because plenty of groups are pickup-only and a single
     /// combined figure shows them as unused: on Urgent production
     /// "PU Regional Tauranga Z1" is 0 delivery and 329 pickup day rows.</summary>
-    int PickupScheduleCount);
+    int PickupScheduleCount,
+    /// <summary>Last change to the group or its members, UTC (Z), ContactID
+    /// and name (NULL when the contact is not found). NULL until a signed-in
+    /// user first changes it after 20261230120000.</summary>
+    DateTime? ModifiedDate = null,
+    int? ModifiedBy = null,
+    string ModifiedByName = null,
+    /// <summary>BE2: distinct names, sorted, of the schedules the two counts
+    /// count. Fewer names than the count when two schedules share a name.</summary>
+    string[] DeliveryScheduleNames = null,
+    string[] PickupScheduleNames = null);
 
 /// <summary>One zone inside a group, with how many members carry it.
 /// The label comes from BulkZonePostcode.Name on NZ (denormalised onto

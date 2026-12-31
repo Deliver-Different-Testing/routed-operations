@@ -19,12 +19,12 @@ const sched = (scheduleId: number, name: string, isActive: boolean, extra: Recor
   regionId: 1, regionName: 'Auckland', speedId: 2, speedName: 'Standard',
   activeDays: [1, 2, 3, 4, 5], activeZonesCount: 0, clientCount: 0,
   postcodeCount: 0, polygonCount: 0, autoBook: true, hasActiveLinehaul: false,
-  linkedClientCodes: [], baseScheduleId: null, updatedUtc: null, updatedBy: null,
+  linkedClientCodes: [], baseScheduleId: null, modifiedDate: null, modifiedBy: null, modifiedByName: null,
   ...extra,
 });
 
 const SCHEDULES = [
-  sched(1, 'Pre 8am Medical', true, { updatedUtc: '2026-12-01T01:30:00Z', updatedBy: 'Kevin C' }),
+  sched(1, 'Pre 8am Medical', true, { modifiedDate: '2026-12-01T01:30:00Z', modifiedBy: 501, modifiedByName: 'Kevin C' }),
   sched(2, 'Afternoon Freight', true),
   sched(3, 'Old Night Run', false),
 ];
@@ -131,8 +131,9 @@ test.describe('Schedules list (FE3)', () => {
   test('shows when and by whom a schedule was last changed, empty for old rows', async ({ page }) => {
     await stub(page);
     await page.goto('/schedules-new');
-    await expect(page.getByTestId('schedule-active-cell-1')).toContainText(/Modified .+ by Kevin C/);
-    await expect(page.getByTestId('schedule-active-cell-2')).not.toContainText('Modified');
+    await expect(page.getByTestId('schedule-changed-by-1')).toHaveText(/^Changed by Kevin C on .+/);
+    await expect(page.getByTestId('schedule-changed-by-2')).toHaveCount(0);
+    await expect(page.getByText(/not recorded/i)).toHaveCount(0);
   });
 
   test('* is a wildcard, the search lives in the URL and typing adds no history', async ({ page }) => {

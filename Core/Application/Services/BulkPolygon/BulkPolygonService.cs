@@ -4,6 +4,8 @@ using System.Text;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RoutedOperations.Core.Application.Dtos.BulkPolygon;
+using RoutedOperations.Core.Application.Services.Schedule;
+using RoutedOperations.Core.Application.Utilities;
 using RoutedOperations.Core.Domain;
 using RoutedOperations.Core.Domain.Despatch;
 using Serilog;
@@ -771,6 +773,9 @@ public class BulkPolygonService(
         // Zone groups are the Schedules axis: a shape placed in a zone joins the
         // Schedules pickers in the same save (perimeter spec 4.5, Q1).
         await PolygonAppTags.EnsureAsync(Context, [polygonId], PolygonApps.Schedules);
+        // Part F: placing or re-zoning a shape changes the group's members.
+        await ZoneGroupStamp.StampAsync(
+            Context, ScheduleHeaderStamp.ContactId(httpContextAccessor.HttpContext?.User), postcodeGroupId);
         await Context.SaveChangesAsync();
         Log.Information(
             "BulkZonePolygon: polygon {PolygonId} placed in zone {Zone} of group {GroupId} by {Actor}",
@@ -788,6 +793,8 @@ public class BulkPolygonService(
         }
 
         Context.BulkZonePolygons.Remove(row);
+        await ZoneGroupStamp.StampAsync(
+            Context, ScheduleHeaderStamp.ContactId(httpContextAccessor.HttpContext?.User), row.PostcodeGroupId);
         await Context.SaveChangesAsync();
         Log.Information("BulkZonePolygon {Id} removed", membershipId);
         return true;

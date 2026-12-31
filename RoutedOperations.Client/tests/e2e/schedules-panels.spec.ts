@@ -52,6 +52,7 @@ const BUNDLE_ROW = {
   isActive: true, scheduleCount: 2, clientCount: 1, scheduleIds: [1042, 1050],
   scheduleNames: ['AKL > CHCH Pre 8am Medical', 'AKL > CHCH Pre 10am Medical'],
   createdUtc: '2026-11-02T01:30:00Z', createdBy: 'steve',
+  modifiedDate: '2026-11-03T01:30:00Z', modifiedBy: 502, modifiedByName: 'Steve B',
 };
 
 const LOOKUPS = {
@@ -78,6 +79,7 @@ async function stubAll(page: Page, opts: { clients?: Array<{ id: number; name: s
     if (r.request().method() !== 'GET') return r.fallback();
     return json(r, {
       bundleId: 1, name: BUNDLE_ROW.name, description: BUNDLE_ROW.description, isActive: true,
+      modifiedDate: BUNDLE_ROW.modifiedDate, modifiedBy: BUNDLE_ROW.modifiedBy, modifiedByName: BUNDLE_ROW.modifiedByName,
       members: BUNDLE_ROW.scheduleIds.map((id, i) => ({
         scheduleId: id, name: BUNDLE_ROW.scheduleNames[i], isDefault: false, clientCount: 1,
         regionName: 'Christchurch', speedName: 'Medical', activeDays: [1, 2, 3, 4, 5],
@@ -188,15 +190,17 @@ test.describe('Schedule bundle panel', () => {
   async function openBundle(page: Page) {
     await page.goto('/schedules-new');
     await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
+    // Part F: the list row carries the same change line as the panel.
+    await expect(page.getByTestId('bundle-changed-by-1')).toHaveText(/^Changed by Steve B on .+/);
     await page.getByRole('row').filter({ hasText: BUNDLE_ROW.name }).getByRole('button', { name: 'Open' }).click();
     return openedPanel(page, 'bundle');
   }
 
-  test('shows who created it; nothing typed, Esc closes without asking', async ({ page }) => {
+  test('shows who last changed it; nothing typed, Esc closes without asking', async ({ page }) => {
     const panel = await openBundle(page);
-    await expect(panel.getByTestId('bundle-audit-line')).toContainText('by steve');
-    await expect(panel.getByTestId('bundle-audit-line')).not.toContainText('Not recorded');
-    // The bundle has no Active switch and no modified stamp.
+    await expect(panel.getByTestId('bundle-changed-by')).toHaveText(/^Changed by Steve B on .+/);
+    await expect(panel.getByText(/not recorded/i)).toHaveCount(0);
+    // The bundle has no Active switch, and the change line is the only stamp.
     await expect(panel.getByRole('switch')).toHaveCount(0);
     await expect(panel.getByText(/modified/i)).toHaveCount(0);
     await panel.getByRole('button', { name: 'Rename' }).click();
@@ -570,6 +574,29 @@ test.describe('URL-backed controls answer on the click', () => {
     await expect(page.getByRole('radio', { name: /^Postcodes$/ })).toBeChecked();
   });
 
+  test('a URL that comes back before the click has settled wins over the click', async ({ page }) => {
+    await page.goto('/schedules-new?tab=zonegroups');
+    await expect(page.getByRole('radio', { name: 'Postcode Groups' })).toBeChecked();
+    // Leave in the same task the URL is written, before React shows the click.
+    // The search text ends where it began, so only the location itself changed.
+    await page.evaluate(() => {
+      const { history } = window;
+      const replace = history.replaceState.bind(history);
+      history.replaceState = (state, title, url) => {
+        replace(state, title, url);
+        if (!String(url).includes('view=zones')) return;
+        history.replaceState = replace;
+        queueMicrotask(() => {
+          history.pushState({ ...history.state, key: 'back' }, '', '/schedules-new?tab=zonegroups');
+          window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+        });
+      };
+      [...document.querySelectorAll('label')].find((l) => l.textContent?.trim() === 'Postcodes')!.click();
+    });
+    await expect.poll(() => new URL(page.url()).search).toBe('?tab=zonegroups');
+    await expect(page.getByRole('radio', { name: 'Postcode Groups' })).toBeChecked();
+  });
+
   test('the Active filter shows Inactive on the click and keeps it in the URL', async ({ page }) => {
     await page.goto('/schedules-new');
     await expect(page.getByTestId('schedules-active-filter')).toBeVisible();
@@ -765,4 +792,71 @@ test('a zone group reopens fresh, and Edit details moves the focus into the edit
   expect(await edit.evaluate((d) => d.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(edit).toHaveCount(0);
+});
+
+test.describe('New bundle panel', () => {
+  const NAME = 'AKL medical overnight bundle';
+
+  async function openNewBundle(page: Page) {
+    await page.goto('/schedules-new');
+    await page.getByRole('tab', { name: /^Schedule Bundles\b/ }).click();
+    await page.getByRole('button', { name: '+ New bundle' }).click();
+    return openedPanel(page, 'new-bundle');
+  }
+
+  test('an empty panel closes straight away; typed text asks once on Esc, X and Cancel', async ({ page }) => {
+    let panel = await openNewBundle(page);
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+
+    await page.getByRole('button', { name: '+ New bundle' }).click();
+    panel = await openedPanel(page, 'new-bundle');
+    await panel.getByPlaceholder(NAME).fill('Half typed');
+
+    await page.keyboard.press('Escape');
+    await expectAskedOnce(page);
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(panel.getByPlaceholder(NAME)).toHaveValue('Half typed');
+
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await expectAskedOnce(page);
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+
+    await panel.getByRole('button', { name: 'Cancel' }).click();
+    await expectAskedOnce(page);
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(panel).toHaveCount(0);
+
+    // Discarded text is gone the next time the panel opens.
+    await page.getByRole('button', { name: '+ New bundle' }).click();
+    panel = await openedPanel(page, 'new-bundle');
+    await expect(panel.getByPlaceholder(NAME)).toHaveValue('');
+  });
+
+  test('creating sends the same payload, asks nothing, lists the new bundle and opens it', async ({ page }) => {
+    let created: unknown = null;
+    await page.route('**/api/v2/schedule-bundles', (r) => {
+      if (r.request().method() === 'POST') {
+        created = r.request().postDataJSON();
+        return json(r, { bundleId: 2 });
+      }
+      return json(r, created
+        ? [BUNDLE_ROW, { ...BUNDLE_ROW, bundleId: 2, name: 'Chilled midweek' }]
+        : [BUNDLE_ROW]);
+    });
+    await page.route('**/api/v2/schedule-bundles/2', (r) => json(r, {
+      bundleId: 2, name: 'Chilled midweek', description: null, isActive: true, members: [], clients: [],
+    }));
+    const panel = await openNewBundle(page);
+    await panel.getByPlaceholder(NAME).fill(' Chilled midweek ');
+    await panel.getByRole('button', { name: 'Create bundle' }).click();
+
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByText(QUESTION)).toHaveCount(0);
+    expect(created).toEqual({ name: 'Chilled midweek', scheduleIds: [] });
+    await expect(page.locator('tbody').getByText('Chilled midweek', { exact: true })).toBeVisible();
+    const opened = await openedPanel(page, 'bundle');
+    await expect(opened.getByText('Chilled midweek', { exact: true })).toBeVisible();
+  });
 });

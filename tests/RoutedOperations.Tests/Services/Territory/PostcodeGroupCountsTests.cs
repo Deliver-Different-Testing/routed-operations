@@ -215,6 +215,32 @@ public class PostcodeGroupCountsTests
         Assert.Equal(0, g.PickupScheduleCount);
     }
 
+    /// <summary>BE2 (rule 5): the row names the schedules behind each count,
+    /// not just the number, from the same rows the count reads.</summary>
+    [Fact]
+    public async Task The_row_names_the_schedules_it_counts_on_each_side()
+    {
+        var opts = NewOptions();
+        await using (var db = new DynamicDespatchDbContext(opts))
+        {
+            db.BulkZonePostcodeGroups.Add(new BulkZonePostcodeGroup { Id = 15, Name = "Metro" });
+            var a1 = Day(600, 801, dayOfWeek: 1, deliveryGroup: 15);
+            var a2 = Day(601, 801, dayOfWeek: 2, deliveryGroup: 15);
+            var b = Day(602, 802, dayOfWeek: 1, pickupGroup: 15);
+            var c = Day(603, 803, dayOfWeek: 1, pickupGroup: 15);
+            (a1.Name, a2.Name, b.Name, c.Name) = ("Metro AM", "Metro AM", "Zulu pickup", "Alpha pickup");
+            db.TblBulkRunSchedules.AddRange(a1, a2, b, c);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        var g = (await Svc(opts, isUs: false).GetPostcodeGroupsAsync()).Single();
+
+        Assert.Equal(1, g.DeliveryScheduleCount);
+        Assert.Equal(["Metro AM"], g.DeliveryScheduleNames);
+        Assert.Equal(2, g.PickupScheduleCount);
+        Assert.Equal(["Alpha pickup", "Zulu pickup"], g.PickupScheduleNames);
+    }
+
     /// <summary>UC #1208 (D6). Urgent prod group #54 listed #1159 as a pickup
     /// user 36 minutes after #1159 was retired. A retired or switched-off
     /// schedule cannot be offered, so listing it tells the operator the group

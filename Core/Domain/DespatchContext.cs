@@ -245,6 +245,8 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         {
             entity.ToTable("BulkZonePostcodeGroup");
             entity.HasKey(e => e.Id);
+            entity.Property(e => e.CreatedDate).HasColumnType("datetime2(0)");
+            entity.Property(e => e.ModifiedDate).HasColumnType("datetime2(0)");
             entity.HasOne(e => e.Depot)
                 .WithMany(t => t.BulkZonePostcodeGroups)
                 .HasForeignKey(e => e.DepotId)
@@ -331,8 +333,7 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         modelBuilder.Entity<BulkRunScheduleHeader>(entity =>
         {
             entity.HasKey(e => e.ScheduleId);
-            entity.Property(e => e.UpdatedUtc).HasColumnType("datetime2(0)");
-            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+            entity.Property(e => e.ModifiedDate).HasColumnType("datetime2(0)");
         });
         // Day rows link to header via ScheduleId (day-row FK column,
         // renamed from BulkRunScheduleGroupId on 2026-09-09). Not to be
@@ -375,6 +376,7 @@ public partial class DespatchContext(DbContextOptions options) : DbContext(optio
         modelBuilder.Entity<BulkRunScheduleBundle>(entity =>
         {
             entity.HasKey(e => e.BundleId);
+            entity.Property(e => e.ModifiedDate).HasColumnType("datetime2(0)");
         });
         modelBuilder.Entity<BulkRunScheduleBundleMember>(entity =>
         {

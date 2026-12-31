@@ -126,13 +126,15 @@ public partial class BulkRunScheduleHeader
 
     /// <summary>
     /// Last change to the schedule (header, days, legs, zones, clients or
-    /// overrides) and who made it. NULL until the first change after
-    /// 20261230110000_ScheduleHeaderUpdatedAudit. Holds the LAST change only.
+    /// overrides), UTC, and who made it: the ContactID claim
+    /// (tucClientContact.ucctID). NULL until a signed-in user first changes
+    /// it after 20261230120000_ScheduleBundleZoneGroupModifiedAudit. Holds
+    /// the LAST change only. The older UpdatedUtc / UpdatedBy columns stay in
+    /// the table but are no longer mapped.
     /// </summary>
-    public DateTime? UpdatedUtc { get; set; }
+    public DateTime? ModifiedDate { get; set; }
 
-    [MaxLength(100)]
-    public string UpdatedBy { get; set; }
+    public int? ModifiedBy { get; set; }
 
     /// <summary>
     /// SQL rowversion, ticks on any change to the header row or its

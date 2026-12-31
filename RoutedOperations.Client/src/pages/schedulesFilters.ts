@@ -16,6 +16,10 @@
 //   page     1-based page, absent = 1                    (Schedules)
 //   view     zones; absent = groups                      (Zone groups sub-view)
 //   scope    client | default; absent = both             (NZ postcode groups)
+//   sort     column key, absent = list's own order       (Schedules, Bundles, Routes)
+//   dir      desc; absent = asc                          (with sort)
+
+import type { SortDir } from '../lib/listSort';
 
 export type ScheduleTypeFilter = 'all' | 'default' | 'shared' | 'overrides';
 export type ActiveFilter = 'active' | 'inactive' | 'all';
@@ -34,6 +38,9 @@ export interface ScheduleFilters {
   page: number;
   view: ZoneGroupsViewFilter;
   scope: ScopeFilter;
+  /** Column key; '' = no sort. Each list checks the key against its own columns. */
+  sort: string;
+  dir: SortDir;
 }
 
 const TYPES: ScheduleTypeFilter[] = ['all', 'default', 'shared', 'overrides'];
@@ -41,7 +48,7 @@ const ACTIVES: ActiveFilter[] = ['active', 'inactive', 'all'];
 const SCOPES: ScopeFilter[] = ['any', 'client', 'default'];
 
 /** Every key this module owns. */
-export const FILTER_KEYS = ['type', 'q', 'depot', 'clients', 'active', 'speeds', 'allclients', 'page', 'view', 'scope'] as const;
+export const FILTER_KEYS = ['type', 'q', 'depot', 'clients', 'active', 'speeds', 'allclients', 'page', 'view', 'scope', 'sort', 'dir'] as const;
 
 export const EMPTY_FILTERS: ScheduleFilters = {
   type: 'all',
@@ -54,6 +61,8 @@ export const EMPTY_FILTERS: ScheduleFilters = {
   page: 0,
   view: 'groups',
   scope: 'any',
+  sort: '',
+  dir: 'asc',
 };
 
 function parseIds(raw: string | null): number[] {
@@ -81,6 +90,8 @@ export function parseFilters(params: URLSearchParams): ScheduleFilters {
     page: Number.isInteger(rawPage) && rawPage > 1 ? rawPage - 1 : 0,
     view: params.get('view') === 'zones' ? 'zones' : 'groups',
     scope: pick(params.get('scope'), SCOPES, 'any'),
+    sort: /^[a-z]{1,20}$/.test(params.get('sort') ?? '') ? (params.get('sort') as string) : '',
+    dir: params.get('dir') === 'desc' ? 'desc' : 'asc',
   };
 }
 
@@ -99,6 +110,10 @@ export function writeFilters(params: URLSearchParams, f: ScheduleFilters): URLSe
   if (f.page > 0) next.set('page', String(f.page + 1));
   if (f.view !== 'groups') next.set('view', f.view);
   if (f.scope !== 'any') next.set('scope', f.scope);
+  if (f.sort) {
+    next.set('sort', f.sort);
+    if (f.dir === 'desc') next.set('dir', 'desc');
+  }
   return next;
 }
 
@@ -115,7 +130,7 @@ export function patchFilterParams(params: URLSearchParams, patch: Partial<Schedu
 
 /**
  * True when a filter that can hide rows is set. `active` counts only when it
- * is not the default view, `view` and `page` never count.
+ * is not the default view, `view`, `page` and sort never count.
  */
 export function hasActiveFilters(f: Pick<ScheduleFilters, 'type' | 'q' | 'depots' | 'clientIds'> & Partial<ScheduleFilters>): boolean {
   return (
@@ -127,4 +142,10 @@ export function hasActiveFilters(f: Pick<ScheduleFilters, 'type' | 'q' | 'depots
     (f.speedIds?.length ?? 0) > 0 ||
     (f.scope != null && f.scope !== 'any')
   );
+}
+
+/** The list's sort for `key`, own keys only: "constructor" or "toString"
+ *  from the URL must not pick up an Object method. */
+export function sortFor<T>(sorts: Record<string, T>, key: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(sorts, key) ? sorts[key] : undefined;
 }

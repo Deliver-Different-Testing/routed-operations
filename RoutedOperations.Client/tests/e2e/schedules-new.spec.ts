@@ -531,7 +531,8 @@ test.describe('Schedules NEW - Steve 2026-09-08 brief', () => {
 
     const row = page.getByRole('row').filter({ hasText: 'AKL medical overnight bundle' });
     await expect(row).toBeVisible();
-    await expect(row.getByRole('cell', { name: '10', exact: true })).toBeVisible();
+    // FE7 rule 5: never a bare number; without client names it reads "10 clients".
+    await expect(row.getByRole('cell', { name: '10 clients', exact: true })).toBeVisible();
     // The schedules cell carries the count and the member names beside it.
     await expect(row).toContainText('AKL > CHCH Pre 8am Medical');
 

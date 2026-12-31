@@ -594,6 +594,7 @@ export function NewScheduleModal({ open, onClose }: Props) {
               scheduleName={name}
               legs={legs}
               onChange={setLegs}
+              scheduleWeekDay={days.map((d) => (d.enabled ? 1 : 0))}
               lookups={{
                 depots: lookupsQuery.data?.depots ?? [],
                 speeds: lookupsQuery.data?.speeds ?? [],
