@@ -6,6 +6,7 @@ import { StatusBadge } from '../common/StatusBadge';
 import { pickupUseLabel, scheduleTotalsText } from '../../lib/pickupGroupLabels';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
+import { ChangedByLine } from '../common/ChangedByLine';
 import { useConfirm } from '../../context/ConfirmContext';
 import { depotLabel, postcodeGroupLabel } from '../../lib/tenantLabels';
 import { downloadCsv } from '../../lib/csvExport';
@@ -442,6 +443,15 @@ export function PostcodeGroupDetailModal({
             <Text component="span" className={classes.c3}>·</Text>
             <Text component="span" className={classes.c3}>Group #{g.id}</Text>
           </Group>
+          <ChangedByLine
+            withZone
+            testId="zone-group-changed-by"
+            modifiedDate={g.modifiedDate}
+            modifiedBy={g.modifiedBy}
+            modifiedByName={g.modifiedByName}
+            isUsTenant={user.isUsTenant}
+            timeZone={user.timeZone}
+          />
 
           <Text component="p" className={classes.c5}>
             {scope === 'client'

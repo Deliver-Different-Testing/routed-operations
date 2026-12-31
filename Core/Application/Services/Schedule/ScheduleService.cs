@@ -79,6 +79,11 @@ public class ScheduleService(
     private string CurrentUser() =>
         ScheduleHeaderStamp.UserName(httpContextAccessor.HttpContext?.User);
 
+    /// <summary>The signed-in user's ContactID for ModifiedBy, or null (no
+    /// stamp).</summary>
+    private int? CurrentContactId() =>
+        ScheduleHeaderStamp.ContactId(httpContextAccessor.HttpContext?.User);
+
     private readonly ILogger<ScheduleService> _logger = logger;
 
     // Collapses a saved schedule onto its detail row. See IScheduleConverter
@@ -490,9 +495,16 @@ public class ScheduleService(
                 .Where(d => liveHeaderIds.Contains(d.ScheduleId))
                 .ToDictionaryAsync(d => d.ScheduleId);
         });
+        // Who last changed each schedule, one query for the whole list.
+        var modifiedNamesTask = Timed(async () =>
+        {
+            await using var ctx = await contextFactory.CreateDbContextAsync();
+            return await AuditNames.ResolveAsync(ctx, headers.Select(h => h.ModifiedBy));
+        });
         await Task.WhenAll(linkRowsTask, rowBasesTask, overrideScopeRowsTask,
-            overrideFullRowsTask, postcodeGroupNamesTask, detailsTask);
+            overrideFullRowsTask, postcodeGroupNamesTask, detailsTask, modifiedNamesTask);
         var (detailsByScheduleId, w2DetailMs) = detailsTask.Result;
+        var (modifiedNames, _) = modifiedNamesTask.Result;
         var (linkRows, w2LinkMs) = linkRowsTask.Result;
         var (rowBases, w2RowsMs) = rowBasesTask.Result;
         var (overrideScopeRows, w2OverrideScopeMs) = overrideScopeRowsTask.Result;
@@ -807,8 +819,9 @@ public class ScheduleService(
                     header.OriginType ?? "depot",
                     header.IsDefault,
                     header.BlockDefaults,
-                    AsUtc(header.UpdatedUtc),
-                    header.UpdatedBy);
+                    AsUtc(header.ModifiedDate),
+                    header.ModifiedBy,
+                    AuditNames.Lookup(modifiedNames, header.ModifiedBy));
             });
 
         // "All live headers" mode. Used by /api/v2/schedules (Steve's
@@ -924,6 +937,15 @@ public class ScheduleService(
                 .ToList();
         var membersByBundle = memberRows.GroupBy(m => m.BundleId)
             .ToDictionary(g => g.Key, g => g.Select(m => m.ScheduleId).ToArray());
+        var modifiedNames = await AuditNames.ResolveAsync(Context, bundles.Select(b => b.ModifiedBy));
+        // BE2: names for the clients the count counts, one query.
+        var bundleClientIds = linkRows.Select(l => l.ClientId).Distinct().ToList();
+        var clientsById = bundleClientIds.Count == 0
+            ? new Dictionary<int, ScheduleClientRefDto>()
+            : await Context.TucClients.AsNoTracking()
+                .Where(c => bundleClientIds.Contains(c.UcclId))
+                .Select(c => new ScheduleClientRefDto(c.UcclId, c.UcclCode, c.UcclName))
+                .ToDictionaryAsync(c => c.Id);
 
         return
         [
@@ -931,18 +953,28 @@ public class ScheduleService(
             {
                 var members = membersByBundle.TryGetValue(b.BundleId, out var ms) ? ms : [];
                 var liveMembers = members.Where(id => headersById.ContainsKey(id)).ToArray();
-                var uniqueClients = liveMembers
+                var uniqueClientIds = liveMembers
                     .Where(id => nonDefaultMemberIds.Contains(id))
                     .SelectMany(id => linkRows.Where(l => l.ScheduleId == id).Select(l => l.ClientId))
                     .Distinct()
-                    .Count();
+                    .ToList();
+                var uniqueClients = uniqueClientIds.Count;
+                ScheduleClientRefDto[] clients =
+                [
+                    .. uniqueClientIds
+                        .Select(id => clientsById.GetValueOrDefault(id) ?? new ScheduleClientRefDto(id, null, null))
+                        .OrderBy(c => c.Name ?? c.Code ?? "", StringComparer.OrdinalIgnoreCase)
+                        .ThenBy(c => c.Id)
+                ];
                 var names = liveMembers
                     .Select(id => headersById.TryGetValue(id, out var h) ? h.Name : $"#{id}")
                     .ToArray();
                 return new ScheduleBundleDto(
                     b.BundleId, b.Name, b.Description, b.IsActive,
                     liveMembers.Length, uniqueClients, liveMembers, names,
-                    AsUtc(b.CreatedUtc), b.CreatedBy);
+                    AsUtc(b.CreatedUtc), b.CreatedBy,
+                    AsUtc(b.ModifiedDate), b.ModifiedBy, AuditNames.Lookup(modifiedNames, b.ModifiedBy),
+                    clients);
             })
         ];
     }
@@ -968,6 +1000,59 @@ public class ScheduleService(
     {
         var header = await ResolveHeaderByTupleAsync(name, legacyClientId, asNoTracking: true);
         return await GetDetailByHeaderAsync(header);
+    }
+
+    /// <summary>Row-id names left out of <see cref="SaveFingerprint"/>.</summary>
+    private static readonly HashSet<string> FingerprintSkip =
+        new(StringComparer.Ordinal) { "Id", "DayRowId", "ScheduleId" };
+
+    /// <summary>
+    /// What an operator can see of a schedule, for "did this save change
+    /// anything": the detail DTO without the audit fields, the convert
+    /// refusal text, any row id and IsCollapsed (which shape the rows are
+    /// stored in, not something an operator sets).
+    /// </summary>
+    /// <param name="occurrencesAhead">Passed in, because the DTO's value goes
+    /// missing while the save has the schedule back on its day rows.</param>
+    internal static string SaveFingerprint(ScheduleGroupDto dto, byte? occurrencesAhead)
+    {
+        var node = System.Text.Json.JsonSerializer.SerializeToNode(dto with
+        {
+            ConvertRefusalReasons = null,
+            IsCollapsed = false,
+            OccurrencesAhead = occurrencesAhead,
+            ModifiedDate = null,
+            ModifiedBy = null,
+            ModifiedByName = null
+        });
+        Strip(node);
+        return node?.ToJsonString() ?? string.Empty;
+
+        static void Strip(System.Text.Json.Nodes.JsonNode? n)
+        {
+            switch (n)
+            {
+                case System.Text.Json.Nodes.JsonObject o:
+                    foreach (var key in o.Select(p => p.Key).Where(FingerprintSkip.Contains).ToList())
+                    {
+                        o.Remove(key);
+                    }
+
+                    foreach (var p in o)
+                    {
+                        Strip(p.Value);
+                    }
+
+                    break;
+                case System.Text.Json.Nodes.JsonArray a:
+                    foreach (var item in a)
+                    {
+                        Strip(item);
+                    }
+
+                    break;
+            }
+        }
     }
 
     /// <param name="onlyDayRowIds">UC #1206 retest: map only these day rows,
@@ -1038,10 +1123,13 @@ public class ScheduleService(
             .FirstOrDefaultAsync(d => d.ScheduleId == header.ScheduleId);
         var linehaulPrices = await LoadLinehaulPriceBookAsync([header.ScheduleId]);
         var collectWindows = await LoadDayCollectWindowsAsync([header.ScheduleId]);
+        var modifiedByName = AuditNames.Lookup(
+            await AuditNames.ResolveAsync(Context, [header.ModifiedBy]), header.ModifiedBy);
         return MapGroup(header, rows, detail, _lastConvert is { CanConvert: false } ? _lastConvert.Reasons : null,
             clientJunctions, postcodeJunctions, polygonJunctions,
             depotNames, speedNames, groupNames, dropOffNames, clientCodes, clientNames,
-            clientsWithoutGeocode, linehaulPrices, collectWindows);
+            clientsWithoutGeocode, linehaulPrices, collectWindows)
+            with { ModifiedByName = modifiedByName };
     }
 
     /// <summary>
@@ -1151,6 +1239,7 @@ public class ScheduleService(
             .ToDictionaryAsync(d => d.ScheduleId);
         var linehaulPrices = await LoadLinehaulPriceBookAsync(headerIdsOnPage);
         var collectWindows = await LoadDayCollectWindowsAsync(headerIdsOnPage);
+        var modifiedNames = await AuditNames.ResolveAsync(Context, headersById.Values.Select(h => h.ModifiedBy));
 
         var groups = rows
             .GroupBy(r => r.ScheduleId)
@@ -1164,7 +1253,8 @@ public class ScheduleService(
                 return MapGroup(header, [.. g], detail, null,
                     scoped, postcodeJunctions, polygonJunctions,
                     depotNames, speedNames, groupNames, dropOffNames, clientCodes, clientNames,
-                    clientsWithoutGeocode, linehaulPrices, collectWindows);
+                    clientsWithoutGeocode, linehaulPrices, collectWindows)
+                    with { ModifiedByName = AuditNames.Lookup(modifiedNames, header.ModifiedBy) };
             })
             .ToList();
 
@@ -1239,31 +1329,71 @@ public class ScheduleService(
     }
 
     /// <summary>
-    /// S2: ids of live schedules linked (tblScheduleClient) to a client whose
-    /// code contains <paramref name="needle"/>. Used by the Schedules NEW list
-    /// search. Reads the link table rather than the list row's chip strip,
-    /// which carries only the first 3 codes.
+    /// S2 / BE2: for each search word (<see cref="WildcardMatcher.Words"/>),
+    /// the schedules linked (tblScheduleClient) to a client whose code or name
+    /// matches it, keyed by word. Reads the link table, not the row's chip
+    /// strip, which carries only 3 codes. One query: a UNION of one escaped
+    /// LIKE per word, then each row is assigned to its words in memory with
+    /// the same rule the other fields use.
     /// </summary>
-    public async Task<HashSet<int>> ScheduleIdsLinkedToClientCodeAsync(string needle)
+    public async Task<Dictionary<string, HashSet<int>>> ScheduleIdsLinkedToClientWordsAsync(IReadOnlyList<string> words)
     {
-        if (string.IsNullOrWhiteSpace(needle))
+        var distinct = words.Distinct(StringComparer.Ordinal).ToList();
+        var result = distinct.ToDictionary(w => w, _ => new HashSet<int>(), StringComparer.Ordinal);
+        if (distinct.Count == 0)
         {
-            return [];
+            return result;
         }
 
-        // BE1: a needle with * goes through the shared wildcard rule, escaped
-        // so % _ [ stay literal. Without * the query is exactly as before.
-        var wildcard = WildcardMatcher.HasWildcard(needle);
-        var pattern = wildcard ? WildcardMatcher.ToLikePattern(needle.Trim()) : $"%{needle.Trim()}%";
         var links =
             from sc in Context.ScheduleClients.AsNoTracking()
             join c in Context.TucClients.AsNoTracking() on sc.ClientId equals c.UcclId
-            select new { sc.ScheduleId, c.UcclCode };
-        links = wildcard
-            ? links.Where(x => EF.Functions.Like(x.UcclCode, pattern, WildcardMatcher.LikeEscape))
-            : links.Where(x => EF.Functions.Like(x.UcclCode, pattern));
-        var ids = await links.Select(x => x.ScheduleId).Distinct().ToListAsync();
-        return [.. ids];
+            select new { sc.ScheduleId, Code = c.UcclCode, Name = c.UcclName };
+        var matched = distinct
+            .Select(WildcardMatcher.ToLikePattern)
+            .Select(p => links.Where(x => EF.Functions.Like(x.Code, p, WildcardMatcher.LikeEscape)
+                                       || EF.Functions.Like(x.Name, p, WildcardMatcher.LikeEscape)))
+            .Aggregate((a, b) => a.Union(b));
+        var rows = await matched.ToListAsync();
+
+        foreach (var (word, ids) in result)
+        {
+            ids.UnionWith(rows
+                .Where(r => WildcardMatcher.Matches(r.Code, word) || WildcardMatcher.Matches(r.Name, word))
+                .Select(r => r.ScheduleId));
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// BE2: every linked client of each schedule, sorted by code then id. One
+    /// query for the whole page; the list calls it for its page rows only.
+    /// </summary>
+    public async Task<Dictionary<int, ScheduleClientRefDto[]>> LinkedClientsForAsync(IReadOnlyCollection<int> scheduleIds)
+    {
+        if (scheduleIds.Count == 0)
+        {
+            return new Dictionary<int, ScheduleClientRefDto[]>();
+        }
+
+        var ids = scheduleIds.Distinct().ToList();
+        var rows = await (
+                from sc in Context.ScheduleClients.AsNoTracking()
+                join c in Context.TucClients.AsNoTracking() on sc.ClientId equals c.UcclId into cj
+                from c in cj.DefaultIfEmpty()
+                where ids.Contains(sc.ScheduleId)
+                select new { sc.ScheduleId, sc.ClientId, Code = c == null ? null : c.UcclCode, Name = c == null ? null : c.UcclName })
+            .ToListAsync();
+
+        return rows
+            .GroupBy(r => r.ScheduleId)
+            .ToDictionary(g => g.Key, g => g
+                .DistinctBy(r => r.ClientId)
+                .OrderBy(r => r.Code ?? "", StringComparer.OrdinalIgnoreCase)
+                .ThenBy(r => r.ClientId)
+                .Select(r => new ScheduleClientRefDto(r.ClientId, r.Code, r.Name))
+                .ToArray());
     }
 
     /// <summary>
@@ -1724,9 +1854,13 @@ public class ScheduleService(
         else
         {
             // Fresh default header + day rows.
+            var createdBy = CurrentContactId();
             header = new BulkRunScheduleHeader
             {
                 Name = name,
+                // Part F: a create is a save too, stamped like any other.
+                ModifiedBy = createdBy,
+                ModifiedDate = createdBy.HasValue ? ScheduleHeaderStamp.NowUtc() : null,
                 // Spec 6.1 rule 1. Was hardcoded true, which is why a new
                 // schedule could not be created client-specific at all: the
                 // operator had to create it as a default, save, then attach.
@@ -1882,11 +2016,27 @@ public class ScheduleService(
             // and then again when the first attempt failed on permissions:
             // uspScheduleUnconvert needs EXECUTE AS OWNER to reach its
             // SET IDENTITY_INSERT, which 20261009178300 gives it.
-            if (_converter != null
-                && await Context.BulkRunScheduleDetails
-                        .AnyAsync(d => d.ScheduleId == header.ScheduleId))
+            // Read here for Part F below: the unconvert deletes the row.
+            var storedAhead = await Context.BulkRunScheduleDetails
+                .Where(d => d.ScheduleId == header.ScheduleId)
+                .Select(d => (byte?)d.OccurrencesAhead)
+                .FirstOrDefaultAsync();
+            if (_converter != null && storedAhead.HasValue)
             {
                 await _converter.UnconvertAsync(Context, header.ScheduleId);
+            }
+
+            // Part F: what the schedule looked like before this save, read
+            // from the database after the unconvert, which keeps the content
+            // and moves it onto the day rows. The tracked header already
+            // carries the request's values. A save that changes nothing can
+            // then be told apart and left unstamped.
+            string? beforeSave = null;
+            if (req.ScheduleId is > 0)
+            {
+                var stored = await Context.BulkRunScheduleHeaders.AsNoTracking()
+                    .FirstAsync(h => h.ScheduleId == header.ScheduleId);
+                beforeSave = SaveFingerprint(await GetDetailByHeaderAsync(stored), storedAhead);
             }
 
             // Only now, so EF compares against what the unconvert really left
@@ -2052,17 +2202,35 @@ public class ScheduleService(
                 }
             }
 
-            // BE1: an update stamps the header on every successful save. The
-            // save cannot cheaply tell whether anything changed (the convert
-            // procedures rewrite rows, zones and legs are re-added), so a save
-            // with no change still moves Modified. A create leaves it NULL.
-            if (req.ScheduleId is > 0)
+            // Part F: an update stamps the header only when the saved
+            // schedule reads back different from what was stored, ignoring
+            // row ids (the convert and the zone / leg re-adds renumber rows)
+            // and the audit fields. A create was stamped when its header was
+            // built; no ContactID leaves Modified as it was.
+            var stampedBy = CurrentContactId();
+            var changed = false;
+            if (beforeSave != null && stampedBy.HasValue)
+            {
+                // Both sides come from the database: the header in hand holds
+                // the request's text, and fixed-width columns (OriginType)
+                // read back padded, which would look like a change every time.
+                var saved = await Context.BulkRunScheduleHeaders.AsNoTracking()
+                    .FirstAsync(h => h.ScheduleId == header.ScheduleId);
+                var after = await GetDetailByHeaderAsync(saved);
+                // The first collapse gives the schedule a default runs-ahead
+                // nobody chose; that alone is not a change by this user.
+                var ahead = storedAhead == null && req.OccurrencesAhead == null ? null : after.OccurrencesAhead;
+                changed = beforeSave != SaveFingerprint(after, ahead);
+            }
+
+            if (changed)
             {
                 var stampedAt = ScheduleHeaderStamp.NowUtc();
-                var stampedBy = CurrentUser();
                 await ScheduleHeaderStamp.StampAsync(Context, [header.ScheduleId], stampedBy, stampedAt);
-                header.UpdatedUtc = stampedAt;
-                header.UpdatedBy = stampedBy;
+                // The header here may not be the tracked entry; keep the
+                // response in step with the row.
+                header.ModifiedDate = stampedAt;
+                header.ModifiedBy = stampedBy;
             }
 
             if (tx != null)
@@ -3558,6 +3726,7 @@ public class ScheduleService(
         var header = await Context.BulkRunScheduleHeaders
             .FirstOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null)
             ?? throw new InvalidOperationException($"Schedule id {scheduleId} not found or already retired.");
+        // RetiredUtc / RetiredBy record this, so Modified is not stamped.
         header.RetiredUtc = DateTime.UtcNow;
         header.RetiredBy = CurrentUser();
         await Context.SaveChangesAsync();
@@ -3574,6 +3743,7 @@ public class ScheduleService(
     public async Task DeleteAsync(string name, int? legacyClientId)
     {
         var header = await ResolveHeaderByTupleAsync(name, legacyClientId);
+        // RetiredUtc / RetiredBy record this, so Modified is not stamped.
         header.RetiredUtc = DateTime.UtcNow;
         header.RetiredBy = CurrentUser();
         await Context.SaveChangesAsync();
@@ -3720,9 +3890,13 @@ public class ScheduleService(
             "client" when !copyIsDefault => "client",
             _ => "depot"
         };
+        var copiedBy = CurrentContactId();
         var newHeader = new BulkRunScheduleHeader
         {
             Name = newName,
+            // Part F: the copy is stamped, the source is only read.
+            ModifiedBy = copiedBy,
+            ModifiedDate = copiedBy.HasValue ? ScheduleHeaderStamp.NowUtc() : null,
             IsDefault = copyIsDefault,
             LegacyClientId = null,
             CreatedUtc = DateTime.UtcNow,
@@ -3946,7 +4120,7 @@ public class ScheduleService(
             var detailAt = ScheduleHeaderStamp.NowUtc();
             detail.UpdatedUtc = detailAt;
             detail.UpdatedBy = CurrentUser();
-            await ScheduleHeaderStamp.SaveAndStampAsync(Context, [header.ScheduleId], detail.UpdatedBy, detailAt);
+            await ScheduleHeaderStamp.SaveAndStampAsync(Context, [header.ScheduleId], CurrentContactId(), detailAt);
             await RefreshListSummaryEntryAsync(scheduleId);
             return toggled;
         }
@@ -3961,7 +4135,7 @@ public class ScheduleService(
 
         var newValue = !(rows[0].AutoBook ?? false);
         foreach (var r in rows) r.AutoBook = newValue;
-        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [header.ScheduleId], CurrentUser(), ScheduleHeaderStamp.NowUtc());
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [header.ScheduleId], CurrentContactId(), ScheduleHeaderStamp.NowUtc());
         await RefreshListSummaryEntryAsync(scheduleId);
         return newValue;
     }
@@ -3997,8 +4171,14 @@ public class ScheduleService(
         // behaves exactly as before.
         var user = CurrentUser();
         header.IsActive = isActive;
-        header.UpdatedUtc = ScheduleHeaderStamp.NowUtc();
-        header.UpdatedBy = user;
+        // Part F: no ContactID, no stamp; the switch still lands.
+        var contactId = CurrentContactId();
+        if (contactId.HasValue)
+        {
+            header.ModifiedDate = ScheduleHeaderStamp.NowUtc();
+            header.ModifiedBy = contactId;
+        }
+
         await Context.SaveChangesAsync();
         await RefreshListSummaryEntryAsync(header.ScheduleId);
         _logger.LogInformation(
@@ -4579,8 +4759,8 @@ public class ScheduleService(
             header.BlockDefaults,
             AsUtc(header.CreatedUtc),
             header.CreatedBy,
-            AsUtc(header.UpdatedUtc),
-            header.UpdatedBy);
+            AsUtc(header.ModifiedDate),
+            header.ModifiedBy);
 
         string LookupClientCode(int id) =>
             clientCodes.TryGetValue(id, out var c) && !string.IsNullOrWhiteSpace(c) ? c : $"#{id}";
@@ -4901,7 +5081,7 @@ public class ScheduleService(
         }
 
         Context.ScheduleClients.AddRange(toAdd);
-        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentUser(), ScheduleHeaderStamp.NowUtc());
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentContactId(), ScheduleHeaderStamp.NowUtc());
         await RefreshListSummaryEntryAsync(scheduleId);
         return toAdd.Count;
     }
@@ -4974,7 +5154,7 @@ public class ScheduleService(
 
         if (toAdd.Count > 0 || toRemove.Count > 0)
         {
-            await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentUser(), ScheduleHeaderStamp.NowUtc());
+            await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentContactId(), ScheduleHeaderStamp.NowUtc());
         }
 
         await RefreshListSummaryEntryAsync(scheduleId);
@@ -5015,7 +5195,7 @@ public class ScheduleService(
         }
 
         Context.ScheduleClients.Remove(row);
-        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentUser(), ScheduleHeaderStamp.NowUtc());
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], CurrentContactId(), ScheduleHeaderStamp.NowUtc());
         await RefreshListSummaryEntryAsync(scheduleId);
         return 1;
     }
@@ -5063,6 +5243,7 @@ public class ScheduleService(
             CreatedUtc = DateTime.UtcNow,
             CreatedBy = "RoutedOps:bundle-create"
         };
+        StampBundle(bundle);
         Context.BulkRunScheduleBundles.Add(bundle);
         await Context.SaveChangesAsync();
         InvalidateListSummaryCache();
@@ -5114,10 +5295,33 @@ public class ScheduleService(
             throw new InvalidOperationException($"A bundle named '{trimmedName}' already exists.");
         }
 
+        var trimmedDescription = description?.Trim() ?? string.Empty;
+        if (bundle.Name == trimmedName && bundle.Description == trimmedDescription)
+        {
+            // Part F: nothing changed, so nothing to save or stamp.
+            return;
+        }
+
         bundle.Name = trimmedName;
-        bundle.Description = description?.Trim() ?? string.Empty;
+        bundle.Description = trimmedDescription;
+        StampBundle(bundle);
         await Context.SaveChangesAsync();
         InvalidateListSummaryCache();
+    }
+
+    /// <summary>
+    /// Part F: who last changed a bundle row or its member list. No
+    /// ContactID leaves both columns as they were. Client links are not a
+    /// bundle change (D8); they stamp the member schedules instead.
+    /// </summary>
+    private void StampBundle(BulkRunScheduleBundle bundle)
+    {
+        var contactId = CurrentContactId();
+        if (contactId.HasValue)
+        {
+            bundle.ModifiedDate = ScheduleHeaderStamp.NowUtc();
+            bundle.ModifiedBy = contactId;
+        }
     }
 
     /// <summary>Add member schedules to a bundle. Idempotent.</summary>
@@ -5136,7 +5340,7 @@ public class ScheduleService(
             return 0;
         }
 
-        _ = await Context.BulkRunScheduleBundles.AsNoTracking()
+        var bundle = await Context.BulkRunScheduleBundles
                 .FirstOrDefaultAsync(b => b.BundleId == bundleId)
             ?? throw new InvalidOperationException($"Bundle {bundleId} not found.");
 
@@ -5189,6 +5393,7 @@ public class ScheduleService(
         }
 
         Context.BulkRunScheduleBundleMembers.AddRange(toAdd);
+        StampBundle(bundle);
 
         // BE1: membership alone does not stamp; a member that gains client
         // links does.
@@ -5218,7 +5423,7 @@ public class ScheduleService(
                     }
         }
 
-        await ScheduleHeaderStamp.SaveAndStampAsync(Context, gainedLinks, CurrentUser(), ScheduleHeaderStamp.NowUtc());
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, gainedLinks, CurrentContactId(), ScheduleHeaderStamp.NowUtc());
         InvalidateListSummaryCache();
         return toAdd.Count;
     }
@@ -5314,7 +5519,9 @@ public class ScheduleService(
 
         return new ScheduleBundleDetailDto(
             bundle.BundleId, bundle.Name, bundle.Description, bundle.IsActive, members, clients,
-            AsUtc(bundle.CreatedUtc), bundle.CreatedBy);
+            AsUtc(bundle.CreatedUtc), bundle.CreatedBy,
+            AsUtc(bundle.ModifiedDate), bundle.ModifiedBy,
+            AuditNames.Lookup(await AuditNames.ResolveAsync(Context, [bundle.ModifiedBy]), bundle.ModifiedBy));
     }
 
     /// <summary>
@@ -5379,7 +5586,7 @@ public class ScheduleService(
         }
 
         Context.ScheduleClients.RemoveRange(rows);
-        await ScheduleHeaderStamp.SaveAndStampAsync(Context, linkedIds, CurrentUser(), ScheduleHeaderStamp.NowUtc());
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, linkedIds, CurrentContactId(), ScheduleHeaderStamp.NowUtc());
         InvalidateListSummaryCache();
         return rows.Count;
     }
@@ -5395,6 +5602,12 @@ public class ScheduleService(
         }
 
         Context.BulkRunScheduleBundleMembers.Remove(row);
+        var bundle = await Context.BulkRunScheduleBundles.FirstOrDefaultAsync(b => b.BundleId == bundleId);
+        if (bundle != null)
+        {
+            StampBundle(bundle);
+        }
+
         await Context.SaveChangesAsync();
         InvalidateListSummaryCache();
         return 1;
@@ -5479,7 +5692,7 @@ public class ScheduleService(
         {
             Context.ScheduleClients.AddRange(toAdd);
             await ScheduleHeaderStamp.SaveAndStampAsync(
-                Context, toAdd.Select(a => a.ScheduleId).Distinct().ToList(), CurrentUser(), ScheduleHeaderStamp.NowUtc());
+                Context, toAdd.Select(a => a.ScheduleId).Distinct().ToList(), CurrentContactId(), ScheduleHeaderStamp.NowUtc());
         InvalidateListSummaryCache();
         }
         return toAdd.Count;

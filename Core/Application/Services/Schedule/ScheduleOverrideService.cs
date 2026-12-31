@@ -181,7 +181,7 @@ public class ScheduleOverrideService(
     /// on the booking path can skip the override table when the count
     /// is 0.
     /// </summary>
-    public async Task PutAsync(int scheduleId, int clientId, ScheduleOverridePutRequest req, string user)
+    public async Task PutAsync(int scheduleId, int clientId, ScheduleOverridePutRequest req, string user, int? modifiedBy = null)
     {
         var header = await Context.BulkRunScheduleHeaders
             .SingleOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null);
@@ -242,7 +242,11 @@ public class ScheduleOverrideService(
         // SaveChanges commits.
         header.OverrideCount = await CalculateOverrideCountAsync(scheduleId, clientId, addingRows: newRows.Count > 0);
 
-        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], actor, ScheduleHeaderStamp.NowUtc());
+        // A save that leaves the client's override exactly as it was does
+        // not count as a change to the schedule (Part F).
+        var changed = !SameContent(existing, newRows);
+        await ScheduleHeaderStamp.SaveAndStampAsync(
+            Context, changed ? [scheduleId] : [], modifiedBy, ScheduleHeaderStamp.NowUtc());
         if (_scheduleService != null)
         {
             await _scheduleService.RefreshListSummaryEntryAsync(scheduleId);
@@ -258,7 +262,7 @@ public class ScheduleOverrideService(
     /// client returns to the base schedule in full. Header.OverrideCount
     /// is decremented in the same transaction.
     /// </summary>
-    public async Task DeleteAsync(int scheduleId, int clientId, string? user = null)
+    public async Task DeleteAsync(int scheduleId, int clientId, string? user = null, int? modifiedBy = null)
     {
         var header = await Context.BulkRunScheduleHeaders
             .SingleOrDefaultAsync(h => h.ScheduleId == scheduleId && h.RetiredUtc == null);
@@ -278,7 +282,7 @@ public class ScheduleOverrideService(
         Context.BulkRunScheduleOverrides.RemoveRange(existing);
         header.OverrideCount = await CalculateOverrideCountAsync(scheduleId, clientId, addingRows: false);
         var actor = string.IsNullOrWhiteSpace(user) ? ScheduleHeaderStamp.Fallback : user;
-        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], actor, ScheduleHeaderStamp.NowUtc());
+        await ScheduleHeaderStamp.SaveAndStampAsync(Context, [scheduleId], modifiedBy, ScheduleHeaderStamp.NowUtc());
         if (_scheduleService != null)
         {
             await _scheduleService.RefreshListSummaryEntryAsync(scheduleId);
@@ -287,6 +291,27 @@ public class ScheduleOverrideService(
         _logger.LogInformation(
             "Override deleted schedule={ScheduleId} client={ClientId} by {User}",
             scheduleId, clientId, actor);
+    }
+
+    /// <summary>
+    /// True when the replacement rows carry exactly the values already
+    /// stored (ids and audit columns aside), whatever their order.
+    /// </summary>
+    internal static bool SameContent(
+        IReadOnlyCollection<BulkRunScheduleOverride> before, IReadOnlyCollection<BulkRunScheduleOverride> after)
+    {
+        if (before.Count != after.Count)
+        {
+            return false;
+        }
+
+        static string Key(BulkRunScheduleOverride o) => string.Join('|',
+            o.Scope, o.LegOrdinal, o.DayOfWeek, o.CutoffHours, o.CutoffDay, o.CutoffTime, o.WeekDays,
+            o.IsActive, o.DisplayName, o.DisplayDescription, o.OccurrencesAhead, o.SpeedId, o.ZoneGroupId,
+            o.PickupTimeMode, o.PickupWindowStart, o.PickupWindowEnd, o.AdditionalItemChargingLogic);
+
+        return before.Select(Key).OrderBy(k => k, StringComparer.Ordinal)
+            .SequenceEqual(after.Select(Key).OrderBy(k => k, StringComparer.Ordinal), StringComparer.Ordinal);
     }
 
     // ─── Internal helpers ───────────────────────────────────────────────

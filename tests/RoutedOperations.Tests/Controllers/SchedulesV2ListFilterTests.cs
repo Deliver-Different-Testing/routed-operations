@@ -1,4 +1,6 @@
 using RoutedOperations.API.Controllers;
+using RoutedOperations.Core.Application.Utilities;
+using static RoutedOperations.Tests.Controllers.ScheduleSummaryRows;
 
 namespace RoutedOperations.Tests.Controllers;
 
@@ -12,23 +14,31 @@ public class SchedulesV2ListFilterTests
 {
     private static readonly HashSet<int> NoLinks = [];
 
+    // BE2 signature: the row, the query, linked clients per word, day-row owners.
+    private static bool Hit(int id, string name, string? legacyCode, string? speed, string q, HashSet<int> linked) =>
+        SchedulesV2Controller.MatchesSearch(
+            Row(id, name) with { LegacyClientCode = legacyCode, SpeedName = speed },
+            q,
+            WildcardMatcher.Words(q).ToDictionary(w => w, _ => linked),
+            NoLinks);
+
     [Fact]
     public void Search_still_matches_the_schedule_name()
     {
-        Assert.True(SchedulesV2Controller.MatchesSearch(1, "Auckland Metro", null, null, "metro", NoLinks));
+        Assert.True(Hit(1, "Auckland Metro", null, null, "metro", NoLinks));
     }
 
     [Fact]
     public void Search_matches_a_schedule_linked_to_a_client_whose_code_matches()
     {
-        Assert.True(SchedulesV2Controller.MatchesSearch(7, "Auckland Metro", null, null, "ACME", new HashSet<int> { 7 }));
-        Assert.False(SchedulesV2Controller.MatchesSearch(8, "Auckland Metro", null, null, "ACME", new HashSet<int> { 7 }));
+        Assert.True(Hit(7, "Auckland Metro", null, null, "ACME", new HashSet<int> { 7 }));
+        Assert.False(Hit(8, "Auckland Metro", null, null, "ACME", new HashSet<int> { 7 }));
     }
 
     [Fact]
     public void Search_matches_the_legacy_per_client_code()
     {
-        Assert.True(SchedulesV2Controller.MatchesSearch(1, "Auckland Metro", "ACME", null, "acm", NoLinks));
+        Assert.True(Hit(1, "Auckland Metro", "ACME", null, "acm", NoLinks));
     }
 
     // #1119: "Morning Delivery" only found the schedule with it in the name.
@@ -36,9 +46,9 @@ public class SchedulesV2ListFilterTests
     [Fact]
     public void Search_matches_the_speed_name_any_case_and_in_part()
     {
-        Assert.True(SchedulesV2Controller.MatchesSearch(1, "Auckland Metro", null, "Morning Delivery", "morning del", NoLinks));
-        Assert.False(SchedulesV2Controller.MatchesSearch(1, "Auckland Metro", null, "Overnight", "morning del", NoLinks));
-        Assert.False(SchedulesV2Controller.MatchesSearch(1, "Auckland Metro", null, null, "morning del", NoLinks));
+        Assert.True(Hit(1, "Auckland Metro", null, "Morning Delivery", "morning del", NoLinks));
+        Assert.False(Hit(1, "Auckland Metro", null, "Overnight", "morning del", NoLinks));
+        Assert.False(Hit(1, "Auckland Metro", null, null, "morning del", NoLinks));
     }
 
     // SP1 (Marcus, 10 Nov): he searched for #2746 and #2761 and got nothing,
@@ -70,17 +80,17 @@ public class SchedulesV2ListFilterTests
     [Fact]
     public void Search_matches_the_schedule_id_the_list_shows_exactly()
     {
-        Assert.True(SchedulesV2Controller.MatchesSearch(2746, "Auckland Metro", null, null, "#2746", NoLinks));
-        Assert.True(SchedulesV2Controller.MatchesSearch(2746, "Auckland Metro", null, null, "2746", NoLinks));
+        Assert.True(Hit(2746, "Auckland Metro", null, null, "#2746", NoLinks));
+        Assert.True(Hit(2746, "Auckland Metro", null, null, "2746", NoLinks));
         // Exact, never a substring of the id.
-        Assert.False(SchedulesV2Controller.MatchesSearch(12746, "Auckland Metro", null, null, "2746", NoLinks));
-        Assert.False(SchedulesV2Controller.MatchesSearch(274, "Auckland Metro", null, null, "2746", NoLinks));
+        Assert.False(Hit(12746, "Auckland Metro", null, null, "2746", NoLinks));
+        Assert.False(Hit(274, "Auckland Metro", null, null, "2746", NoLinks));
     }
 
     [Fact]
     public void A_number_in_the_name_still_matches_as_text()
     {
-        Assert.True(SchedulesV2Controller.MatchesSearch(1, "Route 2746 AM", null, null, "2746", NoLinks));
+        Assert.True(Hit(1, "Route 2746 AM", null, null, "2746", NoLinks));
     }
 
     [Fact]

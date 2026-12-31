@@ -3346,11 +3346,12 @@ public class ScheduleServiceTests : IDisposable
     // ---- S2: schedule list search matches linked client codes --------------
 
     [Fact]
-    public async Task ScheduleIdsLinkedToClientCodeAsync_finds_schedules_by_any_linked_client_code()
+    public async Task ScheduleIdsLinkedToClientWordsAsync_finds_schedules_by_linked_client_code_or_name_per_word()
     {
         // The list row only carries the first 3 linked codes, so the match has
         // to come from the link table, not the row, or a schedule's 4th client
-        // could never be searched for.
+        // could never be searched for. BE2: the client name counts too, and
+        // each word gets its own set so words can hit different fields.
         var svc = NewSvcWithSeed(out var seed, out _);
         await using (seed)
         {
@@ -3363,8 +3364,12 @@ public class ScheduleServiceTests : IDisposable
             create.ClientCodes = ["ACME"];
             var created = await svc.UpsertAsync(create);
 
-            Assert.Equal(new[] { created.ScheduleId }, await svc.ScheduleIdsLinkedToClientCodeAsync("cme"));
-            Assert.Empty(await svc.ScheduleIdsLinkedToClientCodeAsync("BOLT"));
+            var hits = await svc.ScheduleIdsLinkedToClientWordsAsync(["cme", "BOLT", "ltd", "50%", "ac*td"]);
+            Assert.Equal([created.ScheduleId], hits["cme"]);
+            Assert.Empty(hits["BOLT"]);                    // not linked
+            Assert.Equal([created.ScheduleId], hits["ltd"]); // client name
+            Assert.Empty(hits["50%"]);                     // % is literal
+            Assert.Equal([created.ScheduleId], hits["ac*td"]);
         }
     }
 

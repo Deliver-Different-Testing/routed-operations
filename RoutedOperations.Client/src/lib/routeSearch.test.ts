@@ -30,3 +30,10 @@ describe('filterRoutes with a * wildcard', () => {
   it('treats a lone * as no search', () => expect(filterRoutes(routes, ' * ')).toHaveLength(2));
   it('does not join two fields into one match', () => expect(filterRoutes(routes, 'loop*auck')).toHaveLength(0));
 });
+
+describe('filterRoutes depot name', () => {
+  it('finds a route by its depot', () => {
+    const r = [mk({ routeId: 3, name: 'East', depotName: 'Penrose Depot' })];
+    expect(filterRoutes(r, 'penrose east')).toHaveLength(1);
+  });
+});

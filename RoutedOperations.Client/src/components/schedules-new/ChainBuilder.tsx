@@ -288,6 +288,9 @@ interface Props {
   /** Extra content shown under a leg card, inside its frame (the schedule
    *  drawer nests the leg's recurring routes here). Display only. */
   legExtra?: (leg: Leg, index: number) => ReactNode;
+  /** The schedule's ticked days (Mon first, 1/0). A linehaul leg with no days
+   *  of its own saves these, so its card shows them. Omitted = Mon-Fri. */
+  scheduleWeekDay?: number[];
 }
 
 const NEW_LEG: Record<LegType, Leg> = {
@@ -322,6 +325,7 @@ export function ChainBuilder({
   onExpandedChange,
   legIcon,
   legExtra,
+  scheduleWeekDay,
 }: Props) {
   const [expandedOwn, setExpandedOwn] = useState<number | null>(0);
   const expanded = expandedProp !== undefined ? expandedProp : expandedOwn;
@@ -663,6 +667,7 @@ export function ChainBuilder({
                         // Job creation prices legs at the schedule (delivery) speed.
                         speedId: (legs.find((l) => l.type === 'delivery') as DeliveryLeg | undefined)?.speedId ?? null,
                       } : undefined}
+                      scheduleWeekDay={scheduleWeekDay}
                     />
                   </Box>
                 )}
@@ -1085,9 +1090,10 @@ function LinehaulPriceFields({ leg, onPatch, fromTab, runName, clientIds }: { le
           value={shownAmount ?? ''}
           readOnly={fromTab}
           onChange={fromTab ? undefined : (e) => onPatch({ amount: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)} styles={fromTab ? { input: { background: 'var(--dd-surface)', color: 'var(--mantine-color-dimmed)' } } : undefined}
-          placeholder="inherit"
+          placeholder={fromTab ? undefined : LINEHAUL_LABELS.amountBlankPlaceholder}
         />
-        {fromTab && <LinehaulTabLink label={fromTabLabel} runId={leg.linehaulRunId} runName={runName} clientIds={clientIds} className={classes.text5} />}
+        {!fromTab && <Box mt={2} className={classes.text5} data-testid="linehaul-amount-help">{LINEHAUL_LABELS.amountBlankHelp}</Box>}
+        {fromTab &&<LinehaulTabLink label={fromTabLabel} runId={leg.linehaulRunId} runName={runName} clientIds={clientIds} className={classes.text5} />}
       </label>
       )}
       {showPercent && (
@@ -1101,10 +1107,10 @@ function LinehaulPriceFields({ leg, onPatch, fromTab, runName, clientIds }: { le
               max={ZONE_PERCENT_MAX}
               value={leg.amountPercentage ?? ''}
               onChange={(e) => onPatch({ amountPercentage: e.target.value === '' ? null : Number(e.target.value) } as Partial<Leg>)}
-              placeholder="0"
+              placeholder={LINEHAUL_LABELS.amountPercentageBlankPlaceholder}
             />
           </label>
-          <Box mt={2} className={classes.text5}>{LINEHAUL_LABELS.amountPercentageHelp}</Box>
+          <Box mt={2} className={classes.text5}>{LINEHAUL_LABELS.amountPercentageHelp} {LINEHAUL_LABELS.amountPercentageBlankHelp}</Box>
           {zonePercentError(leg.amountPercentage) && (
             <Box mt={2} c="red" role="alert">{zonePercentError(leg.amountPercentage)}</Box>
           )}
@@ -1130,6 +1136,7 @@ function LegEditor({
   onDropOffLocationIdChange,
   senderArea = null,
   pricing,
+  scheduleWeekDay,
 }: {
   leg: Leg;
   onPatch: (patch: Partial<Leg>) => void;
@@ -1156,6 +1163,7 @@ function LegEditor({
    *  Direct chain with no Collection leg. depotId scopes the options. */
   senderArea?: { value: number | null; onChange: (v: number | null) => void; depotId: number | null } | null;
   pricing?: { clientIds: number[]; scheduleId: number | null; speedId: number | null };
+  scheduleWeekDay?: number[];
 }) {
   if (leg.type === 'collection') {
     const boxDiscounts = lookups.pickupBoxDiscounts ?? [];
@@ -1370,7 +1378,8 @@ function LegEditor({
     const dropOffs = (lookups.dropOffLocations ?? []).filter(
       (d) => !leg.toDepotId || d.depotId === leg.toDepotId,
     );
-    const weekDay = leg.weekDay ?? [1, 1, 1, 1, 1, 0, 0];
+    // No days of its own: the save sends the schedule's days, so show those.
+    const weekDay = leg.weekDay ?? scheduleWeekDay ?? [1, 1, 1, 1, 1, 0, 0];
     return (
       <SimpleGrid cols={2} spacing="sm">
         <label className={classes.label5}>

@@ -100,7 +100,12 @@ public record RouteDto(
     // 1 = the lab accepts sealed totes, 2 = every item is scanned out. Lives
     // on the master booking; defaults to 1 when the route has no master yet.
     byte FinalMileDeliveryMode = 1,
-    bool LinkedSchedulesOnly = false);
+    bool LinkedSchedulesOnly = false,
+    // Part F: who made the route and who last saved it. Routes.CreatedBy /
+    // UpdatedBy hold the signed-in user's email (CurrentUser), "system" only
+    // when there is no user. CreatedAt / UpdatedAt above are UTC.
+    string CreatedBy = null,
+    string UpdatedBy = null);
 
 /// <summary>One live recurring booking bound to a route. Populated by the
 /// read-only "Bookings on this route" list in the Route editor modal.</summary>

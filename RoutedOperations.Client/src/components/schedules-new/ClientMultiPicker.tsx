@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { scheduleService } from '../../services/scheduleService';
-import { Loader, MultiSelect } from '@mantine/core';
+import { CheckMultiSelect } from '../common/CheckMultiSelect';
 
 // Async-loaded multi-select client picker for the Schedules NEW page.
 // Powers the "View as" filter (multi-client union) + the Attach
@@ -16,7 +16,9 @@ import { Loader, MultiSelect } from '@mantine/core';
 //   - Selection persists across searches (a picked client stays in
 //     the "selected" set even when it drops out of the current
 //     search hits).
-//   - Trigger button reports "N selected" or the plural label.
+//   - The input summarises picks as "A, B +3" (CheckMultiSelect).
+//   - "Select all shown" needs a search and ticks only its loaded hits;
+//     while searching, Clear also acts only on the hits.
 //   - Optional per-row disabled-with-hint (e.g. "already attached",
 //     "has own override #1051") for the Attach Clients modal use.
 
@@ -123,29 +125,31 @@ export function ClientMultiPicker({
       return {
         value: String(c.id),
         label: hint?.hint ? `${c.name} - ${hint.hint}` : c.name,
+        summary: c.name,
         disabled: hint?.disabled ?? false,
       };
     });
   }, [q.data, value, known, hintsById]);
 
+  // While a search is showing, Select all / Clear act only on its hits, and
+  // only once those hits are loaded (picks that do not match stay put).
+  const searching = search.trim() !== '';
+  const hitsReady = searching && debounced === search.trim() && !q.isFetching && q.data != null;
+  const bulkRows = useMemo(() => {
+    if (!searching) return undefined;
+    if (!hitsReady) return [];
+    const hits = new Set((q.data ?? []).map((o) => String(o.id)));
+    return data.filter((o) => hits.has(o.value));
+  }, [searching, hitsReady, q.data, data]);
+
   const width = triggerWidth ? undefined : 224;
 
-  // MultiSelect owns aria-describedby on its input, so a caller's description
-  // id (the empty-bundle notice) is applied to the input directly.
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    if (describedBy) el.setAttribute('aria-describedby', describedBy);
-    else el.removeAttribute('aria-describedby');
-  });
-
   return (
-    <MultiSelect
+    <CheckMultiSelect
       size={compact ? 'xs' : 'sm'}
       w={width}
       aria-label={panelTitle ?? 'Clients'}
-      ref={inputRef}
+      describedBy={describedBy}
       data={data}
       value={value}
       onChange={(vals) => {
@@ -154,20 +158,18 @@ export function ClientMultiPicker({
         const ids = vals.map(Number).filter((id) => !(hintsById?.get(id)?.disabled ?? false));
         onChange(ids);
       }}
-      placeholder={value.length === 0 ? placeholder : undefined}
+      placeholder={placeholder}
       disabled={disabled}
-      searchable
-      clearable
-      hidePickedOptions={false}
       searchValue={search}
       onSearchChange={setSearch}
-      filter={({ options }) => options}
+      serverFiltered
+      selectAllLabel="Select all shown"
+      selectAllNeedsSearch
+      bulkRows={bulkRows}
       onDropdownOpen={() => setOpen(true)}
       onDropdownClose={() => { setOpen(false); setSearch(''); }}
-      rightSection={q.isFetching ? <Loader size={12} /> : undefined}
+      loading={q.isFetching}
       nothingFoundMessage={q.isLoading ? 'Loading...' : 'No clients match.'}
-      comboboxProps={{ withinPortal: true }}
-      clearButtonProps={{ 'aria-label': 'Clear selection' }}
       data-testid="client-multi-picker"
     />
   );

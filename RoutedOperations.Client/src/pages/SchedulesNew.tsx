@@ -17,6 +17,7 @@ import {
   schedulesV2Service,
   type ScheduleBundle,
   type SchedulesV2Type,
+  type SchedulesV2Sort,
 } from '../services/schedulesV2Service';
 import {
   scheduleService,
@@ -28,7 +29,7 @@ import { DepotMultiPicker } from '../components/schedules-new/DepotMultiPicker';
 import { AttachClientsModal } from '../components/schedules-new/AttachClientsModal';
 import { NewScheduleModal } from '../components/schedules-new/NewScheduleModal';
 import { CopyScheduleModal } from '../components/schedules-new/CopyScheduleModal';
-import { Modal } from '../components/common/Modal';
+import { DrawerShell } from '../components/dialog/DrawerShell';
 import { BundleModal } from '../components/schedules-new/BundleModal';
 import { postcodeGroupLabel, postcodePluralLabel } from '../lib/tenantLabels';
 // Territory maintenance, reused verbatim from the legacy /schedules page.
@@ -42,12 +43,16 @@ import { ZonesTab } from './schedules/ZonesTab';
 import { ZoneGroupsTab } from './schedules/ZoneGroupsTab';
 import { PricingTab } from './schedules/PricingTab';
 import { LinehaulTab } from './schedules/LinehaulTab';
-import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch, Table, SegmentedControl, MultiSelect, Tooltip, Stack } from '@mantine/core';
-import { EMPTY_FILTERS, hasActiveFilters, parseFilters, writeFilters, type ActiveFilter, type ScheduleFilters } from './schedulesFilters';
+import { TextInput, Textarea, UnstyledButton, Box, Text, Group, Checkbox, VisuallyHidden, Tabs, Badge, Radio, Switch, Table, SegmentedControl, Stack } from '@mantine/core';
+import { EMPTY_FILTERS, hasActiveFilters, parseFilters, sortFor, writeFilters, type ActiveFilter, type ScheduleFilters } from './schedulesFilters';
 import { useListFilters, useOptimisticSearchParams } from '../hooks/useListFilters';
 import { FilterLabel, ListFrame } from '../components/common/list-frame/ListFrame';
 import { anyFieldMatches } from '../lib/wildcardMatch';
-import { tenantDateTime } from '../lib/tenantDate';
+import { ChangedByLine, ZoneNote } from '../components/common/ChangedByLine';
+import { CheckMultiSelect } from '../components/common/CheckMultiSelect';
+import { NameList } from '../components/common/NameList';
+import { SortTh } from '../components/common/SortHeader';
+import { nextSort, sortRows, type SortDir } from '../lib/listSort';
 import { Button } from '../components/common/Button';
 import classes from './SchedulesNew.module.css';
 
@@ -346,12 +351,8 @@ function SchedulesTab({
 }) {
   const user = useAuth();
   const tenantId = user.currentTenantId ?? 0;
-  // `'overrides'` is a UI-only fourth chip layered over the three
-  // backend-recognised values in SchedulesV2Type. The server does not
-  // know about it - we ask the server for 'all' when it's active and
-  // then filter the returned rows client-side to those with at least
-  // one override row (same client-side-over-current-page pattern as
-  // the depot filter below). Kevin 2026-09-25.
+  // `'overrides'` goes to the server, which keeps base schedules with at
+  // least one override before total and paging (FE7, rule 9).
   // Filters live in the URL (?type=&q=&depot=&clients=&active=&speeds=
   // &allclients=&page=, see schedulesFilters.ts) so a view survives opening a
   // modal, a refresh and sharing the link. Any filter change goes back to page 1.
@@ -373,10 +374,10 @@ function SchedulesTab({
   const [showAllClientsSchedules, setShowAllClientsSchedules] = useState(filters.showAllClients);
   useEffect(() => { setShowAllClientsSchedules(filters.showAllClients); }, [filters.showAllClients]);
   const [copySource, setCopySource] = useState<ScheduleGroupSummary | null>(null);
+  const scheduleSort = SCHEDULE_SORTS.find((k) => k === filters.sort);
+  const onSort = (key: string) => patchFilters(nextSort(filters, key));
   const query = useSchedulesV2List({
-    // 'overrides' is a client-side filter (not a backend value); ask
-    // the server for 'all' and prune below.
-    type: type === 'overrides' ? 'all' : type,
+    type,
     q: debouncedQ || undefined,
     clientIds: viewAsClientIds.length > 0 ? viewAsClientIds : undefined,
     // S1: filtered on the server before paging, so the total and page
@@ -389,6 +390,9 @@ function SchedulesTab({
     speedIds: speedFilter.length > 0 ? speedFilter : undefined,
     page,
     pageSize: PAGE_SIZE,
+    // Rule 9: server sort over the whole result. No sort = today's order.
+    sort: scheduleSort,
+    dir: scheduleSort ? filters.dir : undefined,
   });
 
   // When viewing as a single client, tag each visible schedule with
@@ -571,16 +575,8 @@ function SchedulesTab({
   );
   const speedName = (id: number) => lookupsQuery.data?.speeds?.find((sp) => sp.id === id)?.name ?? `#${id}`;
 
-  const filtered = useMemo(() => {
-    let rows = serverRows;
-    // Overrides-only chip: keep just base schedules that have at least
-    // one nested override row. The base + its overrides stay together
-    // in the render because ScheduleRow emits its nested <Table.Tr>s inline.
-    if (type === 'overrides') {
-      rows = rows.filter((s) => (s.overrides?.length ?? 0) > 0);
-    }
-    return rows;
-  }, [serverRows, type]);
+  // Every filter, including Overrides, runs on the server.
+  const filtered = serverRows;
 
   const clearFilters = clearListFilters;
   const anyFilter = hasActiveFilters({ ...filters, q: debouncedQ });
@@ -659,18 +655,15 @@ function SchedulesTab({
 
             <Group gap={8} wrap="nowrap">
               <FilterLabel>Speed</FilterLabel>
-              <MultiSelect
+              <CheckMultiSelect
                 size="xs"
                 w={200}
                 aria-label="Filter by speed"
                 data={speedOptions}
                 value={speedFilter.map(String)}
                 onChange={(v) => patchFilters({ speedIds: v.map(Number).filter((n) => Number.isInteger(n) && n > 0) })}
-                placeholder={speedFilter.length === 0 ? 'All speeds' : undefined}
-                searchable
-                clearable
+                placeholder="All speeds"
                 nothingFoundMessage={speedOptions.length === 0 ? 'No speeds defined.' : 'No speeds match.'}
-                comboboxProps={{ withinPortal: true }}
                 data-testid="speed-multi-picker"
               />
             </Group>
@@ -738,8 +731,14 @@ function SchedulesTab({
           />
         }
       >
+        {pageRows.some((r) => (r.modifiedBy ?? 0) > 0) && (
+          <ZoneNote isUsTenant={user.isUsTenant} timeZone={user.timeZone} testId="schedules-zone-note" />
+        )}
         <SchedulesTable
           rows={pageRows}
+          sort={scheduleSort ?? ''}
+          dir={filters.dir}
+          onSort={onSort}
           sourceByScheduleId={singleClientId ? sourceByScheduleId : null}
           onRowClick={onRowClick}
           onOverrideRowClick={onOverrideRowClick}
@@ -777,8 +776,14 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
 
 // ─── Table + row rendering ──────────────────────────────────────────
 
+const SCHEDULE_SORTS: readonly SchedulesV2Sort[] =
+  ['name', 'days', 'route', 'window', 'cutoff', 'clients', 'roster', 'active', 'autobook'];
+
 function SchedulesTable({
   rows,
+  sort,
+  dir,
+  onSort,
   sourceByScheduleId,
   onRowClick,
   onOverrideRowClick,
@@ -791,6 +796,9 @@ function SchedulesTable({
   isActivePendingId,
 }: {
   rows: ScheduleGroupSummary[];
+  sort: string;
+  dir: SortDir;
+  onSort: (key: string) => void;
   sourceByScheduleId?: Map<number, 'override' | 'shared' | 'default'> | null;
   onRowClick: (id: number) => void;
   onOverrideRowClick: (scheduleId: number, client: OverrideEditContext) => void;
@@ -836,15 +844,12 @@ function SchedulesTable({
             below gives it a scroll container to stick within. */}
         <Table.Thead className={classes.el5}>
           <Table.Tr>
-            <Table.Th scope="col" className={classes.headCell1}>Name</Table.Th>
-            <Table.Th scope="col" className={classes.headCell1}>Days</Table.Th>
-            <Table.Th scope="col" className={classes.headCell1}>Route</Table.Th>
-            <Table.Th scope="col" className={classes.headCell1}>Window</Table.Th>
-            <Table.Th scope="col" className={classes.headCell1}>Cut-off</Table.Th>
-            <Table.Th scope="col" className={classes.headCell1}>Clients</Table.Th>
-            <Table.Th scope="col" className={classes.headCell1}>Roster</Table.Th>
-            <Table.Th scope="col" className={classes.headCell1}>Active</Table.Th>
-            <Table.Th scope="col" className={classes.headCell1}>AutoBook</Table.Th>
+            {([
+              ['Name', 'name'], ['Days', 'days'], ['Route', 'route'], ['Window', 'window'], ['Cut-off', 'cutoff'],
+              ['Clients', 'clients'], ['Roster', 'roster'], ['Active', 'active'], ['AutoBook', 'autobook'],
+            ] as const).map(([label, key]) => (
+              <SortTh key={key} label={label} sortKey={key} sort={sort} dir={dir} onSort={onSort} className={classes.headCell1} />
+            ))}
             <Table.Th scope="col" className={classes.headCell1}>Actions</Table.Th>
           </Table.Tr>
         </Table.Thead>
@@ -905,11 +910,9 @@ function ScheduleRow({
   // Overrides tab is one click away. Falls through to [] on legacy
   // rows that pre-date the field.
   const overrides = s.overrides ?? [];
-  // FE3: last change, tenant local time. Empty for rows nobody has changed
-  // since the audit columns arrived.
+  // Part F: who last changed the schedule, shown under the name. Nothing for
+  // rows nobody has changed since the audit columns arrived.
   const auth = useAuth();
-  const modifiedAt = tenantDateTime(s.updatedUtc ?? null, { isUsTenant: auth.isUsTenant, timeZone: auth.timeZone });
-  const modifiedText = modifiedAt ? `Modified ${modifiedAt}${s.updatedBy ? ` by ${s.updatedBy}` : ''}` : '';
   return (
     <>
     <Table.Tr
@@ -951,6 +954,14 @@ function ScheduleRow({
           )}
           {`#${s.scheduleId}${s.description ? ` · ${s.description}` : ''}`}
         </Box>
+        <ChangedByLine
+          testId={`schedule-changed-by-${s.scheduleId}`}
+          modifiedDate={s.modifiedDate}
+          modifiedBy={s.modifiedBy}
+          modifiedByName={s.modifiedByName}
+          isUsTenant={auth.isUsTenant}
+          timeZone={auth.timeZone}
+        />
       </Table.Td>
       <Table.Td className={classes.cell1}>
         <DayPills active={s.activeDays} />
@@ -972,20 +983,17 @@ function ScheduleRow({
         onClick={(e) => e.stopPropagation()}
         data-testid={`schedule-active-cell-${s.scheduleId}`}
       >
-        <Tooltip label={modifiedText} disabled={!modifiedText} events={{ hover: true, focus: true, touch: true }} withinPortal>
-          <Stack gap={2} align="flex-start" data-testid={`schedule-active-state-${s.scheduleId}`}>
-            <ToggleSwitch
-              label={`Active: ${s.name ?? `#${s.scheduleId}`}`}
-              on={s.isActive === true}
-              onClick={() => onToggleIsActive(s)}
-              disabled={isActivePending}
-            />
-            {s.isActive !== true && (
-              <Text component="span" fz="xs" className={classes.text1}>Inactive</Text>
-            )}
-          </Stack>
-        </Tooltip>
-        {modifiedText && <VisuallyHidden>{modifiedText}</VisuallyHidden>}
+        <Stack gap={2} align="flex-start" data-testid={`schedule-active-state-${s.scheduleId}`}>
+          <ToggleSwitch
+            label={`Active: ${s.name ?? `#${s.scheduleId}`}`}
+            on={s.isActive === true}
+            onClick={() => onToggleIsActive(s)}
+            disabled={isActivePending}
+          />
+          {s.isActive !== true && (
+            <Text component="span" fz="xs" className={classes.text1}>Inactive</Text>
+          )}
+        </Stack>
       </Table.Td>
       <Table.Td className={classes.cell1} onClick={(e) => e.stopPropagation()}>
         <ToggleSwitch
@@ -1210,7 +1218,7 @@ export function ClientChips({ row }: { row: ScheduleGroupSummary }) {
         {row.clientCount > 0 && (
           <Text
             component="span" className={classes.text13}
-            title={`Every client can book this schedule. ${row.clientCount}`
+            title={`Every client can book this schedule. ${row.clientCount} `
               + `${row.clientCount === 1 ? 'client has' : 'clients have'} it `
               + `configured, which does not restrict who else can book it.`}
           >
@@ -1225,20 +1233,23 @@ export function ClientChips({ row }: { row: ScheduleGroupSummary }) {
     : row.legacyClientCode
       ? [row.legacyClientCode]
       : [];
-  const overflow = row.clientCount - codes.length;
+  // Rule 5: codes on the row, code and name on hover and focus.
+  const linked = row.linkedClients ?? [];
   return (
     <Group gap={4} maw="20rem">
-      {codes.map((code) => (
-        <Text
-          key={code}
-          component="span" fw={500} bd="1px solid var(--dd-outline-variant)" px={6} py={1} bdrs="sm" className={classes.text7}
-        >
-          {code}
-        </Text>
-      ))}
-      {overflow > 0 && (
-        <Text component="span" className={classes.text13}>+{overflow}</Text>
-      )}
+      <NameList
+        testId={`row-${row.scheduleId}-clients`}
+        label="Clients"
+        names={linked.length > 0 ? linked.map((c) => c.code || c.name || `Client #${c.id}`) : codes}
+        fullList={linked.length > 0 ? linked.map((c) => (c.code && c.name ? `${c.code} - ${c.name}` : c.code || c.name || `Client #${c.id}`)) : undefined}
+        total={row.clientCount}
+        empty="No clients"
+        renderName={(code) => (
+          <Text component="span" fw={500} bd="1px solid var(--dd-outline-variant)" px={6} py={1} bdrs="sm" className={classes.text7}>
+            {code}
+          </Text>
+        )}
+      />
       {row.blockDefaults && (
         <Text
           component="span" fw={500} bg="var(--mantine-color-orange-light)" c="orange" bd="1px solid var(--dd-outline-variant)" px={6} py={1} bdrs="sm" className={classes.text14}
@@ -1350,18 +1361,31 @@ function CountBadge({ count, label }: { count: number | null; label: string }) {
 
 function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number) => void }) {
   const query = useSchedulesV2Bundles();
+  const auth = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
+  // Rule 10: the bundle a Copy starts from; null = a blank New bundle.
+  const [copyFrom, setCopyFrom] = useState<ScheduleBundle | null>(null);
   const [openBundleId, setOpenBundleId] = useState<number | null>(null);
-  // FE3: search only. The bundle row carries no client, speed or depot, so
-  // those filters would need server work (reported); no Active filter (Kevin
-  // 30 Dec). `*` is a wildcard, same rule as the server (lib/wildcardMatch).
-  const { q, setQ, clear } = useListFilters();
+  // Search (rule 7: every word, `*` wildcard, lib/wildcardMatch), a Client
+  // filter (rule 8) and column sort (rule 9), all in the browser over every
+  // bundle. No Active filter (Kevin 30 Dec).
+  const { filters, patch, q, setQ, clear } = useListFilters();
+  const clientFilter = filters.clientIds;
   const allBundles = query.data ?? [];
-  const bundles = useMemo(
-    () => allBundles.filter((b) => anyFieldMatches([b.name, b.description, ...b.scheduleNames], q)),
-    [allBundles, q],
-  );
-  const searching = q.trim() !== '';
+  const bundleSort = sortFor(BUNDLE_SORTS, filters.sort);
+  const bundles = useMemo(() => {
+    const hits = allBundles.filter((b) =>
+      anyFieldMatches([b.name, b.description, ...b.scheduleNames, ...(b.clients ?? []).flatMap((c) => [c.name, c.code])], q)
+      && (clientFilter.length === 0 || (b.clients ?? []).some((c) => clientFilter.includes(c.id))));
+    return bundleSort ? sortRows(hits, bundleSort, filters.dir) : hits;
+  }, [allBundles, q, clientFilter, bundleSort, filters.dir]);
+  const searching = q.trim() !== '' || clientFilter.length > 0;
+  const clientNameById = useMemo(() => {
+    const m = new Map<number, string>();
+    for (const b of allBundles) for (const c of b.clients ?? []) m.set(c.id, c.name || c.code || `Client #${c.id}`);
+    return m;
+  }, [allBundles]);
+  const onSort = (key: string) => patch(nextSort(filters, key));
 
   return (
     <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p="lg" className={classes.box8}>
@@ -1373,7 +1397,7 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
         </Text>
         <Button variant="primary" size="md"
           type="button"
-          onClick={() => setCreateOpen(true)}
+          onClick={() => { setCopyFrom(null); setCreateOpen(true); }}
         >
           + New bundle
         </Button>
@@ -1386,8 +1410,32 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
           value: q,
           onChange: setQ,
           label: 'Search bundles',
-          placeholder: 'Search bundles by name, description or schedule... (* = any text)',
+          placeholder: 'Search bundles by name, description, schedule or client... (* = any text)',
         }}
+        filters={
+          <Group gap={8} wrap="nowrap">
+            <FilterLabel>Client</FilterLabel>
+            <ClientMultiPicker
+              selected={clientFilter}
+              onChange={(clientIds) => patch({ clientIds })}
+              placeholder="All clients"
+              panelTitle="Filter by client"
+              compact
+            />
+          </Group>
+        }
+        chips={clientFilter.length > 0 && (
+          <Group gap={8} wrap="wrap" aria-label="Applied filters" role="group">
+            {clientFilter.map((id) => (
+              <FilterChip
+                key={id}
+                label={`Client: ${clientNameById.get(id) ?? `#${id}`}`}
+                onRemove={() => patch({ clientIds: clientFilter.filter((x) => x !== id) })}
+              />
+            ))}
+            <UnstyledButton type="button" fz="xs" c="brand" onClick={clear}>Clear all</UnstyledButton>
+          </Group>
+        )}
         status={query.data ? `Showing ${bundles.length} of ${allBundles.length} bundle${allBundles.length === 1 ? '' : 's'}` : ''}
         loading={query.isLoading}
         loadingText="Loading bundles..."
@@ -1398,18 +1446,20 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
         filtered={searching}
         emptyTitle="No schedule bundles yet."
         emptyMessage="Click + New bundle to create one."
-        filteredEmptyTitle="No bundles match this search."
+        filteredEmptyTitle="No bundles match these filters."
         onClearFilters={clear}
-        clearFiltersText="Clear search"
+        clearFiltersText="Clear all"
       >
+        {bundles.some((b) => (b.modifiedBy ?? 0) > 0) && (
+          <ZoneNote isUsTenant={auth.isUsTenant} timeZone={auth.timeZone} testId="bundles-zone-note" />
+        )}
         <Table className={classes.el6}>
           <Table.Thead className={classes.el7}>
             <Table.Tr>
-              <Table.Th className={classes.headCell2}>Bundle</Table.Th>
-              <Table.Th className={classes.headCell2}>Schedules</Table.Th>
-              <Table.Th className={classes.headCell2}>Clients</Table.Th>
-              <Table.Th className={classes.headCell2}>Status</Table.Th>
-              <Table.Th className={classes.headCell3} />
+              {([['Bundle', 'name'], ['Schedules', 'schedules'], ['Clients', 'clients'], ['Status', 'status']] as const).map(([label, key]) => (
+                <SortTh key={key} label={label} sortKey={key} sort={bundleSort ? filters.sort : ''} dir={filters.dir} onSort={onSort} className={classes.headCell2} />
+              ))}
+              <Table.Th className={classes.headCell3}><VisuallyHidden>Actions</VisuallyHidden></Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -1422,14 +1472,23 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
                 <Table.Td className={classes.headCell3}>
                   <Box fw={500} className={classes.text4}>{b.name}</Box>
                   {b.description && <Box className={classes.box7}>{b.description}</Box>}
+                  <ChangedByLine
+                    testId={`bundle-changed-by-${b.bundleId}`}
+                    modifiedDate={b.modifiedDate}
+                    modifiedBy={b.modifiedBy}
+                    modifiedByName={b.modifiedByName}
+                    isUsTenant={auth.isUsTenant}
+                    timeZone={auth.timeZone}
+                  />
                 </Table.Td>
                 <Table.Td className={classes.cell5}>
-                  <div>{b.scheduleCount}</div>
-                  <Box maw="28rem" className={classes.box9} title={b.scheduleNames.join(', ')}>
-                    {b.scheduleNames.join(' - ')}
+                  <Box maw="28rem">
+                    <NameList testId={`bundle-${b.bundleId}-schedules`} label="Schedules" names={b.scheduleNames} total={b.scheduleCount} />
                   </Box>
                 </Table.Td>
-                <Table.Td className={classes.cell5}>{b.clientCount}</Table.Td>
+                <Table.Td className={classes.cell5}>
+                  <BundleClients bundle={b} />
+                </Table.Td>
                 <Table.Td className={classes.headCell3}>
                   <span
                     className={`${classes.text20} ${
@@ -1442,12 +1501,21 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
                   </span>
                 </Table.Td>
                 <Table.Td className={classes.cell6}>
-                  <Button variant="neutral" size="sm"
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); setOpenBundleId(b.bundleId); }}
-                  >
-                    Open
-                  </Button>
+                  <Group gap={6} wrap="nowrap" justify="flex-end">
+                    <Button variant="neutral" size="sm"
+                      type="button"
+                      aria-label={`Copy bundle ${b.name}`}
+                      onClick={(e) => { e.stopPropagation(); setCopyFrom(b); setCreateOpen(true); }}
+                    >
+                      Copy
+                    </Button>
+                    <Button variant="neutral" size="sm"
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setOpenBundleId(b.bundleId); }}
+                    >
+                      Open
+                    </Button>
+                  </Group>
                 </Table.Td>
               </Table.Tr>
             ))}
@@ -1457,6 +1525,9 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
 
       <CreateBundleModal
         open={createOpen}
+        source={copyFrom}
+        // copyFrom is set by both openers; clearing it here would flip the
+        // title to "New" during the close animation.
         onClose={() => setCreateOpen(false)}
         onCreated={(bundleId) => {
           setCreateOpen(false);
@@ -1472,57 +1543,98 @@ function ScheduleBundlesTab({ onScheduleClick }: { onScheduleClick: (id: number)
   );
 }
 
+/** Bundle clients on the row (rule 5): names, falling back to code. Before
+ *  the list carries names it says how many, never a bare number. */
+function BundleClients({ bundle: b }: { bundle: ScheduleBundle }) {
+  if (!b.clients && b.clientCount > 0) {
+    return <Text span fz="sm">{`${b.clientCount} client${b.clientCount === 1 ? '' : 's'}`}</Text>;
+  }
+  return <NameList testId={`bundle-${b.bundleId}-clients`} label="Clients" names={(b.clients ?? []).map((c) => c.name || c.code || `Client #${c.id}`)} />;
+}
+
+/** Browser sort keys for the Bundles list. */
+const BUNDLE_SORTS: Record<string, (b: ScheduleBundle) => string | number | boolean | null> = {
+  name: (b) => b.name,
+  schedules: (b) => b.scheduleCount,
+  clients: (b) => b.clientCount,
+  status: (b) => b.isActive,
+};
+
 function CreateBundleModal({
   open,
+  source,
   onClose,
   onCreated,
 }: {
   open: boolean;
+  /** Rule 10: prefill from this bundle (Copy). The source is not changed. */
+  source?: ScheduleBundle | null;
   onClose: () => void;
   onCreated: (bundleId: number) => void;
 }) {
-  const toast = useToast();
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const qc = useQueryClient();
+  const auth = useAuth();
+  const initialName = source ? `${source.name} (copy)` : '';
+  const initialDescription = source?.description ?? '';
+  const [name, setName] = useState(initialName);
+  const [description, setDescription] = useState(initialDescription);
   const [error, setError] = useState<string | null>(null);
+  // Re-seed when the panel opens, so a Copy starts from its source.
+  useEffect(() => {
+    if (!open) return;
+    setName(initialName);
+    setDescription(initialDescription);
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, source?.bundleId]);
+
+  // Not dirty until the operator changes what was prefilled.
+  const dirty = name !== initialName || description !== initialDescription;
+  const reset = () => { setName(''); setDescription(''); setError(null); };
+  const nameMissing = name.trim().length === 0;
 
   const createMut = useMutation({
     mutationFn: () =>
       schedulesV2Service.createBundle({
         name: name.trim(),
         description: description.trim() || undefined,
-        scheduleIds: [],
+        scheduleIds: source?.scheduleIds ?? [],
       }),
     onSuccess: (r) => {
-      setName('');
-      setDescription('');
-      setError(null);
+      qc.invalidateQueries({ queryKey: schedulesV2Keys.bundles(auth.currentTenantId ?? 0) });
+      reset();
       onCreated(r.bundleId);
     },
     onError: (e: Error) => setError(e.message),
   });
 
-  const cancel = () => { setName(''); setDescription(''); setError(null); onClose(); };
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="New schedule bundle"
-      size="md"
-      footer={
-        <>
-          <Button variant="neutral" size="sm" type="button" onClick={cancel}>
+    <DrawerShell
+      opened={open}
+      onClose={() => { reset(); onClose(); }}
+      panelKey="new-bundle"
+      title={source ? 'Copy schedule bundle' : 'New schedule bundle'}
+      dirty={dirty}
+      saving={createMut.isPending}
+      loadingMessage="Creating bundle..."
+      footer={(requestClose) => (
+        <Group gap={8} justify="flex-end" wrap="nowrap" w="100%">
+          {nameMissing && !createMut.isPending && (
+            <Text id="new-bundle-save-reason" fz="xs" c="dimmed" mr="auto">Enter a name to create the bundle.</Text>
+          )}
+          <Button variant="neutral" size="sm" type="button" onClick={requestClose}>
             Cancel
           </Button>
           <Button variant="primary" size="sm"
             type="button"
             onClick={() => createMut.mutate()}
-            disabled={createMut.isPending || name.trim().length === 0}
+            disabled={createMut.isPending || nameMissing}
+            aria-describedby={nameMissing && !createMut.isPending ? 'new-bundle-save-reason' : undefined}
           >
             {createMut.isPending ? 'Creating...' : 'Create bundle'}
           </Button>
-        </>
-      }
+        </Group>
+      )}
     >
       <Box className={classes.box4}>
         {error && (
@@ -1535,6 +1647,7 @@ function CreateBundleModal({
           <TextInput mt={4} w="100%"
             type="text"
             autoFocus
+            data-autofocus
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="AKL medical overnight bundle"
@@ -1549,12 +1662,23 @@ function CreateBundleModal({
             placeholder="What a new medical client gets on day one..."
           />
         </label>
-        <Text component="p" fz="xs" fs="italic" className={classes.text1}>
-          The bundle opens straight after it is created so you can add schedules and clients.
-        </Text>
+        {source ? (
+          <Box data-testid="copy-bundle-note">
+            <Text component="p" fz="xs" className={classes.text1}>
+              {source.scheduleIds.length === 0
+                ? 'The bundle you are copying has no schedules.'
+                : `Copies ${source.scheduleIds.length} schedule${source.scheduleIds.length === 1 ? '' : 's'}: ${source.scheduleNames.join(', ')}.`}
+            </Text>
+            <Text component="p" fz="xs" fs="italic" className={classes.text1}>
+              Clients come from the schedules, so the copy shows the same clients. {source.name} is not changed.
+            </Text>
+          </Box>
+        ) : (
+          <Text component="p" fz="xs" fs="italic" className={classes.text1}>
+            The bundle opens straight after it is created so you can add schedules and clients.
+          </Text>
+        )}
       </Box>
-    </Modal>
+    </DrawerShell>
   );
-  // toast import kept for downstream extensions (attach clients etc)
-  void toast;
 }

@@ -88,8 +88,9 @@ describe('Routes list schedule days (tblBulkRunSchedule, ISO 1-7 Sunday = 7)', (
   it('still renders schedule day 7 as Sun and day 1 as Mon', async () => {
     server.use(http.get('/api/recurring-routes', () => HttpResponse.json({ response: [route] })));
     renderWithProviders(<ScheduledRoutes />);
-    const chip = await screen.findByText('AM');
-    const wrap = chip.closest('[title^="AM "]') as HTMLElement;
-    expect(wrap.getAttribute('title')).toBe('AM 08:00-12:00 (Mon,Sun)');
+    // The day list moved from a title attribute to the names tooltip (rule 5).
+    await screen.findByText('AM');
+    const list = screen.getByTestId(`route-${route.routeId}-schedules`);
+    expect(list.getAttribute('aria-label')).toBe('Schedules (1): AM 08:00-12:00 (Mon,Sun)');
   });
 });

@@ -96,7 +96,9 @@
   font-weight: 500;
   background-color: var(--mantine-primary-color-light);
   color: var(--mantine-primary-color-light-color);
-  white-space: nowrap;
+  /* A long schedule name wraps inside its chip, so the table fits 1366px. */
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 .el3:hover {
   filter: brightness(0.95);

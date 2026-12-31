@@ -33,6 +33,14 @@ export interface PostcodeGroup {
    *  pickup-only groups are common and a combined figure shows them as
    *  unused. */
   pickupScheduleCount: number;
+  /** Distinct schedule names behind the two counts, sorted. */
+  deliveryScheduleNames?: string[];
+  pickupScheduleNames?: string[];
+  /** Part F: last change to the group or its members (UTC with Z), the
+   *  ContactID who made it and their name. */
+  modifiedDate?: string | null;
+  modifiedBy?: number | null;
+  modifiedByName?: string | null;
 }
 
 /** One code inside a zone. `code` is the display spelling, padded: NZ stores

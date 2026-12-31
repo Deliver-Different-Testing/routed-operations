@@ -26,6 +26,8 @@ import { DrawerPresence } from '../../components/dialog/DrawerPresence';
 import { DrawerShell } from '../../components/dialog/DrawerShell';
 import { Button } from '../../components/common/Button';
 import { StatusBadge } from '../../components/common/StatusBadge';
+import { ChangedByLine, ZoneNote } from '../../components/common/ChangedByLine';
+import { NameList } from '../../components/common/NameList';
 import { DataTable, type DataTableColumn } from '../../components/common/DataTable';
 import { BindPolygonsModal } from '../../components/territory/BindPolygonsModal';
 import { PostcodeGroupDetailModal, type ScheduleSide } from '../../components/territory/PostcodeGroupDetailModal';
@@ -236,7 +238,8 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
     if (clientPick.length > 0 && !(g.clientId && clientPick.includes(g.clientId))) return false;
     if (!needle) return true;
     if (memberHitIds?.has(g.id)) return true;
-    return anyFieldMatches([g.name, g.depotName, g.clientCode], needle);
+    return anyFieldMatches([g.name, g.depotName, g.clientCode,
+      ...(g.deliveryScheduleNames ?? []), ...(g.pickupScheduleNames ?? [])], needle);
   });
   const allZg = bootstrap?.zoneGroups ?? [];
   // Zone groups carry no depot, so a depot pick hides them all.
@@ -276,7 +279,7 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
           label: tenantIsUs ? 'Search zone groups and zone names' : `Search ${groupPlural.toLowerCase()}`,
           placeholder: tenantIsUs
             ? 'Search by name, zone group, location or clear-list area (* = any text)'
-            : 'Name, depot, client or postcode (21*); * = any text',
+            : 'Name, depot, client, schedule or postcode (21*); * = any text',
         }}
         filters={
           <>
@@ -371,11 +374,26 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
             + Add {groupSingular}
           </Button>
         </Group>
+        {shownPg.some((g) => g.modifiedBy) && (
+          <ZoneNote isUsTenant={user.isUsTenant} timeZone={user.timeZone} testId="zone-groups-zone-note" />
+        )}
         <DataTable
           rows={shownPg}
           columns={[
             { key: 'name', label: 'Name', sortable: true, sortValue: (g) => g.name ?? '',
-              render: (g) => <Text component="span" fw={500} className={styles.s3}>{g.name}</Text> },
+              render: (g) => (
+                <>
+                  <Text component="span" fw={500} className={styles.s3}>{g.name}</Text>
+                  <ChangedByLine
+                    testId={`zone-group-changed-by-${g.id}`}
+                    modifiedDate={g.modifiedDate}
+                    modifiedBy={g.modifiedBy}
+                    modifiedByName={g.modifiedByName}
+                    isUsTenant={user.isUsTenant}
+                    timeZone={user.timeZone}
+                  />
+                </>
+              ) },
             // Derived, not stored. There is no Type column on the table;
             // which of client and depot is set is the only distinction the
             // data carries, and it is the one operators ask about.
@@ -405,20 +423,26 @@ export function ZoneGroupsTab({ onOpenSchedule, active = true }: {
             // ("PU Regional Tauranga Z1" is 0 delivery / 329 pickup day
             // rows on Urgent production) and a single figure shows them as
             // unused, which invites someone to change or delete them.
-            { key: 'delSchedules', label: 'Delivery', sortable: true, align: 'right',
+            { key: 'delSchedules', label: 'Delivery', sortable: true,
               sortValue: (g) => g.deliveryScheduleCount,
               render: (g) => (
-                <CountLink
-                  value={g.deliveryScheduleCount}
+                <ScheduleNames
+                  names={g.deliveryScheduleNames}
+                  count={g.deliveryScheduleCount}
+                  testId={`zone-group-${g.id}-delivery`}
+                  label="Delivery schedules"
                   title={`Delivery schedules using ${g.name ?? 'this group'}`}
                   onClick={() => openDetail(g.id, 'delivery')}
                 />
               ) },
-            { key: 'pickSchedules', label: 'Pickup', sortable: true, align: 'right',
+            { key: 'pickSchedules', label: 'Pickup', sortable: true,
               sortValue: (g) => g.pickupScheduleCount,
               render: (g) => (
-                <CountLink
-                  value={g.pickupScheduleCount}
+                <ScheduleNames
+                  names={g.pickupScheduleNames}
+                  count={g.pickupScheduleCount}
+                  testId={`zone-group-${g.id}-pickup`}
+                  label="Pickup schedules"
                   title={`Pickup schedules using ${g.name ?? 'this group'}`}
                   onClick={() => openDetail(g.id, 'pickup')}
                 />
@@ -758,7 +782,12 @@ function PostcodeGroupDuplicateModal({
       saving={saving}
       loadingMessage="Copying..."
       footer={(requestClose) => (
-        <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
+        <Group gap={8} align="center" justify="flex-end" wrap="nowrap">
+          {!saving && !form.name.trim() && (
+            <Text id="pg-duplicate-reason" data-testid="pg-duplicate-reason" fz="sm" c="dimmed">
+              Enter a name to duplicate.
+            </Text>
+          )}
           <Button variant="neutral" onClick={requestClose} disabled={saving}>Cancel</Button>
           <Button
             variant="secondary"
@@ -766,6 +795,7 @@ function PostcodeGroupDuplicateModal({
             data-testid="pg-duplicate-save"
             onClick={save}
             disabled={saving || !form.name.trim()}
+            aria-describedby={!saving && !form.name.trim() ? 'pg-duplicate-reason' : undefined}
           >
             {saving ? 'Copying...' : 'Duplicate'}
           </Button>
@@ -1083,21 +1113,24 @@ export function ZoneGroupEditModal({
   );
 }
 
-/** A schedule count that opens the detail filtered to that side. Zero is
- *  plain text: there is no list behind it, and a link that opens an empty
- *  panel is worse than no link. stopPropagation keeps the row's own
- *  click (which opens BOTH sides) from firing as well. */
-function CountLink({ value, title, onClick }: { value: number; title: string; onClick: () => void }) {
-  if (value === 0) return <Text component="span" className={styles.s2}>0</Text>;
-  return (
-    <Button variant="ghost" size="sm"
-      type="button"
-      title={title}
-      onClick={(e) => { e.stopPropagation(); onClick(); }}
-    >
-      {value}
-    </Button>
-  );
+/** Schedule names for one side, opening the detail filtered to that side.
+ *  "None" when no schedule uses it; "N schedules" when the server sent no
+ *  names. stopPropagation keeps the row's own click (which opens BOTH
+ *  sides) from firing as well. */
+function ScheduleNames({ names, count, testId, title, label, onClick }: {
+  names?: string[]; count: number; testId: string; title: string; label: string; onClick: () => void;
+}) {
+  if (count === 0) return <NameList names={[]} testId={testId} label={label} />;
+  if (!names || names.length === 0) {
+    return (
+      <Button variant="ghost" size="sm" type="button" data-testid={testId} title={title}
+        onClick={(e) => { e.stopPropagation(); onClick(); }}
+      >
+        {count} {count === 1 ? 'schedule' : 'schedules'}
+      </Button>
+    );
+  }
+  return <NameList names={names} total={count} testId={testId} label={label} onClick={onClick} />;
 }
 
 /** Link out to the matching Configurator settings page. Renders nothing when

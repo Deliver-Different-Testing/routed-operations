@@ -806,6 +806,14 @@ function toForm(g: ScheduleGroup | null): ScheduleGroupUpsertBody {
     description: g.description,
     regionId: g.regionId,
     pickupDepotId: g.pickupDepotId,
+    // Not editable here, but the server resets each one when it is missing
+    // (active on, display text cleared, origin back to depot), so pass the
+    // loaded values back unchanged.
+    isActive: g.isActive,
+    displayName: g.displayName,
+    displayDescription: g.displayDescription,
+    originType: g.originType,
+    originRegionId: g.originRegionId,
     speedId: g.speedId,
     parentSpeedId: g.parentSpeedId,
     autoBook: g.autoBook,

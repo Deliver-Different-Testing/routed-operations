@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_FILTERS, hasActiveFilters, parseFilters, patchFilterParams, writeFilters } from './schedulesFilters';
+import { EMPTY_FILTERS, hasActiveFilters, parseFilters, patchFilterParams, sortFor, writeFilters } from './schedulesFilters';
 
 describe('schedulesFilters', () => {
   it('round-trips every filter and keeps unrelated params', () => {
@@ -62,5 +62,31 @@ describe('schedulesFilters', () => {
   it('an Inactive or All view counts as a filter, the default Active view does not', () => {
     expect(hasActiveFilters({ ...EMPTY_FILTERS, active: 'inactive' })).toBe(true);
     expect(hasActiveFilters({ ...EMPTY_FILTERS, page: 3, view: 'zones' })).toBe(false);
+  });
+});
+
+describe('sort in the URL (rule 9)', () => {
+  it('round-trips sort and dir, writing dir only when descending', () => {
+    const desc = writeFilters(new URLSearchParams(), { ...EMPTY_FILTERS, sort: 'cutoff', dir: 'desc' });
+    expect(desc.toString()).toBe('sort=cutoff&dir=desc');
+    expect(parseFilters(desc)).toMatchObject({ sort: 'cutoff', dir: 'desc' });
+    expect(writeFilters(new URLSearchParams(), { ...EMPTY_FILTERS, sort: 'name' }).toString()).toBe('sort=name');
+  });
+  it('drops a malformed sort and ignores dir without a sort', () => {
+    expect(parseFilters(new URLSearchParams('sort=%3Cx%3E')).sort).toBe('');
+    expect(writeFilters(new URLSearchParams(), { ...EMPTY_FILTERS, dir: 'desc' }).toString()).toBe('');
+  });
+  it('changing sort returns to page 1, and sort alone is not an active filter', () => {
+    expect(patchFilterParams(new URLSearchParams('page=4'), { sort: 'name' }).get('page')).toBeNull();
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, sort: 'name', dir: 'desc' })).toBe(false);
+  });
+
+  // ?sort=constructor passes the URL check; it must not sort by Object.
+  it('sortFor ignores keys inherited from Object', () => {
+    const sorts = { name: (r: { name: string }) => r.name };
+    expect(sortFor(sorts, 'name')).toBe(sorts.name);
+    expect(sortFor(sorts, 'constructor')).toBeUndefined();
+    expect(sortFor(sorts, 'toString')).toBeUndefined();
+    expect(parseFilters(new URLSearchParams('sort=constructor')).sort).toBe('constructor');
   });
 });

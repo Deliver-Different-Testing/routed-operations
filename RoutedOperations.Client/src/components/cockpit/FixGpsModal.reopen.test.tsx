@@ -219,8 +219,9 @@ describe('FixGpsModal re-open (production Mantine env)', () => {
       else lastMap().listeners.rightclick(latLng(-36.95, 174.85));
     });
     await waitFor(() => expect(apply()).toBeEnabled());
-    // The candidate marker replaced the current-pin marker: one marker.
-    expect(liveMarkers().map((m) => m.opts.position)).toEqual([{ lat: -36.95, lng: 174.85 }]);
+    // The candidate marker replaced the current-pin marker: one marker. The
+    // marker is swapped in an effect, which can run after Apply is enabled.
+    await waitFor(() => expect(liveMarkers().map((m) => m.opts.position)).toEqual([{ lat: -36.95, lng: 174.85 }]));
 
     fireEvent.click(apply());
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(42, 'ToAddress', '-36.95', '174.85', expectedPostCode));

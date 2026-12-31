@@ -261,8 +261,11 @@ describe('FixZipCodesModal - NZ suburbs', () => {
       <FixZipCodesModal open state={s} dispatch={dispatch} onBack={vi.fn()} onNext={vi.fn()} onCancel={vi.fn()} />
     );
     await waitFor(() => expect(screen.getByText(/Suburbs seems OK/)).toBeInTheDocument());
-    expect(dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'SET_FIXED_ZIP', badZip: 'devenport|624', corrected: 'Devonport' })
+    // The fix is dispatched from an effect, which can run after the banner shows.
+    await waitFor(() =>
+      expect(dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'SET_FIXED_ZIP', badZip: 'devenport|624', corrected: 'Devonport' })
+      )
     );
   });
 
@@ -304,8 +307,11 @@ describe('FixZipCodesModal - NZ suburbs', () => {
       <FixZipCodesModal open state={s} dispatch={dispatch} onBack={vi.fn()} onNext={vi.fn()} onCancel={vi.fn()} />
     );
     await waitFor(() => expect(screen.getByText(/Suburbs seems OK/)).toBeInTheDocument());
-    expect(dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'SET_FIXED_ZIP', badZip: 'mt eden|1024', corrected: 'Mount Eden' })
+    // The fix is dispatched from an effect, which can run after the banner shows.
+    await waitFor(() =>
+      expect(dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'SET_FIXED_ZIP', badZip: 'mt eden|1024', corrected: 'Mount Eden' })
+      )
     );
   });
 

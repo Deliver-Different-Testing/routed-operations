@@ -46,7 +46,7 @@ function detail(clientIds: number[]) {
     postcodeIds: [], polygonIds: [],
     displayName: null, displayDescription: null, isActive: true, isDefault: false,
     isCollapsed: false, occurrencesAhead: null, convertRefusalReasons: null,
-    createdUtc: '2026-12-01T01:00:00Z', createdBy: 'Kevin', updatedUtc: null, updatedBy: null,
+    createdUtc: '2026-12-01T01:00:00Z', createdBy: 'Kevin', modifiedDate: null, modifiedBy: null, modifiedByName: null,
   };
 }
 

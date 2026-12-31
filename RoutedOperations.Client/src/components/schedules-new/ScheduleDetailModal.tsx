@@ -7,7 +7,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { DrawerShell } from '../dialog/DrawerShell';
 import { DISCARD_QUESTION } from '../dialog/discardGuard';
 import { useConfirm } from '../../context/ConfirmContext';
-import { ScheduleAuditLine } from './ScheduleAuditLine';
+import { ChangedByLine } from '../common/ChangedByLine';
 import { OperatingDaysBlock, operatingDaysSummary } from './OperatingDaysBlock';
 import { legBooksNothing, schedulesV2Keys, useLegCheck, useScheduleOccurrences, useSchedulesV2Detail } from '../../hooks/queries/useSchedulesV2';
 import { schedulesV2Service } from '../../services/schedulesV2Service';
@@ -66,6 +66,8 @@ import { useToast } from '../../context/ToastContext';
 import { ApiError, messageWithRef } from '../../services/api';
 import { DuplicateRowPicker } from './DuplicateRowPicker';
 import { copyMondayToOtherDays, tickMonToFri } from '../../lib/copyMondayToDays';
+import { deliveryWindowError } from '../../lib/deliveryWindowCheck';
+import { editedFields, overrideSources, type OverrideField, type OverrideSource } from '../../lib/overrideSource';
 import { clientsService, type ClientGeocodeResult } from '../../services/clientsService';
 import { Checkbox, NativeSelect, Radio, Switch, TextInput, UnstyledButton, Group, Text, Box, SimpleGrid, Stack, Tabs } from '@mantine/core';
 import { Button } from '../common/Button';
@@ -153,8 +155,8 @@ export function seedDaysFromDto(dtoDays: ScheduleGroup['dayWindows']): DayForm[]
       ? {
           id: d.id,
           enabled: true,
-          startTime: d.startTime,
-          endTime: d.endTime,
+          startTime: d.startTime ?? '',
+          endTime: d.endTime ?? '',
           // F11 Phase C: seed the absolute pair straight from the DTO.
           // Legacy rows return null-null here and stay on the CutoffHours
           // fallback the backend derives on write.
@@ -755,16 +757,25 @@ export function ScheduleDetailModal({
   // on the tenant, which is most of the value.
   const occurrencesQuery = useScheduleOccurrences(scheduleId, previewN);
 
-  // 1 to 60, matching the CHECK on the column. Blank is valid and means
-  // leave it alone, so only a typed value is range-checked.
+  // 1 to 60, matching the CHECK on the column. Blank is valid only when
+  // nothing is stored: the server ignores a blank, so clearing a stored
+  // number would silently keep it.
   const occurrencesAheadError = (() => {
     const t = formOccurrencesAhead.trim();
-    if (t === '') return null;
+    if (t === '') {
+      return data?.isCollapsed && data.occurrencesAhead != null
+        ? 'A saved number cannot be cleared. Enter a number from 1 to 60.'
+        : null;
+    }
     const n = Number.parseInt(t, 10);
-    return Number.isNaN(n) || n < 1 || n > 60
-      ? 'Enter a number from 1 to 60, or leave blank.'
-      : null;
+    if (!(Number.isNaN(n) || n < 1 || n > 60)) return null;
+    // A stored number cannot be blanked, so do not offer it.
+    return data?.isCollapsed && data.occurrencesAhead != null
+      ? 'Enter a number from 1 to 60.'
+      : 'Enter a number from 1 to 60, or leave blank.';
   })();
+  // Override mode locks the window inputs, so only the base form checks them.
+  const windowError = isOverride ? null : deliveryWindowError(formDays);
 
   // Seed form state once per scheduleId. Deliberately NOT keyed on
   // `data` reference: React Query invalidations after attach/detach
@@ -1229,13 +1240,8 @@ export function ScheduleDetailModal({
       isActive: isActiveDiffers ? ovIsActive : null,
       displayName: displayNameDiffers ? nzOrNull(ovDisplayName) : null,
       displayDescription: displayDescDiffers ? nzOrNull(ovDisplayDescription) : null,
-      // Carried through unchanged, NOT diffed against the base.
-      //
-      // This panel has no input for occurrences ahead: it works by
-      // comparing the client's value against the base schedule's, and the
-      // schedule's own N lives on tblBulkRunScheduleDetail, which this app
-      // does not read yet. The per-client value is edited in this same
-      // modal in override mode, by the field below.
+      // NOT diffed against the base: the client's number has its own
+      // field in override mode and is sent as typed.
       //
       // Sending null would NOT mean "leave it alone". The PUT replaces the
       // client's delta rows wholesale (ScheduleOverrideService removes the
@@ -1301,6 +1307,10 @@ export function ScheduleDetailModal({
       delivery: deliveryHasValues ? deliveryScope : null,
     };
   };
+  // Rule 11: per field, whether this client inherits or has its own value.
+  const ovSources = isOverride && ovSeeded
+    ? overrideSources(ovExisting, buildOverridePutBody(), editedFields(ovInitialSnapshot, ovSnapshot))
+    : null;
 
   const submit = () => {
     if (!data) return;
@@ -1504,7 +1514,14 @@ export function ScheduleDetailModal({
 
   const saveDisabled = isOverride
     ? !data || ovSaveMut.isPending || !ovSeeded || ovOccurrencesError != null
-    : !data || saveMut.isPending || routesSaving || (!isDirty && !pendingPick && !routesDirty) || occurrencesAheadError != null || toteRefused;
+    : !data || saveMut.isPending || routesSaving || (!isDirty && !pendingPick && !routesDirty) || occurrencesAheadError != null || windowError != null || toteRefused;
+  // Rule 12: a reason the operator can act on, shown beside a disabled Save.
+  // Not while loading or saving, and not for "no changes".
+  const saveReason = !saveDisabled || !data || savePending
+    ? null
+    : isOverride
+      ? ovOccurrencesError
+      : occurrencesAheadError ?? windowError ?? (toteRefused ? 'A tote scanning change was refused. Undo it, or close and open the schedule again.' : null);
   const saveTitle = isOverride
     ? !data
       ? 'Loading schedule...'
@@ -1515,6 +1532,8 @@ export function ScheduleDetailModal({
       ? 'Loading schedule...'
       : occurrencesAheadError != null
         ? occurrencesAheadError
+        : windowError != null
+        ? windowError
         : toteRefused
         ? 'A tote scanning change was refused. Undo it, or close and open the schedule again.'
         : !isDirty && !pendingPick && !routesDirty
@@ -1566,6 +1585,15 @@ export function ScheduleDetailModal({
               {convertNotice}
             </Text>
           )}
+          {saveReason && (
+            <Text
+              id="schedule-save-reason" component="span" fz="xs" c="dimmed"
+              mr={saveError || routeSaveError || convertNotice ? undefined : 'auto'}
+              data-testid="schedule-save-reason"
+            >
+              {saveReason}
+            </Text>
+          )}
           <Button variant="neutral" size="sm"
             type="button"
             className={classes.footerButton}
@@ -1579,6 +1607,7 @@ export function ScheduleDetailModal({
             onClick={submit}
             disabled={saveDisabled}
             title={saveTitle}
+            aria-describedby={saveReason ? 'schedule-save-reason' : undefined}
             data-testid={isOverride ? 'override-modal-save' : 'schedule-modal-save'}
           >
             Save
@@ -1630,7 +1659,15 @@ export function ScheduleDetailModal({
               </Text>
             )}
           </Group>
-          <ScheduleAuditLine schedule={data} isUsTenant={auth.isUsTenant} timeZone={auth.timeZone} />
+          <ChangedByLine
+            withZone
+            testId="schedule-changed-by"
+            modifiedDate={data.modifiedDate}
+            modifiedBy={data.modifiedBy}
+            modifiedByName={data.modifiedByName}
+            isUsTenant={auth.isUsTenant}
+            timeZone={auth.timeZone}
+          />
 
           {isOverride && overrideMode && (
             // Orange info banner spanning the full width per the mockup.
@@ -1701,6 +1738,7 @@ export function ScheduleDetailModal({
                   <Text component="span" ml={8} fz="xs" className={classes.text2}>
                     {isOverride ? 'override this client\'s active state' : 'schedule is bookable at all'}
                   </Text>
+                  <OverrideSourceTag sources={ovSources} field="isActive" />
                 </Text>
               </label>
               <label className={classes.label2}>
@@ -1753,6 +1791,7 @@ export function ScheduleDetailModal({
                 placeholder="Next Business Day"
                 data-testid="schedule-display-name-input"
               />
+              <OverrideSourceTag sources={ovSources} field="displayName" />
             </label>
             <label className={classes.label1}>
               <Text component="span" fz="xs" tt="uppercase" className={classes.text5}>
@@ -1772,6 +1811,7 @@ export function ScheduleDetailModal({
                 placeholder="Order by 3pm, delivered next business day"
                 data-testid="schedule-display-description-input"
               />
+              <OverrideSourceTag sources={ovSources} field="displayDescription" />
             </label>
           </SimpleGrid>
 
@@ -1782,7 +1822,7 @@ export function ScheduleDetailModal({
             key={data.scheduleId}
             defaultOpen={data.dayWindows.length === 0}
             summary={operatingDaysSummary(isOverride ? ovWeekDays : formDays.flatMap((d, i) => (d.enabled ? [i + 1] : [])))}
-            forceOpen={saveError === NO_DAYS_ERROR}
+            forceOpen={saveError === NO_DAYS_ERROR || windowError != null}
           >
             <DaysTab
               days={formDays}
@@ -1793,6 +1833,7 @@ export function ScheduleDetailModal({
                 ovWeekDays, setOvWeekDays,
                 ovCutoffDay, setOvCutoffDay,
                 ovCutoffTime, setOvCutoffTime,
+                sources: ovSources,
               } : null}
             />
           </OperatingDaysBlock>
@@ -1813,6 +1854,7 @@ export function ScheduleDetailModal({
               isDefault={formIsDefault}
               legs={formLegs}
               onLegsChange={setFormLegs}
+              scheduleWeekDay={formDays.map((d) => (d.enabled ? 1 : 0))}
               lookups={lookups}
               picture={picture}
               legExtra={legExtra}
@@ -1828,6 +1870,7 @@ export function ScheduleDetailModal({
                 ovCollPickupWindowEnd, setOvCollPickupWindowEnd,
                 ovDelSpeedId, setOvDelSpeedId,
                 ovDelZoneGroupId, setOvDelZoneGroupId,
+                sources: ovSources,
               } : null}
               advanced={advancedProps}
             />
@@ -2025,6 +2068,7 @@ export function ScheduleDetailModal({
                   placeholder="Inherit"
                   data-testid="override-occurrences-ahead"
                 />
+                <OverrideSourceTag sources={ovSources} field="occurrencesAhead" />
                 <span
                   className={`${classes.text7} ${ovOccurrencesError ? classes.text8 : classes.text2}`}
                   data-testid="override-occurrences-ahead-help"
@@ -2489,6 +2533,8 @@ interface RouteTabProps {
   isDefault: boolean;
   legs: Leg[];
   onLegsChange: (legs: Leg[]) => void;
+  /** Ticked operating days, Mon first; a leg with no days of its own saves these. */
+  scheduleWeekDay: number[];
   lookups: {
     depots: { id: number; name: string; active?: boolean }[];
     speeds: { id: number; name: string }[];
@@ -2544,6 +2590,7 @@ interface RouteTabProps {
     setOvDelSpeedId: (v: number | null) => void;
     ovDelZoneGroupId: number | null;
     setOvDelZoneGroupId: (v: number | null) => void;
+    sources: Record<OverrideField, OverrideSource> | null;
   } | null;
 }
 
@@ -2589,7 +2636,7 @@ function DayZonesDifferBanner({
   );
 }
 
-function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChange, lookups, advanced, readOnly = false, overrideMode = null, zonesDifferByDay = false, applyZonesToAllDays = false, onApplyZonesToAllDaysChange }: RouteTabProps) {
+function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChange, scheduleWeekDay, lookups, advanced, readOnly = false, overrideMode = null, zonesDifferByDay = false, applyZonesToAllDays = false, onApplyZonesToAllDaysChange }: RouteTabProps) {
   return (
     <Box className={classes.box7}>
       <Group gap={0} justify="space-between" wrap="nowrap">
@@ -2623,6 +2670,7 @@ function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChan
           legExtra={legExtra}
           legs={legs}
           onChange={onLegsChange}
+          scheduleWeekDay={scheduleWeekDay}
           lookups={lookups}
           readOnly={readOnly}
           pickupBoxDiscount={advanced.pickupBoxDiscount}
@@ -2668,6 +2716,7 @@ function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChan
                   <option value="">- inherit -</option>
                   {lookups.speeds.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
                 </NativeSelect>
+                <OverrideSourceTag sources={overrideMode.sources} field="collSpeedId" />
               </label>
               <label className={classes.label6}>
                 Zone group
@@ -2679,6 +2728,7 @@ function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChan
                   <option value="">- inherit -</option>
                   {lookups.postcodeGroups.map((g) => (<option key={g.id} value={g.id}>{g.name}</option>))}
                 </NativeSelect>
+                <OverrideSourceTag sources={overrideMode.sources} field="collZoneGroupId" />
               </label>
               <label className={classes.label6}>
                 Pickup time mode
@@ -2692,6 +2742,7 @@ function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChan
                   <option value="fixed">Fixed</option>
                   <option value="on_demand">On demand</option>
                 </NativeSelect>
+                <OverrideSourceTag sources={overrideMode.sources} field="collPickupTimeMode" />
               </label>
               <div />
               <label className={classes.label6}>
@@ -2702,6 +2753,7 @@ function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChan
                   onChange={(e) => overrideMode.setOvCollPickupWindowStart(e.target.value)}
                   data-testid="override-collection-pickup-window-start"
                 />
+                <OverrideSourceTag sources={overrideMode.sources} field="collPickupWindowStart" />
               </label>
               <label className={classes.label6}>
                 Pickup window end
@@ -2711,6 +2763,7 @@ function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChan
                   onChange={(e) => overrideMode.setOvCollPickupWindowEnd(e.target.value)}
                   data-testid="override-collection-pickup-window-end"
                 />
+                <OverrideSourceTag sources={overrideMode.sources} field="collPickupWindowEnd" />
               </label>
             </SimpleGrid>
           </Box>
@@ -2731,6 +2784,7 @@ function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChan
                   <option value="">- inherit -</option>
                   {lookups.speeds.map((s) => (<option key={s.id} value={s.id}>{s.name}</option>))}
                 </NativeSelect>
+                <OverrideSourceTag sources={overrideMode.sources} field="delSpeedId" />
               </label>
               <label className={classes.label6}>
                 Zone group
@@ -2742,6 +2796,7 @@ function RouteTab({ data, picture, legExtra, roster, isDefault, legs, onLegsChan
                   <option value="">- inherit -</option>
                   {lookups.postcodeGroups.map((g) => (<option key={g.id} value={g.id}>{g.name}</option>))}
                 </NativeSelect>
+                <OverrideSourceTag sources={overrideMode.sources} field="delZoneGroupId" />
               </label>
             </SimpleGrid>
           </Box>
@@ -3034,7 +3089,24 @@ interface DaysTabProps {
     setOvCutoffDay: (v: number | null) => void;
     ovCutoffTime: string;
     setOvCutoffTime: (v: string) => void;
+    sources: Record<OverrideField, OverrideSource> | null;
   } | null;
+}
+
+/** Small "Inherited" / "Set for this client" line under an override field. */
+function OverrideSourceTag({ sources, field, inline = false }: {
+  sources: Record<OverrideField, OverrideSource> | null | undefined;
+  field: OverrideField;
+  inline?: boolean;
+}) {
+  const src = sources?.[field];
+  if (!src) return null;
+  return (
+    <Text component="span" display={inline ? 'inline' : 'block'} mt={inline ? 0 : 2} fz="xs" fw={src.set ? 600 : 400}
+      c={src.set ? undefined : 'dimmed'} data-testid={`override-source-${field}`}>
+      {src.label}
+    </Text>
+  );
 }
 
 function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = null }: DaysTabProps) {
@@ -3179,6 +3251,7 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                     onChange={(e) => patch(i, { startTime: e.target.value })}
                     disabled={readOnly} size="xs"
                     title="Delivery window start"
+                    error={!overrideMode && d.enabled && d.startTime.trim() === '' ? 'Enter a start time' : undefined}
                     data-testid={`days-tab-delivery-start-${n}`}
                   />
                   <Text component="span" display="block" mt={4} className={classes.box9}>End</Text>
@@ -3188,6 +3261,7 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                     onChange={(e) => patch(i, { endTime: e.target.value })}
                     disabled={readOnly} size="xs"
                     title="Delivery window end"
+                    error={!overrideMode && d.enabled && d.endTime.trim() === '' ? 'Enter an end time' : undefined}
                     data-testid={`days-tab-delivery-end-${n}`}
                   />
                 </Box>
@@ -3196,6 +3270,11 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
           );
         })}
       </SimpleGrid>
+      {overrideMode && (
+        <Text component="p" fz="xs" mt={4}>
+          Days this client can book: <OverrideSourceTag sources={overrideMode.sources} field="weekDays" inline />
+        </Text>
+      )}
       {overrideMode && (
         <section className={classes.section2} data-testid="override-cutoff-panel">
           <Group gap={8} wrap="nowrap" mb={8}>
@@ -3219,6 +3298,7 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                   <option key={n} value={n}>{DAY_NAMES[n]}</option>
                 ))}
               </NativeSelect>
+              <OverrideSourceTag sources={overrideMode.sources} field="cutoffDay" />
             </label>
             <label className={classes.label6}>
               Cut-off time
@@ -3228,6 +3308,7 @@ function DaysTab({ days, onChange, scheduleId, readOnly = false, overrideMode = 
                 onChange={(e) => overrideMode.setOvCutoffTime(e.target.value)}
                 data-testid="override-cutoff-time"
               />
+              <OverrideSourceTag sources={overrideMode.sources} field="cutoffTime" />
             </label>
           </SimpleGrid>
         </section>

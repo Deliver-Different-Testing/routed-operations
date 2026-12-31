@@ -30,6 +30,13 @@ public partial class BulkRunScheduleBundle
 
     [MaxLength(100)]
     public string CreatedBy { get; set; }
+
+    /// <summary>Last change to the bundle row or its members, UTC, and the
+    /// ContactID of who made it. NULL until first changed by a signed-in
+    /// user (20261230120000).</summary>
+    public DateTime? ModifiedDate { get; set; }
+
+    public int? ModifiedBy { get; set; }
 }
 
 /// <summary>

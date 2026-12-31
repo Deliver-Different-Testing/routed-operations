@@ -26,6 +26,12 @@ export const LINEHAUL_LABELS = {
     "Charges each additional item at the client's additional item percentage, else the speed's, else 80%.",
   amountPercentage: 'Plus % of delivery zone rate',
   amountPercentageHelp: 'Enter 0.5 for 50% of the delivery zone base rate.',
+  // Rule 11: a blank leg price is stored as 0 (ScheduleService linehaul
+  // insert), so say that rather than "inherit".
+  amountBlankPlaceholder: 'Blank saves $0',
+  amountBlankHelp: 'Leave blank for no flat fee ($0).',
+  amountPercentageBlankPlaceholder: 'Blank saves 0',
+  amountPercentageBlankHelp: 'Leave blank for no zone rate charge (0).',
   // Spec v2 Part B 2: shown beside a read-only Amount when a Linehaul tab row prices the leg.
   amountFromLinehaulTab: 'Set on the Linehaul tab',
   // REVIEW3 C-2: locked, but no billed figure: the rate is per speed or per

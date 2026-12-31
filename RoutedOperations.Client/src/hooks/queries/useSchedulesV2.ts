@@ -54,7 +54,8 @@ export const schedulesV2Keys = {
     hideAllClients = false,
     active = '',
     speedIds = '',
-  ) => ['schedules-v2-list', tenantId, type, q, clientId, clientIds, page, pageSize, depots, hideAllClients, active, speedIds] as const,
+    sort = '',
+  ) => ['schedules-v2-list', tenantId, type, q, clientId, clientIds, page, pageSize, depots, hideAllClients, active, speedIds, sort] as const,
   bundles: (tenantId: string | number) => ['schedules-v2-bundles', tenantId] as const,
   bundle: (tenantId: string | number, bundleId: number) => ['schedules-v2-bundle', tenantId, bundleId] as const,
   detail: (tenantId: string | number, scheduleId: number) =>
@@ -97,6 +98,7 @@ export function useSchedulesV2List(filters?: SchedulesV2Filters) {
       filters?.hideAllClients ?? false,
       filters?.active ?? '',
       (filters?.speedIds ?? []).join(','),
+      filters?.sort ? `${filters.sort}:${filters.dir ?? 'asc'}` : '',
     ),
     queryFn: () => schedulesV2Service.list(filters),
     // Schedule state changes at operator pace, not machine pace. 30s

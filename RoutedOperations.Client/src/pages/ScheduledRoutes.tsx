@@ -16,6 +16,7 @@ import { Panel } from '../components/common/Panel';
 import { Modal } from '../components/common/Modal';
 import { RowActionsMenu } from '../components/tenant/RowActionsMenu';
 import { MappedStopsDrilldown } from './recurring-routes/MappedStopsDrilldown';
+import { RouteAuditLine } from './recurring-routes/RouteAuditLine';
 import { FinalMileToteFields } from '../components/recurring-routes/FinalMileToteFields';
 // Feature 5.1: depot list for the final-mile origin picker and HERE
 // forward-geocode for the address origin. Both already exist; there is no
@@ -52,8 +53,13 @@ import { useSearchParams } from 'react-router';
 import { FilterLabel, ListFrame } from '../components/common/list-frame/ListFrame';
 import { DepotMultiPicker } from '../components/schedules-new/DepotMultiPicker';
 import { useListFilters } from '../hooks/useListFilters';
-import { hasActiveFilters, type ActiveFilter } from './schedulesFilters';
+import { hasActiveFilters, sortFor, type ActiveFilter } from './schedulesFilters';
 import { DropdownChevron } from '../components/common/DropdownChevron';
+import { NameList } from '../components/common/NameList';
+import { SortTh } from '../components/common/SortHeader';
+import { nextSort, sortRows } from '../lib/listSort';
+import { useDiscardGuard } from '../components/dialog/discardGuard';
+import { routeToggleActiveBody } from './recurring-routes/routeToggleBody';
 
 /** Zoom threshold at which we render INDIVIDUAL zip pills. Below this the
  *  MarkerClusterer collapses them into count bubbles. Matches PolygonBuilder
@@ -62,6 +68,18 @@ const INDIVIDUAL_PILL_MIN_ZOOM = 10;
 
 const TARGET_TYPES: Record<number, string> = { 1: 'Courier', 2: 'Agent', 3: 'Network Partner' };
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** Browser-side sort keys for the routes list (rule 9). */
+const ROUTE_SORTS: Record<string, (r: RecurringRoute) => string | number | boolean | null | undefined> = {
+  name: (r) => r.name,
+  area: (r) => r.area,
+  schedule: (r) => r.schedules[0]?.name,
+  target: (r) => r.defaultTargetName,
+  zips: (r) => r.zipcodes.length,
+  roster: (r) => r.rosterEntryCount,
+  stops: (r) => r.mappedStopsCount,
+  status: (r) => r.active,
+};
 
 /**
  * Recurring Routes board. Backed by the Configurator Route table + its
@@ -141,8 +159,14 @@ export default function ScheduledRoutes() {
     [routes]);
   const visible = useMemo(() => {
     const byDepot = depotFilter.length === 0 ? shown : shown.filter((r) => !!r.depotName && depotFilter.includes(r.depotName));
-    return filterRoutes(byDepot, liveQ);
-  }, [shown, depotFilter, liveQ]);
+    const hits = filterRoutes(byDepot, liveQ);
+    const value = sortFor(ROUTE_SORTS, filters.sort);
+    return value ? sortRows(hits, value, filters.dir) : hits;
+  }, [shown, depotFilter, liveQ, filters.sort, filters.dir]);
+  const onSort = (key: string) => patchFilters(nextSort(filters, key));
+  const th = (label: React.ReactNode, key: string) => (
+    <SortTh label={label} sortKey={key} sort={filters.sort} dir={filters.dir} onSort={onSort} className={classes.headCell1} />
+  );
   const viewWord = activeFilter === 'inactive' ? 'inactive ' : '';
   const viewSuffix = activeFilter === 'all' ? ' (active and inactive)' : '';
   const anyFilter = hasActiveFilters({ ...filters, q: liveQ });
@@ -209,15 +233,7 @@ export default function ScheduledRoutes() {
 
   const doToggleActive = async (r: RecurringRoute) => {
     try {
-      const res = await recurringRouteService.update(r.routeId, {
-        name: r.name,
-        area: r.area,
-        defaultTargetType: r.defaultTargetType,
-        defaultTargetId: r.defaultTargetId,
-        scheduleIds: r.schedules.map((s) => s.scheduleId),
-        active: !r.active,
-        zipPolygonIds: r.zipcodes.map((z) => z.zipPolygonId),
-      });
+      const res = await recurringRouteService.update(r.routeId, routeToggleActiveBody(r));
       const t = routeSaveToast(r.active ? 'Route paused' : 'Route reactivated', res);
       toast.show(t.message, t.kind);
       await load();
@@ -244,7 +260,7 @@ export default function ScheduledRoutes() {
           value: query,
           onChange: setQuery,
           label: 'Search routes',
-          placeholder: 'Search routes by name, area, target, master or schedule... (* = any text)',
+          placeholder: 'Search routes by name, area, depot, target, master or schedule... (* = any text)',
         }}
         filters={
           <>
@@ -298,14 +314,14 @@ export default function ScheduledRoutes() {
           <Table className={classes.el1}>
             <Table.Thead className={classes.el2}>
               <Table.Tr className={classes.row1}>
-                <Table.Th className={classes.headCell1}>Name</Table.Th>
-                <Table.Th className={classes.headCell1}>Area</Table.Th>
-                <Table.Th className={classes.headCell1}>Schedule</Table.Th>
-                <Table.Th className={classes.headCell1}>Default</Table.Th>
-                <Table.Th className={classes.headCell1}>{zipLongLabel}s</Table.Th>
-                <Table.Th className={classes.headCell1}>Roster</Table.Th>
-                <Table.Th className={classes.headCell1} title="Non-void jobs currently allocated to this route, from any source">Mapped Stops</Table.Th>
-                <Table.Th className={classes.headCell1}>Status</Table.Th>
+                {th('Name', 'name')}
+                {th('Area', 'area')}
+                {th('Schedule', 'schedule')}
+                {th('Default', 'target')}
+                {th(`${zipLongLabel}s`, 'zips')}
+                {th('Roster', 'roster')}
+                {th(<span title="Non-void jobs currently allocated to this route, from any source">Mapped Stops</span>, 'stops')}
+                {th('Status', 'status')}
                 <Table.Th className={classes.headCell2}>Actions</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -319,11 +335,10 @@ export default function ScheduledRoutes() {
                   e.stopPropagation();
                   fn();
                 };
-                const scheduleTitle = r.schedules
+                const scheduleTitles = r.schedules
                   .map((s) => `${s.name} ${s.window}${s.days.length > 0
                     ? ` (${s.days.map((d) => DAYS_OF_WEEK[d - 1] ?? d).join(',')})`
-                    : ''}`)
-                  .join(' | ');
+                    : ''}`);
                 return (
                   <Table.Tr
                     key={r.routeId}
@@ -351,27 +366,30 @@ export default function ScheduledRoutes() {
                     </Table.Td>
                     <Table.Td className={classes.cell2}>{r.area || '-'}</Table.Td>
                     <Table.Td className={classes.headCell1}>
-                      {r.schedules.length > 0 ? (
-                        <Group gap={4} align="stretch" title={scheduleTitle}>
-                          {r.schedules.map((s) => (
-                            // Chip click jumps to /schedules?edit=<name>
-                            // which the Schedules page consumes to auto-
-                            // open the group's edit modal.
-                            // stopPropagation so the row's own openEdit
-                            // does not also fire.
+                      <NameList
+                        names={r.schedules.map((s) => s.name)}
+                        fullList={scheduleTitles}
+                        testId={`route-${r.routeId}-schedules`}
+                        label="Schedules"
+                        renderName={(_, i) => {
+                          const s = r.schedules[i];
+                          // Chip opens the schedule in Schedules NEW by its
+                          // header id (the old /schedules editor resets fields
+                          // it does not show). stopPropagation so the row's
+                          // own openEdit does not also fire.
+                          return (
                             <a
-                              key={s.scheduleId}
-                              href={`/schedules?edit=${encodeURIComponent(s.name)}`}
+                              href={`/schedules-new?edit=${s.headerId}`}
                               onClick={(e) => e.stopPropagation()}
-                              title={`Open schedule "${s.name}" in the Schedules editor`}
+                              title={`Open schedule "${s.name}" in Schedules`}
                               className={classes.el3}
                             >
                               <Text component="span" fw={500}>{s.name}</Text>
                               {s.window && <Text component="span" className={classes.text1}>{s.window}</Text>}
                             </a>
-                          ))}
-                        </Group>
-                      ) : <Text component="span" className={classes.text1}>-</Text>}
+                          );
+                        }}
+                      />
                     </Table.Td>
                     <Table.Td className={classes.headCell1}>
                       {r.defaultTargetName ? (
@@ -612,9 +630,14 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
   // Confirmation dialog when the operator tries to close with unsaved changes.
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const handleCloseAttempt = () => {
+    if (saving) return;
     if (isDirty) setShowCloseConfirm(true);
     else onClose();
   };
+  // Browser Back, in-app navigation and reload ask the shared question.
+  // In-modal exits keep the three-button dialog above. While that dialog is
+  // open, Back is held (treated like a save) so no second question stacks.
+  useDiscardGuard({ opened: true, dirty: isDirty, saving: saving || showCloseConfirm, onClose });
 
   useEffect(() => {
     void (async () => {
@@ -989,6 +1012,19 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
         </Group>
       }
     >
+      {/* Part F (D10): who made the route and who last saved it. */}
+      {initial && (
+        <Box mb="sm">
+          <RouteAuditLine
+            createdAt={initial.createdAt}
+            createdBy={initial.createdBy}
+            updatedAt={initial.updatedAt}
+            updatedBy={initial.updatedBy}
+            isUsTenant={user.isUsTenant}
+            timeZone={user.timeZone}
+          />
+        </Box>
+      )}
       {/* 2026-08-06: warning banner when the route has BOTH zip codes
           and coverage polygons attached. Resolver treats them as OR (a
           job matches this route if EITHER the zip binding or the
@@ -1389,20 +1425,22 @@ function RouteEditor({ initial, onClose, onSaved }: EditorProps) {
           - Save changes: run commit() (which closes on success)
           - Discard: close the editor without saving
           - Keep editing: dismiss the confirmation, editor stays open
-        Uses the Modal's own backdrop click as "Keep editing" (safer default). */}
+        Uses the Modal's own backdrop click as "Keep editing" (safer default).
+        Nothing in it closes while a save runs. */}
     {showCloseConfirm && (
       <Modal
         open={true}
-        onClose={() => setShowCloseConfirm(false)}
+        onClose={() => { if (!saving) setShowCloseConfirm(false); }}
         size="md"
         title="Unsaved changes"
         footer={
           <Group gap={8} align="stretch" justify="flex-end" wrap="nowrap">
-            <Button variant="neutral" onClick={() => setShowCloseConfirm(false)}>
+            <Button variant="neutral" disabled={saving} onClick={() => setShowCloseConfirm(false)}>
               Keep editing
             </Button>
             <Button
               variant="danger"
+              disabled={saving}
               onClick={() => { setShowCloseConfirm(false); onClose(); }}
             >
               Discard changes
@@ -2055,6 +2093,12 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
   const [addDow, setAddDow] = useState<number>(1);
   const [addDate, setAddDate] = useState<string>('');
   const [adding, setAdding] = useState(false);
+  // Rule 13: a half-filled add row asks once before closing. Type, mode and
+  // day stay set after an add, so only the target and date count (the date
+  // only in date mode, where it is used).
+  const guard = useDiscardGuard({
+    opened: true, dirty: addTargetId != null || (addMode === 'date' && addDate !== ''), saving: adding, onClose,
+  });
 
   const load = async () => {
     try {
@@ -2121,8 +2165,8 @@ export function RosterModal({ route, onClose, onChanged }: RosterProps) {
   const visible = showInactive ? entries : entries.filter((e) => e.isActive);
 
   return (
-    <Modal open={true} onClose={onClose} title={`Roster - ${route.name}`}
-      footer={<Button variant="neutral" onClick={onClose}>Close</Button>}>
+    <Modal open={true} onClose={guard.requestClose} title={`Roster - ${route.name}`}
+      footer={<Button variant="neutral" onClick={guard.requestClose}>Close</Button>}>
       <Box fz="sm" className={classes.box3}>
         <Box bd="1px solid var(--dd-outline-variant)" bdrs="sm" p={8} className={classes.box12}>
           <Box fz="xs" fw={600} mb={8} className={classes.text1}>Add roster entry</Box>

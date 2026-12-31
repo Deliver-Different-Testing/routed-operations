@@ -53,3 +53,14 @@ describe('hasWildcard / isMatchAll', () => {
     expect(anyFieldMatches(['Depot A', null], 'zzz')).toBe(false);
   });
 });
+
+describe('anyFieldMatches word rule (same as the Schedules server search)', () => {
+  it('needs every word, each in some field, in any order', () => {
+    expect(anyFieldMatches(['Regional Link', 'Acme'], 'acme regional')).toBe(true);
+    expect(anyFieldMatches(['Regional Link', 'Acme'], 'acme chilled')).toBe(false);
+  });
+  it('does not split a * query into words', () => {
+    expect(anyFieldMatches(['Regional Link'], 'reg* link')).toBe(true);
+    expect(anyFieldMatches(['Regional', 'Link'], 'reg* link')).toBe(false);
+  });
+});

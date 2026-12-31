@@ -5,6 +5,7 @@ namespace RoutedOperations.Core.Application.Utilities;
 /// NEW). <c>*</c> stands for any run of characters; everything else is
 /// literal and case-insensitive. A needle without <c>*</c> is a plain
 /// substring test, so callers that already used Contains keep their results.
+/// A list query is cut into words first (<see cref="Words"/>, BE2).
 ///
 /// No regex and no backtracking: the needle is cut into literal pieces at
 /// each <c>*</c> and the pieces are found left to right with IndexOf, which
@@ -55,6 +56,39 @@ public static class WildcardMatcher
 
         return true;
     }
+
+    /// <summary>
+    /// BE2 word rule: the search terms in a query. Without <c>*</c> the query
+    /// splits on whitespace and every word must match. With <c>*</c> the whole
+    /// trimmed query is one pattern. Blank or only <c>*</c> gives none.
+    /// </summary>
+    public static string[] Words(string? query)
+    {
+        if (IsMatchAll(query))
+        {
+            return [];
+        }
+
+        var text = query!.Trim();
+        return HasWildcard(text)
+            ? [text]
+            : text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+    }
+
+    /// <summary>
+    /// True when every word of <paramref name="query"/> (see <see cref="Words"/>)
+    /// is found by <paramref name="wordHit"/>. Words may hit different fields,
+    /// in any order. No words means no search, so everything matches.
+    /// </summary>
+    public static bool MatchesAllWords(string? query, Func<string, bool> wordHit) =>
+        Words(query).All(wordHit);
+
+    /// <summary>
+    /// <see cref="MatchesAllWords(string?, Func{string, bool})"/> over plain
+    /// text fields: each word must match at least one field.
+    /// </summary>
+    public static bool MatchesAllWords(string? query, params string?[] fields) =>
+        MatchesAllWords(query, word => fields.Any(f => Matches(f, word)));
 
     /// <summary>
     /// The same rule as a SQL LIKE pattern, for use with

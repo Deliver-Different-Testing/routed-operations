@@ -223,8 +223,9 @@ public class RecurringRouteService(
                     r.DispatchRouteRosters.Count(rr => rr.IsActive),
                     bookingCounts.GetValueOrDefault(r.RouteId),
                     mappedStopsCounts.GetValueOrDefault(r.RouteId),
-                    r.CreatedAt,
-                    r.UpdatedAt,
+                    // Written with DateTime.UtcNow; the column carries no kind.
+                    DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc),
+                    r.UpdatedAt is { } updated ? DateTime.SpecifyKind(updated, DateTimeKind.Utc) : null,
                     // Feature 5.1
                     r.Direction,
                     r.DepotId,
@@ -238,7 +239,9 @@ public class RecurringRouteService(
                     // defaults to anyway, so the editor opens on "accept sealed
                     // totes" rather than on an empty radio pair.
                     masters.TryGetValue(r.RouteId, out var fmm) ? fmm.Mode : (byte)1,
-                    r.LinkedSchedulesOnly);
+                    r.LinkedSchedulesOnly,
+                    r.CreatedBy,
+                    r.UpdatedBy);
             })
         ];
     }

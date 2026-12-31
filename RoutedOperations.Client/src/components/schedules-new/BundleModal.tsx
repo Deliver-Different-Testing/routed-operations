@@ -4,10 +4,10 @@ import { DrawerShell } from '../dialog/DrawerShell';
 import { DISCARD_QUESTION } from '../dialog/discardGuard';
 import { StatusBadge } from '../common/StatusBadge';
 import { ClientMultiPicker, type ClientHint } from './ClientMultiPicker';
-import { BundleAuditLine } from './BundleAuditLine';
+import { ChangedByLine } from '../common/ChangedByLine';
 import { schedulesV2Service, type ScheduleBundleMember } from '../../services/schedulesV2Service';
 import { messageWithRef } from '../../services/api';
-import { schedulesV2Keys, useSchedulesV2Bundle, useSchedulesV2Bundles } from '../../hooks/queries/useSchedulesV2';
+import { schedulesV2Keys, useSchedulesV2Bundle } from '../../hooks/queries/useSchedulesV2';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -55,8 +55,6 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
   const toast = useToast();
   const confirm = useConfirm();
   const detail = useSchedulesV2Bundle(bundleId);
-  // Created / created by come from the list row (already cached by the tab).
-  const listRow = useSchedulesV2Bundles().data?.find((b) => b.bundleId === bundleId);
 
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -245,10 +243,11 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="What a new client of this profile gets on day one..."
                 />
-                <Group gap={8} align="stretch" wrap="nowrap">
+                <Group gap={8} align="center" wrap="nowrap">
                   <Button variant="primary" size="sm"
                     type="button"
                     disabled={!name.trim() || renameMut.isPending}
+                    aria-describedby={!name.trim() && !renameMut.isPending ? 'bundle-rename-reason' : undefined}
                     onClick={() => renameMut.mutate()}
                   >
                     Save
@@ -256,6 +255,9 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   <Button variant="neutral" size="sm" type="button" onClick={() => setEditing(false)}>
                     Cancel
                   </Button>
+                  {!name.trim() && !renameMut.isPending && (
+                    <Text id="bundle-rename-reason" fz="xs" c="dimmed">Enter a name to save.</Text>
+                  )}
                 </Group>
               </Box>
             ) : (
@@ -268,9 +270,12 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                   <Text component="p" fz="sm" mt={4} className={classes.text1}>
                     {d.description || <Text component="span" fs="italic">No description.</Text>}
                   </Text>
-                  <BundleAuditLine
-                    createdUtc={listRow?.createdUtc}
-                    createdBy={listRow?.createdBy}
+                  <ChangedByLine
+                    withZone
+                    testId="bundle-changed-by"
+                    modifiedDate={d.modifiedDate}
+                    modifiedBy={d.modifiedBy}
+                    modifiedByName={d.modifiedByName}
                     isUsTenant={auth.isUsTenant}
                     timeZone={auth.timeZone}
                   />
@@ -413,7 +418,7 @@ export function BundleModal({ bundleId, onClose, onScheduleClick }: Props) {
                     <li key={c.clientId} className={classes.item1}>
                       <Text component="span" fw={600} px={6} py={2} bdrs="sm" className={classes.text3}>{c.code}</Text>
                       <Box flex={1} miw={0}>
-                        <Box fz="sm" className={classes.box3}>{c.name ?? c.code}</Box>
+                        <Box fz="sm" className={classes.box3}>{c.name || c.code || `Client #${c.clientId}`}</Box>
                         <div className={`${classes.box4} ${full ? classes.text1 : classes.box5}`}>
                           {full ? `On all ${c.ofMembers} schedule${c.ofMembers === 1 ? '' : 's'}` : `On ${c.onMembers} of ${c.ofMembers} schedules`}
                         </div>

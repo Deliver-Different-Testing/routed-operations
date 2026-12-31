@@ -171,7 +171,7 @@ test.describe('UC #1207 - the list counts follow the modal', () => {
     const state = await stub(page);
     state.pickupOn58 = 1; // stale: a schedule dropped the group after the list loaded
     await openGroups(page);
-    await expect(pickupLink(page)).toHaveText('1');
+    await expect(pickupLink(page)).toHaveText('1 schedule'); // FE7 rule 5: no bare number
     state.pickupOn58 = 0;
 
     await page.getByText(UNUSED.name).first().click();
@@ -185,7 +185,7 @@ test.describe('UC #1207 - the list counts follow the modal', () => {
     const state = await stub(page);
     state.pickupOn58 = 1;
     await openGroups(page);
-    await expect(pickupLink(page)).toHaveText('1');
+    await expect(pickupLink(page)).toHaveText('1 schedule'); // FE7 rule 5: no bare number
     state.pickupOn58 = 0;
 
     await page.getByRole('radio', { name: 'Postcodes' }).check();
