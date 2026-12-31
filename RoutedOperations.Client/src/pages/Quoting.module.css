@@ -53,3 +53,9 @@
 .setBtnOn {
   font-weight: 500;
 }
+
+/* Warning text that stays readable in both schemes: red-8 on the light
+   surfaces, a lighter red on the dark ones (red-8 there is about 1.2:1). */
+.warnText {
+  color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-3));
+}

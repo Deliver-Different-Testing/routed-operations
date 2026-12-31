@@ -31,6 +31,9 @@ public class QuotePricingService(
 {
     public const int MaxJobsPerSet = 1000;
 
+    /// <summary>What the user sees when the server is missing a pricing setting. The setting names go to the log only.</summary>
+    public const string PricingNotConfigured = "Pricing isn't set up on this server. Contact support.";
+
     /// <summary>A queued job that has not finished within this long is treated as interrupted (pod restart), not running.</summary>
     public static readonly TimeSpan QueueStaleAfter = TimeSpan.FromMinutes(30);
 
@@ -76,6 +79,20 @@ public class QuotePricingService(
         if (client == null)
         {
             return Fail("You can't price for that customer. Pick another customer.");
+        }
+
+        // Refuse before anything is queued: otherwise every row is queued and then
+        // fails in the worker with a message naming a server variable.
+        var missing = DfApiTokenMinter.MissingSettings().ToList();
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WebAPIUrl")))
+        {
+            missing.Add("WebAPIUrl");
+        }
+
+        if (missing.Count > 0)
+        {
+            Log.Error("Quote pricing is not configured: missing or invalid {Settings}", string.Join(", ", missing));
+            return Fail(PricingNotConfigured);
         }
 
         var jobs = await Context.TblQuoteJobs
@@ -157,7 +174,7 @@ public class QuotePricingService(
         var jobs = rows
             .Select(j => new QuoteJobResult(
                 j.QuoteJobId, j.Customer, j.ToAddress, j.ToSuburb, j.ToPostCode,
-                j.QuotedAmount, j.QuotedSpeedId, j.QuoteError, j.QuotedUtc == null))
+                j.QuotedAmount, j.QuotedSpeedId, j.QuoteError, j.QuotedUtc == null, j.ToContact))
             .ToList();
         var nowUtc = DateTime.UtcNow;
         var running = rows.Count(j => IsRunning(j, nowUtc));

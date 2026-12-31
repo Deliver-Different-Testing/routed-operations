@@ -38,10 +38,11 @@ public class QuotePriceProcessor(IQuoteRatesClient rates, ITenantDbContextFactor
         {
             token = DfApiTokenMinter.Mint(batch.TokenClaims);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            // The log keeps the setting name; the rows get the plain message.
             Log.Error(ex, "Quote set {Set}: cannot mint a rating API token", batch.QuoteSetCode);
-            await FailAllAsync(batch, ids, ex.Message, ct);
+            await FailAllAsync(batch, ids, QuotePricingService.PricingNotConfigured, ct);
             return;
         }
 
